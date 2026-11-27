@@ -60,7 +60,11 @@ export const BUILT_IN_TAG_GROUPS = [
       'e-worried', 'e-overwhelmed', 'e-restless', 'e-panicky',
       'e-lonely', 'e-disappointed', 'e-hurt', 'e-ashamed', 'e-empty',
       'e-frustrated', 'e-irritated', 'e-resentful', 'e-furious',
-      'e-drained', 'e-numb', 'e-bored', 'e-unmotivated'
+      'e-drained', 'e-numb', 'e-bored', 'e-unmotivated',
+      // Bug session 18, item 93: more words, and confused as a seventh family.
+      'e-affirmed', 'e-playful', 'e-loved', 'e-peaceful',
+      'e-scared', 'e-self-conscious', 'e-insecure', 'e-grieving', 'e-hopeless',
+      'e-exhausted', 'e-confused', 'e-uncertain', 'e-conflicted', 'e-lost'
     ]
   },
   {
@@ -92,12 +96,13 @@ export const BUILT_IN_TAG_GROUPS = [
    step. Picking a finer word in the tray also picks its family for stats.
    Hopeful keeps its original tag key and appears under happy. */
 export const EMOTION_FAMILIES = [
-  { key: 'e-happy', finer: ['e-hopeful', 'e-proud', 'e-grateful', 'e-excited', 'e-close'] },
-  { key: 'e-calm', finer: ['e-content', 'e-relieved', 'e-safe', 'e-grounded'] },
-  { key: 'e-anxious', finer: ['e-worried', 'e-overwhelmed', 'e-restless', 'e-panicky'] },
-  { key: 'e-sad', finer: ['e-lonely', 'e-disappointed', 'e-hurt', 'e-ashamed', 'e-empty'] },
+  { key: 'e-happy', finer: ['e-hopeful', 'e-proud', 'e-grateful', 'e-excited', 'e-close', 'e-affirmed', 'e-playful', 'e-loved'] },
+  { key: 'e-calm', finer: ['e-content', 'e-relieved', 'e-safe', 'e-grounded', 'e-peaceful'] },
+  { key: 'e-anxious', finer: ['e-worried', 'e-overwhelmed', 'e-restless', 'e-panicky', 'e-scared', 'e-self-conscious', 'e-insecure'] },
+  { key: 'e-sad', finer: ['e-lonely', 'e-disappointed', 'e-hurt', 'e-ashamed', 'e-empty', 'e-grieving', 'e-hopeless'] },
   { key: 'e-angry', finer: ['e-frustrated', 'e-irritated', 'e-resentful', 'e-furious'] },
-  { key: 'e-tired', finer: ['e-drained', 'e-numb', 'e-bored', 'e-unmotivated'] }
+  { key: 'e-tired', finer: ['e-drained', 'e-numb', 'e-bored', 'e-unmotivated', 'e-exhausted'] },
+  { key: 'e-confused', finer: ['e-uncertain', 'e-conflicted', 'e-lost'] }
 ] as const;
 
 export type BuiltInTagGroupKey = (typeof BUILT_IN_TAG_GROUPS)[number]['key'];
