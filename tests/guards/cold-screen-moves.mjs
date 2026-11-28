@@ -71,7 +71,12 @@ function analyse(samples) {
   for (const key of keys) {
     const series = samples.map((s) => s.boxes[key] ?? null);
     const onScreen = (i) => Math.min(series[i] ?? Infinity, series[i - 1] ?? Infinity) < VIEWPORT_H;
-    for (const t of teleports(series, samples).filter((t) => onScreen(t.i)))
+    /* And only a step somebody could see: a block painted at no opacity on either side of
+       the step has nothing on screen to move. /coming-back's subtitle line lands while the
+       whole screen is still at 0, before its fade-in, and its 22px step there was reported
+       as a yank in three CI runs out of four. */
+    const painted = (i) => Math.max(samples[i].ops[key] ?? 0, samples[i - 1].ops[key] ?? 0) >= 0.05;
+    for (const t of teleports(series, samples).filter((t) => onScreen(t.i) && painted(t.i)))
       findings.push(`${key.replace(/^\d+:/, '')} ${t.px > 0 ? 'down' : 'up'} ${Math.abs(t.px)}px in one frame at ${t.at}ms (${t.run}-frame move)`);
   }
   if (ARRIVALS) {
