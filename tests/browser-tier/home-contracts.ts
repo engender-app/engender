@@ -539,8 +539,24 @@ export async function homeContracts(): Promise<Result[]> {
   await screen.remove();
   await f.journal.areaStates.setAreasHidden(['wearSessions'], false);
   await f.journal.entries.upsertEntry({ epochDay: today, mood: 1, note: 'Difficult contract day' });
+  /* A fourth counted tile, because the Safe space offer the entry above brings is a notice and
+     the cap does not count it. */
+  await f.journal.regimen.upsertEpisode({ drug: 'Contract estradiol', ester: null, dose: 2, doseUnit: 'mg',
+    route: 'oral', interval: 'daily', startEpochDay: today - 30, endEpochDay: null, endReason: null });
   screen = await mountScreen('/', f);
   await until(() => root().querySelector('[data-home-tiles-fold]'), 'live tile overflow');
+  await check('The Safe space offer is a notice outside the cap, never folded', () =>
+    !!root().querySelector('[data-live-notice="safe-space-nudge"][data-notice]') &&
+    !root().querySelector('[data-live-tile="safe-space-nudge"]') &&
+    !node(root(), '[data-home-tiles-fold]').textContent!.includes(m.safe_space_title())
+  );
+  /* At 390 cards stack one per line, so each is alone on its line and takes the row's size
+     rather than the pair's 176px floor; the offer, with no reading, is a notice as tall as
+     its words. */
+  await check('The offer and the stacked cards are as tall as what they show', () => {
+    const height = (selector: string) => node(root(), selector).getBoundingClientRect().height;
+    return height('[data-live-notice="safe-space-nudge"]') <= 100 && height('[data-live-tile="surgery-countdown"]') <= 130;
+  });
   await check(
     'Live tile overflow is named button with collapsed state',
     () =>
@@ -556,7 +572,6 @@ export async function homeContracts(): Promise<Result[]> {
     );
     return (
       node(root(), '[data-home-tiles-fold]').getAttribute('aria-expanded') === 'true' &&
-      root().querySelector('[data-live-tile="safe-space-nudge"]') &&
       root().querySelector('[data-live-tile="ready-letter"]')
     );
   });

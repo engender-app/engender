@@ -168,7 +168,6 @@ describe('Localization keys for ready letter live tile', () => {
     'remind_in_24_hours',
     'tile_letter_dont_show_btn',
     'reminder_snoozed_toast',
-    'tile_letter_single_note',
     'count_more'
   ];
 

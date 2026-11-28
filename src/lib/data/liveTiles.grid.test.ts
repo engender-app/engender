@@ -170,12 +170,24 @@ const ORDER: LiveTileKind[] = [...LIVE_TILE_ORDER];
 const TIERED: LiveTileKind[] = [
   // Bound to today.
   'wear-timer',
+  // An offer, drawn as a notice.
+  'safe-space-nudge',
   // A moment.
   'dose-panel',
   'surgery-countdown',
-  'safe-space-nudge',
   'ready-letter'
 ];
+/** The fixture's own order: the dose is due today, so the panel rises into the today band
+    ahead of the offer. */
+const DUE_TODAY_ORDER: LiveTileKind[] = [
+  'wear-timer',
+  'dose-panel',
+  'safe-space-nudge',
+  'surgery-countdown',
+  'ready-letter'
+];
+/** A dose logged at noon today, which covers the slot the fixture's schedule puts on today. */
+const LOGGED_TODAY = [{ id: 1, timestamp: NOW, drug: 'Estradiol patch' }] as unknown as HomeTileReads['scheduleDoses'];
 
 describe('which kinds the grid is for', () => {
   it('draws only live tiles from the registry', () => {
@@ -211,42 +223,43 @@ describe('the tier every kind is in', () => {
   /* The tier is the policy: it decides the order, and Home draws it as three weights so the
      difference is legible without reading either tile. */
 
-  it('puts every kind in one of the three bands, and these are the bands', () => {
-    const byTier = { today: [] as string[], moment: [] as string[], dormant: [] as string[] };
+  it('puts every kind in one of the four bands, and these are the bands', () => {
+    const byTier = { today: [] as string[], notice: [] as string[], moment: [] as string[], dormant: [] as string[] };
     for (const kind of LIVE_TILE_ORDER) byTier[LIVE_TILE_TIER[kind]].push(kind);
 
     expect(byTier.today).toEqual(['wear-timer']);
-    expect(byTier.moment).toEqual([
-      'dose-panel',
-      'surgery-countdown',
-      'safe-space-nudge',
-      'ready-letter'
-    ]);
+    /* An offer with no reading: Home draws it as a notice, not as a block of colour. */
+    expect(byTier.notice).toEqual(['safe-space-nudge']);
+    expect(byTier.moment).toEqual(['dose-panel', 'surgery-countdown', 'ready-letter']);
     expect(byTier.dormant).toEqual([]);
   });
 
   it('carries the tier on the tile, which is what Home draws the weight from', () => {
-    /* Logged today, so no tile has risen out of its band. */
-    const logged = [{ id: 1, timestamp: NOW, drug: 'Estradiol patch' }] as unknown as HomeTileReads['scheduleDoses'];
-    for (const tile of composeHomeTiles(input({ reads: { scheduleDoses: logged } }))) {
+    /* Tomorrow, after today's dose: no slot falls on that day, so no tile has risen out of
+       its band. */
+    const tomorrow = { todayEpochDay: TODAY + 1, nowMs: NOW + 24 * 3600_000, reads: { scheduleDoses: LOGGED_TODAY } };
+    for (const tile of composeHomeTiles(input(tomorrow))) {
       expect(tile.tier).toBe(LIVE_TILE_TIER[tile.key]);
     }
   });
 
   /* The patch-schedule tile was the `today` tile for a dose due now. Folded into the panel,
-     the panel takes that band for that day and goes back to being a moment once it is
-     logged. */
+     the panel takes that band for that day, and keeps it for the rest of the day once the
+     dose is logged: going back to the moment band was a jump from the today row into the
+     grid in one frame, and nothing about the day had changed but the note. */
   it('lifts the dose panel to the today band on a day a dose is due, after the wear timer', () => {
     const due = composeHomeTiles(input());
     expect(due.filter((t) => t.tier === 'today').map((t) => t.key)).toEqual(['wear-timer', 'dose-panel']);
-    const logged = [{ id: 1, timestamp: NOW, drug: 'Estradiol patch' }] as unknown as HomeTileReads['scheduleDoses'];
-    expect(tileNamed('dose-panel', { reads: { scheduleDoses: logged } })!.tier).toBe('moment');
+  });
+
+  it('keeps the dose panel in the today band for the rest of a day its dose was logged', () => {
+    expect(tileNamed('dose-panel', { reads: { scheduleDoses: LOGGED_TODAY } })!.tier).toBe('today');
   });
 });
 
 describe('the order, and the cap', () => {
   it('orders by tier first, and by LIVE_TILE_ORDER inside a tier', () => {
-    expect(keysOf()).toEqual(TIERED);
+    expect(keysOf()).toEqual(DUE_TODAY_ORDER);
   });
 
   it('states that order once, for the grid and for the editor that arranges it', () => {
@@ -280,9 +293,19 @@ describe('the order, and the cap', () => {
     const tiles = composeHomeTiles(input());
     const { shown, folded } = splitHomeTiles(tiles);
 
-    expect(shown.map((t) => t.key)).toEqual(TIERED.slice(0, HOME_TILE_CAP));
-    expect(folded.map((t) => t.key)).toEqual(TIERED.slice(HOME_TILE_CAP));
+    /* The offer is a notice and outside the cap, so three tiles plus it are shown. */
+    expect(shown.filter((t) => t.tier !== 'notice')).toHaveLength(HOME_TILE_CAP);
+    expect(shown.map((t) => t.key)).toEqual(['wear-timer', 'dose-panel', 'safe-space-nudge', 'surgery-countdown']);
+    expect(folded.map((t) => t.key)).toEqual(['ready-letter']);
     expect([...shown, ...folded]).toEqual(tiles);
+  });
+
+  /* The offer comes after a hard entry. Counted against the cap, a running wear session, a
+     dose due and a recovery folded it away on exactly the days it exists for. */
+  it('never folds the safe space offer, however many tiles are up', () => {
+    const { shown, folded } = splitHomeTiles(composeHomeTiles(input()), 1);
+    expect(shown.map((t) => t.key)).toContain('safe-space-nudge');
+    expect(folded.map((t) => t.key)).not.toContain('safe-space-nudge');
   });
 
   it('folds nothing while the cap is not reached', () => {
@@ -308,13 +331,13 @@ describe('the gate every tile answers to', () => {
   it.each(ORDER)('drops %s when its own preference is off, and nothing else', (kind) => {
     const enabled = allOn(true);
     enabled[kind] = false;
-    expect(keysOf({ enabled })).toEqual(TIERED.filter((k) => k !== kind));
+    expect(keysOf({ enabled })).toEqual(DUE_TODAY_ORDER.filter((k) => k !== kind));
   });
 
   it.each(ORDER)('drops %s while it is snoozed, and nothing else', (kind) => {
     const snoozed = allOn(false);
     snoozed[kind] = true;
-    expect(keysOf({ snoozed })).toEqual(TIERED.filter((k) => k !== kind));
+    expect(keysOf({ snoozed })).toEqual(DUE_TODAY_ORDER.filter((k) => k !== kind));
   });
 
   it('draws nothing at all with every preference off', () => {
@@ -394,10 +417,45 @@ describe('what each tile says', () => {
     expect(tile.note).toBe(m.tile_dose_today_detail({ dose: 'n50', unit: 'mcg', route: 'route:patch' }));
   });
 
-  it('the dose panel names the next day once today has been logged', () => {
-    const logged = [{ id: 1, timestamp: NOW, drug: 'Estradiol patch' }] as unknown as HomeTileReads['scheduleDoses'];
-    const tile = tileNamed('dose-panel', { reads: { scheduleDoses: logged } })!;
+  it('the dose panel says when today\'s dose was logged, for the rest of that day', () => {
+    const tile = tileNamed('dose-panel', { reads: { scheduleDoses: LOGGED_TODAY } })!;
+    expect(tile.note).toBe(m.tile_dose_logged_today({ time: `time:${NOW}` }));
+  });
+
+  it('an early dose from yesterday that covers today does not hold the panel in today', () => {
+    const early = [{ id: 1, timestamp: NOW - 24 * 3600_000, drug: 'Estradiol patch' }] as unknown as HomeTileReads['scheduleDoses'];
+    const tile = tileNamed('dose-panel', { reads: { scheduleDoses: early } })!;
+    expect(tile.tier).toBe('moment');
     expect(tile.note).toBe(m.tile_dose_next({ date: `weekday:${TODAY + 3}` }));
+  });
+
+  /* Two regimens on a rhythm, both with a slot today, one logged and one not: the one
+     still waiting for a dose leads, and the logged one is named after it. */
+  it('leads with a dose still due today over one already logged today', () => {
+    const second: RegimenEpisode = { ...episode, id: 'ep-2', drug: 'Spironolactone', route: 'oral' };
+    const tile = tileNamed('dose-panel', {
+      reads: {
+        episodes: [episode, second],
+        schedules: [schedule, { ...schedule, id: 'sched-2', episodeId: 'ep-2' }],
+        scheduleDoses: [{ id: 1, timestamp: NOW, drug: 'Estradiol patch' }] as unknown as HomeTileReads['scheduleDoses']
+      }
+    })!;
+    expect(tile.value).toBe('Spironolactone');
+    expect(tile.tier).toBe('today');
+    expect(tile.note).toContain(m.tile_dose_also({ drugs: 'Estradiol patch' }));
+  });
+
+  it('the dose panel names the next day once the logged day is over', () => {
+    const tile = tileNamed('dose-panel', {
+      todayEpochDay: TODAY + 1,
+      nowMs: NOW + 24 * 3600_000,
+      reads: { scheduleDoses: LOGGED_TODAY }
+    })!;
+    expect(tile.note).toBe(m.tile_dose_next({ date: `weekday:${TODAY + 3}` }));
+  });
+
+  it('the dose panel is titled by what it holds', () => {
+    expect(tileNamed('dose-panel')!.title).toBe(m.tile_doses_title());
   });
 
   it('the dose panel says yesterday\'s dose was logged for you, ahead of the next day', () => {
@@ -482,7 +540,7 @@ describe('what each tile says', () => {
     const tile = tileNamed('surgery-countdown')!;
     expect(tile.tileKey).toBe('surgery-countdown');
     expect(tile.attrs).toEqual({ 'data-surgery-tile': true });
-    expect(tile.value).toBe(m.surgery_post_op_day({ days: '10' }));
+    expect(tile.value).toBe(m.tile_surgery_day({ days: '10' }));
     expect(tile.note).toBe('Vaginoplasty');
     expect(tile.href).toBe('/health/surgery');
     expect(tile.action).toBeUndefined();
@@ -500,7 +558,7 @@ describe('what each tile says', () => {
 
   it('the surgery tile counts from the day after, and an upcoming one nearer today does not hide it', () => {
     const dayOne = tileNamed('surgery-countdown', { reads: { procedures: [{ ...procedure, surgeryEpochDay: TODAY - 1 }] } })!;
-    expect(dayOne.value).toBe(m.surgery_post_op_day({ days: '1' }));
+    expect(dayOne.value).toBe(m.tile_surgery_day({ days: '1' }));
     const behind = tileNamed('surgery-countdown', {
       reads: {
         procedures: [
@@ -509,7 +567,7 @@ describe('what each tile says', () => {
         ]
       }
     })!;
-    expect(behind.value).toBe(m.surgery_post_op_day({ days: '20' }));
+    expect(behind.value).toBe(m.tile_surgery_day({ days: '20' }));
     expect(behind.note).toBe('Vaginoplasty');
   });
 
@@ -536,6 +594,8 @@ describe('what each tile says', () => {
     expect(tile.value).toBe(`full:${TODAY - 40}`);
     // Two unread, so the note counts the other one.
     expect(tile.note).toBe(m.count_more({ count: '1' }));
+    // One unread has no foot: "Letter to your future self" only restated the title.
+    expect(tileNamed('ready-letter', { reads: { letters: [letters[0]] } })!.note).toBeUndefined();
     // Its dismiss opens a sheet on Home rather than snoozing in place.
     tile.dismiss!.onclick(CLICK);
     expect(actions.openLetterDismiss).toHaveBeenCalled();

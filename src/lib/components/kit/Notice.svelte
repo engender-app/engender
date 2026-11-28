@@ -22,6 +22,7 @@
     key,
     action,
     dismiss,
+    href,
     ...rest
   }: {
     /** One of these, or both. A title alone is a statement; a text alone is
@@ -44,7 +45,10 @@
         button with no accessible name is unusable by voice and
         unannounceable by a screen reader, and two optional props let one
         arrive without the other. */
-    dismiss?: { label: string; onclick: () => void };
+    dismiss?: { label: string; onclick: (event: MouseEvent) => void };
+    /** Where the notice itself leads, for an offer whose whole body is the way in (Home's
+        Safe space offer). The body becomes the link, so the offer needs no action word. */
+    href?: string;
     /** The caller's own attributes - a handle, a role, an aria-live. */
     [attribute: string]: unknown;
   } = $props();
@@ -73,10 +77,10 @@
        is the one thing that actually varies with title/text, so watching
        it instead is both the fix and the more precise place for this to
        live. -->
-  <div class="kit-notice-body" use:resize>
+  <svelte:element this={href ? 'a' : 'div'} class="kit-notice-body" class:press={!!href} {href} use:resize>
     {#if title}<strong class="kit-notice-title" data-notice-title>{title}</strong>{/if}
     {#if text}<p class="kit-notice-text" data-notice-text>{text}</p>{/if}
-  </div>
+  </svelte:element>
   {#if dismiss}
     <button
       type="button"
@@ -85,7 +89,7 @@
       aria-label={dismiss.label}
       onclick={(event) => {
         const returnFocus = focusAfterRemoval(event.currentTarget, '[data-notice]');
-        dismiss?.onclick();
+        dismiss?.onclick(event);
         returnFocus();
       }}
     >

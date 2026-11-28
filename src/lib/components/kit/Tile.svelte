@@ -9,7 +9,7 @@
   import { untrack } from 'svelte';
   import { navigating } from '$app/state';
   import Icon from '../Icon.svelte';
-  import { collapse } from '$lib/motion/reveal';
+  import { collapse, crossfade, resize } from '$lib/motion/reveal';
   import { heldByReadGroup, readGroup } from './readGroup.svelte';
   import { asCount, countUp } from '$lib/motion/countUp';
 
@@ -68,6 +68,21 @@
     if (tile) requestAnimationFrame(() => tile.removeAttribute('data-intentional-tile-exit'));
   }
 
+  /* A note that changes while the tile stays - the dose panel's "A dose today" becoming
+     "Logged at 9:14" - crosses its words rather than cutting them, and the foot travels its
+     height when the new words take more or fewer lines: ListRow's own treatment of a line.
+     The leaving words keep the spot they were in, which is inside the foot's padding. */
+  const noteOut = (node: Element) => {
+    const element = node as HTMLElement;
+    const top = element.offsetTop;
+    const left = element.offsetLeft;
+    const transition = crossfade(node);
+    element.style.top = `${top}px`;
+    element.style.left = `${left}px`;
+    return transition;
+  };
+  const noteIn = (node: Element) => crossfade(node, undefined, { direction: 'in' });
+
   /* collapse follows the layout axis, giving back width on a row and height
      when stacked. Attach it to Tile because TileGrid receives its children
      as one snippet. Svelte needs |global here so the transition runs when a
@@ -117,6 +132,12 @@
   });
 </script>
 
+{#snippet foot(text: string)}
+  <span class="kit-tile-note" use:resize>
+    {#key text}<span class="kit-tile-note-text" in:noteIn out:noteOut>{text}</span>{/key}
+  </span>
+{/snippet}
+
 {#if action}
   <div class="kit-tile is-split" data-tile-action data-tile={key} data-weight={weight} class:has-dismiss={!!dismiss} transition:collapse|global={panel()} {...rest}>
     <a class="kit-tile-main press" {href}>
@@ -128,7 +149,7 @@
          the value, which actually reads on the first of those two lines, sat visibly above
          the action button's true centre. Out here, the title/value line and the action
          button share one row and centre against each other. -->
-    {#if note}<span class="kit-tile-note"><span class="kit-tile-note-text">{note}</span></span>{/if}
+    {#if note}{@render foot(note)}{/if}
     {#if action.href}
       <a
         class={action.text ? 'btn btn-soft kit-tile-act hit-floor press' : 'btn btn-soft icon-btn kit-tile-act hit-floor press'}
@@ -180,7 +201,7 @@
          one cell of the tile's grid, so the foot stopped short of both edges and left a
          sliver of stripe down each side. The whole tile still taps through - the block
          above the foot is the link. -->
-    {#if note}<span class="kit-tile-note"><span class="kit-tile-note-text">{note}</span></span>{/if}
+    {#if note}{@render foot(note)}{/if}
     <button
       type="button"
       class="kit-tile-dismiss press"
@@ -200,6 +221,6 @@
   <a class="kit-tile press" data-tile={key} data-weight={weight} {href} transition:collapse|global={panel()} {...rest}>
     <span class="kit-tile-title">{title}</span>
     {#if value}<span class="kit-tile-value">{shown}</span>{/if}
-    {#if note}<span class="kit-tile-note"><span class="kit-tile-note-text">{note}</span></span>{/if}
+    {#if note}{@render foot(note)}{/if}
   </a>
 {/if}
