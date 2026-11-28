@@ -707,7 +707,7 @@ export function collapse(
     return dissolve;
   }
 
-  const width = node.getBoundingClientRect().width;
+  const { width, height } = node.getBoundingClientRect();
   const gap = parseFloat(getComputedStyle(node.parentElement!).columnGap) || 0;
   /* The side padding travels with the width and the two vertical edges go on
      the first frame. A tile is a padded, bordered box under `box-sizing:
@@ -733,10 +733,15 @@ export function collapse(
 
        Fade the contents before the panel reaches one third of its width,
        so the last frames show a clean surface instead of reflowing text.
-       A vertical disclosure keeps each line at its normal width. */
+       A vertical disclosure keeps each line at its normal width.
+
+       Hold the height it started at. Narrowing, its text wrapped onto more lines and the
+       card grew from 176 to 254px, stretching the card beside it and pushing Pinned down
+       63px in a frame; both dropped back 78px in the frame the node was removed. */
     css: (t, u) =>
       `overflow: hidden;` +
       `min-width: 0;` +
+      `height: ${height}px;` +
       `flex: 0 0 ${t * width}px;` +
       `opacity: ${Number(Math.max(0, Math.min(1, (t - CONTENT_GONE_AT) / (1 - CONTENT_GONE_AT))).toFixed(3))};` +
       `padding-left: ${t * paddingLeft}px;` +
