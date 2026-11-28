@@ -1112,6 +1112,10 @@ a.kit-entry:active {
    The negative margins are what take it out past the block's padding; the
    block clips the corners. */
 .kit-tile-note {
+  /* Its own stacking context, so a note crossing to new words keeps the leaving words
+     (positioned, z-index -1) above the foot's background rather than under it. */
+  position: relative;
+  isolation: isolate;
   margin-top: auto;
   margin-left: calc(-1 * var(--space-4));
   margin-right: calc(-1 * var(--space-4));
