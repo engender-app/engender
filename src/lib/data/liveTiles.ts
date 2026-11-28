@@ -78,17 +78,21 @@ export const LIVE_TILE_ORDER = [
  * Tile bands set order and visual weight (ADR-0055).
  * - today: a wear session running now. Today's appointments live in the
  *   agenda and dose slots in the dose panel.
- * - moment: an unlocked letter, a Safe Space offer, recent surgery or a
- *   dose panel with an active episode.
+ * - notice: the Safe Space offer. It has no reading to put on a block of
+ *   colour, so Home draws it as a notice, and the cap does not count it: it
+ *   comes after a hard entry, and three other tiles must not fold it away.
+ * - moment: an unlocked letter, recent surgery or a dose panel with an
+ *   active episode.
  * - dormant: reserved for a quiet nudge; no live tile currently uses it.
  *
- * The dose panel rises to today on a day with a dose due. This keeps a
- * current dose above the agenda without making it a permanent wide row.
+ * The dose panel rises to today on a day with a dose due, and stays there for
+ * the rest of that day once the dose is logged. This keeps a current dose above
+ * the agenda without making it a permanent wide row.
  */
-type HomeTileTier = 'today' | 'moment' | 'dormant';
+type HomeTileTier = 'today' | 'notice' | 'moment' | 'dormant';
 
-/** The three bands, in the order Home draws them. */
-const HOME_TILE_TIERS = ['today', 'moment', 'dormant'] as const satisfies readonly HomeTileTier[];
+/** The four bands, in the order Home draws them. */
+const HOME_TILE_TIERS = ['today', 'notice', 'moment', 'dormant'] as const satisfies readonly HomeTileTier[];
 
 /** Which band each kind is in.
 
@@ -103,12 +107,12 @@ export const LIVE_TILE_TIER: Record<LiveTileKind, HomeTileTier> = {
   'wear-timer': 'today',
   'dose-panel': 'moment',
   'surgery-countdown': 'moment',
-  'safe-space-nudge': 'moment',
+  'safe-space-nudge': 'notice',
   'ready-letter': 'moment'
 };
 
 /** How many tiles Home draws at their own weight. The rest fold into one collapsed row in
-    place - never a route, and never a true tile dropped. */
+    place - never a route, and never a true tile dropped. The notice band is not counted. */
 /* HOME_TILE_CAP stays exported only for liveTiles.grid.test.ts, which cross-checks against
    it. */
 export const HOME_TILE_CAP = 3;
@@ -296,6 +300,8 @@ type TileBuilder = (gate: TileGate) => (Omit<HomeTile, 'tier'> & { dueToday?: bo
 interface PanelDose {
   episode: RegimenEpisode;
   next: { epochDay: number; amount: DoseScheduleAmount | null } | null;
+  /** When the dose covering today's slot was logged, if that was today. */
+  loggedToday: number | null;
 }
 
 /** The regimens Today's dose panel states, the one it leads with first.
@@ -316,10 +322,15 @@ function panelDoses(input: HomeTilesInput, active: readonly RegimenEpisode[]): P
   const { todayEpochDay: today, reads } = input;
   const nextOf = (episode: RegimenEpisode): PanelDose => {
     const schedule = reads.schedules.find((s) => s.episodeId === episode.id);
-    if (!schedule) return { episode, next: null };
-    const slot = pairDoseSchedule(reads.episodes, reads.scheduleDoses, schedule, reads.dosePauses, today,
-      today + SPINE_FORWARD_DAYS).rows.find((row) => row.dose === null)?.slot;
-    return { episode, next: slot ? { epochDay: slot.epochDay, amount: slot.amount } : null };
+    if (!schedule) return { episode, next: null, loggedToday: null };
+    const rows = pairDoseSchedule(reads.episodes, reads.scheduleDoses, schedule, reads.dosePauses, today,
+      today + SPINE_FORWARD_DAYS).rows;
+    const slot = rows.find((row) => row.dose === null)?.slot;
+    /* Only a dose logged on the day itself: an early one from yesterday that covers today's
+       slot means today was never due. */
+    const covering = rows.find((row) => row.slot.epochDay === today && row.dose !== null)?.dose;
+    const loggedToday = covering && epochDayFromTimestamp(covering.timestamp) === today ? covering.timestamp : null;
+    return { episode, next: slot ? { epochDay: slot.epochDay, amount: slot.amount } : null, loggedToday };
   };
   const marking = reads.episodes.filter((episode) => {
     const schedule = reads.schedules.find((s) => s.episodeId === episode.id);
@@ -327,8 +338,10 @@ function panelDoses(input: HomeTilesInput, active: readonly RegimenEpisode[]): P
       lastDayWithin(episode, today, today + AGENDA_DAYS - 1) !== null;
   });
   if (marking.length === 0) return [nextOf(active[0])];
-  /* A stable sort, so two regimens due the same day keep episode order. */
-  return marking.map(nextOf).sort((a, b) => (a.next?.epochDay ?? Infinity) - (b.next?.epochDay ?? Infinity));
+  /* A stable sort, so two regimens due the same day keep episode order. One logged today
+     counts as due today, so the panel keeps leading with it for the rest of the day. */
+  const dueDay = (dose: PanelDose) => (dose.loggedToday !== null ? today : (dose.next?.epochDay ?? Infinity));
+  return marking.map(nextOf).sort((a, b) => dueDay(a) - dueDay(b));
 }
 
 /** Home's grid: every kind, gated, in `LIVE_TILE_ORDER`, with nothing
@@ -392,7 +405,7 @@ function buildersFor(input: HomeTilesInput): Record<LiveTileKind, TileBuilder> {
          The dose owner pairs each episode's full tolerance window. An early
          dose can cover today, while another episode's dose cannot. */
       const [lead, ...others] = panelDoses(input, active);
-      const { episode, next } = lead;
+      const { episode, next, loggedToday } = lead;
       /* What the app did on the person's behalf yesterday, which the panel states ahead of
          the next day it expects. Ahead, not beside: the line holds one sentence, and on the
          morning after an auto-logged slot the fact worth reading is the row that was
@@ -405,7 +418,9 @@ function buildersFor(input: HomeTilesInput): Record<LiveTileKind, TileBuilder> {
          tile carried: the slot's own amount where the schedule sets one,
          the episode's otherwise. */
       const amount = next?.amount ?? { dose: episode.dose, doseUnit: episode.doseUnit };
-      const when = autoLoggedYesterday
+      const when = loggedToday !== null
+        ? m.tile_dose_logged_today({ time: format.time(loggedToday) })
+        : autoLoggedYesterday
         ? m.tile_dose_auto_logged_yesterday()
         : !next
           ? undefined
@@ -419,14 +434,14 @@ function buildersFor(input: HomeTilesInput): Record<LiveTileKind, TileBuilder> {
       /* A second regimen on a rhythm is named rather than left to the
          agenda, whose rows are withheld while the panel is up. Its own day
          is one tap away on the dose log. */
-      const dueToday = next?.epochDay === today;
+      const dueToday = next?.epochDay === today || loggedToday !== null;
       const also = others.length > 0 ? m.tile_dose_also({ drugs: others.map((o) => o.episode.drug).join(', ') }) : undefined;
       return {
         key: 'dose-panel',
         tileKey: 'dose-panel',
         dueToday,
         attrs: { 'data-dose-panel-tile': true },
-        title: m.tile_dose_title(),
+        title: m.tile_doses_title(),
         value: episode.drug,
         note: [when, also].filter(Boolean).join(' · ') || undefined,
         href: '/care/doses',
@@ -456,7 +471,7 @@ function buildersFor(input: HomeTilesInput): Record<LiveTileKind, TileBuilder> {
         tileKey: 'surgery-countdown',
         attrs: { 'data-surgery-tile': true },
         title: m.tile_surgery_title(),
-        value: m.surgery_post_op_day({ days: String(day.days) }),
+        value: m.tile_surgery_day({ days: String(day.days) }),
         note: procedure.name,
         href: '/health/surgery'
       };
@@ -503,7 +518,7 @@ function buildersFor(input: HomeTilesInput): Record<LiveTileKind, TileBuilder> {
         attrs: { 'data-letter-tile': true },
         title: m.tile_letter_title(),
         value: format.fullDay(letter.epochDay),
-        note: others > 0 ? m.count_more({ count: String(others) }) : m.tile_letter_single_note(),
+        note: others > 0 ? m.count_more({ count: String(others) }) : undefined,
         href: `/transition/letters?read=${letter.id}`,
         dismiss: {
           label: m.tile_letter_dismiss_action(),
@@ -536,9 +551,10 @@ export function composeHomeTiles(input: HomeTilesInput): HomeTile[] {
     const { dueToday, ...tile } = built;
     tiles.push({ ...tile, tier: dueToday ? 'today' : LIVE_TILE_TIER[kind] });
   }
-  /* No re-sort for the dose panel rising a band: it opens the moment band in
-     the draw order, so it lands at the end of the today band either way. */
-  return tiles;
+  /* The dose panel rising a band has to land before the notice band, which sits between
+     today and moment in the draw order. A stable sort by band keeps LIVE_TILE_ORDER
+     inside each one. */
+  return tiles.sort((a, b) => HOME_TILE_TIERS.indexOf(a.tier) - HOME_TILE_TIERS.indexOf(b.tier));
 }
 
 /** The cap: the first `HOME_TILE_CAP` at their own weight, the rest folded
@@ -547,11 +563,19 @@ export function composeHomeTiles(input: HomeTilesInput): HomeTile[] {
     Both halves come back, because the fold is a disclosure and not a
     suppression - the row has to be able to draw what it is holding. At or
     under the cap nothing is folded, so three tiles are three tiles rather
-    than two and a row saying "1 more". */
+    than two and a row saying "1 more". The notice band is always shown and
+    never counted. */
 export function splitHomeTiles(
   tiles: readonly HomeTile[],
   cap: number = HOME_TILE_CAP
 ): { shown: HomeTile[]; folded: HomeTile[] } {
-  if (tiles.length <= cap) return { shown: [...tiles], folded: [] };
-  return { shown: tiles.slice(0, cap), folded: tiles.slice(cap) };
+  const shown: HomeTile[] = [];
+  const folded: HomeTile[] = [];
+  let counted = 0;
+  for (const tile of tiles) {
+    if (tile.tier === 'notice') shown.push(tile);
+    else if (counted++ < cap) shown.push(tile);
+    else folded.push(tile);
+  }
+  return { shown, folded };
 }

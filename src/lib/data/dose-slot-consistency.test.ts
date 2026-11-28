@@ -76,7 +76,12 @@ for (const offset of [-3, -1, 0, 2, 3]) {
     assert.equal(log.scheduleView.comparison.unmatched.length, 0);
     assert.equal(log.logRows.some((row) => row.dose.id === doseId), offset <= 0, 'pairing input does not widen the visible log');
     const panel = (await todayOf(journal)).tiles.find((tile) => tile.key === 'dose-panel');
-    assert.equal(panel?.note, m.tile_dose_next({ date: `weekday:${TODAY + 7}` }), 'a covered patch slot prompts no dose today');
+    /* Logged on the slot day itself, the panel says when for the rest of that day; covered
+       from another day, it names the next one. Neither prompts a dose today. */
+    const covered = offset === 0
+      ? m.tile_dose_logged_today({ time: String(startOfDayTimestamp(TODAY) + 12 * 3600000) })
+      : m.tile_dose_next({ date: `weekday:${TODAY + 7}` });
+    assert.equal(panel?.note, covered, 'a covered patch slot prompts no dose today');
   });
 }
 
