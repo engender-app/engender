@@ -1348,6 +1348,13 @@ button.kit-strip-day .kit-strip-cell {
   overflow-wrap: anywhere;
 }
 
+/* A notice that leads somewhere is its body: the page's own text, no underline, the
+   notice's title saying where it goes. */
+a.kit-notice-body {
+  color: inherit;
+  text-decoration: none;
+}
+
 /* An explicit line height, because the dismiss is positioned against it:
    inherited from the body it would move with a screen's own leading, and
    the two would stop being level for no reason anyone could see. */

@@ -168,6 +168,7 @@
      the today one is read here and drawn first while moment waits under
      the log strip. */
   let todayTiles = $derived(shownTiles.filter((tile) => tile.tier === 'today'));
+  let noticeTiles = $derived(shownTiles.filter((tile) => tile.tier === 'notice'));
   let momentTiles = $derived(shownTiles.filter((tile) => tile.tier === 'moment'));
   let quietTiles = $derived(shownTiles.filter((tile) => tile.tier === 'dormant'));
   const FOLD_NAMES = 2;
@@ -992,8 +993,23 @@
 
          Separation is an opaque surface and a line: box-shadow is banned in the kit and
          tested for. -->
-    {#if momentTiles.length > 0 || quietTiles.length > 0 || tileSplit.folded.length > 0}
+    {#if noticeTiles.length > 0 || momentTiles.length > 0 || quietTiles.length > 0 || tileSplit.folded.length > 0}
       <div class="home-tiles" transition:collapse={panel}>
+        <!-- The notice band: an offer with no reading, so no block of colour (DIRECTION rule
+             3), and outside the cap so it never folds. The whole notice leads to the screen
+             it offers; Notice's own collapse is its arrival and its leaving. -->
+        {#each noticeTiles as tile (tile.key)}
+          <Notice
+            icon="lifebuoy"
+            key={tile.tileKey}
+            title={tile.title}
+            text={tile.note}
+            href={withEntryListReturn(tile.href, page.url)}
+            dismiss={tile.dismiss}
+            {...tile.attrs}
+            data-live-notice={tile.key}
+          />
+        {/each}
         {@render tileRow(momentTiles, TILE_BLOCKS.find((block) => block.tier === 'moment')!)}
 
         <!-- The quiet weight. A dormant nudge keeps neither its action nor its

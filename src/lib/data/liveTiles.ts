@@ -495,7 +495,6 @@ function buildersFor(input: HomeTilesInput): Record<LiveTileKind, TileBuilder> {
             href: '/doubt',
             dismiss: {
               label: m.tile_safe_space_nudge_dismiss(),
-              attrs: { 'data-safe-space-nudge-dismiss': '' },
               onclick: () => {
                 if (entryId != null) actions.dismissSafeSpace(entryId);
               }
