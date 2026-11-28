@@ -1019,7 +1019,11 @@ await flow('editing Today', async () => {
 try {
   await fresh('/');
   await page.waitForSelector('[data-edit-today]');
-  const tileOnToday = await page.locator('[data-live-tile]').first().getAttribute('data-live-tile');
+  /* A live kind draws as a tile, or as a notice where it has no reading (the Safe space
+     offer, pre-release-human 23); the editor switches both. */
+  const drawnOnToday = (kind) => `[data-live-tile="${kind}"], [data-live-notice="${kind}"]`;
+  const tileOnToday = await page.locator('[data-live-tile], [data-live-notice]').first()
+    .evaluate((node) => node.getAttribute('data-live-tile') ?? node.getAttribute('data-live-notice'));
   await page.locator('[data-edit-today]').click();
   await page.waitForSelector('[data-today-editor]');
 
@@ -1070,14 +1074,14 @@ try {
   await tileSwitch.scrollIntoViewIfNeeded();
   await tileSwitch.click();
   await page.waitForSelector(`[data-edit-tile="${tileOnToday}"] [role="switch"][aria-checked="false"]`);
-  await page.waitForSelector(`[data-live-tile="${tileOnToday}"]`, { state: 'detached', timeout: 8000 });
+  await page.waitForSelector(drawnOnToday(tileOnToday), { state: 'detached', timeout: 8000 });
 
   /* And back on by the same switch, which is the other half of the
      acceptance and not the same path as the reset below: one is a write to
      one preference, the other is every tile written from the catalogue. */
   await tileSwitch.click();
   await page.waitForSelector(`[data-edit-tile="${tileOnToday}"] [role="switch"][aria-checked="true"]`);
-  await page.waitForSelector(`[data-live-tile="${tileOnToday}"]`, { timeout: 8000 });
+  await page.waitForSelector(drawnOnToday(tileOnToday), { timeout: 8000 });
   await tileSwitch.click();
   await page.waitForSelector(`[data-edit-tile="${tileOnToday}"] [role="switch"][aria-checked="false"]`);
 
@@ -1118,7 +1122,7 @@ try {
   await page.waitForSelector(`[data-edit-tile="${tileOnToday}"] [role="switch"][aria-checked="true"]`);
   await page.locator('[data-edit-done]').click();
   await page.waitForSelector('[data-pinned-row]');
-  await page.waitForSelector(`[data-live-tile="${tileOnToday}"]`);
+  await page.waitForSelector(drawnOnToday(tileOnToday));
   if (await page.locator('[data-pinned-row="doubt"]').count()) {
     throw new Error('the reset left a row the default set does not hold');
   }
