@@ -181,6 +181,13 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm ci
+      # The Android tier builds its probe bundles with Vite before the app, and the repo's
+      # tsconfig extends .svelte-kit/tsconfig.json, which only sync writes; the probe pages
+      # also import the compiled message catalogue.
+      - name: Compile message catalogues
+        run: npx paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
+      - name: Sync SvelteKit
+        run: npx svelte-kit sync
       - name: Let the emulator use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
