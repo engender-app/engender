@@ -51,6 +51,8 @@ const HEADLESS = process.env.ANDROID_TIER_HEADLESS === '1';
 const RECOVERY_ONLY = process.env.ANDROID_TIER_RECOVERY_ONLY === '1';
 const BACKUP_ONLY = process.env.ANDROID_TIER_BACKUP_ONLY === '1';
 const BACKUP_TEST = 'dev.engender.app.backup.NativeBackupSchedulingTest';
+// Leaves WorkManager refused until the process restarts, so it runs alone.
+const WORK_MANAGER_TEST = 'dev.engender.app.backup.WorkManagerStartupTest';
 const BACKUP_STAGES = new Set((process.env.ANDROID_TIER_BACKUP_STAGES ?? '').split(',').filter(Boolean));
 const KNOWN_BACKUP_STAGES = new Set(['defer', 'verify-deferred', 'catch-up', 'cleanup', 'prepare',
   'prepare-interrupted', 'resume-interrupted', 'verify', 'mounted-status', 'ownership-and-destination',
@@ -316,7 +318,7 @@ for (const avd of AVDS) {
             '--console=plain',
             ...(nativeOnly
               ? [`-Pandroid.testInstrumentationRunnerArguments.class=${NATIVE_TESTS}`]
-              : [`-Pandroid.testInstrumentationRunnerArguments.notClass=${BENCHMARK_TEST},${PIN_WAIT_TEST},${BACKUP_TEST},dev.engender.app.backup.ArchiveInstallationRecoveryTest,${KDF_BUDGET_TEST},dev.engender.app.reminders.LockedJournalProcessDeathTest,dev.engender.app.ocr.OcrOfflineRecognitionTest`])
+              : [`-Pandroid.testInstrumentationRunnerArguments.notClass=${BENCHMARK_TEST},${PIN_WAIT_TEST},${BACKUP_TEST},dev.engender.app.backup.ArchiveInstallationRecoveryTest,${KDF_BUDGET_TEST},${WORK_MANAGER_TEST},dev.engender.app.reminders.LockedJournalProcessDeathTest,dev.engender.app.ocr.OcrOfflineRecognitionTest`])
           ],
           {
             cwd: androidDir,
@@ -378,6 +380,14 @@ for (const avd of AVDS) {
         }
       } finally { stage('cleanup'); }
       if (!BACKUP_ONLY && failureCount === beforePin) activeRun.completedStages.push('pin-wait');
+      if (!nativeOnly && !BACKUP_ONLY) {
+        const result = device(['shell', 'am', 'instrument', '-w', '-r', '-e', 'class',
+          'dev.engender.app.backup.WorkManagerStartupTest#refusedInitializationReportsFailureWithoutAdvertisingASchedule',
+          TEST_RUNNER], { timeout: 180_000 });
+        writeFileSync(join(evidenceDir, `${avd}-work-manager-startup.log`),
+          `${result.stdout ?? ''}${result.stderr ?? ''}\nexit=${result.status} signal=${result.signal} error=${result.error ?? ''}\n`);
+        reportStage(`${avd}: refused WorkManager initialization`, result, { ok, fail });
+      }
       const beforeBackup = failureCount;
       const backupStage = (name, method = 'persistentDeliverySurvivesLifecycle') => {
         if (BACKUP_STAGES.size && !BACKUP_STAGES.has(name)) { console.log(`SKIP ${avd}: native backup ${name} (selected stages)`); return false; }
