@@ -1866,8 +1866,15 @@
     .setup.is-hero {
       --sun-mult: 1.25;
     }
+    /* Setup draws no rail, but the app it hands over to does. The column keeps
+       the rail's room and takes Today's width, so the field is in the same place
+       on both sides of the finish. Off by either, it jumped sideways, and Firefox
+       also scaled the old field and snapped its edge up at the end. */
+    :global(.app-main:has([data-setup-frame])) {
+      padding-left: calc(var(--rail-width) + var(--inset-left));
+    }
     .setup {
-      max-width: 640px;
+      max-width: var(--column-max);
       --blind-edge: calc(var(--space-6) + 175px * var(--step-grow, 1) * var(--sun-mult, 1) + 78px);
     }
     .setup-field {
