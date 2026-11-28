@@ -855,6 +855,10 @@ html[data-blind-scroll='exit']::view-transition-old(*.sun-shared-ring) {
 ::view-transition-new(blind) {
   animation: blind-slide var(--blind-dur, var(--dur-slow)) var(--blind-ease, var(--ease-out)) both;
 }
+/* The clip is measured from the snapshot's own height (100%), not the
+   window's. Without nested groups (Firefox) an old field narrower than the new
+   one is scaled up to it and gets taller, and a window-based inset left its
+   edge that much too low until the transition ended. */
 html {
   --pin-from: 0px;
   --pin-to: 0.01px;
@@ -869,11 +873,11 @@ html {
    composited. motion-system.test.ts checks the pinned keyframes. */
 @keyframes blind-slide {
   from {
-    clip-path: inset(0 0 calc(100vh - var(--blind-from, 0px)) 0 round 0 0 var(--r-block) var(--r-block));
+    clip-path: inset(0 0 calc(100% - var(--blind-from, 0px)) 0 round 0 0 var(--r-block) var(--r-block));
     outline-offset: var(--pin-from);
   }
   to {
-    clip-path: inset(0 0 calc(100vh - var(--blind-to, 0px)) 0 round 0 0 var(--r-block) var(--r-block));
+    clip-path: inset(0 0 calc(100% - var(--blind-to, 0px)) 0 round 0 0 var(--r-block) var(--r-block));
     outline-offset: var(--pin-to);
   }
 }
@@ -885,11 +889,11 @@ html {
    can let it cross that inset before it leaves the window. */
 html[data-blind-scroll]::view-transition-group-children(field) { overflow: visible; }
 html[data-blind-scroll='exit']::view-transition-old(blind) {
-  clip-path: inset(0 0 calc(100vh - var(--blind-from)) 0 round 0 0 var(--r-block) var(--r-block));
+  clip-path: inset(0 0 calc(100% - var(--blind-from)) 0 round 0 0 var(--r-block) var(--r-block));
   animation-name: blind-scroll-out;
 }
 html[data-blind-scroll='enter']::view-transition-new(blind) {
-  clip-path: inset(0 0 calc(100vh - var(--blind-to)) 0 round 0 0 var(--r-block) var(--r-block));
+  clip-path: inset(0 0 calc(100% - var(--blind-to)) 0 round 0 0 var(--r-block) var(--r-block));
   animation-name: blind-scroll-in;
 }
 @keyframes blind-scroll-out {
