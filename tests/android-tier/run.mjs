@@ -51,6 +51,8 @@ const HEADLESS = process.env.ANDROID_TIER_HEADLESS === '1';
 const RECOVERY_ONLY = process.env.ANDROID_TIER_RECOVERY_ONLY === '1';
 const BACKUP_ONLY = process.env.ANDROID_TIER_BACKUP_ONLY === '1';
 const BACKUP_TEST = 'dev.engender.app.backup.NativeBackupSchedulingTest';
+// Refuses any package but an isolated one, so the main run cannot hold it.
+const SQLITE_LIFECYCLE_TEST = 'dev.engender.app.sqlite.SqlitePluginLifecycleTest';
 // Leaves WorkManager refused until the process restarts, so it runs alone.
 const WORK_MANAGER_TEST = 'dev.engender.app.backup.WorkManagerStartupTest';
 const BACKUP_STAGES = new Set((process.env.ANDROID_TIER_BACKUP_STAGES ?? '').split(',').filter(Boolean));
@@ -318,7 +320,7 @@ for (const avd of AVDS) {
             '--console=plain',
             ...(nativeOnly
               ? [`-Pandroid.testInstrumentationRunnerArguments.class=${NATIVE_TESTS}`]
-              : [`-Pandroid.testInstrumentationRunnerArguments.notClass=${BENCHMARK_TEST},${PIN_WAIT_TEST},${BACKUP_TEST},dev.engender.app.backup.ArchiveInstallationRecoveryTest,${KDF_BUDGET_TEST},${WORK_MANAGER_TEST},dev.engender.app.reminders.LockedJournalProcessDeathTest,dev.engender.app.ocr.OcrOfflineRecognitionTest`])
+              : [`-Pandroid.testInstrumentationRunnerArguments.notClass=${BENCHMARK_TEST},${PIN_WAIT_TEST},${BACKUP_TEST},dev.engender.app.backup.ArchiveInstallationRecoveryTest,${KDF_BUDGET_TEST},${SQLITE_LIFECYCLE_TEST},${WORK_MANAGER_TEST},dev.engender.app.reminders.LockedJournalProcessDeathTest,dev.engender.app.ocr.OcrOfflineRecognitionTest`])
           ],
           {
             cwd: androidDir,
@@ -590,6 +592,17 @@ for (const avd of AVDS) {
       activeRun.completedStages.push('offline-ocr');
       activeRun.offlineOcr = { package: pkg, build: ocrBuild };
       ok(`${avd}: fresh English and Polish OCR in airplane mode`);
+      // The OCR stage removes the pair it installed; the isolated build is still on disk.
+      for (const apk of [APP_APK, TEST_APK]) {
+        const installed = device(['install', '-t', apk], { timeout: 120000 });
+        if (installed.status !== 0 || installed.error || installed.signal) throw new Error('isolated lifecycle APK install failed');
+      }
+      const lifecycle = device(['shell', 'am', 'instrument', '-w', '-r', '-e', 'class',
+        'dev.engender.app.sqlite.SqlitePluginLifecycleTest#destructionDrainsWritesReleasesKeyAndRefusesLateCalls',
+        `${pkg}.test/androidx.test.runner.AndroidJUnitRunner`], { timeout: 120000 });
+      writeFileSync(join(evidenceDir, `${avd}-sqlite-lifecycle.log`),
+        `${lifecycle.stdout ?? ''}${lifecycle.stderr ?? ''}\nexit=${lifecycle.status} signal=${lifecycle.signal} error=${lifecycle.error ?? ''}\n`);
+      reportStage(`${avd}: SQLite bridge destruction`, lifecycle, { ok, fail });
     }
     if (failureCount === failuresBefore) evidenceRuns.push(activeRun);
   } catch (e) {
