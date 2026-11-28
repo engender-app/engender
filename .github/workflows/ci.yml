@@ -221,6 +221,16 @@ jobs:
         run: |
           mkdir -p ci-logs
           npm run test:android 2>&1 | tee ci-logs/android-tier.log
+      # A tier that loses its emulator reports only "device offline". These say
+      # whether the runner ran out of memory or the kernel killed the emulator.
+      - name: Host memory after a failed tier
+        if: failure()
+        run: |
+          mkdir -p ci-logs
+          {
+            free -h
+            sudo dmesg -T | grep -iE 'out of memory|oom-kill|killed process|segfault' || echo 'no kernel out-of-memory or segfault lines'
+          } 2>&1 | tee ci-logs/host-memory.log
       - name: Keep Android tier evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
