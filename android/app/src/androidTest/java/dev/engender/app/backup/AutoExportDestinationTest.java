@@ -19,6 +19,9 @@ import java.security.MessageDigest;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -91,17 +94,36 @@ public class AutoExportDestinationTest {
     private boolean holds(Uri uri) {
         return app.getContentResolver().getPersistedUriPermissions().stream().anyMatch(permission -> permission.getUri().equals(uri));
     }
+    /* A real one-chunk archive under the saved password: delivery opens what it
+       wrote before it counts it (ArchiveReadBack, which documents the layout). */
+    private static byte[] sealedArchive(String password) throws Exception {
+        byte[] salt = new byte[16];
+        byte[] header = ("{\"chunkSize\":1024,\"totalChunks\":1,\"salt\":\"" + Base64.encodeToString(salt, Base64.NO_WRAP)
+            + "\",\"kdf\":{\"memorySize\":1024,\"iterations\":1,\"parallelism\":1,\"hashLength\":32}}")
+            .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        java.io.ByteArrayOutputStream body = new java.io.ByteArrayOutputStream();
+        java.io.DataOutputStream framing = new java.io.DataOutputStream(body);
+        framing.writeBytes("GDIARY");
+        framing.writeShort(2);
+        framing.writeInt(header.length);
+        framing.write(header);
+        byte[] nonce = new byte[12];
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(AutoExportPlugin.deriveArgon2id(password, salt, 1024, 1, 1, 32), "AES"),
+            new GCMParameterSpec(128, nonce));
+        cipher.updateAAD(body.toByteArray());
+        cipher.updateAAD(new byte[4]);
+        framing.write(nonce);
+        framing.write(cipher.doFinal("proof".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        return body.toByteArray();
+    }
+
     private CapturedCall deliver(AutoExportPlugin plugin) {
         try {
-            java.io.ByteArrayOutputStream body = new java.io.ByteArrayOutputStream();
-            java.io.DataOutputStream framing = new java.io.DataOutputStream(body);
-            byte[] header = "{\"chunkSize\":1024,\"totalChunks\":1}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
-            framing.writeBytes("GDIARY");
-            framing.writeShort(2);
-            framing.writeInt(header.length);
-            framing.write(header);
-            framing.write(new byte[29]);
-            byte[] bytes = body.toByteArray();
+            CapturedCall password = new CapturedCall("setPassword", new JSObject().put("password", "a saved backup password"));
+            plugin.setPassword(password);
+            assertNull(password.error);
+            byte[] bytes = sealedArchive("a saved backup password");
             CapturedCall begin = new CapturedCall("beginBackup", new JSObject().put("fileName", "proof.ttbackup"));
             plugin.beginBackup(begin);
             assertNull(begin.error);
