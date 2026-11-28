@@ -68,6 +68,21 @@
     if (tile) requestAnimationFrame(() => tile.removeAttribute('data-intentional-tile-exit'));
   }
 
+  /* A note that changes while the tile stays - the dose panel's "A dose today" becoming
+     "Logged at 9:14" - crosses its words rather than cutting them, and the foot travels its
+     height when the new words take more or fewer lines: ListRow's own treatment of a line.
+     The leaving words keep the spot they were in, which is inside the foot's padding. */
+  const noteOut = (node: Element) => {
+    const element = node as HTMLElement;
+    const top = element.offsetTop;
+    const left = element.offsetLeft;
+    const transition = crossfade(node);
+    element.style.top = `${top}px`;
+    element.style.left = `${left}px`;
+    return transition;
+  };
+  const noteIn = (node: Element) => crossfade(node, undefined, { direction: 'in' });
+
   /* collapse follows the layout axis, giving back width on a row and height
      when stacked. Attach it to Tile because TileGrid receives its children
      as one snippet. Svelte needs |global here so the transition runs when a
@@ -86,21 +101,6 @@
      Look back door then left the grid in one frame, cut rather than
      collapsed, and a navigation starting after mount was missed the same
      way. Notice.svelte writes its params inline for the same reason. */
-  /* A note that changes while the tile stays - the dose panel's "A dose today" becoming
-     "Logged at 9:14" - crosses its words rather than cutting them, and the foot travels its
-     height when the new words take more or fewer lines: ListRow's own treatment of a line.
-     The leaving words keep the spot they were in, which is inside the foot's padding. */
-  const noteOut = (node: Element) => {
-    const element = node as HTMLElement;
-    const top = element.offsetTop;
-    const left = element.offsetLeft;
-    const transition = crossfade(node);
-    element.style.top = `${top}px`;
-    element.style.left = `${left}px`;
-    return transition;
-  };
-  const noteIn = (node: Element) => crossfade(node, undefined, { direction: 'in' });
-
   const group = readGroup();
   const panel = () => ({ skip: navigating.to !== null || heldByReadGroup(group) });
 

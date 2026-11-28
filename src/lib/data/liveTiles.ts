@@ -339,9 +339,10 @@ function panelDoses(input: HomeTilesInput, active: readonly RegimenEpisode[]): P
   });
   if (marking.length === 0) return [nextOf(active[0])];
   /* A stable sort, so two regimens due the same day keep episode order. One logged today
-     counts as due today, so the panel keeps leading with it for the rest of the day. */
-  const dueDay = (dose: PanelDose) => (dose.loggedToday !== null ? today : (dose.next?.epochDay ?? Infinity));
-  return marking.map(nextOf).sort((a, b) => dueDay(a) - dueDay(b));
+     ranks just after anything still due today and ahead of every later day, so the panel
+     keeps leading with it for the rest of the day without burying a dose still to take. */
+  const rank = (dose: PanelDose) => (dose.loggedToday !== null ? today + 0.5 : (dose.next?.epochDay ?? Infinity));
+  return marking.map(nextOf).sort((a, b) => rank(a) - rank(b));
 }
 
 /** Home's grid: every kind, gated, in `LIVE_TILE_ORDER`, with nothing

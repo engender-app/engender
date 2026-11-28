@@ -422,6 +422,29 @@ describe('what each tile says', () => {
     expect(tile.note).toBe(m.tile_dose_logged_today({ time: `time:${NOW}` }));
   });
 
+  it('an early dose from yesterday that covers today does not hold the panel in today', () => {
+    const early = [{ id: 1, timestamp: NOW - 24 * 3600_000, drug: 'Estradiol patch' }] as unknown as HomeTileReads['scheduleDoses'];
+    const tile = tileNamed('dose-panel', { reads: { scheduleDoses: early } })!;
+    expect(tile.tier).toBe('moment');
+    expect(tile.note).toBe(m.tile_dose_next({ date: `weekday:${TODAY + 3}` }));
+  });
+
+  /* Two regimens on a rhythm, both with a slot today, one logged and one not: the one
+     still waiting for a dose leads, and the logged one is named after it. */
+  it('leads with a dose still due today over one already logged today', () => {
+    const second: RegimenEpisode = { ...episode, id: 'ep-2', drug: 'Spironolactone', route: 'oral' };
+    const tile = tileNamed('dose-panel', {
+      reads: {
+        episodes: [episode, second],
+        schedules: [schedule, { ...schedule, id: 'sched-2', episodeId: 'ep-2' }],
+        scheduleDoses: [{ id: 1, timestamp: NOW, drug: 'Estradiol patch' }] as unknown as HomeTileReads['scheduleDoses']
+      }
+    })!;
+    expect(tile.value).toBe('Spironolactone');
+    expect(tile.tier).toBe('today');
+    expect(tile.note).toContain(m.tile_dose_also({ drugs: 'Estradiol patch' }));
+  });
+
   it('the dose panel names the next day once the logged day is over', () => {
     const tile = tileNamed('dose-panel', {
       todayEpochDay: TODAY + 1,

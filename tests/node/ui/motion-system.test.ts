@@ -1365,7 +1365,7 @@ describe('the cap on animating layout', () => {
     },
     {
       selector: ".kit-tiles:not([data-rows]):not([data-tight]) > .kit-tile[data-weight='card']",
-      props: ['padding'],
+      props: ['min-height', 'padding'],
       reason:
         "a live tile becoming the only card on its line when its neighbour leaves, or ceasing to be (pre-release-human 23): one card of at most three on Home steps between the pair size and the row size, so its vertical padding (16 to 12px) and its title-to-value gap (8 to 4px) move with its min-height over --dur-med instead of shrinking it 12px in one frame after the neighbour's collapse. The rows under it move with it. Ending the regimen beside a recovery card at 1280 and 4x CPU throttling sampled 13 frames over the shrink, the longest gap 18ms and no edge moving more than 14px in a frame. Under reduced motion the size lands at once"
     },
@@ -1373,6 +1373,11 @@ describe('the cap on animating layout', () => {
       selector: ".kit-tiles:not([data-rows]):not([data-tight]) > .kit-tile[data-weight='card'] .kit-tile-main",
       props: ['gap'],
       reason: 'the same card size step as the entry above: the gap between the title and the value inside it'
+    },
+    {
+      selector: ".kit-tiles:not([data-rows]):not([data-tight]) > .kit-tile[data-weight='card'] .kit-tile-value",
+      props: ['font-size'],
+      reason: 'the same card size step: the value steps from the card size to the row size (40 to 28px), one line of text in one card'
     }
   ];
 

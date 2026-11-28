@@ -712,8 +712,9 @@ a.kit-entry:active {
 
 /* Every phone in portrait, not just the 390px floor: at 412 a pair was two 182px cards with
    their values wrapping to three lines in Polish, so a 22px wider phone drew a different
-   screen. */
-@media (max-width: 430px) {
+   screen. Asked of the grid rather than the viewport, so a narrow window on a desktop
+   stacks too: a 430px phone gives the grid 390px. */
+@container kit-tiles (max-width: 390px) {
   .kit-tiles:not([data-tight]) > * {
     flex-basis: 100%;
   }
@@ -894,48 +895,44 @@ a.kit-entry:active {
    card with nobody beside it does not, and at full width the floor was a band of colour
    with one number in its corner. Only sizes change here, never the arrangement, and they
    transition: a card whose neighbour leaves becomes alone a frame after the neighbour's
-   collapse ends, and must shrink rather than snap. */
+   collapse ends, and must shrink rather than snap. The sizes are set once as properties,
+   and the two ways of being alone only switch them. */
 .kit-tiles:not([data-rows]):not([data-tight]) > .kit-tile[data-weight='card'] {
+  --tile-floor: 176px;
+  --tile-pad-block: var(--space-4);
+  --tile-stack-gap: var(--space-2);
+  --tile-value-size: var(--text-3xl);
+  min-height: var(--tile-floor);
+  padding-top: var(--tile-pad-block);
+  padding-bottom: var(--tile-pad-block);
   transition:
     min-height var(--dur-med) var(--ease-in-out),
     padding var(--dur-med) var(--ease-in-out);
 }
 
 .kit-tiles:not([data-rows]):not([data-tight]) > .kit-tile[data-weight='card'] .kit-tile-main {
+  gap: var(--tile-stack-gap);
   transition: gap var(--dur-med) var(--ease-in-out);
 }
 
 .kit-tiles:not([data-rows]):not([data-tight]) > .kit-tile[data-weight='card'] .kit-tile-value {
+  font-size: var(--tile-value-size);
   transition: font-size var(--dur-med) var(--ease-in-out);
 }
 
 .kit-tiles:not([data-rows]):not([data-tight]) > .kit-tile[data-weight='card']:is(:only-child, :nth-child(odd):last-child) {
-  min-height: 0;
-  padding-top: var(--space-3);
-  padding-bottom: var(--space-3);
+  --tile-floor: 0px;
+  --tile-pad-block: var(--space-3);
+  --tile-stack-gap: var(--space-1);
+  --tile-value-size: var(--text-2xl);
 }
 
-.kit-tiles:not([data-rows]):not([data-tight]) > .kit-tile[data-weight='card']:is(:only-child, :nth-child(odd):last-child) .kit-tile-main {
-  gap: var(--space-1);
-}
-
-.kit-tiles:not([data-rows]):not([data-tight]) > .kit-tile[data-weight='card']:is(:only-child, :nth-child(odd):last-child) .kit-tile-value {
-  font-size: var(--text-2xl);
-}
-
-@media (max-width: 430px) {
+@container kit-tiles (max-width: 390px) {
   .kit-tiles:not([data-rows]):not([data-tight]) > .kit-tile[data-weight='card'] {
-    min-height: 0;
-    padding-top: var(--space-3);
-    padding-bottom: var(--space-3);
-  }
-
-  .kit-tiles:not([data-rows]):not([data-tight]) > .kit-tile[data-weight='card'] .kit-tile-main {
-    gap: var(--space-1);
-  }
-
-  .kit-tiles:not([data-rows]):not([data-tight]) > .kit-tile[data-weight='card'] .kit-tile-value {
-    font-size: var(--text-2xl);
+    --tile-floor: 0px;
+    --tile-pad-block: var(--space-3);
+    --tile-stack-gap: var(--space-1);
+    --tile-value-size: var(--text-2xl);
   }
 }
 

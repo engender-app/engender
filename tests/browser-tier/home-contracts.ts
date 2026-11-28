@@ -550,6 +550,13 @@ export async function homeContracts(): Promise<Result[]> {
     !root().querySelector('[data-live-tile="safe-space-nudge"]') &&
     !node(root(), '[data-home-tiles-fold]').textContent!.includes(m.safe_space_title())
   );
+  /* At 390 cards stack one per line, so each is alone on its line and takes the row's size
+     rather than the pair's 176px floor; the offer, with no reading, is a notice as tall as
+     its words. */
+  await check('The offer and the stacked cards are as tall as what they show', () => {
+    const height = (selector: string) => node(root(), selector).getBoundingClientRect().height;
+    return height('[data-live-notice="safe-space-nudge"]') <= 100 && height('[data-live-tile="surgery-countdown"]') <= 130;
+  });
   await check(
     'Live tile overflow is named button with collapsed state',
     () =>
