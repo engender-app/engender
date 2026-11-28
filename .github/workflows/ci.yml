@@ -189,6 +189,12 @@ jobs:
       - name: Create gd26 and tracker35
         run: |
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          # One AVD directory for avdmanager, the config edit below and the Android tier's
+          # emulator: newer command-line tools no longer create AVDs in ~/.android/avd by
+          # default, and the config edit then found no config.ini to append to.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           # sdkmanager stops reading once every licence is accepted, and yes then dies of
           # SIGPIPE (141). Under the runner's pipefail that failed the step after a
           # successful licence run, so only yes's own exit is forgiven here.
@@ -199,7 +205,7 @@ jobs:
           echo no | "$sdk/avdmanager" create avd -n gd26 -d pixel_2 -k 'system-images;android-26;google_apis;x86_64'
           echo no | "$sdk/avdmanager" create avd -n tracker35 -d pixel_6 -k 'system-images;android-35;google_apis;x86_64'
           for avd in gd26 tracker35; do
-            printf 'hw.ramSize=2048\ndisk.dataPartition.size=6G\n' >> "$HOME/.android/avd/$avd.avd/config.ini"
+            printf 'hw.ramSize=2048\ndisk.dataPartition.size=6G\n' >> "$ANDROID_AVD_HOME/$avd.avd/config.ini"
           done
       - name: Android tier
         env:
