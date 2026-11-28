@@ -506,9 +506,12 @@ function settleGrid(node: Element, duration: number): void {
   style.display = display;
 
   const easing = EASE_OUT_CSS;
+  const origin = parent.getBoundingClientRect();
   moving.forEach((child, i) => {
     const dx = before[i].left - after[i].left;
     const dy = before[i].top - after[i].top;
+    const resized = Math.abs(before[i].width - after[i].width) >= 1 || Math.abs(before[i].height - after[i].height) >= 1;
+    if (resized && duration > 0) return reshapeInPlace(child, before[i], after[i], origin, duration, easing);
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
     child.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], {
       duration,
@@ -523,6 +526,69 @@ function settleGrid(node: Element, duration: number): void {
     duration,
     easing
   });
+}
+
+/** A tile the rewrap moves to another line and another size: the third card of three
+    taking the place beside the one that stayed. A transform carries the place but not the
+    size, and stretching the block to its new size would stretch its words with it, so the
+    tile changed place, width and height in one frame.
+
+    Instead the tile stands in its new slot from the first frame, unseen, so the grid lays
+    out once; a copy of it as it was rides on top from the old box to the new one, as one
+    absolutely positioned box whose size is the only thing animating. Once the copy has
+    landed, the tile fades in over it, words on words in the same place, and the copy goes.
+    The block is one object throughout, and its words are always on it. */
+function reshapeInPlace(
+  child: HTMLElement,
+  from: DOMRect,
+  to: DOMRect,
+  origin: DOMRect,
+  duration: number,
+  easing: string
+): void {
+  const parent = child.parentElement!;
+  const ghost = child.cloneNode(true) as HTMLElement;
+  for (const name of [...ghost.getAttributeNames()]) if (name.startsWith('data-') || name === 'id' || name === 'href') ghost.removeAttribute(name);
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.inert = true;
+  Object.assign(ghost.style, {
+    position: 'absolute',
+    margin: '0',
+    left: `${from.left - origin.left}px`,
+    top: `${from.top - origin.top}px`,
+    width: `${from.width}px`,
+    height: `${from.height}px`,
+    minHeight: '0',
+    pointerEvents: 'none',
+    zIndex: '1',
+    animation: 'none',
+    transition: 'none'
+  });
+  const parentPosition = parent.style.position;
+  if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+  parent.append(ghost);
+  const travel = ghost.animate(
+    [
+      { left: `${from.left - origin.left}px`, top: `${from.top - origin.top}px`, width: `${from.width}px`, height: `${from.height}px` },
+      { left: `${to.left - origin.left}px`, top: `${to.top - origin.top}px`, width: `${to.width}px`, height: `${to.height}px`, offset: 0.6 },
+      { left: `${to.left - origin.left}px`, top: `${to.top - origin.top}px`, width: `${to.width}px`, height: `${to.height}px` }
+    ],
+    { duration, easing, fill: 'forwards' }
+  );
+  /* The copy lands at 60%, and the tile fades in on top of it from there: over a block
+     identical to its own, only its words appear. Under the copy, they would have appeared
+     in one frame when the copy went. */
+  const { position, zIndex } = child.style;
+  child.style.position = 'relative';
+  child.style.zIndex = '2';
+  child.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration, easing: 'linear' });
+  const done = () => {
+    ghost.remove();
+    parent.style.position = parentPosition;
+    child.style.position = position;
+    child.style.zIndex = zIndex;
+  };
+  travel.finished.then(done, done);
 }
 
 /** The panel taking a slot over: it travels out of wherever it was promoted from and fades

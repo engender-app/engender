@@ -222,9 +222,21 @@
      SQL adds their round trips to the agenda's own. The panel arriving or
      leaving projects these same facts without another read. */
   let agendaQuery = liveQuery((j) => readAgenda(j, today));
+  /* The panel can leave before the agenda has read the write that made it leave: ending a
+     regimen, the tiles answered first, and for two frames the agenda drew that regimen's
+     dose rows from its last answer and took them away again, moving everything under it
+     192px down and back. So the rows stay withheld while the panel is up, and after it goes
+     until the agenda's own read in flight lands. Nothing is in flight when the panel is
+     switched off rather than ended, so the rows come back at once then. */
+  let panelHeld = false;
+  let withholdDoseSlots = $derived.by(() => {
+    if (liveTiles.dosePanelDrawn) return (panelHeld = true);
+    if (!agendaQuery.running) panelHeld = false;
+    return panelHeld;
+  });
   let agenda = $derived(
     liveTiles.ready
-      ? projectAgenda(agendaQuery.value, liveTiles.dosePanelDrawn)
+      ? projectAgenda(agendaQuery.value, withholdDoseSlots)
       : null
   );
   let agendaExpanded = $state(false);
