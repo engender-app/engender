@@ -1019,8 +1019,8 @@ await flow('editing Today', async () => {
 try {
   await fresh('/');
   await page.waitForSelector('[data-edit-today]');
-  /* A live kind draws as a tile, or as a notice where it has no reading (the Safe space
-     offer, pre-release-human 23); the editor switches both. */
+  /* A live kind draws as a tile, or as a notice where it has no reading to put colour behind
+     (the Safe space offer); the editor switches both. */
   const drawnOnToday = (kind) => `[data-live-tile="${kind}"], [data-live-notice="${kind}"]`;
   const tileOnToday = await page.locator('[data-live-tile], [data-live-notice]').first()
     .evaluate((node) => node.getAttribute('data-live-tile') ?? node.getAttribute('data-live-notice'));

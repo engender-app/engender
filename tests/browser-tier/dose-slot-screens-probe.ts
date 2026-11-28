@@ -44,8 +44,8 @@ publishFixture('dose-slot-screens', async () => {
       results.push({ route, text: row.textContent! });
       if (route === '/') {
         /* The covered slot prompts no dose today. Covered from yesterday, the panel names the
-           next uncovered one; logged today, it says when, for the rest of the day
-           (pre-release-human 23). */
+           next uncovered one; logged today, it stays in the today row and says when, for the
+           rest of the day. */
         const panelLine = offset === 0
           ? m.tile_dose_logged_today({ time: fmtTime(startOfDayTimestamp(today) + 12 * 3600000) })
           : m.tile_dose_next({ date });
