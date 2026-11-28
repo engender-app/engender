@@ -2,7 +2,7 @@ import { mountScreen, until } from './mount-screen';
 import { fixture, today } from './screen-contracts/fixture';
 import { publishFixture } from './mount';
 import { startOfDayTimestamp } from '$lib/data/epochDay';
-import { fmtDay } from '$lib/data/dates';
+import { fmtDay, fmtTime } from '$lib/data/dates';
 import { m } from '$lib/paraglide/messages';
 import { setLocale } from '$lib/paraglide/runtime';
 import { hubRowLine } from '$lib/data/vocabulary/hubLabels';
@@ -43,8 +43,13 @@ publishFixture('dose-slot-screens', async () => {
       }, `${route} next uncovered slot`);
       results.push({ route, text: row.textContent! });
       if (route === '/') {
-        /* The covered slot prompts no dose today: the panel names the next uncovered one. */
-        await until(() => screen.target.querySelector('[data-dose-panel-tile]')?.textContent?.includes(m.tile_dose_next({ date })), 'dose panel next uncovered slot');
+        /* The covered slot prompts no dose today. Covered from yesterday, the panel names the
+           next uncovered one; logged today, it says when, for the rest of the day
+           (pre-release-human 23). */
+        const panelLine = offset === 0
+          ? m.tile_dose_logged_today({ time: fmtTime(startOfDayTimestamp(today) + 12 * 3600000) })
+          : m.tile_dose_next({ date });
+        await until(() => screen.target.querySelector('[data-dose-panel-tile]')?.textContent?.includes(panelLine), 'dose panel line for the covered slot');
       }
       if (params.get('view') === route) {
         (window as unknown as { doseSlotView: typeof screen }).doseSlotView = screen;
