@@ -152,8 +152,9 @@ async function startEmulator(avd, port) {
   if (LOCK_ONLY && !HEADLESS) args.push('-gpu', 'host');
   // The API 26 goldfish kernel panics while mapping graphics DMA buffers.
   // Keep its native checks running without the emulator's GLDMA transport.
-  if (HEADLESS) args.push('-no-window', '-gpu', 'swiftshader', '-feature',
-    NATIVE_ONLY.has(avd) ? '-Vulkan,-GLDMA' : '-Vulkan');
+  // Headless runs drop it on every AVD: on CI the host segfaulted in a
+  // RenderThread while tracker35 was running and the device went offline.
+  if (HEADLESS) args.push('-no-window', '-gpu', 'swiftshader', '-feature', '-Vulkan,-GLDMA');
   else if (NATIVE_ONLY.has(avd)) args.push('-feature', '-GLDMA');
   ownedEmulator = await startOwnedEmulator({
     name: disposableName, query: queryDevice, timeout: BOOT_TIMEOUT_MS,
