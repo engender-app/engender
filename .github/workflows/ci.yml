@@ -189,7 +189,10 @@ jobs:
       - name: Create gd26 and tracker35
         run: |
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
-          yes | "$sdk/sdkmanager" --licenses > /dev/null
+          # sdkmanager stops reading once every licence is accepted, and yes then dies of
+          # SIGPIPE (141). Under the runner's pipefail that failed the step after a
+          # successful licence run, so only yes's own exit is forgiven here.
+          (yes || true) | "$sdk/sdkmanager" --licenses > /dev/null
           "$sdk/sdkmanager" emulator platform-tools \
             'system-images;android-26;google_apis;x86_64' \
             'system-images;android-35;google_apis;x86_64' > /dev/null
