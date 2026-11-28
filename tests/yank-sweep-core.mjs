@@ -1227,7 +1227,10 @@ export function samplerExpression(act, ms, names) {
 
     const frames = [];
     const t0 = performance.now();
-    const tl0 = Number(document.timeline.currentTime);
+    /* Absent outside a browser (the Node tier's own fake document), where every step falls
+       back to the read time. */
+    const timeline = document.timeline;
+    const tl0 = timeline ? Number(timeline.currentTime) : NaN;
     /* The gesture starts on the second frame, not before the first. A
        resting frame is what "it was there and then it was not" is measured
        against, and without one the sweep cannot see a cut that finishes
@@ -1346,7 +1349,8 @@ export function samplerExpression(act, ms, names) {
            computed for. On a loaded runner a read can land well into its frame, so
            two frames of animation can be read 17ms apart; steps are measured
            against this rather than against the moment of reading. */
-        const ft = Math.round((Number(document.timeline.currentTime) - tl0) * 10) / 10;
+        const clockAt = timeline ? Number(timeline.currentTime) - tl0 : NaN;
+        const ft = Number.isFinite(clockAt) ? Math.round(clockAt * 10) / 10 : undefined;
         frames.push({ at: Math.round(now), ft, wallAt: performance.timeOrigin + performance.now(), active, rows, vt });
         if (!started) {
           started = true;
