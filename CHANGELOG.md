@@ -6,7 +6,7 @@ its own, and refuses a section that leaves one of the four call-outs
 unanswered. Those four are what a person needs to know before installing an
 update, and "none" is a perfectly good answer to any of them.
 
-## 1.0.0
+## 1.1.0
 
 engender is a journal for your gender and your transition. Mark euphoria,
 dysphoria and anything else each day on scales you name, keep photos and care
@@ -27,7 +27,7 @@ can close the journal as soon as you leave the app. Android reminders use a
 generic label by default. The Android build does not request the INTERNET
 permission.
 
-This stable release supports updates from 1.0.0-rc.1. Earlier development
+This is the first stable release. It supports updates from 1.0.0-rc.1. Earlier development
 builds, including the August web beta, do not establish a supported update
 path.
 
@@ -629,53 +629,9 @@ Search queries held for returning from an entry stay in memory and are cleared
 on lock. They no longer leave plaintext copies in browser storage. Reloading
 an entry clears the held query and filters.
 
-- Schema changes: this release uses schema {{schema}}. Journals from 1.0.0-rc.1 start at schema 88 and migrate forward on first open.
-- Archive format changes: format 2 stays format 2. Archives made by rc.1 still restore, and the sections of the removed areas are skipped on restore. A 1.0.0 archive holds sections rc.1 does not know, so rc.1 may refuse it as made by a newer version. Archives from development builds are not a supported restore path.
-- Security migrations: none. Play retains its separate signing key and update path. The planned F-Droid route preserves the GitHub APK developer signature, but switching between GitHub and F-Droid remains unverified pending reproducibility and installed-update checks. Before uninstalling to leave an incompatible channel, export an Archive and verify restoration on a separate disposable installation.
-- Minimum supported version: 1.0.0-rc.1.
-
-## 1.0.0-rc.2
-
-This is the second release candidate for engender 1.0.0, a journal for your
-gender and your transition. It updates an installed 1.0.0-rc.1.
-
-**Before you update from rc.1:** export an encrypted backup. Updating removes
-the records and choices below. You need rc.1 to restore removed records from
-that backup.
-
-- measurements and sizes, including measurement unit and nudge settings
-- affirmations and See this again
-- saved journaling pauses and their Today tile setting
-- saved questions and counterevidence snapshots
-- tryouts of presentation steps and garments, with their mood ratings, notes
-  and photos
-- mood ratings and notes recorded on milestones
-- the ignored-words list from the Words reading
-- the roadmap's social, presentational and medical tracks, with their
-  checkmarks and "Not my path" choices, plus statuses from the Polish legal
-  steps replaced by the institution list or removed. Documents filed under
-  removed steps become unfiled.
-- saved entry templates, including their tags, scales and starter text
-- tally counts of misgendering and correct gendering. The misgendered entry tag
-  stays.
-- hair staging records and the start date used by Hair progress. Updating the
-  installed app moves hair photos to the Hair pose in Progress photos.
-  Restoring an rc.1 backup skips those photos.
-- reminder type choices
-- older duplicate medication stock records and their reminders, if you tracked
-  the same medication under spellings that differ only in capitalization or
-  surrounding spaces
-- older duplicate dilation schedules for the same procedure. Logged sessions
-  stay.
-- the separate Scheduled dose tile setting. The patch schedule moves into
-  the dose panel.
-
-The [full list of what is new, changed and removed](https://github.com/engender-app/engender/blob/main/CHANGELOG.md#100)
-is in the 1.0.0 notes.
-
-- Schema changes: this candidate uses schema 125. Journals from 1.0.0-rc.1 start at schema 88 and migrate forward on first open.
-- Archive format changes: format 2 stays format 2. Backups made by rc.1 still restore, without the removed areas. rc.1 may refuse a backup made by this version.
-- Security migrations: none.
+- Schema changes: this release uses schema 125. Journals from 1.0.0-rc.1 start at schema 88 and migrate forward on first open.
+- Archive format changes: format 2 stays format 2. Archives made by rc.1 still restore, and the sections of the removed areas are skipped on restore. A 1.1.0 archive holds sections rc.1 does not know, so rc.1 may refuse it as made by a newer version. Archives from development builds are not a supported restore path.
+- Security migrations: Android moves existing PIN and passphrase credential wraps to app-private storage on first use. Play retains its separate signing key and update path. The planned F-Droid route preserves the GitHub APK developer signature, but switching between GitHub and F-Droid remains unverified pending reproducibility and installed-update checks. Before uninstalling to leave an incompatible channel, export an Archive and verify restoration on a separate disposable installation.
 - Minimum supported version: 1.0.0-rc.1.
 
 ## 1.0.0-rc.1

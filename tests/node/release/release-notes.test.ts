@@ -85,8 +85,8 @@ describe('extractReleaseNotes', () => {
 });
 
 describe('published stable release notes', () => {
-  it('renders the actual candidate schema in the section used by publication', () => {
-    const output = execFileSync(process.execPath, ['scripts/release-notes.mjs', '1.0.0'], { encoding: 'utf8' });
+  it('states the actual candidate schema in the section used by publication', () => {
+    const output = execFileSync(process.execPath, ['scripts/release-notes.mjs', '1.1.0'], { encoding: 'utf8' });
     const schema = Math.max(...migrations.map((migration) => migration.version));
     validateStableReleaseNotes(output.trim(), schema);
     expect(output).not.toContain('{{schema}}');
@@ -95,7 +95,7 @@ describe('published stable release notes', () => {
   });
 
   it('rejects stale schema and minimum-version facts in published output', () => {
-    const output = extractReleaseNotes(readFileSync('CHANGELOG.md', 'utf8'), '1.0.0');
+    const output = extractReleaseNotes(readFileSync('CHANGELOG.md', 'utf8'), '1.1.0');
     const schema = Math.max(...migrations.map((migration) => migration.version));
     expect(() => validateStableReleaseNotes(output.replace(`uses schema ${schema}`, 'uses schema 86'), schema))
       .toThrow(/candidate schema/);
@@ -104,17 +104,17 @@ describe('published stable release notes', () => {
     expect(() => validateStableReleaseNotes(output, schema + 1)).toThrow(/candidate schema/);
   });
 
-  it('refuses stale facts in the actual published section even when Unreleased is correct', () => {
-    const changelog = readFileSync('CHANGELOG.md', 'utf8');
-    expect(() => extractReleaseNotes(changelog.replace('this release uses schema {{schema}}', 'this release uses schema 86'), '1.0.0'))
+  it('refuses stale facts in a 1.0.0 section', () => {
+    const notes = readFileSync('CHANGELOG.md', 'utf8').replace('## 1.1.0\n', '## 1.0.0\n');
+    expect(() => extractReleaseNotes(notes.replace(/this release uses schema \d+/, 'this release uses schema 86'), '1.0.0'))
       .toThrow(/candidate schema/);
-    expect(() => extractReleaseNotes(changelog.replace('## 1.0.0\n', '## 1.0.1\n'), '1.0.0'))
+    expect(() => extractReleaseNotes(notes.replace('## 1.0.0\n', '## 1.0.1\n'), '1.0.0'))
       .toThrow(/no section for 1\.0\.0/);
   });
 });
 
-describe('the 1.0.0 notes describe what ships', () => {
-  const notes = () => extractReleaseNotes(readFileSync('CHANGELOG.md', 'utf8'), '1.0.0');
+describe('the 1.1.0 notes describe what ships', () => {
+  const notes = () => extractReleaseNotes(readFileSync('CHANGELOG.md', 'utf8'), '1.1.0');
   const removed = [
     'Measurements and sizes', 'hormone curve', 'Affirmations', 'See this',
     'journaling pause', 'Saved questions', 'counterevidence snapshots', 'Words reading',
@@ -123,7 +123,7 @@ describe('the 1.0.0 notes describe what ships', () => {
     'old addresses', 'automatic archiving', 'Disguise inside the unlocked app'
   ];
 
-  it('has no Unreleased section left beside the 1.0.0 one', () => {
+  it('has no Unreleased section left beside the 1.1.0 one', () => {
     expect(readFileSync('CHANGELOG.md', 'utf8')).not.toMatch(/^## Unreleased/m);
   });
 
@@ -139,12 +139,12 @@ describe('the 1.0.0 notes describe what ships', () => {
   });
 
   it('carries the same removal advice in both store changelogs', () => {
-    const code = androidVersionCode('1.0.0');
+    const code = androidVersionCode('1.1.0');
     const en = readFileSync(`fastlane/metadata/android/en-US/changelogs/${code}.txt`, 'utf8');
     const pl = readFileSync(`fastlane/metadata/android/pl-PL/changelogs/${code}.txt`, 'utf8');
-    expect(en).toMatch(/removes measurements, affirmations/);
-    expect(en).toMatch(/export an encrypted backup first/);
-    expect(pl).toMatch(/usuwa pomiary, afirmacje/);
-    expect(pl).toMatch(/najpierw wyeksportuj zaszyfrowaną kopię zapasową/);
+    expect(en).toMatch(/removes some records, including saved templates, tally counts and hair staging/);
+    expect(en).toMatch(/Export an encrypted backup in 1\.0\.0-rc\.1 before updating/);
+    expect(pl).toMatch(/usuwa m\.in\. szablony wpisów, liczniki genderowania i samooceny włosów/);
+    expect(pl).toMatch(/Przed aktualizacją z 1\.0\.0-rc\.1 wyeksportuj zaszyfrowaną kopię/);
   });
 });
