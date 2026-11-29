@@ -47,6 +47,11 @@ describe('release publication contract', () => {
     expect(check).toBeGreaterThan(workflow.indexOf('- run: npm ci'));
     expect(check).toBeLessThan(workflow.indexOf('- name: Build unsigned Android release artifacts'));
     const step = workflow.slice(workflow.lastIndexOf('\n      - ', check), workflow.indexOf('\n      - ', check));
+    const compile = step.indexOf('paraglide-js compile');
+    const sync = step.indexOf('svelte-kit sync');
+    expect(compile).toBeGreaterThanOrEqual(0);
+    expect(sync).toBeGreaterThan(compile);
+    expect(step.indexOf('node scripts/check-reviewed-content.mjs')).toBeGreaterThan(sync);
     expect(step).not.toContain('if:');
   });
 
