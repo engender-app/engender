@@ -366,10 +366,8 @@ public class NativeBackupSchedulingTest extends AutoExportDeliveryTest {
             assertTrue(page.evaluate("document.querySelector('[data-auto-backup-status]').textContent").contains("Journal captured"));
             System.out.println("English native screen outcome: " + page.evaluate("document.querySelector('[data-auto-backup-status]').textContent"));
             page.evaluate("document.querySelector('[data-screen-header] a[href=\"/settings\"]').click()");
-            page.awaitTrue("!!document.querySelector('[data-list-row=\"language\"]')");
-            page.evaluate("document.querySelector('[data-list-row=\"language\"]').click()");
-            page.awaitTrue("!!document.querySelector('[data-sheet] [data-segment=\"pl\"]')");
-            page.evaluate("document.querySelector('[data-sheet] [data-segment=\"pl\"]').click()");
+            page.awaitTrue("!!document.querySelector('[data-segmented=\"language\"] [data-segment=\"pl\"]')");
+            page.evaluate("document.querySelector('[data-segmented=\"language\"] [data-segment=\"pl\"]').click()");
             page.awaitTrue("document.documentElement.lang==='pl' && !!document.querySelector('#journal-passphrase')");
             page.evaluate("window.__backupFixtureNavigation=true;location.href='/settings/export'");
             page.awaitTrue("!window.__backupFixtureNavigation && location.pathname==='/settings/export' && document.documentElement.lang==='pl' && !!document.querySelector('#journal-passphrase')");

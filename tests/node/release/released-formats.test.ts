@@ -76,6 +76,9 @@ async function checkReleasedFixture(directory: string, chain: Migration[] = migr
   copyFileSync(join(directory, 'journal.sqlite'), path);
   const driver = makeNodeSqliteDb(path);
   try {
+    const [existingHairPhotos] = Object.hasOwn(counts.sqliteTables, 'progress_photo')
+      ? await driver.query<{ n: number }>("SELECT COUNT(*) AS n FROM progress_photo WHERE pose = 'hair'")
+      : [{ n: 0 }];
     await runMigrations(driver, noopFileOps(), chain);
     assert.equal(await driver.getUserVersion(), Math.max(...chain.map((migration) => migration.version)));
     for (const [table, expected] of Object.entries(counts.sqliteTables)) {
@@ -99,10 +102,11 @@ async function checkReleasedFixture(directory: string, chain: Migration[] = migr
         && opened.payload.journal.effectCategories.some((category) => (category as { key?: string }).key === 'genital_sexual') ? 1 : 0;
       assert.equal(row.n, expected - droppedRows + splitRows, `released SQLite table ${table}`);
     }
-    /* Version 124 folds hair photos into progress photos rather than dropping
-       them: every released hair photo is a hair-pose one now. */
-    const [moved] = await driver.query<{ n: number }>("SELECT COUNT(*) AS n FROM progress_photo WHERE pose = 'hair'");
-    assert.equal(moved.n, counts.sqliteTables.hair_photo ?? 0, 'released hair photos became hair-pose progress photos');
+    /* Version 124 adds legacy hair photos to the Hair pose. Later fixtures
+       already have photos in that pose. */
+    const [hairPhotos] = await driver.query<{ n: number }>("SELECT COUNT(*) AS n FROM progress_photo WHERE pose = 'hair'");
+    assert.equal(hairPhotos.n, existingHairPhotos.n + (counts.sqliteTables.hair_photo ?? 0),
+      'released hair photos remain as hair-pose progress photos');
     assert.deepEqual(await driver.query('PRAGMA integrity_check'), [{ integrity_check: 'ok' }]);
     assert.deepEqual(await driver.query('PRAGMA foreign_key_check'), []);
   } finally {

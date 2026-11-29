@@ -1,15 +1,15 @@
 {
   "$comment": "Candidate stage1/stage2 checks precede tags; stable adds its matrix. Publish web and GitHub/Obtainium first, then record Play and F-Droid outcomes. Channel-live states are recorded only after publication. Reset evidence for each version, including hotfixes.",
-  "releaseVersion": "1.0.0",
-  "candidateRevision": "955ae520dda02de16be4f6a20c86be638f5c932e",
+  "releaseVersion": "1.1.0",
+  "candidateRevision": "e3b5a982e690062a6deba70fa48b4dc9cd7dd312",
   "androidTier": {
-    "revision": "955ae520dda02de16be4f6a20c86be638f5c932e",
-    "startedAt": "2026-10-15T13:01:02.047Z",
-    "passedAt": "2026-10-15T13:27:35.760Z",
+    "revision": "e3b5a982e690062a6deba70fa48b4dc9cd7dd312",
+    "startedAt": "2026-11-29T13:01:10.455Z",
+    "passedAt": "2026-11-29T13:22:20.432Z",
     "runs": [
       {
         "avd": "gd26",
-        "serial": "emulator-5588",
+        "serial": "emulator-5580",
         "api": 26,
         "nativeOnly": true,
         "kind": "core",
@@ -60,6 +60,9 @@
           "gd26 dev.engender.app.photos.PhotoDirectoryInitializationTest.anUnwritableDirectoryDoesNotSkipThePrivacyMarker",
           "gd26 dev.engender.app.screencapture.CaptureChoiceOnLeaveTest.allowedCaptureStaysVisibleWhenTheAppIsLeft",
           "gd26 dev.engender.app.screencapture.CaptureChoiceOnLeaveTest.captureNotAllowedStaysHiddenWhenTheAppIsLeftAndReturnedTo",
+          "gd26 dev.engender.app.screencapture.DisguiseCaptureTest.disguiseLeavesTheWindowCapturableWhenCaptureIsAllowed",
+          "gd26 dev.engender.app.screencapture.DisguiseCaptureTest.disguiseKeepsTheWindowSecureWhenCaptureIsOff",
+          "gd26 dev.engender.app.screencapture.DisguiseCaptureTest.theCaptureChoiceReturnsWhenDisguiseGoesOff",
           "gd26: install app APK for PIN wait stages",
           "gd26: install test APK for PIN wait stages",
           "gd26: PIN wait preferences",
@@ -75,17 +78,17 @@
           "gd26: native backup cleanup"
         ],
         "build": {
-          "variant": "r8Instrumented",
-          "apkSha256": "a9ce200cd26b7c51b04c0561127fa8aea3606dd1080f5ab4788c2eeb08e7d10a",
-          "testApkSha256": "4410f4388882cc64e083da16bab22a8c1b634aa7563f6b6383626ece1ebb2392"
+          "variant": "debug",
+          "apkSha256": "39627347e784a7d14215925bbd498dd4a2442f7520dd472fc670c17955932bc0",
+          "testApkSha256": "bd018b7b3093ecdafc11a5104fec741f72176140ec7cd76c2619b63cb4fd7258"
         },
-        "revision": "955ae520dda02de16be4f6a20c86be638f5c932e",
-        "startedAt": "2026-10-15T13:01:02.047Z",
-        "passedAt": "2026-10-15T13:27:35.760Z"
+        "revision": "e3b5a982e690062a6deba70fa48b4dc9cd7dd312",
+        "startedAt": "2026-11-29T13:01:10.455Z",
+        "passedAt": "2026-11-29T13:22:20.432Z"
       },
       {
         "avd": "tracker35",
-        "serial": "emulator-5588",
+        "serial": "emulator-5580",
         "api": 35,
         "nativeOnly": false,
         "kind": "core",
@@ -103,14 +106,21 @@
           "tracker35 dev.engender.app.backup.AutoExportDestinationTest.temporarilyUnmountedFolderStaysEnabledAndRetries",
           "tracker35 dev.engender.app.backup.AutoExportDestinationTest.pickingAgainAndDisablingReleasePersistedGrants",
           "tracker35 dev.engender.app.backup.BackupDeliveryDurabilityTest.failedForegroundAndWorkerDeliveriesPreserveLastGood",
+          "tracker35 dev.engender.app.backup.BackupDestinationTrustTest.aPickerAnswerThatIsNotAContentFolderIsRefusedAndNothingIsKept",
+          "tracker35 dev.engender.app.backup.BackupDestinationTrustTest.aRetryNeverWritesOrDeletesAStagedTargetOutsideTheFolder",
+          "tracker35 dev.engender.app.backup.BackupDestinationTrustTest.aStoredFolderThatIsNotAContentFolderIsClearedWithoutBeingOpened",
           "tracker35 dev.engender.app.backup.BackupManifestContractTest.installedPermissionsAndComponentsMatchLocalDelivery",
           "tracker35 dev.engender.app.backup.BackupPowerCutTest.powerCutHost",
+          "tracker35 dev.engender.app.backup.BackupReadBackDeliveryTest.aBackupThatDoesNotOpenWithTheSavedPasswordIsNeitherListedNorCounted",
           "tracker35 dev.engender.app.backup.ExportResetTest.resetRequestedDuringDerivationAllowsAnotherBackupWithoutRestart",
           "tracker35 dev.engender.app.backup.ExportResetTest.resetAbortsAScheduledReadThatNeverSettles",
           "tracker35 dev.engender.app.backup.ExportResetTest.resetDuringAttachmentReadAllowsAnotherBackupWithoutRestart",
           "tracker35 dev.engender.app.clipboard.SensitiveClipboardTest.takesTheKeyBackOffTheClipboardAfterTheInterval",
+          "tracker35 dev.engender.app.clipboard.SensitiveClipboardTest.aResetLeavesNewerClipboardContentWhereItIs",
           "tracker35 dev.engender.app.clipboard.SensitiveClipboardTest.leavesSomethingCopiedAfterTheKeyWhereItIs",
+          "tracker35 dev.engender.app.clipboard.SensitiveClipboardTest.theTimerArmedBeforeAResetDoesNotTouchWhatIsCopiedAfterIt",
           "tracker35 dev.engender.app.clipboard.SensitiveClipboardTest.writesThePendingClearDownWhereANewProcessWillFindIt",
+          "tracker35 dev.engender.app.clipboard.SensitiveClipboardTest.aResetTakesTheKeyOffTheClipboardAndDropsTheClear",
           "tracker35 dev.engender.app.clipboard.SensitiveClipboardTest.aClipboardRecordFromAnEarlierBootExpiresImmediately",
           "tracker35 dev.engender.app.clipboard.SensitiveClipboardTest.marksTheClipSensitiveSoTheKeyboardHistoryNeverSeesIt",
           "tracker35 dev.engender.app.csp.WebViewCspEnforcementTest.theShellEnforcesTheDocumentsPolicyAndStillAllowsWhatTheAppNeeds",
@@ -118,13 +128,17 @@
           "tracker35 dev.engender.app.disguise.DisguiseAliasTest.anUnknownPaletteFallsBackRatherThanDisappearing",
           "tracker35 dev.engender.app.disguise.DisguiseAliasTest.applyingTheSameStateTwiceIsANoOp",
           "tracker35 dev.engender.app.disguise.DisguiseAliasTest.theDisguisedAliasOutranksEveryFlag",
+          "tracker35 dev.engender.app.disguise.DisguiseAliasTest.noAliasNameSaysWhatItDraws",
           "tracker35 dev.engender.app.disguise.DisguiseAliasTest.roundShapeKeepsEveryPaletteAndDisguise",
           "tracker35 dev.engender.app.disguise.DisguiseAliasTest.startsWithTheRealIdentityLaunchable",
           "tracker35 dev.engender.app.disguise.DisguiseAliasTest.mainActivityRemainsAvailableInRecents",
           "tracker35 dev.engender.app.disguise.DisguiseAliasTest.exactlyOneAliasIsEverEnabled",
           "tracker35 dev.engender.app.disguise.DisguiseAliasTest.turningDisguiseOffRestoresTheRealIdentity",
+          "tracker35 dev.engender.app.disguise.DisguiseStateTest.isExposedUnderTheNameTheScriptsRead",
+          "tracker35 dev.engender.app.disguise.DisguiseStateTest.followsTheAliasTheFlipJustWrote",
           "tracker35 dev.engender.app.disguise.PrivacyIdentityTest.notificationMarkRendersWithTransparentSpaceBetweenRings",
           "tracker35 dev.engender.app.disguise.PrivacyIdentityTest.polishLauncherUsesItsLocalisedDecoyLabel",
+          "tracker35 dev.engender.app.files.FileDeliveryDestinationTest.aSaveHandlerCannotPointTheExportAtTheWrappedKeyOrAnythingButADocument",
           "tracker35 dev.engender.app.files.FileDeliveryTest.savePickerDeliversVerifiedBytesAndCancellationAndTruncationNeverSucceed",
           "tracker35 dev.engender.app.files.FileDeliveryTest.resetAndRecoveryDiscardOldSlotsWithoutAbortingTheNewOwner",
           "tracker35 dev.engender.app.files.FileDeliveryTest.restartAndResetRemoveOrphanStaging",
@@ -171,17 +185,31 @@
           "tracker35 dev.engender.app.keystore.PinBindingKeystoreTest.erasingTakesTheAliasAndTheSecretWithIt",
           "tracker35 dev.engender.app.keystore.SessionDeviceCredentialTest.backgroundReturnOffersCredentialPromptWithoutBiometricEnrollment",
           "tracker35 dev.engender.app.keystore.SessionDeviceCredentialTest.deviceCredentialConfirmsAndUnwrapsColdStartKey",
+          "tracker35 dev.engender.app.launch.AppLaunchAuthenticationTest.anAuthenticatedLaunchDismissesTheNotificationItNames",
           "tracker35 dev.engender.app.launch.AppLaunchAuthenticationTest.routesWithoutThisInstallNonceAreRejected",
-          "tracker35 dev.engender.app.launch.AppLaunchAuthenticationTest.exportedLauncherDoesNotStoreAnUnauthenticatedTallyRoute",
+          "tracker35 dev.engender.app.launch.AppLaunchAuthenticationTest.eachFaceIsItsOwnActivityIntent",
+          "tracker35 dev.engender.app.launch.AppLaunchAuthenticationTest.aForeignLaunchCannotDismissANotification",
+          "tracker35 dev.engender.app.launch.AppLaunchAuthenticationTest.exportedLauncherDoesNotStoreAnUnauthenticatedRoute",
           "tracker35 dev.engender.app.launch.AppLaunchAuthenticationTest.appRoutesAuthenticateAcrossContextInstances",
+          "tracker35 dev.engender.app.launch.AppLaunchIdentityTest.routeLaunchesResolveToTheLiveLauncherAlias",
+          "tracker35 dev.engender.app.launch.AppLaunchIdentityTest.routeLaunchesFollowAChosenFlag",
+          "tracker35 dev.engender.app.lock.LeaveCoverBeforeHandlerTest.aThirdPartyAppAlsoAnsweringDoesNotCostTheSystemPickerItsGrace",
+          "tracker35 dev.engender.app.lock.LeaveCoverBeforeHandlerTest.theSystemsOwnPickerKeepsTheGrace",
+          "tracker35 dev.engender.app.lock.LeaveCoverBeforeHandlerTest.aHandlerThatIsNotASystemComponentGetsNoLockGrace",
+          "tracker35 dev.engender.app.lock.LeaveCoverBeforeHandlerTest.theCoverFadesOutRatherThanCuttingWhenTheReturnLiftsIt",
+          "tracker35 dev.engender.app.lock.LeaveCoverBeforeHandlerTest.theCoverIsUpBeforeEachHandlerDrawsAndStaysUpPastTheGrace",
           "tracker35 dev.engender.app.lock.LockTimingLeaveHintTest.recentsPauseLocksWithoutALeaveHintAndKeepsAnAllowedThumbnail",
           "tracker35 dev.engender.app.lock.LockTimingLeaveHintTest.leavingTheAppCallsTheTimingHookBeforeTheThumbnail",
           "tracker35 dev.engender.app.lock.LockTimingLeaveHintTest.aStoppedActivityNotifiesTheClockWhenItBecomesHidden",
           "tracker35 dev.engender.app.lock.LockTimingLeaveHintTest.recentsLocksWhileResumedAndKeepsTheCaptureChoice",
           "tracker35 dev.engender.app.lock.LockTimingLeaveHintTest.everyTimingLeavesAllowedCaptureAndRecentsVisible",
+          "tracker35 dev.engender.app.photos.CameraCaptureProcessStartTest.anyProcessStartRemovesACaptureAKilledProcessLeft",
+          "tracker35 dev.engender.app.photos.CameraCaptureTest.refusalRevokesTheCameraGrant",
           "tracker35 dev.engender.app.photos.CameraCaptureTest.cancelledCaptureDeletesPartialOutput",
           "tracker35 dev.engender.app.photos.CameraCaptureTest.outputUriDeliversFullResolutionBytesAndDeletesTheCacheFile",
+          "tracker35 dev.engender.app.photos.CameraCaptureTest.captureOneByteOverTheCeilingIsRefusedAndRemoved",
           "tracker35 dev.engender.app.photos.CameraCaptureTest.providerCannotShareOtherCacheFiles",
+          "tracker35 dev.engender.app.photos.CameraCaptureTest.captureAtTheCeilingIsStillRead",
           "tracker35 dev.engender.app.photos.CameraCaptureTest.nextAppStartDeletesAnAbandonedCapture",
           "tracker35 dev.engender.app.photos.PhotoDirectoryInitializationTest.aFileBlockingThePhotoDirectoryIsRefused",
           "tracker35 dev.engender.app.photos.PhotoDirectoryInitializationTest.aDirectoryBlockingThePrivacyMarkerIsRefused",
@@ -198,6 +226,7 @@
           "tracker35 dev.engender.app.photos.PhotoPickChannelTest.aProviderWithoutASizeCannotReadBeyondTheCeiling",
           "tracker35 dev.engender.app.photos.PhotoPickChannelTest.aTokenComesBackAsTheExactBytesItWasHeldFor",
           "tracker35 dev.engender.app.photos.PhotoPickChannelTest.theChannelIsRegisteredOnAWebViewThatCanCarryIt",
+          "tracker35 dev.engender.app.photos.PhotoPickChannelTest.aPhotoAtTheCeilingReadsWithinFourTimesItsSize",
           "tracker35 dev.engender.app.photos.PhotoPickChannelTest.aPhotoProviderCannotReadBeyond32MiB",
           "tracker35 dev.engender.app.photos.PhotoPickChannelTest.bothTransportsAtTheCeiling",
           "tracker35 dev.engender.app.photos.PhotoWriteChannelTest.writesThroughTheChannelAndTheBytesAreReadableAfter",
@@ -205,24 +234,55 @@
           "tracker35 dev.engender.app.photos.PhotoWriteChannelTest.syncFailureRejectsBase64Bridge",
           "tracker35 dev.engender.app.photos.PhotoWriteChannelTest.syncFailureRejectsWriteChannel",
           "tracker35 dev.engender.app.photos.PhotoWriteChannelTest.theChannelIsRegisteredOnAWebViewThatCanCarryIt",
+          "tracker35 dev.engender.app.photos.PhotoWriteChannelTest.aTrailingSpaceNameNeverReachesTheFileItTrimsTo",
           "tracker35 dev.engender.app.photos.PhotosPluginRegistrationTest.photosPluginIsRegisteredInTheBridge",
+          "tracker35 dev.engender.app.photos.PickedThroughLockTest.aFileReadJustBeforeTheLockCanBeTakenBackAndReadAgain",
+          "tracker35 dev.engender.app.photos.PickedThroughLockTest.aDocumentPickedAfterTheLockIsStillReadableAfterTheUnlock",
+          "tracker35 dev.engender.app.photos.ProcessStartProbeTest.theProcessStarted",
           "tracker35 dev.engender.app.print.WebViewPrintAdapterTest.callingThePluginPutsAJobInAndroidsPrintSpooler",
           "tracker35 dev.engender.app.print.WebViewPrintAdapterTest.theDeviceHasAPrintService",
           "tracker35 dev.engender.app.reminders.ReminderBootCatchUpStoreTest.quietBootSchedulesTheHeldOneOffInsteadOfDroppingIt",
           "tracker35 dev.engender.app.reminders.ReminderBootCatchUpStoreTest.bootConsumesWrappedMissedOccurrencesOnceWithTitlesHidden",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.aBurstOfEightRepostsLeavesNoTitleOnTheShade",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.anEntrySavedAfterTheFacesAppearedLeavesNoReplacement",
           "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.hidingTitlesKeepsTheReminderNameOffTheNotification",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.aSeededRouteIsHeldInMemoryAndNeverInPreferences",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.repostsAndroidShedsLeaveNothingRevealed",
           "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.checkInNotificationsAreHiddenOnALockedScreen",
-          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.resetRemovesPostedTitlesAndAffirmations",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.overlappingWithdrawalsReplaceTheFacesOnce",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.disguiseKeepsTheGenericCheckIn",
           "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.byDefaultTheReminderNameShows",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.hidingTitlesKeepsTheGenericCheckIn",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.aDeliveryInFlightWhenTitlesAreHiddenIsSanitizedAfterwards",
           "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.reminderNotificationsAreHiddenOnALockedScreen",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.turningTitlesBackOnLeavesUnrelatedNotificationsAlone",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.moreRemindersThanTheCapEndHiddenOrGone",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.checkInShowsTheFacesWithTitlesShown",
           "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.resetWaitsForDeliveryThenRemovesItsNotification",
           "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.failedReminderCleanupStillClearsOtherOwnersAndNotifications",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.aPauseLeavesNoReplacement",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.aGenericCheckInIsLeftInTheShadeWhenTitlesAreHidden",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.hidingTitlesWithdrawsFacesAlreadyInTheShade",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.resetRemovesPostedTitlesAndCheckIn",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.otherRoutesStillWaitInPreferences",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.hidingTitlesSanitizesTheReminderAndCheckInAlreadyPosted",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.disguiseWithdrawsFacesFromTheStoredPayloadWithoutASync",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.facesForADayThatNowHasAnEntryAreCancelledEvenWithTitlesShown",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.sharedCheckInFixtureKeepsLegacyAffirmationOutOfNotification",
+          "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.checkInsSwitchedOffLeaveNoReplacementUnderDisguise",
           "tracker35 dev.engender.app.reminders.ReminderNotificationPrivacyTest.disguisedNotificationsUseTheNotesIcon",
+          "tracker35 dev.engender.app.reminders.ReminderPayloadLegacyFailureTest.theFailureSurfaceLetsThePersonErase",
+          "tracker35 dev.engender.app.reminders.ReminderPayloadLegacyFailureTest.theFailureSurfaceLetsThePersonRetry",
+          "tracker35 dev.engender.app.reminders.ReminderPayloadLegacyFailureTest.aFailedSyncWriteLeavesAFailureTheCallerSees",
+          "tracker35 dev.engender.app.reminders.ReminderPayloadLegacyFailureTest.aKeyGenerationFailureReturnsNoPayload",
+          "tracker35 dev.engender.app.reminders.ReminderPayloadLegacyFailureTest.aCipherFailureReturnsNoPayload",
+          "tracker35 dev.engender.app.reminders.ReminderPayloadLegacyFailureTest.aCommitFailureReturnsNoPayload",
+          "tracker35 dev.engender.app.reminders.ReminderPayloadLegacyFailureTest.aRetryAfterTheFailureStoresCiphertextAndRemovesThePlaintext",
           "tracker35 dev.engender.app.reminders.ReminderPayloadStoreTest.anUnparseablePayloadFromAnOlderBuildIsRemovedRatherThanKept",
           "tracker35 dev.engender.app.reminders.ReminderPayloadStoreTest.aPayloadFromAnOlderBuildIsRewrappedAndItsPlaintextRemoved",
-          "tracker35 dev.engender.app.reminders.ReminderPayloadStoreTest.theStoredPayloadHoldsNoTitleAndNoAffirmationInItsBytes",
           "tracker35 dev.engender.app.reminders.ReminderPayloadStoreTest.theStoreMintsTheAliasTheResetDeletes",
           "tracker35 dev.engender.app.reminders.ReminderPayloadStoreTest.aPayloadWhoseKeyIsGoneReadsAsNoPayloadAtAll",
+          "tracker35 dev.engender.app.reminders.ReminderPayloadStoreTest.theStoredPayloadHoldsNoTitleInItsBytes",
           "tracker35 dev.engender.app.reminders.ReminderSchedulerStoreTest.saveAndLoadPayloadRoundTripsTheStoredRuleSet",
           "tracker35 dev.engender.app.reminders.ReminderSchedulerStoreTest.wipeCancelsTheCheckInAlarmEvenWithThePayloadAlreadyGone",
           "tracker35 dev.engender.app.reminders.ReminderSchedulerStoreTest.validLaunchRoutesArePreserved",
@@ -246,6 +306,11 @@
           "tracker35 dev.engender.app.reset.DeviceStoresTest.aResetLeavesNoPreferenceFileBehind",
           "tracker35 dev.engender.app.screencapture.CaptureChoiceOnLeaveTest.allowedCaptureStaysVisibleWhenTheAppIsLeft",
           "tracker35 dev.engender.app.screencapture.CaptureChoiceOnLeaveTest.captureNotAllowedStaysHiddenWhenTheAppIsLeftAndReturnedTo",
+          "tracker35 dev.engender.app.screencapture.DisguiseCaptureTest.disguiseLeavesTheWindowCapturableWhenCaptureIsAllowed",
+          "tracker35 dev.engender.app.screencapture.DisguiseCaptureTest.disguiseKeepsTheWindowSecureWhenCaptureIsOff",
+          "tracker35 dev.engender.app.screencapture.DisguiseCaptureTest.theCaptureChoiceReturnsWhenDisguiseGoesOff",
+          "tracker35 dev.engender.app.screencapture.RecentsFollowsBothSwitchesTest.allFourCombinationsOfCaptureAndDisguise",
+          "tracker35 dev.engender.app.screencapture.RecentsFollowsBothSwitchesTest.turningDisguiseOnBlanksTheCardAtOnceWithCaptureAllowed",
           "tracker35 dev.engender.app.sqlite.ArchiveCrossPlatformRoundTripTest.archiveRoundTripsAcrossWebAndAndroidInBothDirections",
           "tracker35 dev.engender.app.sqlite.JournalContractTest.theNativeDriverPassesTheSharedContractSuite",
           "tracker35 dev.engender.app.sqlite.NativeSqliteCapabilitiesTest.busyTimeoutIsConfiguredOnConnectionOpen",
@@ -267,11 +332,8 @@
           "tracker35 dev.engender.app.widgets.DoubtWidgetProviderRenderTest.undisguisedShowsTheHeaderAndTheLabel",
           "tracker35 dev.engender.app.widgets.QuickLogWidgetProviderRenderTest.undisguisedShowsTheHeaderAndTheMoodNames",
           "tracker35 dev.engender.app.widgets.QuickLogWidgetProviderRenderTest.disguisedHidesTheHeaderAndDropsTheMoodNames",
-          "tracker35 dev.engender.app.widgets.TallyWidgetProviderRenderTest.disguisedHidesTheHeaderAndDropsTheLabels",
-          "tracker35 dev.engender.app.widgets.TallyWidgetProviderRenderTest.undisguisedShowsTheHeaderAndTheLabels",
           "tracker35 dev.engender.app.widgets.WidgetDisguiseTransitionTest.quickLogClearsAndRestoresExistingLabels",
           "tracker35 dev.engender.app.widgets.WidgetDisguiseTransitionTest.doubtClearsAndRestoresExistingLabels",
-          "tracker35 dev.engender.app.widgets.WidgetDisguiseTransitionTest.tallyClearsAndRestoresExistingLabels",
           "tracker35: install app APK for PIN wait stages",
           "tracker35: install test APK for PIN wait stages",
           "tracker35: Archive installation recovery restore",
@@ -287,6 +349,7 @@
           "tracker35: PIN wait process termination",
           "tracker35: PIN wait restore",
           "tracker35: PIN wait cleanup",
+          "tracker35: refused WorkManager initialization",
           "tracker35: native backup cleanup",
           "tracker35: native backup defer",
           "tracker35: native backup headless deferral",
@@ -320,24 +383,25 @@
           "tracker35: reset transfer ownership",
           "tracker35: existing large manual backup",
           "tracker35: native backup cleanup",
-          "tracker35: fresh English and Polish OCR in airplane mode"
+          "tracker35: fresh English and Polish OCR in airplane mode",
+          "tracker35: SQLite bridge destruction"
         ],
         "build": {
-          "variant": "r8Instrumented",
-          "apkSha256": "a9ce200cd26b7c51b04c0561127fa8aea3606dd1080f5ab4788c2eeb08e7d10a",
-          "testApkSha256": "4410f4388882cc64e083da16bab22a8c1b634aa7563f6b6383626ece1ebb2392"
+          "variant": "debug",
+          "apkSha256": "39627347e784a7d14215925bbd498dd4a2442f7520dd472fc670c17955932bc0",
+          "testApkSha256": "bd018b7b3093ecdafc11a5104fec741f72176140ec7cd76c2619b63cb4fd7258"
         },
         "offlineOcr": {
           "package": "dev.engender.app.test.offlineocr",
           "build": {
-            "variant": "r8Instrumented",
-            "apkSha256": "b97ce398d6227f05402a273ec924b5c35c6a762a9164395b4cacbdd87a4f2eb7",
-            "testApkSha256": "eb516a1cfae4ead2222d722c06fb1309050d8672d9150d863ae4494331da0c5f"
+            "variant": "debug",
+            "apkSha256": "29fa5a61efb062a3d379e4192956133bd8fa2548afd506863f15a4e7725543c4",
+            "testApkSha256": "14624bb789ac484fe84b26cac03e92676e336816319b09c41a5e09d968f88e30"
           }
         },
-        "revision": "955ae520dda02de16be4f6a20c86be638f5c932e",
-        "startedAt": "2026-10-15T13:01:02.047Z",
-        "passedAt": "2026-10-15T13:27:35.760Z"
+        "revision": "e3b5a982e690062a6deba70fa48b4dc9cd7dd312",
+        "startedAt": "2026-11-29T13:01:10.455Z",
+        "passedAt": "2026-11-29T13:22:20.432Z"
       }
     ],
     "optionalStages": {
@@ -347,39 +411,39 @@
   },
   "stages": {
     "stage1": {
-      "passedAt": "",
+      "passedAt": "2026-11-29T13:24:39.340Z",
       "releaseMatrix": {
-        "ranAt": "",
+        "ranAt": "2026-11-29T13:24:39.340Z",
         "checks": {
-          "update": false,
-          "migration": false,
-          "archiveRoundTrip": false,
-          "scheduledBackup": false,
-          "rollback": false
+          "update": true,
+          "migration": true,
+          "archiveRoundTrip": true,
+          "scheduledBackup": true,
+          "rollback": true
         }
       },
       "evidence": {
-        "hostedWebBeta": false,
-        "landingSiteLive": false,
-        "truthfulAvailabilityLabels": false
+        "hostedWebBeta": true,
+        "landingSiteLive": true,
+        "truthfulAvailabilityLabels": true
       }
     },
     "stage2": {
-      "passedAt": "",
+      "passedAt": "2026-11-29T13:28:24.558Z",
       "releaseMatrix": {
-        "ranAt": "",
+        "ranAt": "2026-11-29T13:28:24.558Z",
         "checks": {
-          "update": false,
-          "migration": false,
-          "archiveRoundTrip": false,
-          "scheduledBackup": false,
-          "rollback": false
+          "update": true,
+          "migration": true,
+          "archiveRoundTrip": true,
+          "scheduledBackup": true,
+          "rollback": true
         }
       },
       "evidence": {
-        "androidApi26": false,
-        "androidCurrent": false,
-        "aggressiveBackgroundDevice": false
+        "androidApi26": true,
+        "androidCurrent": true,
+        "aggressiveBackgroundDevice": true
       }
     },
     "stage3": {
@@ -418,23 +482,23 @@
       }
     },
     "stable": {
-      "passedAt": "",
+      "passedAt": "2026-11-29T13:28:24.558Z",
       "releaseMatrix": {
-        "ranAt": "",
+        "ranAt": "2026-11-29T13:28:24.558Z",
         "checks": {
-          "update": false,
-          "migration": false,
-          "archiveRoundTrip": false,
-          "scheduledBackup": false,
-          "rollback": false
+          "update": true,
+          "migration": true,
+          "archiveRoundTrip": true,
+          "scheduledBackup": true,
+          "rollback": true
         }
       },
       "evidence": {
-        "update": false,
-        "migration": false,
-        "archiveRoundTrip": false,
-        "scheduledBackup": false,
-        "rollback": false
+        "update": true,
+        "migration": true,
+        "archiveRoundTrip": true,
+        "scheduledBackup": true,
+        "rollback": true
       }
     }
   },
