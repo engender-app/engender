@@ -56,10 +56,10 @@ const released = run('git', ['rev-parse', 'v1.0.0-rc.1^{commit}'], { cwd: repo }
 if (apks.previous.sourceRevision !== released || apks.previous.versionName !== '1.0.0-rc.1') throw new Error('Previous APK is not the released rc.1 source');
 const sourceVersion = Math.max(...[...readFileSync(join(repo, 'src/lib/data/sqlite/migrations.ts'), 'utf8').matchAll(/version:\s*(\d+)/g)].map((match) => Number(match[1])));
 if (manifest.expectedVersion !== sourceVersion || sourceVersion <= 88) throw new Error('Installed-upgrade expected schema does not match this source');
-// Tables the migrations after the released schema drop, read from the source under test; their rows are not compared.
+// Read permanent table removals from the migrations under test.
 const sqliteDir = join(repo, 'src/lib/data/sqlite');
 const dropped = droppedTables(readFileSync(join(sqliteDir, 'migrations.ts'), 'utf8'), 88,
-  ['closed-lists-migration.ts', 'waitlist-migration.ts', 'entry-templates-drop-migration.ts', 'tally-and-hair-fold-migration.ts'].map((file) => readFileSync(join(sqliteDir, file), 'utf8')));
+  ['closed-lists-migration.ts', 'waitlist-migration.ts', 'hygiene-migration.ts', 'entry-templates-drop-migration.ts', 'tally-and-hair-fold-migration.ts'].map((file) => readFileSync(join(sqliteDir, file), 'utf8')));
 const installed = device('shell', 'dumpsys', 'package', packageId);
 if (!installed.includes(`versionCode=${apks.previous.versionCode} `) || !installed.includes(`versionName=${apks.previous.versionName}`)) {
   throw new Error('Prepare the filled synthetic rc.1 package before this stage');

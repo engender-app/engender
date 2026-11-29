@@ -39,18 +39,18 @@ taking first.
 
 ### Removed since rc.1
 
-These areas are gone, and their data goes with them when an rc.1 journal
-updates. Export an encrypted backup from rc.1 first if you want to keep a
-copy. A 1.0.0 restore skips the sections for these areas, so the backup stays
-a record of what you had but does not bring it back.
+Export an encrypted backup from rc.1 first if you want to keep a copy of the
+records listed here. You need rc.1 to restore the removed records from that
+backup.
 
 - Measurements and sizes: the screen, its Today tile and nudge, and every
-  measurement and size you recorded. Lab results are not affected.
+  measurement and size you recorded. The measurement unit and nudge
+  settings are gone too. Lab results are not affected.
 - The hormone curve and Care's row for it. It held no data.
 - Affirmations, including the line in the check-in notification, and See this
   again, with what you saved in them.
-- The journaling pause, with its saved pauses. "Pause check-in until..." on the
-  check-in row replaces it.
+- The journaling pause, with its saved pauses and its Today tile setting.
+  "Pause check-in until..." on the check-in row replaces it.
 - Saved questions and the random draw, and the counterevidence snapshots in Good
   moments. Safe Space keeps breathing, good moments, the comfort list and
   resources.
@@ -58,10 +58,27 @@ a record of what you had but does not bring it back.
 - The Wrapped share card and the range period. Week, month and year summaries
   stay. The Wrapped and On this day notifications, Entry nudges and the scales
   follow-up sheet are gone too.
-- The roadmap's social, presentational and medical tracks. The legal track and
-  your own goals stay.
+- The roadmap's social, presentational and medical tracks, including their
+  checkmarks and "Not my path" choices. Your own goals stay. Statuses on the
+  six Polish legal steps that became institutions, and on the old "Bank,
+  insurers, clinic, phone operator" step, are cleared. Documents filed under
+  removed steps stay in the journal and become unfiled.
 - Tryouts of the presentation step and garment kinds, with their felt-sense
   readings and photos. A milestone linked to one keeps its record.
+- Mood ratings and notes saved through "How does it feel?" on milestones,
+  including anniversary ratings and notes.
+- Saved entry templates, including their tags, scales and starter text.
+- Tally counts of misgendering and correct gendering. The misgendered entry
+  tag stays.
+- Hair staging records and the start date used by Hair progress. An installed
+  update moves hair photos to the Hair pose in Progress photos. Restoring an
+  rc.1 backup skips those photos.
+- Your choice of reminder type (Appointment, Injection, Medication or Other).
+- If you tracked the same medication under spellings that differ only in
+  capitalization or surrounding spaces, the newest stock record is kept and
+  old duplicate stock records and their reminders are removed.
+- If more than one dilation schedule was saved for the same procedure, the
+  newest schedule is kept. Logged sessions stay.
 - Voice's reference pitch bands, the body map's injection-interval and
   days-since-surgery axes, and Care's "Fold by N days" and "Mood between
   injections" charts.
@@ -124,7 +141,8 @@ a record of what you had but does not bring it back.
   disguise on it is still the plain "Notes" screen.
 - Today shows fewer tiles: the voice benchmark nudge, the hair removal recovery
   notice, the active tryout tile and the appointment-today tile are gone, and
-  the patch schedule now sits in the dose panel. Quick add offers "Log dose" only while a regimen is
+  the patch schedule now sits in the dose panel with no separate Today toggle.
+  Quick add offers "Log dose" only while a regimen is
   running. Onboarding no longer asks which areas you want.
 - The onset bands in Changes sit behind "What the literature says", sourced from
   SOC8 or the studies it cites. Duplicate and stereotype-coded effects are hidden
@@ -141,7 +159,7 @@ a record of what you had but does not bring it back.
   gone, and the file you export is called a backup everywhere; some screens
   called it an archive.
 - The roadmap's Polish legal steps start switched off in Polish too. Turn on
-  "Polish legal steps" to see them; steps you ticked are kept.
+  "Polish legal steps" to see your progress on the steps still on the roadmap.
 - On Android, "Screen capture" in Settings > Security is now "Block
   screenshots", a switch that is off until you turn it on. If you had screen
   capture off, the blocker is on after the update. On, it also blocks screen
@@ -621,17 +639,36 @@ an entry clears the held query and filters.
 This is the second release candidate for engender 1.0.0, a journal for your
 gender and your transition. It updates an installed 1.0.0-rc.1.
 
-**Before you update from rc.1:** export an encrypted backup. Updating deletes
-the data in these removed areas, and restoring the backup in this version does
-not bring it back:
+**Before you update from rc.1:** export an encrypted backup. Updating removes
+the records and choices below. You need rc.1 to restore removed records from
+that backup.
 
-- measurements and sizes
+- measurements and sizes, including measurement unit and nudge settings
 - affirmations and See this again
-- saved journaling pauses
+- saved journaling pauses and their Today tile setting
 - saved questions and counterevidence snapshots
-- tryouts of presentation steps and garments, with their photos
+- tryouts of presentation steps and garments, with their mood ratings, notes
+  and photos
+- mood ratings and notes recorded on milestones
 - the ignored-words list from the Words reading
-- the roadmap's social, presentational and medical tracks
+- the roadmap's social, presentational and medical tracks, with their
+  checkmarks and "Not my path" choices, plus statuses from the Polish legal
+  steps replaced by the institution list or removed. Documents filed under
+  removed steps become unfiled.
+- saved entry templates, including their tags, scales and starter text
+- tally counts of misgendering and correct gendering. The misgendered entry tag
+  stays.
+- hair staging records and the start date used by Hair progress. Updating the
+  installed app moves hair photos to the Hair pose in Progress photos.
+  Restoring an rc.1 backup skips those photos.
+- reminder type choices
+- older duplicate medication stock records and their reminders, if you tracked
+  the same medication under spellings that differ only in capitalization or
+  surrounding spaces
+- older duplicate dilation schedules for the same procedure. Logged sessions
+  stay.
+- the separate Scheduled dose tile setting. The patch schedule moves into
+  the dose panel.
 
 The [full list of what is new, changed and removed](https://github.com/engender-app/engender/blob/main/CHANGELOG.md#100)
 is in the 1.0.0 notes.
