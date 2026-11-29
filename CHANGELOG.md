@@ -618,13 +618,24 @@ an entry clears the held query and filters.
 
 ## 1.0.0-rc.2
 
-Second release candidate for 1.0.0. It updates an installed 1.0.0-rc.1. The
-1.0.0 section above lists what is new, changed and removed since then. Some
-areas are removed together with their data, so export an encrypted backup from
-rc.1 before you update.
+This is the second release candidate for engender 1.0.0, a journal for your
+gender and your transition. It updates an installed 1.0.0-rc.1.
+
+**Before you update from rc.1:** export an encrypted backup. Updating deletes
+the data in these removed areas, and restoring the backup in this version does
+not bring it back:
+
+- measurements and sizes
+- affirmations and See this again
+- saved journaling pauses
+- saved questions and counterevidence snapshots
+- tryouts of presentation steps and garments, with their photos
+
+The [full list of what is new, changed and removed](https://github.com/engender-app/engender/blob/main/CHANGELOG.md#100)
+is in the 1.0.0 notes.
 
 - Schema changes: this candidate uses schema 125. Journals from 1.0.0-rc.1 start at schema 88 and migrate forward on first open.
-- Archive format changes: format 2 stays format 2. Archives made by rc.1 still restore, and the sections of the removed areas are skipped. rc.1 may refuse a newer archive.
+- Archive format changes: format 2 stays format 2. Backups made by rc.1 still restore, without the removed areas. rc.1 may refuse a backup made by this version.
 - Security migrations: none.
 - Minimum supported version: 1.0.0-rc.1.
 
