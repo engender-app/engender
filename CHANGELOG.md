@@ -630,6 +630,8 @@ not bring it back:
 - saved journaling pauses
 - saved questions and counterevidence snapshots
 - tryouts of presentation steps and garments, with their photos
+- the ignored-words list from the Words reading
+- the roadmap's social, presentational and medical tracks
 
 The [full list of what is new, changed and removed](https://github.com/engender-app/engender/blob/main/CHANGELOG.md#100)
 is in the 1.0.0 notes.
