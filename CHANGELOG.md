@@ -616,6 +616,18 @@ an entry clears the held query and filters.
 - Security migrations: none. Play retains its separate signing key and update path. The planned F-Droid route preserves the GitHub APK developer signature, but switching between GitHub and F-Droid remains unverified pending reproducibility and installed-update checks. Before uninstalling to leave an incompatible channel, export an Archive and verify restoration on a separate disposable installation.
 - Minimum supported version: 1.0.0-rc.1.
 
+## 1.0.0-rc.2
+
+Second release candidate for 1.0.0. It updates an installed 1.0.0-rc.1. The
+1.0.0 section above lists what is new, changed and removed since then. Some
+areas are removed together with their data, so export an encrypted backup from
+rc.1 before you update.
+
+- Schema changes: this candidate uses schema 125. Journals from 1.0.0-rc.1 start at schema 88 and migrate forward on first open.
+- Archive format changes: format 2 stays format 2. Archives made by rc.1 still restore, and the sections of the removed areas are skipped. rc.1 may refuse a newer archive.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.0.0-rc.1
 
 This first release candidate includes the current app and the updated English
