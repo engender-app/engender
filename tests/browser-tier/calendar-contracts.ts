@@ -137,7 +137,11 @@ export async function calendarContracts(): Promise<Result[]> {
   await check('Filled cells link to their day', () =>
     node(root(), '[data-hm-cell-filled]').getAttribute('href')?.startsWith('/day/')
   );
+  // The grid holds one month, so late in it these days have no cell.
+  const inThisMonth = (day: number) =>
+    new Date(day * 86_400_000).getUTCMonth() === new Date(today * 86_400_000).getUTCMonth();
   await check('Future mark links to day and reveals date only', () => {
+    if (!inThisMonth(today + 1)) return true;
     const mark = node(root(), `[data-hm-cell-mark][href="/day/${today + 1}"]`);
     if (
       mark.getAttribute('aria-label') !==
@@ -164,6 +168,7 @@ export async function calendarContracts(): Promise<Result[]> {
     )
   );
   await check('Empty future day has no link or mark', () => {
+    if (!inThisMonth(today + 2)) return true;
     const empty = node(root(), `[data-cal-cell="${today + 2}"]`).parentElement!;
     return empty.tagName === 'SPAN' && !empty.hasAttribute('data-hm-cell-mark');
   });

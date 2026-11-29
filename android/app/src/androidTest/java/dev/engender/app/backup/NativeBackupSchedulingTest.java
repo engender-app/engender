@@ -356,13 +356,13 @@ public class NativeBackupSchedulingTest extends AutoExportDeliveryTest {
             unlockRenderedPage(page);
             awaitMountedStatus(page);
             String staged = page.evaluate("document.querySelector('[data-auto-backup-status]').textContent");
-            assertTrue(staged.contains("Delivery is pending"));
+            assertTrue(staged.contains("waiting to be saved"));
             scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED);
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(120);
             while (preferences.getLong("lastSuccessAt", 0) == before && System.nanoTime() < deadline) Thread.sleep(100);
             assertTrue("native delivery never changed the mounted screen's underlying status", preferences.getLong("lastSuccessAt", 0) > before);
             scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
-            page.awaitTrue("!!document.querySelector('[data-auto-backup-status]') && !document.querySelector('[data-auto-backup-status]').textContent.includes('Delivery is pending')");
+            page.awaitTrue("!!document.querySelector('[data-auto-backup-status]') && !document.querySelector('[data-auto-backup-status]').textContent.includes('waiting to be saved')");
             assertTrue(page.evaluate("document.querySelector('[data-auto-backup-status]').textContent").contains("Journal captured"));
             System.out.println("English native screen outcome: " + page.evaluate("document.querySelector('[data-auto-backup-status]').textContent"));
             page.evaluate("document.querySelector('[data-screen-header] a[href=\"/settings\"]').click()");
@@ -402,7 +402,7 @@ public class NativeBackupSchedulingTest extends AutoExportDeliveryTest {
             assertFalse(preferences.contains("encryptedStage"));
             scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED);
             scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
-            page.awaitTrue("document.querySelector('[data-auto-backup-status]').textContent.includes('odblokowanie')");
+            page.awaitTrue("document.querySelector('[data-auto-backup-status]').textContent.includes('gdy odblokujesz')");
             System.out.println("Polish native missing-password deferral outcome: " + page.evaluate("document.querySelector('[data-auto-backup-status]').textContent"));
         }
     }

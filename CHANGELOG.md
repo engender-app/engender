@@ -616,6 +616,31 @@ an entry clears the held query and filters.
 - Security migrations: none. Play retains its separate signing key and update path. The planned F-Droid route preserves the GitHub APK developer signature, but switching between GitHub and F-Droid remains unverified pending reproducibility and installed-update checks. Before uninstalling to leave an incompatible channel, export an Archive and verify restoration on a separate disposable installation.
 - Minimum supported version: 1.0.0-rc.1.
 
+## 1.0.0-rc.2
+
+This is the second release candidate for engender 1.0.0, a journal for your
+gender and your transition. It updates an installed 1.0.0-rc.1.
+
+**Before you update from rc.1:** export an encrypted backup. Updating deletes
+the data in these removed areas, and restoring the backup in this version does
+not bring it back:
+
+- measurements and sizes
+- affirmations and See this again
+- saved journaling pauses
+- saved questions and counterevidence snapshots
+- tryouts of presentation steps and garments, with their photos
+- the ignored-words list from the Words reading
+- the roadmap's social, presentational and medical tracks
+
+The [full list of what is new, changed and removed](https://github.com/engender-app/engender/blob/main/CHANGELOG.md#100)
+is in the 1.0.0 notes.
+
+- Schema changes: this candidate uses schema 125. Journals from 1.0.0-rc.1 start at schema 88 and migrate forward on first open.
+- Archive format changes: format 2 stays format 2. Backups made by rc.1 still restore, without the removed areas. rc.1 may refuse a backup made by this version.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.0.0-rc.1
 
 This first release candidate includes the current app and the updated English

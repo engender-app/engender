@@ -541,6 +541,9 @@ public class ReminderNotificationPrivacyTest {
        then be sanitized, not left standing after the sync reported success. */
     @Test
     public void aDeliveryInFlightWhenTitlesAreHiddenIsSanitizedAfterwards() throws Exception {
+        /* Earlier tests' posts count against Android's rate limit, and a shed
+           repost is cancelled, which leaves nothing here to read. */
+        Thread.sleep(1500);
         ReminderScheduler.applySync(context, withBodyText(payload(false)));
         CountDownLatch beforePost = new CountDownLatch(1);
         CountDownLatch releasePost = new CountDownLatch(1);
