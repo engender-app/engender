@@ -118,7 +118,10 @@ jobs:
       # app ships, past their review limit (src/lib/reviewedContent.ts). The
       # warnings land as annotations on this run.
       - name: Reviewed content within its limits
-        run: node scripts/check-reviewed-content.mjs
+        run: |
+          npx --no-install paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
+          npx --no-install svelte-kit sync
+          node scripts/check-reviewed-content.mjs
 
       # Before anything is built, so a tag cut without notes fails while
       # nothing has been published.
