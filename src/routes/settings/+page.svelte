@@ -414,7 +414,7 @@
   </ListCard>
 
   <p class="muted small" style="text-align:center;margin-top:var(--space-5)">
-    <span translate="no">{m.app_name()}</span> · {m.footer_note()}
+    <span translate="no">{m.app_name()}</span>
   </p>
 
   <Sheet bind:open={scalesSheet} title={m.gender_scales()}>
