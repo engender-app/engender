@@ -1,74 +1,12 @@
 {
   "$comment": "Candidate stage1/stage2 checks precede tags; stable adds its matrix. Publish web and GitHub/Obtainium first, then record Play and F-Droid outcomes. Channel-live states are recorded only after publication. Reset evidence for each version, including hotfixes.",
-  "releaseVersion": "1.0.0",
-  "candidateRevision": "7c5a3ed09726b18d2bada3d049af4513fffb6180",
+  "releaseVersion": "1.1.0",
+  "candidateRevision": "e3b5a982e690062a6deba70fa48b4dc9cd7dd312",
   "androidTier": {
-    "revision": "0c0d62fc197f089079a460c6e600280e936e56bd",
-    "startedAt": "2026-11-29T11:26:30.936Z",
-    "passedAt": "2026-11-29T11:47:56.997Z",
+    "revision": "e3b5a982e690062a6deba70fa48b4dc9cd7dd312",
+    "startedAt": "2026-11-29T13:01:10.455Z",
+    "passedAt": "2026-11-29T13:22:20.432Z",
     "runs": [
-      {
-        "avd": "tracker35",
-        "serial": "emulator-5590",
-        "api": 35,
-        "nativeOnly": false,
-        "kind": "installed-upgrade",
-        "completedStages": [
-          "installed-upgrade"
-        ],
-        "completedChecks": [
-          "healthy installed update preserves alarms before first open",
-          "healthy installed update preserves rows, media, integrity, foreign keys, schema and alarms",
-          "row-deleting installed control rejected",
-          "failed migration offers saved copy",
-          "saved copy restores filled rc.1 journal"
-        ],
-        "build": {
-          "apkSha256": "719969c5791b625b3d21cb485c9ff3c84819439283c2b22298bdea284162a5b8",
-          "upgradeApks": {
-            "previous": {
-              "sha256": "3729c8faea45d71695d82ddc831718529a5a2b17d86d92e3bb61680cac4b5a0c",
-              "sourceRevision": "b268bd53b67eec8af291986f5c4572ed73a096fe",
-              "versionName": "1.0.0-rc.1",
-              "versionCode": 1000000501,
-              "packageId": "dev.engender.app.test.upgrade40",
-              "patch": null
-            },
-            "healthy": {
-              "sha256": "719969c5791b625b3d21cb485c9ff3c84819439283c2b22298bdea284162a5b8",
-              "sourceRevision": "7c5a3ed09726b18d2bada3d049af4513fffb6180",
-              "versionName": "1.1.0-upgrade.40",
-              "versionCode": 1001000740,
-              "packageId": "dev.engender.app.test.upgrade40",
-              "patch": null
-            },
-            "rowDeleting": {
-              "sha256": "5ab525f793e069aa521247523982a2b0108e3c8e808945f7a842e2e4200b9032",
-              "sourceRevision": "7c5a3ed09726b18d2bada3d049af4513fffb6180",
-              "versionName": "1.1.0-upgrade.40",
-              "versionCode": 1001000740,
-              "packageId": "dev.engender.app.test.upgrade40",
-              "patch": "loss-migration-side-effect"
-            },
-            "failing": {
-              "sha256": "0032cb8df1f86e2dea1812a3dac8cfa6c1ee64591beba8e9584b9d7a33998a80",
-              "sourceRevision": "7c5a3ed09726b18d2bada3d049af4513fffb6180",
-              "versionName": "1.1.0-upgrade.40",
-              "versionCode": 1001000740,
-              "packageId": "dev.engender.app.test.upgrade40",
-              "patch": "loss-migration"
-            }
-          },
-          "sourceStart": {
-            "revision": "7c5a3ed09726b18d2bada3d049af4513fffb6180",
-            "startedAt": "2026-11-29T11:20:48.643Z"
-          }
-        },
-        "evidenceDir": "/home/alice/_projekty/priv/gender-diary/.scratch/internal/rc2-matrix/candidate/evidence/installed-upgrade-1795951520573",
-        "revision": "7c5a3ed09726b18d2bada3d049af4513fffb6180",
-        "startedAt": "2026-11-29T11:25:20.075Z",
-        "passedAt": "2026-11-29T11:26:10.549Z"
-      },
       {
         "avd": "gd26",
         "serial": "emulator-5580",
@@ -141,12 +79,12 @@
         ],
         "build": {
           "variant": "debug",
-          "apkSha256": "355afd4817e21c3b2fd600f87e8a5d90628d4672f70ed86606ecf9ce1fe1b2ae",
+          "apkSha256": "39627347e784a7d14215925bbd498dd4a2442f7520dd472fc670c17955932bc0",
           "testApkSha256": "bd018b7b3093ecdafc11a5104fec741f72176140ec7cd76c2619b63cb4fd7258"
         },
-        "revision": "0c0d62fc197f089079a460c6e600280e936e56bd",
-        "startedAt": "2026-11-29T11:26:30.936Z",
-        "passedAt": "2026-11-29T11:47:56.997Z"
+        "revision": "e3b5a982e690062a6deba70fa48b4dc9cd7dd312",
+        "startedAt": "2026-11-29T13:01:10.455Z",
+        "passedAt": "2026-11-29T13:22:20.432Z"
       },
       {
         "avd": "tracker35",
@@ -450,62 +388,62 @@
         ],
         "build": {
           "variant": "debug",
-          "apkSha256": "355afd4817e21c3b2fd600f87e8a5d90628d4672f70ed86606ecf9ce1fe1b2ae",
+          "apkSha256": "39627347e784a7d14215925bbd498dd4a2442f7520dd472fc670c17955932bc0",
           "testApkSha256": "bd018b7b3093ecdafc11a5104fec741f72176140ec7cd76c2619b63cb4fd7258"
         },
         "offlineOcr": {
           "package": "dev.engender.app.test.offlineocr",
           "build": {
             "variant": "debug",
-            "apkSha256": "44707f9f5c3c80c41a92cea4850949897c5caa84d3408c9d61eb06ad2886721c",
+            "apkSha256": "29fa5a61efb062a3d379e4192956133bd8fa2548afd506863f15a4e7725543c4",
             "testApkSha256": "14624bb789ac484fe84b26cac03e92676e336816319b09c41a5e09d968f88e30"
           }
         },
-        "revision": "0c0d62fc197f089079a460c6e600280e936e56bd",
-        "startedAt": "2026-11-29T11:26:30.936Z",
-        "passedAt": "2026-11-29T11:47:56.997Z"
+        "revision": "e3b5a982e690062a6deba70fa48b4dc9cd7dd312",
+        "startedAt": "2026-11-29T13:01:10.455Z",
+        "passedAt": "2026-11-29T13:22:20.432Z"
       }
     ],
     "optionalStages": {
       "lockedProcessDeath": null,
-      "installedUpgrade": "completed"
+      "installedUpgrade": null
     }
   },
   "stages": {
     "stage1": {
-      "passedAt": "",
+      "passedAt": "2026-11-29T13:24:39.340Z",
       "releaseMatrix": {
-        "ranAt": "",
+        "ranAt": "2026-11-29T13:24:39.340Z",
         "checks": {
-          "update": false,
-          "migration": false,
-          "archiveRoundTrip": false,
-          "scheduledBackup": false,
-          "rollback": false
+          "update": true,
+          "migration": true,
+          "archiveRoundTrip": true,
+          "scheduledBackup": true,
+          "rollback": true
         }
       },
       "evidence": {
-        "hostedWebBeta": false,
-        "landingSiteLive": false,
-        "truthfulAvailabilityLabels": false
+        "hostedWebBeta": true,
+        "landingSiteLive": true,
+        "truthfulAvailabilityLabels": true
       }
     },
     "stage2": {
-      "passedAt": "",
+      "passedAt": "2026-11-29T13:28:24.558Z",
       "releaseMatrix": {
-        "ranAt": "",
+        "ranAt": "2026-11-29T13:28:24.558Z",
         "checks": {
-          "update": false,
-          "migration": false,
-          "archiveRoundTrip": false,
-          "scheduledBackup": false,
-          "rollback": false
+          "update": true,
+          "migration": true,
+          "archiveRoundTrip": true,
+          "scheduledBackup": true,
+          "rollback": true
         }
       },
       "evidence": {
-        "androidApi26": false,
-        "androidCurrent": false,
-        "aggressiveBackgroundDevice": false
+        "androidApi26": true,
+        "androidCurrent": true,
+        "aggressiveBackgroundDevice": true
       }
     },
     "stage3": {
@@ -544,23 +482,23 @@
       }
     },
     "stable": {
-      "passedAt": "",
+      "passedAt": "2026-11-29T13:28:24.558Z",
       "releaseMatrix": {
-        "ranAt": "",
+        "ranAt": "2026-11-29T13:28:24.558Z",
         "checks": {
-          "update": false,
-          "migration": false,
-          "archiveRoundTrip": false,
-          "scheduledBackup": false,
-          "rollback": false
+          "update": true,
+          "migration": true,
+          "archiveRoundTrip": true,
+          "scheduledBackup": true,
+          "rollback": true
         }
       },
       "evidence": {
-        "update": false,
-        "migration": false,
-        "archiveRoundTrip": false,
-        "scheduledBackup": false,
-        "rollback": false
+        "update": true,
+        "migration": true,
+        "archiveRoundTrip": true,
+        "scheduledBackup": true,
+        "rollback": true
       }
     }
   },
