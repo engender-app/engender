@@ -308,7 +308,8 @@ describe('pinned Android signing certificates with platform tools', () => {
     execFileSync('apksigner', ['sign', '--ks', apkKey.keystore, '--ks-pass', 'pass:test-password',
       '--v4-signing-enabled', 'false', apk], { stdio: 'pipe' });
     execFileSync('jarsigner', ['-keystore', aabKey.keystore, '-storepass', 'test-password', aab, 'upload'], { stdio: 'pipe' });
-  }, 15000);
+    // Nine JVM starts: past 15s on a busy runner (release run 46945080066).
+  }, 60000);
 
   afterAll(() => {
     vi.unstubAllEnvs();
