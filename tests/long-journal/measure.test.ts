@@ -236,7 +236,8 @@ const RAISED: Record<string, number> = {
   'archive-restore': 7000,
   'archive-restore-read': 2500,
   'archive-restore-files': 5500,
-  'photo-add': 300
+  'photo-add': 300,
+  'photo-grid-thumbs': 350
 };
 
 test('every recorded budget is exactly min(max(5x baseline, 200ms floor), target)', () => {
