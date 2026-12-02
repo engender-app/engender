@@ -339,12 +339,12 @@ exact config snippets, serves the build through it and checks:
 
 ## Candidate evidence before publication
 
-Development CI accepts the pending record in
-`scripts/progressive-release-record.json`. A signed tag does not. Before the
-release workflow builds or publishes artifacts, it checks the record against
-that tag's exact version and the tested source revision. The tag command runs
-the same gate before creating or pushing a tag, including in dry-run mode.
-Stable tags require the candidate checks in `stage1`, `stage2` and `stable`.
+Publication is gated on CI alone: the release workflow reruns the full CI
+workflow on the tagged commit before it builds anything. Since 1.1.1 neither
+the tag command nor the workflow reads `scripts/progressive-release-record.json`.
+The record and the steps below are an optional manual checklist; run
+`node scripts/check-progressive-release.mjs` against it when you choose to keep
+one. Its stable target expects the candidate checks in `stage1`, `stage2` and `stable`.
 Prerelease tags require `stage1` and `stage2`. These checks can pass while every
 channel is still `label-only`; channel availability is recorded after publication.
 Prereleases never deploy the production web app.
