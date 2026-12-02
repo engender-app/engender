@@ -25,6 +25,13 @@ async function verifyEmptyTimeline(page, { gallery, out }) {
   /* Meds hosts no rows Changes moved to the hub's Body group, and the Cycle link shows only
      with cycle tracking on. */
   assert.equal(await page.locator('[data-hub-host="care"]').count(), 0);
+  /* With no regimen running, nothing on Care led to adding one: the header's
+     plus is the way in, and it opens the new-episode editor over Care. */
+  await page.locator('[data-care-add-regimen]').click();
+  const newEpisode = page.getByRole('dialog', { name: 'New regimen episode' });
+  await newEpisode.waitFor();
+  await page.keyboard.press('Escape');
+  await newEpisode.waitFor({ state: 'detached' });
   if (gallery) await page.screenshot({ path: `${out}/empty-en-no-regimen.png`, fullPage: true });
 
   await page.evaluate(async () => {
