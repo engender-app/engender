@@ -505,8 +505,10 @@
      reload or a killed process. Home is where an unlock lands, so this is where the person
      learns that the old key still works and the new one cannot be shown again; the choices
      live on the recovery key screen. Read with the fold, so it arrives with the other
-     notices rather than after them. */
-  let recoveryKeyRead = $state(false);
+     notices rather than after them. A revisit paints the answer this session already has
+     and re-reads behind it, like the cached reads: waiting on the file read every time held
+     the fold for a frame or more whenever storage was slow. */
+  let recoveryKeyRead = $state(recoveryKeyPresence.known);
   void refreshRecoveryKeyPresence().then(() => (recoveryKeyRead = true));
   let showRecoveryKeyNotice = $derived(recoveryKeyPresence.known && recoveryKeyPresence.pending && !ui.appOpening);
   let showBackupNotice = $derived(
