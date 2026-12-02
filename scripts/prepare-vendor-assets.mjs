@@ -7,6 +7,14 @@ import { dirname, join, resolve } from 'node:path';
 import './patch-sqlite-wasm.mjs';
 
 const root = process.cwd();
+/* The Android app never registers the service worker, so it has no cached
+   pages from older releases to serve. ENGENDER_TARGET=android leaves out the
+   files that exist only for those: the frozen legacy chunk and the root OCR
+   copies. That keeps 24 MB out of the APK and keeps the frozen chunk out of
+   F-Droid's build, which deletes it from the source. */
+const target = process.env.ENGENDER_TARGET ?? 'web';
+if (target !== 'web' && target !== 'android') throw new Error(`Unknown ENGENDER_TARGET ${target}`);
+const android = target === 'android';
 const ocr = [
   ['tesseract.js/dist/tesseract.esm.min.js', 'tesseract.esm.min.js'],
   ['tesseract.js/dist/tesseract.min.js.LICENSE.txt', 'tesseract.min.js.LICENSE.txt'],
@@ -24,11 +32,15 @@ for (const [from, name] of ocr) {
 const generation = hash.digest('hex');
 const prefix = `/tesseract/${generation}/`;
 const legacyRuntime = JSON.parse(await readFile(resolve(root, 'src/lib/pwa/legacy-ocr-assets.json'), 'utf8'));
-const legacyBytes = gunzipSync(await readFile(resolve(root, 'scripts/vendor/legacy-ocr/pre21-tesseract.js.gz')));
-if (createHash('sha256').update(legacyBytes).digest('hex') !== legacyRuntime[0].sha256) throw new Error('Legacy OCR fixture hash mismatch');
 const legacyTarget = resolve(root, 'static' + legacyRuntime[0].path);
-await mkdir(dirname(legacyTarget), { recursive: true });
-await writeFile(legacyTarget, legacyBytes);
+if (android) {
+  await rm(legacyTarget, { force: true });
+} else {
+  const legacyBytes = gunzipSync(await readFile(resolve(root, 'scripts/vendor/legacy-ocr/pre21-tesseract.js.gz')));
+  if (createHash('sha256').update(legacyBytes).digest('hex') !== legacyRuntime[0].sha256) throw new Error('Legacy OCR fixture hash mismatch');
+  await mkdir(dirname(legacyTarget), { recursive: true });
+  await writeFile(legacyTarget, legacyBytes);
+}
 await rm(resolve(root, 'static/tesseract'), { recursive: true, force: true });
 async function copy(from, to) {
   const target = resolve(root, to);
@@ -39,7 +51,7 @@ for (const [from, name] of ocr) {
   await copy(`node_modules/${from}`, `static${prefix}${name}`);
   // Root paths serve pre-generation pages. Release preparation freezes these
   // bytes from the previous release; they are not downloaded by new installs.
-  if (!name.startsWith('tesseract.esm') && !name.endsWith('LICENSE.txt')) {
+  if (!android && !name.startsWith('tesseract.esm') && !name.endsWith('LICENSE.txt')) {
     await copy(`node_modules/${from}`, `static/tesseract/${name}`);
   }
 }
@@ -54,4 +66,4 @@ const fonts = 'node_modules/pdfjs-dist/standard_fonts';
 for (const name of await readdir(resolve(root, fonts))) {
   await copy(join(fonts, name), `static/pdf-fonts/${name}`);
 }
-console.log(`Prepared OCR generation ${generation} and local PDF fonts`);
+console.log(`Prepared OCR generation ${generation} and local PDF fonts for ${target}`);

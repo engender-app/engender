@@ -140,6 +140,24 @@ describe('releaseArtifactProblems', () => {
     expect(androidOcrAssetProblems(apk, webBuildDir)).toContain(problem);
   });
 
+  it('asks the APK only for the current OCR generation, not the web-only root copies', () => {
+    const root = mkdtempSync(join(tmpdir(), 'gd-release-artifacts-'));
+    roots.push(root);
+    const apk = join(root, 'fixture.apk');
+    const webBuildDir = ocrApk(root, apk);
+    const generation = 'a'.repeat(64);
+    const current = ['tesseract.esm.min.js', ...OCR_FILES].map(name => `tesseract/${generation}/${name}`);
+    for (const path of [...current, 'tesseract/assets.json']) {
+      mkdirSync(join(webBuildDir, path, '..'), { recursive: true });
+      writeFileSync(join(webBuildDir, path), path === 'tesseract/assets.json' ? JSON.stringify({ generation }) : `synthetic ${path}`);
+    }
+    const packaged = (paths: string[]) => writeFileSync(apk, zipSync(Object.fromEntries(paths.map(path => [`assets/public/${path}`, strToU8(path)]))));
+    packaged([...current, 'tesseract/assets.json']);
+    expect(androidOcrAssetProblems(apk, webBuildDir)).toEqual([]);
+    packaged(current.slice(1));
+    expect(androidOcrAssetProblems(apk, webBuildDir)).toEqual([`Missing APK OCR asset: assets/public/${current[0]}`, 'Missing APK OCR asset: assets/public/tesseract/assets.json']);
+  });
+
 });
 
 describe('apksigner output', () => {
