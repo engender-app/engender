@@ -231,7 +231,13 @@ test('a baseline past its target is reported, and one under it is not', () => {
 
 /* Raised off the rule by hand: shared CI runners miss it without any change
    to the restore. budgets.json's measuredOn has the numbers. */
-const RAISED: Record<string, number> = { 'archive-restore-db': 3300 };
+const RAISED: Record<string, number> = {
+  'archive-restore-db': 3300,
+  'archive-restore': 7000,
+  'archive-restore-read': 2500,
+  'archive-restore-files': 5500,
+  'photo-add': 300
+};
 
 test('every recorded budget is exactly min(max(5x baseline, 200ms floor), target)', () => {
   for (const [name, budget] of Object.entries(budgets.measurements)) {

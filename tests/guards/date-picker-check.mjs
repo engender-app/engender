@@ -73,12 +73,15 @@ try {
       await page.waitForTimeout(400);
       assert.notEqual(await title(page), monthBefore, 'PageDown turns the month');
       assert.equal((await page.locator(`${PICKER} .dp-day:focus`).textContent()).trim(), '15', 'PageDown keeps the day of the month');
+      /* The year after the month PageDown reached, not a fixed one: from a
+         December, PageDown already lands in next January. */
+      const nextYear = Number((await title(page)).match(/\d{4}/)[0]) + 1;
       await page.keyboard.press('Shift+PageDown');
       await page.waitForTimeout(400);
-      assert.match(await title(page), /2027/, 'Shift+PageDown turns the year');
+      assert.match(await title(page), new RegExp(`${nextYear}`), 'Shift+PageDown turns the year');
       await page.keyboard.press('Enter');
       await closed(page);
-      assert.match(await dateValue(input), /^2027-\d\d-15$/, 'Enter picks the day under the cursor');
+      assert.match(await dateValue(input), new RegExp(`^${nextYear}-\\d\\d-15$`), 'Enter picks the day under the cursor');
       assert.equal(await input.evaluate(el => el === document.activeElement), true, 'picking returns focus to the field');
 
       await input.click();

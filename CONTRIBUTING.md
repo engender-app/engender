@@ -28,11 +28,10 @@ commit the tag names, and its `build` job has `needs: checks`. The workflow star
 (`gh workflow run release.yml --ref main -f tag=v1.2.3`); the tag must be
 signed by a key listed in `.github/release-signers`.
 
-Create that tag with the tag script, not by hand. Before tagging, run
-`npm run test:android` on the clean candidate and commit the record it writes
-to `scripts/progressive-release-record.json`, and add the version's section to
-[CHANGELOG.md](CHANGELOG.md). The script refuses a dirty main, Android evidence
-that doesn't match the candidate, or a version with no notes:
+Create that tag with the tag script, not by hand. Before tagging, add the
+version's section to [CHANGELOG.md](CHANGELOG.md). The script refuses a dirty
+main, a main behind origin, or a version with no notes. The release workflow's
+CI run on the tagged commit is the publication gate:
 
 ```sh
 npm run release:tag -- 1.2.3 --dry-run

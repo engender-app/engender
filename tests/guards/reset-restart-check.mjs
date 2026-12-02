@@ -133,8 +133,16 @@ async function recoverPartial(page, boot) {
     await page.locator('[data-home-gear]').click();
     await page.locator('[data-list-row="erase"]').click();
     await erase(page);
+  } else if (boot === 'needs-device-recovery') {
+    // A kill after the device key went but before the pool did: the device
+    // recovery screen owns this state, and its reset is the way out.
+    await page.locator('[data-open-device-reset]').click();
+    await page.locator('[data-confirm-device-reset]').click();
   } else {
-    assert.equal(await page.locator('[data-unreadable-reset]').count(), 1, 'a partial erase must retain its explicit recovery action');
+    // BootFailureNotice imports the way-out lazily, so it can arrive after
+    // the boot state settles. Wait for it rather than count it at once.
+    const wayOut = await page.locator('[data-unreadable-reset]').waitFor({ timeout: 15000 }).then(() => true, () => false);
+    assert.ok(wayOut, `a partial erase must retain its explicit recovery action (boot ${boot})`);
     await page.locator('[data-unreadable-reset]').click();
     await page.locator('[data-confirm-unreadable-reset]').click();
   }

@@ -527,7 +527,15 @@
 </script>
 
 <div class="screen">
-  <ScreenHeader title={m.care_title()} back="/more" screen="care" />
+  <ScreenHeader title={m.care_title()} back="/more" screen="care">
+    <!-- The way to a new regimen from Care whatever is running: with none,
+         nothing else on this screen leads there. -->
+    {#snippet actions()}
+      <button class="icon-btn press" data-care-add-regimen aria-label={m.add_a_regimen_episode()} onclick={() => regimenSheet.open(null)}>
+        <Icon name="plus" size={22} />
+      </button>
+    {/snippet}
+  </ScreenHeader>
 
   <ReadGate read={careRead} variant="block" count={1}>
     {#snippet empty()}{/snippet}
