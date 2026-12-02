@@ -386,10 +386,11 @@ jobs:
             --notes-file dist/release-body.md \
             dist/release/*
 
-      # First upload the AAB manually in Play Console. Keep drafts until the
-      # account accepts automatic releases; then change status to completed.
-      # Play failure leaves the published GitHub Release and job successful.
-      - name: Upload App Bundle to Google Play internal
+      # Goes straight out to the closed testing track's testers; Play still
+      # reviews it before they get it. The track id of a custom closed track
+      # is the name it was created with. A Play failure leaves the published
+      # GitHub Release and the job successful: read this step's log.
+      - name: Upload App Bundle to Google Play closed testing
         if: env.PLAY_UPLOAD_ENABLED == 'true'
         continue-on-error: true
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
@@ -397,8 +398,8 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: dev.engender.app
           releaseFiles: dist/release/engender-android-release-${{ needs.resolve.outputs.version }}.aab
-          track: internal
-          status: draft
+          track: Dla queerków
+          status: completed
 
   deploy-web:
     name: Deploy production web

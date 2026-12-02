@@ -1226,7 +1226,7 @@ flowchart LR
   Build --> Sign["sign: release environment,<br/>no repository code"]
   Sign --> Pack["package: check-release-artifacts,<br/>web bundle built twice,<br/>same digest"]
   Pack --> GH[publish: GitHub Release<br/>+ SHA256SUMS]
-  GH -. optional .-> Play[Play internal track,<br/>draft]
+  GH -. optional .-> Play[Play closed testing,<br/>to testers]
   Pack --> Web["deploy-web: run's bundle, digest from<br/>package output, receiver checks it too"]
 ```
 
