@@ -113,9 +113,11 @@ test('a poll costs the same at five minutes of take as at ten seconds, and keeps
   // A ratio rather than a millisecond budget, so this asserts the shape of
   // the cost and not the speed of the machine it ran on. Thirty times the
   // take: linear would be near 30, flat is near 1, and 3 leaves room for a
-  // loaded runner without letting the old behaviour back through.
+  // loaded runner without letting the old behaviour back through. The extra
+  // millisecond is for timer noise: 500 reads take well under a millisecond,
+  // and a CI runner once read 0.3 against 0.9 on a flat cost.
   const cost = costOf500Reads(long);
-  assert.ok(cost < short * 3, `${short.toFixed(1)} ms at 10 s, ${cost.toFixed(1)} ms at 300 s`);
+  assert.ok(cost < short * 3 + 1, `${short.toFixed(1)} ms at 10 s, ${cost.toFixed(1)} ms at 300 s`);
 
   // Five minutes at 16 kHz is 19.2 MB of Float32Array, and the gauge used to
   // hold all of it. What it needs is the tail a frame still reads from and

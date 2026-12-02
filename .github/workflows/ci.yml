@@ -124,6 +124,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          # Every run fetched the whole dependency graph from Maven Central,
+          # which answered 429 three times on 2026-12-02. The release build
+          # stays uncached: it signs what ships.
+          cache: gradle
       - run: npm ci
 
       - name: Collect every Android build check
