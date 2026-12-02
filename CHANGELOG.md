@@ -13,6 +13,9 @@ this, a journal with no regimen yet had no way to reach the regimen screen
 except the start card on Today, which goes away once the journal has a few
 entries.
 
+The Android app is 21 MB smaller. It no longer carries a second copy of the OCR
+files and an old OCR chunk that only the web app's offline cache uses.
+
 - Schema changes: none. This release uses schema 125, the same as 1.1.0.
 - Archive format changes: none.
 - Security migrations: none.

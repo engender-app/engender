@@ -1,1 +1,1 @@
-Meds has a + button for adding a regimen episode, so a journal with no regimen yet can add its first one.
+Meds has a + button for adding a regimen episode, so a journal with no regimen yet can add its first one. The Android app is 21 MB smaller.
