@@ -7,8 +7,10 @@ import { describe, expect, it } from 'vitest';
 const workflow = readFileSync(new URL('../../../.github/workflows/release.yml', import.meta.url), 'utf8');
 
 function replayPublish(version: string): string[] {
-  const step = workflow.split('      - name: Publish\n')[1].split('\n      # First upload')[0];
-  const script = step.split('        run: |\n')[1].split('\n').map((line) => line.slice(10)).join('\n');
+  const step = workflow.split('      - name: Publish\n')[1];
+  // The run block is every line indented past the step's own keys.
+  const lines = step.split('        run: |\n')[1].split('\n');
+  const script = lines.slice(0, lines.findIndex((line) => line !== '' && !line.startsWith(' '.repeat(10)))).map((line) => line.slice(10)).join('\n');
   const root = mkdtempSync(join(tmpdir(), 'engender-publish-test-'));
   try {
     mkdirSync(join(root, 'dist/release'), { recursive: true });
@@ -83,9 +85,9 @@ describe('release publication contract', () => {
     ]);
   });
 
-  it('publishes verified GitHub artifacts before an optional draft Play upload', () => {
+  it('publishes verified GitHub artifacts before an optional Play closed testing release', () => {
     const github = workflow.indexOf('gh release create');
-    const play = workflow.indexOf('- name: Upload App Bundle to Google Play internal');
+    const play = workflow.indexOf('- name: Upload App Bundle to Google Play closed testing');
     const verify = workflow.indexOf('node scripts/check-release-artifacts.mjs');
     expect(workflow.indexOf('node scripts/package-release.mjs')).toBeLessThan(verify);
     expect(verify).toBeLessThan(github);
@@ -96,8 +98,8 @@ describe('release publication contract', () => {
     expect(workflow).toContain("PLAY_UPLOAD_ENABLED: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}");
     expect(upload).toContain("if: env.PLAY_UPLOAD_ENABLED == 'true'");
     expect(upload).toContain('continue-on-error: true');
-    expect(upload).toContain('status: draft');
-    expect(upload).not.toContain('status: completed');
+    expect(upload).toContain('track: Dla queerków');
+    expect(upload).toContain('status: completed');
   });
 
   it('keeps signing secrets out of every dependency build and disables persisted credentials', () => {
