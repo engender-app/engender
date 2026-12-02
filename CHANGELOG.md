@@ -6,6 +6,18 @@ its own, and refuses a section that leaves one of the four call-outs
 unanswered. Those four are what a person needs to know before installing an
 update, and "none" is a perfectly good answer to any of them.
 
+## 1.1.1
+
+The Meds screen has a + button in its header that adds a regimen episode. Before
+this, a journal with no regimen yet had no way to reach the regimen screen
+except the start card on Today, which goes away once the journal has a few
+entries.
+
+- Schema changes: none. This release uses schema 125, the same as 1.1.0.
+- Archive format changes: none.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.1.0
 
 engender is a journal for your gender and your transition. Mark euphoria,
