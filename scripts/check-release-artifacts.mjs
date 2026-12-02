@@ -84,7 +84,7 @@ export function androidOcrAssetProblems(apk, webBuildDir = 'build') {
   let required = ['tesseract/worker.min.js', 'tesseract/tesseract-core.wasm.js',
     'tesseract/lang-data/eng.traineddata',
     'tesseract/lang-data/pol.traineddata'];
-  let shipped = 'tesseract';
+  let packagedOcrDir = 'tesseract';
   const manifest = join(webBuildDir, 'tesseract/assets.json');
   if (existsSync(manifest)) {
     const { generation } = JSON.parse(readFileSync(manifest, 'utf8'));
@@ -95,7 +95,7 @@ export function androidOcrAssetProblems(apk, webBuildDir = 'build') {
     // The root copies serve web pages cached before generations existed. The
     // Android build leaves them out (ENGENDER_TARGET=android), so only the
     // current generation has to be in the APK.
-    shipped = `tesseract/${generation}`;
+    packagedOcrDir = `tesseract/${generation}`;
   }
   const problems = required.filter((path) => !existsSync(join(webBuildDir, path)))
     .map((path) => `Missing web OCR asset: ${path}`);
@@ -109,7 +109,7 @@ export function androidOcrAssetProblems(apk, webBuildDir = 'build') {
       else paths.add(path);
     }
   }
-  collect(join(webBuildDir, shipped), shipped);
+  collect(join(webBuildDir, packagedOcrDir), packagedOcrDir);
   let packaged;
   try {
     packaged = new Set(execFileSync('unzip', ['-Z1', apk], { encoding: 'utf8', stdio: 'pipe' }).split(/\r?\n/));

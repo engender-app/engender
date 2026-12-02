@@ -10,8 +10,8 @@ const root = process.cwd();
 /* The Android app never registers the service worker, so it has no cached
    pages from older releases to serve. ENGENDER_TARGET=android leaves out the
    files that exist only for those: the frozen legacy chunk and the root OCR
-   copies. That keeps 24 MB out of the APK and keeps the frozen chunk out of
-   F-Droid's build, which deletes it from the source. */
+   copies: 24 MB of files, 21 MB of compressed APK. It also lets the F-Droid
+   recipe delete the frozen chunk from the source before it builds. */
 const target = process.env.ENGENDER_TARGET ?? 'web';
 if (target !== 'web' && target !== 'android') throw new Error(`Unknown ENGENDER_TARGET ${target}`);
 const android = target === 'android';
@@ -60,7 +60,7 @@ await writeFile(resolve(root, 'src/lib/pwa/ocr-assets.generated.ts'),
   `// Written by prepare-vendor-assets.mjs.\nexport const OCR_ASSET_PREFIX = ${JSON.stringify(prefix)};\n`);
 await writeFile(resolve(root, 'static/tesseract/assets.json'),
   JSON.stringify({ generation, assets: ocr.map(([, name]) => prefix + name),
-    legacyRuntime }, null, 2) + '\n');
+    legacyRuntime: android ? [] : legacyRuntime }, null, 2) + '\n');
 
 const fonts = 'node_modules/pdfjs-dist/standard_fonts';
 for (const name of await readdir(resolve(root, fonts))) {

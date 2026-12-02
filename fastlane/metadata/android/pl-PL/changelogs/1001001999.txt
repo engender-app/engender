@@ -1,1 +1,1 @@
-Na ekranie Leki jest przycisk +, który dodaje etap kuracji. Dziennik bez żadnej kuracji może teraz dodać pierwszą. Aplikacja na Androida jest o 21 MB mniejsza.
+Na ekranie Leki jest przycisk +, który dodaje etap kuracji. Dziennik bez żadnej kuracji może teraz dodać pierwszą.

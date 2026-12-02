@@ -156,7 +156,10 @@ async function startEmulator(avd, port) {
   // Keep its native checks running without the emulator's GLDMA transport.
   // Headless runs drop it on every AVD: on CI the host segfaulted in a
   // RenderThread while tracker35 was running and the device went offline.
-  if (HEADLESS) args.push('-no-window', '-gpu', 'swiftshader', '-feature', '-Vulkan,-GLDMA');
+  // CI runners have no GPU, so they render with SwiftShader. Locally SELinux
+  // denies SwiftShader's JIT (execheap) and the emulator segfaults within
+  // seconds, so local headless runs render on the host GPU instead.
+  if (HEADLESS) args.push('-no-window', '-gpu', process.env.CI ? 'swiftshader' : 'host', '-feature', '-Vulkan,-GLDMA');
   else if (NATIVE_ONLY.has(avd)) args.push('-feature', '-GLDMA');
   ownedEmulator = await startOwnedEmulator({
     name: disposableName, query: queryDevice, timeout: BOOT_TIMEOUT_MS,
@@ -193,7 +196,7 @@ for (const probe of (LOCK_ONLY ? ['locked-journal'] : RECOVERY_ONLY ? ['archive-
 }
 
 // --- Sync the app's web assets so the APK carries the real bundle ----------
-const appBuild = run('npm', ['run', 'build'], { cwd: repo });
+const appBuild = run('npm', ['run', 'build'], { cwd: repo, env: { ...env, ENGENDER_TARGET: 'android' } });
 if (appBuild.status !== 0) {
   fail('build the web bundle the Android app wraps', appBuild.stderr || appBuild.stdout);
   process.exit(1);

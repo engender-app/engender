@@ -149,7 +149,7 @@ public class WebViewCspEnforcementTest {
             /* The other side of connect-src 'self': OCR reads its Tesseract core
                and language data off the app's own origin, so a policy that
                refused this would take the whole feature with it. */
-            + "var sameOrigin=fetch('/tesseract/worker.min.js')"
+            + "var sameOrigin=fetch('/tesseract/assets.json')"
             + ".then(function(r){return r.ok?'allowed':'status '+r.status})"
             + ".catch(function(e){return 'refused: '+e});"
             + "Promise.all([image,worker,offOrigin,sameOrigin]).then(function(r){"
