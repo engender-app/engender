@@ -181,8 +181,11 @@ public class PhotosPlugin extends Plugin {
                     PickedFiles.ofBytes(CameraCapture.consume(getContext())))).get(0));
             }
             call.resolve(result);
-        } catch (Exception e) {
-            if (call != null) call.reject(message(e), e);
+        } catch (Exception | OutOfMemoryError e) {
+            // The whole capture is read into memory here. Capacitor swallows
+            // what an activity callback throws, so an error that is not
+            // answered leaves the page waiting for good.
+            if (call != null) call.reject(PhotoFiles.message(e));
         } finally {
             CameraCapture.cancel(getContext());
         }

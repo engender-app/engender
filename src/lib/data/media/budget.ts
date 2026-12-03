@@ -2,7 +2,13 @@
    does not bound the decoded allocation. The 16384 × 16384 budget
    (about 268 MP) accommodates a 200 MP phone frame and 100 MP stitched
    panoramas. EXIF rotation can swap dimensions without changing
-   their product. */
+   their product.
+
+   Measured on a Pixel 10a (7.5 GB), three runs each, 2026-12-03: the
+   WebView decodes a JPEG at half or quarter scale once it passes about
+   67 MP (200 MP arrives as 50 MP, 268 MP as 67 MP), and a 268 MP PNG
+   decodes at full size in about a second. The renderer survived all of
+   them. */
 
 /** 16384 x 16384. */
 export const MAX_IMAGE_PIXELS = 16384 * 16384;
