@@ -7817,6 +7817,27 @@ try {
 } catch (e) { fail('licence notices', e); }
 });
 
+/* The problem report: About opens it once About has left, the block shows the text, and
+   the mail draft carries that same text to the support address. */
+await flow('problem report', async () => {
+try {
+  await fresh('/settings');
+  await page.locator('[data-list-row="about"]').click();
+  await page.locator('[data-about-report]').click();
+  const block = page.locator('[data-problem-report-text]');
+  await block.waitFor();
+  const text = await block.textContent();
+  if (!text.startsWith('Version: 9.9.9-walkthrough\nPlatform: Web\n')) throw new Error(`the report starts ${JSON.stringify(text.slice(0, 60))}`);
+  if (!text.trimEnd().endsWith('What happened:')) throw new Error('the report has no line to fill in');
+  const href = await page.locator('[data-problem-report-send]').getAttribute('href');
+  const url = new URL(href);
+  if (url.protocol !== 'mailto:' || url.pathname !== 'help@engender.app') throw new Error(`the draft goes to ${href.slice(0, 40)}`);
+  const body = new URLSearchParams(url.search.replaceAll('+', '%2B')).get('body').replaceAll('\r\n', '\n');
+  if (body !== text) throw new Error('the mail body is not the text shown');
+  ok('About opens the problem report, and the mail draft carries the text it shows');
+} catch (e) { fail('problem report', e); }
+});
+
 /* Run last. This flow changes the journal to PIN mode and checks
    its gate, throttle and unlock. Leaving PIN mode through Security
    would require the four-character demo passphrase, which correctly
