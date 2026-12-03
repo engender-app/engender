@@ -10,7 +10,7 @@ const root = new URL('../../../', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
 
 const manifest = read('android/app/src/main/AndroidManifest.xml');
-const shortcuts = read('android/app/src/main/res/xml/shortcuts.xml');
+const shortcuts = read('android/app/launcher-shortcuts.xml');
 const trampoline = read('android/app/src/main/java/dev/engender/app/launch/NewEntryShortcut.java');
 const aliases = [...manifest.matchAll(/<activity-alias\b[\s\S]*?<\/activity-alias>/g)].map((m) => m[0]);
 const identity = (alias: string) => /LAUNCHER_IDENTITY" android:value="([^"]+)"/.exec(alias)?.[1];

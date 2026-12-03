@@ -3,8 +3,12 @@
      state and tells the launcher nothing about the journal. Every flag alias
      points here; the disguised alias does not, so Notes shows no shortcut.
      The intent names NewEntryShortcut by class: the launcher starts a static
-     shortcut as this app, and that activity is not exported. targetPackage
-     is a generated string so isolated test builds point at themselves. -->
+     shortcut as this app, and that activity is not exported.
+
+     This is a template. build.gradle writes it to res/xml/shortcuts.xml for
+     each variant with the variant's applicationId in place of the token, so
+     isolated test builds point at themselves. Android keeps a resource
+     reference here unresolved, so @string cannot do that job. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:shortcutId="new_entry"
@@ -14,7 +18,7 @@
         android:shortcutLongLabel="@string/shortcut_new_entry">
         <intent
             android:action="dev.engender.app.action.NEW_ENTRY"
-            android:targetPackage="@string/shortcut_target_package"
+            android:targetPackage="APPLICATION_ID"
             android:targetClass="dev.engender.app.launch.NewEntryShortcut" />
     </shortcut>
 </shortcuts>
