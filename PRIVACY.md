@@ -124,6 +124,13 @@ send one by mistake, it is deleted when noticed. Support email is deleted
 within 30 days of the request being resolved, and you can ask for it to be
 deleted sooner.
 
+Report a problem, under About, fills in an email for you to send. It holds
+the app and schema version, web or Android, your phone's model, the browser
+or WebView version, the system version and build, how the journal opens,
+whether disguise is on and the app language. Nothing from your journal is in
+it. You see all of it first, and nothing leaves until you send it from your
+own mail app.
+
 GitHub issues are public, and GitHub's own policies apply to them.
 
 ## Age
