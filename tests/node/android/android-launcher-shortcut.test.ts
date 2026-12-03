@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { isValidAndroidLaunchRoute } from '../../../src/lib/android/launch-routes';
 
-/* The long-press New entry shortcut (v1.3.0 android-entry-points/02). Its label shows on
+/* The long-press New entry shortcut. Its label shows on
    the home screen while the app is locked, so exactly one shortcut exists, and the
    disguised alias carries none. */
 
@@ -32,6 +32,14 @@ describe('launcher shortcut', () => {
       '<string name="shortcut_new_entry">New entry</string>');
     expect(read('android/app/src/main/res/values-pl/strings.xml')).toContain(
       '<string name="shortcut_new_entry">Nowy wpis</string>');
+  });
+
+  it('names this build\'s own package, which the build writes in per variant', () => {
+    expect(shortcuts).toContain('android:targetPackage="APPLICATION_ID"');
+    const gradle = read('android/app/build.gradle');
+    expect(gradle).toContain("template.set(project.file('launcher-shortcuts.xml'))");
+    expect(gradle).toContain(".replace('APPLICATION_ID', applicationId.get())");
+    expect(gradle).toContain("new File(dir, 'shortcuts.xml')");
   });
 
   it('lands on a closed activity that hands an accepted route to the live alias', () => {
