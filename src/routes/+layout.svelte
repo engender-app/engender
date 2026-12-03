@@ -81,6 +81,7 @@
   import SessionUnlock from '$lib/components/SessionUnlock.svelte';
   import JournalGate from '$lib/components/JournalGate.svelte';
   import Toasts from '$lib/components/Toasts.svelte';
+  import { arriveInApp } from '$lib/support/lastCrash.svelte';
 
   let { children } = $props();
 
@@ -257,6 +258,11 @@
 
   let chromeless = $derived(replacesApp || chromelessPath(path));
   let journalShown = $derived(bootState.status === 'ready' && !replacesApp);
+  /* This start got in: the gate's count of failed starts and the last session's crash
+     record both end here (support/lastCrash.svelte.ts). */
+  $effect(() => {
+    if (journalShown && !locked) arriveInApp();
+  });
   /* No bottom bar: every chromeless screen, and a new entry, which is a step
      but keeps Today's retained doors mounted under it (chromeless.ts). The
      desktop rail stays for a new entry (app.css, .is-barless). */

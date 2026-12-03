@@ -1,5 +1,6 @@
 import { arriveWithoutJournalText } from '$lib/navigation/journalTextParams';
 import { hashRowId } from '$lib/navigation/scroll-region';
+import { beginStart } from '$lib/support/lastCrash.svelte';
 
 /* Runs once, before the router reads the address: an old link or bookmark naming a
    medication or a search (journalTextParams.ts) is rewritten in place, so the first history
@@ -9,6 +10,8 @@ import { hashRowId } from '$lib/navigation/scroll-region';
    rather than replaceRoute: the router has not started yet, so there is no navigation to go
    through. */
 export const init = () => {
+  /* First, so an error anywhere after this is recorded (support/lastCrash.svelte.ts). */
+  beginStart(window, localStorage, __APP_VERSION__);
   const url = arriveWithoutJournalText(new URL(location.href), { cold: true }) ?? new URL(location.href);
   const malformedHash = url.hash.length > 1 && hashRowId(url.hash) === null;
   if (malformedHash) url.hash = '';

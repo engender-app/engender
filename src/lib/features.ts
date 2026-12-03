@@ -60,7 +60,7 @@ export const FEATURES = {
     journal: ['reconcileBuiltIns', 'discardEverything', 'undoable'],
     hubRows: none,
     areaGroups: none,
-    unprompted: none,
+    unprompted: ['crash-notice'],
     tiles: none,
     routes: none,
     messages: ['boot', 'nav', 'error', 'update', 'storage']
