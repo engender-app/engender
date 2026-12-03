@@ -68,6 +68,8 @@ public class PhotosPlugin extends Plugin {
         Intent intent;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent = new Intent(MediaStore.ACTION_PICK_IMAGES);
+            // Without a type the photo picker offers videos as well.
+            intent.setType("image/*");
             if (multiple) {
                 int max = MediaStore.getPickImagesMaxLimit();
                 if (max > 1) intent.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, max);
@@ -78,7 +80,7 @@ public class PhotosPlugin extends Plugin {
             intent.setType("image/*");
             if (multiple) intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         }
-        startActivityForResult(call, intent, "pickedImages");
+        open(call, intent, "pickedImages");
     }
 
     @PluginMethod
@@ -118,7 +120,18 @@ public class PhotosPlugin extends Plugin {
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
         intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "application/pdf", "image/*" });
-        startActivityForResult(call, intent, "pickedDocument");
+        open(call, intent, "pickedDocument");
+    }
+
+    /** An exception a plugin method lets out ends the process (Capacitor
+        rethrows it on its own thread), so a picker that will not open is
+        reported to the page instead. */
+    private void open(PluginCall call, Intent intent, String callback) {
+        try {
+            startActivityForResult(call, intent, callback);
+        } catch (RuntimeException e) {
+            call.reject(message(e), e);
+        }
     }
 
     @ActivityCallback

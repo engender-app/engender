@@ -111,7 +111,9 @@ public final class PhotoPickChannel {
             if (cancelled.get()) return;
             byte[] bytes = readFully(input);
             if (!cancelled.get()) port.postMessage(new WebMessageCompat(bytes));
-        } catch (Exception error) {
+        } catch (Exception | OutOfMemoryError error) {
+            // Out of memory included: the whole file is buffered here, and an
+            // error nobody catches on this thread ends the process.
             if (!cancelled.get()) {
                 PickedFiles.release(token);
                 try {
