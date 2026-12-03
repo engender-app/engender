@@ -6,6 +6,18 @@ its own, and refuses a section that leaves one of the four call-outs
 unanswered. Those four are what a person needs to know before installing an
 update, and "none" is a perfectly good answer to any of them.
 
+## 1.1.3
+
+Back from a system settings page the app opens (app info for camera or
+microphone, notifications, exact alarms, battery) returns to engender. Before,
+it could land on the home screen instead. 1.1.2 was tagged but never published,
+so this is also the first release with its smaller Android app.
+
+- Schema changes: none. This release uses schema 125, the same as 1.1.2.
+- Archive format changes: none.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.1.2
 
 The Android app is 21 MB smaller. It no longer carries a second copy of the OCR
