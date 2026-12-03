@@ -124,11 +124,14 @@ try {
     const reloaded = page.waitForEvent('load', { timeout: 60000 });
     await page.locator('[data-demo-language="pl"]').click();
     await reloaded;
-    await open('/settings/reminders');
-    await lineReads('pl', 'Reminders');
-    const text = await page.locator('main, [data-app-root]').first().textContent();
-    if (text?.includes('Progesteron') && await page.getAttribute('html', 'data-theme') === 'dark') ok('the language switch rebuilds the journal in Polish and keeps the theme');
-    else fail('the language switch rebuilds the journal in Polish and keeps the theme', `${await page.getAttribute('html', 'data-theme')} ${text?.slice(0, 200)}`);
+    await open('/care/labs');
+    await lineReads('pl', 'Lab results');
+    // The persona's Polish name for its current era (English: Full time), once the list has resolved.
+    const polish = await page.waitForFunction(() => document.body.innerText.includes('Na co dzień'), null, { timeout: 15000 })
+      .then(() => true, () => false);
+    const theme = await page.getAttribute('html', 'data-theme');
+    if (polish && theme === 'dark') ok('the language switch rebuilds the journal in Polish and keeps the theme');
+    else fail('the language switch rebuilds the journal in Polish and keeps the theme', JSON.stringify({ polish, theme }));
 
     await page.locator('[data-reset-demo]').click();
     await page.waitForURL(`${base}/`);
