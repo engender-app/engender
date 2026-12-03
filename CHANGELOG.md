@@ -17,6 +17,12 @@ Photos has an Add button of its own: pick any number of photos, name the day
 they belong to, and they land on that day without an entry having to be written
 first. Media has a Videos row that lists video notes, newest first.
 
+There are 14 more emotion words: affirmed, playful, loved, peaceful, scared,
+self-conscious, insecure, grieving, hopeless and exhausted join the existing
+families, and a new family, confused, holds uncertain, conflicted and lost.
+Existing journals get them on the next start. The Settings footer shows only
+the app name.
+
 A very large image in a format other than JPEG (a 268 MP PNG, say) could close
 the app on a phone with little memory. The app now refuses such an image with
 the "too many pixels" message when it is more than the phone can decode. On a
