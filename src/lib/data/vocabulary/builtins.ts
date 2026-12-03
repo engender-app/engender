@@ -61,7 +61,7 @@ export const BUILT_IN_TAG_GROUPS = [
       'e-lonely', 'e-disappointed', 'e-hurt', 'e-ashamed', 'e-empty',
       'e-frustrated', 'e-irritated', 'e-resentful', 'e-furious',
       'e-drained', 'e-numb', 'e-bored', 'e-unmotivated',
-      // Bug session 18, item 93: more words, and confused as a seventh family.
+      // Finer words asked for by testers, and confused as a seventh family.
       'e-affirmed', 'e-playful', 'e-loved', 'e-peaceful',
       'e-scared', 'e-self-conscious', 'e-insecure', 'e-grieving', 'e-hopeless',
       'e-exhausted', 'e-confused', 'e-uncertain', 'e-conflicted', 'e-lost'
