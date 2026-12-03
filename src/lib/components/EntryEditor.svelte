@@ -693,8 +693,13 @@
      store - and reports its own refusals, so there is nothing to branch on here beyond "did
      anything come back". */
   async function addRecordingFile() {
-    const bytes = await pickRecording();
-    if (bytes) entryDraft.addRecording(bytes);
+    try {
+      const bytes = await pickRecording();
+      if (bytes) entryDraft.addRecording(bytes);
+    } catch (error) {
+      console.error('a recording could not be added from a file', error);
+      toast(m.picker_failed());
+    }
   }
 
   /* The live video capture supplies the preview and countdown. Compressing
@@ -732,6 +737,9 @@
     try {
       const bytes = await pickVideo();
       if (bytes) entryDraft.addVideo(bytes);
+    } catch (error) {
+      console.error('a video could not be added from a file', error);
+      toast(m.picker_failed());
     } finally {
       compressingVideo = false;
     }

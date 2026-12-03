@@ -499,3 +499,50 @@ test('a write starting mid-sweep stops it where it stands', async () => {
 
   assert.equal(files.names().length, 2, 'one removed, then the sweep gave way');
 });
+
+/* Photos added from the Photos screen have no editor behind them: they go on
+   the day the person names, onto that day's last entry, or onto an entry made
+   to hold them. */
+
+test('photos added to a day with entries go on its last entry', async () => {
+  const { journal } = await journalWithFiles();
+  await journal.entries.upsertEntry({ epochDay: 19000, mood: 2, timestamp: 1000 });
+  const later = await journal.entries.upsertEntry({ epochDay: 19000, mood: 4, timestamp: 2000 });
+
+  const { entryId, photoIds } = await journal.entries.addPhotosToDay(19000, [shot('a', 'A'), shot('b', 'B')]);
+
+  assert.equal(entryId, later);
+  const entries = await journal.entries.entriesForDay(19000);
+  assert.deepEqual(entries.map((e) => e.photos.length), [0, 2]);
+  const dated = await journal.photos.inJournal();
+  assert.deepEqual(dated.map((p) => p.epochDay), [19000, 19000]);
+  assert.deepEqual(dated.map((p) => p.id), photoIds);
+});
+
+test('photos added to an empty day make an entry that holds only them', async () => {
+  const { files, journal } = await journalWithFiles();
+
+  const { entryId } = await journal.entries.addPhotosToDay(15000, [shot('old', 'OLD')]);
+
+  const entries = await journal.entries.entriesForDay(15000);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].id, entryId);
+  assert.equal(entries[0].mood, null);
+  assert.equal(entries[0].photos.length, 1);
+  assert.equal(files.names().length, 2);
+  const [dated] = await journal.photos.inJournal();
+  assert.equal(dated.epochDay, 15000);
+});
+
+test('a trashed entry is not given photos, and adding none writes nothing', async () => {
+  const { files, journal } = await journalWithFiles();
+  const trashed = await journal.entries.upsertEntry({ epochDay: 15000, mood: 3 });
+  await journal.entries.deleteEntry(trashed);
+
+  await assert.rejects(journal.entries.addPhotosToDay(15000, []), /no photos/);
+  assert.equal((await journal.entries.entriesForDay(15000)).length, 0);
+
+  const { entryId } = await journal.entries.addPhotosToDay(15000, [shot('x', 'X')]);
+  assert.notEqual(entryId, trashed);
+  assert.equal(files.names().length, 2);
+});

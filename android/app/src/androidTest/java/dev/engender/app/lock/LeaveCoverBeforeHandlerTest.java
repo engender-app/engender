@@ -167,6 +167,37 @@ public class LeaveCoverBeforeHandlerTest {
         }
     }
 
+    /** Capacitor runs every plugin method on its own thread, so each picker a plugin opens reaches
+        startActivityForResult from there and not from the main thread. */
+    @Test public void aHandlerOpenedFromThePluginThreadRaisesTheCoverWithoutThrowing() throws Exception {
+        LeaveCover.set(true, "#101820");
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            MainActivity[] held = new MainActivity[1];
+            scenario.onActivity(activity -> {
+                LeaveCover.set(true, "#101820");
+                held[0] = activity;
+            });
+            Throwable[] thrown = new Throwable[1];
+            Thread plugin = new Thread(() -> {
+                try {
+                    held[0].startActivityForResult(handler(Intent.ACTION_OPEN_DOCUMENT_TREE), 80);
+                } catch (Throwable error) {
+                    thrown[0] = error;
+                }
+            }, "CapacitorPlugins");
+            plugin.start();
+            plugin.join(15_000);
+            assertFalse("the launch never returned", plugin.isAlive());
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            float[] alpha = new float[1];
+            scenario.onActivity(activity -> alpha[0] = activity.leaveCoverAlpha());
+            scenario.onActivity(activity -> activity.finishActivity(80));
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            assertEquals("opening a handler off the main thread threw", null, thrown[0]);
+            assertEquals("the cover was not up over the handler", 1f, alpha[0], 0f);
+        }
+    }
+
     /** What the activity tells the page about a leave to {@code intent}: the argument of __lockOnLeaveFromNative. */
     private String leaveReport(ActivityScenario<MainActivity> scenario, WebViewProbe probe, Intent intent) throws Exception {
         // The page installs its own hook when it boots, so a plain assignment can lose that race: pin ours.

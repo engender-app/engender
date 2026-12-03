@@ -297,11 +297,19 @@ public class AutoExportPlugin extends Plugin {
             | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
             | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
-        startActivityForResult(call, intent, "pickedDestination");
+        // An exception let out of a plugin method ends the process.
+        try {
+            startActivityForResult(call, intent, "pickedDestination");
+        } catch (RuntimeException e) {
+            call.reject(message(e), e);
+        }
     }
 
     @ActivityCallback
     private void pickedDestination(PluginCall call, ActivityResult result) {
+        // No call survives a bridge rebuilt while the picker was open, and
+        // answering one on the plugin thread would end the process.
+        if (call == null) return;
         execute(() -> {
         synchronized (BackupWork.OWNER) {
             JSObject out = new JSObject();

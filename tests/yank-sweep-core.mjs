@@ -2087,6 +2087,7 @@ const HYDRATION_SCENES = [
   /* Media */
   { name: 'photos', at: '/media/photos', is: 'progress photos, then and now' },
   { name: 'photos-export', at: '/media/photos/export', is: 'the photo journey export' },
+  { name: 'videos', at: '/media/videos', is: 'the video note browser' },
   { name: 'documents', at: '/media/documents', is: 'documents held by the journal' },
   { name: 'document-detail', at: '/media/documents/{document}', needs: 'document', when: 'persona', is: 'one document' },
   /* Settings */

@@ -275,6 +275,8 @@ beforeAll(async () => {
   )) as string;
 
   // --- photos -------------------------------------------------------------
+  await drive('entries', 'addPhotosToDay', () => journal.entries.addPhotosToDay(19990, [photo('added alone')]));
+
   const looseMilestonePhoto = (await drive('photos', 'attach', () =>
     journal.photos.attach({ milestoneId: secondMilestoneId }, photo('loose'))
   )) as string;

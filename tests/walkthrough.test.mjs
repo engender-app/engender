@@ -5163,12 +5163,12 @@ try {
   if ((await page.locator('[data-list-row="hair-removal"][data-hub-line="last"]').count()) === 0) {
     throw new Error('a row with only a last write stopped reporting it');
   }
-  // Media holds photos, voice recordings and documents; Body keeps the rest.
+  // Media holds photos, voice recordings, video notes and documents; Body keeps the rest.
   const mediaRows = await page.locator('[data-hub-section="media"]').evaluateAll((rows) =>
     rows.map((row) => row.getAttribute('data-list-row'))
   );
-  if (mediaRows.join(',') !== 'photos,recordings,documents') {
-    throw new Error(`the media group holds ${mediaRows.join(',') || 'nothing'}, not photos, recordings and documents`);
+  if (mediaRows.join(',') !== 'photos,recordings,videos,documents') {
+    throw new Error(`the media group holds ${mediaRows.join(',') || 'nothing'}, not photos, recordings, videos and documents`);
   }
 
   /* An area declared finished leaves its group for the finished set, keeps

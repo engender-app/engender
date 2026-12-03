@@ -27,7 +27,7 @@ export function tesseractLabOcrEngine(): LabOcrEngine {
          before a worker is even started. A format whose header the budget
          cannot read still goes through: a scan this engine's own decoder
          understands (a TIFF) is not refused for being unfamiliar. */
-      if (judgeImage(image) === 'too-many-pixels') {
+      if (judgeImage(image, 'full-size') === 'too-many-pixels') {
         throw new MediaBudgetError('image-pixels', 'This image declares more pixels than this app will read.');
       }
       const { createWorker } = await loadOcrRuntime();

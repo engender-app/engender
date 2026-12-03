@@ -487,6 +487,104 @@
           "builtIn": true,
           "hidden": false,
           "updatedAt": 0
+        },
+        {
+          "builtIn": true,
+          "hidden": false,
+          "id": "e-affirmed",
+          "label": "",
+          "updatedAt": 0
+        },
+        {
+          "builtIn": true,
+          "hidden": false,
+          "id": "e-playful",
+          "label": "",
+          "updatedAt": 0
+        },
+        {
+          "builtIn": true,
+          "hidden": false,
+          "id": "e-loved",
+          "label": "",
+          "updatedAt": 0
+        },
+        {
+          "builtIn": true,
+          "hidden": false,
+          "id": "e-peaceful",
+          "label": "",
+          "updatedAt": 0
+        },
+        {
+          "builtIn": true,
+          "hidden": false,
+          "id": "e-scared",
+          "label": "",
+          "updatedAt": 0
+        },
+        {
+          "builtIn": true,
+          "hidden": false,
+          "id": "e-self-conscious",
+          "label": "",
+          "updatedAt": 0
+        },
+        {
+          "builtIn": true,
+          "hidden": false,
+          "id": "e-insecure",
+          "label": "",
+          "updatedAt": 0
+        },
+        {
+          "builtIn": true,
+          "hidden": false,
+          "id": "e-grieving",
+          "label": "",
+          "updatedAt": 0
+        },
+        {
+          "builtIn": true,
+          "hidden": false,
+          "id": "e-hopeless",
+          "label": "",
+          "updatedAt": 0
+        },
+        {
+          "builtIn": true,
+          "hidden": false,
+          "id": "e-exhausted",
+          "label": "",
+          "updatedAt": 0
+        },
+        {
+          "builtIn": true,
+          "hidden": false,
+          "id": "e-confused",
+          "label": "",
+          "updatedAt": 0
+        },
+        {
+          "builtIn": true,
+          "hidden": false,
+          "id": "e-uncertain",
+          "label": "",
+          "updatedAt": 0
+        },
+        {
+          "builtIn": true,
+          "hidden": false,
+          "id": "e-conflicted",
+          "label": "",
+          "updatedAt": 0
+        },
+        {
+          "builtIn": true,
+          "hidden": false,
+          "id": "e-lost",
+          "label": "",
+          "updatedAt": 0
         }
       ],
       "updatedAt": 0

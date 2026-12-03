@@ -29,7 +29,7 @@ try {
   await page.goto(base, { waitUntil: 'networkidle' });
   await page.waitForSelector('[data-app-root][data-boot="ready"]', { timeout: 60000 });
   if (await page.locator('[data-leave-setup]').count()) await page.locator('[data-leave-setup]').click();
-  for (const route of ['entry/new/today?open=photos', 'entry/new/today', 'media/documents']) {
+  for (const route of ['entry/new/today?open=photos', 'entry/new/today', 'media/documents', 'media/photos']) {
     await page.goto(base + route, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-app-root][data-boot="ready"]');
     await page.evaluate(async () => {

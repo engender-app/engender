@@ -167,7 +167,10 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
         // activity is later paused. It stays until the page takes it off
         // after an authenticated return (revealLeaveCover).
         boolean covered = opening && LeaveCover.coverOnLeave();
-        if (covered) showLeaveCover();
+        // A plugin opens its picker from Capacitor's own thread, and a view
+        // touched from there throws. Posted, the cover is still drawn before
+        // this activity is paused, because the pause arrives on the same queue.
+        if (covered) runOnUiThread(this::showLeaveCover);
         if (opening) handlerInFront = true;
         ownSystemUi.opened(requestCode, !opening || handlerVerified(intent));
         try {
@@ -176,7 +179,7 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
             // Nothing opened, so no result will ever close the window.
             ownSystemUi.closed();
             handlerInFront = false;
-            if (covered) revealLeaveCover();
+            if (covered) runOnUiThread(this::revealLeaveCover);
             throw e;
         }
     }
@@ -267,7 +270,7 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
     private View leaveCover;
     private static final long LEAVE_COVER_FADE_MS = 160;
     /** A screen opened for a result is in front and has not answered yet. */
-    private boolean handlerInFront;
+    private volatile boolean handlerInFront;
 
     private void showLeaveCover() {
         if (leaveCover == null) {

@@ -174,13 +174,13 @@ test('a row carries a reading exactly where its own areas have one', () => {
   }
 });
 
-test('twelve rows can report a reading and seven never can', () => {
+test('twelve rows can report a reading and eight never can', () => {
   const reads = HUB_ROWS.filter((row) => row.line === 'read');
 
   // Version 124 folded hair progress into progress photos, leaving 12
-  // reading rows. The seven non-reading rows include voice memos.
+  // reading rows. The eight non-reading rows include voice memos and video notes.
   assert.equal(reads.length, 12);
-  assert.equal(HUB_ROWS.length - reads.length, 7);
+  assert.equal(HUB_ROWS.length - reads.length, 8);
 });
 
 test('every area a row names is one the archive knows, and every registered read is claimed or excused', () => {
@@ -612,7 +612,7 @@ test('orders rows within each group', () => {
   assert.deepEqual(group('body'), ['progress-photos', 'effects', 'hair-removal', 'wear', 'voice-benchmark']);
   assert.deepEqual(group('transition'), ['roadmap', 'milestones', 'tryouts']);
   assert.deepEqual(group('support'), ['letters', 'doubt', 'resources']);
-  assert.deepEqual(group('media'), ['photos', 'recordings', 'documents']);
+  assert.deepEqual(group('media'), ['photos', 'recordings', 'videos', 'documents']);
 });
 
 /* Search half. The words are paraglide's, so the matcher is handed the titles to match
