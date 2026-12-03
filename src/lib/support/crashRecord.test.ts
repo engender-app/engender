@@ -11,6 +11,7 @@ import {
   forgetCrash,
   readCrash,
   rememberCrash,
+  startSession,
   watchForCrashes
 } from './crashRecord.ts';
 import { clearBrowserMirrors } from '../data/reset.ts';
@@ -133,4 +134,34 @@ test('a reset takes the record and the count with the rest of the app keys', () 
   countStart(storage);
   clearBrowserMirrors(storage);
   assert.equal(storage.length, 0);
+});
+
+test('two starts in a row that never got in are what the third counts, and getting in sets it back', () => {
+  const storage = memoryStorage();
+  assert.equal(startSession(new EventTarget(), storage, AT).failedStartsBefore, 0);
+  assert.equal(startSession(new EventTarget(), storage, AT).failedStartsBefore, 1);
+  const third = startSession(new EventTarget(), storage, AT);
+  assert.equal(third.failedStartsBefore, 2);
+  third.arrive();
+  assert.equal(startSession(new EventTarget(), storage, AT).failedStartsBefore, 0);
+});
+
+test('a start keeps the record it found until it gets in, and a newer one survives for the next', () => {
+  const storage = memoryStorage();
+  rememberCrash(storage, crashRecordOf(CHROMIUM, AT)!);
+
+  const found = startSession(new EventTarget(), storage, AT);
+  assert.equal(found.record?.type, 'TypeError');
+  found.arrive();
+  assert.equal(readCrash(storage), null, 'getting in forgets it');
+  assert.equal(found.record?.type, 'TypeError', 'this start still shows it');
+
+  rememberCrash(storage, crashRecordOf(CHROMIUM, AT)!);
+  const window = new EventTarget();
+  const next = startSession(window, storage, AT);
+  window.dispatchEvent(Object.assign(new Event('error'), { error: FIREFOX }));
+  next.arrive();
+  assert.equal(readCrash(storage)?.type, 'RangeError', 'the crash during this session is the next start’s');
+  next.forgetFound();
+  assert.equal(readCrash(storage)?.type, 'RangeError');
 });

@@ -15,6 +15,7 @@
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { gateDrawsFlag } from '$lib/theme/gateFlag';
   import FlagSun from './FlagSun.svelte';
+  import { lastCrash } from '$lib/support/lastCrash.svelte';
 
   let {
     title,
@@ -93,6 +94,15 @@
     <!-- Everything under the edge, riding it on the edge's own clock. The one
          region a gate may scroll (rule 14): the frame itself never does, so a
          gate cannot carry its own way out off the bottom of the window. -->
-    <div class="gate-page step-field-below">{@render children()}</div>
+    <div class="gate-page step-field-below">
+      {@render children()}
+      <!-- After two starts in a row that never got into the app, any gate offers the
+           problem report (support/lastCrash.svelte.ts). -->
+      {#if lastCrash.failedStartsBefore >= 2}
+        {#await import('./GateReportOffer.svelte') then { default: GateReportOffer }}
+          <GateReportOffer />
+        {/await}
+      {/if}
+    </div>
   </div>
 </div>

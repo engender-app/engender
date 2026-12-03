@@ -127,3 +127,39 @@ export function watchForCrashes(target: EventTarget, storage: Storage, where: Wh
     target.removeEventListener('unhandledrejection', onRejection);
   };
 }
+
+/** One start: counted, holding the record the last session left, recording its own. */
+export interface Session {
+  readonly failedStartsBefore: number;
+  /** The record this start found, if any. Stays readable after `arrive`. */
+  readonly record: CrashRecord | null;
+  /** The journal is open and unlocked: the count ends, and the found record is forgotten. */
+  arrive(): void;
+  /** Sent, copied or dismissed: the found record is forgotten. */
+  forgetFound(): void;
+}
+
+export function startSession(target: EventTarget, storage: Storage, where: Where): Session {
+  const failedStartsBefore = countStart(storage);
+  const record = readCrash(storage);
+  let found = record && JSON.stringify(record);
+  watchForCrashes(target, storage, where);
+  /* Only the record this start found: one written since then is the next start's. */
+  const forgetFound = () => {
+    const now = found && readCrash(storage);
+    if (now && JSON.stringify(now) === found) forgetCrash(storage);
+    found = null;
+  };
+  let arrived = false;
+  return {
+    failedStartsBefore,
+    record,
+    arrive() {
+      if (arrived) return;
+      arrived = true;
+      forgetFailedStarts(storage);
+      forgetFound();
+    },
+    forgetFound
+  };
+}
