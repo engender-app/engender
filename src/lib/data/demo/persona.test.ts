@@ -59,7 +59,7 @@ test('English stays the default', () => {
 });
 
 /* The hosted demo shows this journal to strangers. A visitor could read the
-   old name, Alice, as Alicja's own journal, and the persona used to name two
+   old name, Alice, as the maintainer's own journal, and the persona used to name two
    real lab chains, a real-looking clinic and a dialable phone number. */
 test('the persona is Nina and names no real lab, clinic or phone number', () => {
   for (const locale of ['en', 'pl'] as const) {

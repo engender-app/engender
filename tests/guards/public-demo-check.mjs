@@ -14,10 +14,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createReporter, launchChromium, untilSplashLets } from '../browser-harness.mjs';
 import { serveBuild } from '../serve-build.mjs';
+import { poolDirectory } from '../../src/lib/data/sqlite/pool-directory.ts';
 
 const reporter = createReporter();
 const { ok, fail } = reporter;
 const LINE = { en: 'This journal is made up', pl: 'Ten dziennik jest zmyślony' };
+// Two languages, two themes, Phone and Web, and Start over.
+const PUBLIC_BUTTONS = 7;
 const DEV_CONTROLS = ['Fill every feature', 'Five weeks away', 'Fail wear', 'Simulate cutout', 'Jump to screen', 'Hide this bar'];
 
 const html = readFileSync('build/index.html', 'utf8');
@@ -33,17 +36,6 @@ const bundle = readdirSync('build/_app/immutable', { recursive: true, encoding: 
 const shipped = DEV_CONTROLS.filter((label) => bundle.includes(label));
 if (!bundle.includes('Demo controls') && shipped.length === 0) ok('the bundle carries none of the development controls');
 else fail('the bundle carries none of the development controls', shipped.join(', ') || 'Demo controls');
-
-/* The pool directory the SAH pool VFS keeps a database in, by the same hash
-   as src/lib/data/sqlite/pool-directory.ts. */
-function poolDirectory(path) {
-  let hash = 2166136261;
-  for (let i = 0; i < path.length; i++) {
-    hash ^= path.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `mc-pool-${(hash >>> 0).toString(36)}`;
-}
 
 const server = await serveBuild(process.cwd());
 const base = `http://localhost:${server.httpServer.address().port}`;
@@ -80,8 +72,7 @@ try {
       buttons: [...document.querySelectorAll('.demo-bar button')].length,
       hide: document.querySelectorAll('[data-hide-demo-bar], [data-fill-every-feature], [data-fill-coming-back], #demo-jump').length
     }));
-    // Two languages, two themes, Phone and Web, and Start over.
-    if (controls.language === 2 && controls.reset === 1 && controls.buttons === 7 && controls.hide === 0) ok('the bar holds language, theme, Phone or Web and Start over, and no way to hide it');
+    if (controls.language === 2 && controls.reset === 1 && controls.buttons === PUBLIC_BUTTONS && controls.hide === 0) ok('the bar holds language, theme, Phone or Web and Start over, and no way to hide it');
     else fail('the bar holds the public controls only', JSON.stringify(controls));
 
     // InstallSheet waits up to two seconds for the browser's prompt before it opens.

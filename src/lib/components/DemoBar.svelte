@@ -8,7 +8,7 @@
   import { getLocale } from '$lib/paraglide/runtime';
 
   /* Review-only controls (dev/demo builds): theme, phone frame, reset, jump.
-     The palette picker is NOT here — it lives in Settings, as in the real app.
+     The palette picker is NOT here - it lives in Settings, as in the real app.
 
      The hosted demo (`__PUBLIC_DEMO__`) gets the public bar instead: the line
      saying the journal is invented, language, theme, Phone or Web, and Start

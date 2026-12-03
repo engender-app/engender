@@ -1455,8 +1455,12 @@ The rows stand from the first frame and only their
 <!-- The hosted demo shows every one of these screens and stops where a file
      would be written or read into the journal: an invented journal must not
      reach a real one. -->
+<!-- Svelte compiles a snippet whether or not anything renders it, so the
+     branch inside is what lets a production build drop the demo's line. -->
 {#snippet demoStopsHere()}
-  <p class="muted small" data-demo-no-export>{m.demo_no_export()}</p>
+  {#if __PUBLIC_DEMO__}
+    <p class="muted small" data-demo-no-export>{m.demo_no_export()}</p>
+  {/if}
 {/snippet}
 
 <style>

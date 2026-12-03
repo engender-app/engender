@@ -236,7 +236,7 @@ try {
 
   /* The public bar's line too: its copy is in the message catalogue, and only
      the demo bar asks for it. */
-  const demoBar = ['Demo controls', 'Jump to screen', 'Reset demo state', 'demo-phone-frame', 'This journal is made up'].filter((s) =>
+  const demoBar = ['Demo controls', 'Jump to screen', 'Reset demo state', 'demo-phone-frame', 'This journal is made up', 'Ten dziennik jest zmyślony', 'it doesn\'t export or import', 'niczego nie eksportuje'].filter((s) =>
     bundle.includes(s)
   );
   if (demoBar.length === 0) ok('production build contains no demo bar');
