@@ -148,7 +148,7 @@ public class RemindersPlugin extends Plugin {
     @PluginMethod
     public void requestExactAlarmPermission(PluginCall call) {
         try {
-            ReminderScheduler.maybeOpenExactAlarmSettings(getContext());
+            ReminderScheduler.maybeOpenExactAlarmSettings(getActivity());
             call.resolve();
         } catch (Exception e) {
             call.reject(message(e), e);
@@ -158,9 +158,7 @@ public class RemindersPlugin extends Plugin {
     @PluginMethod
     public void openBatterySettings(PluginCall call) {
         try {
-            Intent intent = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(intent);
+            getActivity().startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
             call.resolve();
         } catch (Exception e) {
             call.reject(message(e), e);
@@ -239,8 +237,7 @@ public class RemindersPlugin extends Plugin {
             intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                 .setData(android.net.Uri.parse("package:" + getContext().getPackageName()));
         }
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        getContext().startActivity(intent);
+        getActivity().startActivity(intent);
     }
 
     private void ensureChannels(JSONObject texts) {

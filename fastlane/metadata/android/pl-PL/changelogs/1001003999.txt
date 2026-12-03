@@ -1,0 +1,1 @@
+Powrót z ustawień systemu wraca teraz do aplikacji, a nie na ekran główny. Aplikacja na Androida jest też o 21 MB mniejsza.

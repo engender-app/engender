@@ -1,0 +1,1 @@
+Back from a system settings page now returns to the app instead of the home screen. The Android app is also 21 MB smaller.
