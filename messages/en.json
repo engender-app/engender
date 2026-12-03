@@ -633,7 +633,7 @@
   "delete_undo_hint": "You can undo it for 10 seconds.",
   "delete_undone": "Restored.",
   "demo_bar_label": "Demo",
-  "demo_invented": "This journal is made up, so try anything. Nothing here leaves your browser.",
+  "demo_invented": "This journal is made up",
   "demo_no_export": "This is a demo, so it doesn't export or import anything.",
   "demo_reset": "Start over",
   "demo_view": "View",
