@@ -34,14 +34,14 @@ export function selectGuards(guards, tier, shard, timings) {
   return selected.filter((guard) => groups[part - 1].names.has(guard.name));
 }
 
-/**
- * @param {Guard[]} guards
- * @param {{ run?: typeof execute, log?: (line: string) => void, blocked?: boolean, evidenceDir?: string, revision?: string }} options
- */
 /* The slowest guard took 478s on CI (2026-12-02). A hung guard fails its
    attempt at this limit instead of holding the shard until the job timeout. */
 export const GUARD_ATTEMPT_TIMEOUT_MS = 15 * 60 * 1000;
 
+/**
+ * @param {Guard[]} guards
+ * @param {{ run?: typeof execute, log?: (line: string) => void, blocked?: boolean, evidenceDir?: string, revision?: string }} options
+ */
 export async function runGuards(guards, { run = execute, log = console.log, blocked = false, evidenceDir, revision = 'unavailable' } = {}) {
   const builds = new Map();
   const results = [];

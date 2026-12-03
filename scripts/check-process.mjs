@@ -1,10 +1,11 @@
 import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 
-/* With a time limit the command runs in its own process group, and the whole
-   group is killed when the limit passes: a browser or server it started holds
-   the output pipes open, so killing the command alone would still never close.
-   @param {string} command @param {string[]} args @param {NodeJS.ProcessEnv} env @param {string} [cwd] @param {string} [logFile] @param {number} [timeoutMs] @returns {Promise<number>} */
+/**
+ * With a time limit the command runs in its own process group, and the whole
+ * group is killed when the limit passes: a browser or server it started holds
+ * the output pipes open, so killing the command alone would still never close.
+ * @param {string} command @param {string[]} args @param {NodeJS.ProcessEnv} env @param {string} [cwd] @param {string} [logFile] @param {number} [timeoutMs] @returns {Promise<number>} */
 export function execute(command, args, env, cwd = process.cwd(), logFile, timeoutMs) {
   return new Promise((done) => {
     const child = spawn(command, args, { stdio: logFile ? ['inherit', 'pipe', 'pipe'] : 'inherit', env: { ...process.env, ...env }, cwd, detached: timeoutMs !== undefined });
