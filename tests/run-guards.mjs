@@ -38,6 +38,10 @@ export function selectGuards(guards, tier, shard, timings) {
  * @param {Guard[]} guards
  * @param {{ run?: typeof execute, log?: (line: string) => void, blocked?: boolean, evidenceDir?: string, revision?: string }} options
  */
+/* The slowest guard took 478s on CI (2026-12-02). A hung guard fails its
+   attempt at this limit instead of holding the shard until the job timeout. */
+export const GUARD_ATTEMPT_TIMEOUT_MS = 15 * 60 * 1000;
+
 export async function runGuards(guards, { run = execute, log = console.log, blocked = false, evidenceDir, revision = 'unavailable' } = {}) {
   const builds = new Map();
   const results = [];
@@ -62,7 +66,7 @@ export async function runGuards(guards, { run = execute, log = console.log, bloc
           writeFileSync(logFile, `${JSON.stringify({ name: guard.name, revision, attempt, startedAt })}\n`);
         }
         const attemptStart = performance.now();
-        const code = await run(process.execPath, [`tests/guards/${guard.name}.mjs`, ...(guard.args ?? [])], {}, process.cwd(), logFile);
+        const code = await run(process.execPath, [`tests/guards/${guard.name}.mjs`, ...(guard.args ?? [])], {}, process.cwd(), logFile, GUARD_ATTEMPT_TIMEOUT_MS);
         const result = { name: guard.name, revision, attempt, code, startedAt, finishedAt: new Date().toISOString(), durationMs: performance.now() - attemptStart };
         if (directory && logFile) {
           for (const [path, signature] of diagnosticFiles(guard.diagnostics ?? [])) {

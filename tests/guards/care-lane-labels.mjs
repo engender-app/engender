@@ -36,9 +36,15 @@ try {
 
     for (const locale of ['en', 'pl']) {
       await settle('/settings');
-      await page.locator(`[data-segment="${locale}"]`).click();
-      await page.waitForURL('**/settings', { timeout: 15000 });
-      await page.waitForSelector('[data-app-root][data-boot="ready"]');
+      /* setLocale() reloads the page when the language changes. Navigating
+         before that reload lands aborts the navigation (net::ERR_ABORTED). */
+      const switching = await page.locator('html').getAttribute('lang') !== locale;
+      await Promise.all([
+        switching ? page.waitForEvent('load') : undefined,
+        page.locator(`[data-segment="${locale}"]`).click()
+      ]);
+      await page.waitForSelector('[data-app-root][data-boot="ready"]', { timeout: 60000 });
+      if (await page.locator('html').getAttribute('lang') !== locale) throw new Error(`Language did not switch to ${locale}`);
 
       await settle('/care');
       await page.waitForSelector('[data-care-rail]');
