@@ -36,9 +36,9 @@ public class PermissionsPlugin extends Plugin {
     public void openAppInfo(PluginCall call) {
         try {
             Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                .setData(Uri.parse("package:" + getContext().getPackageName()))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(intent);
+                .setData(Uri.parse("package:" + getContext().getPackageName()));
+            // In the app's own task, so Back comes back here rather than to the launcher.
+            getActivity().startActivity(intent);
             call.resolve();
         } catch (Exception e) {
             call.reject("could not open the app's settings page", e);

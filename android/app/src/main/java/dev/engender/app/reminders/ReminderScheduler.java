@@ -1,5 +1,6 @@
 package dev.engender.app.reminders;
 
+import android.app.Activity;
 import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationManager;
@@ -605,12 +606,14 @@ public final class ReminderScheduler {
         schedule(context, pending, fireAt.toInstant().toEpochMilli());
     }
 
-    static void maybeOpenExactAlarmSettings(Context context) {
+    /** Opened in the app's own task, like every settings page the app links
+        to: started as a task of its own, Back from it can end on the
+        launcher instead of the app. */
+    static void maybeOpenExactAlarmSettings(Activity activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
         Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-            .setData(Uri.parse("package:" + context.getPackageName()))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        context.startActivity(intent);
+            .setData(Uri.parse("package:" + activity.getPackageName()));
+        activity.startActivity(intent);
     }
 
     /** A launch route waits here until the page can read it, which behind
