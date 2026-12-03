@@ -2253,6 +2253,7 @@
   "problem_report_line_browser": "Browser",
   "problem_report_line_device": "Device",
   "problem_report_line_disguise": "Disguise",
+  "problem_report_line_last_error": "Last error",
   "problem_report_line_platform": "Platform",
   "problem_report_line_schema": "Database schema",
   "problem_report_line_system": "System",
