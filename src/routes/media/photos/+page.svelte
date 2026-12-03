@@ -302,7 +302,8 @@
   const addWrite = writer();
   async function saveAdd() {
     const photos = adding;
-    if (!photos) return;
+    // A cleared field has no day to give, and falling back to today would misdate old photos.
+    if (!photos || !addDay) return;
     const day = epochDayFromDateInputValueOrToday(addDay);
     if (!(await addWrite.run(() => journal.entries.addPhotosToDay(day, photos), m.write_failed()))) return;
     adding = null;
@@ -474,7 +475,7 @@
           <DatePicker name="photos-add-day" bind:value={addDay} max={today()} {id} />
         {/snippet}
       </Field>
-      <button class="btn btn-primary press" data-photos-add-save disabled={addWrite.busy} onclick={saveAdd}>
+      <button class="btn btn-primary press" data-photos-add-save disabled={addWrite.busy || !addDay} onclick={saveAdd}>
         <span>{m.save()}</span>
       </button>
     {/if}

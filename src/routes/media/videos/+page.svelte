@@ -26,7 +26,16 @@
      belongs to, which the sheet links to. Newest first, as Recordings lists. */
   let libraryQuery = liveList((j) => j.photoLibrary.inJournal());
   let videos = $derived(libraryQuery.rows.filter((row) => row.source === 'video').reverse());
-  let read = $derived({ ...libraryQuery, rows: videos });
+  /* The gate's answer for videos alone: the library is not empty when it holds
+     photographs, and this screen still has nothing to list. */
+  let videosRead = $derived({
+    rows: videos,
+    loading: libraryQuery.loading,
+    failed: libraryQuery.failed,
+    stale: libraryQuery.stale,
+    empty: !libraryQuery.loading && !libraryQuery.failed && !libraryQuery.stale && videos.length === 0,
+    retry: () => libraryQuery.retry()
+  });
 
   let playingId = $state<string | null>(null);
   let playing = $derived(videos.find((video) => video.id === playingId) ?? null);
@@ -37,7 +46,7 @@
 <div class="screen">
   <ScreenHeader title={m.video_notes_label()} back="/more" />
   <div class="screen-part">
-    <ReadGate {read} variant="line" count={3}>
+    <ReadGate read={videosRead} variant="line" count={3}>
       {#snippet rows()}
         <ListCard role={roleAt(activeFlag.roles, 0)}>
           {#each videos as video (video.id)}

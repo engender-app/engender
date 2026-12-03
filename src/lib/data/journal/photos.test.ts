@@ -514,6 +514,7 @@ test('photos added to a day with entries go on its last entry', async () => {
   assert.equal(entryId, later);
   const entries = await journal.entries.entriesForDay(19000);
   assert.deepEqual(entries.map((e) => e.photos.length), [0, 2]);
+  assert.deepEqual((await journal.photos.inJournal()).map((p) => p.epochDay), [19000, 19000]);
 });
 
 test('photos added to an empty day make an entry that holds only them', async () => {
