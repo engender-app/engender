@@ -6,6 +6,29 @@ its own, and refuses a section that leaves one of the four call-outs
 unanswered. Those four are what a person needs to know before installing an
 update, and "none" is a perfectly good answer to any of them.
 
+## 1.2.0
+
+On Android, the app closed as soon as you tapped to add a photo from the
+gallery, attach a document or choose a backup folder, if an app lock was set.
+That is fixed. The cause was the cover the app draws over itself before another
+app opens, which arrived with the app lock work in 1.1.
+
+Photos has an Add button of its own: pick any number of photos, name the day
+they belong to, and they land on that day without an entry having to be written
+first. Media has a Videos row that lists video notes, newest first.
+
+A very large image in a format other than JPEG (a 268 MP PNG, say) could close
+the app on a phone with little memory. The app now refuses such an image with
+the "too many pixels" message when it is more than the phone can decode. On a
+phone with 2 GB that is anything over 67 MP. JPEG photos are not affected. The
+photo picker no longer offers videos. A recording or video file that cannot be
+read now says so, where before the button did nothing.
+
+- Schema changes: none. This release uses schema 125, the same as 1.1.3.
+- Archive format changes: none.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.1.3
 
 Back from a system settings page the app opens (app info for camera or
