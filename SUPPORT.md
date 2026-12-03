@@ -6,10 +6,20 @@ problem, without asking anyone to hand over private journal content.
 ## Where to ask for help
 
 - General bugs and questions: GitHub Issues (public).
-- Private support: engender-app@pm.me.
+- Private support: help@engender.app.
 - Security-sensitive issues: use the private process in `SECURITY.md`.
 
 ## What to send
+
+The quickest route is Settings, then About, then Report a problem. The app
+shows the whole report first: app and schema version, web or Android, browser
+or WebView and system version, access mode, whether disguise is on, and the app
+language. It holds nothing from the journal. Send by email opens a draft in
+your own mail app, so the mail comes from your address and names the app. Copy
+puts the same text on the clipboard for a GitHub issue. The app sends nothing
+itself.
+
+Written by hand, a report needs:
 
 - App version, from Settings, then About.
 - Platform (web or Android build), browser and OS version.

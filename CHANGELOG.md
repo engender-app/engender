@@ -6,6 +6,20 @@ its own, and refuses a section that leaves one of the four call-outs
 unanswered. Those four are what a person needs to know before installing an
 update, and "none" is a perfectly good answer to any of them.
 
+## 1.3.0
+
+Settings, About has a Report a problem row. It shows the whole report before
+anything leaves the app: the app and schema version, web or Android, the
+browser or WebView and system version, the access mode, whether disguise is on
+and the app language, with an empty line for what happened. Send by email opens
+a draft to help@engender.app in your own mail app, and Copy puts the same text
+on the clipboard for a GitHub issue. The report holds nothing from the journal.
+
+- Schema changes: none. This release uses schema 125, the same as 1.2.0.
+- Archive format changes: none.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.2.0
 
 On Android, the app closed as soon as you tapped to add a photo from the
