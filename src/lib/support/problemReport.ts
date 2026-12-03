@@ -57,7 +57,7 @@ export function problemReportMailto(text: string, locale: Locale): string {
 }
 
 interface AgentHints {
-  getHighEntropyValues(hints: string[]): Promise<{
+  getHighEntropyValues(hints: readonly string[]): Promise<{
     platform?: string;
     platformVersion?: string;
     fullVersionList?: { brand: string; version: string }[];

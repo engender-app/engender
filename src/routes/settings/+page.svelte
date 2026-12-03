@@ -27,6 +27,9 @@
   import ScaleChecklist from '$lib/components/ScaleChecklist.svelte';
   import FeatureVisibilityList from '$lib/components/FeatureVisibilityList.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
+  import ProblemReportSheet from '$lib/components/ProblemReportSheet.svelte';
+  import { currentReportFacts } from '$lib/support/reportFacts';
+  import type { ReportFacts } from '$lib/support/problemReport';
   import { isAndroid } from '$lib/platform';
   import { notificationsTitle } from '$lib/notificationsTitle';
   import { vocabulary } from '$lib/data/vocabulary/vocabulary';
@@ -110,6 +113,22 @@
       : [...prefs.activeScales, key];
   }
   let aboutSheet = $state(false);
+  /* The report opens from About, after About has left: the same hand-over as Tag groups
+     to Manage tags, so two sheets never run their motion at once. The facts are read
+     before About closes, so the report arrives whole rather than filling in. */
+  let reportSheet = $state(false);
+  let reportFacts = $state<ReportFacts | null>(null);
+  let reportAfterAbout = false;
+  async function openReport() {
+    reportFacts = await currentReportFacts();
+    reportAfterAbout = true;
+    aboutSheet = false;
+  }
+  function aboutClosed() {
+    if (!reportAfterAbout) return;
+    reportAfterAbout = false;
+    reportSheet = true;
+  }
   let moodSheet = $state(false);
   let a11ySheet = $state(false);
   let tagGroupsSheet = $state(false);
@@ -612,7 +631,7 @@
     </div>
   </Sheet>
 
-  <Sheet bind:open={aboutSheet} title={m.about()}>
+  <Sheet bind:open={aboutSheet} title={m.about()} onClosed={aboutClosed}>
     <div class="about-content">
       <header class="about-identity">
         <!-- The logotype, in the flag this person picked: the white tile and its black edge
@@ -647,8 +666,16 @@
           <ListRow key="about-licences" icon="note" title={m.licences_title()} href="/settings/licences" data-about-link="licences" />
         </ListCard>
       </nav>
+
+      <ListCard>
+        <ListRow key="about-report" icon="envelope" title={m.problem_report()} chevron={false} onclick={openReport} data-about-report>
+          {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
+        </ListRow>
+      </ListCard>
     </div>
   </Sheet>
+
+  <ProblemReportSheet bind:open={reportSheet} facts={reportFacts} />
 </div>
 
 <style>
