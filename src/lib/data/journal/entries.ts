@@ -58,7 +58,7 @@ import {
   rowidByUuid
 } from './support';
 import { watchJournalWrites } from '../journal-busy';
-import { startOfDayTimestamp } from '../epochDay';
+import { startOfDayTimestamp, timestampAtLocalTime } from '../epochDay';
 import type { CycleEventKind, DoseRoute, DoseStatus, InjectionVehicle, PersonalEffectType } from '../types';
 import type { ApplicationSiteKey, InjectionSiteKey } from '../doseSchedule';
 
@@ -259,6 +259,11 @@ export interface EntriesArea {
   /** Returns the entry's id. Inserting needs an epochDay; updating an
       unknown id throws. */
   upsertEntry(input: EntryInput): Promise<number>;
+  /** Photos added on their own, with no entry being written (the Photos screen's Add).
+      They go on the day's last entry; a day with none gets an entry holding only them,
+      which is a stored shape (entryContent.ts) the editor's mood rule does not make.
+      Returns that entry's id and the new photos' ids, in the order given. */
+  addPhotosToDay(epochDay: number, photos: NormalizedPhoto[]): Promise<{ entryId: number; photoIds: string[] }>;
   /** Idempotent. Moves the entry to trash for TRASH_WINDOW_DAYS: its dimension values, tag links and body regions stay as
       they are, its photos and recordings are left untouched, and it drops
       out of every other read this area offers until it is restored or
@@ -1189,6 +1194,34 @@ export function makeEntriesArea(
           await checklistsFor(driver).recordDebriefEntry(entryId, input.debriefForAppointment);
         }
         return entryId;
+      });
+    },
+
+    async addPhotosToDay(epochDay, photos) {
+      if (!photos.length) throw new Error('no photos to add');
+      const staged: StagedPhoto[] = [];
+      for (const photo of photos) staged.push(await stagePhoto(files, photo));
+
+      return driver.transaction(async (driver) => {
+        const last = (
+          await driver.query<{ id: number }>(
+            'SELECT id FROM entry WHERE epoch_day = ? AND trashed_at IS NULL ORDER BY timestamp DESC, id DESC LIMIT 1',
+            [epochDay]
+          )
+        )[0];
+        let entryId = last?.id;
+        if (entryId == null) {
+          const uuid = mintUuid();
+          await driver.run(
+            "INSERT INTO entry (uuid, epoch_day, timestamp, mood, note, updated_at) VALUES (?, ?, ?, NULL, '', ?)",
+            [uuid, epochDay, timestampAtLocalTime(epochDay, '12:00'), now()]
+          );
+          entryId = await rowidByUuid(driver, 'entry', uuid);
+          await indexEntry(driver, entryId, '');
+        }
+        const photoIds: string[] = [];
+        for (const photo of staged) photoIds.push(await insertStagedPhoto(driver, { entryId, milestoneId: null }, photo));
+        return { entryId, photoIds };
       });
     },
 

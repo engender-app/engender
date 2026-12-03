@@ -188,6 +188,7 @@ describe('every row the hub carries', () => {
     ['resources', 'lifebuoy', '/support/resources', 'support', 'written'],
     ['photos', 'image', '/media/photos', 'media', 'written'],
     ['recordings', 'mic', '/media/recordings', 'media', 'written'],
+    ['videos', 'video', '/media/videos', 'media', 'written'],
     ['documents', 'documents', '/media/documents', 'media', 'read']
   ];
 

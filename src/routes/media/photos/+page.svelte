@@ -9,18 +9,19 @@
 
      Filter the same grid and selection through the query. narrow.ts
      moves surviving tiles. Video notes open the app player. */
-  import { tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { crossfade } from '$lib/motion/reveal';
   import { page } from '$app/state';
   import { replaceRoute } from '$lib/navigation/smart-back';
   import { m } from '$lib/paraglide/messages';
-  import { TODAY_PHOTO_HREF } from '$lib/data/entrySections';
   import { writer } from '$lib/stores/attempt.svelte';
   import { toast } from '$lib/stores/toasts.svelte';
   import { journal, liveList } from '$lib/data/live/journal.svelte';
   import { fmtDay, photoCaptionDate } from '$lib/data/dates';
   import type { Journal } from '$lib/data/journal/journal';
-  import { dateInputValueFromEpochDay, epochDayFromDateInputValueOrToday } from '$lib/data/epochDay';
+  import { dateInputValueFromEpochDay, epochDayFromDateInputValueOrToday, todayEpochDay } from '$lib/data/epochDay';
+  import type { NormalizedPhoto } from '$lib/data/journal/photos';
+  import { claimPendingPhotos, pickPhotos } from '$lib/stores/photoPicking';
   import {
     chipsFor,
     deleteFromOwner,
@@ -227,18 +228,16 @@
   /* A year the scrubber names can sit past what the grid has painted, so
      the jump grows the batch that holds it before scrolling - the same
      expansion BatchedList gives a deep link (batchedList.ts, batchesFor). */
-  async function jumpToYear(id: string) {
+  async function jumpToPhoto(id: string, block: ScrollLogicalPosition) {
     const index = shown.findIndex((photo) => photo.id === id);
     if (index >= 0) {
       const needed = batchesFor(index);
       if (needed > batches) batches = needed;
     }
     await tick();
-    gridEl?.querySelector(`[data-photo-key="${id}"]`)?.scrollIntoView({
-      behavior: scrollBehavior(),
-      block: 'start'
-    });
+    gridEl?.querySelector(`[data-photo-key="${id}"]`)?.scrollIntoView({ behavior: scrollBehavior(), block });
   }
+  const jumpToYear = (id: string) => jumpToPhoto(id, 'start');
 
   /* Editing a single photo's day (ADR-0008/0015): every photo this app can normalize has
      had its capture date stripped on import, so this is the only place after the fact to
@@ -271,12 +270,93 @@
     toast(m.saved(), { kind: 'record-saved' });
   }
 
+  /* Adding photos with no entry being written: a print scanned years later, or a folder
+     of old phone pictures. Normalizing strips the date a file carried (ADR-0015), so the
+     one question is which day they belong to, asked once for the whole pick. The journal
+     puts them on that day's last entry or on one made to hold them (addPhotosToDay). */
+  let picking = $state(false);
+  let adding = $state<NormalizedPhoto[] | null>(null);
+  let addDay = $state('');
+  /* Read at each use: a screen left open past midnight must not offer yesterday as the
+     latest day. */
+  const today = () => dateInputValueFromEpochDay(todayEpochDay());
+
+  function askDay(photos: NormalizedPhoto[]) {
+    if (!photos.length || !active) return;
+    addDay = today();
+    adding = photos;
+  }
+
+  async function startAdd() {
+    if (picking || adding) return;
+    picking = true;
+    try {
+      askDay(await pickPhotos(undefined, 'photos'));
+    } finally {
+      picking = false;
+    }
+  }
+
+  const addWrite = writer();
+  async function saveAdd() {
+    const photos = adding;
+    // A cleared field has no day to give, and falling back to today would misdate old photos.
+    if (!photos || !addDay) return;
+    const day = epochDayFromDateInputValueOrToday(addDay);
+    let added: string[] = [];
+    const save = async () => {
+      added = (await journal.entries.addPhotosToDay(day, photos)).photoIds;
+    };
+    if (!(await addWrite.run(save, m.write_failed()))) return;
+    adding = null;
+    justAdded = added[0] ?? null;
+    toast(m.saved(), { kind: 'record-saved' });
+  }
+
+  /* The grid goes to the first photo just added, which for an old one is far from where
+     the screen stood. It waits for the library's own read to hold the row, and widens a
+     narrowed grid first: an entry's photo is under no chip but Everything. */
+  let justAdded = $state<string | null>(null);
+  $effect(() => {
+    const id = justAdded;
+    if (!id || !library.some((photo) => photo.id === id)) return;
+    untrack(() => {
+      justAdded = null;
+      void (async () => {
+        if (!shown.some((photo) => photo.id === id)) await pickChip('everything');
+        await tick();
+        await jumpToPhoto(id, 'center');
+      })();
+    });
+  });
+
+  /* A pick that came back while the app was locked is asked for its day once the journal
+     is open again, the same as one that returned to an open screen. */
+  let active = true;
+  onMount(() => {
+    void claimPendingPhotos('photos', () => active && !adding).then(askDay);
+    return () => (active = false);
+  });
+
   const cellDate = (photo: LibraryPhoto) =>
     fmtDay(photo.epochDay, { day: 'numeric', month: 'long', year: 'numeric' });
 </script>
 
 <div class="screen" bind:this={screenEl}>
-    <ScreenHeader title={m.photos_label()} back="/more" />
+    <ScreenHeader title={m.photos_label()} back="/more">
+      {#snippet actions()}
+        <button
+          class="icon-btn press"
+          data-add
+          aria-label={m.ph_add()}
+          disabled={picking || adding !== null}
+          aria-busy={picking}
+          onclick={startAdd}
+        >
+          <Icon name="plus" size={22} />
+        </button>
+      {/snippet}
+    </ScreenHeader>
     <ReadGate read={libraryQuery} variant="block" count={2}>
       {#snippet rows()}
         <PhotoChipRow {chips} {chip} onPick={pickChip} />
@@ -388,7 +468,7 @@
           role={roleAt(activeFlag.roles, 0)}
           title={m.no_photos_title()}
           text={m.ph_empty_body()}
-          action={{ label: m.ph_empty_action(), href: TODAY_PHOTO_HREF, primary: true }}
+          action={{ label: m.ph_add(), onclick: startAdd, primary: true }}
         />
       {/snippet}
     </ReadGate>
@@ -403,6 +483,21 @@
       <h3>{m.ph_video_title()}</h3>
       <VideoNotePlayer fileName={playing.fileName} />
       <a class="btn btn-soft press" data-photo-owner href={ownerHref}>{m.photo_open_owner()}</a>
+    {/if}
+  </Sheet>
+
+  <Sheet busy={addWrite.busy} open={adding !== null} title={m.ph_add()} onClose={() => (adding = null)}>
+    {#if adding}
+      <h3>{adding.length === 1 ? m.photo_day_prompt_title() : m.ph_add_day_title_many()}</h3>
+      <p class="muted small" style="margin-bottom:var(--space-4)">{m.ph_add_day_hint()}</p>
+      <Field label={m.day_label()} id="photos-add-day">
+        {#snippet children(id)}
+          <DatePicker name="photos-add-day" bind:value={addDay} max={today()} {id} />
+        {/snippet}
+      </Field>
+      <button class="btn btn-primary press" data-photos-add-save disabled={addWrite.busy || !addDay} onclick={saveAdd}>
+        <span>{m.save()}</span>
+      </button>
     {/if}
   </Sheet>
 
