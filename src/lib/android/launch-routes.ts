@@ -10,6 +10,8 @@ export function isValidAndroidLaunchRoute(route: string): boolean {
     // A medication reminder's notification.
     /^\/care\/doses\?add=1&reminder=[a-z0-9-]+$/.test(route) ||
     /^\/entry\/new\/\d+$/.test(route) ||
+    // The launcher's New entry shortcut.
+    route === '/entry/new/today' ||
     // The quick-log widget's mood buttons.
     /^\/entry\/new\/today\?seedMood=[1-5]$/.test(route) ||
     // The Safe Space widget's single tap target.
