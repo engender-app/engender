@@ -10,7 +10,7 @@ it('matches established Daylio tag aliases in both supported languages', () => {
   expect(tags.length).toBeGreaterThan(0);
   for (const tag of tags) {
     // Daylio keeps treating new emotion names as the person's imported tags.
-    if (tag === 'e-angry' || (tag !== 'e-hopeful' && familyOf(tag))) {
+    if (tag === 'e-angry' || tag === 'e-confused' || (tag !== 'e-hopeful' && familyOf(tag))) {
       expect(tagLabels(tag)).toEqual([tag]);
       continue;
     }

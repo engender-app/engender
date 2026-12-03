@@ -876,7 +876,6 @@
   "exposure_regimen_days_title": {"owner":39,"sources":["src/lib/components/ClinicianSummaryDossier.svelte"]},
   "exposure_route_days_note": {"owner":39,"sources":["src/lib/components/ClinicianSummaryDossier.svelte"]},
   "exposure_route_days_title": {"owner":39,"sources":["src/lib/components/ClinicianSummaryDossier.svelte"]},
-  "footer_note": {"owner":42,"sources":["src/routes/settings/+page.svelte"]},
   "gender_label": {"owner":38,"sources":["src/lib/components/EntryEditor.svelte"]},
   "gender_scales": {"owner":42,"sources":["src/routes/settings/+page.svelte"]},
   "go": {"owner":43,"sources":["src/lib/components/QuickAddBackdateSheet.svelte"]},

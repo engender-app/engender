@@ -16,8 +16,8 @@ test('every family and every finer word is a built-in emotion tag, each named on
   expect([...named].sort()).toEqual([...emotions].sort());
 });
 
-test('the families are happy, calm, anxious, sad, angry and tired; hopeful is a finer word under happy', () => {
-  expect(EMOTION_FAMILIES.map((f) => f.key)).toEqual(['e-happy', 'e-calm', 'e-anxious', 'e-sad', 'e-angry', 'e-tired']);
+test('the families are happy, calm, anxious, sad, angry, tired and confused; hopeful is a finer word under happy', () => {
+  expect(EMOTION_FAMILIES.map((f) => f.key)).toEqual(['e-happy', 'e-calm', 'e-anxious', 'e-sad', 'e-angry', 'e-tired', 'e-confused']);
   expect(familyOf('e-hopeful')).toBe('e-happy');
   expect(familyOf('e-happy')).toBeUndefined();
   expect(familyOf('own-tag-uuid')).toBeUndefined();

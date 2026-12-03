@@ -2,9 +2,9 @@ import { test, expect } from 'vitest';
 import { BUILT_IN_TAG_GROUPS } from '../data/vocabulary/builtins';
 import { BUILT_IN_TAG_ICONS, TAG_ICON_NAMES, tagIconOf, tagIconSvg } from './tagIcons';
 
-test('the set a person picks from is 120 distinct names, each with path data', () => {
-  expect(TAG_ICON_NAMES.length).toBe(120);
-  expect(new Set(TAG_ICON_NAMES).size).toBe(120);
+test('the set a person picks from is 133 distinct names, each with path data', () => {
+  expect(TAG_ICON_NAMES.length).toBe(133);
+  expect(new Set(TAG_ICON_NAMES).size).toBe(133);
   for (const name of TAG_ICON_NAMES) expect(tagIconSvg(name)).toMatch(/^<svg[\s\S]*<(path|circle|rect|line|polyline|ellipse|polygon) /);
 });
 
