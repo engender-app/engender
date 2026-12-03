@@ -239,6 +239,25 @@ public class PhotosPlugin extends Plugin {
 
     /** Makes a token the page just read redeemable once more: the app locked
         while the file was being read and the page keeps only the token. */
+    /** Photos another app shared, held behind tokens like a gallery pick and
+        checked the same way. Asked only once the journal is open; an empty
+        answer leaves the current pick alone. */
+    @PluginMethod
+    public void takeShared(PluginCall call) {
+        JSObject result = new JSObject();
+        JSArray tokens = new JSArray();
+        try {
+            List<Uri> shared = SharedPhotos.take();
+            if (!shared.isEmpty()) {
+                for (String token : hold(shared, PHOTO_SIZE_CEILING)) tokens.put(token);
+            }
+            result.put("tokens", tokens);
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject(message(e), e);
+        }
+    }
+
     @PluginMethod
     public void reopenPicked(PluginCall call) {
         call.resolve(new JSObject().put("reopened", PickedFiles.reopen(call.getString("token"))));

@@ -124,7 +124,10 @@
              Disguise restarts the process. A flag-only change updates the
              launcher by the next cold start (ADR-0088). Route widget and
              notification actions through the enabled alias so Recents and
-             TalkBack use its identity. Keep OPEN_ROUTE off MainActivity. -->
+             TalkBack use its identity. Keep OPEN_ROUTE off MainActivity. The
+             share filter rides the aliases for the same reason: the share
+             sheet shows the enabled alias's name and icon, Notes under
+             disguise. -->
         <activity-alias
             android:name=".Launch01"
             android:targetActivity=".MainActivity"
@@ -143,6 +146,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
@@ -165,6 +174,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -184,6 +199,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
@@ -206,6 +227,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -226,6 +253,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
@@ -248,6 +281,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -268,6 +307,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
@@ -290,6 +335,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -310,6 +361,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
@@ -332,6 +389,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -352,6 +415,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
@@ -374,6 +443,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -394,6 +469,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
@@ -416,6 +497,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -436,6 +523,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
@@ -458,6 +551,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -478,6 +577,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
@@ -500,6 +605,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -520,6 +631,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
@@ -542,6 +659,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -562,6 +685,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
@@ -584,6 +713,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -604,6 +739,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
@@ -626,6 +767,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -646,6 +793,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
@@ -668,6 +821,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -688,6 +847,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
@@ -710,6 +875,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -730,6 +901,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
@@ -752,6 +929,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -772,6 +955,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
@@ -794,6 +983,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -814,6 +1009,12 @@
                 <action android:name="dev.engender.app.action.OPEN_ROUTE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="engender" android:host="open" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity-alias>
 
