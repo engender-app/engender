@@ -6,6 +6,22 @@ its own, and refuses a section that leaves one of the four call-outs
 unanswered. Those four are what a person needs to know before installing an
 update, and "none" is a perfectly good answer to any of them.
 
+## 1.3.0
+
+There is a public demo at demo.engender.app. It opens an invented journal, and a
+bar on every screen says so and cannot be closed. The bar switches the language
+and the theme, shows the app in a phone frame or across the browser window, and
+starts the demo over. The demo keeps its journal apart from a real one in the
+same browser, does not offer to install itself, and stops export, backups and
+imports before they write anything. Search engines are asked not to list it, and
+it sends no page-opening count. The invented journal now belongs to Nina and
+names no real clinic or lab.
+
+- Schema changes: none. This release uses schema 125, the same as 1.2.0.
+- Archive format changes: none.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.2.0
 
 On Android, the app closed as soon as you tapped to add a photo from the
