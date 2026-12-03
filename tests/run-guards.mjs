@@ -34,6 +34,15 @@ export function selectGuards(guards, tier, shard, timings) {
   return selected.filter((guard) => groups[part - 1].names.has(guard.name));
 }
 
+/* What each kind of build is asked for. Builds share build/, so the roster
+   keeps each kind's guards together: demo, then the hosted demo, then
+   production. */
+const BUILD_ENV = {
+  demo: { VITE_DEMO: '1' },
+  'public-demo': { VITE_DEMO: '1', ENGENDER_PUBLIC_DEMO: '1' },
+  production: { VITE_DEMO: '0' }
+};
+
 /* The slowest guard took 478s on CI (2026-12-02). A hung guard fails its
    attempt at this limit instead of holding the shard until the job timeout. */
 export const GUARD_ATTEMPT_TIMEOUT_MS = 15 * 60 * 1000;
@@ -50,7 +59,9 @@ export async function runGuards(guards, { run = execute, log = console.log, bloc
     const build = guard.tier === 'built' ? guard.build ?? 'demo' : null;
     if (!blocked && build && !builds.has(build)) {
       log(`\nBuild: ${build}`);
-      builds.set(build, await run('npm', ['run', 'build'], { VITE_DEMO: build === 'demo' ? '1' : '0' }));
+      const env = BUILD_ENV[/** @type {keyof typeof BUILD_ENV} */ (build)];
+      if (!env) throw new Error(`Unknown guard build: ${build}`);
+      builds.set(build, await run('npm', ['run', 'build'], env));
     }
     const buildFailed = blocked || (!!build && builds.get(build) !== 0);
     const attempts = [];
