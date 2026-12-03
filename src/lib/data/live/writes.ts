@@ -276,6 +276,8 @@ const OPERATIONS: { [Area in keyof Omit<Journal, JournalWideOperation>]: Classif
         'personalEffect',
         'cycleEvent'
       ],
+      // Photos alone, onto the day's last entry or one made to hold them.
+      addPhotosToDay: ['entry', 'photo'],
       // Trashes the entry rather than removing it, but
       // still takes it out of every other read here, the same as before.
       deleteEntry: ['entry', 'photo', 'voiceRecording', 'videoNote'],
