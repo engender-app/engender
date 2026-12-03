@@ -94,11 +94,11 @@ export const FEATURES = {
       'presentation'
     ],
     journal: ['entries', 'marginNotes', 'presentations', 'voice', 'videos', 'day', 'textSearch'],
-    hubRows: ['recordings'],
+    hubRows: ['recordings', 'videos'],
     areaGroups: none,
     unprompted: none,
     tiles: none,
-    routes: ['/calendar', '/day/[day]', '/entry/[id]', '/entry/new/[day]', '/search', '/media/recordings'],
+    routes: ['/calendar', '/day/[day]', '/entry/[id]', '/entry/new/[day]', '/search', '/media/recordings', '/media/videos'],
     messages: ['entry', 'tpl', 'margin', 'presentation', 'presentations', 'search', 'cal', 'heat', 'mood', 'vm', 'video', 'recording']
   },
   'gender-scales': {

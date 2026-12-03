@@ -10,7 +10,7 @@
    at another address, is forgotten, and the native side drops the file when the
    next pick replaces it or the device is reset. */
 
-export type ClaimBy = 'entry' | 'document';
+export type ClaimBy = 'entry' | 'document' | 'photos';
 
 const HOLD_MS = 10 * 60_000;
 

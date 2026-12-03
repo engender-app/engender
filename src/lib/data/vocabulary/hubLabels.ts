@@ -38,6 +38,7 @@ const ROW_TITLE: Record<HubRowKey, () => string> = {
   resources: m.resources_title,
   photos: m.photos_label,
   recordings: m.vb_tab_recordings,
+  videos: m.video_notes_label,
   documents: m.documents_title
 };
 
@@ -69,6 +70,7 @@ const ROW_LINE: Record<HubRowKey, (() => string) | null> = {
   resources: null,
   photos: m.hub_sub_photos,
   recordings: m.hub_sub_recordings,
+  videos: m.hub_sub_videos,
   documents: m.hub_sub_documents
 };
 

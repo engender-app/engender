@@ -336,6 +336,17 @@ const ROWS = [
     line: 'written'
   },
   {
+    /* Video notes, the third kind of file an entry owns. They also sit in Photos behind
+       its Video chip; this row is the way to them for someone looking for videos. */
+    key: 'videos',
+    icon: 'video',
+    href: '/media/videos',
+    home: 'media',
+    areas: [],
+    finishes: null,
+    line: 'written'
+  },
+  {
     /* A document is its own media area (ADR-0065). The row reads its last-write
        date from the registry so hiding and the return surface can use the area.
        Leave page images out of the row. */
