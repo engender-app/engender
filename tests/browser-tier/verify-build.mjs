@@ -227,14 +227,16 @@ try {
 
      Each needle is text only the demo module has. Note what is not here:
      "Estradiol patch" is the reminder editor's placeholder as well as one
-     of Alice's reminders, so it would fail against a bundle that is
+     of Nina's reminders, so it would fail against a bundle that is
      perfectly clean. */
   const bundle = emittedAssets();
-  const persona = ['Alice', 'Coffee with Marta', 'Voice workshop weekend'].filter((s) => bundle.includes(s));
+  const persona = ['Nina', 'Coffee with Marta', 'Voice workshop weekend'].filter((s) => bundle.includes(s));
   if (persona.length === 0) ok('production build contains no demo persona');
   else fail('production build contains no demo persona', `found ${persona.join(', ')}`);
 
-  const demoBar = ['Demo controls', 'Jump to screen', 'Reset demo state', 'demo-phone-frame'].filter((s) =>
+  /* The public bar's line too: its copy is in the message catalogue, and only
+     the demo bar asks for it. */
+  const demoBar = ['Demo controls', 'Jump to screen', 'Reset demo state', 'demo-phone-frame', 'This journal is made up'].filter((s) =>
     bundle.includes(s)
   );
   if (demoBar.length === 0) ok('production build contains no demo bar');

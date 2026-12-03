@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { persona } from './persona';
+import { demoPreferences, persona } from './persona';
 
 const TODAY = 20_730;
 
@@ -20,7 +20,8 @@ function texts(source: ReturnType<typeof persona>): string[] {
     ...source.providers.flatMap((p) => [p.name, p.impressions ?? '']),
     ...source.appointments.flatMap((a) => [a.kind ?? '', a.note ?? '', a.debrief?.note ?? '']),
     ...source.waiting.flatMap((w) => [w.appointment.kind ?? '', w.appointment.note ?? '', ...w.updates.map((u) => u.status)]),
-    ...source.labResults.map((l) => l.note)
+    ...source.documents.map((d) => d.title),
+    ...source.labResults.flatMap((l) => [l.note, l.provider ?? ''])
   ];
   return fields.map((text) => text ?? '');
 }
@@ -38,7 +39,8 @@ function shape(source: ReturnType<typeof persona>): unknown {
   for (const p of blank.providers) { p.name = ''; p.impressions = ''; }
   for (const a of blank.appointments) { a.kind = ''; a.note = ''; a.providerName = ''; if (a.debrief) a.debrief.note = ''; }
   for (const w of blank.waiting) { w.appointment.kind = ''; w.appointment.note = ''; for (const u of w.updates) u.status = ''; }
-  for (const l of blank.labResults) l.note = '';
+  for (const d of blank.documents) d.title = '';
+  for (const l of blank.labResults) { l.note = ''; if (l.provider) l.provider = ''; }
   return blank;
 }
 
@@ -54,4 +56,17 @@ test('the Polish persona is the same journal in other words', () => {
 
 test('English stays the default', () => {
   assert.deepEqual(persona(TODAY), persona(TODAY, 'en'));
+});
+
+/* The hosted demo shows this journal to strangers. A visitor could read the
+   old name, Alice, as Alicja's own journal, and the persona used to name two
+   real lab chains, a real-looking clinic and a dialable phone number. */
+test('the persona is Nina and names no real lab, clinic or phone number', () => {
+  for (const locale of ['en', 'pl'] as const) {
+    const source = persona(TODAY, locale);
+    const everything = JSON.stringify([texts(source), source.providers, source.appointments, source.waiting]);
+    for (const name of ['Alice', 'Diagnostyka', 'ALAB', 'Centrum Zdrowia']) assert.ok(!everything.includes(name), `${locale}: ${name}`);
+    assert.doesNotMatch(everything, /\d{2} \d{3} \d{2} \d{2}/, `${locale}: a phone number`);
+  }
+  assert.equal(demoPreferences(TODAY).name, 'Nina');
 });

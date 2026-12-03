@@ -343,7 +343,7 @@ export default defineConfig(({ command }) => ({
   build: { target: BUILD_TARGET },
   worker: { format: 'es', plugins: () => [notices.worker] },
   // A literal, not an exported const, so Rollup can fold `if (__DEMO__)`
-  // and drop the Alice persona and the demo bar from a production bundle
+  // and drop the Nina persona and the demo bar from a production bundle
   // rather than shipping them behind a runtime flag. True while developing,
   // and in a build only when VITE_DEMO=1 asks for it - which is what
   // `npm run test:walkthrough` does, since the walkthrough drives the

@@ -175,7 +175,7 @@ test('the median only looks back roughly a year, so an old write from a dormant 
 });
 
 test("the demo persona's own journal is fitted against it too: near-daily entries, but few enough distinct areas that the median stays null and the floor governs, unchanged", () => {
-  /* Alice (demo/persona.ts) writes an entry almost every day, but the
+  /* Nina (demo/persona.ts) writes an entry almost every day, but the
      last-write registry only ever sees three of her areas touched at all:
      milestones is excluded as planned, and the persona has no dose log, no
      no wear sessions - "the demo seeds tags, entries,

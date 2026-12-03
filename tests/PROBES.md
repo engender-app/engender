@@ -579,10 +579,10 @@ a failed group does not cancel its siblings.
 
 | Group | Starting state and retained sequence | Baseline flow span |
 | --- | --- | --- |
-| journal | Alice persona. Entry writes remain before search; stale-backup notice stays before archive and CSV exports. | 193 seconds |
-| setup | Alice persona. Onboarding variants stay together; the forgotten-PIN reset restores the persona before wrapped and comparison. Journal-book reset stays before regimen and route checks. | 296 seconds |
-| features | Alice persona. The demo-jump overlap check stays before fill-every-feature and its consumers. Coming-back restores the full fixture before letters, comparison, import, injection map and eras. | 205 seconds |
-| actions | Alice persona plus the full fixture, needed by quick-add dose. The full-fixture reset stays before appointments; effects reset stays before media. Recovery-key creation, mode changes and recovery at the gate stay together at the end. | 263 seconds |
+| journal | Nina persona. Entry writes remain before search; stale-backup notice stays before archive and CSV exports. | 193 seconds |
+| setup | Nina persona. Onboarding variants stay together; the forgotten-PIN reset restores the persona before wrapped and comparison. Journal-book reset stays before regimen and route checks. | 296 seconds |
+| features | Nina persona. The demo-jump overlap check stays before fill-every-feature and its consumers. Coming-back restores the full fixture before letters, comparison, import, injection map and eras. | 205 seconds |
+| actions | Nina persona plus the full fixture, needed by quick-add dose. The full-fixture reset stays before appointments; effects reset stays before media. Recovery-key creation, mode changes and recovery at the gate stay together at the end. | 263 seconds |
 
 The split uses timestamps from passing [Checks run 37223064935](https://github.com/engender-app/engender/actions/runs/37223064935),
 job 111497183448. The unsplit job took 1064 seconds (17.73 runner minutes),

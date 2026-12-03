@@ -642,7 +642,7 @@ export const profileProofExpression = (profile) => `(() => {
   const proof = { prepared: localStorage.getItem(${JSON.stringify(PROFILE_KEY)}),
     greeting: document.querySelector('[data-home-hello]')?.textContent?.trim(), route: location.pathname };
   if (proof.prepared !== ${JSON.stringify(profile)}) throw new Error('wrong journal profile: ' + JSON.stringify(proof));
-  if (${JSON.stringify(profile)} === 'persona' && !proof.greeting?.includes('Alice')) throw new Error('persona greeting missing: ' + JSON.stringify(proof));
+  if (${JSON.stringify(profile)} === 'persona' && !proof.greeting?.includes('Nina')) throw new Error('persona greeting missing: ' + JSON.stringify(proof));
   return proof;
 })()`;
 
