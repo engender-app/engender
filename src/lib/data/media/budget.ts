@@ -4,14 +4,26 @@
    panoramas. EXIF rotation can swap dimensions without changing
    their product.
 
-   Measured on a Pixel 10a (7.5 GB), three runs each, 2026-12-03: the
-   WebView decodes a JPEG at half or quarter scale once it passes about
-   67 MP (200 MP arrives as 50 MP, 268 MP as 67 MP), and a 268 MP PNG
-   decodes at full size in about a second. The renderer survived all of
-   them. */
+   The WebView decodes a large JPEG at reduced scale by itself, and every
+   other format at full size, four bytes a pixel. Measured 2026-12-03: a
+   Pixel 10a (7.5 GB) took a 268 MP JPEG as 67 MP and a 268 MP PNG whole,
+   in about a second. An emulator with 2 GB took the same JPEG as 17 MP
+   and a 108 MP PNG whole, but the 268 MP PNG ended the renderer and then
+   the app. So a full-size decode gets a budget that follows the device. */
 
 /** 16384 x 16384. */
 export const MAX_IMAGE_PIXELS = 16384 * 16384;
+
+/** The pixels a decoder that cannot scale down may be given: an eighth of
+    the device's memory at four bytes each, 67 MP at 2 GB and the whole
+    budget from 8 GB. `navigator.deviceMemory` is Chromium's, rounded to a
+    power of two and never above 8; where it is missing this is a desktop
+    browser and the whole budget stands. */
+export function fullDecodePixelBudget(
+  deviceMemoryGb: number = (globalThis.navigator as { deviceMemory?: number } | undefined)?.deviceMemory ?? 8
+): number {
+  return Math.min(MAX_IMAGE_PIXELS, Math.floor((deviceMemoryGb * 1024 ** 3) / 8 / 4));
+}
 
 /** What a multi-pick may hand over in one go. A gallery pick on Android is
     capped at MediaStore.getPickImagesMaxLimit(), 100 on every device
@@ -159,11 +171,14 @@ export type ImageBudget = 'ok' | 'too-many-pixels' | 'unreadable';
 
 /** Reads the header and judges it. 'unreadable' covers both a file that is
     not an image and a format whose header this cannot read: with no declared
-    size there is nothing to hold the decoder to, so it is not run. */
-export function judgeImage(bytes: Uint8Array): ImageBudget {
+    size there is nothing to hold the decoder to, so it is not run.
+    `full-size` is for a decoder other than the browser's (the OCR engine),
+    which takes a JPEG whole as well. */
+export function judgeImage(bytes: Uint8Array, decoder: 'browser' | 'full-size' = 'browser'): ImageBudget {
   const size = declaredImageSize(bytes);
   if (!size) return 'unreadable';
-  return size.width * size.height > MAX_IMAGE_PIXELS ? 'too-many-pixels' : 'ok';
+  const scalesDown = decoder === 'browser' && bytes[0] === 0xff && bytes[1] === 0xd8;
+  return size.width * size.height > (scalesDown ? MAX_IMAGE_PIXELS : fullDecodePixelBudget()) ? 'too-many-pixels' : 'ok';
 }
 
 /** A selection judged by its declared sizes, before a single file is read. */

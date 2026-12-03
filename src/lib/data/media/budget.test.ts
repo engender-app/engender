@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'vitest';
-import { declaredImageSize, judgeImage, MAX_PICK_BYTES, MAX_PICK_COUNT, MediaBudgetError, refuseSelectionOverBudget } from './budget';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { declaredImageSize, fullDecodePixelBudget, judgeImage, MAX_PICK_BYTES, MAX_PICK_COUNT, MediaBudgetError, refuseSelectionOverBudget } from './budget';
 import { jpegHeader, pngHeader } from './image-fixtures';
 
 const ascii = (s: string): number[] => [...s].map((c) => c.charCodeAt(0));
@@ -58,6 +58,31 @@ describe('declaredImageSize', () => {
     expect(declaredImageSize(jpegHeader(0, 0))).toBeNull();
     // A truncated JPEG: SOI and a segment that claims more than the file holds.
     expect(declaredImageSize(new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff, 1]))).toBeNull();
+  });
+});
+
+describe('a decode that cannot scale down', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  test('gets a budget that follows the device', () => {
+    expect(fullDecodePixelBudget(2)).toBe(8192 * 8192);
+    expect(fullDecodePixelBudget(4)).toBe(2 * 8192 * 8192);
+    expect(fullDecodePixelBudget(8)).toBe(16384 * 16384);
+    expect(fullDecodePixelBudget(64)).toBe(16384 * 16384);
+  });
+
+  test('refuses on a 2 GB phone the PNG that ended the app there, and keeps the JPEG', () => {
+    vi.stubGlobal('navigator', { deviceMemory: 2 });
+    expect(judgeImage(pngHeader(16384, 16384))).toBe('too-many-pixels');
+    expect(judgeImage(pngHeader(8160, 6120))).toBe('ok');
+    expect(judgeImage(jpegHeader(16320, 12240))).toBe('ok');
+    expect(judgeImage(jpegHeader(16320, 12240), 'full-size')).toBe('too-many-pixels');
+  });
+
+  test('keeps the whole budget where the device has the memory or does not say', () => {
+    expect(judgeImage(pngHeader(16384, 16384))).toBe('ok');
+    vi.stubGlobal('navigator', { deviceMemory: 8 });
+    expect(judgeImage(pngHeader(16384, 16384))).toBe('ok');
   });
 });
 
