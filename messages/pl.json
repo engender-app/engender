@@ -2315,7 +2315,7 @@
   "problem_report_line_what_happened": "Co się stało",
   "problem_report_note": "Wiadomość wyjdzie z twojego adresu i będzie w niej nazwa aplikacji.",
   "problem_report_send": "Wyślij mailem",
-  "problem_report_subject": "engender: zgłoszenie problemu",
+  "problem_report_subject": "{appName}: zgłoszenie problemu",
   "procedure_kind_body_contouring": "Modelowanie sylwetki",
   "procedure_kind_breast_augmentation": "Powiększenie piersi",
   "procedure_kind_chest_reconstruction": "Rekonstrukcja klatki piersiowej",

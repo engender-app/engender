@@ -33,6 +33,8 @@ const outsideOwners = new Set([
   'src/lib/data/prefs/documentChrome.ts',
   'src/lib/data/prefs/preferences.ts',
   'src/lib/disguise/identity.ts',
+  // Says in a problem report whether disguise is on; it changes nothing on screen.
+  'src/lib/support/reportFacts.ts',
   'src/routes/onboarding/+page.svelte'
 ]);
 const nonPreferenceDisguiseReads = new Map([

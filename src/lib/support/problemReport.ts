@@ -20,7 +20,7 @@ export interface ReportFacts {
   schema: number;
   /** The access mode's name as the app shows it. */
   accessMode: string;
-  disguise: boolean;
+  disguiseOn: boolean;
   locale: Locale;
 }
 
@@ -41,7 +41,7 @@ export function problemReportText(facts: ReportFacts): string {
     line(m.problem_report_line_system({}, locale), facts.os),
     line(m.problem_report_line_schema({}, locale), String(facts.schema)),
     line(m.problem_report_line_access({}, locale), facts.accessMode),
-    line(m.problem_report_line_disguise({}, locale), facts.disguise ? m.on({}, locale) : m.off({}, locale)),
+    line(m.problem_report_line_disguise({}, locale), facts.disguiseOn ? m.on({}, locale) : m.off({}, locale)),
     line(m.language({}, locale), LANGUAGE_NAMES[facts.locale]),
     '',
     `${m.problem_report_line_what_happened({}, locale)}:`,
@@ -51,7 +51,7 @@ export function problemReportText(facts: ReportFacts): string {
 
 /** A mail draft to support with the report as its body. RFC 6068 wants CRLF line breaks. */
 export function problemReportMailto(text: string, locale: Locale): string {
-  const subject = encodeURIComponent(m.problem_report_subject({}, { locale }));
+  const subject = encodeURIComponent(m.problem_report_subject({ appName: m.app_name() }, { locale }));
   const body = encodeURIComponent(text.replaceAll('\n', '\r\n'));
   return `mailto:${SUPPORT_ADDRESS}?subject=${subject}&body=${body}`;
 }

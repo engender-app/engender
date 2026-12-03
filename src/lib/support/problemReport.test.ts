@@ -17,7 +17,7 @@ const FACTS = {
   os: 'Android 14',
   schema: 125,
   accessMode: 'PIN',
-  disguise: true,
+  disguiseOn: true,
   locale: 'en' as const
 };
 
@@ -39,7 +39,7 @@ test('holds the agreed lines in order, and an empty line to fill in', () => {
 });
 
 test('names the browser on the web and speaks the app language', () => {
-  const text = problemReportText({ ...FACTS, platform: 'web', browser: 'Firefox 133.0', os: 'Linux', disguise: false, locale: 'pl' });
+  const text = problemReportText({ ...FACTS, platform: 'web', browser: 'Firefox 133.0', os: 'Linux', disguiseOn: false, locale: 'pl' });
   assert.match(text, /^Wersja: 1\.3\.0$/m);
   assert.match(text, /^Przeglądarka: Firefox 133\.0$/m);
   assert.match(text, /^Kamuflaż: wył\.$/m);
