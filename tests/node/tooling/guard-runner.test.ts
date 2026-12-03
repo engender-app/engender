@@ -3,7 +3,8 @@ import { copyFileSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, w
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { runGuards, selectGuards } from '../../run-guards.mjs';
+import { execute } from '../../../scripts/check-process.mjs';
+import { GUARD_ATTEMPT_TIMEOUT_MS, runGuards, selectGuards } from '../../run-guards.mjs';
 
 describe('guard runner', () => {
   const guards = [
@@ -160,6 +161,32 @@ describe('guard runner', () => {
     expect(results[0].buildFailed).toBe(true);
     expect(results[0].outcome).toBe('blocked');
     expect(results[0].attempts).toEqual([]);
+  });
+
+  it('gives every guard attempt a time limit', async () => {
+    const limits: unknown[] = [];
+    await runGuards([{ name: 'hangs', tier: 'dev', holds: 'hangs' }], {
+      run: async (...args: unknown[]) => { limits.push(args[5]); return 0; }, log: () => {}
+    });
+    expect(GUARD_ATTEMPT_TIMEOUT_MS).toBe(15 * 60 * 1000);
+    expect(limits).toEqual([GUARD_ATTEMPT_TIMEOUT_MS]);
+  });
+
+  /* On 2026-12-03 a guard hung in teardown after a failure and held its CI
+     shard for 31 minutes. Its Chromium and vite server are grandchildren that
+     keep the output pipes open, so stopping only the direct child is not
+     enough: the whole process group has to go. */
+  it('stops a hung command and the grandchildren holding its output', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'guard-timeout-'));
+    const logFile = join(directory, 'output.log');
+    writeFileSync(logFile, '');
+    const hang = "require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' }); setInterval(() => {}, 1000)";
+    const started = performance.now();
+    const code = await execute(process.execPath, ['-e', hang], {}, directory, logFile, 1000);
+    expect(performance.now() - started).toBeLessThan(10000);
+    expect(code).not.toBe(0);
+    expect(readFileSync(logFile, 'utf8')).toContain('timed out after 1s');
+    rmSync(directory, { recursive: true, force: true });
   });
 
   it('names every guard blocked by job setup without executing it', async () => {

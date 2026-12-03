@@ -27,6 +27,7 @@ export function spawn() {
 export async function fillDate() {}
 export async function continueToTheRest() {}
 export async function launchChromium() {
+  let lang = 'en';
   return {
     close: async () => console.log('fixture browser closed'),
     newPage: async () => ({
@@ -35,6 +36,7 @@ export async function launchChromium() {
       },
       goto: async () => {},
       waitForURL: async () => {},
+      waitForEvent: async () => {},
       waitForTimeout: async () => {},
       waitForSelector: async () => { if (outcome === 'boot-error') throw new Error('injected boot error'); },
       close: async () => console.log('fixture page closed'),
@@ -50,11 +52,15 @@ export async function launchChromium() {
       }],
       locator: selector => ({
         count: async () => ['[data-leave-setup]', '[data-debrief-offer]'].includes(selector) ? 0 : 1,
-        click: async () => { if (outcome === 'selector-error') throw new Error('injected selector error'); },
+        click: async () => {
+          if (outcome === 'selector-error') throw new Error('injected selector error');
+          const segment = /^\[data-segment="(\w+)"\]$/.exec(selector);
+          if (segment) lang = segment[1];
+        },
         fill: async () => { if (outcome === 'selector-error') throw new Error('injected selector error'); },
         waitFor: async () => {},
         isVisible: async () => outcome !== 'failed',
-        getAttribute: async () => '/entry/new/today?debriefFor=synthetic-id',
+        getAttribute: async name => selector === 'html' && name === 'lang' ? lang : '/entry/new/today?debriefFor=synthetic-id',
         inputValue: async () => 'synthetic debrief'
       })
     })

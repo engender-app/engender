@@ -1,10 +1,27 @@
 import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 
-/** @param {string} command @param {string[]} args @param {NodeJS.ProcessEnv} env @param {string} [cwd] @param {string} [logFile] @returns {Promise<number>} */
-export function execute(command, args, env, cwd = process.cwd(), logFile) {
+/**
+ * With a time limit the command runs in its own process group, and the whole
+ * group is killed when the limit passes: a browser or server it started holds
+ * the output pipes open, so killing the command alone would still never close.
+ * @param {string} command @param {string[]} args @param {NodeJS.ProcessEnv} env @param {string} [cwd] @param {string} [logFile] @param {number} [timeoutMs] @returns {Promise<number>} */
+export function execute(command, args, env, cwd = process.cwd(), logFile, timeoutMs) {
   return new Promise((done) => {
-    const child = spawn(command, args, { stdio: logFile ? ['inherit', 'pipe', 'pipe'] : 'inherit', env: { ...process.env, ...env }, cwd });
+    const child = spawn(command, args, { stdio: logFile ? ['inherit', 'pipe', 'pipe'] : 'inherit', env: { ...process.env, ...env }, cwd, detached: timeoutMs !== undefined });
+    const timer = timeoutMs === undefined ? undefined : setTimeout(() => {
+      const message = `${command} timed out after ${timeoutMs / 1000}s`;
+      console.error(message);
+      if (logFile) appendFileSync(logFile, message + '\n');
+      try { process.kill(-(child.pid ?? 0), 'SIGKILL'); } catch { /* the group already exited */ }
+    }, timeoutMs);
+    /* Its own group no longer receives the terminal's Ctrl-C, so pass it on. */
+    /** @param {NodeJS.Signals} signal */
+    const stop = (signal) => {
+      try { process.kill(-(child.pid ?? 0), signal); } catch { /* the group already exited */ }
+      process.exit(130);
+    };
+    if (timer) { process.once('SIGINT', stop); process.once('SIGTERM', stop); }
     if (logFile) {
       child.stdout?.on('data', (chunk) => { process.stdout.write(chunk); appendFileSync(logFile, chunk); });
       child.stderr?.on('data', (chunk) => { process.stderr.write(chunk); appendFileSync(logFile, chunk); });
@@ -14,6 +31,9 @@ export function execute(command, args, env, cwd = process.cwd(), logFile) {
       if (logFile) appendFileSync(logFile, error.message + '\n');
     });
     child.on('close', (code, signal) => {
+      clearTimeout(timer);
+      process.off('SIGINT', stop);
+      process.off('SIGTERM', stop);
       if (signal) {
         const message = `${command} stopped by ${signal}`;
         console.error(message);

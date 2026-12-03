@@ -6,6 +6,17 @@ its own, and refuses a section that leaves one of the four call-outs
 unanswered. Those four are what a person needs to know before installing an
 update, and "none" is a perfectly good answer to any of them.
 
+## 1.1.2
+
+The Android app is 21 MB smaller. It no longer carries a second copy of the OCR
+files and an old OCR chunk that only the web app's offline cache uses. The web
+app is unchanged.
+
+- Schema changes: none. This release uses schema 125, the same as 1.1.1.
+- Archive format changes: none.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.1.1
 
 The Meds screen has a + button in its header that adds a regimen episode. Before
