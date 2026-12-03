@@ -8,7 +8,7 @@ update, and "none" is a perfectly good answer to any of them.
 
 ## 1.3.0
 
-Settings, About has a Report a problem row. It shows the whole report before
+About, in Settings, has a Report a problem row. It shows the whole report before
 anything leaves the app: the app and schema version, web or Android, the
 browser or WebView and system version, the access mode, whether disguise is on
 and the app language, with an empty line for what happened. Send by email opens

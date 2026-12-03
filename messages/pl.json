@@ -2307,6 +2307,7 @@
   "problem_report_copy_failed": "Nie udało się skopiować. Zaznacz tekst powyżej.",
   "problem_report_line_access": "Dostęp",
   "problem_report_line_browser": "Przeglądarka",
+  "problem_report_line_device": "Urządzenie",
   "problem_report_line_disguise": "Kamuflaż",
   "problem_report_line_platform": "Platforma",
   "problem_report_line_schema": "Schemat bazy danych",

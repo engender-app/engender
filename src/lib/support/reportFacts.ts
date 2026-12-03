@@ -10,12 +10,15 @@ import { accessModeTitle } from '$lib/components/AccessModeSetup.svelte';
 import { describeAgent, type ReportFacts } from './problemReport';
 
 export async function currentReportFacts(): Promise<ReportFacts> {
-  const { browser, os } = await describeAgent(navigator.userAgent, navigator.userAgentData);
+  const { browser, os, device } = await describeAgent(navigator.userAgent, navigator.userAgentData);
   return {
     appVersion: __APP_VERSION__,
     platform: isAndroid() ? 'android' : 'web',
     browser,
     os,
+    device,
+    // The journal is migrated to this before any screen with About opens; a journal that
+    // could not be migrated stops at the boot failure notice instead.
     schema: LATEST_SCHEMA_VERSION,
     accessMode: bootState.accessMode ? accessModeTitle(bootState.accessMode) : '?',
     disguiseOn: prefs.disguise,

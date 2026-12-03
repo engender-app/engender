@@ -14,9 +14,11 @@ type Locale = 'en' | 'pl';
 export interface ReportFacts {
   appVersion: string;
   platform: 'web' | 'android';
-  /** "Firefox 133.0" on the web, "WebView 131.0.6778.39" on Android. */
+  /** "Firefox 133.0" on the web; on Android the system WebView's version alone. */
   browser: string;
   os: string;
+  /** The phone's model; empty where the browser names none, as on every desktop. */
+  device: string;
   schema: number;
   /** The access mode's name as the app shows it. */
   accessMode: string;
@@ -30,14 +32,12 @@ const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', pl: 'Polski' };
 export function problemReportText(facts: ReportFacts): string {
   const locale = { locale: facts.locale };
   const line = (label: string, value: string) => `${label}: ${value}`;
-  // On Android the engine is the system WebView, and its version sits on its own line.
-  const [engine, engineVersion] = facts.browser.startsWith('WebView ')
-    ? ['WebView', facts.browser.slice('WebView '.length)]
-    : [m.problem_report_line_browser({}, locale), facts.browser];
   return [
     line(m.problem_report_line_version({}, locale), facts.appVersion),
     line(m.problem_report_line_platform({}, locale), facts.platform === 'android' ? 'Android' : 'Web'),
-    line(engine, engineVersion),
+    ...(facts.device ? [line(m.problem_report_line_device({}, locale), facts.device)] : []),
+    // On Android the page runs in the system WebView, which is what support needs the version of.
+    line(facts.platform === 'android' ? 'WebView' : m.problem_report_line_browser({}, locale), facts.browser),
     line(m.problem_report_line_system({}, locale), facts.os),
     line(m.problem_report_line_schema({}, locale), String(facts.schema)),
     line(m.problem_report_line_access({}, locale), facts.accessMode),
@@ -56,40 +56,33 @@ export function problemReportMailto(text: string, locale: Locale): string {
   return `mailto:${SUPPORT_ADDRESS}?subject=${subject}&body=${body}`;
 }
 
-interface AgentHints {
-  getHighEntropyValues(hints: readonly string[]): Promise<{
-    platform?: string;
-    platformVersion?: string;
-    fullVersionList?: { brand: string; version: string }[];
-  }>;
-}
-
 /* Brands Chromium lists that say nothing about which browser this is. */
 const GENERIC_BRANDS = /not.?a.?brand|^chromium$/i;
 
-/** The browser and system, read from the user agent. Chromium freezes the version and
-    system numbers in its user agent, so its client hints are asked first where they exist;
-    a refusal falls back to the user agent. */
-export async function describeAgent(ua: string, hints?: AgentHints | null): Promise<{ browser: string; os: string }> {
-  const android = /Android (\d+(?:\.\d+)*)/.exec(ua);
-  if (/; wv\)/.test(ua) && android) {
-    const chrome = /Chrome\/([\d.]+)/.exec(ua);
-    return { browser: `WebView ${chrome?.[1] ?? '?'}`, os: `Android ${android[1]}` };
-  }
-  let browser = fromUserAgent(ua);
-  let os = systemFromUserAgent(ua);
+type HintValues = Awaited<ReturnType<NavigatorUAData['getHighEntropyValues']>>;
+
+/** The browser, system and device, read from the user agent. Chromium freezes the version,
+    system and model in its user agent, so its client hints are asked first where they
+    exist; a refusal falls back to the user agent. `device` is empty where neither names
+    one, which is every desktop. */
+export async function describeAgent(
+  ua: string,
+  hints?: NavigatorUAData | null
+): Promise<{ browser: string; os: string; device: string }> {
+  let values: HintValues = {};
   if (hints) {
     try {
-      const values = await hints.getHighEntropyValues(['platform', 'platformVersion', 'fullVersionList']);
-      const brands = values.fullVersionList ?? [];
-      const named = brands.find((b) => !GENERIC_BRANDS.test(b.brand)) ?? brands.find((b) => /chromium/i.test(b.brand));
-      if (named) browser = `${named.brand} ${named.version}`;
-      if (values.platform) os = systemFromHints(values.platform, values.platformVersion ?? '');
+      values = await hints.getHighEntropyValues(['platform', 'platformVersion', 'fullVersionList', 'model', 'architecture', 'bitness']);
     } catch {
-      // A refused hint leaves the user agent's reading, which is still an answer.
+      // A refused hint leaves the user agent's reading.
     }
   }
-  return { browser, os };
+  const webview = /; wv\)/.test(ua);
+  const brands = values.fullVersionList ?? [];
+  const named = brands.find((b) => !GENERIC_BRANDS.test(b.brand)) ?? brands.find((b) => /chromium/i.test(b.brand));
+  // In the Android WebView the brand list names Chrome or nothing useful, so its version is the Chrome token.
+  const browser = webview ? (/Chrome\/([\d.]+)/.exec(ua)?.[1] ?? '?') : named ? `${named.brand} ${named.version}` : fromUserAgent(ua);
+  return { browser, os: system(ua, values), device: values.model || deviceFromUserAgent(ua) };
 }
 
 function fromUserAgent(ua: string): string {
@@ -106,23 +99,53 @@ function fromUserAgent(ua: string): string {
   );
 }
 
-function systemFromUserAgent(ua: string): string {
-  const android = /Android (\d+(?:\.\d+)*)/.exec(ua);
-  if (android) return `Android ${android[1]}`;
-  if (/iPhone|iPad/.test(ua)) return 'iOS';
-  if (/Windows/.test(ua)) return 'Windows';
-  // macOS froze its user agent at 10_15_7, so the number there says nothing.
-  if (/Mac OS X/.test(ua)) return 'macOS';
-  if (/CrOS/.test(ua)) return 'ChromeOS';
-  if (/Linux/.test(ua)) return 'Linux';
-  return '?';
+/** "Android 14.0.0 (build AP2A.240805.005, arm64)": the system's name and version, then
+    what else narrows it down: the Android build id (which dates the security patch) and the
+    processor architecture. Firefox and Safari freeze or leave out some of these numbers,
+    and then the report says less. */
+function system(ua: string, values: HintValues): string {
+  const details: string[] = [];
+  const build = /\bBuild\/([^;)\s]+)/.exec(ua)?.[1];
+  if (build) details.push(`build ${build}`);
+  let name: string;
+  const android = /Android (\d+(?:\.\d+)*)/.exec(ua)?.[1];
+  const windowsNt = /Windows NT ([\d.]+)/.exec(ua)?.[1];
+  const ios = /(?:iPhone|iPad|CPU) OS (\d+(?:_\d+)*)/.exec(ua)?.[1];
+  if (values.platform === 'Windows' && values.platformVersion) {
+    // Windows reports 13 and up for Windows 11, and 1 to 10 for Windows 10.
+    name = `${Number(values.platformVersion.split('.')[0]) >= 13 ? 'Windows 11' : 'Windows 10'}`;
+    details.push(values.platformVersion);
+  } else if (values.platform && values.platformVersion) {
+    name = `${values.platform} ${values.platformVersion}`;
+  } else if (android) {
+    name = `Android ${android}`;
+  } else if (ios) {
+    name = `iOS ${ios.replaceAll('_', '.')}`;
+  } else if (windowsNt) {
+    // NT 10.0 is both Windows 10 and 11; only Chromium's hints tell them apart.
+    name = 'Windows';
+    details.push(`NT ${windowsNt}`);
+  } else if (/Mac OS X/.test(ua)) {
+    // Every browser freezes macOS at 10.15 in the user agent, so the number says nothing.
+    name = 'macOS';
+  } else if (/CrOS/.test(ua)) {
+    name = 'ChromeOS';
+  } else if (/Linux/.test(ua)) {
+    name = 'Linux';
+  } else {
+    name = values.platform || '?';
+  }
+  if (values.architecture) details.push(`${values.architecture === 'x86' ? 'x86_' : values.architecture}${values.bitness ?? ''}`);
+  else {
+    const arch = /\b(x86_64|x64|aarch64|arm64|i686)\b/.exec(ua)?.[1];
+    if (arch && !android) details.push(arch);
+  }
+  return details.length ? `${name} (${details.join(', ')})` : name;
 }
 
-function systemFromHints(platform: string, version: string): string {
-  // Windows reports 13 and up for Windows 11, and 1 to 10 for Windows 10.
-  if (platform === 'Windows') {
-    const major = Number(version.split('.')[0]);
-    return major >= 13 ? 'Windows 11' : major > 0 ? 'Windows 10' : 'Windows';
-  }
-  return version ? `${platform} ${version}` : platform;
+/** The model an Android user agent names before its build id, or the Apple device kind. */
+function deviceFromUserAgent(ua: string): string {
+  const android = /Android [^;)]+;\s*([^;)]+?)(?:\s+Build\/[^;)]*)?\s*[;)]/.exec(ua)?.[1]?.trim();
+  if (android && android !== 'Mobile' && android !== 'K') return android;
+  return /\b(iPhone|iPad)\b/.exec(ua)?.[1] ?? '';
 }

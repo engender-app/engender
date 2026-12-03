@@ -1,7 +1,7 @@
 <script lang="ts">
   /* The problem report, shown whole before it goes anywhere. The text in the block is the
      text the mail carries and the clipboard gets: one string, built once from the facts the
-     caller read (support/reportFacts.ts). The app sends nothing; the person's mail app does. */
+     caller read (support/reportFacts.ts). */
   import { m } from '$lib/paraglide/messages';
   import Sheet from '$lib/components/Sheet.svelte';
   import { toast } from '$lib/stores/toasts.svelte';

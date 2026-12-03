@@ -16,8 +16,8 @@ declare global {
 
   /* User-Agent Client Hints, which `lib.dom` does not declare yet. Only
      the hints this app reads: the device model, for a voice benchmark's
-     capture chain (stores/voiceRecording.ts, ADR-0061), and the browser and
-     system versions for a problem report (support/problemReport.ts).
+     capture chain (stores/voiceRecording.ts, ADR-0061), and the browser, system and
+     device for a problem report (support/problemReport.ts).
      Optional on `Navigator` because Firefox and Safari implement none of it. */
   interface NavigatorUAData {
     getHighEntropyValues(hints: readonly string[]): Promise<{
@@ -25,6 +25,8 @@ declare global {
       platform?: string;
       platformVersion?: string;
       fullVersionList?: { brand: string; version: string }[];
+      architecture?: string;
+      bitness?: string;
     }>;
   }
 
