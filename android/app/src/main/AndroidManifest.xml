@@ -105,6 +105,16 @@
 
         </activity>
 
+        <!-- The New entry shortcut (res/xml/shortcuts.xml) lands here and is
+             handed on to the enabled alias. Not exported: the launcher starts
+             a static shortcut as this app. -->
+        <activity
+            android:name=".launch.NewEntryShortcut"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
         <!-- Keep LAUNCHER on the aliases. DisguiseAlias enumerates them from
              this manifest and enables exactly one. Launch01 is the default.
              LAUNCHER_IDENTITY names the palette, round variant or disguise.
@@ -124,6 +134,7 @@
             android:roundIcon="@mipmap/ic_launcher_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="trans" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -144,6 +155,7 @@
             android:roundIcon="@mipmap/ic_launcher_trans_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="trans-round" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -184,6 +196,7 @@
             android:roundIcon="@mipmap/ic_launcher_nonbinary"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="nonbinary" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -204,6 +217,7 @@
             android:roundIcon="@mipmap/ic_launcher_nonbinary_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="nonbinary-round" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -224,6 +238,7 @@
             android:roundIcon="@mipmap/ic_launcher_genderfluid"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="genderfluid" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -244,6 +259,7 @@
             android:roundIcon="@mipmap/ic_launcher_genderfluid_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="genderfluid-round" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -264,6 +280,7 @@
             android:roundIcon="@mipmap/ic_launcher_bisexual"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="bisexual" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -284,6 +301,7 @@
             android:roundIcon="@mipmap/ic_launcher_bisexual_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="bisexual-round" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -304,6 +322,7 @@
             android:roundIcon="@mipmap/ic_launcher_lesbian"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="lesbian" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -324,6 +343,7 @@
             android:roundIcon="@mipmap/ic_launcher_lesbian_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="lesbian-round" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -344,6 +364,7 @@
             android:roundIcon="@mipmap/ic_launcher_pansexual"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="pansexual" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -364,6 +385,7 @@
             android:roundIcon="@mipmap/ic_launcher_pansexual_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="pansexual-round" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -384,6 +406,7 @@
             android:roundIcon="@mipmap/ic_launcher_rainbow"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="rainbow" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -404,6 +427,7 @@
             android:roundIcon="@mipmap/ic_launcher_rainbow_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="rainbow-round" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -424,6 +448,7 @@
             android:roundIcon="@mipmap/ic_launcher_agender"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="agender" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -444,6 +469,7 @@
             android:roundIcon="@mipmap/ic_launcher_agender_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="agender-round" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -464,6 +490,7 @@
             android:roundIcon="@mipmap/ic_launcher_gaymen"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="gaymen" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -484,6 +511,7 @@
             android:roundIcon="@mipmap/ic_launcher_gaymen_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="gaymen-round" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -504,6 +532,7 @@
             android:roundIcon="@mipmap/ic_launcher_genderqueer"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="genderqueer" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -524,6 +553,7 @@
             android:roundIcon="@mipmap/ic_launcher_genderqueer_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="genderqueer-round" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -544,6 +574,7 @@
             android:roundIcon="@mipmap/ic_launcher_intersex"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="intersex" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -564,6 +595,7 @@
             android:roundIcon="@mipmap/ic_launcher_intersex_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="intersex-round" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -584,6 +616,7 @@
             android:roundIcon="@mipmap/ic_launcher_asexual"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="asexual" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -604,6 +637,7 @@
             android:roundIcon="@mipmap/ic_launcher_asexual_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="asexual-round" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -624,6 +658,7 @@
             android:roundIcon="@mipmap/ic_launcher_demiboy"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="demiboy" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -644,6 +679,7 @@
             android:roundIcon="@mipmap/ic_launcher_demiboy_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="demiboy-round" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -664,6 +700,7 @@
             android:roundIcon="@mipmap/ic_launcher_demigirl"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="demigirl" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -684,6 +721,7 @@
             android:roundIcon="@mipmap/ic_launcher_demigirl_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="demigirl-round" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -704,6 +742,7 @@
             android:roundIcon="@mipmap/ic_launcher_trigender"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="trigender" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -724,6 +763,7 @@
             android:roundIcon="@mipmap/ic_launcher_trigender_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="trigender-round" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -744,6 +784,7 @@
             android:roundIcon="@mipmap/ic_launcher_polish"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="polish" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -764,6 +805,7 @@
             android:roundIcon="@mipmap/ic_launcher_polish_round"
             android:label="@string/app_name">
             <meta-data android:name="dev.engender.app.LAUNCHER_IDENTITY" android:value="polish-round" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

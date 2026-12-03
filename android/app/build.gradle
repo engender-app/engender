@@ -81,6 +81,32 @@ repositories {
     }
 }
 
+// The launcher shortcut names its activity by package, and Android does not
+// resolve a resource reference there, so each variant gets its own
+// res/xml/shortcuts.xml from launcher-shortcuts.xml with the applicationId
+// written in. Isolated test builds change applicationId and follow.
+abstract class LauncherShortcuts extends DefaultTask {
+    @Input abstract Property<String> getApplicationId()
+    @InputFile abstract RegularFileProperty getTemplate()
+    @OutputDirectory abstract DirectoryProperty getOutputDir()
+
+    @TaskAction void write() {
+        def dir = new File(outputDir.get().asFile, 'xml')
+        dir.mkdirs()
+        new File(dir, 'shortcuts.xml').text = template.get().asFile.text.replace('APPLICATION_ID', applicationId.get())
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def shortcuts = project.tasks.register("${variant.name}LauncherShortcuts", LauncherShortcuts) {
+            applicationId.set(variant.applicationId)
+            template.set(project.file('launcher-shortcuts.xml'))
+        }
+        variant.sources.res.addGeneratedSourceDirectory(shortcuts, { it.outputDir })
+    }
+}
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"

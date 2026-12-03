@@ -6,6 +6,17 @@ its own, and refuses a section that leaves one of the four call-outs
 unanswered. Those four are what a person needs to know before installing an
 update, and "none" is a perfectly good answer to any of them.
 
+## 1.3.0
+
+On Android, a long press on the app icon offers New entry, which opens a new
+entry for today. If a lock is set, the app asks for it first. While the app is
+disguised as Notes, the long press offers no such option.
+
+- Schema changes: none. This release uses schema 125, the same as 1.2.0.
+- Archive format changes: none.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.2.0
 
 On Android, the app closed as soon as you tapped to add a photo from the

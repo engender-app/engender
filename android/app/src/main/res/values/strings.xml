@@ -21,6 +21,10 @@
         <item>Great</item>
     </string-array>
 
+    <!-- The launcher shortcut's label. Shown on the home screen while the
+         app is locked; the disguised alias declares no shortcut. -->
+    <string name="shortcut_new_entry">New entry</string>
+
     <string name="widget_doubt_title">Safe space</string>
     <string name="widget_doubt_description">Breathing, good moments, what helps and who to call.</string>
     <string name="backup_failure_channel">Backups</string>
