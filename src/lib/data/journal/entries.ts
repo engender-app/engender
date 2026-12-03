@@ -262,8 +262,8 @@ export interface EntriesArea {
   /** Photos added on their own, with no entry being written (the Photos screen's Add).
       They go on the day's last entry; a day with none gets an entry holding only them,
       which is a stored shape (entryContent.ts) the editor's mood rule does not make.
-      Returns that entry's id. */
-  addPhotosToDay(epochDay: number, photos: NormalizedPhoto[]): Promise<number>;
+      Returns that entry's id and the new photos' ids, in the order given. */
+  addPhotosToDay(epochDay: number, photos: NormalizedPhoto[]): Promise<{ entryId: number; photoIds: string[] }>;
   /** Idempotent. Moves the entry to trash for TRASH_WINDOW_DAYS: its dimension values, tag links and body regions stay as
       they are, its photos and recordings are left untouched, and it drops
       out of every other read this area offers until it is restored or
@@ -1219,8 +1219,9 @@ export function makeEntriesArea(
           entryId = await rowidByUuid(driver, 'entry', uuid);
           await indexEntry(driver, entryId, '');
         }
-        for (const photo of staged) await insertStagedPhoto(driver, { entryId, milestoneId: null }, photo);
-        return entryId;
+        const photoIds: string[] = [];
+        for (const photo of staged) photoIds.push(await insertStagedPhoto(driver, { entryId, milestoneId: null }, photo));
+        return { entryId, photoIds };
       });
     },
 

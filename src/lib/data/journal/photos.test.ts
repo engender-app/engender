@@ -509,18 +509,20 @@ test('photos added to a day with entries go on its last entry', async () => {
   await journal.entries.upsertEntry({ epochDay: 19000, mood: 2, timestamp: 1000 });
   const later = await journal.entries.upsertEntry({ epochDay: 19000, mood: 4, timestamp: 2000 });
 
-  const entryId = await journal.entries.addPhotosToDay(19000, [shot('a', 'A'), shot('b', 'B')]);
+  const { entryId, photoIds } = await journal.entries.addPhotosToDay(19000, [shot('a', 'A'), shot('b', 'B')]);
 
   assert.equal(entryId, later);
   const entries = await journal.entries.entriesForDay(19000);
   assert.deepEqual(entries.map((e) => e.photos.length), [0, 2]);
-  assert.deepEqual((await journal.photos.inJournal()).map((p) => p.epochDay), [19000, 19000]);
+  const dated = await journal.photos.inJournal();
+  assert.deepEqual(dated.map((p) => p.epochDay), [19000, 19000]);
+  assert.deepEqual(dated.map((p) => p.id), photoIds);
 });
 
 test('photos added to an empty day make an entry that holds only them', async () => {
   const { files, journal } = await journalWithFiles();
 
-  const entryId = await journal.entries.addPhotosToDay(15000, [shot('old', 'OLD')]);
+  const { entryId } = await journal.entries.addPhotosToDay(15000, [shot('old', 'OLD')]);
 
   const entries = await journal.entries.entriesForDay(15000);
   assert.equal(entries.length, 1);
@@ -540,7 +542,7 @@ test('a trashed entry is not given photos, and adding none writes nothing', asyn
   await assert.rejects(journal.entries.addPhotosToDay(15000, []), /no photos/);
   assert.equal((await journal.entries.entriesForDay(15000)).length, 0);
 
-  const entryId = await journal.entries.addPhotosToDay(15000, [shot('x', 'X')]);
+  const { entryId } = await journal.entries.addPhotosToDay(15000, [shot('x', 'X')]);
   assert.notEqual(entryId, trashed);
   assert.equal(files.names().length, 2);
 });

@@ -9,7 +9,7 @@
 
      Filter the same grid and selection through the query. narrow.ts
      moves surviving tiles. Video notes open the app player. */
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { crossfade } from '$lib/motion/reveal';
   import { page } from '$app/state';
   import { replaceRoute } from '$lib/navigation/smart-back';
@@ -228,18 +228,16 @@
   /* A year the scrubber names can sit past what the grid has painted, so
      the jump grows the batch that holds it before scrolling - the same
      expansion BatchedList gives a deep link (batchedList.ts, batchesFor). */
-  async function jumpToYear(id: string) {
+  async function jumpToPhoto(id: string, block: ScrollLogicalPosition) {
     const index = shown.findIndex((photo) => photo.id === id);
     if (index >= 0) {
       const needed = batchesFor(index);
       if (needed > batches) batches = needed;
     }
     await tick();
-    gridEl?.querySelector(`[data-photo-key="${id}"]`)?.scrollIntoView({
-      behavior: scrollBehavior(),
-      block: 'start'
-    });
+    gridEl?.querySelector(`[data-photo-key="${id}"]`)?.scrollIntoView({ behavior: scrollBehavior(), block });
   }
+  const jumpToYear = (id: string) => jumpToPhoto(id, 'start');
 
   /* Editing a single photo's day (ADR-0008/0015): every photo this app can normalize has
      had its capture date stripped on import, so this is the only place after the fact to
@@ -305,10 +303,32 @@
     // A cleared field has no day to give, and falling back to today would misdate old photos.
     if (!photos || !addDay) return;
     const day = epochDayFromDateInputValueOrToday(addDay);
-    if (!(await addWrite.run(() => journal.entries.addPhotosToDay(day, photos), m.write_failed()))) return;
+    let added: string[] = [];
+    const save = async () => {
+      added = (await journal.entries.addPhotosToDay(day, photos)).photoIds;
+    };
+    if (!(await addWrite.run(save, m.write_failed()))) return;
     adding = null;
+    justAdded = added[0] ?? null;
     toast(m.saved(), { kind: 'record-saved' });
   }
+
+  /* The grid goes to the first photo just added, which for an old one is far from where
+     the screen stood. It waits for the library's own read to hold the row, and widens a
+     narrowed grid first: an entry's photo is under no chip but Everything. */
+  let justAdded = $state<string | null>(null);
+  $effect(() => {
+    const id = justAdded;
+    if (!id || !library.some((photo) => photo.id === id)) return;
+    untrack(() => {
+      justAdded = null;
+      void (async () => {
+        if (!shown.some((photo) => photo.id === id)) await pickChip('everything');
+        await tick();
+        await jumpToPhoto(id, 'center');
+      })();
+    });
+  });
 
   /* A pick that came back while the app was locked is asked for its day once the journal
      is open again, the same as one that returned to an open screen. */
