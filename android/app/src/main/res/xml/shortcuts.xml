@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher's long-press menu, declared with the app so it carries no
+     state and tells the launcher nothing about the journal. Every flag alias
+     points here; the disguised alias does not, so Notes shows no shortcut.
+     The intent names NewEntryShortcut by class: the launcher starts a static
+     shortcut as this app, and that activity is not exported. targetPackage
+     is a generated string so isolated test builds point at themselves. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_entry"
+        android:enabled="true"
+        android:icon="@mipmap/ic_shortcut_new_entry"
+        android:shortcutShortLabel="@string/shortcut_new_entry"
+        android:shortcutLongLabel="@string/shortcut_new_entry">
+        <intent
+            android:action="dev.engender.app.action.NEW_ENTRY"
+            android:targetPackage="@string/shortcut_target_package"
+            android:targetClass="dev.engender.app.launch.NewEntryShortcut" />
+    </shortcut>
+</shortcuts>

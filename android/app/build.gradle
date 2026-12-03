@@ -81,6 +81,16 @@ repositories {
     }
 }
 
+// res/xml/shortcuts.xml names its activity by package, and a resource cannot
+// read applicationId, so each variant gets it as a string. Isolated test
+// builds change applicationId and their shortcut follows.
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.resValues.put(variant.makeResValueKey('string', 'shortcut_target_package'),
+            variant.applicationId.map { id -> new com.android.build.api.variant.ResValue(id, null) })
+    }
+}
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
