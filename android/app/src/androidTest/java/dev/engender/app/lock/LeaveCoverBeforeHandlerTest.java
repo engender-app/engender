@@ -187,6 +187,7 @@ public class LeaveCoverBeforeHandlerTest {
             }, "CapacitorPlugins");
             plugin.start();
             plugin.join(15_000);
+            assertFalse("the launch never returned", plugin.isAlive());
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
             float[] alpha = new float[1];
             scenario.onActivity(activity -> alpha[0] = activity.leaveCoverAlpha());

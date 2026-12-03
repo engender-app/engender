@@ -80,7 +80,7 @@ public class PhotosPlugin extends Plugin {
             intent.setType("image/*");
             if (multiple) intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         }
-        open(call, intent, "pickedImages");
+        openPicker(call, intent, "pickedImages");
     }
 
     @PluginMethod
@@ -120,13 +120,13 @@ public class PhotosPlugin extends Plugin {
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
         intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "application/pdf", "image/*" });
-        open(call, intent, "pickedDocument");
+        openPicker(call, intent, "pickedDocument");
     }
 
     /** An exception a plugin method lets out ends the process (Capacitor
         rethrows it on its own thread), so a picker that will not open is
         reported to the page instead. */
-    private void open(PluginCall call, Intent intent, String callback) {
+    private void openPicker(PluginCall call, Intent intent, String callback) {
         try {
             startActivityForResult(call, intent, callback);
         } catch (RuntimeException e) {
@@ -181,11 +181,13 @@ public class PhotosPlugin extends Plugin {
                     PickedFiles.ofBytes(CameraCapture.consume(getContext())))).get(0));
             }
             call.resolve(result);
-        } catch (Exception | OutOfMemoryError e) {
+        } catch (Exception e) {
+            if (call != null) call.reject(message(e), e);
+        } catch (OutOfMemoryError e) {
             // The whole capture is read into memory here. Capacitor swallows
             // what an activity callback throws, so an error that is not
             // answered leaves the page waiting for good.
-            if (call != null) call.reject(PhotoFiles.message(e));
+            call.reject(PhotoFiles.message(e));
         } finally {
             CameraCapture.cancel(getContext());
         }

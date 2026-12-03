@@ -270,7 +270,7 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
     private View leaveCover;
     private static final long LEAVE_COVER_FADE_MS = 160;
     /** A screen opened for a result is in front and has not answered yet. */
-    private boolean handlerInFront;
+    private volatile boolean handlerInFront;
 
     private void showLeaveCover() {
         if (leaveCover == null) {

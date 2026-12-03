@@ -9,6 +9,7 @@ import android.content.IntentFilter;
 import android.provider.MediaStore;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import dev.engender.app.MainActivity;
 import dev.engender.app.webview.WebViewProbe;
@@ -32,6 +33,8 @@ public class PickersThroughTheBridgeTest {
         LeaveCover.reveal();
     }
 
+    /* Below Android 13 the plugin asks for ACTION_GET_CONTENT instead. */
+    @SdkSuppress(minSdkVersion = 33)
     @Test public void thePhotoPickerOpensAndAnswers() throws Exception {
         IntentFilter filter = new IntentFilter(MediaStore.ACTION_PICK_IMAGES);
         filter.addDataType("image/*");
@@ -43,6 +46,13 @@ public class PickersThroughTheBridgeTest {
         filter.addCategory(Intent.CATEGORY_OPENABLE);
         filter.addDataType("*/*");
         assertEquals("{\"token\":null}", backedOutOf(filter, "Photos", "pickDocument", new JSONObject()));
+    }
+
+    @Test public void theCameraOpensAndAnswers() throws Exception {
+        instrumentation.getUiAutomation().grantRuntimePermission(
+            instrumentation.getTargetContext().getPackageName(), android.Manifest.permission.CAMERA);
+        IntentFilter filter = new IntentFilter(MediaStore.ACTION_IMAGE_CAPTURE);
+        assertEquals("{\"token\":null}", backedOutOf(filter, "Photos", "captureImage", new JSONObject()));
     }
 
     @Test public void theBackupFolderPickerOpensAndAnswers() throws Exception {
