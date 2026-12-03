@@ -570,6 +570,8 @@
         cleanup = startAndroidPlatformSync({
           isAndroid,
           isReady: () => isReadyState(bootState),
+          // Loaded at the first ask, after the journal opens: the photo pipeline is no part of boot.
+          takeSharedPhotos: () => import('$lib/stores/photoPicking').then((photos) => photos.takeSharedPhotos()),
           todayEpochDay,
           prefs: {
             checkInEnabled,

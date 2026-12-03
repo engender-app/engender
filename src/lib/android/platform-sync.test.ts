@@ -372,6 +372,7 @@ function makeDeps(overrides: Partial<PlatformSyncDeps> = {}): PlatformSyncDeps {
     isValidLaunchRoute: () => true,
     currentPathname: () => '/',
     goto: vi.fn(),
+    takeSharedPhotos: vi.fn().mockResolvedValue(false),
     replaceRoute: vi.fn(),
     navigationDepth: () => 0,
     ...overrides
@@ -517,6 +518,7 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
     expect(deps.journal.stock.reconcileRunOutReminders).not.toHaveBeenCalled();
     expect(deps.journal.doses.reconcileDoseReminders).not.toHaveBeenCalled();
     expect(deps.androidReminders.consumeLaunchRoute).not.toHaveBeenCalled();
+    expect(deps.takeSharedPhotos).not.toHaveBeenCalled();
   });
 
   test('Back closes the nested calendar and sheet before navigating', async () => {
@@ -787,6 +789,34 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
 
     expect(deps.androidReminders.sync).toHaveBeenCalledTimes(1);
     expect(deps.goto).toHaveBeenCalledWith('/entry/new/today');
+  });
+
+  /* Photos shared from another app are taken once the journal is open, never over the
+     gate, and Photos asks for their day. On Photos already, the waiting share reaches it
+     without a navigation (pendingPick.whenHeld). */
+  test('takes a share after unlock and opens Photos for it', async () => {
+    const deps = makeDeps({ takeSharedPhotos: vi.fn().mockResolvedValue(true) });
+    platformSync.startAndroidPlatformSync(deps);
+    await flush();
+    expect(deps.goto).toHaveBeenCalledWith('/media/photos');
+
+    (deps.goto as ReturnType<typeof vi.fn>).mockClear();
+    const onPhotos = makeDeps({ takeSharedPhotos: vi.fn().mockResolvedValue(true), currentPathname: () => '/media/photos' });
+    platformSync.startAndroidPlatformSync(onPhotos);
+    await flush();
+    expect(onPhotos.takeSharedPhotos).toHaveBeenCalled();
+    expect(onPhotos.goto).not.toHaveBeenCalled();
+  });
+
+  test('takes a share the moment native reports it, with the app in front', async () => {
+    const deps = makeDeps();
+    platformSync.startAndroidPlatformSync(deps);
+    await flush();
+    expect(deps.goto).not.toHaveBeenCalled();
+    (deps.takeSharedPhotos as ReturnType<typeof vi.fn>).mockResolvedValue(true);
+    (window as unknown as { __launchRouteFromNative: () => void }).__launchRouteFromNative();
+    await flush();
+    expect(deps.goto).toHaveBeenCalledWith('/media/photos');
   });
 
   /* A face on the check-in notification, touched while the app is already in front, brings

@@ -31,6 +31,8 @@ import { resolveAndroidBackAction } from './back-navigation';
 export interface PlatformSyncDeps {
   isAndroid: () => boolean;
   isReady: () => boolean;
+  /** Holds photos another app shared for Photos; true when there were any (photoPicking.ts). */
+  takeSharedPhotos: () => Promise<boolean>;
   todayEpochDay: () => number;
   prefs: {
     checkInEnabled: boolean;
@@ -317,6 +319,21 @@ async function consumeReminderLaunchRoute() {
   }
 }
 
+/* Photos shared from another app, taken once the journal is open, so nothing
+   of them is read or kept before unlock. Photos asks for their day; on
+   Photos already, pendingPick's whenHeld reaches it without a navigation. A
+   share over an unsaved entry meets that editor's leave question. */
+async function consumeSharedPhotos() {
+  const deps = activeDeps();
+  if (!deps.isAndroid() || !deps.isReady()) return;
+  try {
+    if (!(await deps.takeSharedPhotos())) return;
+    if (deps.currentPathname() !== '/media/photos') await deps.goto('/media/photos');
+  } catch (error) {
+    console.error('Could not open shared photos', error);
+  }
+}
+
 let subscribedToTableWrites = false;
 let active = false;
 let stopCurrent: (() => void) | null = null;
@@ -348,6 +365,7 @@ export function startAndroidPlatformSync(deps: PlatformSyncDeps): () => void {
   void syncReminderSchedules();
   void applyPendingDoseActions();
   void consumeReminderLaunchRoute();
+  void consumeSharedPhotos();
   void reconcileStockRunOutReminders();
   void reconcileDoseReminders();
 
@@ -356,6 +374,7 @@ export function startAndroidPlatformSync(deps: PlatformSyncDeps): () => void {
     void syncReminderSchedules();
     void applyPendingDoseActions();
     void consumeReminderLaunchRoute();
+    void consumeSharedPhotos();
   };
   window.addEventListener('focus', onVisibleOrFocused);
   document.addEventListener('visibilitychange', onVisibleOrFocused);
@@ -363,7 +382,10 @@ export function startAndroidPlatformSync(deps: PlatformSyncDeps): () => void {
      the app is already in front: nothing paused, so neither event above
      fires and the route it stored would wait for the next one. */
   const native = window as unknown as { __launchRouteFromNative?: () => void };
-  native.__launchRouteFromNative = () => void consumeReminderLaunchRoute();
+  native.__launchRouteFromNative = () => {
+    void consumeReminderLaunchRoute();
+    void consumeSharedPhotos();
+  };
 
   let backButtonTornDown = false;
   let removeBackButtonListener: (() => void) | null = null;
