@@ -1146,9 +1146,13 @@ The rows stand from the first frame and only their
        broke onto two lines. Import is the block, the act this section is
        for; checking a backup is the lighter one under it. -->
   <div class="stack-3">
-    <button class="btn btn-soft btn-block" data-import onclick={requestImport} disabled={importing || verifying}>
-      <span>{importing ? m.imp_running() : m.imp_run()}</span>
-    </button>
+    {#if __PUBLIC_DEMO__}
+      {@render demoStopsHere()}
+    {:else}
+      <button class="btn btn-soft btn-block" data-import onclick={requestImport} disabled={importing || verifying}>
+        <span>{importing ? m.imp_running() : m.imp_run()}</span>
+      </button>
+    {/if}
     <button class="btn btn-ghost btn-block" data-verify onclick={doVerify} disabled={importing || verifying}>
       <Icon name="shield" size={18} />
       <span>{verifying ? m.verify_running() : m.verify_run()}</span>
@@ -1195,9 +1199,13 @@ The rows stand from the first frame and only their
       </div>
     </div>
     <div class="stack-3">
-      <button class="btn btn-danger" data-confirm-export onclick={confirmExport}>
-        <span>{exportWithoutPassword ? m.exp_nopass_confirm() : m.exp_warning_confirm()}</span>
-      </button>
+      {#if __PUBLIC_DEMO__}
+        {@render demoStopsHere()}
+      {:else}
+        <button class="btn btn-danger" data-confirm-export onclick={confirmExport}>
+          <span>{exportWithoutPassword ? m.exp_nopass_confirm() : m.exp_warning_confirm()}</span>
+        </button>
+      {/if}
       <button class="btn btn-ghost" onclick={() => (exportWarningOpen = false)}><span>{m.cancel()}</span></button>
     </div>
   </Sheet>
@@ -1254,9 +1262,13 @@ The rows stand from the first frame and only their
         </div>
       </div>
       <div class="stack-3">
-        <button class="btn btn-danger" data-confirm-plain onclick={confirmPlain}>
-          <span>{m.plain_confirm({ format: plainSheet.toUpperCase() })}</span>
-        </button>
+        {#if __PUBLIC_DEMO__}
+          {@render demoStopsHere()}
+        {:else}
+          <button class="btn btn-danger" data-confirm-plain onclick={confirmPlain}>
+            <span>{m.plain_confirm({ format: plainSheet.toUpperCase() })}</span>
+          </button>
+        {/if}
         <button class="btn btn-ghost" onclick={() => (plainSheet = null)}><span>{m.cancel()}</span></button>
       </div>
     {/if}
@@ -1336,7 +1348,9 @@ The rows stand from the first frame and only their
       <p class="muted small" style="margin-bottom:var(--space-4)">{m.daylio_always_merge()}</p>
     {/if}
     <div class="stack-3">
-      {#if daylioPreview}
+      {#if daylioPreview && __PUBLIC_DEMO__}
+        {@render demoStopsHere()}
+      {:else if daylioPreview}
         <button class="btn btn-primary" data-confirm-daylio onclick={importDaylio}
           disabled={daylioPreview.unmappedMoodLabels.length > 0 || daylioImporting}>
           <span>{daylioImporting ? m.imp_running() : m.daylio_confirm({ count: daylioPreview.entryCount })}</span>
@@ -1424,7 +1438,9 @@ The rows stand from the first frame and only their
       <p class="muted small" style="margin-bottom:var(--space-4)">{m.daylio_always_merge()}</p>
     {/if}
     <div class="stack-3">
-      {#if backupPreview && !nothingArriving(backupPreview)}
+      {#if backupPreview && !nothingArriving(backupPreview) && __PUBLIC_DEMO__}
+        {@render demoStopsHere()}
+      {:else if backupPreview && !nothingArriving(backupPreview)}
         <button class="btn btn-primary" data-confirm-backup onclick={importBackup}
           disabled={backupPreview.unmappedMoodNames.length > 0 || backupImporting}>
           <span>{backupImporting ? m.imp_running() : m.dlb_confirm()}</span>
@@ -1435,6 +1451,13 @@ The rows stand from the first frame and only their
     </div>
   </Sheet>
 </div>
+
+<!-- The hosted demo shows every one of these screens and stops where a file
+     would be written or read into the journal: an invented journal must not
+     reach a real one. -->
+{#snippet demoStopsHere()}
+  <p class="muted small" data-demo-no-export>{m.demo_no_export()}</p>
+{/snippet}
 
 <style>
   /* The stale mark's footprint, held whether a mark is in it or not. The
