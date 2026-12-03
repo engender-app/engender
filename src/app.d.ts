@@ -8,6 +8,11 @@ declare global {
      tests/browser-tier/verify-build.mjs checks that it did. */
   const __DEMO__: boolean;
 
+  /* True only in the hosted demo build (`npm run build:demo-hosting`), which
+     is also a `__DEMO__` build. The same literal treatment: the public bar's
+     branches fold away everywhere else. */
+  const __PUBLIC_DEMO__: boolean;
+
   /* The public version name this build was given, injected as a literal by
      vite.config.ts from the signed version tag. A development
      build carries a 0.0.0-dev name that says which commit it came from, so

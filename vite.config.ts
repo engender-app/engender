@@ -361,6 +361,13 @@ export default defineConfig(({ command }) => ({
       __PARAGLIDE_STATIC_LOCALE__: 'undefined'
     } : {}),
     __DEMO__: JSON.stringify(command === 'serve' || process.env.VITE_DEMO === '1'),
+    // The demo a stranger is sent to (`npm run build:demo-hosting`): the
+    // public bar in place of the development one, its own database name, no
+    // install offer and a no-index shell. Never true under `vite dev`, which
+    // keeps every development control.
+    __PUBLIC_DEMO__: JSON.stringify(
+      command === 'build' && process.env.VITE_DEMO === '1' && process.env.ENGENDER_PUBLIC_DEMO === '1'
+    ),
     __APP_VERSION__: JSON.stringify(appVersion())
   },
   // Pre-bundling would inline the sqlite3mc wasm module in a way that

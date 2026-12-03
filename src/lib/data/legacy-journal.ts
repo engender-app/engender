@@ -1,5 +1,7 @@
-/** The live encrypted database uses this name inside its private pool. */
-export const JOURNAL_DATABASE = 'engender.sqlite3';
+/** The live encrypted database uses this name inside its private pool. The
+    hosted demo has a name of its own, so its invented journal and a real one
+    can never be the same database, even on one origin. */
+export const JOURNAL_DATABASE = __PUBLIC_DEMO__ ? 'engender-demo.sqlite3' : 'engender.sqlite3';
 
 const LEGACY_FILES = [
   JOURNAL_DATABASE,

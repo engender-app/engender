@@ -90,16 +90,17 @@
           'favicon-trans.svg',
           'favicon-' + (boot.disguise ? 'notes' : boot.palette || 'trans') + '.svg'
         );
+        /* The hosted demo's shell has no manifest (publicDemoShell.ts). */
         const manifest = document.querySelector('link[rel="manifest"]');
         if (boot.disguise) {
-          manifest.href = manifest.href.replace('manifest.webmanifest', 'manifest-notes.webmanifest');
+          if (manifest) manifest.href = manifest.href.replace('manifest.webmanifest', 'manifest-notes.webmanifest');
           const touchIcon = document.querySelector('link[rel="apple-touch-icon"]');
           if (touchIcon) touchIcon.href = touchIcon.href.replace('apple-touch-icon.png', 'apple-touch-icon-notes.png');
         }
         const savedLocale = localStorage.getItem('PARAGLIDE_LOCALE');
         const locale = savedLocale === 'en' || savedLocale === 'pl' ? savedLocale : navigator.language;
         if (boot.disguise) document.title = locale.toLowerCase().startsWith('pl') ? 'Notatki' : 'Notes';
-        if (locale.toLowerCase().startsWith('pl')) {
+        if (manifest && locale.toLowerCase().startsWith('pl')) {
           manifest.href = manifest.href.replace('.webmanifest', '-pl.webmanifest');
         }
       } catch {
