@@ -513,6 +513,9 @@
      that changed; see platform-sync.ts's own comment for why that is safe,
      and for why its two table-write subscriptions are the one thing this
      does not restart. */
+  /* Setup sends every other address back to its steps, so shares and launch routes
+     wait until it is over; a change here restarts the sync below, which takes them. */
+  let settingUp = $derived(!prefs.onboarded || page.url.pathname.startsWith('/onboarding'));
   $effect(() => {
     if (!isAndroid()) return;
     // Track readiness even though Back is registered before the key arrives.
@@ -537,6 +540,7 @@
     const launcherIconShape = prefs.launcherIconShape;
     const lockAfter = prefs.lockAfter;
     const allowScreenCapture = prefs.allowScreenCapture;
+    const settingUpNow = settingUp;
 
     let cleanup: (() => void) | undefined;
     let unmounted = false;
@@ -587,7 +591,8 @@
             palette,
             launcherIconShape,
             lockAfter,
-            allowScreenCapture
+            allowScreenCapture,
+            settingUp: settingUpNow
           },
           journal: {
             reminders: journal.reminders,

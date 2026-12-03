@@ -334,6 +334,7 @@ function makeDeps(overrides: Partial<PlatformSyncDeps> = {}): PlatformSyncDeps {
       disguise: false,
       palette: 'trans',
       launcherIconShape: 'current',
+      settingUp: false,
       lockAfter: 'restart',
       allowScreenCapture: false
     },
@@ -789,6 +790,22 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
 
     expect(deps.androidReminders.sync).toHaveBeenCalledTimes(1);
     expect(deps.goto).toHaveBeenCalledWith('/entry/new/today');
+  });
+
+  /* Setup goes to its own steps and back to /onboarding when sent anywhere else, so a
+     share or a launch route waits in native until setup is over; the layout restarts
+     this module when it is. */
+  test('takes no share and opens no launch route while setup is running', async () => {
+    const deps = makeDeps({ takeSharedPhotos: vi.fn().mockResolvedValue(true) });
+    deps.prefs.settingUp = true;
+    (deps.androidReminders.consumeLaunchRoute as ReturnType<typeof vi.fn>).mockResolvedValue({ route: '/entry/new/today' });
+    platformSync.startAndroidPlatformSync(deps);
+    await flush();
+    documentListeners.visibilitychange[0]();
+    await flush();
+    expect(deps.takeSharedPhotos).not.toHaveBeenCalled();
+    expect(deps.androidReminders.consumeLaunchRoute).not.toHaveBeenCalled();
+    expect(deps.goto).not.toHaveBeenCalled();
   });
 
   /* Photos shared from another app are taken once the journal is open, never over the

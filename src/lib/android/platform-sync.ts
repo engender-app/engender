@@ -57,6 +57,9 @@ export interface PlatformSyncDeps {
     launcherIconShape: 'current' | 'round';
     lockAfter: LockAfter;
     allowScreenCapture: boolean;
+    /** Not onboarded yet, or on /onboarding: a share or a launch route waits
+        in native, since setup sends any other address back to its steps. */
+    settingUp: boolean;
   };
   journal: {
     reminders: { getReminders(): Promise<Reminder[]> };
@@ -307,7 +310,7 @@ const applyPendingDoseActions = coalescing(
 
 async function consumeReminderLaunchRoute() {
   const deps = activeDeps();
-  if (!deps.isAndroid() || !deps.isReady()) return;
+  if (!deps.isAndroid() || !deps.isReady() || deps.prefs.settingUp) return;
   try {
     const { route: raw } = await deps.androidReminders.consumeLaunchRoute();
     if (!raw || !deps.isValidLaunchRoute(raw)) return;
@@ -325,7 +328,7 @@ async function consumeReminderLaunchRoute() {
    share over an unsaved entry meets that editor's leave question. */
 async function consumeSharedPhotos() {
   const deps = activeDeps();
-  if (!deps.isAndroid() || !deps.isReady()) return;
+  if (!deps.isAndroid() || !deps.isReady() || deps.prefs.settingUp) return;
   try {
     if (!(await deps.takeSharedPhotos())) return;
     if (deps.currentPathname() !== '/media/photos') await deps.goto('/media/photos');
