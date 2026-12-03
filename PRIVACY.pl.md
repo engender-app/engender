@@ -126,6 +126,13 @@ wiadomość i załączniki i używa ich, żeby ci odpowiedzieć. Nigdy nie wysy�
 Korespondencja jest usuwana w ciągu 30 dni od rozwiązania zgłoszenia,
 a o wcześniejsze usunięcie możesz poprosić.
 
+Zgłoś problem w sekcji O aplikacji przygotowuje maila do wysłania. Jest w nim
+wersja aplikacji i schematu bazy, web albo Android, model telefonu, wersja
+przeglądarki albo WebView, wersja i build systemu, sposób otwierania
+dziennika, to, czy kamuflaż jest włączony, i język aplikacji. Nie ma w nim
+niczego z dziennika. Widzisz całość wcześniej i nic nie wychodzi, dopóki nie
+wyślesz tego ze swojej poczty.
+
 Zgłoszenia na GitHubie są publiczne i podlegają zasadom GitHuba.
 
 ## Wiek

@@ -166,7 +166,9 @@ describe('catalogued app names', () => {
     `${root}src/lib/components/PermissionList.svelte`,
     `${root}src/lib/data/vocabulary/archiveErrorLabels.ts`,
     `${root}src/routes/+page.svelte`,
-    `${root}src/routes/settings/+page.svelte`
+    `${root}src/routes/settings/+page.svelte`,
+    // The problem report names the app on purpose: the mail is about it, and the sheet says so.
+    `${root}src/lib/support/problemReport.ts`
   ]);
 
   it('routes every direct app-name lookup through the identity helpers', () => {

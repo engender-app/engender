@@ -15,11 +15,19 @@ declare global {
   const __APP_VERSION__: string;
 
   /* User-Agent Client Hints, which `lib.dom` does not declare yet. Only
-     the one hint this app reads: the device model, for a voice benchmark's
-     capture chain (stores/voiceRecording.ts, ADR-0061). Optional on
-     `Navigator` because Firefox and Safari implement none of it. */
+     the hints this app reads: the device model, for a voice benchmark's
+     capture chain (stores/voiceRecording.ts, ADR-0061), and the browser, system and
+     device for a problem report (support/problemReport.ts).
+     Optional on `Navigator` because Firefox and Safari implement none of it. */
   interface NavigatorUAData {
-    getHighEntropyValues(hints: readonly string[]): Promise<{ model?: string }>;
+    getHighEntropyValues(hints: readonly string[]): Promise<{
+      model?: string;
+      platform?: string;
+      platformVersion?: string;
+      fullVersionList?: { brand: string; version: string }[];
+      architecture?: string;
+      bitness?: string;
+    }>;
   }
 
   interface Navigator {

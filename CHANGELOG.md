@@ -12,6 +12,14 @@ On Android, a long press on the app icon offers New entry, which opens a new
 entry for today. If a lock is set, the app asks for it first. While the app is
 disguised as Notes, the long press offers no such option.
 
+About, in Settings, has a Report a problem row. It shows the whole report before
+anything leaves the app: the app and schema version, web or Android, the phone
+model, the browser or WebView version, the system version and build, the access
+mode, whether disguise is on and the app language, with an empty line for what
+happened. Send by email opens a draft to help@engender.app in your own mail app,
+and Copy puts the same text on the clipboard for a GitHub issue. The report holds
+nothing from the journal.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.
