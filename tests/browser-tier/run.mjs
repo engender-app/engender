@@ -632,6 +632,41 @@ await block('backing up to a picked folder on the web', 6, async () => {
   else fail('a reset forgets the folder', JSON.stringify(r.afterForget));
 });
 
+// --- folder sync on the web, with OPFS handles standing in for the picked folder --
+await block('folder sync on the web', 6, async () => {
+  const r = await load('/web-folder-sync.html', 'web-folder-sync-probe', 60_000);
+  if (r.error) throw new Error(r.error);
+
+  const files = (r.listing ?? []).filter((entry) => entry.kind === 'file');
+  if (
+    files.length === 2 &&
+    files.every((entry) => entry.size > 0 && Number.isFinite(entry.lastModified) && entry.lastModified <= r.now) &&
+    files[1].lastModified > files[0].lastModified &&
+    r.listing.some((entry) => entry.kind === 'directory')
+  )
+    ok('a directory handle kept in IndexedDB lists its files, each with its size and getFile().lastModified');
+  else fail('a kept handle lists files with modification times', JSON.stringify(r.listing));
+
+  if (r.syncDefault?.enabled === false) ok('folder sync is off until switched on');
+  else fail('folder sync is off by default', JSON.stringify(r.syncDefault));
+
+  if (r.firstSync?.outcome === 'merged' && r.firstSync.name === 'auto-phone-journal-2026-12-04-20261204T080000Z.gnd' &&
+      JSON.stringify(r.notesAfter) === JSON.stringify(['z przeglądarki', 'z telefonu']))
+    ok("another device's archive is merged on the real driver, and this browser's own backup beside it is not");
+  else fail("another device's archive is merged", JSON.stringify({ first: r.firstSync, notes: r.notesAfter }));
+
+  if (r.secondSync === 'none' && r.syncKept?.last?.outcome === 'merged' && r.syncKept.position?.tried?.length === 1)
+    ok('the position and the last outcome are kept through IndexedDB, and the same archive is not merged twice');
+  else fail('the position is kept', JSON.stringify({ second: r.secondSync, kept: r.syncKept }));
+
+  if (r.syncInArchive === false) ok('a backup written with folder sync on carries none of its state');
+  else fail('folder sync state is in no archive', String(r.syncInArchive));
+
+  if (r.afterNewFolder?.enabled === true && r.afterNewFolder.position?.through === 0 && r.afterForget?.enabled === false)
+    ok('another folder starts the position over and keeps the switch; a reset forgets both');
+  else fail('another folder and a reset', JSON.stringify({ newFolder: r.afterNewFolder, forget: r.afterForget }));
+});
+
 // --- the archive, packed on the real platform and downloaded --
 await block('packing and downloading an archive', 10, async () => {
   const r = await load('/archive.html', 'archive-probe');

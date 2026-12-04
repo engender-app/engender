@@ -14,8 +14,10 @@
   import {
     folderPickerAvailable,
     loadBackupDestination,
+    loadFolderSync,
     pickBackupFolder,
     saveBackupDestination,
+    saveFolderSync,
     type WebBackupDestination
   } from '$lib/data/archive/web-backup-destination';
   import { backUpToWebFolder, checkWebBackupNow, onWebBackupChange } from '$lib/data/archive/web-backup-scheduler';
@@ -205,8 +207,11 @@
      with its own transition off, and fades in a frame later rather than
      sliding from off to on as the screen arrives. */
   let autoFolderLoaded = $state(false);
-  const folderSyncState = $derived(
+  /* On the web, a switch that is on while the browser no longer grants the folder says so
+     here: sync cannot look until a click allows the folder again. */
+  const folderSyncState = $derived.by(() =>
     !autoFolderLoaded ? null
+      : autoFolderSync && webLost ? 'needs-access'
       : autoFolderOutcome == null || autoFolderAt == null ? 'never'
       : autoFolderOutcome === 'merged' || autoFolderOutcome === 'wrong-password' || autoFolderOutcome === 'no-space'
         ? autoFolderOutcome
@@ -226,9 +231,14 @@
     autoDeferredAt = status.deferredAt ?? null;
     autoLastFailureAt = status.lastFailureAt;
     autoLastFailureReason = status.lastFailureReason;
-    autoFolderSync = status.folderSync ?? false;
-    autoFolderOutcome = status.folderLastOutcome ?? null;
-    autoFolderAt = status.folderLastAt ?? null;
+    applyFolderSync(status.folderSync ?? false, status.folderLastOutcome ?? null, status.folderLastAt ?? null);
+  }
+
+  /* The switch takes its state while hidden, then fades in a frame later (autoFolderLoaded). */
+  function applyFolderSync(enabled: boolean, outcome: FolderSyncOutcome | null, at: number | null) {
+    autoFolderSync = enabled;
+    autoFolderOutcome = outcome;
+    autoFolderAt = at;
     if (!autoFolderLoaded) requestAnimationFrame(() => requestAnimationFrame(() => (autoFolderLoaded = true)));
   }
 
@@ -334,6 +344,7 @@
   }
 
   async function setFolderSync(enabled: boolean) {
+    if (webFolder) return setWebFolderSync(enabled);
     if (!android) return;
     autoFolderSync = enabled;
     try {
@@ -478,10 +489,15 @@
   async function refreshWebFolder() {
     if (!webFolder) return;
     try {
-      const [destination, hasPassword] = await Promise.all([loadBackupDestination(), journal.archive.hasBackupPassword()]);
+      const [destination, hasPassword, sync] = await Promise.all([
+        loadBackupDestination(),
+        journal.archive.hasBackupPassword(),
+        loadFolderSync()
+      ]);
       webDestination = destination;
       webAccess = destination ? await folderAccess(destination.folder) : null;
       autoHasPassword = hasPassword;
+      applyFolderSync(sync.enabled, sync.last?.outcome ?? null, sync.last?.at ?? null);
     } catch (error) {
       console.error('could not read the backup folder', error);
     } finally {
@@ -515,6 +531,20 @@
     webAccess = await askFolderAccess(webDestination.folder);
     // A backup that was waiting for the folder runs now rather than at the next check.
     if (webAccess === 'granted') checkWebBackupNow();
+  }
+
+  /* Read fresh before writing, so a merge the schedule recorded meanwhile is kept. Nothing
+     runs at the switch: the next open looks, as on Android. */
+  async function setWebFolderSync(enabled: boolean) {
+    autoFolderSync = enabled;
+    try {
+      const sync = { ...(await loadFolderSync()), enabled };
+      await saveFolderSync(sync);
+    } catch (error) {
+      console.error('could not configure folder sync', error);
+      autoFolderSync = !enabled;
+      toast(m.exp_auto_config_failed());
+    }
   }
 
   function setWebSchedule(value: string) {
@@ -1167,25 +1197,7 @@ The rows stand from the first frame and only their
       <span class:is-on={!autoHasPassword} aria-hidden={autoHasPassword}>{m.exp_auto_password_missing()}</span>
     </p>
 
-    <!-- Folder sync: the folder above, read back. Always laid out, so switching it moves
-         nothing on the screen. -->
-    <div class="spread" data-folder-sync-row>
-      <span class="small muted">{m.exp_folder_title()}</span>
-      <span class="folder-switch" class:is-loaded={autoFolderLoaded}>
-        <Switch checked={autoFolderSync} label={m.exp_folder_title()} onChange={setFolderSync} />
-      </span>
-    </div>
-    <p class="muted small">{m.exp_folder_note()}</p>
-    <!-- Every wording laid out in one cell and crossfaded, so the first
-         status read and a later outcome change no height and swap no text
-         in a frame (the backup password line's own pattern). -->
-    <p class="muted small swap" data-folder-sync-state={folderSyncState ?? 'loading'}>
-      <span class:is-on={folderSyncState === 'never'} aria-hidden={folderSyncState !== 'never'}>{m.exp_folder_never()}</span>
-      <span class:is-on={folderSyncState === 'merged'} aria-hidden={folderSyncState !== 'merged'}>{m.exp_folder_last_merged({ when: folderWhen })}</span>
-      <span class:is-on={folderSyncState === 'wrong-password'} aria-hidden={folderSyncState !== 'wrong-password'}>{m.exp_folder_last_wrong_password({ when: folderWhen })}</span>
-      <span class:is-on={folderSyncState === 'failed'} aria-hidden={folderSyncState !== 'failed'}>{m.exp_folder_last_failed({ when: folderWhen })}</span>
-      <span class:is-on={folderSyncState === 'no-space'} aria-hidden={folderSyncState !== 'no-space'}>{m.exp_folder_last_no_space({ when: folderWhen })}</span>
-    </p>
+    {@render folderSyncRows()}
 
     {#if prefs.autoExportEnabled}
       <div class="spread">
@@ -1283,6 +1295,8 @@ The rows stand from the first frame and only their
       <span class:is-on={webLoaded && autoHasPassword} aria-hidden={!webLoaded || !autoHasPassword}>{m.exp_auto_password_saved()}</span>
       <span class:is-on={webLoaded && !autoHasPassword} aria-hidden={!webLoaded || autoHasPassword}>{m.exp_auto_password_missing()}</span>
     </p>
+
+    {@render folderSyncRows()}
 
     <div class="spread">
       <span class="small muted">{m.exp_schedule()}</span>
@@ -1666,6 +1680,31 @@ The rows stand from the first frame and only their
      reach a real one. -->
 <!-- Svelte compiles a snippet whether or not anything renders it, so the
      branch inside is what lets a production build drop the demo's line. -->
+{#snippet folderSyncRows()}
+  <!-- Folder sync, on Android and on the web: the folder above, read back. Always laid
+       out, so switching it moves nothing on the screen. -->
+  <div class="spread" data-folder-sync-row>
+    <span class="small muted">{m.exp_folder_title()}</span>
+    <span class="folder-switch" class:is-loaded={autoFolderLoaded}>
+      <Switch checked={autoFolderSync} label={m.exp_folder_title()} onChange={setFolderSync} />
+    </span>
+  </div>
+  <p class="muted small">{m.exp_folder_note()}</p>
+  <!-- Every wording laid out in one cell and crossfaded, so the first
+       status read and a later outcome change no height and swap no text
+       in a frame (the backup password line's own pattern). -->
+  <p class="muted small swap" data-folder-sync-state={folderSyncState ?? 'loading'}>
+    <span class:is-on={folderSyncState === 'never'} aria-hidden={folderSyncState !== 'never'}>{m.exp_folder_never()}</span>
+    <span class:is-on={folderSyncState === 'merged'} aria-hidden={folderSyncState !== 'merged'}>{m.exp_folder_last_merged({ when: folderWhen })}</span>
+    <span class:is-on={folderSyncState === 'wrong-password'} aria-hidden={folderSyncState !== 'wrong-password'}>{m.exp_folder_last_wrong_password({ when: folderWhen })}</span>
+    <span class:is-on={folderSyncState === 'failed'} aria-hidden={folderSyncState !== 'failed'}>{m.exp_folder_last_failed({ when: folderWhen })}</span>
+    <span class:is-on={folderSyncState === 'no-space'} aria-hidden={folderSyncState !== 'no-space'}>{m.exp_folder_last_no_space({ when: folderWhen })}</span>
+    {#if webFolder}
+      <span class:is-on={folderSyncState === 'needs-access'} aria-hidden={folderSyncState !== 'needs-access'}>{m.exp_folder_needs_access()}</span>
+    {/if}
+  </p>
+{/snippet}
+
 {#snippet demoStopsHere()}
   {#if __PUBLIC_DEMO__}
     <p class="muted small" data-demo-no-export>{m.demo_no_export()}</p>
