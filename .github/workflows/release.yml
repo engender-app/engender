@@ -20,6 +20,8 @@
 #   publish  GitHub Release and the optional Play upload, from the files above.
 #   deploy-web  production web switch for stable tags, from the run's own
 #            bundle and the package job's digest, never a release asset.
+#   play-listing  Play store listing text, screenshots and graphics from the
+#            tagged fastlane/metadata, for stable tags.
 name: Release
 
 on:
@@ -401,6 +403,47 @@ jobs:
           releaseFiles: dist/release/engender-android-release-${{ needs.resolve.outputs.version }}.aab
           track: Dla queerków
           status: completed
+
+  # The listing is what everyone on Play sees, so release candidates leave it
+  # alone. It runs no repository code: fastlane supply reads the tagged
+  # fastlane/metadata as data. screenshots.yml keeps those images current on
+  # main, so the tag already carries the screens of the version it ships.
+  # Like the bundle upload, a failure here leaves the release in place.
+  play-listing:
+    name: Update the Play store listing
+    needs: [resolve, publish]
+    if: ${{ !contains(inputs.tag, '-') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+    env:
+      PLAY_UPLOAD_ENABLED: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: env.PLAY_UPLOAD_ENABLED == 'true'
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+          sparse-checkout: fastlane/metadata
+      - name: Upload the listing text, screenshots and graphics
+        if: env.PLAY_UPLOAD_ENABLED == 'true'
+        continue-on-error: true
+        env:
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          gem install --user-install --no-document fastlane -v 2.242.0
+          PATH="$(ruby -e 'print Gem.user_dir')/bin:$PATH"
+          # Changelogs travel with the bundle's release, not the listing.
+          # sync_image_upload replaces only images whose bytes changed.
+          fastlane supply \
+            --package_name dev.engender.app \
+            --metadata_path fastlane/metadata/android \
+            --skip_upload_apk true \
+            --skip_upload_aab true \
+            --skip_upload_changelogs true \
+            --sync_image_upload true
 
   deploy-web:
     name: Deploy production web

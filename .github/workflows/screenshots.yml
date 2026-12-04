@@ -1,0 +1,142 @@
+# Every commit on main reshoots the screenshots wherever they are published:
+# the store listing in fastlane/metadata (which F-Droid reads at each tag,
+# release.yml uploads to Play, and the README shows), and the landing site's
+# tour, crops, guide and hero. Each repository gets one commit pushed straight
+# to its main, and the landing's push deploys the site.
+#
+# Both pushes go through deploy keys. A push made with GITHUB_TOKEN starts no
+# workflow, so the landing would never deploy, and main's ruleset lets only
+# deploy keys past its pull request rule.
+name: Screenshots
+
+on:
+  push:
+    branches: [main]
+    # Exactly what this workflow commits, so its own push does not start it
+    # again. A push that also touches anything else still runs it.
+    paths-ignore:
+      - 'fastlane/metadata/android/*/images/**'
+      - 'fastlane/metadata/android/capture.json'
+      - 'static/icons/**'
+      - 'static/apple-touch-icon-notes.png'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Only the newest main matters: a newer push makes an older run's shots stale.
+concurrency:
+  group: screenshots
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  shoot:
+    name: Reshoot and publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: app
+          ssh-key: ${{ secrets.SCREENSHOTS_APP_DEPLOY_KEY }}
+          # The build id and version come from tags, as in ci.yml.
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: engender-app/engender-landing
+          path: landing
+          ssh-key: ${{ secrets.SCREENSHOTS_LANDING_DEPLOY_KEY }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            landing/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: npm ci
+        working-directory: landing
+
+      # The landing's guide script calls ImageMagick 7's `magick`; Ubuntu ships
+      # 6, whose `convert` takes the same arguments for the hero mask.
+      - name: Chromium, cwebp and ImageMagick
+        working-directory: app
+        run: |
+          npx playwright-core install --with-deps chromium
+          echo "CHROMIUM_PATH=$(node -e 'console.log(require("playwright-core").chromium.executablePath())')" >> "$GITHUB_ENV"
+          sudo apt-get install -y --no-install-recommends webp imagemagick
+          mkdir -p "$RUNNER_TEMP/bin"
+          printf '#!/bin/sh\nexec convert "$@"\n' > "$RUNNER_TEMP/bin/magick"
+          chmod +x "$RUNNER_TEMP/bin/magick"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Demo build
+        working-directory: app
+        env:
+          VITE_DEMO: '1'
+        run: npm run build
+
+      - name: Store listing
+        working-directory: app
+        run: node scripts/store-listing-assets.mjs
+
+      - name: Landing tour, crops, guide and hero
+        working-directory: app
+        run: |
+          node --input-type=module -e 'import { serveBuild } from "./tests/serve-build.mjs"; await serveBuild(process.cwd(), { port: 5199 });' &
+          server=$!
+          trap 'kill $server' EXIT
+          for _ in $(seq 50); do curl -sf -o /dev/null http://localhost:5199/ && break; sleep 0.2; done
+          cd ../landing
+          node scripts/capture-landing-screens.mjs http://localhost:5199
+          node scripts/capture-guide-screens.mjs http://localhost:5199
+
+      # A reshoot redraws every image; one that came out the same is put back,
+      # so only screens that changed become a commit.
+      - name: Keep images that did not change
+        run: |
+          app/scripts/keep-unchanged-images.sh app
+          app/scripts/keep-unchanged-images.sh landing
+
+      # The README shows store shots by file name; a renamed or dropped shot
+      # must not leave it pointing at nothing.
+      - name: README images exist
+        working-directory: app
+        run: |
+          missing=0
+          while read -r image; do
+            [[ -f "$image" ]] || { echo "README.md shows $image, which the reshoot did not produce"; missing=1; }
+          done < <(grep -oE '(src|srcset)="[^"]+"' README.md | cut -d'"' -f2)
+          exit "$missing"
+
+      - name: Landing checks
+        working-directory: landing
+        run: |
+          if [[ -n "$(git status --porcelain)" ]]; then
+            npm run check
+            npm test
+          fi
+
+      - name: Commit and push
+        env:
+          REVISION: ${{ github.sha }}
+        run: |
+          for repo in app landing; do
+            cd "$GITHUB_WORKSPACE/$repo"
+            git add -A
+            if git diff --cached --quiet; then
+              echo "$repo: no screen changed"
+              continue
+            fi
+            git status --short
+            git -c user.name='github-actions[bot]' \
+                -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                commit -q -m "Reshoot the screenshots at engender ${REVISION:0:9}"
+            git push origin HEAD:main
+          done

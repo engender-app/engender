@@ -8,8 +8,12 @@ Changelogs summarize `CHANGELOG.md`; their filenames are Android version
 codes, so `1.0.0` maps to `1000000999.txt` through
 `scripts/android-version.mjs`.
 
-Regenerate the graphics and all seven phone screenshots per language from
-this checkout:
+`.github/workflows/screenshots.yml` reshoots the graphics and screenshots on
+every commit to main and pushes any that changed straight to main, together
+with the landing site's screenshots. The README shows three of these files.
+At release, `release.yml` uploads this directory's text and images to the Play
+listing for stable tags, and F-Droid reads it at the tag. To regenerate by
+hand from this checkout:
 
 ```sh
 VITE_DEMO=1 npm run build
@@ -39,9 +43,7 @@ icons from their existing SVGs. Store icons use the opaque square export from
 `render:mark`; its shared 30% tile radius keeps the black outline inside Play's
 corner mask. `render:mark` also updates the PWA and Apple touch icons.
 
-Review the screenshots and feature graphics before committing regenerated
-images. Text validation runs with `npm test -- tests/node/release/store-listing-assets.test.ts`.
-This directory contains assets only; nothing here uploads them to a store.
+Text validation runs with `npm test -- tests/node/release/store-listing-assets.test.ts`.
 
 The Android runtime requirement is Android 8.0 or newer with WebView 104
 or newer. WebView updates separately from Android; the OS version alone
