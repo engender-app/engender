@@ -218,6 +218,34 @@
    cue, .search-box:focus-within's border colour above, so the field does
    not need a second one. */
 .search-input:focus-visible { outline: none; }
+/* The browser's own clear cross is 16px, is drawn by Chromium and by nothing
+   else, and would be the one control on the screen under the touch floor.
+   Every search box draws its own instead, the button below beside the
+   input, so the same control clears the journal's search, Transition's and
+   the effect picker's. */
+.search-box .search-input::-webkit-search-cancel-button { display: none; }
+/* A 48px target pulled into the box's trailing padding, so the cross sits
+   at the box's edge rather than a padding's width inside it. The ring is
+   inset onto the box, which is the ground it is drawn against; this ties
+   components.css's global :focus-visible rule at (0,2,0) and loads after
+   it, the same cascade .search-input:focus-visible above relies on. */
+.field-search-clear {
+  flex: 0 0 auto;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  margin-right: calc(-1 * var(--space-3));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.field-search-clear:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: -2px;
+}
 
 /* The chips are the only place the state of the query is visible once the
    filters moved into a sheet, so they sit directly under

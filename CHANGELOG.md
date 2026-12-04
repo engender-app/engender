@@ -88,6 +88,10 @@ On a phone, a button no longer stays shaded after you tap it. The shade that
 answers a mouse pointer resting on a control now shows only where there is a
 mouse.
 
+The Journal's search box has the same clear button as the search on Transition,
+in place of the browser's small blue cross. Clearing empties the results and
+leaves the cursor in the box.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.

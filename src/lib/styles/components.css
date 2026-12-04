@@ -428,10 +428,6 @@
   outline-offset: -2px;
 }
 .screen-field .search-input:focus-visible { outline: none; }
-/* The browser's own clear cross is 16px, is drawn by Chromium and by
-   nothing else, and would be the one control on the screen under the touch
-   floor. The field draws its own instead (the button beside the input). */
-.screen-field .search-input::-webkit-search-cancel-button { display: none; }
 /* On the web the field is a banner across the column rather than a block meeting the
    window's edges, so it takes the radius on all four corners. Rule 7's chrome case takes
    its one platform branch here too: Settings is reached by a gear in Today's foot on the

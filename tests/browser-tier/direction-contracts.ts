@@ -2,6 +2,7 @@ import { flushSync } from 'svelte';
 import { mountInto } from './mount';
 import { mountScreen, until } from './mount-screen';
 import { fixture, assertions, node, style, type Result } from './screen-contracts/fixture';
+import { nativeSearchCancelHidden } from '../native-search-cancel.mjs';
 import KitGallery from './kit-gallery.svelte';
 import ControlsGallery from './controls-gallery.svelte';
 import TileBlockGallery from './tile-block-gallery.svelte';
@@ -460,6 +461,17 @@ export async function directionContracts(): Promise<Result[]> {
       getComputedStyle(box).backgroundColor === resolved(box, 'var(--bg)') &&
       getComputedStyle(input).color === resolved(input, 'var(--text)')
     );
+  });
+  await check('Transition search hides the browser clear cross', () => nativeSearchCancelHidden(screen.target));
+  await check('Transition search clears with its own control and keeps focus', async () => {
+    const input = node(screen.target, '.search-input') as HTMLInputElement;
+    input.value = 'Contract';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const clear = await until(() => screen.target.querySelector<HTMLElement>('[data-hub-search-clear]'), 'More clear');
+    clear.focus();
+    clear.click();
+    await until(() => !screen.target.querySelector('[data-hub-search-clear]'), 'More clear gone');
+    return input.value === '' && document.activeElement === input;
   });
   await screen.remove();
   return results;
