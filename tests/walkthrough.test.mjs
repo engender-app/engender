@@ -7838,6 +7838,51 @@ try {
 } catch (e) { fail('problem report', e); }
 });
 
+/* A crash on one start, the notice on the next. The errors are dispatched rather than
+   thrown so the suite's no-page-errors check keeps meaning what it says, but they reach
+   the app's own listeners as a real one would. */
+await flow('crash notice', async () => {
+try {
+  await fresh('/');
+  await page.evaluate(() => {
+    const at = (name) => {
+      const error = new Error('Dr Kowalska said 42');
+      error.name = name;
+      error.stack = `${name}: Dr Kowalska said 42\n    at readTile (${location.origin}/_app/immutable/chunks/walk.js:1:2345)`;
+      return error;
+    };
+    window.dispatchEvent(new ErrorEvent('error', { error: at('TypeError') }));
+    window.dispatchEvent(new PromiseRejectionEvent('unhandledrejection', { promise: Promise.resolve(), reason: at('RangeError') }));
+  });
+  await page.waitForFunction(() => localStorage.getItem('engender-last-crash')?.includes('RangeError'));
+  const stored = await page.evaluate(() => localStorage.getItem('engender-last-crash'));
+  if (/Kowalska|42/.test(stored)) throw new Error('the message reached storage: ' + stored);
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await booted();
+  const notice = page.locator('[data-crash-notice]');
+  await notice.waitFor();
+  await page.waitForFunction(() => localStorage.getItem('engender-last-crash') === null);
+  await notice.getByRole('button', { name: 'See the report' }).click();
+  const block = page.locator('[data-problem-report-text]');
+  await block.waitFor();
+  const text = await block.textContent();
+  if (!/\nLast error: RangeError \(9\.9\.9-walkthrough, \d{4}-\d\d-\d\d\)\n  \/_app\/immutable\/chunks\/walk\.js:1:2345\n/.test(text)) {
+    throw new Error('the report has no last error block: ' + JSON.stringify(text.slice(-160)));
+  }
+  await page.keyboard.press('Escape');
+  await block.waitFor({ state: 'detached' });
+  await notice.getByRole('button', { name: 'Dismiss' }).click();
+  await notice.waitFor({ state: 'detached' });
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await booted();
+  await page.waitForSelector('[data-home-hello]');
+  if (await page.locator('[data-crash-notice]').count()) throw new Error('the notice came back on the start after');
+  ok('an error on one start leaves its type and location, never its message, and the next start offers it once');
+} catch (e) { fail('crash notice', e); }
+});
+
 /* Run last. This flow changes the journal to PIN mode and checks
    its gate, throttle and unlock. Leaving PIN mode through Security
    would require the four-character demo passphrase, which correctly
@@ -7965,11 +8010,15 @@ try {
   await page.evaluate(() => localStorage.removeItem('engender-pin-attempts'));
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('[data-pin-pad]');
+  /* Every reload above stopped at this gate, so the starts that never got in have long
+     passed two and the gate offers the problem report. */
+  await page.waitForSelector('[data-gate-report]');
   await typePin('1234');
   /* The right PIN is what makes boot finish, so this is the one place in the
      flow where waiting for the app is the assertion. */
   await booted();
   await page.waitForSelector('[data-home-hello]');
+  await page.waitForFunction(() => localStorage.getItem('engender-failed-starts') === null);
 
   /* The mode reads back off the keystore from the other side too: PIN is
      current now, so the module must have stopped offering it and must say so.
