@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { changeBackupPassword, checkBackupNow } from './backup-password.ts';
+import { changeBackupPassword, checkBackupNow, journalBackupPasswordDoor } from './backup-password.ts';
 import { androidAutoExport, type AutoExportStatus } from './android-auto-export-bridge.ts';
 
 vi.mock('./android-auto-export-bridge.ts', () => ({
@@ -79,16 +79,45 @@ describe('changeBackupPassword', () => {
   });
 });
 
+/* The web build's password lives in the journal (journal/backupPassword.ts) and goes through
+   the same two doors as Android's, so the field and the typed-twice rules hold there too. */
+describe('the web build, over the journal', () => {
+  const journalArchive = () => {
+    let saved: string | null = null;
+    return {
+      saved: () => saved,
+      hasBackupPassword: async () => saved !== null,
+      backupPasswordMatches: async (typed: string) => typed === saved,
+      setBackupPassword: async (password: string) => { saved = password; }
+    };
+  };
+
+  test('asks for a password first, then refuses a different one in the field', async () => {
+    const archive = journalArchive();
+    const door = journalBackupPasswordDoor(archive);
+    expect(await checkBackupNow('a long enough new password', door)).toEqual({ ok: false, problem: 'no-password' });
+    expect(archive.saved()).toBeNull();
+    expect(await changeBackupPassword('a new backup password', 'a new backup pasword', door)).toBe('mismatch');
+    expect(await changeBackupPassword('short', 'short', door)).toBe('too-short');
+    expect(await changeBackupPassword(SAVED, SAVED, door)).toBe('saved');
+    expect(await checkBackupNow('', door)).toEqual({ ok: true });
+    expect(await checkBackupNow(SAVED, door)).toEqual({ ok: true });
+    expect(await checkBackupNow('the saved backup passwrod', door)).toEqual({ ok: false, problem: 'mismatch' });
+    expect(archive.saved()).toBe(SAVED);
+    expect(androidAutoExport.status).not.toHaveBeenCalled();
+  });
+});
+
 /* The export screen used to call setPassword from "Back up now" and from the
    schedule switch, each with the export field's contents. Only the
    typed-twice change may write the saved password. */
-test('nothing but changeBackupPassword writes the saved backup password', () => {
+test('nothing but changeBackupPassword writes the saved backup password, on Android or the web', () => {
   const root = new URL('../../../', import.meta.url);
   const writers = ['lib/', 'routes/'].flatMap((dir) =>
     readdirSync(fileURLToPath(new URL(dir, root)), { recursive: true, encoding: 'utf8' })
       .filter((name) => /\.(ts|svelte)$/.test(name) && !name.endsWith('.test.ts') && !name.includes('paraglide'))
       .map((name) => `${dir}${name}`)
-      .filter((path) => readFileSync(fileURLToPath(new URL(path, root)), 'utf8').includes('.setPassword('))
+      .filter((path) => readFileSync(fileURLToPath(new URL(path, root)), 'utf8').match(/\.set(Backup)?Password\(/))
   );
   expect(writers).toEqual(['lib/data/archive/backup-password.ts']);
 });
