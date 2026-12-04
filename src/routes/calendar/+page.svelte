@@ -10,7 +10,7 @@
 
      Both forms use role 0 for the date values, since every flag palette gives that role a
      colour. Day cards use the same role as Home. */
-  import { flushSync, untrack } from 'svelte';
+  import { flushSync, tick, untrack } from 'svelte';
   import { onNavigate } from '$app/navigation';
   import { navigating } from '$app/state';
   import { depthAfter, navigationDepth, sameUrl } from '$lib/navigation/smart-back';
@@ -114,23 +114,44 @@
   let totalDaysQuery = liveQuery((j) => j.entries.countDistinctDays());
   let moreDaysRemaining = $derived(Math.max(0, (totalDaysQuery.value ?? 0) - dayGroups.length));
 
-  /* Earlier days arrive by themselves: a marker under the list is watched from a screen
-     away, and while it is that close the read grows by a step - once its last answer has
-     landed in full, so one approach never asks twice, and again after each answer while
-     the marker is still that close, which is how a short first read on a tall screen
-     fills it. */
-  let nearListEnd = $state(false);
-  const watchListEnd = (node: HTMLElement) => {
-    const observer = new IntersectionObserver(([entry]) => (nearListEnd = entry.isIntersecting), {
-      rootMargin: '0px 0px 100% 0px'
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
+  /* Earlier days arrive by themselves: while the end of the list is within a screen of
+     the bottom edge, the read grows by a step, one step per answer, until the journal runs
+     out. The list's own laid-out bottom is what is measured. The gate's box reveals new
+     days only as far as the screen shows and takes the rest as the page scrolls (`resize`),
+     so anything under the box sits at the screen's edge whatever the list's length. */
+  let listDays: HTMLElement | undefined = $state();
+  let askingForDays = false;
+  const growIfNear = () => {
+    if (askingForDays || moreDaysRemaining === 0 || !listDays || !doorActive()) return;
+    const box = listDays.getBoundingClientRect();
+    if (box.height === 0 || box.bottom > innerHeight * 2) return;
+    askingForDays = true;
+    recentDaysLimit += RECENT_DAYS_STEP;
   };
   $effect(() => {
-    if (nearListEnd && moreDaysRemaining > 0 && !recent.loading && dayGroups.length >= recentDaysLimit) {
-      recentDaysLimit += RECENT_DAYS_STEP;
-    }
+    if (!listDays) return;
+    let frame = 0;
+    const check = () => {
+      if (!frame) frame = requestAnimationFrame(() => ((frame = 0), growIfNear()));
+    };
+    const options = { capture: true, passive: true };
+    document.addEventListener('scroll', check, options);
+    addEventListener('resize', check, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('scroll', check, options);
+      removeEventListener('resize', check);
+    };
+  });
+  /* An answer at the asked-for length, or the journal's end, lets go of the ask and
+     measures again: on a tall screen one step may not reach a screen past the edge. */
+  $effect(() => {
+    if (!listDays || recent.loading) return;
+    if (dayGroups.length < recentDaysLimit && moreDaysRemaining > 0) return;
+    void tick().then(() => {
+      askingForDays = false;
+      growIfNear();
+    });
   });
 
   /* Which era each month belongs to: each era paired
@@ -381,6 +402,7 @@
     year = saved?.year ?? current.getFullYear();
     month = saved?.month ?? current.getMonth();
     recentDaysLimit = saved?.recentDaysLimit ?? RECENT_DAYS_STEP;
+    askingForDays = false;
   });
 
   $effect.pre(() => {
@@ -401,6 +423,7 @@
     folding = false;
     selectedPresentation = null;
     recentDaysLimit = RECENT_DAYS_STEP;
+    askingForDays = false;
     dir = 1;
   });
 
@@ -542,7 +565,7 @@
   <div class="cal-swap">
     <ReadGate read={recent} variant="card" count={3}>
       {#snippet rows()}
-        <div class="cal-days">
+        <div class="cal-days" bind:this={listDays}>
           {#each recentMonths.groups as group (group.epochDay)}
             {#if group.monthDivider}
               <!-- Falls out of the dates themselves (recentDayMonths), not
@@ -592,11 +615,6 @@
       {/snippet}
     </ReadGate>
   </div>
-  <!-- Outside the gate, so the gate's own height travel (`resize`, on its
-       wrapper) is what reveals the days the read grows by: they are uncovered by
-       its clip from the bottom of the last day down, and the days already on
-       screen stay where they are. The marker under them is what asks for more. -->
-  <div class="cal-more" data-recent-days-more {@attach watchListEnd}></div>
 </div>
 
 {#if doorActive()}
