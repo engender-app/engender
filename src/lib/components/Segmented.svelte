@@ -28,14 +28,15 @@
     compact = false,
     selectOnArrow = true,
     key,
-    grows = false
+    grows = false,
+    field = false
   }: {
     name: string;
     /** A `href` makes the segment a link and the group a nav: each choice is its own screen
         at its own URL, so switching is navigation and belongs in history. Wrapped's four
         cadences are that, and they had a hand-written copy of this control with no pill on
         it, so the same gesture looked like two different controls one tab apart. */
-    options: { value: string; label: string; href?: string; aria?: string }[];
+    options: { value: string; label: string; href?: string; aria?: string; lang?: string }[];
     value: string;
     onChange?: (v: string) => void;
     /** For a set of short labels - a range in days, a number of steps. The buttons keep
@@ -54,6 +55,10 @@
         width travels too. Off everywhere else, where the set is fixed and nothing about
         this is wanted. */
     grows?: boolean;
+    /** Drawn on the field rather than the page: the same track and pill in the field's own
+        ink, on an opaque `--field` ground (DIRECTION.md Rule 5). The welcome's PL / EN switch,
+        which was a pill, and Rule 5 keeps the pill for a tag alone. */
+    field?: boolean;
   } = $props();
 
   /* The segment's width, its side padding and its share of the gap all
@@ -374,6 +379,7 @@
       bind:this={track}
       class="segmented"
       class:is-compact={compact}
+      class:is-field={field}
       class:can-scroll={canScroll}
       data-segmented={key}
       role="radiogroup"
@@ -405,6 +411,7 @@
           role="radio"
           aria-checked={o.value === value}
           aria-label={o.aria}
+          lang={o.lang}
           data-segment={o.value}
           data-no-press
           in:segmentWidth
@@ -425,3 +432,27 @@
     ><Icon name="chevronRight" size={14} /></span
   >
 </div>
+
+<style>
+  /* On the field (the `field` prop), which is the welcome's PL / EN switch: the same 8px
+     track and 6px pill in the field's own ink. The ground is an opaque --field, so a sun ring
+     passing behind it never shows through, and the edge is 2px of --field-ink, the boundary
+     Rule 11 asks of a control on the field. The edge is a border that takes 2px of the
+     track's 3px inset, so the track stays 54px tall and the pill still sits 3px inside it.
+     The two segments touch and keep the switch's bold, tracked codes at the 48px floor,
+     which is how Alicja saw it on the 06 page (DIRECTION.md Rule 5). */
+  .segmented.is-field {
+    gap: 0;
+    padding: 1px;
+    border: 2px solid var(--field-ink);
+    background: var(--field);
+  }
+  .segmented.is-field .segment {
+    padding-inline: var(--space-3);
+    color: var(--field-ink);
+    font-weight: var(--weight-bold);
+    letter-spacing: 0.06em;
+  }
+  .segmented.is-field .segment.is-active { color: var(--field); }
+  .segmented.is-field .segment-pill { top: 1px; bottom: 1px; background: var(--field-ink); }
+</style>

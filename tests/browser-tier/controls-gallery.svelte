@@ -50,6 +50,7 @@
 
   let range = $state('month');
   let scale = $state('10');
+  let language = $state('pl');
 
   let pin = $state('');
   const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'];
@@ -151,6 +152,21 @@
       ]}
       value={scale}
       onChange={(v) => (scale = v)}
+    />
+  </div>
+
+  <h2 class="gallery-head">Segmented on the field</h2>
+  <div class="card" data-case="segmented-field" style="background: var(--field); color: var(--field-ink)">
+    <Segmented
+      name="Language"
+      key="field-language"
+      field
+      options={[
+        { value: 'pl', label: 'PL', aria: 'Polski', lang: 'pl' },
+        { value: 'en', label: 'EN', aria: 'English', lang: 'en' }
+      ]}
+      value={language}
+      onChange={(v) => (language = v)}
     />
   </div>
 

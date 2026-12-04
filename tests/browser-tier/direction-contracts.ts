@@ -354,6 +354,31 @@ export async function directionContracts(): Promise<Result[]> {
       css('.segment-pill').backgroundColor ===
         resolved(node(target, '.segment-pill'), 'var(--text)')
   );
+  await check(
+    'Segmented on the field keeps the track shape on an opaque field ground in a 2px field-ink edge',
+    async () => {
+      const track = node(target, '.segmented.is-field');
+      const pill = node(track, '.segment-pill');
+      const chosen = node(track, '.segment.is-active');
+      /* The gallery publishes --field after it mounts, so the label is still
+         crossing to it from the inherited text colour. Read where it lands. */
+      await Promise.all(track.getAnimations({ subtree: true }).map((a) => a.finished));
+      const field = resolved(track, 'var(--field)', 'background-color');
+      const ink = resolved(track, 'var(--field-ink)');
+      const t = getComputedStyle(track);
+      return (
+        field !== 'rgba(0, 0, 0, 0)' &&
+        t.backgroundColor === field &&
+        t.borderRadius === '8px' &&
+        t.borderTopWidth === '2px' &&
+        t.borderTopColor === ink &&
+        getComputedStyle(pill).borderRadius === '6px' &&
+        getComputedStyle(pill).backgroundColor === ink &&
+        getComputedStyle(chosen).color === field &&
+        [track, ...track.querySelectorAll('*')].every((n) => getComputedStyle(n).borderTopLeftRadius !== '999px')
+      );
+    }
+  );
   await check('Button variants use ink or transparent page grounds', () =>
     ['.btn-primary', '.btn-soft', '.btn-ghost', '.btn-danger'].every((selector) => {
       const n = node(target, selector);
