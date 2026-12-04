@@ -23,15 +23,21 @@ export function periodicCheck(run: () => void): { start(): void; stop(): void } 
   };
 }
 
-/* Import scheduler after startup. A stop before import prevents start. */
-export function startBackgroundSchedulers(): () => void {
+/* Import scheduler after startup. A stop before import prevents start. Android's backups
+   and the web build's (Chrome and Edge, folder picker) each have their own. */
+export function startBackgroundSchedulers(platform: 'android' | 'web'): () => void {
   let stopped = false;
   const stops: (() => void)[] = [];
   const schedulers = [
-    import('./archive/auto-export-scheduler').then((m) => ({
-      start: m.startAutoExportScheduler,
-      stop: m.stopAutoExportScheduler
-    }))
+    platform === 'android'
+      ? import('./archive/auto-export-scheduler').then((m) => ({
+          start: m.startAutoExportScheduler,
+          stop: m.stopAutoExportScheduler
+        }))
+      : import('./archive/web-backup-scheduler').then((m) => ({
+          start: m.startWebBackupScheduler,
+          stop: m.stopWebBackupScheduler
+        }))
   ];
   for (const scheduler of schedulers) {
     void scheduler.then(({ start, stop }) => {

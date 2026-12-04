@@ -1271,6 +1271,8 @@
   "exp_web_access_allow": "Zezwól jeszcze raz",
   "exp_web_access_hint": "Gdy przeglądarka zapyta, wybierz „Zezwalaj przy każdej wizycie”, żeby przestała pytać.",
   "exp_web_access_lost": "Aplikacja straciła dostęp do folderu kopii zapasowej. Zezwól na dostęp jeszcze raz albo wybierz inny folder.",
+  "exp_web_backup_waiting": "Kopia czeka na dostęp do folderu od {when}.",
+  "exp_web_schedule_note": "Kopie powstają tylko przy otwartej aplikacji, gdy ją otwierasz albo do niej wracasz.",
   "exp_web_title": "Kopie w folderze",
   "exposure_dose_totals_title": "Sumy dawek",
   "exposure_medication_days_count": [

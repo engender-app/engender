@@ -7,7 +7,8 @@ import { PREFERENCE_DEFAULTS } from '../prefs/catalogue.ts';
 import type { ArchiveSnapshot } from '../journal/archive.ts';
 import { emptyArchiveJournal } from '../journal/archiveSections.ts';
 import { openArchive } from './pack.ts';
-import { folderAccess, runWebFolderBackup, type BackupFolder } from './web-folder-backup.ts';
+import { folderAccess, runWebFolderBackup } from './web-folder-backup.ts';
+import { memoryFolder } from './test-support/memory-folder.ts';
 
 const PASSWORD = 'the saved backup password';
 
@@ -18,63 +19,6 @@ const snapshot: ArchiveSnapshot = {
     throw new Error('no files');
   }
 };
-
-type Permission = 'granted' | 'prompt' | 'denied';
-
-/** A folder in memory, with the permission a browser would answer and the ways a real one
-    goes wrong: a write that lands different bytes, and a permission taken away part way. */
-function memoryFolder(options: { permission?: Permission; garble?: boolean; revokeOnWrite?: boolean } = {}) {
-  const files = new Map<string, Uint8Array>();
-  const asked: string[] = [];
-  let permission: Permission = options.permission ?? 'granted';
-  const folder: BackupFolder = {
-    name: 'Backups',
-    async queryPermission() {
-      asked.push('query');
-      return permission;
-    },
-    async requestPermission() {
-      asked.push('request');
-      return permission;
-    },
-    async getFileHandle(name, { create } = {}) {
-      if (permission !== 'granted') throw new DOMException('no access', 'NotAllowedError');
-      if (!files.has(name) && !create) throw new DOMException('missing', 'NotFoundError');
-      return {
-        async createWritable() {
-          const parts: Uint8Array[] = [];
-          return {
-            async write(piece: Uint8Array) {
-              if (options.revokeOnWrite) {
-                permission = 'prompt';
-                throw new DOMException('no access', 'NotAllowedError');
-              }
-              parts.push(piece.slice());
-            },
-            async close() {
-              const whole = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-              let at = 0;
-              for (const part of parts) {
-                whole.set(part, at);
-                at += part.length;
-              }
-              if (options.garble) whole[whole.length - 1] ^= 0xff;
-              files.set(name, whole);
-            },
-            async abort() {}
-          };
-        },
-        async getFile() {
-          return new Blob([files.get(name) as Uint8Array<ArrayBuffer>]);
-        }
-      };
-    },
-    async removeEntry(name) {
-      files.delete(name);
-    }
-  };
-  return { folder, files, asked };
-}
 
 async function* oneShot(bytes: Uint8Array): AsyncGenerator<Uint8Array> {
   yield bytes;
@@ -95,7 +39,12 @@ describe('runWebFolderBackup', () => {
 
     // Named as Android names its backups: export name, then the time it was written.
     const named = /^auto-alicja-journal-\d{4}-\d{2}-\d{2}-20231114T221500Z\.gnd$/;
-    expect(result).toEqual({ outcome: 'ok', writtenAt: 1_700_000_100_000, fileName: expect.stringMatching(named) });
+    expect(result).toEqual({
+      outcome: 'ok',
+      writtenAt: 1_700_000_100_000,
+      fileName: expect.stringMatching(named),
+      written: [expect.stringMatching(named)]
+    });
     expect([...files.keys()]).toEqual([expect.stringMatching(named)]);
     const opened = await openArchive(oneShot(files.values().next().value!), PASSWORD);
     expect(opened.payload.preferences.name).toBe('Alicja');
@@ -144,6 +93,52 @@ describe('runWebFolderBackup', () => {
     });
     expect(result).toEqual({ outcome: 'cancelled' });
     expect(files.size).toBe(0);
+  });
+});
+
+describe('keeping five backups', () => {
+  test('after six backups the folder holds the five newest this installation wrote, and nothing else is touched', async () => {
+    const { folder, files } = memoryFolder();
+    // Another device's backup and a file of the person's own, both already in the folder.
+    const theirs = 'auto-journal-2026-01-01-20260101T090000Z.gnd';
+    const mine = 'holiday-photos.gnd';
+    files.set(theirs, new Uint8Array([1, 2, 3]));
+    files.set(mine, new Uint8Array([4, 5, 6]));
+
+    let written: string[] = [];
+    const names: string[] = [];
+    for (let day = 0; day < 6; day++) {
+      const result = await runWebFolderBackup(source, {
+        folder,
+        password: PASSWORD,
+        written,
+        now: () => Date.UTC(2026, 11, 1 + day * 7, 12),
+        recordBackup: () => {}
+      });
+      if (result.outcome !== 'ok') throw new Error(result.outcome);
+      names.push(result.fileName);
+      written = result.written;
+    }
+
+    expect(written).toEqual(names.slice(1));
+    expect([...files.keys()].sort()).toEqual([...names.slice(1), theirs, mine].sort());
+    expect(files.get(theirs)).toEqual(new Uint8Array([1, 2, 3]));
+    expect(files.get(mine)).toEqual(new Uint8Array([4, 5, 6]));
+  });
+
+  test('a backup the person deleted by hand leaves the list rather than being counted', async () => {
+    const { folder, files } = memoryFolder();
+    const gone = 'auto-alicja-journal-2026-11-01-20261101T120000Z.gnd';
+    const result = await runWebFolderBackup(source, {
+      folder,
+      password: PASSWORD,
+      written: [gone],
+      now: () => Date.UTC(2026, 11, 1, 12),
+      recordBackup: () => {}
+    });
+    if (result.outcome !== 'ok') throw new Error(result.outcome);
+    expect(result.written).toEqual([result.fileName]);
+    expect([...files.keys()]).toEqual([result.fileName]);
   });
 });
 

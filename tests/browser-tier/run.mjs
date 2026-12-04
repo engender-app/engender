@@ -614,6 +614,20 @@ await block('backing up to a picked folder on the web', 6, async () => {
     ok("the backup is recorded at the snapshot's time, and the folder keeps when it last got one");
   else fail('the backup is recorded', JSON.stringify({ recorded: r.recorded, lastSuccessAt: r.lastSuccessAt }));
 
+  const kept = r.retention;
+  const foreign = 'auto-journal-2026-01-01-20260101T090000Z.gnd';
+  if (
+    kept?.written?.length === 5 &&
+    JSON.stringify(kept.listed) === JSON.stringify([...kept.written, foreign].sort()) &&
+    JSON.stringify(kept.foreignBytes) === '[7,7,7]'
+  )
+    ok('after six more backups the folder holds the five newest of its own, and a file it did not write is untouched');
+  else fail('retention keeps five of its own', JSON.stringify(kept));
+
+  if (kept?.lastFailure?.kind === 'lost-access' && kept.lastFailure.at === 1765100000000)
+    ok('a blocked backup and its time are kept with the folder');
+  else fail('a blocked backup is kept with the folder', JSON.stringify(kept?.lastFailure));
+
   if (r.afterForget === null) ok('a reset forgets the folder');
   else fail('a reset forgets the folder', JSON.stringify(r.afterForget));
 });

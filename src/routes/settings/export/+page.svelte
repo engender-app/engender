@@ -10,15 +10,15 @@
   import { crossfadeDuration, fadeOnly, scrollBehavior } from '$lib/motion/tokens';
   import { archivePasswordProblem } from '$lib/data/archive/password';
   import { changeBackupPassword, checkBackupNow, journalBackupPasswordDoor } from '$lib/data/archive/backup-password';
-  import { askFolderAccess, folderAccess, runWebFolderBackup, type FolderAccess } from '$lib/data/archive/web-folder-backup';
+  import { askFolderAccess, folderAccess, type FolderAccess } from '$lib/data/archive/web-folder-backup';
   import {
     folderPickerAvailable,
     loadBackupDestination,
     pickBackupFolder,
-    recordBackupSuccess,
     saveBackupDestination,
     type WebBackupDestination
   } from '$lib/data/archive/web-backup-destination';
+  import { backUpToWebFolder, checkWebBackupNow, onWebBackupChange } from '$lib/data/archive/web-backup-scheduler';
   import { MIN_PASSPHRASE_LENGTH } from '$lib/data/journal-passphrase';
   import { exportFailureMessage, importFailureMessage, verifyFailureMessage } from '$lib/data/vocabulary/archiveErrorLabels';
   import type { PickedArchive } from '$lib/data/archive/pick';
@@ -467,6 +467,12 @@
   const webSuccessLine = $derived(
     !webLoaded ? '' : m.exp_auto_last_success({ when: stampText(webDestination?.lastSuccessAt ?? null) })
   );
+  /* A backup that did not land, with its time, until one does: a failure under the last
+     success, a blocked one inside the lost-access state. */
+  const webFailedAt = $derived(webDestination?.lastFailure?.kind === 'failed' ? webDestination.lastFailure.at : null);
+  const webWaitingSince = $derived(
+    webDestination?.lastFailure?.kind === 'lost-access' ? webDestination.lastFailure.at : null
+  );
 
   async function refreshWebFolder() {
     if (!webFolder) return;
@@ -504,6 +510,12 @@
   async function allowWebFolderAgain() {
     if (!webDestination || autoBusy) return;
     webAccess = await askFolderAccess(webDestination.folder);
+    // A backup that was waiting for the folder runs now rather than at the next check.
+    if (webAccess === 'granted') checkWebBackupNow();
+  }
+
+  function setWebSchedule(value: string) {
+    prefs.autoExportSchedule = value === 'monthly' ? 'monthly' : 'weekly';
   }
 
   async function backupNowToWebFolder() {
@@ -540,41 +552,22 @@
     const stop = new AbortController();
     autoProgress.start({ onCancel: () => stop.abort() });
     try {
-      const password = await journal.archive.readBackupPassword();
-      if (password === null) throw new Error('no-password');
-      // The backup's age is the journal's at capture, so the time is read before it.
-      const snapshotAt = Date.now();
-      const snapshot = await journal.archive.snapshot();
-      const result = await runWebFolderBackup(
-        { snapshot, snapshotAt, preferences: prefs },
-        {
-          folder: destination.folder,
-          password,
-          recordBackup: (at) => {
-            prefs.lastBackupAt = at;
-            prefs.backupNoticeDismissed = false;
-          },
-          watch: {
-            signal: stop.signal,
-            onProgress: (done, total) => {
-              // Packed; what is left is writing and reading it back, which has no count.
-              if (done === total) {
-                autoLabel = m.exp_auto_running_writing();
-                autoProgress.report(0, 0);
-                return;
-              }
-              autoProgress.report(done, total);
+      const { result, destination: next } = await backUpToWebFolder(destination, {
+        watch: {
+          signal: stop.signal,
+          onProgress: (done, total) => {
+            // Packed; what is left is writing and reading it back, which has no count.
+            if (done === total) {
+              autoLabel = m.exp_auto_running_writing();
+              autoProgress.report(0, 0);
+              return;
             }
+            autoProgress.report(done, total);
           }
         }
-      );
+      });
+      webDestination = next;
       if (result.outcome === 'ok') {
-        /* The verified backup is in the folder and counted already; failing to note it
-           here only leaves the last-success line behind, so it is not a failed backup. */
-        webDestination = await recordBackupSuccess(destination, result.writtenAt).catch((error) => {
-          console.warn('could not note the backup time for this folder', error);
-          return { ...destination, lastSuccessAt: result.writtenAt };
-        });
         await autoProgress.finish();
         toast(m.exp_auto_saved_toast());
       } else if (result.outcome === 'lost-access') {
@@ -601,8 +594,13 @@
   onMount(() => {
     const statusCheck = periodicCheck(() => void (webFolder ? refreshWebFolder() : refreshAutoStatus()));
     if (android || webFolder) statusCheck.start();
+    // A scheduled backup that lands, fails or waits while this screen is open shows at once.
+    const unsubscribe = webFolder ? onWebBackupChange(() => void refreshWebFolder()) : () => {};
     void refreshImportLog();
-    return statusCheck.stop;
+    return () => {
+      statusCheck.stop();
+      unsubscribe();
+    };
   });
 
   async function refreshImportLog() {
@@ -1258,6 +1256,14 @@ The rows stand from the first frame and only their
         <Icon name="alert" size={20} />
         <div class="notice-body stack-3">
           <p>{m.exp_web_access_lost()}</p>
+          {#if webWaitingSince !== null}
+            <!-- Opens its own height when a scheduled backup is blocked with the notice up. -->
+            <div transition:disclose>
+              <p class="small" data-web-waiting-since={webWaitingSince}>
+                {m.exp_web_backup_waiting({ when: stampText(webWaitingSince) })}
+              </p>
+            </div>
+          {/if}
           <p class="small">{m.exp_web_access_hint()}</p>
           <div>
             <button class="btn btn-soft" type="button" onclick={allowWebFolderAgain} disabled={autoBusy} data-web-allow-again>
@@ -1283,6 +1289,15 @@ The rows stand from the first frame and only their
       <span class:is-on={webLoaded && !autoHasPassword} aria-hidden={!webLoaded || autoHasPassword}>{m.exp_auto_password_missing()}</span>
     </p>
 
+    <div class="spread">
+      <span class="small muted">{m.exp_schedule()}</span>
+      <Segmented name={m.exp_schedule()}
+        options={[{ value: 'weekly', label: m.exp_schedule_weekly() }, { value: 'monthly', label: m.exp_schedule_monthly() }]}
+        value={prefs.autoExportSchedule}
+        onChange={setWebSchedule} />
+    </div>
+    <p class="muted small" data-web-schedule-note>{m.exp_web_schedule_note()}</p>
+
     <button class="btn btn-soft" type="button" onclick={backupNowToWebFolder} disabled={autoBusy} data-web-backup-now>
       <span>{autoBusy ? m.exp_auto_running() : m.exp_auto_backup_now()}</span>
     </button>
@@ -1294,6 +1309,13 @@ The rows stand from the first frame and only their
           <span in:markFade|global out:markLeave|global>{webSuccessLine || '\u00a0'}</span>
         {/key}
       </p>
+      {#if webFailedAt !== null}
+        <div transition:disclose>
+          <p class="muted small" data-web-last-failure={webFailedAt}>
+            {m.exp_auto_last_failure({ when: stampText(webFailedAt) })}
+          </p>
+        </div>
+      {/if}
     </div>
   {/if}
 

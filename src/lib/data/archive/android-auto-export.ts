@@ -4,6 +4,7 @@ import type { ArchiveSnapshot } from '../journal/archive';
 import { backupFileName } from './deliver';
 import { packArchive, type KeyDerivation, type PackWatch } from './pack';
 import { portablePreferences } from './payload';
+import { nextDueAt } from './backup-schedule';
 import { androidAutoExport, type AutoExportStatus } from './android-auto-export-bridge';
 
 // Large archives can overflow argument limits if one giant spread is used.
@@ -53,12 +54,7 @@ const isDestinationFailure = (message: string): boolean =>
 const isTransientFailure = (message: string): boolean =>
   message.includes('verification-failed') || message.includes('destination-full') || message.includes('partial-write');
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-export function nextDueAt(status: Pick<AutoExportStatus, 'schedule' | 'lastSuccessAt'>): number {
-  const span = status.schedule === 'weekly' ? 7 * DAY_MS : 30 * DAY_MS;
-  return (status.lastSuccessAt ?? 0) + span;
-}
+export { nextDueAt };
 
 export function isDue(status: Pick<AutoExportStatus, 'enabled' | 'destinationUri' | 'hasPassword' | 'schedule' | 'lastSuccessAt'>, now: number): boolean {
   if (!status.enabled || !status.destinationUri || !status.hasPassword) return false;

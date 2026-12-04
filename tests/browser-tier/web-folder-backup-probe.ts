@@ -20,6 +20,7 @@ import { folderAccess, runWebFolderBackup, type BackupFolder } from '../../src/l
 import {
   forgetBackupDestination,
   loadBackupDestination,
+  recordBackupFailure,
   recordBackupSuccess,
   saveBackupDestination
 } from '../../src/lib/data/archive/web-backup-destination.ts';
@@ -61,7 +62,7 @@ async function run() {
   result.backup = backup;
   result.recorded = recorded;
   if (backup.outcome === 'ok') {
-    await recordBackupSuccess(kept!, backup.writtenAt);
+    await recordBackupSuccess(kept!, backup.writtenAt, backup.written);
     result.lastSuccessAt = (await loadBackupDestination())?.lastSuccessAt ?? null;
   }
 
@@ -79,6 +80,39 @@ async function run() {
   for await (const _ of opened.files) photos += 1;
   result.opened = { entries: opened.payload.journal.entries.length, note: opened.payload.journal.entries[0]?.note, photos };
   result.passwordInPayload = JSON.stringify(opened.payload).includes(PASSWORD);
+
+  /* Six more on the real handle, a week apart, with a file this installation did not write
+     already there: five of its own stay, and the other file is untouched. The list and a
+     failure go through IndexedDB as the scheduler keeps them. */
+  const foreign = 'auto-journal-2026-01-01-20260101T090000Z.gnd';
+  const foreignWritable = await (await picked.getFileHandle(foreign, { create: true })).createWritable();
+  await foreignWritable.write(new Uint8Array([7, 7, 7]));
+  await foreignWritable.close();
+  let record = (await loadBackupDestination())!;
+  for (let week = 0; week < 6; week++) {
+    const next = await runWebFolderBackup(
+      { snapshot: await journal.archive.snapshot(), preferences: { ...PREFERENCE_DEFAULTS, name: 'Nina' } },
+      {
+        folder: record.folder,
+        password: password!,
+        written: record.written,
+        now: () => Date.UTC(2026, 11, 7 + week * 7, 12),
+        recordBackup: () => {}
+      }
+    );
+    if (next.outcome !== 'ok') throw new Error(`retention run ${week}: ${next.outcome}`);
+    record = await recordBackupSuccess(record, next.writtenAt, next.written);
+  }
+  record = await recordBackupFailure(record, 'lost-access', 1_765_100_000_000);
+  const reread = (await loadBackupDestination())!;
+  const afterSix: string[] = [];
+  for await (const name of (picked as unknown as { keys(): AsyncIterableIterator<string> }).keys()) afterSix.push(name);
+  result.retention = {
+    listed: afterSix.sort(),
+    written: [...reread.written].sort(),
+    foreignBytes: [...new Uint8Array(await (await (await picked.getFileHandle(foreign)).getFile()).arrayBuffer())],
+    lastFailure: reread.lastFailure
+  };
 
   await forgetBackupDestination();
   result.afterForget = await loadBackupDestination();
