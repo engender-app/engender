@@ -7,9 +7,9 @@ import {
   style,
   today,
   heldReads,
-  nativeSearchCancelHidden,
   type Result
 } from './screen-contracts/fixture';
+import { nativeSearchCancelHidden } from '../native-search-cancel.mjs';
 import { setScreenRoute } from './screen-router.svelte';
 import { prefs, selectMetric } from '$lib/data/prefs/store.svelte';
 import { activeFlag, refreshActiveFlag } from '$lib/theme/activeFlag.svelte';
@@ -424,7 +424,11 @@ export async function calendarContracts(): Promise<Result[]> {
   );
   await check('Search hides the browser clear cross', () => nativeSearchCancelHidden(root()));
   await check('Search clears with its own control, keeps focus and empties the results', async () => {
-    node(root(), '[data-search-clear]').click();
+    /* Focused first, as a tap leaves it, so the button unmounting under
+       focus is part of what is checked. */
+    const clear = node(root(), '[data-search-clear]');
+    clear.focus();
+    clear.click();
     await until(() => !root().querySelector('[data-entry-card]'), 'cleared results');
     return search.value === '' && document.activeElement === search;
   });

@@ -6,7 +6,8 @@
    fourth search box gets them by being a `.search-box` with a
    `.search-input` in it. The rendered half (the cross really is hidden, and
    clearing keeps focus and empties the results) is in
-   tests/browser-tier/calendar-contracts.ts and direction-contracts.ts. */
+   tests/browser-tier/calendar-contracts.ts and direction-contracts.ts, and
+   for the effect picker in tests/guards/noticed-effects-picker-check.mjs. */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
