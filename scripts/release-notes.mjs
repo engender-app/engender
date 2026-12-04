@@ -30,7 +30,7 @@ export const REQUIRED_CALL_OUTS = [
 ];
 
 /** The optional line a release uses to say its schema or Archive change needs no What changed sheet. */
-export const NO_NOTES_LABEL = 'What changed notes';
+const NO_NOTES_LABEL = 'What changed notes';
 
 /** The first release held to the What changed rule. Earlier ones shipped before the sheet existed. */
 const FIRST_ENFORCED = '1.3.0';
@@ -59,7 +59,7 @@ function callOut(notes, label) {
 }
 
 /** @param {string} answer */
-const isNone = (answer) => /^none\b/i.test(answer);
+const isNone = (answer) => /^none(\.|$)/i.test(answer);
 
 /**
  * A release that moves the schema or the Archive format owes the What changed sheet its notes,
@@ -68,12 +68,14 @@ const isNone = (answer) => /^none\b/i.test(answer);
  * A notes file that exists is checked whatever the call-outs say.
  *
  * @param {string} notes
- * @param {string} version
+ * @param {string} release  the version being released, pre-release suffix included
  * @param {(version: string) => string | null} readNotes
  */
-function checkWhatChangedNotes(notes, version, readNotes) {
+function checkWhatChangedNotes(notes, release, readNotes) {
+  // The app shows notes/<version>.json for a candidate too, so the check looks the same file up.
+  const version = release.split(/[-+]/, 1)[0];
   const statement = callOut(notes, NO_NOTES_LABEL);
-  if (statement !== null && !(/^none needed/i.test(statement) && statement.slice('none needed'.length).replace(/^[\s,;:.-]+/, ''))) {
+  if (statement !== null && !/^none needed\s*[,;:.-]\s*\S/i.test(statement)) {
     throw new Error(
       `The ${version} "${NO_NOTES_LABEL}" line needs a reason: "- ${NO_NOTES_LABEL}: none needed, <why nothing a person can see is removed>."`
     );
@@ -137,8 +139,7 @@ export function extractReleaseNotes(changelog, version, { readNotes = defaultRea
   const notes = (end === -1 ? rest : rest.slice(0, end)).join('\n').trim();
 
   const unanswered = REQUIRED_CALL_OUTS.filter((label) => {
-    const line = notes.split('\n').find((text) => text.trim().toLowerCase().startsWith(`- ${label.toLowerCase()}:`));
-    return !line || !line.slice(line.indexOf(':') + 1).trim();
+    return !callOut(notes, label);
   });
   if (unanswered.length) {
     throw new Error(

@@ -141,6 +141,38 @@ describe('the What changed notes a release owes', () => {
     }
   });
 
+  it('looks a pre-release up by the notes of the release it becomes', () => {
+    const candidate = (text: string, notes: (version: string) => string | null) =>
+      extractReleaseNotes(changelog(text.replace('## 1.4.0', '## 1.4.0-rc.1')), '1.4.0-rc.1', { readNotes: notes });
+    const seen: string[] = [];
+    expect(() => candidate(moved('schema 126'), (v) => (seen.push(v), files(both)(v)))).not.toThrow();
+    expect(seen).toEqual(['1.4.0']);
+    expect(() => candidate(moved('schema 126'), files({}))).toThrow(/notes\/1\.4\.0\.json/);
+  });
+
+  it('counts only "none" alone, or "none." and more text, as none', () => {
+    expect(failure(moved('none, but schema 126 drops a table'), files({}))).toMatch(/1\.4\.0\.json/);
+    expect(failure(moved('None yet'), files({}))).toMatch(/1\.4\.0\.json/);
+    expect(failure(moved('none. This release uses schema 125.'), files({}))).toBe('');
+    expect(failure(moved('None'), files({}))).toBe('');
+  });
+
+  it('refuses "none neededx" and a "none needed" with no separator before the reason', () => {
+    for (const bad of ['none neededx', 'none needed because it adds a column']) {
+      expect(failure(moved('schema 126', [`- What changed notes: ${bad}`]), files({})), bad).toMatch(/What changed notes/);
+    }
+    expect(failure(moved('schema 126', ['- What changed notes: none needed: only adds a column']), files({}))).toBe('');
+  });
+
+  it('passes a stated reason beside a valid notes file', () => {
+    expect(failure(moved('schema 126', ['- What changed notes: none needed, only adds a column']), files(both))).toBe('');
+  });
+
+  it('refuses a notes file that is a bare [] or null', () => {
+    expect(failure(moved('schema 126'), () => '[]')).toMatch(/1\.4\.0\.json/);
+    expect(failure(moved('schema 126'), () => 'null')).toMatch(/1\.4\.0\.json/);
+  });
+
   it('passes a release whose call-outs are all none, with no notes', () => {
     expect(failure(complete('1.4.0'), files({}))).toBe('');
   });
