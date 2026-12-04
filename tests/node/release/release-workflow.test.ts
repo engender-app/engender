@@ -80,13 +80,14 @@ describe('release publication contract', () => {
   });
 
   describe('public demo', () => {
-    const jobText = (name: string, next?: string) => {
+    // One job: from its header to the next job's header, whatever job that is.
+    const jobText = (name: string) => {
       const start = workflow.indexOf(`\n  ${name}:`);
       expect(start, `job ${name}`).toBeGreaterThan(-1);
-      const end = next ? workflow.indexOf(`\n  ${next}:`) : workflow.length;
-      return workflow.slice(start, end);
+      const next = workflow.slice(start + 1).search(/\n  [a-z][a-z-]*:\n/);
+      return next === -1 ? workflow.slice(start) : workflow.slice(start, start + 1 + next);
     };
-    const build = jobText('build-demo', 'deploy-web');
+    const build = jobText('build-demo');
     const deploy = jobText('deploy-demo');
 
     it('builds the demo from the tagged commit for stable tags only, with no secret and no environment', () => {

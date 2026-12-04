@@ -63,7 +63,10 @@ try {
     await page.setViewportSize({ width, height: 844 });
     for (const photo of ownerDated) {
       const wrap = page.locator(`[data-photo-key="${photo.id}"]`);
-      await wrap.scrollIntoViewIfNeeded();
+      /* Centred, so the fixed nav and the demo bar's height cannot decide whether the
+         caption is hit-testable: "if needed" leaves a tile alone that is in view only
+         behind the nav. */
+      await wrap.evaluate((el) => el.scrollIntoView({ block: 'center' }));
       // A view transition hit-tests as the root alone until it finishes.
       await page.waitForFunction(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2) !== document.documentElement);
       const clash = await wrap.evaluate((el) => {

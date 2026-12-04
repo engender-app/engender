@@ -208,7 +208,10 @@ async function check(mode) {
        journal's; what the old one held is checked by the search below. */
     assert.deepEqual(after.files.filter((f) => !f.startsWith('mc-pool')), [], `${mode}: nothing of the journal is left in OPFS (${JSON.stringify(after.files)})`);
     assert.equal(after.deviceKeys, 0, `${mode}: no device key is left (${JSON.stringify(after)})`);
-    assert.deepEqual(after.keys.filter((k) => !k.startsWith('engender-boot')), [], `${mode}: no app keys left in localStorage`);
+    /* The erase sweeps every engender- key. The start that follows writes its own boot
+       mirrors and counts itself in engender-failed-starts until a journal opens; neither
+       is the old journal's. The crash record, which is, must still be gone. */
+    assert.deepEqual(after.keys.filter((k) => !k.startsWith('engender-boot') && k !== 'engender-failed-starts'), [], `${mode}: no app keys left in localStorage`);
     /* Read once and dropped from the address, so a reload mid-setup does
        not say it again. */
     await page.waitForURL((url) => url.pathname === '/onboarding' && !url.searchParams.has('erased'));
