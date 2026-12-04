@@ -5669,7 +5669,7 @@ try {
   const csv = 'full_date,date,weekday,time,mood,activities,note_title,note\n2026-01-15,January 15,Thursday,09:00,Rad,,,walkthrough csv\n';
 
   await fresh('/settings/export');
-  if (await page.locator('[data-import-rows] .kit-row').count() !== 1) {
+  if (await page.locator('[data-import-rows] button').count() !== 1) {
     throw new Error('the import list should hold one Daylio row');
   }
   await page.locator('[data-daylio]').click();
