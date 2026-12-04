@@ -122,9 +122,8 @@ function checkNames(where, expected, { names, columns }) {
 }
 
 /* The type size a name paints with on the first frame its grid is on
-   screen. paletteNameFit measures before that frame, so the first paint
-   must already be the settled size: a name painted at --text-xs and then
-   stepped down is a jump. */
+   screen. Nothing may size a name after it paints: a name painted at one
+   size and then stepped to another is a jump. */
 const FIRST_FRAME = `(() => {
   const tick = () => {
     const names = document.querySelectorAll('.palette-grid .swatch-name');
