@@ -3965,6 +3965,8 @@
   "wear_session_stopped": "Stopped and saved.",
   "wear_session_trend_title": "Hours worn each week",
   "wear_week_hours": "Week of {date}: {hours} hours",
+  "what_changed_title": "What changed in {version}",
+  "what_changed_version": "Version {version}",
   "what_is_it_label": "What is it?",
   "wrapped": "Wrapped",
   "wrapped_cadence_group": "Wrapped period",

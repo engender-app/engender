@@ -4075,6 +4075,8 @@
   "wear_session_stopped": "Zakończono i zapisano.",
   "wear_session_trend_title": "Godziny noszenia w tygodniu",
   "wear_week_hours": "Tydzień od {date}: {hours} godz.",
+  "what_changed_title": "Co się zmieniło w wersji {version}",
+  "what_changed_version": "Wersja {version}",
   "what_is_it_label": "Co to jest?",
   "wrapped": "Wrapped",
   "wrapped_cadence_group": "Okres Wrapped",

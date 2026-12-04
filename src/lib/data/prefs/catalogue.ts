@@ -216,6 +216,11 @@ export interface PreferenceValues {
       Keep it device-local so a restore can show the return on a new
       installation. */
   comingBackSeenSince: number | null;
+  /** The newest app version whose What changed notes this installation has caught up with
+      (whatChanged/releaseNotes.ts). Onboarding stamps the version that set the journal up;
+      null on a journal that finished onboarding means 1.2.0, which kept no record.
+      Device-local, so a restore onto a new installation owes nothing. */
+  whatChangedSeenVersion: string | null;
   /** Which drugs a person has turned off the clinician summary's regimen, dose-history and
       exposure sections, keyed by drug name. On (absent or false) by default. Device- local:
       which drug a printout leaves out is a choice about a specific visit on this
@@ -317,6 +322,7 @@ export const PREFERENCE_DEFAULTS: PreferenceValues = {
   roadmapSocialStepsShown: true,
   areaFinishOfferDeclined: [],
   comingBackSeenSince: null,
+  whatChangedSeenVersion: null,
   clinicianSummaryDrugExcluded: {},
   adherenceRegimenPick: null,
   pinnedRows: null,
@@ -397,6 +403,7 @@ export const DEVICE_LOCAL_KEYS = [
   'roadmapMilestoneSyncEnabled',
   'spanRailHintDismissed',
   'comingBackSeenSince',
+  'whatChangedSeenVersion',
   'clinicianSummaryDrugExcluded',
   'adherenceRegimenPick',
   'layoutReserves'

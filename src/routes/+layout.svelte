@@ -19,7 +19,8 @@
 
   import { navigating, page } from '$app/state';
   import type { DoorPath } from '$lib/navigation/RetainedDoors.svelte';
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
+  import type { DueNotes } from '$lib/whatChanged/releaseNotes';
   import { dropJournalScreens, dropRetainedDoors } from '$lib/motion/outgoingScreen';
   import { countPageLoad } from '$lib/document/page-load';
   import { assets } from '$app/paths';
@@ -460,8 +461,28 @@
   $effect(() => {
     if (pendingGate === 'close-chooser') ui.chooserOpen = false;
     else if (pendingGate === 'onboarding') goto('/onboarding');
-    else if (pendingGate === 'coming-back') offerComingBack();
+    else if (pendingGate === 'coming-back') untrack(arriveHome);
   });
+
+  /* What changed comes before the coming-back screen (whatChanged/releaseNotes.ts): its
+     notes can name screens the update moved, which the coming-back rows point at. Owed
+     notes wait here and the sheet below shows them once nothing replaces the app, so a
+     gate takes it away at once and it returns after the unlock. Read on each Home
+     arrival; with nothing owed, the record moves to this version and the return is
+     offered straight away. */
+  let whatChanged = $state<DueNotes[] | null>(null);
+  function arriveHome() {
+    if (whatChanged) return;
+    void import('$lib/whatChanged/bundledNotes').then(async ({ loadDueNotes, markCaughtUp }) => {
+      const due = await loadDueNotes();
+      if (due.length === 0) {
+        markCaughtUp();
+        offerComingBack();
+      } else if (page.url.pathname === '/' && !whatChanged) {
+        whatChanged = due;
+      }
+    });
+  }
 
   /* comingBackSeenSince is the only repeat guard. Recheck
      on each Home arrival, including when demo replaces the journal.
@@ -782,6 +803,11 @@
          is done. Onboarded as well as chromeless, because a journal that is
          not onboarded is drawn at / for a moment before the gate moves it
          to setup. Loaded on demand, since almost no visit asks for it. -->
+    {#if whatChanged && isReadyState(bootState) && prefs.onboarded && !chromeless && !ui.appOpening}
+      {#await import('$lib/whatChanged/WhatChangedSheet.svelte') then { default: WhatChangedSheet }}
+        <WhatChangedSheet notes={whatChanged} onClosed={() => { whatChanged = null; offerComingBack(); }} />
+      {/await}
+    {/if}
     {#if installAsked && isReadyState(bootState) && prefs.onboarded && !chromeless && !ui.appOpening}
       {#await import('$lib/components/InstallSheet.svelte') then { default: InstallSheet }}
         <InstallSheet />
