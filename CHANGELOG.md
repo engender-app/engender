@@ -35,6 +35,11 @@ backups and imports before they write anything. Search engines are asked not to
 list it, and it sends no page-opening count. The invented journal now belongs to
 Nina and names no real clinic or lab.
 
+When a later update removes something, changes the Archive format or asks you
+to do something, the app says so the first time you open Today after it, in the
+app's language, and only once. If you skip an update, you see its notes as
+well. This release has nothing to tell, so nothing appears after installing it.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.

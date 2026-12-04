@@ -933,6 +933,7 @@ Lock cleanup also removes the legacy search key written by older builds.
 | Module | Decides |
 |---|---|
 | [navigation/routeGates.ts](src/lib/navigation/routeGates.ts) | What the person is owed before the URL's screen: `onboarding`, `close-chooser` (an access mode after a recovery unlock), `coming-back` (a one-time view of what is waiting after a long gap), or nothing |
+| [whatChanged/releaseNotes.ts](src/lib/whatChanged/releaseNotes.ts), [bundledNotes.ts](src/lib/whatChanged/bundledNotes.ts) | Which release notes an updated installation owes on arriving at Today. The layout shows them before it offers the `coming-back` screen |
 | [navigation/navigationTransition.ts](src/lib/navigation/navigationTransition.ts), [screen-transition.ts](src/lib/navigation/screen-transition.ts) | How one screen becomes another |
 | [navigation/smart-back.ts](src/lib/navigation/smart-back.ts), [sourceRecord.ts](src/lib/navigation/sourceRecord.ts), [searchReturn.ts](src/lib/navigation/searchReturn.ts), [journalVisit.ts](src/lib/navigation/journalVisit.ts), [scroll-region.ts](src/lib/navigation/scroll-region.ts) | Where Back goes and what the previous screen looked like |
 | [data/backgroundSchedulers.ts](src/lib/data/backgroundSchedulers.ts) | When the Android auto-export check runs: on start, every 15 minutes and on return to the foreground |
