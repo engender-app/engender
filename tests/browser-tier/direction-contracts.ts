@@ -17,6 +17,16 @@ function resolved(root: HTMLElement, value: string, property = 'color') {
   return answer;
 }
 
+/** DIRECTION Components, "A text action is accent ink": --accent-ink, bold, no underline. */
+function textAction(n: HTMLElement) {
+  const s = getComputedStyle(n);
+  return (
+    s.color === resolved(n, 'var(--accent-ink)') &&
+    s.fontWeight === resolved(n, 'var(--weight-bold)', 'font-weight') &&
+    s.textDecorationLine === 'none'
+  );
+}
+
 export async function directionContracts(): Promise<Result[]> {
   const results: Result[] = [];
   const check = assertions(results);
@@ -128,6 +138,9 @@ export async function directionContracts(): Promise<Result[]> {
       css('.kit-heading').marginBottom === '12px' &&
       css('.kit-heading').borderTopWidth === '3px' &&
       css('.kit-heading').paddingTop === '12px'
+  );
+  await check('A heading action is a text action: accent ink, bold, no underline', () =>
+    textAction(node(target, '.kit-heading-action'))
   );
   await check(
     'Section heading uses 28px display type with 800 weight',
@@ -367,6 +380,9 @@ export async function directionContracts(): Promise<Result[]> {
         css(selector).borderTopWidth === '1px' &&
         css(selector).backgroundColor === 'rgba(0, 0, 0, 0)'
     )
+  );
+  await check('A ghost button is a text action: accent ink, bold, no underline', () =>
+    textAction(node(target, '.btn-ghost'))
   );
   await controls.remove();
   const f = await fixture('direction', 6);

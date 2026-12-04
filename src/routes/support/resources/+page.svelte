@@ -99,7 +99,7 @@
                   {#if resource.url}
                     <!-- target="_blank" is load-bearing: without it the app
                          itself would navigate to the third party. -->
-                    <a class="resource-site" href={resource.url} target="_blank" rel="noreferrer"
+                    <a class="btn-ghost resource-site" href={resource.url} target="_blank" rel="noreferrer"
                       aria-label={m.resources_open({ name: resource.name, domain: shownUrl(resource.url) })}>
                       <span>{shownUrl(resource.url)}</span>
                       <Icon name="external" size={16} />
@@ -166,21 +166,15 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* The site, quieter than the number: a link with its own target height,
-     not a second button competing with the call. */
+  /* The site, quieter than the number: a text action with its own target height, not a
+     second button competing with the call. The look is .btn-ghost's, and the external arrow
+     after the words takes the same ink. */
   .resource-site {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
     align-self: flex-start;
     min-height: var(--touch-target);
-    color: var(--role-ink);
     font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    text-decoration: none;
-  }
-
-  @media (hover: hover) {
-    .resource-site:hover { text-decoration: underline; }
   }
 </style>

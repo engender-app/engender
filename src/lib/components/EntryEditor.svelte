@@ -1163,7 +1163,7 @@
          navigating there and back. -->
     <button
       type="button"
-      class="kit-heading-action"
+      class="btn-ghost kit-heading-action"
       data-manage-presentations
       onclick={() => (ui.raisedManager = 'modes')}
     >
@@ -1222,7 +1222,7 @@
   {#snippet scalesBlock()}
   <SectionHeading text={m.gender_label()}>
     {#snippet action()}
-      <a class="kit-heading-action" href="/settings">{m.scales_change()}</a>
+      <a class="btn-ghost kit-heading-action" href="/settings">{m.scales_change()}</a>
     {/snippet}
   </SectionHeading>
   {#if dims.length === 0}

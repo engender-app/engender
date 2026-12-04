@@ -206,7 +206,7 @@
               {/key}
             </div>
             <a
-              class="kit-heading-action"
+              class="btn-ghost kit-heading-action"
               href="#body-map-charts"
               data-body-map-chart-jump
               onclick={rememberMapScroll}

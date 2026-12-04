@@ -548,8 +548,12 @@
    read - on trans light it is 4.38:1 against --bg, which is what setup's two ways past a
    step measured walked every step of the flow through tests/tools/setup-contrast.mjs. Every
    ghost button in the app was under the floor on that pair; the token for accent-coloured
-   text already existed and this rule was not using it. */
-.btn-ghost { background: none; color: var(--accent-ink); }
+   text already existed and this rule was not using it.
+   This is every text action's look, not only a .btn's (DIRECTION, "A text action is accent
+   ink"): a word in the flow - Select, a heading's action, a site link - carries .btn-ghost
+   without .btn, and its own class sets only its size and place. Weight and no underline are
+   stated here for those, since .btn is what gives them to a button. */
+.btn-ghost { background: none; color: var(--accent-ink); font-weight: var(--weight-bold); text-decoration: none; }
 .btn-danger { background: none; border: 1px solid var(--outline); color: var(--danger); }
 .btn-block { width: 100%; }
 
