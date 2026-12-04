@@ -12,7 +12,7 @@
    scripts/app-version.mjs what this checkout is, the same way the pipeline
    does, so the notes and the bundle cannot end up describing different
    versions. */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { appVersion } from './app-version.mjs';
 import { latestSchemaVersion } from './release-schema.mjs';
@@ -25,15 +25,89 @@ export const REQUIRED_CALL_OUTS = [
   'Minimum supported version'
 ];
 
+/** The optional line a release uses to say its schema or Archive change needs no What changed sheet. */
+export const NO_NOTES_LABEL = 'What changed notes';
+
+/** The first release held to the What changed rule. Earlier ones shipped before the sheet existed. */
+const FIRST_ENFORCED = '1.3.0';
+
+const notesPath = (version) => `src/lib/whatChanged/notes/${version}.json`;
+
+const defaultReadNotes = (version) => {
+  const file = fileURLToPath(new URL(`../${notesPath(version)}`, import.meta.url));
+  return existsSync(file) ? readFileSync(file, 'utf8') : null;
+};
+
+const atLeast = (version, floor) => {
+  const [a, b] = [version, floor].map((v) => v.split(/[-+]/, 1)[0].split('.').map((n) => Number(n) || 0));
+  for (let i = 0; i < 3; i++) if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+  return true;
+};
+
+/** The text after the colon of a call-out line, or null when the section has no such line. */
+function callOut(notes, label) {
+  const line = notes.split('\n').find((text) => text.trim().toLowerCase().startsWith(`- ${label.toLowerCase()}:`));
+  return line ? line.slice(line.indexOf(':') + 1).trim() : null;
+}
+
+const isNone = (answer) => /^none\b/i.test(answer);
+
+/**
+ * A release that moves the schema or the Archive format owes the What changed sheet its notes,
+ * in both languages with the same number of paragraphs, unless it says in a
+ * "- What changed notes: none needed, <reason>" line that nothing a person can see goes away.
+ * A notes file that exists is checked whatever the call-outs say.
+ */
+function checkWhatChangedNotes(notes, version, readNotes) {
+  const statement = callOut(notes, NO_NOTES_LABEL);
+  if (statement !== null && !(/^none needed/i.test(statement) && statement.slice('none needed'.length).replace(/^[\s,;:.-]+/, ''))) {
+    throw new Error(
+      `The ${version} "${NO_NOTES_LABEL}" line needs a reason: "- ${NO_NOTES_LABEL}: none needed, <why nothing a person can see is removed>."`
+    );
+  }
+  const stated = statement !== null;
+
+  const raw = readNotes(version);
+  const moved = ['Schema changes', 'Archive format changes'].filter((label) => !isNone(callOut(notes, label) ?? ''));
+  if (raw === null) {
+    if (moved.length && !stated) {
+      throw new Error(
+        `${version} changes ${moved.join(' and ')} but has no What changed notes. Add ${notesPath(version)} ` +
+          `with "en" and "pl" paragraphs, or add "- ${NO_NOTES_LABEL}: none needed, <reason>" to the changelog section.`
+      );
+    }
+    return;
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error(`${notesPath(version)} is not valid JSON.`);
+  }
+  for (const language of ['en', 'pl']) {
+    const list = parsed?.[language];
+    if (!Array.isArray(list) || !list.length || list.some((p) => typeof p !== 'string' || !p.trim())) {
+      throw new Error(`${notesPath(version)} needs at least one paragraph of text in "${language}".`);
+    }
+  }
+  if (parsed.en.length !== parsed.pl.length) {
+    throw new Error(
+      `${notesPath(version)} must hold the same number of paragraphs in both languages (en ${parsed.en.length}, pl ${parsed.pl.length}).`
+    );
+  }
+}
+
 /**
  * The body of the section a release names, without its heading.
  *
  * @param {string} changelog  the whole CHANGELOG.md
  * @param {string} version    the public version name being released
+ * @param {{ readNotes?: (version: string) => string | null }} [options]  how to read a version's notes file (text, or null when absent)
  * @returns {string}
  * @throws when there is no section for that version, or it skips a call-out
  */
-export function extractReleaseNotes(changelog, version) {
+export function extractReleaseNotes(changelog, version, { readNotes = defaultReadNotes } = {}) {
   const lines = changelog.split('\n');
   // The first token of the heading is the version; anything after it, a date
   // most likely, is the author's business.
@@ -59,6 +133,8 @@ export function extractReleaseNotes(changelog, version) {
         'Write "none" where that is the answer.'
     );
   }
+
+  if (atLeast(version, FIRST_ENFORCED)) checkWhatChangedNotes(notes, version, readNotes);
 
   if (version === '1.0.0') {
     const schema = latestSchemaVersion();

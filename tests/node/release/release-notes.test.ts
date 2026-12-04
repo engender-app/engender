@@ -84,6 +84,82 @@ describe('extractReleaseNotes', () => {
   });
 });
 
+describe('the What changed notes a release owes', () => {
+  /* From 1.3.0 a release that moves the schema or the Archive format owes the What changed
+     sheet notes in both languages, or a written reason it needs none. */
+  const moved = (answer: string, extra: string[] = []) =>
+    complete('1.4.0').replace('- Schema changes: none', `- Schema changes: ${answer}`).replace(/\n$/, `\n${extra.join('\n')}\n`);
+  const archiveMoved = complete('1.4.0').replace('- Archive format changes: none', '- Archive format changes: codec 3 drops the diary field');
+  const files = (record: Record<string, unknown>) => (version: string) => (version in record ? JSON.stringify(record[version]) : null);
+  const both = { '1.4.0': { en: ['Saved questions are gone.'], pl: ['Zapisanych pytań już nie ma.'] } };
+  const run = (text: string, notes: (version: string) => string | null) => extractReleaseNotes(changelog(text), '1.4.0', { readNotes: notes });
+  const failure = (text: string, notes: (version: string) => string | null) => {
+    try {
+      run(text, notes);
+    } catch (e) {
+      return (e as Error).message;
+    }
+    return '';
+  };
+
+  it('refuses a schema change with no notes and names the file it wants', () => {
+    expect(failure(moved('schema 126 drops a table'), files({}))).toMatch(/src\/lib\/whatChanged\/notes\/1\.4\.0\.json/);
+  });
+
+  it('refuses an Archive format change with no notes', () => {
+    expect(failure(archiveMoved, files({}))).toMatch(/Archive format changes.*1\.4\.0\.json|1\.4\.0\.json.*Archive format changes/s);
+  });
+
+  it('refuses notes in one language only', () => {
+    expect(failure(moved('schema 126'), files({ '1.4.0': { en: ['Gone.'] } }))).toMatch(/pl/);
+    expect(failure(moved('schema 126'), files({ '1.4.0': { en: ['Gone.'], pl: [] } }))).toMatch(/pl/);
+    expect(failure(moved('schema 126'), files({ '1.4.0': { en: [' '], pl: ['Nie ma.'] } }))).toMatch(/en/);
+  });
+
+  it('refuses notes whose languages hold a different number of paragraphs', () => {
+    expect(failure(moved('schema 126'), files({ '1.4.0': { en: ['One.', 'Two.'], pl: ['Raz.'] } }))).toMatch(/same number/);
+  });
+
+  it('refuses a notes file that is not JSON', () => {
+    expect(failure(moved('schema 126'), () => '{ nope')).toMatch(/1\.4\.0\.json/);
+  });
+
+  it('passes with notes in both languages', () => {
+    expect(failure(moved('schema 126'), files(both))).toBe('');
+    expect(failure(archiveMoved, files(both))).toBe('');
+  });
+
+  it('passes with a stated reason that no notes are needed', () => {
+    const stated = moved('schema 126 adds a column', ['- What changed notes: none needed, the migration only adds a column.']);
+    expect(failure(stated, files({}))).toBe('');
+  });
+
+  it('refuses "none needed" with no reason', () => {
+    for (const bare of ['none needed', 'none needed.', 'none needed,', 'none']) {
+      const stated = moved('schema 126', [`- What changed notes: ${bare}`]);
+      expect(failure(stated, files({})), bare).toMatch(/What changed notes/);
+    }
+  });
+
+  it('passes a release whose call-outs are all none, with no notes', () => {
+    expect(failure(complete('1.4.0'), files({}))).toBe('');
+  });
+
+  it('still checks a notes file that exists although the call-outs are none', () => {
+    expect(failure(complete('1.4.0'), files({ '1.4.0': { en: ['Gone.'], pl: [] } }))).toMatch(/pl/);
+  });
+
+  it('leaves releases before 1.3.0 alone', () => {
+    const old = complete('1.1.0', 'schema 100 changed');
+    expect(extractReleaseNotes(changelog(old), '1.1.0', { readNotes: files({}) })).toContain('schema 100 changed');
+  });
+
+  it('passes for the 1.3.0 section in this repository', () => {
+    const output = execFileSync(process.execPath, ['scripts/release-notes.mjs', '1.3.0'], { encoding: 'utf8' });
+    expect(output).toContain('- Schema changes: none');
+  });
+});
+
 describe('published stable release notes', () => {
   it('states the actual candidate schema in the section used by publication', () => {
     const output = execFileSync(process.execPath, ['scripts/release-notes.mjs', '1.1.0'], { encoding: 'utf8' });
