@@ -30,11 +30,15 @@ test('counts once with no route, query, credentials, referrer or body', async ()
   });
 });
 
-test.each(['android', 'offline', 'development', 'demo', 'self-hosted'])('does not count %s', async (kind) => {
+test.each(['android', 'offline', 'development', 'demo', 'hosted demo', 'self-hosted'])('does not count %s', async (kind) => {
   if (kind === 'android') vi.stubGlobal('window', { Capacitor: { getPlatform: () => 'android' } });
   if (kind === 'offline') vi.stubGlobal('navigator', { onLine: false });
   if (kind === 'development') vi.stubEnv('PROD', false);
   if (kind === 'demo') vi.stubEnv('VITE_DEMO', '1');
+  if (kind === 'hosted demo') {
+    vi.stubEnv('VITE_DEMO', '1');
+    vi.stubGlobal('location', { origin: 'https://demo.engender.app' });
+  }
   if (kind === 'self-hosted') vi.stubGlobal('location', { origin: 'https://journal.example' });
   const { countPageLoad } = await import('./page-load');
   countPageLoad();

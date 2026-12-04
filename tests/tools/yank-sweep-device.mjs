@@ -623,7 +623,7 @@ const markProfile = async (profile) => {
 };
 async function requirePersona() {
   const persona = await ev(`localStorage.getItem(${JSON.stringify(profileKey)}) === 'persona' &&
-    !!document.querySelector('[data-home-hello]')?.textContent?.includes('Alice')`);
+    !!document.querySelector('[data-home-hello]')?.textContent?.includes('Nina')`);
   if (!persona) throw new Error('--skip-seed needs a journal seeded as persona by a previous device sweep');
 }
 

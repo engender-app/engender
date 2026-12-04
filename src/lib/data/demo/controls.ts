@@ -11,7 +11,7 @@
    UI it happened. */
 
 import { batchWrites, journal, onTablesWritten } from '../live/journal.svelte';
-import { prefs } from '../prefs/store.svelte';
+import { chooseLanguage, flushPreferences, prefs, type AppLanguage } from '../prefs/store.svelte';
 import { PREFERENCE_DEFAULTS } from '../prefs/catalogue';
 import { withHasEntries } from '../acknowledgements';
 import { clearJournal, seedPersonaJournal } from './journal-seed';
@@ -52,6 +52,18 @@ async function reseed(seed: () => Promise<void>): Promise<void> {
 
 export async function resetDemo(): Promise<void> {
   await reseed(() => seedPersonaJournal(journal, undefined, getLocale()));
+}
+
+/** The public bar's language switch. The persona writes in the app's
+    language, so the journal is rebuilt in the new one before the switch
+    reloads the page. The theme a visitor picked survives it. */
+export async function switchDemoLanguage(language: AppLanguage): Promise<void> {
+  const theme = prefs.theme;
+  await reseed(() => seedPersonaJournal(journal, undefined, language));
+  prefs.theme = theme;
+  // The switch reloads the page, which would drop writes still in flight.
+  await flushPreferences();
+  await chooseLanguage(language);
 }
 
 /** The persona plus every other More-hub area - a

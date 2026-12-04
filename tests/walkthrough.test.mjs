@@ -7884,10 +7884,10 @@ try {
      nothing about it. */
   await page.goto(BASE + '/settings/notifications', { waitUntil: 'networkidle' });
   await booted();
-  const toggle = page.locator('[data-list-row="crash-notice"]').getByRole('switch');
+  const toggle = page.locator('[data-live-tile="crash-notice"]').getByRole('switch');
   if ((await toggle.getAttribute('aria-checked')) !== 'true') throw new Error('the crash notice is not on by default');
   await toggle.click();
-  await page.waitForFunction(() => document.querySelector('[data-list-row="crash-notice"] [role="switch"]')?.getAttribute('aria-checked') === 'false');
+  await page.waitForFunction(() => document.querySelector('[data-live-tile="crash-notice"] [role="switch"]')?.getAttribute('aria-checked') === 'false');
   await page.evaluate(() => localStorage.setItem('engender-last-crash', JSON.stringify({ type: 'TypeError', frames: ['chunks/walk.js:1:1'], appVersion: '9.9.9-walkthrough', day: '2026-12-03' })));
   await page.goto(BASE + '/', { waitUntil: 'networkidle' });
   await booted();
@@ -7896,7 +7896,7 @@ try {
   if (await page.locator('[data-crash-notice]').count()) throw new Error('the notice showed while switched off');
   await page.goto(BASE + '/settings/notifications', { waitUntil: 'networkidle' });
   await booted();
-  await page.locator('[data-list-row="crash-notice"]').getByRole('switch').click();
+  await page.locator('[data-live-tile="crash-notice"]').getByRole('switch').click();
   ok('an error on one start leaves its type and location, never its message, the next start offers it once, and its switch silences it');
 } catch (e) { fail('crash notice', e); }
 });

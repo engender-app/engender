@@ -11,7 +11,7 @@
    it reports failures by raising a toast, which is an app-level concern the data layer has
    no business knowing about. */
 
-import { androidPickedBytes, cameraPhotoPicker, filePhotoPicker, PickDeferredError, type PickedBytes } from '../data/photos/picker';
+import { androidPickedBytes, cameraPhotoPicker, filePhotoPicker, PickDeferredError, sharedPhotoTokens, type PickedBytes } from '../data/photos/picker';
 import { claimPending, holdPending, type ClaimBy } from './pendingPick';
 import { isSessionLocked } from './lock.svelte';
 import { m } from '$lib/paraglide/messages';
@@ -82,13 +82,29 @@ async function lockedMeanwhile(source: { recheck?(): Promise<void> }, claimBy: C
 export async function claimPendingPhotos(claimBy: ClaimBy, canUse: () => boolean = () => true): Promise<NormalizedPhoto[]> {
   // Asked before the token is taken: a file read for a screen that has gone again is lost for good.
   if (!canUse()) return [];
-  const tokens = claimPending(claimBy, location.pathname);
-  if (!tokens) return [];
+  const pending = claimPending(claimBy, location.pathname);
+  if (!pending) return [];
   // Read one at a time inside normalizeAll, so a held multi-pick keeps the
   // one-raw-file-at-a-time budget.
-  const photos = await normalizeAll(tokens.map((token): PickedBytes => () => androidPickedBytes(token)));
-  if (photos.length) toast(m.picked_while_locked_added());
+  const photos = await normalizeAll(pending.tokens.map((token): PickedBytes => () => androidPickedBytes(token)));
+  if (photos.length && !pending.shared) toast(m.picked_while_locked_added());
   return photos;
+}
+
+/** Photos another app shared, held for Photos by token, unread, once the
+    journal is open (platform-sync.ts). False when there was no share or it
+    was refused, which the picker's own toast reports. */
+export async function takeSharedPhotos(): Promise<boolean> {
+  let tokens: string[];
+  try {
+    tokens = await sharedPhotoTokens();
+  } catch (error) {
+    toastPickFailure(error, 'photos shared from another app could not be taken');
+    return false;
+  }
+  if (!tokens.length) return false;
+  holdPending('photos', '/media/photos', tokens, Date.now(), true);
+  return true;
 }
 
 /** Normalizes whatever bytes a picker returned, dropping and reporting

@@ -75,9 +75,16 @@ origin serves gzip as before. Getting the order wrong is what to avoid: the
 snippet without the module is an unknown directive, and nginx refuses to start
 rather than ignoring it.
 
-For a hosted demo, `npm run build:demo-hosting` writes Brotli quality 11
-sidecars into `build/` after the PWA asset list has been generated. Upload
-the whole directory. The optional snippet serves those files to clients
+For a hosted demo, `npm run build:demo-hosting` builds the public demo and
+writes Brotli quality 11 sidecars into `build/` after the PWA asset list has
+been generated. Upload the whole directory, to its own origin and never into
+the Journal's release directory. The public demo is a demo build with
+`ENGENDER_PUBLIC_DEMO=1` on top: its bar says the journal is invented and
+offers only language, theme, Phone or Web and Start over, its database has a
+name of its own, it makes no install offer and links no manifest, export and
+import stop before writing anything, and its document carries
+`<meta name="robots" content="noindex">`. `tests/guards/public-demo-check.mjs`
+checks all of that against the build. The optional snippet serves those files to clients
 accepting Brotli and keeps quality 5 dynamic compression as the fallback.
 Compression adds build time and release storage; the decoded bytes stay the
 same. Use `npm run build` for Android: hosting sidecars do not belong in the

@@ -74,7 +74,7 @@ renders an install prompt. Android resolves that record from its own list.
 Cold runs record the requested and actual route including query parameters,
 theme, boot state and profile. Query parameters must match. The profile
 check also reads the journal's
-entry-presence cache; persona preparation checks Alice's greeting. Both
+entry-presence cache; persona preparation checks Nina's greeting. Both
 themes record onboarding and the PIN gate. The PIN epilogue restores the
 persona before capturing it, even when the preceding profile was empty.
 PIN setup runs once; each requested theme is applied after setup and route

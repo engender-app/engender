@@ -12,6 +12,7 @@ import dev.engender.app.crash.NativeCrash;
 import dev.engender.app.lock.LockTimingPlugin;
 import dev.engender.app.photos.CameraCapture;
 import dev.engender.app.photos.PickedFiles;
+import dev.engender.app.photos.SharedPhotos;
 import dev.engender.app.reminders.ReminderScheduler;
 import dev.engender.app.screencapture.ScreenCapturePlugin;
 
@@ -59,6 +60,7 @@ public final class DeviceStores {
             FileDeliveryPlugin::wipe,
             CameraCapture::cancel,
             owner -> PickedFiles.clear(),
+            owner -> SharedPhotos.clear(),
             LockTimingPlugin::wipe,
             ScreenCapturePlugin::wipe,
             SensitiveClipboard::wipe,

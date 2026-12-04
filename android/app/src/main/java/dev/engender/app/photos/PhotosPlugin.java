@@ -237,6 +237,26 @@ public class PhotosPlugin extends Plugin {
         that is 34 calls. */
     private static final int CHUNK_BYTES = 3 * 256 * 1024;
 
+    /** Photos another app shared, held behind tokens like a gallery pick and
+        checked the same way. Asked only once the journal is open; an empty
+        answer leaves the current pick alone. A refused share is gone, as a
+        refused pick is: the page says why, and sharing again is the retry. */
+    @PluginMethod
+    public void takeShared(PluginCall call) {
+        JSObject result = new JSObject();
+        JSArray tokens = new JSArray();
+        try {
+            List<Uri> shared = SharedPhotos.take();
+            if (!shared.isEmpty()) {
+                for (String token : hold(shared, PHOTO_SIZE_CEILING)) tokens.put(token);
+            }
+            result.put("tokens", tokens);
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject(message(e), e);
+        }
+    }
+
     /** Makes a token the page just read redeemable once more: the app locked
         while the file was being read and the page keeps only the token. */
     @PluginMethod

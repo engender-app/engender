@@ -579,10 +579,10 @@ a failed group does not cancel its siblings.
 
 | Group | Starting state and retained sequence | Baseline flow span |
 | --- | --- | --- |
-| journal | Alice persona. Entry writes remain before search; stale-backup notice stays before archive and CSV exports. | 193 seconds |
-| setup | Alice persona. Onboarding variants stay together; the forgotten-PIN reset restores the persona before wrapped and comparison. Journal-book reset stays before regimen and route checks. | 296 seconds |
-| features | Alice persona. The demo-jump overlap check stays before fill-every-feature and its consumers. Coming-back restores the full fixture before letters, comparison, import, injection map and eras. | 205 seconds |
-| actions | Alice persona plus the full fixture, needed by quick-add dose. The full-fixture reset stays before appointments; effects reset stays before media. Recovery-key creation, mode changes and recovery at the gate stay together at the end. | 263 seconds |
+| journal | Nina persona. Entry writes remain before search; stale-backup notice stays before archive and CSV exports. | 193 seconds |
+| setup | Nina persona. Onboarding variants stay together; the forgotten-PIN reset restores the persona before wrapped and comparison. Journal-book reset stays before regimen and route checks. | 296 seconds |
+| features | Nina persona. The demo-jump overlap check stays before fill-every-feature and its consumers. Coming-back restores the full fixture before letters, comparison, import, injection map and eras. | 205 seconds |
+| actions | Nina persona plus the full fixture, needed by quick-add dose. The full-fixture reset stays before appointments; effects reset stays before media. Recovery-key creation, mode changes and recovery at the gate stay together at the end. | 263 seconds |
 
 The split uses timestamps from passing [Checks run 37223064935](https://github.com/engender-app/engender/actions/runs/37223064935),
 job 111497183448. The unsplit job took 1064 seconds (17.73 runner minutes),
@@ -717,6 +717,7 @@ To run one on its own, use
 | `restore-previous-journal` | after a migration fails past its copy, the failure screen offers the journal from before the update and restoring it boots, on the web (a control retry of the stamped live file must fail); an interrupted restore finishes by itself on the next boot; "Try opening again" pressed the frame it appears boots like a slow retry, 5 of 5 |
 | `day-addresses` | malformed day addresses keep the unavailable notice, navigation and Back; ISO dates select the right day, future entries are refused, and same-route navigation reads the second letter |
 | `search-return-privacy` | a search restored after opening an entry never writes its query to Web Storage, and a closed profile holds no trace of it |
+| `public-demo-check` | the hosted demo build (ENGENDER_PUBLIC_DEMO=1): a no-index document with no manifest, no development controls in the bundle, the invented-journal line on Home, a barless editor and a sheet in English and Polish, a bar with language, theme, Phone or Web and Start over only, the journal under its own database name, no install offer, export and import stopping with the demo line, a language switch that rebuilds Nina's journal, and no page-opening count |
 | `device-recovery-check` | recovery after real key loss, against a production build, where the first run is real |
 | `settings-erase-check` | Settings' Delete everything in passphrase, PIN, biometric (virtual authenticator with PRF) and device-bound (the web's Unlocked) mode, against a production build: Buy Me a Coffee support link immediately above About; a saved photo makes the OPFS fixture independent of deferred housekeeping; cancelling preserves every root entry and photo byte; confirming lands at first run saying so once (a reload does not repeat it) with no device key left; a new journal finds nothing from before (a control search finds the entry first) |
 | `reset-restart-check` | Delete everything killed within 160 ms of the reset, at seeds 6501 to 6530, against a production build: an erased cut returns to first run with no app-owned mirrors or preferences left, and a partial cut keeps an openable journal |

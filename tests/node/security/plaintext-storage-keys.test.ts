@@ -37,6 +37,7 @@ const PLAINTEXT_LOCAL_STORAGE: Record<string, string> = {
 const NOT_LOCAL_STORAGE: Record<string, string> = {
   'engender-journal-initialization': 'a Web Lock name',
   'engender-device-key': 'an IndexedDB database name',
+  'engender-demo': "the hosted demo's SQLite file name, engender-demo.sqlite3",
   'engender-search-return': 'a legacy sessionStorage key, only ever removed',
   'engender-shell': 'the offline shell cache name prefix and its client-count URL',
   'engender-app': 'the GitHub organisation in a source link',

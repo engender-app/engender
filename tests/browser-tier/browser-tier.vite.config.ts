@@ -117,6 +117,7 @@ export default defineConfig({
      its own journal. */
   define: {
     __DEMO__: JSON.stringify(false),
+    __PUBLIC_DEMO__: JSON.stringify(false),
     __APP_VERSION__: JSON.stringify('0.0.0-browser-tier')
   },
   // Same exclusion the app's own config needs: pre-bundling

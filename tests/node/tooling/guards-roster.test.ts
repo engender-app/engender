@@ -78,11 +78,14 @@ describe('guard roster', () => {
       expect(['dev', 'built']).toContain(guard.tier);
       expect(guard.holds).not.toBe('');
       expect(files).toContain(`${guard.name}.mjs`);
-      expect(guard.build === undefined || guard.build === 'production').toBe(true);
+      expect([undefined, 'public-demo', 'production']).toContain(guard.build);
     }
     const production = roster.findIndex((guard: { build?: string }) => guard.build === 'production');
     expect(production).toBeGreaterThanOrEqual(0);
     expect(roster.slice(production).every((guard: { build?: string }) => guard.build === 'production')).toBe(true);
+    // Builds share build/: the demo's guards, then the hosted demo's, then production's.
+    const order = roster.map((guard: { build?: string }) => ['demo', 'public-demo', 'production'].indexOf(guard.build ?? 'demo'));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(read('package.json')).not.toMatch(/node tests\/(?:guards\/)?(?:leave-lock-check|date-picker-check)\.mjs/);
     expect(read('.github/workflows/ci.yml')).toContain('node tests/run-guards.mjs --tier');
   });

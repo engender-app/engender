@@ -22,7 +22,7 @@ const check = (name, pass, detail) => (pass ? ok(name) : fail(name, detail));
 const server = await createServer({
   configFile: `${here}/../browser-tier/browser-tier.vite.config.ts`,
   server: { port: 0 },
-  define: { __DEMO__: 'true' },
+  define: { __DEMO__: 'true', __PUBLIC_DEMO__: 'false' },
   logLevel: 'error'
 });
 await server.listen();

@@ -27,6 +27,8 @@ Each surface reads the disguise, with the code that does it:
   live alias (`DisguiseState.java`, read in `src/app.html` and
   `src/lib/data/prefs/boot-cache.ts`), because the restart can land before the
   WebView writes its boot mirror.
+- **Shortcut and share sheet** (1.3.0). The disguised alias declares neither;
+  the share sheet prints the application's label, which no alias changes.
 - **Home-screen widgets.** The quick-log, tally and Safe Space widgets show a
   neutral header and labels, redrawn when disguise changes
   (`DisguisableWidgetProvider.java`).

@@ -506,6 +506,13 @@
     return () => controller.abort();
   });
 
+  /* Setup sends every other address back to its steps, so shares and launch routes
+     wait until it is over; a change here restarts the sync below, which takes them. */
+  let settingUp = $derived(!prefs.onboarded || page.url.pathname.startsWith('/onboarding'));
+  /* Shared photos also wait for the gate; unlocking restarts the sync below. */
+  let gateActive = $derived(locked || needsPassphrase || needsAuthentication ||
+    needsDeviceRecovery || needsAccessModeAfterRecovery);
+
   /* Every Android-only effect that used to live here one at a time -
      reminder schedule sync, stock run-out reconciliation, launch-route
      consumption, visibility/focus resync, the back button, the disguise
@@ -543,6 +550,8 @@
     const launcherIconShape = prefs.launcherIconShape;
     const lockAfter = prefs.lockAfter;
     const allowScreenCapture = prefs.allowScreenCapture;
+    const settingUpNow = settingUp;
+    const gateActiveNow = gateActive;
 
     let cleanup: (() => void) | undefined;
     let unmounted = false;
@@ -576,6 +585,8 @@
         cleanup = startAndroidPlatformSync({
           isAndroid,
           isReady: () => isReadyState(bootState),
+          // Loaded at the first ask, after the journal opens: the photo pipeline is no part of boot.
+          takeSharedPhotos: () => import('$lib/stores/photoPicking').then((photos) => photos.takeSharedPhotos()),
           todayEpochDay,
           prefs: {
             checkInEnabled,
@@ -591,7 +602,8 @@
             palette,
             launcherIconShape,
             lockAfter,
-            allowScreenCapture
+            allowScreenCapture,
+            settingUp: settingUpNow
           },
           journal: {
             reminders: journal.reminders,
@@ -613,8 +625,7 @@
           },
           androidBackButton,
           androidStepBack,
-          isGateActive: () => locked || needsPassphrase || needsAuthentication ||
-            needsDeviceRecovery || needsAccessModeAfterRecovery,
+          isGateActive: () => gateActiveNow,
           reminderTexts: () => ({
             channelReminders: m.reminders(),
             channelCheckIn: m.checkin_title(),

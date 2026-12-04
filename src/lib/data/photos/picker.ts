@@ -196,6 +196,19 @@ function deferWhileLocked(options: PickerOptions | undefined, tokens: string[]):
   if (tokens.length && options?.deferIf?.()) throw new PickDeferredError(tokens);
 }
 
+/** The tokens native holds for photos another app shared (PhotosPlugin
+    takeShared), each checked by declared size and the selection by count and
+    total, as a gallery pick is. Empty when nothing was shared. */
+export async function sharedPhotoTokens(): Promise<string[]> {
+  return pickOnAndroid(async () => {
+    const { tokens } = await androidPhotos.takeShared();
+    if (tokens.length > MAX_PICK_COUNT) {
+      throw new MediaBudgetError('pick-selection', `Shared ${tokens.length} files; the limit is ${MAX_PICK_COUNT}`);
+    }
+    return tokens;
+  }, true);
+}
+
 export function filePhotoPicker(options?: PickerOptions): PhotoSelectionPicker {
   const last = { tokens: [] as string[], read: 0 };
   return {

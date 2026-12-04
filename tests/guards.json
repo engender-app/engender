@@ -596,6 +596,12 @@
     "holds": "a search restored after opening an entry never writes its query to Web Storage, and a closed profile holds no trace of it"
   },
   {
+    "name": "public-demo-check",
+    "tier": "built",
+    "holds": "the hosted demo build (ENGENDER_PUBLIC_DEMO=1): a no-index document with no manifest, no development controls in the bundle, the invented-journal line on Home, a barless editor and a sheet in English and Polish, a bar with language, theme, Phone or Web and Start over only, the journal under its own database name, no install offer, export and import stopping with the demo line, a language switch that rebuilds Nina's journal, and no page-opening count",
+    "build": "public-demo"
+  },
+  {
     "name": "device-recovery-check",
     "tier": "built",
     "holds": "recovery after real key loss, against a production build, where the first run is real",

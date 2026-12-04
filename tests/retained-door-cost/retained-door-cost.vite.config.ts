@@ -43,7 +43,7 @@ export default defineConfig({
     queryExperiment(),
     svelte({ configFile: false })
   ],
-  define: { __RETAINED64_BUILD__: JSON.stringify(buildIdentity), __DEMO__: 'false', __APP_VERSION__: JSON.stringify('0.0.0-retained-door-cost') },
+  define: { __RETAINED64_BUILD__: JSON.stringify(buildIdentity), __DEMO__: 'false', __PUBLIC_DEMO__: 'false', __APP_VERSION__: JSON.stringify('0.0.0-retained-door-cost') },
   resolve: { alias: {
     '/tests/retained-door-cost/operation-recording': resolve(repo, 'tests/retained-door-cost/operation-recording.ts'),
     '$lib/stores/today.svelte': resolve(repo, 'tests/long-journal/today-stub.ts'),

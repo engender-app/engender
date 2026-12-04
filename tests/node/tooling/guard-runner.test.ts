@@ -145,6 +145,17 @@ describe('guard runner', () => {
     ]);
   });
 
+  it('builds the hosted demo with the public flag on top of the demo flag', async () => {
+    const builds: NodeJS.ProcessEnv[] = [];
+    await runGuards([{ name: 'public-demo-check', tier: 'built', holds: 'public', build: 'public-demo' }], {
+      run: async (_command: string, args: string[], env: NodeJS.ProcessEnv) => {
+        if (args[0] === 'run') builds.push(env);
+        return 0;
+      }, log: () => {}
+    });
+    expect(builds).toEqual([{ VITE_DEMO: '1', ENGENDER_PUBLIC_DEMO: '1' }]);
+  });
+
   it('records a failed build for its guards and still tries the production build', async () => {
     const calls: string[][] = [];
     const results = await runGuards([

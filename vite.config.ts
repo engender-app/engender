@@ -345,7 +345,7 @@ export default defineConfig(({ command }) => ({
   build: { target: BUILD_TARGET, sourcemap: 'hidden' },
   worker: { format: 'es', plugins: () => [notices.worker] },
   // A literal, not an exported const, so Rollup can fold `if (__DEMO__)`
-  // and drop the Alice persona and the demo bar from a production bundle
+  // and drop the Nina persona and the demo bar from a production bundle
   // rather than shipping them behind a runtime flag. True while developing,
   // and in a build only when VITE_DEMO=1 asks for it - which is what
   // `npm run test:walkthrough` does, since the walkthrough drives the
@@ -363,6 +363,13 @@ export default defineConfig(({ command }) => ({
       __PARAGLIDE_STATIC_LOCALE__: 'undefined'
     } : {}),
     __DEMO__: JSON.stringify(command === 'serve' || process.env.VITE_DEMO === '1'),
+    // The demo a stranger is sent to (`npm run build:demo-hosting`): the
+    // public bar in place of the development one, its own database name, no
+    // install offer and a no-index shell. Never true under `vite dev`, which
+    // keeps every development control.
+    __PUBLIC_DEMO__: JSON.stringify(
+      command === 'build' && process.env.VITE_DEMO === '1' && process.env.ENGENDER_PUBLIC_DEMO === '1'
+    ),
     __APP_VERSION__: JSON.stringify(appVersion())
   },
   // Pre-bundling would inline the sqlite3mc wasm module in a way that

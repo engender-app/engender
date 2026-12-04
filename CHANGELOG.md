@@ -8,6 +8,12 @@ update, and "none" is a perfectly good answer to any of them.
 
 ## 1.3.0
 
+On Android, engender appears in the share sheet for images. Sharing one photo
+or several from another app opens the app, asks for the lock if one is set,
+and then asks which day the photos belong to. Nothing from a share is kept
+until the journal is open. While the app is disguised as Notes, it is not in
+the share sheet.
+
 On Android, a long press on the app icon offers New entry, which opens a new
 entry for today. If a lock is set, the app asks for it first. While the app is
 disguised as Notes, the long press offers no such option.
@@ -19,6 +25,15 @@ mode, whether disguise is on and the app language, with an empty line for what
 happened. Send by email opens a draft to help@engender.app in your own mail app,
 and Copy puts the same text on the clipboard for a GitHub issue. The report holds
 nothing from the journal.
+
+There is a public demo at demo.engender.app. It opens an invented journal, and a
+bar on every screen says so and cannot be closed. The bar switches the language
+and the theme, shows the app in a phone frame or across the browser window, and
+starts the demo over. The demo keeps its journal apart from a real one in the
+same browser, does not offer to install itself, and stops journal exports,
+backups and imports before they write anything. Search engines are asked not to
+list it, and it sends no page-opening count. The invented journal now belongs to
+Nina and names no real clinic or lab.
 
 After an error the app did not expect, the next start shows a notice on Today
 that opens the same report with the error's type and where in the code it
