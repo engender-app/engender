@@ -18,7 +18,7 @@ cat > "$upload/archive.tar.gz"
 
 # The digest the build job recorded arrives with the upload (the CI side runs
 # `ssh ... sha256:<digest>`; a forced command sees it as SSH_ORIGINAL_COMMAND).
-# The archive is the web bundle itself, so this is the same hash.
+# The archive is the web or demo bundle itself, so this is the same hash.
 if [[ ! "${SSH_ORIGINAL_COMMAND:-}" =~ ^(demo\ )?sha256:([0-9a-f]{64})$ ]]; then
   echo 'Upload must name the expected sha256 digest' >&2
   exit 1
@@ -74,19 +74,20 @@ PY
   name="$version-${expected:0:12}"
   release="$base/releases/$name"
   previous=$(readlink current 2>/dev/null || true)
-  if [[ -e "$release" ]]; then
-    if [[ "$previous" == "$release" ]]; then
-      echo 'Release already active'
-      exit 0
-    fi
-    echo "Demo release $name already exists and is not the active one" >&2
-    exit 1
+  if [[ "$previous" == "$release" ]]; then
+    echo 'Release already active'
+    exit 0
   fi
-  mkdir -p releases
-  mv "$upload/build" "$release"
+  # A directory of this name holds these bytes: the name carries the digest,
+  # and mv puts it there whole. One that a failed switch left behind is reused.
+  if [[ ! -e "$release" ]]; then
+    mkdir -p releases
+    mv "$upload/build" "$release"
+  fi
   ln -sfn "$release" next
   mv -T next current
   # Keep the new release and the one it replaced, delete the rest.
+  shopt -s nullglob
   for old in releases/*/; do
     old=${old%/}
     [[ "$base/$old" == "$release" || "$base/$old" == "$previous" ]] || rm -rf "$old"

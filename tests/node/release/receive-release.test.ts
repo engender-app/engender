@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
@@ -124,16 +124,19 @@ describe('trusted deployment receiver, demo mode', () => {
     expect(readlinkSync(join(demo, 'current'))).toContain('1.2.3-');
   });
 
-  it('refuses an existing release name that is not the active one', () => {
+  it('switches to a release a failed switch left behind, on a rerun of the same upload', () => {
     const { demo, run } = receiver();
     expect(demoRun(run, '1.2.3').status).toBe(0);
     const first = readlinkSync(join(demo, 'current'));
     expect(demoRun(run, '1.2.4').status).toBe(0);
-    mkdirSync(first, { recursive: true });
-    const again = demoRun(run, '1.2.3');
-    expect(again.status).not.toBe(0);
-    expect(again.stderr).toContain('already exists');
-    expect(readlinkSync(join(demo, 'current'))).toContain('1.2.4-');
+    const second = readlinkSync(join(demo, 'current'));
+    // The directory landed but the switch did not: current still names 1.2.3.
+    symlinkSync(first, join(demo, 'next'));
+    renameSync(join(demo, 'next'), join(demo, 'current'));
+    const again = demoRun(run, '1.2.4');
+    expect(again.status, again.stderr).toBe(0);
+    expect(readlinkSync(join(demo, 'current'))).toBe(second);
+    expect(releases(demo)).toHaveLength(2);
   });
 
   it.each(['code', 'traversal', 'symlink', 'hardlink', 'incomplete'])('rejects %s without switching', (kind) => {

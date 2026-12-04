@@ -142,32 +142,38 @@ extracts it to `/srv/engender-demo/releases/<version>-<12 digest characters>`,
 switches `current` and keeps that release and the one before it. The job then
 reads `release.json` and `index.html` back from `https://demo.engender.app`.
 Prerelease tags do not deploy the demo. Rerunning only `deploy-demo` is safe:
-an identical upload reports `Release already active`.
+an identical upload reports `Release already active`, and one whose switch
+failed switches to the directory it already left.
 
 On the VPS, before the first release that deploys the demo: reinstall
 `deploy/receive-release.sh` as described under "Deploy command" (root-owned,
 mode 755, `/usr/local/libexec/engender-receive-release`), and make sure
-`/srv/engender-demo` and its `releases` directory belong to `journal`. The old
-receiver refuses `demo sha256:<digest>`:
+everything under `/srv/engender-demo` belongs to `journal`, or the receiver
+cannot delete old releases. The old receiver refuses `demo sha256:<digest>`:
 
 ```bash
 sudo install -d -o journal -g journal -m 0755 /srv/engender-demo /srv/engender-demo/releases
+sudo chown -R journal:journal /srv/engender-demo
 ```
 
-Fallback, to upload by hand from a checkout of the tag:
+Fallback, to upload by hand from a checkout of the tag. It goes through the
+same receiver, as `journal`, from an account with sudo on the VPS:
 
 ```bash
+git describe --tags --exact-match
 npm ci && npm run build:demo-hosting
 node tests/guards/public-demo-check.mjs
-release=/srv/engender-demo/releases/$(git describe --tags --exact-match)
-rsync -a --delete build/ "zabka-vps:$release/"
-ssh zabka-vps "ln -sfn $release /srv/engender-demo/next && mv -T /srv/engender-demo/next /srv/engender-demo/current"
+tar -C build -czf demo.tar.gz .
+digest=$(sha256sum demo.tar.gz | cut -d' ' -f1)
+scp demo.tar.gz zabka-vps:/tmp/demo.tar.gz
+ssh -t zabka-vps "sudo -u journal env SSH_ORIGINAL_COMMAND='demo sha256:$digest' /usr/local/libexec/engender-receive-release < /tmp/demo.tar.gz; rm /tmp/demo.tar.gz"
 ```
 
-`mv -T` replaces the `current` symlink in one rename, so no request sees half
-of two builds. For a manual upload keep the previous release directory until the
-new one has been checked, then delete it; `--exact-match` stops the upload when
-the checkout is not exactly on a tag. To check, `curl -sI https://demo.engender.app/` shows the
+The archive goes over first so that sudo's password prompt has the terminal
+to itself.
+
+`git describe --exact-match` fails when the checkout is not exactly on a tag;
+stop there. To check, `curl -sI https://demo.engender.app/` shows the
 Journal's security headers, the page carries `<meta name="robots"
 content="noindex">`, and it opens
 on Nina's journal in English and, after the language switch in the demo bar, in
