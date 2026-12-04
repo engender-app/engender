@@ -633,7 +633,7 @@ await block('backing up to a picked folder on the web', 6, async () => {
 });
 
 // --- folder sync on the web, with OPFS handles standing in for the picked folder --
-await block('folder sync on the web', 6, async () => {
+await block('folder sync on the web', 7, async () => {
   const r = await load('/web-folder-sync.html', 'web-folder-sync-probe', 60_000);
   if (r.error) throw new Error(r.error);
 
@@ -665,6 +665,11 @@ await block('folder sync on the web', 6, async () => {
   if (r.afterNewFolder?.enabled === true && r.afterNewFolder.position?.through === 0 && r.afterForget?.enabled === false)
     ok('another folder starts the position over and keeps the switch; a reset forgets both');
   else fail('another folder and a reset', JSON.stringify({ newFolder: r.afterNewFolder, forget: r.afterForget }));
+
+  const late = r.afterLateOutcome;
+  if (late?.enabled === false && late.position?.through === 0 && late.last?.at === 1)
+    ok("an outcome that ends after another pick and a switch-off records itself without moving the new folder's position or the switch");
+  else fail('a late outcome leaves the new folder alone', JSON.stringify(late));
 });
 
 // --- the archive, packed on the real platform and downloaded --

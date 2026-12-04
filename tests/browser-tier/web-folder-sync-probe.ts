@@ -12,8 +12,9 @@ import {
   loadBackupDestination,
   loadFolderSync,
   recordBackupSuccess,
+  recordFolderSyncOutcome,
   saveBackupDestination,
-  saveFolderSync
+  setFolderSyncEnabled
 } from '../../src/lib/data/archive/web-backup-destination.ts';
 import { runWebFolderBackup, type BackupFolder } from '../../src/lib/data/archive/web-folder-backup.ts';
 import { runWebFolderSync } from '../../src/lib/data/archive/web-folder-sync.ts';
@@ -99,7 +100,7 @@ async function run() {
 
   result.syncDefault = await loadFolderSync();
   let destination = await saveBackupDestination(shared as unknown as BackupFolder);
-  await saveFolderSync({ ...(await loadFolderSync()), enabled: true });
+  await setFolderSyncEnabled(true);
 
   // This browser's own backup lands in the folder first; it is never merged back.
   const own = await runWebFolderBackup(
@@ -119,7 +120,7 @@ async function run() {
       merge: (contents) => browser.journal.archive.merge(contents)
     });
     if (outcome.outcome !== 'none' && outcome.outcome !== 'lost-access')
-      await saveFolderSync({ ...sync, position: outcome.position, last: { outcome: outcome.outcome, at: Date.now() } });
+      await recordFolderSyncOutcome(sync.pickedAt, outcome.position, { outcome: outcome.outcome, at: Date.now() });
     return outcome;
   };
   const first = await syncOnce();
@@ -142,6 +143,10 @@ async function run() {
   const other = await root.getDirectoryHandle('another-folder', { create: true });
   await saveBackupDestination(other as unknown as BackupFolder);
   result.afterNewFolder = await loadFolderSync();
+  // A sync of the old folder that ends after the pick, with the switch turned off meanwhile.
+  await setFolderSyncEnabled(false);
+  await recordFolderSyncOutcome(result.syncKept ? (result.syncKept as { pickedAt: number }).pickedAt : 0, { through: 999, tried: ['late.gnd'] }, { outcome: 'merged', at: 1 });
+  result.afterLateOutcome = await loadFolderSync();
 
   await forgetBackupDestination();
   result.afterForget = await loadFolderSync();

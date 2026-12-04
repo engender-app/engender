@@ -17,7 +17,7 @@
     loadFolderSync,
     pickBackupFolder,
     saveBackupDestination,
-    saveFolderSync,
+    setFolderSyncEnabled,
     type WebBackupDestination
   } from '$lib/data/archive/web-backup-destination';
   import { backUpToWebFolder, checkWebBackupNow, onWebBackupChange } from '$lib/data/archive/web-backup-scheduler';
@@ -533,13 +533,11 @@
     if (webAccess === 'granted') checkWebBackupNow();
   }
 
-  /* Read fresh before writing, so a merge the schedule recorded meanwhile is kept. Nothing
-     runs at the switch: the next open looks, as on Android. */
+  /* Nothing runs at the switch: the next open looks, as on Android. */
   async function setWebFolderSync(enabled: boolean) {
     autoFolderSync = enabled;
     try {
-      const sync = { ...(await loadFolderSync()), enabled };
-      await saveFolderSync(sync);
+      await setFolderSyncEnabled(enabled);
     } catch (error) {
       console.error('could not configure folder sync', error);
       autoFolderSync = !enabled;

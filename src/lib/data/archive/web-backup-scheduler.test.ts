@@ -54,9 +54,10 @@ vi.mock('./web-backup-destination', () => ({
     (stored.destination = { ...destination, lastSuccessAt: at, written, lastFailure: null }),
   recordBackupFailure: async (destination: WebBackupDestination, kind: 'failed' | 'lost-access', at: number) =>
     (stored.destination = { ...destination, lastFailure: { at, kind } }),
-  loadFolderSync: async () => stored.sync ?? { enabled: false, position: { through: 0, tried: [] }, last: null },
-  saveFolderSync: async (sync: WebFolderSync) => {
-    stored.sync = sync;
+  loadFolderSync: async () => stored.sync ?? { enabled: false, position: { through: 0, tried: [] }, last: null, pickedAt: 0 },
+  recordFolderSyncOutcome: async (pickedAt: number, position: WebFolderSync['position'], last: WebFolderSync['last']) => {
+    const sync = stored.sync!;
+    stored.sync = { ...sync, last, ...(sync.pickedAt === pickedAt ? { position } : {}) };
   }
 }));
 
@@ -261,7 +262,7 @@ async function phoneArchive(password = 'the saved backup password') {
   }, password));
 }
 const PHONE = 'auto-phone-journal-2026-12-06-20261206T080000Z.gnd';
-const syncOn = () => (stored.sync = { enabled: true, position: { through: 0, tried: [] }, last: null });
+const syncOn = () => (stored.sync = { enabled: true, position: { through: 0, tried: [] }, last: null, pickedAt: 1 });
 
 describe('folder sync on the web', () => {
   test('is off until switched on: an archive from another device is left alone', async () => {
@@ -284,10 +285,19 @@ describe('folder sync on the web', () => {
 
     expect(order).toEqual(['merge', 'backup']);
     expect(toast).toHaveBeenCalledWith('Merged', { kind: 'folder-sync' });
-    expect(stored.sync).toEqual({ enabled: true, position: { through: START - DAY, tried: [PHONE] }, last: { outcome: 'merged', at: START } });
+    expect(stored.sync).toEqual({ enabled: true, position: { through: START - DAY, tried: [PHONE] }, last: { outcome: 'merged', at: START }, pickedAt: 1 });
     // Its own backup, written just after, is never merged back.
     await openAt(START + 8 * DAY);
     expect(archive.merge).toHaveBeenCalledTimes(1);
+  });
+
+  test('switching it off while a merge runs stays off', async () => {
+    syncOn();
+    folder.put(PHONE, await phoneArchive(), START - DAY);
+    archive.merge.mockImplementation(async () => void (stored.sync = { ...stored.sync!, enabled: false }));
+    await openAt(START);
+    expect(stored.sync?.enabled).toBe(false);
+    expect(stored.sync?.last?.outcome).toBe('merged');
   });
 
   test('an archive under another password is reported once and not tried again', async () => {

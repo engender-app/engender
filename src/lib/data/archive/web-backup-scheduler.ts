@@ -30,12 +30,13 @@ import { exportFailureNoticeStep } from './failureNotice';
 import type { PackWatch } from './pack';
 import { folderAccess, runWebFolderBackup } from './web-folder-backup';
 import { runWebFolderSync } from './web-folder-sync';
+import type { FolderSyncOutcome } from './android-auto-export-bridge';
 import {
   loadBackupDestination,
   loadFolderSync,
   recordBackupFailure,
   recordBackupSuccess,
-  saveFolderSync,
+  recordFolderSyncOutcome,
   type BackupFailureKind,
   type WebBackupDestination
 } from './web-backup-destination';
@@ -171,11 +172,11 @@ async function reportFailure(failedNow: boolean, at: number) {
   if (prefs.heldExportFailureNotice !== step.held) await setPreferenceDurably('heldExportFailureNotice', step.held);
 }
 
-const SYNC_TOAST = {
+const SYNC_TOAST: Partial<Record<FolderSyncOutcome, () => string>> = {
   merged: () => m.exp_folder_merged_toast(),
   'wrong-password': () => m.exp_folder_wrong_password_toast(),
   'no-space': () => m.exp_folder_no_space_toast()
-} as Record<string, () => string>;
+};
 
 /* Another device's newer archive, merged through the import screen's Merge. A folder the
    browser does not grant now is left for the export screen to show; the position stays. */
@@ -197,8 +198,10 @@ async function syncFromFolder(signal: AbortSignal, now: number) {
       signal
     });
   });
+  // A folder lost meanwhile: an open export screen shows the line under the switch.
+  if (result?.outcome === 'lost-access') changed();
   if (!result || result.outcome === 'none' || result.outcome === 'lost-access') return;
-  await saveFolderSync({ ...sync, position: result.position, last: { outcome: result.outcome, at: now } });
+  await recordFolderSyncOutcome(sync.pickedAt, result.position, { outcome: result.outcome, at: now });
   changed();
   toast((SYNC_TOAST[result.outcome] ?? m.exp_folder_failed_toast)(), { kind: 'folder-sync' });
 }

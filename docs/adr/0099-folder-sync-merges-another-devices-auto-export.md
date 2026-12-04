@@ -43,7 +43,8 @@ a cloud provider's folder). The app still makes no network request (ADR-0100).
   same file written again later is newer and is tried again. The position also
   names the archives already tried at the same modification time, so a twin
   written in the same millisecond is still merged next open. Picking another
-  folder or switching auto-export off forgets the position.
+  folder forgets the position, and on Android so does switching auto-export
+  off.
   `FolderArchives.java` and `web-folder-sync.ts` hold the same rule.
 - **The saved backup password opens it**: on Android derived behind the
   bridge as packing an auto-export does, so it never reaches the WebView; on
