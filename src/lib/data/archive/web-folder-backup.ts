@@ -1,0 +1,146 @@
+/* "Back up now" into a folder the person picked, in a browser with the folder picker
+   (Chrome and Edge). The web half of android-auto-export.ts, with the same idea of done: the
+   archive is written, read back byte for byte, and opened with the saved backup password
+   before it counts as a backup. Android does the last two natively (DeliveredBackup.java);
+   here both run in the page.
+
+   The folder rule (web-scheduled-backups spec): the app writes only when the browser
+   already grants the folder. Nothing here asks for the permission. A click that wants to
+   ask does so itself, through askFolderAccess, before it calls this. */
+
+import type { PreferenceValues } from '../prefs/catalogue';
+import type { ArchiveSnapshot } from '../journal/archive';
+import { backupFileName } from './deliver';
+import { packArchive, type PackWatch } from './pack';
+import { portablePreferences } from './payload';
+import { blobBytes } from './pick';
+
+/** The part of a picked folder's handle (FileSystemDirectoryHandle) this uses. Spelled out
+    because TypeScript's DOM lib has no permission methods on it yet, and so the Node tier can
+    stand in a folder of its own. */
+export interface BackupFolder {
+  readonly name: string;
+  queryPermission(descriptor: { mode: 'readwrite' }): Promise<PermissionState>;
+  requestPermission(descriptor: { mode: 'readwrite' }): Promise<PermissionState>;
+  getFileHandle(name: string, options?: { create?: boolean }): Promise<BackupFile>;
+  removeEntry(name: string): Promise<void>;
+}
+
+interface BackupFile {
+  createWritable(): Promise<{
+    write(piece: Uint8Array): Promise<void>;
+    close(): Promise<void>;
+    abort(): Promise<void>;
+  }>;
+  getFile(): Promise<Blob>;
+}
+
+export type FolderAccess = 'granted' | 'lost';
+
+const READWRITE = { mode: 'readwrite' } as const;
+
+/** What the browser grants now, with no prompt. A folder that is gone reads as lost too. */
+export async function folderAccess(folder: BackupFolder): Promise<FolderAccess> {
+  try {
+    return (await folder.queryPermission(READWRITE)) === 'granted' ? 'granted' : 'lost';
+  } catch {
+    return 'lost';
+  }
+}
+
+/** Asks the browser for the folder again. Only ever from a click: a prompt with no click
+    behind it is what the folder rule forbids, and the browser refuses one anyway. */
+export async function askFolderAccess(folder: BackupFolder): Promise<FolderAccess> {
+  try {
+    return (await folder.requestPermission(READWRITE)) === 'granted' ? 'granted' : 'lost';
+  } catch {
+    return 'lost';
+  }
+}
+
+interface WebFolderBackupSource {
+  snapshot: ArchiveSnapshot;
+  /** When the snapshot was taken. The backup's age is the journal's, as on Android. */
+  snapshotAt?: number;
+  preferences: PreferenceValues;
+}
+
+interface WebFolderBackupDeps {
+  folder: BackupFolder;
+  /** The saved backup password (journal/backupPassword.ts), never the export field's. */
+  password: string;
+  now?(): number;
+  recordBackup(at: number): void;
+  watch?: PackWatch;
+}
+
+type WebFolderBackupResult =
+  | { outcome: 'ok'; writtenAt: number; fileName: string }
+  | { outcome: 'lost-access' }
+  | { outcome: 'cancelled' }
+  | { outcome: 'failed'; reason: string };
+
+/* A permission withdrawn, or the folder itself gone, part way through. */
+const LOST_ACCESS = new Set(['NotAllowedError', 'SecurityError', 'NotFoundError']);
+
+export async function runWebFolderBackup(
+  source: WebFolderBackupSource,
+  deps: WebFolderBackupDeps
+): Promise<WebFolderBackupResult> {
+  if ((await folderAccess(deps.folder)) !== 'granted') return { outcome: 'lost-access' };
+
+  const writtenAt = deps.now?.() ?? Date.now();
+  const fileName = backupFileName(source.preferences.name, writtenAt, source.preferences.disguise);
+  let created = false;
+  try {
+    deps.watch?.signal?.throwIfAborted();
+    const body = packArchive(
+      {
+        journal: source.snapshot.journal,
+        preferences: portablePreferences(source.preferences),
+        files: source.snapshot.files,
+        readFile: source.snapshot.readFile
+      },
+      deps.password,
+      undefined,
+      deps.watch
+    );
+    const { createSHA256 } = await import('hash-wasm');
+    const written = await createSHA256();
+    const file = await deps.folder.getFileHandle(fileName, { create: true });
+    created = true;
+    const writable = await file.createWritable();
+    let byteLength = 0;
+    try {
+      for await (const piece of body) {
+        written.update(piece);
+        await writable.write(piece);
+        byteLength += piece.length;
+      }
+      deps.watch?.signal?.throwIfAborted();
+    } catch (error) {
+      await writable.abort().catch(() => {});
+      throw error;
+    }
+    await writable.close();
+
+    // Read back: the bytes in the folder are the ones written, and they open.
+    const stored = await file.getFile();
+    const readBack = await createSHA256();
+    for await (const piece of blobBytes(stored)) readBack.update(piece);
+    if (stored.size !== byteLength || readBack.digest('hex') !== written.digest('hex')) {
+      throw new Error('verification-failed');
+    }
+    const { verifyArchive } = await import('../journal/restore');
+    await verifyArchive(blobBytes(stored), deps.password);
+
+    deps.recordBackup(source.snapshotAt ?? writtenAt);
+    return { outcome: 'ok', writtenAt, fileName };
+  } catch (error) {
+    if (created) await deps.folder.removeEntry(fileName).catch(() => {});
+    const name = (error as Error)?.name;
+    if (name === 'AbortError') return { outcome: 'cancelled' };
+    if (LOST_ACCESS.has(name)) return { outcome: 'lost-access' };
+    return { outcome: 'failed', reason: (error as Error)?.message || 'web-folder-backup-failed' };
+  }
+}

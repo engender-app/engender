@@ -988,6 +988,8 @@ const OPERATIONS: { [Area in keyof Omit<Journal, JournalWideOperation>]: Classif
       merge: [...TABLE_NAMES],
       commitDaylioImport: [...TABLE_NAMES],
       commitDaylioBackupImport: [...TABLE_NAMES],
+      // A `pref` row no query reads through this map (journal/backupPassword.ts).
+      setBackupPassword: []
     },
     // And a snapshot reads all of it, for the same reason: every section of
     // the archive is one area's rows (archiveSections.ts). Every source's
@@ -998,7 +1000,10 @@ const OPERATIONS: { [Area in keyof Omit<Journal, JournalWideOperation>]: Classif
       previewDaylioBackupImport: [...TABLE_NAMES],
       // Its own table only, unlike the seven above: the settings screen
       // showing this should not re-run on an entry edit.
-      importLog: ['importLog']
+      importLog: ['importLog'],
+      hasBackupPassword: [],
+      backupPasswordMatches: [],
+      readBackupPassword: []
     }
   })
 };

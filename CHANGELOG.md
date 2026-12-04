@@ -47,6 +47,14 @@ maps as a separate download, so a reported location can be read back to the code
 On Android the same notice follows a stop of the app itself, and each release
 also carries the Android mapping file that reads such a location back.
 
+In Chrome and Edge, the web app can back up to a folder. On the export screen,
+choose a folder and set a backup password, then press Back up now. As on
+Android, the app reads the encrypted archive back and opens it before it counts
+as a backup, and the Today notice about an old backup counts it. The password is kept inside the encrypted journal, so it
+cannot be read while the journal is locked. When the browser stops letting the
+app use the folder, the screen says so and Allow again asks for the same folder.
+Firefox and Safari have no folder picker and keep the manual export.
+
 About, in Settings, has a What changed list: a few lines on each release from
 this one on, in English or Polish. After an update Today says so once, and a dot
 on the settings gear stays until you have read them.

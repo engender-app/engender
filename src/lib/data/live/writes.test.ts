@@ -509,12 +509,16 @@ test('nothing sits in the own-SQL list that composes reads after all', () => {
   }
 });
 
+/** Reads of a device-local `pref` row that no live query re-runs, so they have no table to
+    declare (journal/backupPassword.ts). */
+const READS_NO_LIVE_TABLE = new Set(['archive.hasBackupPassword', 'archive.backupPasswordMatches', 'archive.readBackupPassword']);
+
 test('every read the journal actually has declares at least one table', async () => {
   const { journal } = await journalWithBuiltIns();
   for (const [areaName, area] of Object.entries(journal)) {
     if (areaName === 'reconcileBuiltIns') continue;
     for (const [operation, implementation] of Object.entries(area as Record<string, unknown>)) {
-      if (typeof implementation !== 'function') continue;
+      if (typeof implementation !== 'function' || READS_NO_LIVE_TABLE.has(`${areaName}.${operation}`)) continue;
       let tables: TableName[];
       try {
         tables = tablesReadBy(areaName, operation);

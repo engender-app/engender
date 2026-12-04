@@ -1,6 +1,6 @@
 # Polityka prywatności
 
-Ostatnia aktualizacja: 11 listopada 2026
+Ostatnia aktualizacja: 4 grudnia 2026
 
 engender to dziennik tranzycji. Tworzy go i publikuje Alicja Barankiewicz
 w Warszawie. Ta polityka dotyczy aplikacji na Androida, aplikacji
@@ -113,7 +113,10 @@ to liczby otwarć, nie osób.
 ## Pliki, które eksportujesz
 
 Kopia zapasowa albo eksport trafia tam, dokąd je wyślesz, a aplikacja lub
-usługa, która je odbiera, obsługuje je na własnych zasadach. Zaszyfrowaną
+usługa, która je odbiera, obsługuje je na własnych zasadach. W Chrome i Edge
+aplikacja w przeglądarce może też zapisywać zaszyfrowane kopie zapasowe w
+wybranym przez ciebie folderze, ale tylko wtedy, gdy przeglądarka pozwala jej z
+niego korzystać. Zaszyfrowaną
 kopię zapasową otwiera tylko hasło do kopii, które ustalasz.
 Pozostałe eksporty służą do czytania, udostępniania albo druku, więc nie są
 szyfrowane: dane CSV i JSON, książka dziennika, zestawienie dla lekarza,

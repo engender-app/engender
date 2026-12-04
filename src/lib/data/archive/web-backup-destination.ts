@@ -1,0 +1,94 @@
+/* The web build's backup destination: the handle of the folder the person picked, and when
+   a verified backup last landed in it.
+
+   IndexedDB, not the journal's `pref` table, because a directory handle can only be kept
+   by structured clone, and SQLite stores text. It belongs to this installation and travels
+   in no Archive, as Android's destination lives in the plugin's own storage (ADR-0099). The
+   handle names a folder and grants nothing by itself: the browser keeps the permission, and
+   asks again when it has let it go. A reset deletes the database (boot.svelte.ts). */
+
+import type { BackupFolder } from './web-folder-backup';
+
+const DATABASE = 'engender-backup-destination';
+const STORE = 'destination';
+const KEY = 'folder';
+
+export interface WebBackupDestination {
+  folder: BackupFolder;
+  /** When the last verified backup was written into this folder, epoch milliseconds. */
+  lastSuccessAt: number | null;
+}
+
+/** Whether this browser has the folder picker at all. Firefox and Safari do not, and the
+    export screen shows them no folder block (ADR-0063). */
+export function folderPickerAvailable(): boolean {
+  return typeof window !== 'undefined' && 'showDirectoryPicker' in window && 'indexedDB' in globalThis;
+}
+
+/** The folder picker, from a click. Null when the person backs out. */
+export async function pickBackupFolder(): Promise<BackupFolder | null> {
+  const browser = window as unknown as {
+    showDirectoryPicker(options: { id: string; mode: 'readwrite' }): Promise<BackupFolder>;
+  };
+  try {
+    return await browser.showDirectoryPicker({ id: 'engender-backups', mode: 'readwrite' });
+  } catch (error) {
+    if ((error as Error)?.name === 'AbortError') return null;
+    throw error;
+  }
+}
+
+function open(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DATABASE, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+    request.onerror = () => reject(request.error ?? new Error('could not open the backup destination store'));
+  });
+}
+
+async function transact<T>(mode: IDBTransactionMode, use: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const db = await open();
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const transaction = db.transaction(STORE, mode);
+      const request = use(transaction.objectStore(STORE));
+      transaction.oncomplete = () => resolve(request.result);
+      transaction.onabort = transaction.onerror = () =>
+        reject(transaction.error ?? new Error('the backup destination store failed'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function loadBackupDestination(): Promise<WebBackupDestination | null> {
+  return ((await transact('readonly', (store) => store.get(KEY))) as WebBackupDestination | undefined) ?? null;
+}
+
+/** A newly picked folder. Its last backup is its own, so a new folder starts with none. */
+export async function saveBackupDestination(folder: BackupFolder): Promise<WebBackupDestination> {
+  const destination: WebBackupDestination = { folder, lastSuccessAt: null };
+  await transact('readwrite', (store) => store.put(destination, KEY));
+  return destination;
+}
+
+export async function recordBackupSuccess(destination: WebBackupDestination, at: number): Promise<WebBackupDestination> {
+  const next = { ...destination, lastSuccessAt: at };
+  await transact('readwrite', (store) => store.put(next, KEY));
+  return next;
+}
+
+/** For the reset: the folder goes with the journal. */
+export async function forgetBackupDestination(): Promise<void> {
+  if (!('indexedDB' in globalThis)) return;
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(DATABASE);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error ?? new Error('could not delete the backup destination store'));
+  });
+}

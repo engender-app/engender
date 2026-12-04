@@ -30,6 +30,8 @@ const outsideOwners = new Set([
   'src/lib/components/SessionUnlock.svelte',
   'src/lib/data/archive/android-auto-export.ts',
   'src/lib/data/archive/backup.ts',
+  // Names the backup file in the picked folder, disguised as Android's are.
+  'src/lib/data/archive/web-folder-backup.ts',
   'src/lib/data/prefs/documentChrome.ts',
   'src/lib/data/prefs/preferences.ts',
   'src/lib/disguise/identity.ts',

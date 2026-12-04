@@ -41,7 +41,7 @@ export async function pickArchive(): Promise<PickedArchive | null> {
 /** A Blob as byte pieces. Spelled out with a reader rather than iterating
     `blob.stream()` directly, which not every browser this app targets treats
     as async-iterable yet. */
-async function* blobBytes(blob: Blob): AsyncGenerator<Uint8Array> {
+export async function* blobBytes(blob: Blob): AsyncGenerator<Uint8Array> {
   const reader = blob.stream().getReader();
   try {
     for (;;) {
