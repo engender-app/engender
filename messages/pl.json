@@ -599,7 +599,7 @@
       }
     }
   ],
-  "daylio_csv_note": "Plik CSV ma tylko wpisy. Żeby przenieść kamienie milowe, zdjęcia i notatki głosowe, zrób w Daylio kopię zapasową (.daylio) i zaimportuj ją.",
+  "daylio_csv_note": "Plik CSV zawiera tylko wpisy. Żeby przenieść kamienie milowe, zdjęcia i notatki głosowe, zrób w Daylio kopię zapasową (.daylio) i zaimportuj ją.",
   "daylio_entries_to_add": "Wpisy do dodania",
   "daylio_file_label": "Plik z Daylio",
   "daylio_file_placeholder": "Wybierz plik .csv albo .daylio…",
