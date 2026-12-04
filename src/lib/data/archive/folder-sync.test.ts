@@ -190,7 +190,7 @@ describe('runFolderSync', () => {
     assert.equal(vi.mocked(androidAutoExport.stageFolderArchive).mock.calls.length, 0);
   });
 
-  test('the web build has no folder sync: no bridge call at all', async () => {
+  test("off Android this path makes no bridge call (the web's own is web-folder-sync.ts)", async () => {
     android = false;
     assert.deepEqual(await runFolderSync(ready, { merge: vi.fn(), read: vi.fn() }), { outcome: 'none' });
     assert.equal(vi.mocked(androidAutoExport.stageFolderArchive).mock.calls.length, 0);
