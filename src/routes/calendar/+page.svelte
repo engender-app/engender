@@ -114,17 +114,20 @@
   let totalDaysQuery = liveQuery((j) => j.entries.countDistinctDays());
   let moreDaysRemaining = $derived(Math.max(0, (totalDaysQuery.value ?? 0) - dayGroups.length));
 
-  /* Earlier days arrive by themselves: while the end of the list is within a screen of
-     the bottom edge, the read grows by a step, one step per answer, until the journal runs
-     out. The list's own laid-out bottom is what is measured. The gate's box reveals new
-     days only as far as the screen shows and takes the rest as the page scrolls (`resize`),
-     so anything under the box sits at the screen's edge whatever the list's length. */
+  /* Earlier days arrive as the person scrolls: a scroll that brings the end of the list
+     within half a screen of the bottom edge asks for the next five, one ask at a time,
+     until the journal runs out. Nothing loads ahead of a scroll, so arriving shows the
+     first five days and no more, except where those leave the list's end on screen with
+     nothing to scroll. The list's own laid-out bottom is what is measured. The gate's box
+     reveals new days only as far as the screen shows and takes the rest as the page
+     scrolls (`resize`), so anything under the box sits at the screen's edge whatever the
+     list's length. */
   let listDays: HTMLElement | undefined = $state();
   let askingForDays = false;
-  const growIfNear = () => {
+  const growIfWithin = (reach: number) => {
     if (askingForDays || moreDaysRemaining === 0 || !listDays || !doorActive()) return;
     const box = listDays.getBoundingClientRect();
-    if (box.height === 0 || box.bottom > innerHeight * 2) return;
+    if (box.height === 0 || box.bottom > reach) return;
     askingForDays = true;
     recentDaysLimit += RECENT_DAYS_STEP;
   };
@@ -132,7 +135,7 @@
     if (!listDays) return;
     let frame = 0;
     const check = () => {
-      if (!frame) frame = requestAnimationFrame(() => ((frame = 0), growIfNear()));
+      if (!frame) frame = requestAnimationFrame(() => ((frame = 0), growIfWithin(innerHeight * 1.5)));
     };
     const options = { capture: true, passive: true };
     document.addEventListener('scroll', check, options);
@@ -143,16 +146,15 @@
       removeEventListener('resize', check);
     };
   });
-  /* An answer at the asked-for length, or the journal's end, lets go of the ask and
-     measures again: on a tall screen one step may not reach a screen past the edge. A
-     kept door that comes back measures again too, since nothing scrolled while it was
-     away. */
+  /* An answer at the asked-for length, or the journal's end, lets go of the ask. It asks
+     again only when the end is still on screen, where there is nothing to scroll that
+     would ask; a kept door that comes back checks the same. */
   $effect(() => {
     if (!listDays || recent.loading || !doorActive()) return;
     if (dayGroups.length < recentDaysLimit && moreDaysRemaining > 0) return;
     void tick().then(() => {
       askingForDays = false;
-      growIfNear();
+      growIfWithin(innerHeight);
     });
   });
 
