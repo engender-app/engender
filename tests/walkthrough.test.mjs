@@ -7867,7 +7867,7 @@ try {
   const block = page.locator('[data-problem-report-text]');
   await block.waitFor();
   const text = await block.textContent();
-  if (!/\nLast error: RangeError \(9\.9\.9-walkthrough, \d{4}-\d\d-\d\d\)\n  \/_app\/immutable\/chunks\/walk\.js:1:2345\n/.test(text)) {
+  if (!/\nLast error: RangeError \(9\.9\.9-walkthrough, \d{4}-\d\d-\d\d\)\n  chunks\/walk\.js:1:2345\n/.test(text)) {
     throw new Error('the report has no last error block: ' + JSON.stringify(text.slice(-160)));
   }
   await page.keyboard.press('Escape');

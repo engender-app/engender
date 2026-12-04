@@ -113,13 +113,13 @@ test('the device line is there only when the device is known', () => {
 });
 
 test('a last error adds its type, version, day and locations above the line to fill in', () => {
-  const lastError = { type: 'TypeError', frames: ['/_app/immutable/chunks/Bx1.js:1:2345', '/_app/immutable/nodes/2.js:4:56'], appVersion: '1.2.0', day: '2026-12-03' };
+  const lastError = { type: 'TypeError', frames: ['chunks/Bx1.js:1:2345', 'nodes/2.js:4:56'], appVersion: '1.2.0', day: '2026-12-03' };
   const lines = problemReportText(FACTS, lastError).split('\n');
   assert.deepEqual(lines.slice(-7), [
     '',
     'Last error: TypeError (1.2.0, 2026-12-03)',
-    '  /_app/immutable/chunks/Bx1.js:1:2345',
-    '  /_app/immutable/nodes/2.js:4:56',
+    '  chunks/Bx1.js:1:2345',
+    '  nodes/2.js:4:56',
     '',
     'What happened:',
     ''

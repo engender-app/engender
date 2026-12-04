@@ -58,6 +58,11 @@ it('reads a reported location back to its source, line, column and name', () => 
   expect(mapLocation(root, '/_app/immutable/chunks/a.js:1:3')).toEqual({ source: 'src/a.ts', line: 1, column: 0, name: null });
 });
 
+it('reads a location as the report shows it, without the build prefix', () => {
+  const root = tree({ '_app/immutable/chunks/a.js.map': JSON.stringify(MAP) });
+  expect(mapLocation(root, 'chunks/a.js:1:12').source).toBe('src/b.ts');
+});
+
 it('says so when there is no map for the file', () => {
   const root = tree({});
   expect(() => mapLocation(root, '/_app/immutable/chunks/none.js:1:1')).toThrow(/no map/);

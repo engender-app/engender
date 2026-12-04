@@ -48,7 +48,12 @@ export function crashRecordOf(thrown: unknown, where: Where): CrashRecord | null
     if (!url) continue;
     const address = url[1].replace(/^.*?(?=[a-z][\w+.-]*:\/\/)/i, '');
     if (!address.startsWith(where.origin + '/')) continue;
-    const path = address.slice(where.origin.length).replace(/[?#].*$/, '');
+    /* Every built chunk sits under /_app/immutable/; without it a frame fits one line of
+       the report on a phone. source-maps.mjs puts it back. */
+    const path = address
+      .slice(where.origin.length)
+      .replace(/[?#].*$/, '')
+      .replace(/^\/_app\/immutable\//, '');
     frames.push(`${path}:${url[2]}:${url[3]}`);
     if (frames.length === MAX_FRAMES) break;
   }

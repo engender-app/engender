@@ -57,14 +57,14 @@ const FIREFOX = thrown(
 test('a Chromium stack gives the type and the app frames, in order, without the message', () => {
   assert.deepEqual(crashRecordOf(CHROMIUM, AT), {
     type: 'TypeError',
-    frames: ['/_app/immutable/chunks/Bx1.js:1:2345', '/_app/immutable/nodes/2.js:4:56'],
+    frames: ['chunks/Bx1.js:1:2345', 'nodes/2.js:4:56'],
     appVersion: '1.3.0',
     day: '2026-12-04'
   });
 });
 
 test('a Firefox or Safari stack reads the same way', () => {
-  assert.deepEqual(crashRecordOf(FIREFOX, AT)?.frames, ['/_app/immutable/chunks/Bx1.js:1:2345', '/_app/immutable/nodes/2.js:4:56']);
+  assert.deepEqual(crashRecordOf(FIREFOX, AT)?.frames, ['chunks/Bx1.js:1:2345', 'nodes/2.js:4:56']);
   assert.equal(crashRecordOf(FIREFOX, AT)?.type, 'RangeError');
 });
 

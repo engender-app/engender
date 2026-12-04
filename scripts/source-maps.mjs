@@ -6,7 +6,7 @@
 
    Reading a location from a problem report back to source, from the unpacked asset:
 
-     node scripts/source-maps.mjs <sourcemaps dir> /_app/immutable/chunks/Bx1.js:1:2345 ...
+     node scripts/source-maps.mjs <sourcemaps dir> chunks/Bx1.js:1:2345 ...
 
    prints source:line:column (line from 1, column from 0, as maps count) and the original
    name where the map has one. */
@@ -62,7 +62,9 @@ export function mapLocation(mapsDir, location) {
   const match = /^(.*):(\d+):(\d+)$/.exec(location);
   if (!match) throw new Error(`not a location: ${location}`);
   const [, path, lineText, columnText] = match;
-  const mapPath = join(mapsDir, `${path.replace(/^\/+/, '')}.map`);
+  // A report drops the /_app/immutable/ every built chunk sits under.
+  const relativePath = path.startsWith('/') ? path.slice(1) : `_app/immutable/${path}`;
+  const mapPath = join(mapsDir, `${relativePath}.map`);
   if (!existsSync(mapPath)) throw new Error(`no map for ${path} in ${mapsDir}`);
   const map = JSON.parse(readFileSync(mapPath, 'utf8'));
   const targetLine = Number(lineText) - 1;
