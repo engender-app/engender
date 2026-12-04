@@ -87,10 +87,18 @@ public final class NativeCrash {
         JSONArray frames = new JSONArray();
         Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         Throwable current = error;
+        StackTraceElement[] around = new StackTraceElement[0];
         for (int depth = 0; current != null && depth < MAX_THROWABLES && seen.add(current); depth++) {
             if (depth > 0) frames.put("Caused by: " + current.getClass().getName());
             StackTraceElement[] stack = current.getStackTrace();
-            for (int i = 0; i < Math.min(stack.length, MAX_FRAMES); i++) frames.put("at " + frame(stack[i]));
+            /* As Throwable.printStackTrace does, a cause leaves out the frames at the bottom
+               it shares with the trace around it; retrace passes "... N more" through. */
+            int own = stack.length;
+            for (int j = around.length - 1; own > 0 && j >= 0 && stack[own - 1].equals(around[j]); j--) own--;
+            int shown = Math.min(own, MAX_FRAMES);
+            for (int i = 0; i < shown; i++) frames.put("at " + frame(stack[i]));
+            if (shown < stack.length) frames.put("... " + (stack.length - shown) + " more");
+            around = stack;
             current = current.getCause();
         }
         return record(error.getClass().getName(), frames, appVersion, day);

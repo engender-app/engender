@@ -58,6 +58,27 @@ public class NativeCrashTest {
     }
 
     @Test
+    public void aCauseLeavesOutTheFramesItSharesWithTheTraceAroundIt() throws Exception {
+        StackTraceElement loop = new StackTraceElement("android.os.Looper", "loop", "Looper.java", 317);
+        StackTraceElement main = new StackTraceElement("android.app.ActivityThread", "main", "ActivityThread.java", 8705);
+        IllegalArgumentException cause = new IllegalArgumentException();
+        cause.setStackTrace(new StackTraceElement[] {
+            new StackTraceElement("dev.engender.app.Photos", "decode", "Photos.java", 88), loop, main });
+        IllegalStateException outer = new IllegalStateException(cause);
+        outer.setStackTrace(new StackTraceElement[] {
+            new StackTraceElement("dev.engender.app.Photos", "save", "Photos.java", 120), loop, main });
+
+        assertEquals(List.of(
+            "at dev.engender.app.Photos.save(Photos.java:120)",
+            "at android.os.Looper.loop(Looper.java:317)",
+            "at android.app.ActivityThread.main(ActivityThread.java:8705)",
+            "Caused by: java.lang.IllegalArgumentException",
+            "at dev.engender.app.Photos.decode(Photos.java:88)",
+            "... 2 more"
+        ), strings(new JSONObject(NativeCrash.recordOf(outer, "1", "d")).getJSONArray("frames")));
+    }
+
+    @Test
     public void aMessageNeverReachesTheFile() throws Exception {
         File file = new File(folder.getRoot(), "last-crash.json");
         NativeCrash.write(file, NativeCrash.recordOf(chain(), "1.3.0", "2026-12-04"));
@@ -78,7 +99,7 @@ public class NativeCrashTest {
         b.setStackTrace(deep);
 
         JSONArray frames = new JSONObject(NativeCrash.recordOf(b, "1", "d")).getJSONArray("frames");
-        assertTrue(String.valueOf(frames.length()), frames.length() <= NativeCrash.MAX_FRAMES * NativeCrash.MAX_THROWABLES + NativeCrash.MAX_THROWABLES);
+        assertTrue(String.valueOf(frames.length()), frames.length() <= (NativeCrash.MAX_FRAMES + 2) * NativeCrash.MAX_THROWABLES);
     }
 
     @Test
