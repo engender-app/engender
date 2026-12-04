@@ -13,6 +13,9 @@ const DATABASE = 'engender-backup-destination';
 const STORE = 'destination';
 const KEY = 'folder';
 
+/** Why a backup did not land: it failed, or the browser no longer granted the folder. */
+export type BackupFailureKind = 'failed' | 'lost-access';
+
 export interface WebBackupDestination {
   folder: BackupFolder;
   /** When the last verified backup was written into this folder, epoch milliseconds. */
@@ -22,7 +25,7 @@ export interface WebBackupDestination {
   written: string[];
   /** The last backup that did not land, and why, until one does. A scheduled backup the
       browser's permission blocked keeps the time it first waited. */
-  lastFailure: { at: number; kind: 'failed' | 'lost-access' } | null;
+  lastFailure: { at: number; kind: BackupFailureKind } | null;
 }
 
 /** Whether this browser has the folder picker at all. Firefox and Safari do not, and the
@@ -93,7 +96,7 @@ export async function recordBackupSuccess(
 
 export async function recordBackupFailure(
   destination: WebBackupDestination,
-  kind: 'failed' | 'lost-access',
+  kind: BackupFailureKind,
   at: number
 ): Promise<WebBackupDestination> {
   return put({ ...destination, lastFailure: { at, kind } });

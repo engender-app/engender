@@ -60,7 +60,6 @@
   import { routeGate } from '$lib/navigation/routeGates';
   import { navigateWithTransition } from '$lib/navigation/navigationTransition';
   import { startBackgroundSchedulers } from '$lib/data/backgroundSchedulers';
-  import { folderPickerAvailable } from '$lib/data/archive/web-backup-destination';
   import { markScreenArrival } from '$lib/motion/screenArrival';
 
   /* Mark screen arrival at layout script execution time so initial cold-mount
@@ -503,11 +502,11 @@
   }
 
   /* Scheduled backups run while the journal is open and unlocked: Android's, and the web
-     build's where the browser has the folder picker. */
+     build's where the browser has the folder picker. The picker test is spelled out here
+     rather than imported, so the folder store's module stays out of the first load. */
   $effect(() => {
-    if (!isReadyState(bootState) || locked) return;
-    if (isAndroid()) return startBackgroundSchedulers('android');
-    if (folderPickerAvailable()) return startBackgroundSchedulers('web');
+    if (isReadyState(bootState) && !locked && (isAndroid() || 'showDirectoryPicker' in window))
+      return startBackgroundSchedulers();
   });
 
   $effect(() => {

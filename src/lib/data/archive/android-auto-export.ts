@@ -54,7 +54,6 @@ const isDestinationFailure = (message: string): boolean =>
 const isTransientFailure = (message: string): boolean =>
   message.includes('verification-failed') || message.includes('destination-full') || message.includes('partial-write');
 
-export { nextDueAt };
 
 export function isDue(status: Pick<AutoExportStatus, 'enabled' | 'destinationUri' | 'hasPassword' | 'schedule' | 'lastSuccessAt'>, now: number): boolean {
   if (!status.enabled || !status.destinationUri || !status.hasPassword) return false;

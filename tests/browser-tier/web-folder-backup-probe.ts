@@ -1,11 +1,12 @@
-/* "Back up now" to a folder on the real platform (web-scheduled-backups/03).
+/* Backups to a picked folder on the real platform: "Back up now", and the five-backup
+   retention the schedule relies on.
 
    The browser's folder picker is a system dialog no script can drive. The origin private
    file system hands out the same kind of directory handle, so it stands in for a picked
    folder here: the archive is packed from a journal on the real encrypted driver, written
    through the handle's own writable stream, read back and opened, and the handle survives
-   a trip through IndexedDB as the export screen keeps it. The permission prompt itself is
-   checked by hand at sign-off. */
+   a trip through IndexedDB as the export screen keeps it. The permission prompt itself
+   cannot be scripted and is checked by hand. */
 
 import { boot } from '../../src/lib/data/sqlite/boot.ts';
 import { createEncryptedWebSqlite } from '../../src/lib/data/sqlite/mc-driver.ts';

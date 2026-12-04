@@ -1,19 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-const { startExport, stopExport, startWeb, stopWeb } = vi.hoisted(() => ({
+const { startExport, stopExport } = vi.hoisted(() => ({
   startExport: vi.fn(),
   stopExport: vi.fn(),
-  startWeb: vi.fn(),
-  stopWeb: vi.fn()
 }));
 
-vi.mock('./archive/auto-export-scheduler', () => ({
-  startAutoExportScheduler: startExport,
-  stopAutoExportScheduler: stopExport
-}));
-vi.mock('./archive/web-backup-scheduler', () => ({
-  startWebBackupScheduler: startWeb,
-  stopWebBackupScheduler: stopWeb
+vi.mock('./archive/scheduled-backups', () => ({
+  startScheduledBackups: startExport,
+  stopScheduledBackups: stopExport
 }));
 import { CHECK_EVERY_MS, periodicCheck, startBackgroundSchedulers } from './backgroundSchedulers';
 
@@ -96,27 +90,16 @@ describe('a periodic check', () => {
 
 describe('the background scheduler', () => {
   test('starts and stops export', async () => {
-    const stop = startBackgroundSchedulers('android');
+    const stop = startBackgroundSchedulers();
     await flush();
     expect(startExport).toHaveBeenCalledTimes(1);
 
     stop();
     expect(stopExport).toHaveBeenCalledTimes(1);
-    expect(startWeb).not.toHaveBeenCalled();
-  });
-
-  test('on the web it starts and stops the web build\'s backups instead', async () => {
-    const stop = startBackgroundSchedulers('web');
-    await flush();
-    expect(startWeb).toHaveBeenCalledTimes(1);
-    expect(startExport).not.toHaveBeenCalled();
-
-    stop();
-    expect(stopWeb).toHaveBeenCalledTimes(1);
   });
 
   test('never start if stopped before its module arrives', async () => {
-    const stop = startBackgroundSchedulers('android');
+    const stop = startBackgroundSchedulers();
     stop();
     await flush();
 

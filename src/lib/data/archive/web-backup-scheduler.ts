@@ -4,7 +4,8 @@
    check too). The layout starts this only on a ready, unlocked journal, so a backup that
    falls due while the journal is locked waits for unlock; locking stops a run part way.
 
-   The folder rule (web-scheduled-backups spec): nothing here ever asks for the folder. A
+   The folder rule: the app writes only while the browser already grants the folder, and
+   only a click may ask for it, so nothing here ever asks. A
    browser that no longer grants it gets the lost-access state recorded with the time it
    first blocked a backup, and the export screen shows it; the stale-backup notice on Today
    does the rest. A backup that fails for any other reason is recorded with its time and
@@ -27,6 +28,7 @@ import {
   loadBackupDestination,
   recordBackupFailure,
   recordBackupSuccess,
+  type BackupFailureKind,
   type WebBackupDestination
 } from './web-backup-destination';
 
@@ -48,48 +50,61 @@ export function onWebBackupChange(listener: () => void): () => void {
 }
 
 type WebBackupResult = Awaited<ReturnType<typeof runWebFolderBackup>>;
+/** How far the pack has got and a way to stop it, and the clock, for a test or a check. */
+type BackupOptions = { watch?: PackWatch; now?: () => number };
 
 /** One backup into the picked folder, sealed with the saved backup password, and the
     folder's record updated to match. "Back up now" and the schedule both come through here.
     The caller has already checked the folder is granted (and, for a click, asked for it). */
 export async function backUpToWebFolder(
   destination: WebBackupDestination,
-  options: { watch?: PackWatch; now?: () => number } = {}
+  options: BackupOptions = {}
 ): Promise<{ result: WebBackupResult; destination: WebBackupDestination }> {
   const result = await attempt(destination, options).catch(
     (error): WebBackupResult => ({ outcome: 'failed', reason: (error as Error)?.message || 'web-backup-failed' })
   );
-  let next = destination;
-  /* The verified backup is in the folder and counted already; failing to note it in the
-     record only leaves the screen's lines behind, so it is not a failed backup. */
-  const noted = (update: Promise<WebBackupDestination>, fallback: WebBackupDestination) =>
-    update.catch((error) => {
-      console.warn('could not note the backup in the folder record', error);
-      return fallback;
-    });
   const at = options.now?.() ?? Date.now();
+  let next = destination;
   if (result.outcome === 'ok') {
-    next = await noted(recordBackupSuccess(destination, result.writtenAt, result.written), {
-      ...destination,
+    next = await noted(destination, recordBackupSuccess(destination, result.writtenAt, result.written), {
       lastSuccessAt: result.writtenAt,
       written: result.written,
       lastFailure: null
     });
   } else if (result.outcome === 'failed') {
-    next = await noted(recordBackupFailure(destination, 'failed', at), { ...destination, lastFailure: { at, kind: 'failed' } });
-  } else if (result.outcome === 'lost-access' && destination.lastFailure?.kind !== 'lost-access') {
-    next = await noted(recordBackupFailure(destination, 'lost-access', at), {
-      ...destination,
-      lastFailure: { at, kind: 'lost-access' }
-    });
+    next = await noteFailure(destination, 'failed', at);
+  } else if (result.outcome === 'lost-access') {
+    next = await noteFailure(destination, 'lost-access', at);
   }
-  if (next !== destination) for (const listener of listeners) listener();
   return { result, destination: next };
+}
+
+/* A failure, with its time. A blocked backup keeps the time it first waited, so the screen
+   can say how long it has been waiting. */
+function noteFailure(destination: WebBackupDestination, kind: BackupFailureKind, at: number) {
+  if (kind === 'lost-access' && destination.lastFailure?.kind === 'lost-access') return Promise.resolve(destination);
+  return noted(destination, recordBackupFailure(destination, kind, at), { lastFailure: { at, kind } });
+}
+
+/* The record written, and anyone showing it told. A record that cannot be written leaves
+   only the screen's lines behind: a verified backup is in the folder and counted already,
+   so it is not a failed backup. */
+async function noted(
+  destination: WebBackupDestination,
+  update: Promise<WebBackupDestination>,
+  change: Partial<WebBackupDestination>
+): Promise<WebBackupDestination> {
+  const next = await update.catch((error) => {
+    console.warn('could not note the backup in the folder record', error);
+    return { ...destination, ...change };
+  });
+  for (const listener of listeners) listener();
+  return next;
 }
 
 async function attempt(
   destination: WebBackupDestination,
-  options: { watch?: PackWatch; now?: () => number }
+  options: BackupOptions
 ): Promise<WebBackupResult> {
   const password = await journal.archive.readBackupPassword();
   if (password === null) throw new Error('no-password');
@@ -144,10 +159,7 @@ async function run(owner: AbortController, now: number) {
       return;
     }
     if ((await folderAccess(destination.folder)) === 'lost') {
-      if (failure?.kind !== 'lost-access') {
-        await recordBackupFailure(destination, 'lost-access', now);
-        for (const listener of listeners) listener();
-      }
+      await noteFailure(destination, 'lost-access', now);
       await reportFailure(false, now);
       return;
     }

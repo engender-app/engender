@@ -73,9 +73,9 @@ everywhere outside the unlocked journal. Read the
 > back a deleted one.
 
 Restore the Archive to open your journal on another device. On Android, and in
-Chrome and Edge, you can also schedule encrypted backups to a folder. CSV files, journal books and
-clinician summaries are not encrypted: anyone you share them with can read
-them.
+Chrome and Edge, you can also schedule encrypted backups to a folder. CSV
+files, journal books and clinician summaries are not encrypted: anyone you
+share them with can read them.
 
 ## Run from source
 
