@@ -5669,7 +5669,7 @@ try {
   const csv = 'full_date,date,weekday,time,mood,activities,note_title,note\n2026-01-15,January 15,Thursday,09:00,Rad,,,walkthrough csv\n';
 
   await fresh('/settings/export');
-  if (await page.locator('[data-import-rows] [data-list-row]').count() !== 1) {
+  if (await page.locator('[data-import-rows] .kit-row').count() !== 1) {
     throw new Error('the import list should hold one Daylio row');
   }
   await page.locator('[data-daylio]').click();
@@ -5685,7 +5685,9 @@ try {
   if (!(await page.locator('[data-daylio-csv-note]').isVisible())) throw new Error('a CSV preview showed no entries-only note');
 
   await pick({ name: 'walkthrough.daylio', mimeType: 'application/octet-stream', buffer: Buffer.from(await makeDaylioBackup()) });
-  await page.waitForSelector('[data-confirm-backup]', { timeout: 15000 });
+  // The mood rows rather than the import button: the flow before this one
+  // imported the same backup, so this preview may have nothing to add.
+  await page.locator('[data-sheet] [data-backup-mood]').first().waitFor({ timeout: 15000 });
   if (await page.locator('[data-daylio-csv-note]').count()) throw new Error('a backup preview kept the CSV note');
   if (await page.locator('[data-confirm-daylio]').count()) throw new Error('a backup preview kept the CSV import button');
 
