@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 2026-11-11
+Last updated: 2026-12-04
 
 engender is a journal for tracking a gender transition, made and published
 by Alicja Barankiewicz in Warsaw, Poland. This policy covers the Android
@@ -109,7 +109,9 @@ measure openings, not people.
 ## Files you export
 
 A backup or an export goes where you send it, and whatever app or service
-receives it handles it under its own terms. An encrypted backup
+receives it handles it under its own terms. In Chrome and Edge the web app can
+also write encrypted backups into a folder you pick, and only while the
+browser lets it use that folder. An encrypted backup
 can only be opened with the backup password you chose. Other exports are
 meant to be read, shared or printed, so they are not encrypted: CSV and JSON
 data, journal books, clinician summaries, photo collages and timelapses,
