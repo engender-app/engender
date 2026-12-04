@@ -35,6 +35,7 @@ import dev.engender.app.lock.LeaveCover;
 import dev.engender.app.lock.LockTimingPlugin;
 import dev.engender.app.lock.OwnSystemUi;
 import dev.engender.app.navigation.StepBackPlugin;
+import dev.engender.app.crash.NativeCrash;
 import dev.engender.app.launch.AppLaunch;
 import dev.engender.app.reminders.ReminderScheduler;
 import dev.engender.app.screencapture.ScreenCapturePlugin;
@@ -110,6 +111,9 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
                 public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                     if (rendererGone) return true;
                     rendererGone = true;
+                    // The page that would have noted it is gone with the renderer, so the
+                    // notice on the rebuilt bridge's start comes from here.
+                    NativeCrash.rememberRendererGone(MainActivity.this);
                     // A dead renderer cannot run the JS lock callback. Replace
                     // the whole bridge so boot starts without a session key or
                     // retained doors, just as it does in a new process.

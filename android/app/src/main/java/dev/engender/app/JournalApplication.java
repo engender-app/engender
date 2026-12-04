@@ -16,6 +16,8 @@ public final class JournalApplication extends Application implements Configurati
         plaintext JPEG is on disk only while the camera holds it. */
     @Override public void onCreate() {
         super.onCreate();
+        // First, so a crash in anything started after it leaves its class names and frames.
+        dev.engender.app.crash.NativeCrash.install(this);
         dev.engender.app.photos.CameraCapture.cancel(this);
     }
 

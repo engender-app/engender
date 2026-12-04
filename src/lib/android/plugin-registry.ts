@@ -17,6 +17,7 @@ export const androidPluginOwners = {
   permissions: 'permissions/android-bridge',
   statusBar: 'android/status-bar-bridge',
   stepBack: 'android/step-back-bridge',
+  nativeCrash: 'android/native-crash-bridge',
   // Official @capacitor/app plugin, not one of ours - imported directly
   // from that package rather than through registerAndroidPlugin() below,
   // but still asserted at startup like every other required plugin
@@ -48,6 +49,7 @@ const androidPluginRegistry = [
   { name: 'Permissions', owner: androidPluginOwners.permissions },
   { name: 'StatusBarAppearance', owner: androidPluginOwners.statusBar },
   { name: 'StepBack', owner: androidPluginOwners.stepBack },
+  { name: 'NativeCrash', owner: androidPluginOwners.nativeCrash },
   { name: 'App', owner: androidPluginOwners.backNavigation },
 ] as const satisfies readonly AndroidPluginRegistryEntry[];
 

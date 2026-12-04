@@ -42,6 +42,8 @@ never holds the error's message. Its switch is After a crash, on Notices and
 notifications. If the app fails twice in a row before it can be unlocked, the
 lock screen offers Report a problem. Each release now carries its web source
 maps as a separate download, so a reported location can be read back to the code.
+On Android the same notice follows a stop of the app itself, and each release
+also carries the Android mapping file that reads such a location back.
 
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.

@@ -5,8 +5,13 @@
 
    Only the two listeners are here: they hold on to whatever is thrown until crashRecord.ts
    arrives, which keeps the stack reading out of the first load without missing an error
-   during boot. That module reads the stored record before it notes anything over it. */
-import type { CrashRecord, Session } from './crashRecord';
+   during boot. That module reads the stored record before it notes anything over it.
+
+   On Android the app's own process can die too (NativeCrash.java). Its record comes over
+   the bridge after the web one and is shown in its place, and it is forgotten on the same
+   events. */
+import type { CrashRecord, Session } from "./crashRecord";
+import { isAndroid } from "$lib/platform";
 
 let session: Session | null = null;
 let record = $state<CrashRecord | null>(null);
@@ -24,36 +29,47 @@ export const lastCrash = {
   /** How many starts in a row before this one never got into the app. */
   get failedStartsBefore() {
     return failedStartsBefore;
-  }
+  },
 };
 
 /** The local day, YYYY-MM-DD: the date a person would give, not UTC's. */
 function today(): string {
   const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, '0');
+  const pad = (value: number) => String(value).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-export function beginStart(target: Window, storage: Storage, appVersion: string): void {
+export function beginStart(
+  target: Window,
+  storage: Storage,
+  appVersion: string,
+): void {
   const take = (thrown: unknown) => {
     if (session) session.note(thrown);
     else if (!unloaded) early.push(thrown);
   };
-  target.addEventListener('error', (event) => take(event.error));
-  target.addEventListener('unhandledrejection', (event) => take(event.reason));
-  void import('./crashRecord').then(({ startSession }) => {
-    session = startSession(storage, { origin: target.location.origin, appVersion, day: today });
-    for (const thrown of early.splice(0)) session.note(thrown);
-    failedStartsBefore = session.failedStartsBefore;
-    if (!cleared) record = session.record;
-    if (cleared) session.forgetFound();
-    if (arrived) session.arrive();
-  }).catch(() => {
-    /* The chunk did not load (offline on a stale deploy): nothing is recorded or counted
+  target.addEventListener("error", (event) => take(event.error));
+  target.addEventListener("unhandledrejection", (event) => take(event.reason));
+  void import("./crashRecord")
+    .then(({ startSession }) => {
+      session = startSession(storage, {
+        origin: target.location.origin,
+        appVersion,
+        day: today,
+      });
+      for (const thrown of early.splice(0)) session.note(thrown);
+      failedStartsBefore = session.failedStartsBefore;
+      if (!cleared) record = session.record;
+      if (cleared) session.forgetFound();
+      if (arrived) session.arrive();
+      if (isAndroid()) void session.adoptNative((found) => (record = found));
+    })
+    .catch(() => {
+      /* The chunk did not load (offline on a stale deploy): nothing is recorded or counted
        this start, and what was held goes rather than piling up. */
-    unloaded = true;
-    early.length = 0;
-  });
+      unloaded = true;
+      early.length = 0;
+    });
 }
 
 /** The journal is open and unlocked: this start got in. */
