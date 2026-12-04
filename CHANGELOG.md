@@ -84,6 +84,10 @@ About, in Settings, has a What changed list: a few lines on each release from
 this one on, in English or Polish. After an update Today says so once, and a dot
 on the settings gear stays until you have read them.
 
+The mood names under the faces, Add a margin note and the captions under photos
+were set in the phone's own font. They now use the app's typeface like the text
+around them.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.
