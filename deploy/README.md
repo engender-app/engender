@@ -43,6 +43,15 @@ sudo systemctl reload nginx
 sudo certbot certonly --webroot -w /var/lib/letsencrypt -d journal.engender.app
 ```
 
+Webroot certificates renew without touching nginx, which keeps serving the old
+certificate until something reloads it. One deploy hook covers every
+certificate on the box:
+
+```bash
+printf '#!/bin/sh\nnginx -t -q && systemctl reload nginx\n' | sudo tee /etc/letsencrypt/renewal-hooks/deploy/reload-nginx
+sudo chmod 0755 /etc/letsencrypt/renewal-hooks/deploy/reload-nginx
+```
+
 After issuance, install the snippets and replace the bootstrap site with
 `deploy/nginx/journal.conf` as described below. Its HTTP challenge location
 keeps renewals out of the immutable release directories. The site serves the
