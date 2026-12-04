@@ -130,6 +130,14 @@
   let autoLastFailureReason = $state<string | null>(null);
   let autoHasPassword = $state(false);
   let autoBusy = $state(false);
+  /* The first status read has landed, and a frame has passed since. The block's status
+     waits for the first (nothing is painted that the read then replaces) and opens in place
+     only after the second, so a block that opens already set up lays it out at once. */
+  let autoLoaded = $state(false);
+  let autoSettled = $state(false);
+  /* The status and "Back up now" lead the block only once there is something to back up;
+     until then the settings that make a backup possible come first. */
+  const autoReady = $derived(autoLoaded && autoDestinationUri !== null && autoHasPassword && prefs.autoExportEnabled);
 
   /* Five bars for six operations.
      Import and verify share one because they share their two buttons and
@@ -213,6 +221,9 @@
       : 'failed'
   );
   const folderWhen = $derived(stampText(autoFolderAt));
+  const autoFolderLine = $derived(
+    !autoLoaded ? '' : (autoDestination ?? (autoDestinationUri ? m.exp_auto_destination_chosen() : m.exp_auto_destination_missing()))
+  );
 
   function applyAutoStatus(status: AutoExportStatus) {
     prefs.autoExportEnabled = status.enabled;
@@ -230,6 +241,10 @@
     autoFolderOutcome = status.folderLastOutcome ?? null;
     autoFolderAt = status.folderLastAt ?? null;
     if (!autoFolderLoaded) requestAnimationFrame(() => requestAnimationFrame(() => (autoFolderLoaded = true)));
+    if (!autoLoaded) {
+      autoLoaded = true;
+      requestAnimationFrame(() => (autoSettled = true));
+    }
   }
 
   async function refreshAutoStatus() {
@@ -463,6 +478,9 @@
   let webAccess = $state<FolderAccess | null>(null);
   let webLoaded = $state(false);
   const webLost = $derived(webDestination !== null && webAccess === 'lost');
+  // As on Android (autoReady): the status leads once a folder and a password exist.
+  const webReady = $derived(webLoaded && webDestination !== null && autoHasPassword);
+  let webSettled = $state(false);
   const webFolderLine = $derived(!webLoaded ? '' : (webDestination?.folder.name ?? m.exp_auto_destination_missing()));
   const webSuccessLine = $derived(
     !webLoaded ? '' : m.exp_auto_last_success({ when: stampText(webDestination?.lastSuccessAt ?? null) })
@@ -478,6 +496,7 @@
     } catch (error) {
       console.error('could not read the backup folder', error);
     } finally {
+      if (!webLoaded) requestAnimationFrame(() => (webSettled = true));
       webLoaded = true;
     }
   }
@@ -1135,121 +1154,96 @@ The rows stand from the first frame and only their
         onChange={setAutoEnabled} />
     </div>
 
-    <div class="spread">
-      <span class="small muted">{m.exp_auto_destination_label()}</span>
-      <button class="btn btn-soft" type="button" onclick={pickAutoDestination} disabled={autoBusy}>
-        <span>{autoDestinationUri ? m.exp_auto_change_destination() : m.exp_auto_choose_destination()}</span>
-      </button>
-    </div>
-    <p class="muted small">
-      {m.exp_auto_destination_note()}
-    </p>
-    <p class="muted small">
-      {autoDestination ?? (autoDestinationUri ? m.exp_auto_destination_chosen() : m.exp_auto_destination_missing())}
-    </p>
+    <!-- What happened first, once backups are on with a folder and a password: the last
+         backup and "Back up now". Until then the settings below are what to do first. -->
+    {#if autoReady}
+      <div class="backup-status" data-backup-status-block transition:disclose={{ skip: !autoSettled }}>
+        <div role="status" aria-live="polite" aria-atomic="true" data-auto-backup-status>
+          <p class="backup-when">{m.exp_auto_last_success({ when: stampText(autoLastSuccessAt) })}</p>
+          {#if autoSnapshotAt != null}
+            <p class="backup-note">{m.exp_auto_snapshot({ when: stampText(autoSnapshotAt) })}</p>
+          {/if}
+          {#if autoDeferredAt != null}
+            <p class="backup-note">{m.exp_auto_deferred()}</p>
+          {:else if autoStagedAt != null}
+            <p class="backup-note">{m.exp_auto_staged({ when: stampText(autoStagedAt) })}</p>
+          {/if}
+          {#if autoLastFailureAt !== null}
+            <p class="backup-note">{m.exp_auto_last_failure({ when: stampText(autoLastFailureAt) })}</p>
+            {#if autoLastFailureReason}
+              <p class="backup-note">{m.exp_auto_failed()}</p>
+            {/if}
+          {/if}
+        </div>
+        <button class="btn btn-soft btn-block" type="button" onclick={backupNowToDestination} disabled={autoBusy}>
+          <span>{autoBusy ? m.exp_auto_running() : m.exp_auto_backup_now()}</span>
+        </button>
+        <Progress run={autoProgress} label={autoLabel} handle="auto-export" />
+      </div>
+    {/if}
 
-    <!-- The backup password's own row: the one place it is set or changed. Both wordings of
-         the button and of the line under it are always laid out in one grid cell and only
-         their opacity moves, so the row keeps its size when a password is first saved. -->
-    <div class="spread" data-backup-password-row>
-      <span class="small muted">{m.backup_password_label()}</span>
-      <button class="btn btn-soft" type="button" onclick={() => openPasswordSheet()} disabled={autoBusy}
-        data-change-backup-password>
-        <span class="swap">
-          <span class:is-on={!autoHasPassword} aria-hidden={autoHasPassword}>{m.exp_backup_password_set()}</span>
-          <span class:is-on={autoHasPassword} aria-hidden={!autoHasPassword}>{m.exp_backup_password_change()}</span>
+    <!-- The settings as labelled fields. The folder field is the picker and holds the
+         folder's name; held until the first read, as the password field is. -->
+    <div class="field" class:is-held={!autoLoaded}>
+      <span class="field-label" id="auto-folder-label">{m.exp_auto_destination_label()}</span>
+      <button class="input pick press-wide" type="button" onclick={pickAutoDestination} disabled={autoBusy}
+        id="auto-folder-pick" aria-labelledby="auto-folder-label auto-folder-pick" data-auto-pick-folder>
+        <Icon name="documents" size={18} />
+        <span class="pick-value keyed" class:is-missing={autoLoaded && autoDestinationUri === null}>
+          {#key autoFolderLine}
+            <span in:markFade|global out:markLeave|global>{autoFolderLine || ' '}</span>
+          {/key}
+        </span>
+        <span class="pick-action swap">
+          <span class:is-on={!autoDestinationUri} aria-hidden={!!autoDestinationUri}>{m.exp_auto_choose_destination()}</span>
+          <span class:is-on={!!autoDestinationUri} aria-hidden={!autoDestinationUri}>{m.exp_auto_change_destination()}</span>
         </span>
       </button>
+      <p class="pick-hint">{m.exp_auto_destination_note()}</p>
     </div>
-    <p class="muted small swap" data-backup-password-state={autoHasPassword ? 'saved' : 'missing'}>
-      <span class:is-on={autoHasPassword} aria-hidden={!autoHasPassword}>{m.exp_auto_password_saved()}</span>
-      <span class:is-on={!autoHasPassword} aria-hidden={autoHasPassword}>{m.exp_auto_password_missing()}</span>
-    </p>
 
-    <!-- Folder sync: the folder above, read back. Always laid out, so switching it moves
-         nothing on the screen. -->
-    <div class="spread" data-folder-sync-row>
-      <span class="small muted">{m.exp_folder_title()}</span>
-      <span class="folder-switch" class:is-loaded={autoFolderLoaded}>
-        <Switch checked={autoFolderSync} label={m.exp_folder_title()} onChange={setFolderSync} />
-      </span>
-    </div>
-    <p class="muted small">{m.exp_folder_note()}</p>
-    <!-- Every wording laid out in one cell and crossfaded, so the first
-         status read and a later outcome change no height and swap no text
-         in a frame (the backup password line's own pattern). -->
-    <p class="muted small swap" data-folder-sync-state={folderSyncState ?? 'loading'}>
-      <span class:is-on={folderSyncState === 'never'} aria-hidden={folderSyncState !== 'never'}>{m.exp_folder_never()}</span>
-      <span class:is-on={folderSyncState === 'merged'} aria-hidden={folderSyncState !== 'merged'}>{m.exp_folder_last_merged({ when: folderWhen })}</span>
-      <span class:is-on={folderSyncState === 'wrong-password'} aria-hidden={folderSyncState !== 'wrong-password'}>{m.exp_folder_last_wrong_password({ when: folderWhen })}</span>
-      <span class:is-on={folderSyncState === 'failed'} aria-hidden={folderSyncState !== 'failed'}>{m.exp_folder_last_failed({ when: folderWhen })}</span>
-      <span class:is-on={folderSyncState === 'no-space'} aria-hidden={folderSyncState !== 'no-space'}>{m.exp_folder_last_no_space({ when: folderWhen })}</span>
-    </p>
+    {@render passwordField('auto', autoLoaded)}
 
-    {#if prefs.autoExportEnabled}
-      <div class="spread">
-        <span class="small muted">{m.exp_schedule()}</span>
+    <div class="field" class:is-held={!autoLoaded}>
+      <span class="field-label">{m.exp_schedule()}</span>
+      <div>
         <Segmented name={m.exp_schedule()}
           options={[{ value: 'weekly', label: m.exp_schedule_weekly() }, { value: 'monthly', label: m.exp_schedule_monthly() }]}
           value={prefs.autoExportSchedule}
           onChange={setAutoSchedule} />
       </div>
+      <p class="pick-hint">{m.exp_auto_native_limits()}</p>
+    </div>
 
-      <button class="btn btn-soft" type="button"
-        onclick={backupNowToDestination} disabled={autoBusy}>
-        <span>{autoBusy ? m.exp_auto_running() : m.exp_auto_backup_now()}</span>
-      </button>
-      <Progress run={autoProgress} label={autoLabel} handle="auto-export" />
-    {/if}
-
-    <div role="status" aria-live="polite" aria-atomic="true" data-auto-backup-status>
-      <p class="muted small">
-        {m.exp_auto_last_success({ when: stampText(autoLastSuccessAt) })}
+    <!-- Folder sync: the folder above, read back. Always laid out, so switching it moves
+         nothing on the screen. -->
+    <div class="field" data-folder-sync-row>
+      <div class="spread">
+        <span class="field-label">{m.exp_folder_title()}</span>
+        <span class="folder-switch" class:is-loaded={autoFolderLoaded}>
+          <Switch checked={autoFolderSync} label={m.exp_folder_title()} onChange={setFolderSync} />
+        </span>
+      </div>
+      <p class="pick-hint">{m.exp_folder_note()}</p>
+      <!-- Every wording laid out in one cell and crossfaded, so the first
+           status read and a later outcome change no height and swap no text
+           in a frame (the backup password line's own pattern). -->
+      <p class="pick-hint swap" data-folder-sync-state={folderSyncState ?? 'loading'}>
+        <span class:is-on={folderSyncState === 'never'} aria-hidden={folderSyncState !== 'never'}>{m.exp_folder_never()}</span>
+        <span class:is-on={folderSyncState === 'merged'} aria-hidden={folderSyncState !== 'merged'}>{m.exp_folder_last_merged({ when: folderWhen })}</span>
+        <span class:is-on={folderSyncState === 'wrong-password'} aria-hidden={folderSyncState !== 'wrong-password'}>{m.exp_folder_last_wrong_password({ when: folderWhen })}</span>
+        <span class:is-on={folderSyncState === 'failed'} aria-hidden={folderSyncState !== 'failed'}>{m.exp_folder_last_failed({ when: folderWhen })}</span>
+        <span class:is-on={folderSyncState === 'no-space'} aria-hidden={folderSyncState !== 'no-space'}>{m.exp_folder_last_no_space({ when: folderWhen })}</span>
       </p>
-      {#if autoSnapshotAt != null}
-        <p class="small muted">{m.exp_auto_snapshot({ when: stampText(autoSnapshotAt) })}</p>
-      {/if}
-      {#if autoDeferredAt != null}
-        <p class="small muted">{m.exp_auto_deferred()}</p>
-      {:else if autoStagedAt != null}
-        <p class="small muted">{m.exp_auto_staged({ when: stampText(autoStagedAt) })}</p>
-      {/if}
-      <p class="small muted">
-        {m.exp_auto_native_limits()}
-      </p>
-      {#if autoLastFailureAt !== null}
-        <p class="muted small">
-          {m.exp_auto_last_failure({ when: stampText(autoLastFailureAt) })}
-        </p>
-        {#if autoLastFailureReason}
-          <p class="muted small">{m.exp_auto_failed()}</p>
-        {/if}
-      {/if}
     </div>
   {/if}
 
   {#if webFolder}
-    <!-- The web build's half of the block above, in Chrome and Edge: a folder, the backup
-         password and "Back up now". Every line whose wording depends on a read is laid out
-         from the first frame and crossfades in once the read lands (`webLoaded`), the
-         password row's own pattern. -->
+    <!-- The web build's half of the block above, in Chrome and Edge, laid out the same way:
+         the status first once a folder and a password exist, then the settings as fields.
+         Every line whose wording depends on a read waits for it (`webLoaded`) and crossfades
+         in, so nothing is painted that the read then replaces. -->
     <SectionHeading text={m.exp_web_title()} />
-    <div class="spread">
-      <span class="small muted">{m.exp_auto_destination_label()}</span>
-      <button class="btn btn-soft" type="button" onclick={pickWebFolder} disabled={autoBusy} data-web-pick-folder>
-        <span class="swap">
-          <span class:is-on={!webDestination} aria-hidden={!!webDestination}>{m.exp_auto_choose_destination()}</span>
-          <span class:is-on={!!webDestination} aria-hidden={!webDestination}>{m.exp_auto_change_destination()}</span>
-        </span>
-      </button>
-    </div>
-    <p class="muted small">{m.exp_auto_destination_note()}</p>
-    <!-- Keyed on its wording, so a first read or another folder crossfades in one cell. -->
-    <p class="muted small keyed" data-web-folder={!webLoaded ? 'loading' : webDestination ? 'chosen' : 'missing'}>
-      {#key webFolderLine}
-        <span in:markFade|global out:markLeave|global>{webFolderLine || '\u00a0'}</span>
-      {/key}
-    </p>
 
     <!-- The lost-access state. It opens its own height, so the rows under it move in the same
          frames, and closes the same way once access is back. -->
@@ -1268,33 +1262,43 @@ The rows stand from the first frame and only their
       </div>
     {/if}
 
-    <div class="spread" data-backup-password-row>
-      <span class="small muted">{m.backup_password_label()}</span>
-      <button class="btn btn-soft" type="button" onclick={() => openPasswordSheet()} disabled={autoBusy}
-        data-change-backup-password>
-        <span class="swap">
-          <span class:is-on={!autoHasPassword} aria-hidden={autoHasPassword}>{m.exp_backup_password_set()}</span>
-          <span class:is-on={autoHasPassword} aria-hidden={!autoHasPassword}>{m.exp_backup_password_change()}</span>
+    {#if webReady}
+      <div class="backup-status" data-backup-status-block transition:disclose={{ skip: !webSettled }}>
+        <div role="status" aria-live="polite" aria-atomic="true" data-auto-backup-status>
+          <p class="backup-when keyed" data-web-last-success={webDestination?.lastSuccessAt ?? 'never'}>
+            {#key webSuccessLine}
+              <span in:markFade|global out:markLeave|global>{webSuccessLine || ' '}</span>
+            {/key}
+          </p>
+        </div>
+        <button class="btn btn-soft btn-block" type="button" onclick={backupNowToWebFolder} disabled={autoBusy} data-web-backup-now>
+          <span>{autoBusy ? m.exp_auto_running() : m.exp_auto_backup_now()}</span>
+        </button>
+        <Progress run={autoProgress} label={autoLabel} handle="auto-export" />
+      </div>
+    {/if}
+
+    <div class="field" class:is-held={!webLoaded}>
+      <span class="field-label" id="web-folder-label">{m.exp_auto_destination_label()}</span>
+      <button class="input pick press-wide" type="button" onclick={pickWebFolder} disabled={autoBusy}
+        id="web-folder-pick" aria-labelledby="web-folder-label web-folder-pick" data-web-pick-folder>
+        <Icon name="documents" size={18} />
+        <!-- Keyed on its wording, so a first read or another folder crossfades in one cell. -->
+        <span class="pick-value keyed" class:is-missing={webLoaded && !webDestination}
+          data-web-folder={!webLoaded ? 'loading' : webDestination ? 'chosen' : 'missing'}>
+          {#key webFolderLine}
+            <span in:markFade|global out:markLeave|global>{webFolderLine || ' '}</span>
+          {/key}
+        </span>
+        <span class="pick-action swap">
+          <span class:is-on={!webDestination} aria-hidden={!!webDestination}>{m.exp_auto_choose_destination()}</span>
+          <span class:is-on={!!webDestination} aria-hidden={!webDestination}>{m.exp_auto_change_destination()}</span>
         </span>
       </button>
+      <p class="pick-hint">{m.exp_auto_destination_note()}</p>
     </div>
-    <p class="muted small swap" data-backup-password-state={!webLoaded ? 'loading' : autoHasPassword ? 'saved' : 'missing'}>
-      <span class:is-on={webLoaded && autoHasPassword} aria-hidden={!webLoaded || !autoHasPassword}>{m.exp_auto_password_saved()}</span>
-      <span class:is-on={webLoaded && !autoHasPassword} aria-hidden={!webLoaded || autoHasPassword}>{m.exp_auto_password_missing()}</span>
-    </p>
 
-    <button class="btn btn-soft" type="button" onclick={backupNowToWebFolder} disabled={autoBusy} data-web-backup-now>
-      <span>{autoBusy ? m.exp_auto_running() : m.exp_auto_backup_now()}</span>
-    </button>
-    <Progress run={autoProgress} label={autoLabel} handle="auto-export" />
-
-    <div role="status" aria-live="polite" aria-atomic="true" data-auto-backup-status>
-      <p class="muted small keyed" data-web-last-success={webDestination?.lastSuccessAt ?? 'never'}>
-        {#key webSuccessLine}
-          <span in:markFade|global out:markLeave|global>{webSuccessLine || '\u00a0'}</span>
-        {/key}
-      </p>
-    </div>
+    {@render passwordField('web', webLoaded)}
   {/if}
 
   <SectionHeading text={m.imp_section()} />
@@ -1634,6 +1638,32 @@ The rows stand from the first frame and only their
   </Sheet>
 </div>
 
+{#snippet passwordField(id: string, loaded: boolean)}
+  <!-- The backup password, the one place it is set or changed: the field holds whether one
+       is saved and its action says Set or Change. Every wording is laid out in one cell and
+       only its opacity moves, so the field keeps its size when a password is first saved. -->
+  <div class="field" class:is-held={!loaded} data-backup-password-row>
+    <span class="field-label" id="{id}-password-label">{m.backup_password_label()}</span>
+    <button class="input pick press-wide" type="button" onclick={() => openPasswordSheet()} disabled={autoBusy}
+      id="{id}-password-pick" aria-labelledby="{id}-password-label {id}-password-pick" data-change-backup-password>
+      <Icon name="key" size={18} />
+      <span class="pick-value swap" class:is-missing={loaded && !autoHasPassword}
+        data-backup-password-state={!loaded ? 'loading' : autoHasPassword ? 'saved' : 'missing'}>
+        <span class:is-on={loaded && autoHasPassword} aria-hidden={!loaded || !autoHasPassword}>{m.exp_backup_password_value_saved()}</span>
+        <span class:is-on={loaded && !autoHasPassword} aria-hidden={!loaded || autoHasPassword}>{m.exp_backup_password_value_missing()}</span>
+      </span>
+      <span class="pick-action swap">
+        <span class:is-on={!autoHasPassword} aria-hidden={autoHasPassword}>{m.exp_backup_password_set()}</span>
+        <span class:is-on={autoHasPassword} aria-hidden={!autoHasPassword}>{m.exp_backup_password_change()}</span>
+      </span>
+    </button>
+    <p class="pick-hint swap">
+      <span class:is-on={loaded && autoHasPassword} aria-hidden={!loaded || !autoHasPassword}>{m.exp_backup_password_hint_saved()}</span>
+      <span class:is-on={loaded && !autoHasPassword} aria-hidden={!loaded || autoHasPassword}>{m.exp_backup_password_hint_missing()}</span>
+    </p>
+  </div>
+{/snippet}
+
 <!-- The hosted demo shows every one of these screens and stops where a file
      would be written or read into the journal: an invented journal must not
      reach a real one. -->
@@ -1710,6 +1740,63 @@ The rows stand from the first frame and only their
   }
   .keyed > * {
     grid-area: 1 / 1;
+  }
+  /* The backup blocks' status: the last backup in ink at a content title's weight, any
+     note under it in grey, and "Back up now" the column's width under them. */
+  .backup-status {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .backup-when {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+    color: var(--text);
+    margin: 0;
+  }
+  .backup-note {
+    font-size: var(--text-sm);
+    color: var(--text-2);
+    margin: var(--space-1) 0 0;
+  }
+  /* A setting's field is a button holding the current value, with its action trailing in
+     the accent ink. It is as wide as the column, so it presses at the wide depth
+     (.press-wide, press.css). */
+  .pick {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    text-align: left;
+    cursor: pointer;
+  }
+  .pick-value {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    font-weight: var(--weight-bold);
+    overflow-wrap: anywhere;
+  }
+  .pick-value.is-missing {
+    color: var(--text-2);
+    font-weight: var(--weight-medium);
+  }
+  .pick-action {
+    color: var(--accent-ink);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+  }
+  .pick-hint {
+    font-size: var(--text-sm);
+    color: var(--text-2);
+    margin: calc(-1 * var(--space-1)) 0 0;
+  }
+  /* A field whose value waits for the first read is held out of sight until it lands, then
+     fades in where it already stands. */
+  .field {
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .field.is-held {
+    opacity: 0;
   }
   .web-access-lost {
     margin: var(--space-3) 0;

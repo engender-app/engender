@@ -38,6 +38,11 @@
 .btn:active {
   transform: scale(var(--press-depth-wide));
 }
+/* A control as wide as a .btn that is not one, such as a settings field that is itself
+   the button (Export & import's folder and password fields), says so with .press-wide. */
+.press-wide:active {
+  transform: scale(var(--press-depth-wide));
+}
 
 /* .press stays as a marker some markup still carries from before this was
    opt-out; it names no rule of its own any more; the button or
