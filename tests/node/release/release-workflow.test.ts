@@ -31,6 +31,15 @@ function replayPublish(version: string): string[] {
 }
 
 describe('release publication contract', () => {
+  it("hands the build's R8 mapping to the release, before its checksums are written", () => {
+    const build = workflow.split('\n  build:\n')[1].split('\n  sign:\n')[0];
+    expect(build).toContain('cp android/app/build/outputs/mapping/release/mapping.txt dist/unsigned/');
+    const pack = workflow.split('\n  package:\n')[1].split('\n  publish:\n')[0];
+    const copied = pack.indexOf('cp unsigned/mapping.txt "dist/release/engender-android-mapping-$ENGENDER_VERSION.txt"');
+    expect(copied).toBeGreaterThan(-1);
+    expect(copied).toBeLessThan(pack.indexOf('node scripts/package-release.mjs'));
+  });
+
   it('gates publication on CI alone, with no candidate evidence record', () => {
     expect(workflow).not.toContain('check-progressive-release.mjs');
     const build = workflow.slice(workflow.indexOf('\n  build:'), workflow.indexOf('\n  sign:'));

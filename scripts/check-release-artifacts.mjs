@@ -20,6 +20,7 @@ export function expectedArtifactNames(version) {
   return [
     `engender-web-${version}.tar.gz`,
     `engender-web-sourcemaps-${version}.tar.gz`,
+    `engender-android-mapping-${version}.txt`,
     `engender-src-${version}.tar.gz`,
     `engender-android-release-${version}.apk`,
     `engender-android-release-${version}.aab`
@@ -144,6 +145,16 @@ export function sourceMapProblems(apk, webBundle) {
   return [...mapsIn(apk, 'unzip', ['-Z1', apk]), ...mapsIn(webBundle, 'tar', ['-tzf', webBundle])];
 }
 
+/** The release's R8 mapping file, which reads a crash report's Android frames back to
+    source (NativeCrash.java). R8 writes a `# compiler: R8` header first.
+    @param {string} mapping */
+export function androidMappingProblems(mapping) {
+  if (!existsSync(mapping)) return [];
+  return readFileSync(mapping, 'utf8').startsWith('# compiler: R8')
+    ? []
+    : [`${mapping.split('/').pop()} is not an R8 mapping file`];
+}
+
 /**
  * @param {{version: string, releaseDir: string, androidBuildDir: string, versionCode: number, webBuildDir?: string}} input
  */
@@ -160,6 +171,7 @@ export function releaseArtifactProblems(input) {
     problems.push(...androidOcrAssetProblems(apk, input.webBuildDir), ...androidPermissionProblems(apk));
   }
   problems.push(...sourceMapProblems(apk, join(releaseDir, `engender-web-${version}.tar.gz`)));
+  problems.push(...androidMappingProblems(join(releaseDir, `engender-android-mapping-${version}.txt`)));
 
   const sumsPath = join(releaseDir, 'SHA256SUMS');
   if (!existsSync(sumsPath)) {

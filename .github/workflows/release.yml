@@ -142,6 +142,7 @@ jobs:
           (cd android && ./gradlew :app:assembleRelease :app:bundleRelease --max-workers=2 --no-daemon)
           test -f android/app/build/outputs/apk/release/app-release-unsigned.apk
           test -f android/app/build/outputs/bundle/release/app-release.aab
+          test -s android/app/build/outputs/mapping/release/mapping.txt
 
       # What the signing job is handed, and the digests it must find. The
       # digests travel as job outputs, which only this job can write, rather
@@ -153,6 +154,7 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release-unsigned.apk dist/unsigned/
           cp android/app/build/outputs/bundle/release/app-release.aab dist/unsigned/
           cp android/app/build/outputs/apk/release/output-metadata.json dist/unsigned/
+          cp android/app/build/outputs/mapping/release/mapping.txt dist/unsigned/
           cp dist/release-notes.md dist/unsigned/
           {
             echo "apk_sha256=$(sha256sum dist/unsigned/app-release-unsigned.apk | cut -d' ' -f1)"
@@ -304,6 +306,9 @@ jobs:
           mkdir -p android/app/build/outputs/apk/release dist
           cp unsigned/output-metadata.json android/app/build/outputs/apk/release/
           cp unsigned/release-notes.md dist/release-notes.md
+          # Reads a crash report's Android frames back to source; signing leaves the code
+          # it describes unchanged, so the build's mapping is the signed APK's.
+          cp unsigned/mapping.txt "dist/release/engender-android-mapping-$ENGENDER_VERSION.txt"
           node scripts/android-version.mjs "$ENGENDER_VERSION" > dist/android-version.env
           version_code="$(grep '^ANDROID_VERSION_CODE=' dist/android-version.env | cut -d= -f2)"
           echo "ENGENDER_VERSION_CODE=$version_code" >> "$GITHUB_ENV"

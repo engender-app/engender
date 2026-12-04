@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { strToU8, zipSync } from 'fflate';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { androidOcrAssetProblems, androidPermissionSetProblems, androidSignatureProblems, apkSignerFingerprints, RELEASE_SIGNERS, expectedArtifactNames, releaseArtifactProblems, sourceMapProblems } from '../../../scripts/check-release-artifacts.mjs';
+import { androidOcrAssetProblems, androidPermissionSetProblems, androidSignatureProblems, apkSignerFingerprints, RELEASE_SIGNERS, androidMappingProblems, expectedArtifactNames, releaseArtifactProblems, sourceMapProblems } from '../../../scripts/check-release-artifacts.mjs';
 
 // ZIP fixtures have no binary manifest. Supply the platform tool's receipt;
 // candidate verification invokes real aapt2 against the actual APK.
@@ -81,6 +81,7 @@ describe('releaseArtifactProblems', () => {
     for (const name of names) writeFileSync(join(releaseDir, name), `payload for ${name}\n`);
     const webBuildDir = ocrApk(root, join(releaseDir, `engender-android-release-${version}.apk`));
     webTarball(join(releaseDir, `engender-web-${version}.tar.gz`), ['index.html', '_app/immutable/chunks/a.js']);
+    writeFileSync(join(releaseDir, `engender-android-mapping-${version}.txt`), R8_MAPPING);
 
     const lines = names.map((name) => `${sha256(join(releaseDir, name))}  ${name}`);
     writeFileSync(join(releaseDir, 'SHA256SUMS'), `${lines.join('\n')}\n`);
@@ -388,6 +389,21 @@ describe('pinned Android signing certificates with platform tools', () => {
     expect(execFileSync('jarsigner', ['-J-Duser.language=en', '-verify', aab], { encoding: 'utf8' })).toContain('jar verified.');
     expect(androidSignatureProblems({ apk, aab }, { apk: apkPin, aab: aabPin }))
       .toEqual([expect.stringContaining('AAB signer SHA-256 mismatch:')]);
+  });
+});
+
+const R8_MAPPING = '# compiler: R8\n# compiler_version: 8.7.18\ndev.engender.app.crash.NativeCrash -> a.b:\n';
+
+describe('androidMappingProblems', () => {
+  it('asks for the R8 mapping file the release attaches', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mapping-'));
+    const mapping = join(dir, 'engender-android-mapping-1.2.3.txt');
+    expect(expectedArtifactNames('1.2.3')).toContain('engender-android-mapping-1.2.3.txt');
+    writeFileSync(mapping, R8_MAPPING);
+    expect(androidMappingProblems(mapping)).toEqual([]);
+    writeFileSync(mapping, '');
+    expect(androidMappingProblems(mapping)).toEqual(['engender-android-mapping-1.2.3.txt is not an R8 mapping file']);
+    rmSync(dir, { recursive: true, force: true });
   });
 });
 
