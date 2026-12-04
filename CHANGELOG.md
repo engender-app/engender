@@ -70,6 +70,16 @@ journal. The switch is off until you turn it on. The app reads the folder only
 while the browser lets it: choose "Allow on every visit" when the browser asks,
 or install the app.
 
+The Journal's recent entries put each day's date beside its entries instead of
+on a dark bar above them: the weekday over the day's number, with today's number
+on a small dark block. An entry shows its time and presentation on one line next
+to the mood face, then the note. A thin line joins the faces of one day. Tags on
+an entry are drawn plainer, and an entry with no note no longer says so. Earlier
+days load by themselves as you scroll near the end of the list, so the Show more
+days button is gone, and once you have scrolled past the first entries a Back to
+top button takes you up again. Search results, the other entry lists and On this day use
+the same layout, with the month named over each month's first day.
+
 About, in Settings, has a What changed list: a few lines on each release from
 this one on, in English or Polish. After an update Today says so once, and a dot
 on the settings gear stays until you have read them.

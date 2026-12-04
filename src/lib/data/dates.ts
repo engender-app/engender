@@ -55,6 +55,16 @@ export function fmtDayBar(epochDay: number, todayEpochDay: number): string {
   });
 }
 
+/** A day card's gutter: the short weekday over the day of the month ("Fri" over "4", "pt" over
+    "4"). Polish writes a short weekday with a full stop ("pt."), which the gutter's capitals
+    leave off. The full date is still fmtDayBar's, for the heading's accessible name. */
+export function fmtDayGutter(epochDay: number): { weekday: string; day: string } {
+  return {
+    weekday: fmtDay(epochDay, { weekday: 'short' }).replace(/\.$/, ''),
+    day: fmtDay(epochDay, { day: 'numeric' })
+  };
+}
+
 /** Label the chart endpoints with day and short month. If the range
     crosses a calendar year, include the year at both ends so the dates
     read in order. */

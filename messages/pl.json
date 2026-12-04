@@ -254,6 +254,7 @@
   "boot_schema_too_new_retry": "Sprawdź aktualizacje",
   "boot_schema_too_new_still_old": "Nowsza wersja nie jest jeszcze dostępna. Spróbuj później.",
   "boot_schema_too_new_title": "Dziennik jest nowszy niż ta wersja",
+  "cal_back_to_top": "Na górę",
   "cal_close_month": "Ukryj miesiąc",
   "cal_jump_has_entries": "są wpisy",
   "cal_jump_month": "Przejdź do miesiąca",
@@ -1120,7 +1121,6 @@
   "entry_hrt_effects_sheet_title": "Zapisz zmianę w ciele",
   "entry_hrt_effects_show_all": "Pokaż wszystkie zmiany",
   "entry_mood_first": "Najpierw wybierz nastrój.",
-  "entry_no_note": "Brak notatki",
   "entry_pick_mood_to_save": "Wybierz nastrój",
   "entry_procedure_recovery_add_photo": "Dodaj zdjęcie z rekonwalescencji",
   "entry_procedure_recovery_notes_placeholder": "Jak dziś przebiega rekonwalescencja?",
@@ -1688,23 +1688,6 @@
   "licences_section_fonts": "Czcionki",
   "licences_title": "Licencje",
   "list_more": "Pokaż jeszcze {count}",
-  "list_more_days": [
-    {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
-      "match": {
-        "countPlural=one": "Pokaż jeszcze {count} dzień",
-        "countPlural=few": "Pokaż jeszcze {count} dni",
-        "countPlural=many": "Pokaż jeszcze {count} dni",
-        "countPlural=other": "Pokaż jeszcze {count} dni"
-      }
-    }
-  ],
   "lock_after_five_minutes": "Po 5 minutach",
   "lock_after_immediately": "Od razu",
   "lock_after_no_secret": "Dziennik otwiera się bez blokady.",

@@ -3,14 +3,12 @@
      as labels and media marks as icon names. Render them beside the note so a media-only
      entry still shows what it holds.
 
-     A missing note has its own labelled placeholder. Reserve data-entry-note for actual
-     notes and data-entry-card for the row. The row owns the placeholder's copy.
+     data-entry-note marks an actual note and data-entry-card the row.
 
      A caller that supplies a destination makes the row a link. A printed day card stays
      presentational. When the row opens, its measured box is the source of the container
      transform. Navigation and motion/container.svelte decide when the transform runs. */
   import type { Snippet } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
   import Icon from '../Icon.svelte';
   import MoodFace from '../MoodFace.svelte';
   import { entryContainerName, opensHere, openEntryContainer } from '$lib/motion/container.svelte';
@@ -71,19 +69,22 @@
 </script>
 
 {#snippet body()}
-  <span class="kit-entry-time">{time}</span>
   <span class="kit-entry-mark">
     {#if mood}<MoodFace step={mood} size={28} />{:else}<i class="kit-entry-nomood"></i>{/if}
   </span>
   <div class="kit-entry-body">
+    <!-- The hour and the presentation on one line beside the face, then what was written.
+         An entry with no note goes straight on to its tags: a line saying so was one more
+         thing in every row to read past. -->
+    <span class="kit-entry-head">
+      <span class="kit-entry-time">{time}</span>
+      {#if presentation}
+        <span class="kit-entry-presentation" data-entry-presentation style="color: {presentation.color}">{presentation.name}</span>
+      {/if}
+    </span>
     {#if title}<b class="kit-entry-title">{title}</b>{/if}
-    {#if presentation}
-      <span class="kit-entry-presentation" data-entry-presentation style="color: {presentation.color}">{presentation.name}</span>
-    {/if}
     {#if note}
       <p class="kit-entry-note" class:is-full={!clampNote} data-entry-note>{note}</p>
-    {:else}
-      <p class="kit-entry-note is-absent" data-entry-no-note>{m.entry_no_note()}</p>
     {/if}
     {#if tags?.length || marks?.length}
       <span class="kit-entry-meta">
@@ -125,28 +126,32 @@
 {/if}
 
 <style>
+  /* The hour and the presentation on one line, level with the face. The hour
+     is a quiet figure (kit.css's .kit-entry-time); the presentation keeps its
+     own colour. The 2px pull and the 18px line put the hour's capitals on the
+     face's top line, which kit.css's .kit-entry-mark sets 2.5px down. */
+  .kit-entry-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: -2px 0 var(--space-1);
+    font-size: var(--text-xs);
+    line-height: 18px;
+  }
+
   /* Two lines of the note, then an ellipsis. Here rather than in kit.css:
-     this component is its one reader (check-screens-classes). */
+     this component is its one reader (check-screens-classes). Full ink: the
+     note is what somebody wrote, and the loudest thing in the row. */
   .kit-entry-note {
     margin: 0;
     font-size: var(--text-sm);
-    color: var(--text-2);
+    color: var(--text);
     line-height: 1.35;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-  }
-
-  /* No note. Italic, and nothing else: it reads as the row saying something
-     about itself rather than as words somebody wrote. It keeps the note's
-     own --text-2 rather than stepping quieter, because it is still text
-     somebody reads and the palette contrast test holds --text-2 to the
-     4.5:1 floor across every palette - a paler grey invented here would
-     answer to nothing. */
-  .kit-entry-note.is-absent {
-    font-style: italic;
   }
 
   /* A run of entries meant to be read rather than scanned: the same row, the whole note. */
@@ -157,7 +162,13 @@
     overflow: visible;
   }
 
+  /* Level with the entry's words, past the face. A caller that hands the snippet but has
+     no notes to put in it (EntryDays without a map) leaves the block empty, and an empty
+     block takes no room. */
   .kit-entry-annotations {
-    padding: 0 var(--space-4) var(--space-2) calc(var(--space-4) + 26px + var(--space-3));
+    padding: 0 0 var(--space-4) calc(26px + var(--space-3));
+  }
+  .kit-entry-annotations:not(:has(*)) {
+    display: none;
   }
 </style>

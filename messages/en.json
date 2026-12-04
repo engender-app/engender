@@ -252,6 +252,7 @@
   "boot_schema_too_new_retry": "Check for an update",
   "boot_schema_too_new_still_old": "No newer version is available yet. Try again later.",
   "boot_schema_too_new_title": "Your journal is newer than this version",
+  "cal_back_to_top": "Back to top",
   "cal_close_month": "Hide month",
   "cal_jump_has_entries": "has entries",
   "cal_jump_month": "Jump to month",
@@ -1096,7 +1097,6 @@
   "entry_hrt_effects_sheet_title": "Record a physical change",
   "entry_hrt_effects_show_all": "Show all changes",
   "entry_mood_first": "Pick a mood first.",
-  "entry_no_note": "No note",
   "entry_pick_mood_to_save": "Pick a mood",
   "entry_procedure_recovery_add_photo": "Add healing photo",
   "entry_procedure_recovery_notes_placeholder": "How is healing going today?",
@@ -1654,21 +1654,6 @@
   "licences_section_fonts": "Fonts",
   "licences_title": "Licences",
   "list_more": "Show {count} more",
-  "list_more_days": [
-    {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
-      "match": {
-        "countPlural=one": "Show {count} more day",
-        "countPlural=other": "Show {count} more days"
-      }
-    }
-  ],
   "lock_after_five_minutes": "After 5 minutes",
   "lock_after_immediately": "Immediately",
   "lock_after_no_secret": "Your journal opens without a lock.",

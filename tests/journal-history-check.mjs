@@ -102,27 +102,35 @@ try {
   await back();
   assert.equal(await month(), browsed, 'Back restores the browsed month');
   console.log('PASS browsed month survives a day and Back');
-  for (const count of [10, 15]) {
-    await page.locator('[data-recent-days-more]').click();
-    await page.waitForFunction(count => document.querySelectorAll('.cal-days [data-day-card]').length === count, count);
+  const dayCount = () => page.evaluate(() => document.querySelectorAll('.cal-days [data-day-card]').length);
+  while (await dayCount() < 15) {
+    const before = await dayCount();
+    // The gate holds its height while it reveals a batch; scrolling during the hold goes nowhere.
+    await page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity));
+    await page.locator('[data-app-scroll-region]').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await page.waitForFunction(before => document.querySelectorAll('.cal-days [data-day-card]').length > before, before);
   }
+  const grown = await dayCount();
   await page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity));
   await page.locator('[data-cal-month-btn]').focus();
   await follow('/calendar');
   await page.waitForFunction(() => document.activeElement?.matches('h1'));
   assert.equal(await month(), browsed, 'the already-lit Journal tab keeps this visit');
-  await page.waitForFunction(() => document.querySelectorAll('.cal-days [data-day-card]').length === 15);
+  await page.waitForFunction(grown => document.querySelectorAll('.cal-days [data-day-card]').length === grown, grown);
   console.log('PASS tapping the active Journal tab keeps month and expanded days');
-  const entry = page.locator('.cal-days [data-entry-card]').last();
+  const lastEntry = await page.locator('.cal-days [data-entry-card]').count() - 1;
+  const entry = page.locator('.cal-days [data-entry-card]').nth(lastEntry);
   await entry.scrollIntoViewIfNeeded();
   await page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity));
+  // Reaching the last entry asks for the next days ahead of the end, so the visit keeps those too.
+  const kept = await dayCount();
   const left = await page.locator('[data-app-scroll-region]').evaluate(el => el.scrollTop);
   assert.ok(left > 500);
   await entry.click();
   await page.waitForSelector('[data-save]');
   await page.waitForFunction(() => !document.documentElement.dataset.nav);
   await back();
-  await page.waitForFunction(() => document.querySelectorAll('.cal-days [data-day-card]').length === 15);
+  await page.waitForFunction(kept => document.querySelectorAll('.cal-days [data-day-card]').length === kept, kept);
   await page.waitForFunction(left => {
     const region = document.querySelector('[data-app-scroll-region]');
     return Math.abs(region.scrollTop - Math.min(left, region.scrollHeight - region.clientHeight)) <= 1;
@@ -146,7 +154,7 @@ try {
   await page.waitForFunction(() => !document.documentElement.dataset.nav);
   await back();
   assert.equal(await month(), browsed, 'the earlier Journal visit keeps its own month');
-  await page.waitForFunction(() => document.querySelectorAll('.cal-days [data-day-card]').length === 15);
+  await page.waitForFunction(kept => document.querySelectorAll('.cal-days [data-day-card]').length === kept, kept);
   console.log('PASS fresh forward reset and independent history visits');
   assert.deepEqual(errors, []);
 } catch (error) {

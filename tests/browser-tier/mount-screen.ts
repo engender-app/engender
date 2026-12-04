@@ -88,6 +88,9 @@ export async function mountScreen(route: string, fixture: ScreenFixture) {
   column.className = 'app-column';
   const main = document.createElement('main');
   main.className = 'app-main';
+  /* The app's scroll region, as the layout marks it: screens look it up by this. */
+  main.dataset.appScrollRegion = '';
+  main.tabIndex = -1;
   column.append(main);
   app.append(column);
   target.append(app);

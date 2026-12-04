@@ -880,8 +880,8 @@ try {
 } catch (e) { fail('the month expansion', e); }
 });
 
-/* 4b. What the Journal door leads with: the entries, uncapped, and a control that grows
-       them. */
+/* 4b. What the Journal door leads with: the entries, uncapped, growing as the end of the
+       list comes near. */
 await flow('the Journal door blocks', async () => {
 try {
   await fresh('/calendar');
@@ -889,8 +889,10 @@ try {
   const days = await page.locator('[data-day-card]').count();
   if (days < 2) throw new Error(`the door drew ${days} day(s) of entries`);
   await page.waitForSelector('[data-entry-card]');
-  await page.waitForSelector('[data-recent-days-more]');
-  ok('the Journal door leads with the entries and grows them on a tap');
+  const shown = await page.locator('[data-day-card]').count();
+  await page.locator('[data-app-scroll-region]').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await page.waitForFunction(shown => document.querySelectorAll('[data-day-card]').length > shown, shown);
+  ok('the Journal door leads with the entries and grows them as the list ends');
 } catch (e) { fail('the Journal door blocks', e); }
 });
 
