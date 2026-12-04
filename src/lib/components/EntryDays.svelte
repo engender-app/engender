@@ -63,8 +63,8 @@
     <DayCard
       key={String(group.epochDay)}
       {role}
-      tight
       {level}
+      day={group.epochDay}
       heading={fmtDayBar(group.epochDay, today)}
     >
       {#each group.entries as entry (entry.id)}
@@ -100,7 +100,7 @@
      (reveal.ts). Under every day, the last too, because a margin between
      siblings moves to the next day when the first one goes. */
   .entry-days-day {
-    margin-bottom: var(--space-3);
+    margin-bottom: 0;
   }
 
   /* The stagger is written out and capped the way kit.css writes the tile

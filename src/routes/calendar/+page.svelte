@@ -45,7 +45,7 @@
     isReducedMotion,
     motionDuration
   } from '$lib/motion/tokens';
-  import { maskHeight, resize } from '$lib/motion/reveal';
+  import { maskHeight } from '$lib/motion/reveal';
   import { regroupSteps, type CellBox, type CellStep } from '$lib/motion/regroup';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { HOME_AREA_ROLE, roleAt, type Role } from '$lib/theme/roles';
@@ -97,10 +97,10 @@
 
   /* Five days, not five entries: every entry of each shown day draws, so a day with more
      than one holds its own timeline rather than a bare count over a truncated one
-     (recentEntries.ts). Growing rather than fixed since five more days at a tap, the whole
-     read regrown at the wider limit each time rather than a second page appended, which is
-     what keeps the days already on screen from ever being asked for twice (this is still
-     one bounded read per render). */
+     (recentEntries.ts). The read grows five days at a time as the end of the list nears
+     the screen, the whole read regrown at the wider limit each time rather than a second
+     page appended, which is what keeps the days already on screen from ever being asked
+     for twice (this is still one bounded read per render). */
   const RECENT_DAYS_STEP = 5;
   let recentDaysLimit = $state(restored?.recentDaysLimit ?? RECENT_DAYS_STEP);
   let recent = liveList((j) => j.entries.recentDays(recentDaysLimit));
@@ -113,6 +113,25 @@
      exactly on a limit is the one case that guess gets wrong. */
   let totalDaysQuery = liveQuery((j) => j.entries.countDistinctDays());
   let moreDaysRemaining = $derived(Math.max(0, (totalDaysQuery.value ?? 0) - dayGroups.length));
+
+  /* Earlier days arrive by themselves: a marker under the list is watched from a screen
+     away, and while it is that close the read grows by a step - once its last answer has
+     landed in full, so one approach never asks twice, and again after each answer while
+     the marker is still that close, which is how a short first read on a tall screen
+     fills it. */
+  let nearListEnd = $state(false);
+  const watchListEnd = (node: HTMLElement) => {
+    const observer = new IntersectionObserver(([entry]) => (nearListEnd = entry.isIntersecting), {
+      rootMargin: '0px 0px 100% 0px'
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  };
+  $effect(() => {
+    if (nearListEnd && moreDaysRemaining > 0 && !recent.loading && dayGroups.length >= recentDaysLimit) {
+      recentDaysLimit += RECENT_DAYS_STEP;
+    }
+  });
 
   /* Which era each month belongs to: each era paired
      with the role it draws in, the same way role 0 is picked for the
@@ -536,6 +555,7 @@
             <DayCard
               key={String(group.epochDay)}
               role={roleAt(activeFlag.roles, HOME_AREA_ROLE.days)}
+              day={group.epochDay}
               heading={fmtDayBar(group.epochDay, currentDay())}
             >
               {#each group.entries as entry (entry.id)}
@@ -573,18 +593,10 @@
     </ReadGate>
   </div>
   <!-- Outside the gate, so the gate's own height travel (`resize`, on its
-       wrapper) is what reveals the days a tap adds: they are uncovered by
-       its clip from the bottom of the last day down, the days already on
-       screen stay where they are, and this control rides the clip's edge
-       instead of vanishing under it until the travel ends. Its own box
-       travels the same way when the day count answers late or runs out. -->
-  <div class="cal-more" use:resize>
-    {#if moreDaysRemaining > 0}
-      <button class="btn btn-soft" data-recent-days-more onclick={() => (recentDaysLimit += RECENT_DAYS_STEP)}>
-        <span>{m.list_more_days({ count: Math.min(RECENT_DAYS_STEP, moreDaysRemaining) })}</span>
-      </button>
-    {/if}
-  </div>
+       wrapper) is what reveals the days the read grows by: they are uncovered by
+       its clip from the bottom of the last day down, and the days already on
+       screen stay where they are. The marker under them is what asks for more. -->
+  <div class="cal-more" data-recent-days-more {@attach watchListEnd}></div>
 </div>
 
 {#if doorActive()}
@@ -788,7 +800,14 @@
      treatment of the same gate. */
   .cal-swap { display: grid; }
   .cal-swap > * { grid-area: 1 / 1; }
-  .cal-days { display: grid; gap: var(--space-3); align-content: start; }
+  /* No gap: the room between two days is inside the upper one, so the gutter's line runs
+     unbroken from day to day (kit.css). The last day, and a day a month heading follows,
+     take less of it. */
+  .cal-days { display: grid; align-content: start; }
+  .cal-days > :global(.kit-day:last-child) > :global(.kit-day-body),
+  .cal-days > :global(.kit-day:has(+ .cal-month-divider)) > :global(.kit-day-body) {
+    padding-bottom: var(--space-5);
+  }
 
   /* A later month, at the caption size with a hairline to the edge: it
      marks where the list crosses into another month without being another
@@ -797,13 +816,13 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    margin: 0;
     font-family: inherit;
     font-size: var(--text-xs);
     font-weight: var(--weight-bold);
     line-height: 1.3;
     letter-spacing: 0.02em;
     color: var(--text);
+    margin: var(--space-3) 0 var(--space-5);
   }
   .cal-month-divider::after {
     content: '';
@@ -811,5 +830,4 @@
     border-top: 1px solid var(--hairline);
   }
 
-  .cal-more { display: grid; }
 </style>
