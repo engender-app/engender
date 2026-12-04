@@ -11,8 +11,7 @@ import {
   forgetCrash,
   readCrash,
   rememberCrash,
-  startSession,
-  watchForCrashes
+  startSession
 } from './crashRecord.ts';
 import { clearBrowserMirrors } from '../data/reset.ts';
 
@@ -81,17 +80,15 @@ test('a type name that is not a plain identifier is not kept', () => {
   assert.equal(crashRecordOf(odd, AT)?.type, 'Error');
 });
 
-test('a thrown error and a rejected promise each leave one record, and the message never reaches storage', () => {
+test('each uncaught error leaves one record, the newest, and the message never reaches storage', () => {
   const storage = memoryStorage();
-  const window = new EventTarget();
-  const stop = watchForCrashes(window, storage, AT);
+  const session = startSession(storage, AT);
 
-  window.dispatchEvent(Object.assign(new Event('error'), { error: CHROMIUM }));
+  session.note(CHROMIUM);
   assert.equal(readCrash(storage)?.type, 'TypeError');
-
-  window.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason: FIREFOX }));
+  session.note(FIREFOX);
   assert.equal(readCrash(storage)?.type, 'RangeError', 'the newest one is kept');
-  assert.equal(storage.length, 1, 'one record');
+  assert.equal(storage.length, 2, 'one record beside the start count');
 
   for (let index = 0; index < storage.length; index++) {
     const value = storage.getItem(storage.key(index)!) ?? '';
@@ -99,9 +96,8 @@ test('a thrown error and a rejected promise each leave one record, and the messa
   }
 
   // An extension's error after that leaves the app's record as it was.
-  window.dispatchEvent(Object.assign(new Event('error'), { error: thrown('Error', 'Error: e\n    at moz-extension://x/y.js:1:1') }));
+  session.note(thrown('Error', 'Error: e\n    at moz-extension://x/y.js:1:1'));
   assert.equal(readCrash(storage)?.type, 'RangeError');
-  stop();
 });
 
 test('a stored value that is not a record reads as none', () => {
@@ -138,28 +134,27 @@ test('a reset takes the record and the count with the rest of the app keys', () 
 
 test('two starts in a row that never got in are what the third counts, and getting in sets it back', () => {
   const storage = memoryStorage();
-  assert.equal(startSession(new EventTarget(), storage, AT).failedStartsBefore, 0);
-  assert.equal(startSession(new EventTarget(), storage, AT).failedStartsBefore, 1);
-  const third = startSession(new EventTarget(), storage, AT);
+  assert.equal(startSession(storage, AT).failedStartsBefore, 0);
+  assert.equal(startSession(storage, AT).failedStartsBefore, 1);
+  const third = startSession(storage, AT);
   assert.equal(third.failedStartsBefore, 2);
   third.arrive();
-  assert.equal(startSession(new EventTarget(), storage, AT).failedStartsBefore, 0);
+  assert.equal(startSession(storage, AT).failedStartsBefore, 0);
 });
 
 test('a start keeps the record it found until it gets in, and a newer one survives for the next', () => {
   const storage = memoryStorage();
   rememberCrash(storage, crashRecordOf(CHROMIUM, AT)!);
 
-  const found = startSession(new EventTarget(), storage, AT);
+  const found = startSession(storage, AT);
   assert.equal(found.record?.type, 'TypeError');
   found.arrive();
   assert.equal(readCrash(storage), null, 'getting in forgets it');
   assert.equal(found.record?.type, 'TypeError', 'this start still shows it');
 
   rememberCrash(storage, crashRecordOf(CHROMIUM, AT)!);
-  const window = new EventTarget();
-  const next = startSession(window, storage, AT);
-  window.dispatchEvent(Object.assign(new Event('error'), { error: FIREFOX }));
+  const next = startSession(storage, AT);
+  next.note(FIREFOX);
   next.arrive();
   assert.equal(readCrash(storage)?.type, 'RangeError', 'the crash during this session is the next start’s');
   next.forgetFound();

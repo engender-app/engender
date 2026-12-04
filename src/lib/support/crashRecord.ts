@@ -3,7 +3,7 @@
    the error happens, so the record lives in localStorage beside it rather than in it, and
    holds only what cannot quote the journal: the error's type and the app's own code
    locations. Never the message, and never a rejection's reason: either can carry entry
-   text. Imports nothing, so it can run first thing in hooks.client.ts. */
+   text. Imported on demand by lastCrash.svelte.ts, so none of this is in the first load. */
 
 /** One error, the newest. */
 export interface CrashRecord {
@@ -111,39 +111,25 @@ export function forgetFailedStarts(storage: Storage): void {
   }
 }
 
-/** Records every uncaught error and unhandled rejection that reaches `target`, keeping the
-    newest. Returns the way to stop. */
-export function watchForCrashes(target: EventTarget, storage: Storage, where: Where): () => void {
-  const record = (thrown: unknown) => {
-    const crash = crashRecordOf(thrown, where);
-    if (crash) rememberCrash(storage, crash);
-  };
-  const onError = (event: Event) => record((event as ErrorEvent).error);
-  const onRejection = (event: Event) => record((event as PromiseRejectionEvent).reason);
-  target.addEventListener('error', onError);
-  target.addEventListener('unhandledrejection', onRejection);
-  return () => {
-    target.removeEventListener('error', onError);
-    target.removeEventListener('unhandledrejection', onRejection);
-  };
-}
-
-/** One start: counted, holding the record the last session left, recording its own. */
+/** One start: counted, holding the record the last session left, noting its own. */
 export interface Session {
   readonly failedStartsBefore: number;
   /** The record this start found, if any. Stays readable after `arrive`. */
   readonly record: CrashRecord | null;
+  /** An uncaught error or a rejection's reason: kept as the newest record if it has a
+      frame from the app. */
+  note(thrown: unknown): void;
   /** The journal is open and unlocked: the count ends, and the found record is forgotten. */
   arrive(): void;
   /** Sent, copied or dismissed: the found record is forgotten. */
   forgetFound(): void;
 }
 
-export function startSession(target: EventTarget, storage: Storage, where: Where): Session {
+/** Counts this start and reads what the last one left, before anything is noted over it. */
+export function startSession(storage: Storage, where: Where): Session {
   const failedStartsBefore = countStart(storage);
   const record = readCrash(storage);
   let found = record && JSON.stringify(record);
-  watchForCrashes(target, storage, where);
   /* Only the record this start found: one written since then is the next start's. */
   const forgetFound = () => {
     const now = found && readCrash(storage);
@@ -154,6 +140,10 @@ export function startSession(target: EventTarget, storage: Storage, where: Where
   return {
     failedStartsBefore,
     record,
+    note(thrown) {
+      const crash = crashRecordOf(thrown, where);
+      if (crash) rememberCrash(storage, crash);
+    },
     arrive() {
       if (arrived) return;
       arrived = true;
