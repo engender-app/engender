@@ -86,11 +86,12 @@
   // Mirrored, and the journal already orders them by day (ADR-0004).
   let sorted = $derived(vocabulary.milestones);
 
-  /* Eras aren't mirrored the way milestones are, so the rail's bands read
-     a live query - `erasQuery.rows` is `[]` before it resolves, which
-     draws a rail with no bands rather than one waiting on a loading
-     state that never shows. */
+  /* Eras aren't mirrored the way milestones are, so the rail reads them and the entry
+     counts its river is drawn from as live queries. The rail waits for both behind the
+     skeleton: it lays itself out against them and plays its arrival once, so a river or a
+     ribbon turning up after it had drawn would be the rail rearranging itself on arrival. */
   let erasQuery = liveList((j) => j.eras.getEras());
+  let entryCountsQuery = liveList((j) => j.eras.getEntryCounts());
 
   /* What a blank draft is seeded from, set by whichever row of the picker
      was tapped just before it opens. Held beside the editor rather than
@@ -258,7 +259,7 @@
 
 
   <div use:resize>
-    {#if !vocabulary.ready}
+    {#if !vocabulary.ready || (sorted.length && (erasQuery.loading || entryCountsQuery.loading))}
       <!-- `sorted` reads `[]` on a cold navigation straight to this screen
            for a few frames before the mirror behind it hydrates, which
            otherwise looked exactly like the true "no milestones yet"
@@ -275,6 +276,7 @@
       <MilestoneRail
         milestones={sorted}
         eras={erasQuery.rows}
+        entryCounts={entryCountsQuery.rows}
         onOpen={(mi) => openEditor(mi, null)}
         onOpenEra={(id) => goto(`/settings/eras?edit=${id}`)}
       />

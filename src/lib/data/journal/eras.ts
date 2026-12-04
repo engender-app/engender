@@ -40,6 +40,10 @@ export interface ErasArea {
       - and a dose logged a year before the first entry would stretch every
       open bound past anything those surfaces can draw. */
   getJournalBounds(): Promise<JournalBounds | null>;
+  /** How many entries each day holds, one row per day that holds any, oldest first: what
+      the milestone rail draws its river from. Read here beside the bounds because the rail
+      lays it out against the eras. */
+  getEntryCounts(): Promise<{ epochDay: number; count: number }[]>;
 }
 
 type EraRow = { uuid: string; name: string; start_epoch_day: number | null; end_epoch_day: number | null };
@@ -93,6 +97,13 @@ export function makeErasArea(driver: SqliteDriver): ErasArea {
       );
       if (!row || row.first_day === null || row.last_day === null) return null;
       return { firstEpochDay: row.first_day, lastEpochDay: row.last_day };
+    },
+
+    async getEntryCounts() {
+      return driver.query<{ epochDay: number; count: number }>(
+        `SELECT epoch_day AS epochDay, COUNT(*) AS count FROM entry WHERE trashed_at IS NULL
+         GROUP BY epoch_day ORDER BY epoch_day`
+      );
     }
   };
 }

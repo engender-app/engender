@@ -68,6 +68,8 @@ try {
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const band = page.locator('[data-tl-era]').first();
+  /* The rail shows once its blocks are measured; until then nothing on it can take focus. */
+  await band.waitFor({ state: 'visible' });
   await band.focus();
   const bandBefore = await region.evaluate((el) => el.scrollTop);
   await page.keyboard.press('Enter');

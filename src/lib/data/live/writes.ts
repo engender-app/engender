@@ -563,7 +563,7 @@ const OPERATIONS: { [Area in keyof Omit<Journal, JournalWideOperation>]: Classif
     // getJournalBounds is the journal's own first and last entry day, which
     // an open bound clamps to at read time (ADR-0010) - so it keys on
     // 'entry' and not on 'era' at all.
-    reads: { getEras: ['era'], getJournalBounds: ['entry'] }
+    reads: { getEras: ['era'], getJournalBounds: ['entry'], getEntryCounts: ['entry'] }
   }),
   eraMutes: classify<Journal['eraMutes']>()({
     writes: { setEraMuted: ['eraMute'] },
