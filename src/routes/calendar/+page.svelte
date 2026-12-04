@@ -117,35 +117,28 @@
   let totalDaysQuery = liveQuery((j) => j.entries.countDistinctDays());
   let moreDaysRemaining = $derived(Math.max(0, (totalDaysQuery.value ?? 0) - dayGroups.length));
 
-  /* Earlier days arrive as the person reaches them: once the end of the list is in view
-     above the bar, the next five are asked for, one ask at a time, until the journal runs
-     out. They answer within a frame, so a batch asked for ahead of the end was already in
-     place before anyone could see it come, and the list read as if it had all been there
-     from the start. Asked for at the end instead, they rise in (`.stagger-in`), each new
-     day by its place in the batch. The list's own laid-out bottom is what is measured; the
-     gate's box reveals new days as far as the screen shows (`resize`). */
+  /* Earlier days arrive as the person scrolls: a scroll that brings the end of the list
+     within half a screen of the bottom edge asks for the next five, one ask at a time,
+     until the journal runs out. They answer within a frame, so the list never seems to
+     end. Nothing loads ahead of a scroll, so arriving shows the first five days and no
+     more, except where those leave the list's end on screen with nothing to scroll. The
+     list's own laid-out bottom is what is measured. The gate's box reveals new days only
+     as far as the screen shows and takes the rest as the page scrolls (`resize`), so
+     anything under the box sits at the screen's edge whatever the list's length. */
   let listDays: HTMLElement | undefined = $state();
   let askingForDays = false;
-  /** The index of the first day of the newest batch: days from here on rise in. None on
-      arrival, where the gate brings the first read in. */
-  let batchFrom = $state(Infinity);
-  const growIfEndInView = () => {
+  const growIfWithin = (reach: number) => {
     if (askingForDays || moreDaysRemaining === 0 || !listDays || !doorActive()) return;
-    const region = document.getElementById('app-main');
-    if (!region) return;
-    // The region's bottom padding is the bar's clearance: above it is what can be seen.
-    const seen = region.getBoundingClientRect().bottom - parseFloat(getComputedStyle(region).paddingBottom);
     const box = listDays.getBoundingClientRect();
-    if (box.height === 0 || box.bottom > seen) return;
+    if (box.height === 0 || box.bottom > reach) return;
     askingForDays = true;
-    batchFrom = dayGroups.length;
     recentDaysLimit += RECENT_DAYS_STEP;
   };
   $effect(() => {
     if (!listDays) return;
     let frame = 0;
     const check = () => {
-      if (!frame) frame = requestAnimationFrame(() => ((frame = 0), growIfEndInView(), notePastTheTop()));
+      if (!frame) frame = requestAnimationFrame(() => ((frame = 0), growIfWithin(innerHeight * 1.5), notePastTheTop()));
     };
     const options = { capture: true, passive: true };
     document.addEventListener('scroll', check, options);
@@ -156,15 +149,15 @@
       removeEventListener('resize', check);
     };
   });
-  /* An answer at the asked-for length, or the journal's end, lets go of the ask and looks
-     again: a batch that still leaves the end in view leaves nothing to scroll that would
-     ask. A kept door that comes back looks again too. */
+  /* An answer at the asked-for length, or the journal's end, lets go of the ask. It asks
+     again only when the end is still on screen, where there is nothing to scroll that
+     would ask; a kept door that comes back checks the same. */
   $effect(() => {
     if (!listDays || recent.loading || !doorActive()) return;
     if (dayGroups.length < recentDaysLimit && moreDaysRemaining > 0) return;
     void tick().then(() => {
       askingForDays = false;
-      growIfEndInView();
+      growIfWithin(innerHeight);
     });
   });
 
@@ -434,7 +427,6 @@
     month = saved?.month ?? current.getMonth();
     recentDaysLimit = saved?.recentDaysLimit ?? RECENT_DAYS_STEP;
     askingForDays = false;
-    batchFrom = Infinity;
   });
 
   $effect.pre(() => {
@@ -456,7 +448,6 @@
     selectedPresentation = null;
     recentDaysLimit = RECENT_DAYS_STEP;
     askingForDays = false;
-    batchFrom = Infinity;
     dir = 1;
   });
 
@@ -599,9 +590,7 @@
     <ReadGate read={recent} variant="card" count={3}>
       {#snippet rows()}
         <div class="cal-days" bind:this={listDays}>
-          {#each recentMonths.groups as group, i (group.epochDay)}
-            {@const fresh = i >= batchFrom}
-            <div class="cal-day" class:stagger-in={fresh} style:--stagger-i={fresh ? i - batchFrom : undefined}>
+          {#each recentMonths.groups as group (group.epochDay)}
             {#if group.monthDivider}
               <!-- Falls out of the dates themselves (recentDayMonths), not
                    inserted per screen: reads "August 2026" the first time an
@@ -630,7 +619,6 @@
                 />
               {/each}
             </DayCard>
-            </div>
           {/each}
         </div>
       {/snippet}
@@ -874,7 +862,7 @@
   /* No gap: the room between two days is inside the upper one, so the gutter's line runs
      unbroken from day to day (kit.css). The last day takes less of it. */
   .cal-days { display: grid; align-content: start; }
-  .cal-day:last-child > :global(.kit-day) > :global(.kit-day-body) {
+  .cal-days > :global(.kit-day:last-child) > :global(.kit-day-body) {
     padding-bottom: var(--space-5);
   }
   /* Takes no room: a zero-height holder stuck to the bottom of what the region shows, the

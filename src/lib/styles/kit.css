@@ -669,6 +669,17 @@ a.kit-entry:active {
   color: var(--text-2);
 }
 
+/* With no fill, a tag's word is what reads as its edge, not the hairline, so the row hangs
+   by a pill's inset (its padding and border): the first word on each line starts where the
+   note does, and the hairline sits in the gap beside the face. A mark is not inset, so the
+   first one steps back onto the note's edge. */
+.kit-entry-meta {
+  margin-left: calc(-1 * (var(--space-2) + 1px));
+}
+.kit-entry-meta > svg:first-child {
+  margin-left: calc(var(--space-2) + 1px);
+}
+
 /* The milestone row's badge: the area's own stripe as a fill. */
 .kit-pill {
   padding: 1px var(--space-2);
