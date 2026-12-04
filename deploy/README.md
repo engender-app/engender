@@ -98,6 +98,51 @@ sudo nginx -t
 sudo systemctl reload nginx
 ```
 
+## The public demo
+
+The demo runs at `demo.engender.app` on the Journal's VPS, with its own nginx
+site, certificate and directory. It is rebuilt from each release tag.
+
+Setting it up once:
+
+1. In the DNS panel, add an A record for `demo` pointing at the VPS. It
+   overrides the `*.engender.app` wildcard for that name. Wait until both
+   authoritative nameservers answer with the VPS before asking for a
+   certificate.
+2. Create the directory the site serves, owned by the account that uploads:
+
+   ```bash
+   sudo install -d -o zabka -g zabka -m 0755 /srv/engender-demo /srv/engender-demo/releases
+   ```
+
+3. Install `deploy/nginx/demo-headers.conf` as
+   `/etc/nginx/snippets/engender-demo-headers.conf` and
+   `deploy/nginx/demo-site.conf` as `/etc/nginx/snippets/engender-demo-site.conf`.
+4. Issue the certificate with the HTTP bootstrap procedure above, for
+   `demo.engender.app`.
+5. Install `deploy/nginx/demo.conf` as
+   `/etc/nginx/sites-available/engender-demo.conf`, link it into
+   `sites-enabled`, then `sudo nginx -t` and reload. Until the first upload the
+   site answers 404.
+
+Uploading a release, from a checkout of its tag:
+
+```bash
+npm ci && npm run build:demo-hosting
+node tests/guards/public-demo-check.mjs
+release=/srv/engender-demo/releases/$(git describe --tags)
+rsync -a --delete build/ "zabka-vps:$release/"
+ssh zabka-vps "ln -sfn $release /srv/engender-demo/next && mv -T /srv/engender-demo/next /srv/engender-demo/current"
+```
+
+`mv -T` replaces the `current` symlink in one rename, so no request sees half
+of two builds. Keep the previous release directory until the new one has been
+checked, then delete it. To check, `curl -sI https://demo.engender.app/` shows
+`X-Robots-Tag: noindex` and the Journal's security headers, and the page opens
+on Nina's journal in English and Polish. Opening it adds nothing to either
+counter on `stats.engender.app`: the demo build sends no count, and this site
+has no counting path.
+
 ## Private page-opening counts on the maintainer's VPS
 
 The two counters are `/app` and `/website`. They count online document
