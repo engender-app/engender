@@ -960,6 +960,7 @@ beforeAll(async () => {
   await driveRead('marginNotes', 'forEntries', () => journal.marginNotes.forEntries([entryId]));
   await driveRead('eras', 'getEras', () => journal.eras.getEras());
   await driveRead('eras', 'getJournalBounds', () => journal.eras.getJournalBounds());
+  await driveRead('eras', 'getEntryCounts', () => journal.eras.getEntryCounts());
   await driveRead('eraMutes', 'getMutedEraUuids', () => journal.eraMutes.getMutedEraUuids());
   await driveRead('documents', 'getDocuments', () => journal.documents.getDocuments());
   await driveRead('documents', 'getDocument', () => journal.documents.getDocument(documentId));
