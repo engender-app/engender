@@ -84,6 +84,10 @@ About, in Settings, has a What changed list: a few lines on each release from
 this one on, in English or Polish. After an update Today says so once, and a dot
 on the settings gear stays until you have read them.
 
+The Journal's search box has the same clear button as the search on Transition,
+in place of the browser's small blue cross. Clearing empties the results and
+leaves the cursor in the box.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.
