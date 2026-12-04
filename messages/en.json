@@ -1552,7 +1552,6 @@
   "journal_book_title": "PDF export",
   "journey_anchor_field_hint": "Today and Wrapped count the time since this milestone. Turn this off to leave the starting point unset.",
   "journey_anchor_field_label": "Journey anchor",
-  "journey_anchor_row_badge": "Counting from here",
   "journey_anchor_since": "Since {name}",
   "keep_it": "Keep it",
   "lab_results": "Lab results",
