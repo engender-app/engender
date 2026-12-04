@@ -5,7 +5,8 @@
    the newest version whose notes it has opened in the device-local
    `whatChangedSeenVersion`: while a newer release's notes are unread, a quiet dot marks the
    way to them, and Today raises one toast per version, remembered in
-   `whatChangedAnnouncedVersion`.
+   `whatChangedAnnouncedVersion`. What the reads write is in readRecord.ts, kept apart so the
+   first paint, which only asks whether anything is unread, does not carry it.
 
    Free of Vite and paraglide so it runs on the Node tier; bundledNotes.ts loads the files. */
 
@@ -18,7 +19,7 @@ export interface ReleaseNotes {
 export type NotesLocale = keyof ReleaseNotes;
 
 /** One release the sheet shows, already in the app's language. */
-export interface DueNotes {
+export interface ListedNotes {
   version: string;
   paragraphs: string[];
 }
@@ -48,20 +49,6 @@ export function lastSeenVersion(stored: string | null): string {
   return stored ?? BEFORE_THE_RECORD;
 }
 
-/** The bundled versions newer than `seen` and no newer than `current`, newest first. */
-export function dueVersions(bundled: readonly string[], seen: string, current: string): string[] {
-  return bundled
-    .filter((version) => compareVersions(version, seen) > 0 && compareVersions(version, current) <= 0)
-    .sort((a, b) => compareVersions(b, a));
-}
-
-/** What to store once the installation has caught up: never an older version than the
-    one stored, so reinstalling an older build cannot set up a replay. */
-export function nextSeenVersion(stored: string | null, current: string): string {
-  const seen = lastSeenVersion(stored);
-  return compareVersions(current, seen) > 0 ? current : seen;
-}
-
 /** `./notes/1.3.0.json` to `1.3.0`. */
 export function noteVersion(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1).replace(/\.json$/, '');
@@ -74,12 +61,6 @@ export function listedVersions(bundled: readonly string[], current: string): str
 
 /** Whether a release newer than the last one read has notes: the dot is up. */
 export function unread(bundled: readonly string[], seen: string | null, current: string): boolean {
-  return dueVersions(bundled, lastSeenVersion(seen), current).length > 0;
-}
-
-/** The version Today's toast announces, or null. Once per version: a newer update is
-    announced although an older announcement was never read. */
-export function announcement(bundled: readonly string[], seen: string | null, announced: string | null, current: string): string | null {
-  if (!unread(bundled, seen, current)) return null;
-  return announced !== null && compareVersions(announced, current) >= 0 ? null : current;
+  const read = lastSeenVersion(seen);
+  return listedVersions(bundled, current).some((version) => compareVersions(version, read) > 0);
 }

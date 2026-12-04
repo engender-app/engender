@@ -45,8 +45,7 @@
   import { accessModeTitle } from '$lib/components/AccessModeSetup.svelte';
 
   import { PALETTES } from '$lib/theme/paletteChoices';
-  import UnreadDot from '$lib/whatChanged/UnreadDot.svelte';
-  import { hasNotes } from '$lib/whatChanged/bundledNotes';
+  import { hasNotes, whatChangedUnread } from '$lib/whatChanged/unread';
 
   /* Mood has its own fixed five-step scale, independent of the flag palette. */
   const MOOD_PRESETS: [string, () => string][] = [
@@ -435,13 +434,16 @@
     </ListRow>
   </ListCard>
 
+  <!-- What changed's unread dot, said as well as shown (whatChanged/unread.ts). -->
+  {#snippet unreadDot()}<span class="unread-dot" data-what-changed-dot={whatChangedUnread()} aria-hidden="true"></span>{#if whatChangedUnread()}<span class="visually-hidden">{m.what_changed_unread()}</span>{/if}{/snippet}
+
   <!-- No heading: these rows are about the app rather than a setting. -->
   <ListCard>
     <ListRow key="support" icon="heart" title={m.support_row()} href="https://buymeacoffee.com/engender" target="_blank" rel="noreferrer" chevron={false}>
       {#snippet trailing()}<Icon name="external" size={20} />{/snippet}
     </ListRow>
     <ListRow key="about" icon="info" title={m.about()} chevron={false} onclick={() => (aboutSheet = true)}>
-      {#snippet trailing()}<UnreadDot spoken /><Icon name="chevronDown" size={20} />{/snippet}
+      {#snippet trailing()}{@render unreadDot()}<Icon name="chevronDown" size={20} />{/snippet}
     </ListRow>
   </ListCard>
 
@@ -683,7 +685,7 @@
       <ListCard>
         {#if hasNotes}
           <ListRow key="about-what-changed" icon="sparkle" title={m.what_changed()} chevron={false} onclick={openWhatChanged} data-about-what-changed>
-            {#snippet trailing()}<UnreadDot spoken /><Icon name="chevronDown" size={20} />{/snippet}
+            {#snippet trailing()}{@render unreadDot()}<Icon name="chevronDown" size={20} />{/snippet}
           </ListRow>
         {/if}
         <ListRow key="about-report" icon="envelope" title={m.problem_report()} chevron={false} onclick={openReport} data-about-report>

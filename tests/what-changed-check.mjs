@@ -77,7 +77,7 @@ const hideBar = (page) =>
     document.querySelector('.demo-bar')?.classList.add('what-changed-check-hidden');
     document.body.classList.remove('has-demo-bar');
   }).then(() => page.addStyleTag({ content: '.what-changed-check-hidden { display: none !important; }' }));
-const count = (page, selector) => page.locator(`${selector}:visible`).count();
+const count = (page, selector) => page.locator(selector).count();
 
 let bad = 0;
 for (const c of CASES) {
@@ -101,7 +101,7 @@ for (const c of CASES) {
 
   /* A fresh demo journal was stamped with this version: nothing is unread. */
   await page.waitForTimeout(1500);
-  if (await count(page, '[data-home-gear] [data-what-changed-dot]')) issues.push('dot on a fresh journal');
+  if (await count(page, '[data-home-gear] [data-what-changed-dot="true"]')) issues.push('dot on a fresh journal');
   if (await page.locator(TOAST).count()) issues.push('toast on a fresh journal');
 
   /* After an update: the toast, once, and the dot until the notes are opened. */
@@ -115,18 +115,18 @@ for (const c of CASES) {
     issues.push('no toast after the update');
   }
   if (await page.locator('[data-what-changed]').count()) issues.push('the sheet opened by itself');
-  if (!(await count(page, '[data-home-gear] [data-what-changed-dot]'))) issues.push('no dot on the gear after the update');
+  if (!(await count(page, '[data-home-gear] [data-what-changed-dot="true"]'))) issues.push('no dot on the gear after the update');
   await settle('/');
   await page.waitForTimeout(1500);
   if (await page.locator(TOAST).count()) issues.push('the toast showed a second time');
-  if (!(await count(page, '[data-home-gear] [data-what-changed-dot]'))) issues.push('the dot went before the notes were opened');
+  if (!(await count(page, '[data-home-gear] [data-what-changed-dot="true"]'))) issues.push('the dot went before the notes were opened');
 
   /* About: the row, the sheet, its fit; opening it clears the dots. */
   await settle('/settings');
-  if (!(await count(page, '[data-list-row="about"] [data-what-changed-dot]'))) issues.push('no dot on the About row');
+  if (!(await count(page, '[data-list-row="about"] [data-what-changed-dot="true"]'))) issues.push('no dot on the About row');
   await page.locator('[data-list-row="about"]').click();
   await page.waitForSelector('[data-about-what-changed]');
-  if (!(await count(page, '[data-about-what-changed] [data-what-changed-dot]'))) issues.push('no dot on the What changed row');
+  if (!(await count(page, '[data-about-what-changed] [data-what-changed-dot="true"]'))) issues.push('no dot on the What changed row');
   await page.locator('[data-about-what-changed]').click();
   await page.waitForSelector('[data-what-changed-close]', { timeout: 30000 });
   await hideBar(page);
@@ -143,9 +143,9 @@ for (const c of CASES) {
   await page.locator('[data-what-changed-close]').click();
   await page.waitForSelector('[data-what-changed]', { state: 'detached', timeout: 10000 });
   await page.waitForTimeout(600);
-  if (await count(page, '[data-list-row="about"] [data-what-changed-dot]')) issues.push('the About dot stayed after reading');
+  if (await count(page, '[data-list-row="about"] [data-what-changed-dot="true"]')) issues.push('the About dot stayed after reading');
   await settle('/');
-  if (await count(page, '[data-home-gear] [data-what-changed-dot]')) issues.push('the gear dot stayed after reading');
+  if (await count(page, '[data-home-gear] [data-what-changed-dot="true"]')) issues.push('the gear dot stayed after reading');
 
   /* The toast's action opens the same sheet over Today. */
   await Promise.all([page.waitForEvent('load', { timeout: 60000 }), page.locator('[data-demo-after-update]').dispatchEvent('click')]);

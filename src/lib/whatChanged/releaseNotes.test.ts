@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { announcement, compareVersions, dueVersions, lastSeenVersion, listedVersions, nextSeenVersion, noteVersion, unread } from './releaseNotes';
+import { compareVersions, lastSeenVersion, listedVersions, noteVersion, unread } from './releaseNotes';
+import { announcement, nextSeenVersion } from './readRecord';
 
 describe('compareVersions', () => {
   it('orders by number, not by text', () => {
@@ -24,30 +25,6 @@ describe('lastSeenVersion', () => {
   });
 });
 
-describe('dueVersions', () => {
-  const bundled = ['1.3.0', '1.5.0', '1.4.0', '2.0.0'];
-
-  it('shows the notes of the release just installed', () => {
-    expect(dueVersions(bundled, '1.2.0', '1.3.0')).toEqual(['1.3.0']);
-  });
-
-  it('shows nothing when the release has no notes', () => {
-    expect(dueVersions(['1.3.0'], '1.3.0', '1.3.1')).toEqual([]);
-  });
-
-  it('adds the notes of a skipped release, newest first', () => {
-    expect(dueVersions(bundled, '1.2.0', '1.5.0')).toEqual(['1.5.0', '1.4.0', '1.3.0']);
-  });
-
-  it('shows nothing again once the installation has seen this version', () => {
-    expect(dueVersions(bundled, '1.5.0', '1.5.0')).toEqual([]);
-  });
-
-  it('never shows notes for a release newer than the build', () => {
-    expect(dueVersions(bundled, '1.4.0', '1.4.2')).toEqual([]);
-  });
-});
-
 describe('nextSeenVersion', () => {
   it('moves forward to the running version', () => {
     expect(nextSeenVersion('1.2.0', '1.3.0')).toBe('1.3.0');
@@ -65,7 +42,7 @@ describe('noteVersion', () => {
 });
 
 describe('listedVersions', () => {
-  it('lists every bundled release up to the build, newest first', () => {
+  it('lists every bundled release up to the build, newest first, never one newer than the build', () => {
     expect(listedVersions(['1.3.0', '1.5.0', '1.4.0', '2.0.0'], '1.5.0')).toEqual(['1.5.0', '1.4.0', '1.3.0']);
   });
 });

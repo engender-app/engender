@@ -24,7 +24,7 @@
   } from '$lib/motion/indicator';
   import Icon from './Icon.svelte';
   import Mark from './Mark.svelte';
-  import UnreadDot from '$lib/whatChanged/UnreadDot.svelte';
+  import { whatChangedUnread } from '$lib/whatChanged/unread';
 
   const NAV = [
     /* Today, Journal, Look back, Transition - none of the four reuses
@@ -407,7 +407,7 @@
       class:is-arriving={arriving.rail?.key === RAIL_SETTINGS}
       style:--nav-swing={arriving.rail?.dir ?? 0}
       style:--nav-anchor={arriving.rail?.anchor}
-      onanimationend={() => (arriving.rail = null)}><Icon name="settings" size={22} /><UnreadDot /></span
+      onanimationend={() => (arriving.rail = null)}><Icon name="settings" size={22} /><span class="unread-dot" data-what-changed-dot={whatChangedUnread()} aria-hidden="true"></span></span
     ><span>{m.nav_settings()}</span>
   </a>
 </nav>

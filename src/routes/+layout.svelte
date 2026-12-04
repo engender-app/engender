@@ -20,8 +20,7 @@
   import { navigating, page } from '$app/state';
   import type { DoorPath } from '$lib/navigation/RetainedDoors.svelte';
   import { onMount, tick, untrack } from 'svelte';
-  import type { DueNotes } from '$lib/whatChanged/releaseNotes';
-  import { loadListedNotes, updateToAnnounce } from '$lib/whatChanged/bundledNotes';
+  import { whatChangedUnread } from '$lib/whatChanged/unread';
   import { dropJournalScreens, dropRetainedDoors } from '$lib/motion/outgoingScreen';
   import { countPageLoad } from '$lib/document/page-load';
   import { assets } from '$app/paths';
@@ -471,34 +470,12 @@
      one, so the two never share a screen. */
   function arriveHome() {
     void offerComingBack().then((tookTheArrival) => {
-      if (!tookTheArrival && page.url.pathname === '/') announceUpdate();
+      if (tookTheArrival || page.url.pathname !== '/' || !whatChangedUnread()) return;
+      void import('$lib/whatChanged/bundledNotes').then(({ announceUpdate }) => {
+        if (page.url.pathname === '/') announceUpdate();
+      });
     });
   }
-  function announceUpdate() {
-    const version = updateToAnnounce();
-    if (!version) return;
-    prefs.whatChangedAnnouncedVersion = version;
-    toast(m.what_changed_updated({ version }), {
-      actionLabel: m.what_changed(),
-      onAction: () => (ui.whatChangedOpen = true),
-      kind: 'what-changed'
-    });
-  }
-
-  /* The notes load when the sheet is asked for, so it arrives whole. If they cannot load
-     (a lost chunk), the request is dropped rather than left to open later by surprise. */
-  let whatChanged = $state<DueNotes[] | null>(null);
-  $effect(() => {
-    if (!ui.whatChangedOpen) {
-      whatChanged = null;
-      return;
-    }
-    void loadListedNotes()
-      .then((notes) => {
-        if (ui.whatChangedOpen) whatChanged = notes;
-      })
-      .catch(() => (ui.whatChangedOpen = false));
-  });
 
   /* comingBackSeenSince is the only repeat guard. Recheck
      on each Home arrival, including when demo replaces the journal.
@@ -818,9 +795,9 @@
     <!-- Over an open journal with its chrome, never over a gate, setup or the unlock's
          opening; a lock takes it away and it comes back after the unlock. Loaded on
          demand, since almost no visit asks for it. -->
-    {#if whatChanged && isReadyState(bootState) && prefs.onboarded && !chromeless && !ui.appOpening}
+    {#if ui.whatChangedOpen && isReadyState(bootState) && prefs.onboarded && !chromeless && !ui.appOpening}
       {#await import('$lib/whatChanged/WhatChangedSheet.svelte') then { default: WhatChangedSheet }}
-        <WhatChangedSheet notes={whatChanged} onClosed={() => (ui.whatChangedOpen = false)} />
+        <WhatChangedSheet onClosed={() => (ui.whatChangedOpen = false)} />
       {/await}
     {/if}
     <!-- Over an open journal with its chrome, and never over a gate, setup

@@ -83,8 +83,7 @@
   import { splitHomeTiles, type HomeTile } from '$lib/data/liveTiles';
   import Icon from '$lib/components/Icon.svelte';
   import { noticeTurnedOffToast } from '$lib/notificationsTitle';
-  import UnreadDot from '$lib/whatChanged/UnreadDot.svelte';
-  import { whatChangedUnread } from '$lib/whatChanged/bundledNotes';
+  import { whatChangedUnread } from '$lib/whatChanged/unread';
 
   const doorActive = useDoorActivity();
   let visit = 0;
@@ -722,7 +721,7 @@
            control. -->
       <a class="icon-btn press home-gear" href="/settings" aria-label={whatChangedUnread() ? `${m.nav_settings()}, ${m.what_changed_unread()}` : m.nav_settings()} data-home-gear>
         <Icon name="settings" size={22} />
-        <UnreadDot />
+        <span class="unread-dot" data-what-changed-dot={whatChangedUnread()} aria-hidden="true"></span>
       </a>
     </div>
   </header>
@@ -1388,7 +1387,7 @@
     margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0 0;
   }
   /* What changed's unread dot on the 22px gear's shoulder, as on the rail. */
-  .home-gear :global([data-what-changed-dot]) {
+  .home-gear :global(.unread-dot) {
     position: absolute;
     top: calc(50% - 13px);
     left: calc(50% + 8px);

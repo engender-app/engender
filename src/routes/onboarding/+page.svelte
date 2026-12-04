@@ -64,7 +64,7 @@
   import ScaleChecklist from '$lib/components/ScaleChecklist.svelte';
   import FeatureVisibilityList from '$lib/components/FeatureVisibilityList.svelte';
   import { firstRunScales } from '$lib/onboarding/firstRunScales';
-  import { nextSeenVersion } from '$lib/whatChanged/releaseNotes';
+  import { nextSeenVersion } from '$lib/whatChanged/readRecord';
   import Icon from '$lib/components/Icon.svelte';
   import Switch from '$lib/components/Switch.svelte';
   import DisguisePreview from '$lib/components/DisguisePreview.svelte';
