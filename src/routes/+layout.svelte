@@ -469,19 +469,28 @@
      notes wait here and the sheet below shows them once nothing replaces the app, so a
      gate takes it away at once and it returns after the unlock. Read on each Home
      arrival; with nothing owed, the record moves to this version and the return is
-     offered straight away. */
+     offered straight away. Notes that fail to load (offline, a lost chunk) are left owed
+     for the next arrival and the return is still offered. One read at a time, so two quick
+     arrivals cannot offer the return twice. */
   let whatChanged = $state<DueNotes[] | null>(null);
+  let readingNotes = false;
   function arriveHome() {
-    if (whatChanged) return;
-    void import('$lib/whatChanged/bundledNotes').then(async ({ loadDueNotes, markCaughtUp }) => {
-      const due = await loadDueNotes();
-      if (due.length === 0) {
-        markCaughtUp();
-        offerComingBack();
-      } else if (page.url.pathname === '/' && !whatChanged) {
-        whatChanged = due;
-      }
-    });
+    if (whatChanged || readingNotes) return;
+    readingNotes = true;
+    void import('$lib/whatChanged/bundledNotes')
+      .then(async ({ loadDueNotes, markCaughtUp }) => {
+        const due = await loadDueNotes();
+        if (due.length === 0) {
+          markCaughtUp();
+          offerComingBack();
+        } else if (page.url.pathname === '/' && !whatChanged) {
+          whatChanged = due;
+        }
+      })
+      .catch(() => offerComingBack())
+      .finally(() => {
+        readingNotes = false;
+      });
   }
 
   /* comingBackSeenSince is the only repeat guard. Recheck

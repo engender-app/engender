@@ -7,7 +7,8 @@
    - the sheet fits: no sideways scroll, nothing clipped, a close target of 48px;
    - with a return also due, the sheet comes first and the coming-back screen follows
      once it is closed;
-   - reloading after closing it shows nothing.
+   - reloading after closing it shows nothing;
+   - with the notes chunk failing to load, the coming-back screen still opens.
    Prints a row per case and exits nonzero on a failure. */
 import { execFileSync } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
@@ -131,6 +132,28 @@ for (const c of CASES) {
 
   if (issues.length) bad++;
   console.log(`${c.w}x${c.h} ${c.locale}:` + (issues.length ? `\n    ${issues.join('\n    ')}` : ' OK'));
+  await page.close();
+}
+
+/* A notes chunk that fails to load leaves the notes owed and still offers the return. */
+{
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-app-root][data-boot="ready"]');
+  if (await page.locator('[data-leave-setup]').count()) {
+    await page.locator('[data-leave-setup]').click();
+    await page.waitForSelector('[data-home-hello]');
+  }
+  await page.route(/bundledNotes[^/]*\.js$/, (route) => route.abort());
+  await page.locator('[data-fill-coming-back]').dispatchEvent('click');
+  let reached = true;
+  try {
+    await page.waitForURL('**/coming-back', { timeout: 60000 });
+  } catch {
+    reached = false;
+  }
+  if (!reached) bad++;
+  console.log(`notes chunk blocked: ${reached ? 'OK, the return still opened' : 'the return never opened'}`);
   await page.close();
 }
 
