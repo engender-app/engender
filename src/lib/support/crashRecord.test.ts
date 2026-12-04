@@ -16,7 +16,7 @@ import {
 } from './crashRecord.ts';
 import { clearBrowserMirrors } from '../data/reset.ts';
 
-const ORIGIN = 'https://app.engender.dev';
+const ORIGIN = 'https://journal.example';
 const MARKER = 'Dr Kowalska said 42';
 const AT = { origin: ORIGIN, appVersion: '1.3.0', day: () => '2026-12-04' };
 

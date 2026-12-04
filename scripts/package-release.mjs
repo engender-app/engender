@@ -70,6 +70,15 @@ function packWebBundle(path) {
   ]);
 }
 
+/** The build's source maps (source-maps.mjs), packed the same reproducible way. */
+function packSourceMaps(path) {
+  run('sh', [
+    '-c',
+    `tar --create --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 --format=gnu ` +
+      `--directory=sourcemaps . | gzip --no-name --best > ${JSON.stringify(path)}`
+  ]);
+}
+
 /** The tagged tree as `git archive` writes it, which is the commit's contents
     and nothing a working tree may have added. */
 function packSource(path) {
@@ -109,10 +118,12 @@ for (const name of readdirSync(out)) {
 
 const webBundle = join(out, `engender-web-${version}.tar.gz`);
 const sourceArchive = join(out, `engender-src-${version}.tar.gz`);
+const sourceMaps = join(out, `engender-web-sourcemaps-${version}.tar.gz`);
 
 console.log(`\n=== Building ${version} ===`);
 build();
 packWebBundle(webBundle);
+packSourceMaps(sourceMaps);
 packSource(sourceArchive);
 
 console.log('\n=== Building it again, to see whether the tag is enough to rebuild it ===');

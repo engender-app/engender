@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { appVersion, isReleaseVersion } from './app-version.mjs';
 import { firstLoadUrls } from './check-first-load-budget.mjs';
+import { moveSourceMaps } from './source-maps.mjs';
 
 /** Mirrors Paraglide's localStorage, preferredLanguage, baseLocale strategy.
  * @param {unknown} saved
@@ -76,7 +77,7 @@ export function buildLocales() {
     run('node', ['node_modules/vite/bin/vite.js', 'build'], { ENGENDER_BUILD_LOCALE: 'en', ENGENDER_BUILD_ID: buildId });
     const english = readFileSync('build/index.html', 'utf8');
     cpSync('build/_app', join(temporary, '_app'), { recursive: true });
-    const assets = readdirSync('build/_app/immutable', { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => '/' + join(entry.parentPath, entry.name).replace(/^build\//, ''));
+    const assets = readdirSync('build/_app/immutable', { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile() && !entry.name.endsWith('.map')).map((entry) => '/' + join(entry.parentPath, entry.name).replace(/^build\//, ''));
     const assetsPath = join(temporary, 'assets.json');
     writeFileSync(assetsPath, JSON.stringify(assets));
     run('node', ['node_modules/vite/bin/vite.js', 'build'], { ENGENDER_BUILD_LOCALE: 'pl', ENGENDER_BUILD_ID: buildId, ENGENDER_PREVIOUS_ASSETS: assetsPath });
@@ -90,6 +91,8 @@ export function buildLocales() {
     const { html, ...measurement } = composeShell(english, polish);
     writeFileSync('build/index.html', html);
     run('node', ['scripts/release-metadata.mjs']);
+    // Before anything packs, caches or serves build/: the maps go with the release instead.
+    moveSourceMaps('build', 'sourcemaps');
     const shell = readFileSync('build/index.html', 'utf8');
     // A demo build's prewarm script and WASM preload arrive here, after the
     // graphs were read, and both locales download them at start.

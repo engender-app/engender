@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { strToU8, zipSync } from 'fflate';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { androidOcrAssetProblems, androidPermissionSetProblems, androidSignatureProblems, apkSignerFingerprints, RELEASE_SIGNERS, expectedArtifactNames, releaseArtifactProblems } from '../../../scripts/check-release-artifacts.mjs';
+import { androidOcrAssetProblems, androidPermissionSetProblems, androidSignatureProblems, apkSignerFingerprints, RELEASE_SIGNERS, expectedArtifactNames, releaseArtifactProblems, sourceMapProblems } from '../../../scripts/check-release-artifacts.mjs';
 
 // ZIP fixtures have no binary manifest. Supply the platform tool's receipt;
 // candidate verification invokes real aapt2 against the actual APK.
@@ -52,6 +52,17 @@ function ocrApk(root: string, apk: string, packaged = OCR_FILES) {
   return webBuildDir;
 }
 
+/** A real gzip tarball holding `files`, so `tar -tzf` can list it. */
+function webTarball(path: string, files: string[]) {
+  const dir = mkdtempSync(join(tmpdir(), 'gd-web-bundle-'));
+  for (const name of files) {
+    mkdirSync(join(dir, name, '..'), { recursive: true });
+    writeFileSync(join(dir, name), 'x');
+  }
+  execFileSync('tar', ['-czf', path, '-C', dir, '.']);
+  rmSync(dir, { recursive: true, force: true });
+}
+
 describe('releaseArtifactProblems', () => {
   const roots: string[] = [];
   afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
@@ -69,6 +80,7 @@ describe('releaseArtifactProblems', () => {
     const names = expectedArtifactNames(version);
     for (const name of names) writeFileSync(join(releaseDir, name), `payload for ${name}\n`);
     const webBuildDir = ocrApk(root, join(releaseDir, `engender-android-release-${version}.apk`));
+    webTarball(join(releaseDir, `engender-web-${version}.tar.gz`), ['index.html', '_app/immutable/chunks/a.js']);
 
     const lines = names.map((name) => `${sha256(join(releaseDir, name))}  ${name}`);
     writeFileSync(join(releaseDir, 'SHA256SUMS'), `${lines.join('\n')}\n`);
@@ -376,5 +388,24 @@ describe('pinned Android signing certificates with platform tools', () => {
     expect(execFileSync('jarsigner', ['-J-Duser.language=en', '-verify', aab], { encoding: 'utf8' })).toContain('jar verified.');
     expect(androidSignatureProblems({ apk, aab }, { apk: apkPin, aab: aabPin }))
       .toEqual([expect.stringContaining('AAB signer SHA-256 mismatch:')]);
+  });
+});
+
+describe('sourceMapProblems', () => {
+  it('names a map inside the APK or the web bundle, and passes when neither has one', () => {
+    const root = mkdtempSync(join(tmpdir(), 'gd-release-maps-'));
+    const apk = join(root, 'app.apk');
+    const web = join(root, 'web.tar.gz');
+    writeFileSync(apk, zipSync({ 'assets/public/_app/immutable/chunks/a.js': strToU8('a()') }));
+    webTarball(web, ['index.html', '_app/immutable/chunks/a.js']);
+    expect(sourceMapProblems(apk, web)).toEqual([]);
+
+    writeFileSync(apk, zipSync({ 'assets/public/_app/immutable/chunks/a.js.map': strToU8('{}') }));
+    webTarball(web, ['_app/immutable/chunks/a.js.map']);
+    expect(sourceMapProblems(apk, web)).toEqual([
+      'Source map inside app.apk: assets/public/_app/immutable/chunks/a.js.map',
+      'Source map inside web.tar.gz: ./_app/immutable/chunks/a.js.map'
+    ]);
+    rmSync(root, { recursive: true, force: true });
   });
 });

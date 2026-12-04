@@ -145,7 +145,7 @@ function writeEmittedClientAssets() {
         if (!options.dir?.endsWith('/client')) return;
         write(
           [...new Set([...previousAssets, ...Object.keys(bundle)
-            .filter((file) => file.startsWith('_app/immutable/'))
+            .filter((file) => file.startsWith('_app/immutable/') && !file.endsWith('.map'))
             .map((file) => `/${file}`)])].sort()
         );
       }
@@ -340,7 +340,9 @@ function serveJoinedLocaleBuild(server: PreviewServer): void {
 }
 
 export default defineConfig(({ command }) => ({
-  build: { target: BUILD_TARGET },
+  /* Maps for the release, never for the page: `hidden` leaves the sourceMappingURL comment
+     out, and build-locales.mjs moves the files out of build/ (scripts/source-maps.mjs). */
+  build: { target: BUILD_TARGET, sourcemap: 'hidden' },
   worker: { format: 'es', plugins: () => [notices.worker] },
   // A literal, not an exported const, so Rollup can fold `if (__DEMO__)`
   // and drop the Alice persona and the demo bar from a production bundle
