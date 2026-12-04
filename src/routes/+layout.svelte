@@ -21,6 +21,7 @@
   import type { DoorPath } from '$lib/navigation/RetainedDoors.svelte';
   import { onMount, tick, untrack } from 'svelte';
   import type { DueNotes } from '$lib/whatChanged/releaseNotes';
+  import { loadListedNotes, updateToAnnounce } from '$lib/whatChanged/bundledNotes';
   import { dropJournalScreens, dropRetainedDoors } from '$lib/motion/outgoingScreen';
   import { countPageLoad } from '$lib/document/page-load';
   import { assets } from '$app/paths';
@@ -464,34 +465,40 @@
     else if (pendingGate === 'coming-back') untrack(arriveHome);
   });
 
-  /* What changed comes before the coming-back screen (whatChanged/releaseNotes.ts): its
-     notes can name screens the update moved, which the coming-back rows point at. Owed
-     notes wait here and the sheet below shows them once nothing replaces the app, so a
-     gate takes it away at once and it returns after the unlock. Read on each Home
-     arrival; with nothing owed, the record moves to this version and the return is
-     offered straight away. Notes that fail to load (offline, a lost chunk) are left owed
-     for the next arrival and the return is still offered. One read at a time, so two quick
-     arrivals cannot offer the return twice. */
-  let whatChanged = $state<DueNotes[] | null>(null);
-  let readingNotes = false;
+  /* After an update with unread notes, Today says so once per version: a toast with a
+     way into the What changed sheet (whatChanged/releaseNotes.ts). Nothing opens by
+     itself. When the coming-back screen takes the arrival, the toast waits for the next
+     one, so the two never share a screen. */
   function arriveHome() {
-    if (whatChanged || readingNotes) return;
-    readingNotes = true;
-    void import('$lib/whatChanged/bundledNotes')
-      .then(async ({ loadDueNotes, markCaughtUp }) => {
-        const due = await loadDueNotes();
-        if (due.length === 0) {
-          markCaughtUp();
-          offerComingBack();
-        } else if (page.url.pathname === '/' && !whatChanged) {
-          whatChanged = due;
-        }
-      })
-      .catch(() => offerComingBack())
-      .finally(() => {
-        readingNotes = false;
-      });
+    void offerComingBack().then((tookTheArrival) => {
+      if (!tookTheArrival && page.url.pathname === '/') announceUpdate();
+    });
   }
+  function announceUpdate() {
+    const version = updateToAnnounce();
+    if (!version) return;
+    prefs.whatChangedAnnouncedVersion = version;
+    toast(m.what_changed_updated({ version }), {
+      actionLabel: m.what_changed(),
+      onAction: () => (ui.whatChangedOpen = true),
+      kind: 'what-changed'
+    });
+  }
+
+  /* The notes load when the sheet is asked for, so it arrives whole. If they cannot load
+     (a lost chunk), the request is dropped rather than left to open later by surprise. */
+  let whatChanged = $state<DueNotes[] | null>(null);
+  $effect(() => {
+    if (!ui.whatChangedOpen) {
+      whatChanged = null;
+      return;
+    }
+    void loadListedNotes()
+      .then((notes) => {
+        if (ui.whatChangedOpen) whatChanged = notes;
+      })
+      .catch(() => (ui.whatChangedOpen = false));
+  });
 
   /* comingBackSeenSince is the only repeat guard. Recheck
      on each Home arrival, including when demo replaces the journal.
@@ -499,15 +506,16 @@
      readWhatIsWaiting queries for an unseen gap of at least three
      weeks. Recheck path after awaiting and stay on Home if nothing
      is waiting. */
-  function offerComingBack() {
+  function offerComingBack(): Promise<boolean> {
     const day = todayEpochDay();
-    void import('$lib/data/comingBackReads').then(async ({ readReturnGap, readWhatIsWaiting }) => {
+    return import('$lib/data/comingBackReads').then(async ({ readReturnGap, readWhatIsWaiting }) => {
       const since = await readReturnGap(journal, day);
-      if (since === null || prefs.comingBackSeenSince === since) return;
-      if (!(await readWhatIsWaiting(journal, day, since))) return;
-      if (page.url.pathname !== '/') return;
-      goto('/coming-back');
-    });
+      if (since === null || prefs.comingBackSeenSince === since) return false;
+      if (!(await readWhatIsWaiting(journal, day, since))) return false;
+      if (page.url.pathname !== '/') return false;
+      void goto('/coming-back');
+      return true;
+    }).catch(() => false);
   }
 
   /* Auto-export runs while an Android journal is open and unlocked. */
@@ -807,16 +815,19 @@
         <VocabularyManagerSheets />
       {/await}
     {/if}
+    <!-- Over an open journal with its chrome, never over a gate, setup or the unlock's
+         opening; a lock takes it away and it comes back after the unlock. Loaded on
+         demand, since almost no visit asks for it. -->
+    {#if whatChanged && isReadyState(bootState) && prefs.onboarded && !chromeless && !ui.appOpening}
+      {#await import('$lib/whatChanged/WhatChangedSheet.svelte') then { default: WhatChangedSheet }}
+        <WhatChangedSheet notes={whatChanged} onClosed={() => (ui.whatChangedOpen = false)} />
+      {/await}
+    {/if}
     <!-- Over an open journal with its chrome, and never over a gate, setup
          or the unlock's opening: a new person meets it on Today once setup
          is done. Onboarded as well as chromeless, because a journal that is
          not onboarded is drawn at / for a moment before the gate moves it
          to setup. Loaded on demand, since almost no visit asks for it. -->
-    {#if whatChanged && isReadyState(bootState) && prefs.onboarded && !chromeless && !ui.appOpening}
-      {#await import('$lib/whatChanged/WhatChangedSheet.svelte') then { default: WhatChangedSheet }}
-        <WhatChangedSheet notes={whatChanged} onClosed={() => { whatChanged = null; offerComingBack(); }} />
-      {/await}
-    {/if}
     {#if installAsked && isReadyState(bootState) && prefs.onboarded && !chromeless && !ui.appOpening}
       {#await import('$lib/components/InstallSheet.svelte') then { default: InstallSheet }}
         <InstallSheet />

@@ -1,14 +1,11 @@
 <script lang="ts">
-  /* The notes of the releases this installation updated past (releaseNotes.ts), newest
-     first. Titled for the newest one. With more than one, each release gets its own
-     heading. One button, and closing it any other way means the same: read.
+  /* Every release's notes (releaseNotes.ts), newest first, each under its version.
+     Opened from About or from Today's "Updated to" toast; opening it is reading it, so the
+     unread dot goes as it rises.
 
      Mounted closed and opened once mounted, as InstallSheet is: the sheet's entrance is a
      local transition and would not play on a block created already open. It waits for the
-     screen to stop moving, so arriving at Today from another screen finishes before the
-     sheet rises rather than both moving at once. A gate unmounts
-     it with the rest of the journal; that is not a close, so nothing is marked read and it
-     comes back after the unlock. */
+     screen to stop moving, so a sheet asked for mid-transition rises on a settled screen. */
   import { screenStill } from '$lib/stores/ui.svelte';
   import { m } from '$lib/paraglide/messages';
   import Sheet from '$lib/components/Sheet.svelte';
@@ -20,32 +17,32 @@
     onClosed
   }: {
     notes: DueNotes[];
-    /** It has finished leaving, so the coming-back screen can follow it. */
+    /** It has finished leaving. */
     onClosed: () => void;
   } = $props();
 
   let open = $state(false);
   let closedByPerson = false;
   $effect(() => {
-    if (!open && !closedByPerson && screenStill()) open = true;
+    if (!open && !closedByPerson && screenStill()) {
+      open = true;
+      markCaughtUp();
+    }
   });
 
   function close() {
     if (closedByPerson) return;
     closedByPerson = true;
     open = false;
-    markCaughtUp();
   }
-
-  let title = $derived(m.what_changed_title({ version: notes[0]?.version ?? '' }));
 </script>
 
-<Sheet {open} {title} onClose={close} onClosed={() => { if (closedByPerson) onClosed(); }}>
-  <h3>{title}</h3>
+<Sheet {open} title={m.what_changed()} onClose={close} onClosed={() => { if (closedByPerson) onClosed(); }}>
+  <h3>{m.what_changed()}</h3>
   <div class="what-changed" data-what-changed>
     {#each notes as release (release.version)}
       <section>
-        {#if notes.length > 1}<h4>{m.what_changed_version({ version: release.version })}</h4>{/if}
+        <h4>{m.what_changed_version({ version: release.version })}</h4>
         {#each release.paragraphs as paragraph, i (i)}<p>{paragraph}</p>{/each}
       </section>
     {/each}

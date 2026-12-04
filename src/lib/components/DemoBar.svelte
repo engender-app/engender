@@ -254,6 +254,7 @@
     onclick={() =>
       stateJump(async () => {
         prefs.whatChangedSeenVersion = '0.0.0';
+        prefs.whatChangedAnnouncedVersion = null;
         await flushPreferences();
         location.assign('/');
       })}>After an update</button

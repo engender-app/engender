@@ -384,7 +384,9 @@ body {
    for: the arrival swing needs something to transform
    that is not the row itself, since the row carries the press. */
 .nav-icon,
-.rail-icon { display: grid; place-items: center; }
+.rail-icon { display: grid; place-items: center; position: relative; }
+/* What changed's unread dot sits on the gear's shoulder (whatChanged/UnreadDot.svelte). */
+.rail-icon > [data-what-changed-dot] { position: absolute; top: -2px; right: -3px; }
 /* One line, never wrapped: a two-line label would grow the bar's height on
    one tab and not the others. A name that does not fit its fifth of the bar
    moves the bar to two rows (.is-two-rows, below) rather than ending in an

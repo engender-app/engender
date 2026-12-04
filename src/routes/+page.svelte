@@ -83,6 +83,8 @@
   import { splitHomeTiles, type HomeTile } from '$lib/data/liveTiles';
   import Icon from '$lib/components/Icon.svelte';
   import { noticeTurnedOffToast } from '$lib/notificationsTitle';
+  import UnreadDot from '$lib/whatChanged/UnreadDot.svelte';
+  import { whatChangedUnread } from '$lib/whatChanged/bundledNotes';
 
   const doorActive = useDoorActivity();
   let visit = 0;
@@ -718,8 +720,9 @@
       <!-- Preferences are chrome, not content, so they leave the fourth door and live here.
            Placed as part of the foot; a plain link, because an unwired control is a dead
            control. -->
-      <a class="icon-btn press home-gear" href="/settings" aria-label={m.nav_settings()} data-home-gear>
+      <a class="icon-btn press home-gear" href="/settings" aria-label={whatChangedUnread() ? `${m.nav_settings()}, ${m.what_changed_unread()}` : m.nav_settings()} data-home-gear>
         <Icon name="settings" size={22} />
+        <UnreadDot />
       </a>
     </div>
   </header>
@@ -1379,9 +1382,16 @@
     text-wrap: balance;
   }
   .home-gear {
+    position: relative;
     flex: none;
     color: var(--text-2);
     margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0 0;
+  }
+  /* What changed's unread dot on the 22px gear's shoulder, as on the rail. */
+  .home-gear :global([data-what-changed-dot]) {
+    position: absolute;
+    top: calc(50% - 13px);
+    left: calc(50% + 8px);
   }
   /* On the web the field is a banner across the column with the one radius
      on all four corners (rule 7); the outline frame Home drew around itself

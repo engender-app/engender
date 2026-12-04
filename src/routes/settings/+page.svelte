@@ -45,6 +45,8 @@
   import { accessModeTitle } from '$lib/components/AccessModeSetup.svelte';
 
   import { PALETTES } from '$lib/theme/paletteChoices';
+  import UnreadDot from '$lib/whatChanged/UnreadDot.svelte';
+  import { hasNotes } from '$lib/whatChanged/bundledNotes';
 
   /* Mood has its own fixed five-step scale, independent of the flag palette. */
   const MOOD_PRESETS: [string, () => string][] = [
@@ -124,7 +126,18 @@
     reportAfterAbout = true;
     aboutSheet = false;
   }
+  /* What changed hands over the same way; its sheet is the layout's, shared with Today's
+     "Updated to" toast. */
+  let whatChangedAfterAbout = false;
+  function openWhatChanged() {
+    whatChangedAfterAbout = true;
+    aboutSheet = false;
+  }
   function aboutClosed() {
+    if (whatChangedAfterAbout) {
+      whatChangedAfterAbout = false;
+      ui.whatChangedOpen = true;
+    }
     if (!reportAfterAbout) return;
     reportAfterAbout = false;
     reportSheet = true;
@@ -428,7 +441,7 @@
       {#snippet trailing()}<Icon name="external" size={20} />{/snippet}
     </ListRow>
     <ListRow key="about" icon="info" title={m.about()} chevron={false} onclick={() => (aboutSheet = true)}>
-      {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
+      {#snippet trailing()}<UnreadDot spoken /><Icon name="chevronDown" size={20} />{/snippet}
     </ListRow>
   </ListCard>
 
@@ -668,6 +681,11 @@
       </nav>
 
       <ListCard>
+        {#if hasNotes}
+          <ListRow key="about-what-changed" icon="sparkle" title={m.what_changed()} chevron={false} onclick={openWhatChanged} data-about-what-changed>
+            {#snippet trailing()}<UnreadDot spoken /><Icon name="chevronDown" size={20} />{/snippet}
+          </ListRow>
+        {/if}
         <ListRow key="about-report" icon="envelope" title={m.problem_report()} chevron={false} onclick={openReport} data-about-report>
           {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
         </ListRow>
