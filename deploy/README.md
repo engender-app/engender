@@ -43,6 +43,15 @@ sudo systemctl reload nginx
 sudo certbot certonly --webroot -w /var/lib/letsencrypt -d journal.engender.app
 ```
 
+Webroot certificates renew without touching nginx, which keeps serving the old
+certificate until something reloads it. One deploy hook covers every
+certificate on the box:
+
+```bash
+printf '#!/bin/sh\nnginx -t -q && systemctl reload nginx\n' | sudo tee /etc/letsencrypt/renewal-hooks/deploy/reload-nginx
+sudo chmod 0755 /etc/letsencrypt/renewal-hooks/deploy/reload-nginx
+```
+
 After issuance, install the snippets and replace the bootstrap site with
 `deploy/nginx/journal.conf` as described below. Its HTTP challenge location
 keeps renewals out of the immutable release directories. The site serves the
@@ -97,6 +106,53 @@ sudo ln -sf /etc/nginx/sites-available/engender-journal.conf /etc/nginx/sites-en
 sudo nginx -t
 sudo systemctl reload nginx
 ```
+
+## The public demo
+
+The demo runs at `demo.engender.app` on the Journal's VPS, with its own nginx
+site, certificate and directory. It is rebuilt from each release tag.
+
+Setting it up once:
+
+1. In the DNS panel, add an A record for `demo` pointing at the VPS. It
+   overrides the `*.engender.app` wildcard for that name. Wait until both
+   authoritative nameservers answer with the VPS before asking for a
+   certificate.
+2. Create the directory the site serves, owned by the account that uploads:
+
+   ```bash
+   sudo install -d -o zabka -g zabka -m 0755 /srv/engender-demo /srv/engender-demo/releases
+   ```
+
+3. Issue the certificate with the HTTP bootstrap procedure above, for
+   `demo.engender.app`. The deploy hook installed there reloads nginx when it
+   renews.
+4. Install `deploy/nginx/demo.conf` as
+   `/etc/nginx/sites-available/engender-demo.conf`, link it into
+   `sites-enabled`, then `sudo nginx -t` and reload. Until the first upload
+   `current` does not exist and the site answers 500.
+
+Uploading a release, from a checkout of its tag:
+
+```bash
+npm ci && npm run build:demo-hosting
+node tests/guards/public-demo-check.mjs
+release=/srv/engender-demo/releases/$(git describe --tags --exact-match)
+rsync -a --delete build/ "zabka-vps:$release/"
+ssh zabka-vps "ln -sfn $release /srv/engender-demo/next && mv -T /srv/engender-demo/next /srv/engender-demo/current"
+```
+
+`mv -T` replaces the `current` symlink in one rename, so no request sees half
+of two builds. Keep the previous release directory until the new one has been
+checked, then delete it. `--exact-match` stops the upload when the checkout is
+not exactly on a tag. To check, `curl -sI https://demo.engender.app/` shows the
+Journal's security headers, the page carries `<meta name="robots"
+content="noindex">`, and it opens
+on Nina's journal in English and, after the language switch in the demo bar, in
+Polish. Note both counters on `stats.engender.app`, open the demo, and check
+they have not moved: the demo build sends no count, and the counting paths
+the Journal's rules bring along accept only the Journal's and the landing's
+origins.
 
 ## Private page-opening counts on the maintainer's VPS
 
