@@ -808,6 +808,18 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
     expect(deps.goto).not.toHaveBeenCalled();
   });
 
+  /* The journal can be ready behind the lock gate. A share waits for the gate to clear,
+     so not even a refusal shows over it; the layout restarts this module on unlock. */
+  test('takes no share while the gate is up', async () => {
+    const deps = makeDeps({ takeSharedPhotos: vi.fn().mockResolvedValue(true), isGateActive: () => true });
+    platformSync.startAndroidPlatformSync(deps);
+    await flush();
+    documentListeners.visibilitychange[0]();
+    await flush();
+    expect(deps.takeSharedPhotos).not.toHaveBeenCalled();
+    expect(deps.goto).not.toHaveBeenCalled();
+  });
+
   /* Photos shared from another app are taken once the journal is open, never over the
      gate, and Photos asks for their day. On Photos already, the waiting share reaches it
      without a navigation (pendingPick.whenHeld). */

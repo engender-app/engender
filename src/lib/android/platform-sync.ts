@@ -322,13 +322,14 @@ async function consumeReminderLaunchRoute() {
   }
 }
 
-/* Photos shared from another app, taken once the journal is open, so nothing
-   of them is read or kept before unlock. Photos asks for their day; on
+/* Photos shared from another app, taken once the journal is open and the gate
+   is down, so nothing of them is read or kept before unlock, and not even a
+   refusal shows over the gate. The layout restarts this module on unlock. Photos asks for their day; on
    Photos already, pendingPick's whenHeld reaches it without a navigation. A
    share over an unsaved entry meets that editor's leave question. */
 async function consumeSharedPhotos() {
   const deps = activeDeps();
-  if (!deps.isAndroid() || !deps.isReady() || deps.prefs.settingUp) return;
+  if (!deps.isAndroid() || !deps.isReady() || deps.prefs.settingUp || deps.isGateActive()) return;
   try {
     if (!(await deps.takeSharedPhotos())) return;
     if (deps.currentPathname() !== '/media/photos') await deps.goto('/media/photos');
