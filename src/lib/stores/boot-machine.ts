@@ -389,6 +389,9 @@ function classifyFailure(error: unknown): BootFailure {
   if (/not a database|SQLITE_NOTADB/i.test(text)) return 'unreadable';
   if (/database worker stopped|FTS5 is not available/i.test(text)) return 'engine';
   if (spaceShortage(error) === 'device') return 'storage-full';
+  // Another tab holds the journal's storage: its exclusive file handles. The
+  // browsers word the message differently but agree on the exception's name.
+  if (/NoModificationAllowedError/.test(text)) return 'open-elsewhere';
   return 'unknown';
 }
 

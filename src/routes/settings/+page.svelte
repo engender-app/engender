@@ -45,6 +45,7 @@
   import { accessModeTitle } from '$lib/components/AccessModeSetup.svelte';
 
   import { PALETTES } from '$lib/theme/paletteChoices';
+  import { hasNotes, whatChangedUnread } from '$lib/whatChanged/unread';
 
   /* Mood has its own fixed five-step scale, independent of the flag palette. */
   const MOOD_PRESETS: [string, () => string][] = [
@@ -124,7 +125,18 @@
     reportAfterAbout = true;
     aboutSheet = false;
   }
+  /* What changed hands over the same way; its sheet is the layout's, shared with Today's
+     "Updated to" toast. */
+  let whatChangedAfterAbout = false;
+  function openWhatChanged() {
+    whatChangedAfterAbout = true;
+    aboutSheet = false;
+  }
   function aboutClosed() {
+    if (whatChangedAfterAbout) {
+      whatChangedAfterAbout = false;
+      ui.whatChangedOpen = true;
+    }
     if (!reportAfterAbout) return;
     reportAfterAbout = false;
     reportSheet = true;
@@ -422,13 +434,16 @@
     </ListRow>
   </ListCard>
 
+  <!-- What changed's unread dot, said as well as shown (whatChanged/unread.ts). -->
+  {#snippet unreadDot()}<span class="unread-dot" data-what-changed-dot={whatChangedUnread()} aria-hidden="true"></span>{#if whatChangedUnread()}<span class="visually-hidden">{m.what_changed_unread()}</span>{/if}{/snippet}
+
   <!-- No heading: these rows are about the app rather than a setting. -->
   <ListCard>
     <ListRow key="support" icon="heart" title={m.support_row()} href="https://buymeacoffee.com/engender" target="_blank" rel="noreferrer" chevron={false}>
       {#snippet trailing()}<Icon name="external" size={20} />{/snippet}
     </ListRow>
     <ListRow key="about" icon="info" title={m.about()} chevron={false} onclick={() => (aboutSheet = true)}>
-      {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
+      {#snippet trailing()}{@render unreadDot()}<Icon name="chevronDown" size={20} />{/snippet}
     </ListRow>
   </ListCard>
 
@@ -668,6 +683,11 @@
       </nav>
 
       <ListCard>
+        {#if hasNotes}
+          <ListRow key="about-what-changed" icon="sparkle" title={m.what_changed()} chevron={false} onclick={openWhatChanged} data-about-what-changed>
+            {#snippet trailing()}{@render unreadDot()}<Icon name="chevronDown" size={20} />{/snippet}
+          </ListRow>
+        {/if}
         <ListRow key="about-report" icon="envelope" title={m.problem_report()} chevron={false} onclick={openReport} data-about-report>
           {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
         </ListRow>

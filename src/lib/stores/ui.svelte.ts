@@ -43,7 +43,10 @@ export const ui = $state({
       entry editor's own "manage" links (EntryEditor.svelte) can raise the same sheet in
       place, with no navigation at all - only a stale bookmark to the old standalone screen
       actually navigates, to Settings, before raising it the same way. */
-  raisedManager: null as 'modes' | null
+  raisedManager: null as 'modes' | null,
+  /** The What changed sheet is asked for: from About, or from Today's "Updated to" toast.
+      Mounted once, in the layout. */
+  whatChangedOpen: false
 });
 
 /** Neither a view transition nor an Android tab arrival is moving. */

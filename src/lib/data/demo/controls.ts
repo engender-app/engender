@@ -37,7 +37,11 @@ onTablesWritten((tables) => {
    Thousands of writes then trigger one round of live queries, avoiding
    repeated reads against a growing journal. */
 async function reseed(seed: () => Promise<void>): Promise<void> {
-  Object.assign(prefs, PREFERENCE_DEFAULTS, demoPreferences());
+  /* A new journal, not a new installation: which notes this installation has opened
+     stays, so "After an update" then "Five weeks away" leaves them unread, and the new
+     journal's first arrival owes both the return and the toast. */
+  const whatChangedSeenVersion = prefs.whatChangedSeenVersion ?? __APP_VERSION__;
+  Object.assign(prefs, PREFERENCE_DEFAULTS, demoPreferences(), { whatChangedSeenVersion });
   prefs.acknowledgements = withHasEntries(prefs.acknowledgements, true);
   await batchWrites(async () => {
     await clearJournal(journal);

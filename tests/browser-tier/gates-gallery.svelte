@@ -62,6 +62,7 @@
     'boot-failure-below-baseline',
     'boot-failure-engine',
     'boot-failure-storage-full',
+    'boot-failure-open-elsewhere',
     'boot-failure-unknown',
     'boot-failure-recoverable'
   ];
@@ -76,6 +77,7 @@
     },
     'boot-failure-engine': { kind: 'engine', raw: 'the database worker stopped: no message' },
     'boot-failure-storage-full': { kind: 'storage-full', raw: 'database or disk is full' },
+    'boot-failure-open-elsewhere': { kind: 'open-elsewhere', raw: 'NoModificationAllowedError: File already in use' },
     'boot-failure-unknown': { kind: 'unknown', raw: 'table entry already exists' },
     'boot-failure-recoverable': { kind: 'unknown', raw: 'table entry already exists' }
   };

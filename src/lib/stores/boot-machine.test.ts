@@ -411,6 +411,15 @@ test('a migration or a pre-migration copy that runs out of space is the storage 
   ).toBe('storage-full');
 });
 
+test('a journal another tab holds open is named, in either browser’s wording', () => {
+  for (const message of [
+    "NoModificationAllowedError: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open Access Handle or Writable stream associated with the same file.",
+    'NoModificationAllowedError: File already in use'
+  ]) {
+    expect(walk(started('web'), { type: 'boot-failed', message }).machine.boot.failure).toBe('open-elsewhere');
+  }
+});
+
 test('a failure nobody has named yet is unknown, and still keeps its text for the bug report', () => {
   const failed = failedOpen(new Error('no such table: entry'));
   expect(failed.machine.boot).toMatchObject({ failure: 'unknown', error: 'no such table: entry' });

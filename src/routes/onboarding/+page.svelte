@@ -64,6 +64,7 @@
   import ScaleChecklist from '$lib/components/ScaleChecklist.svelte';
   import FeatureVisibilityList from '$lib/components/FeatureVisibilityList.svelte';
   import { firstRunScales } from '$lib/onboarding/firstRunScales';
+  import { nextSeenVersion } from '$lib/whatChanged/readRecord';
   import Icon from '$lib/components/Icon.svelte';
   import Switch from '$lib/components/Switch.svelte';
   import DisguisePreview from '$lib/components/DisguisePreview.svelte';
@@ -669,6 +670,9 @@
              shows none, and a timing it never saw should not be waiting
              for a mode that has one. */
           if (lockAfter && lockAsks) prefs.lockAfter = lockAfter;
+          /* A journal set up by this version, new or restored onto this installation,
+             owes no notes from before it (whatChanged/releaseNotes.ts). */
+          prefs.whatChangedSeenVersion = nextSeenVersion(prefs.whatChangedSeenVersion, __APP_VERSION__);
           prefs.onboarded = true;
         },
         flushWrites: flushPreferences,

@@ -384,7 +384,24 @@ body {
    for: the arrival swing needs something to transform
    that is not the row itself, since the row carries the press. */
 .nav-icon,
-.rail-icon { display: grid; place-items: center; }
+.rail-icon { display: grid; place-items: center; position: relative; }
+/* What changed's unread dot sits on the gear's shoulder (whatChanged/UnreadDot.svelte). */
+.rail-icon > .unread-dot { position: absolute; top: -2px; right: -3px; }
+/* What changed's unread dot: always drawn so it can shrink away once the notes are read
+   rather than vanish in a frame, and grow back for a newer release. The accent clears
+   3:1 on every surface (kit.css). */
+.unread-dot {
+  display: block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  scale: 0.3;
+  transition: opacity var(--dur-med) var(--ease-out), scale var(--dur-med) var(--ease-out);
+}
+.unread-dot[data-what-changed-dot='true'] { opacity: 1; scale: 1; }
 /* One line, never wrapped: a two-line label would grow the bar's height on
    one tab and not the others. A name that does not fit its fifth of the bar
    moves the bar to two rows (.is-two-rows, below) rather than ending in an

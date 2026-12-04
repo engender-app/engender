@@ -19,7 +19,8 @@
 
   import { navigating, page } from '$app/state';
   import type { DoorPath } from '$lib/navigation/RetainedDoors.svelte';
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
+  import { whatChangedUnread } from '$lib/whatChanged/unread';
   import { dropJournalScreens, dropRetainedDoors } from '$lib/motion/outgoingScreen';
   import { countPageLoad } from '$lib/document/page-load';
   import { assets } from '$app/paths';
@@ -466,8 +467,21 @@
   $effect(() => {
     if (pendingGate === 'close-chooser') ui.chooserOpen = false;
     else if (pendingGate === 'onboarding') goto('/onboarding');
-    else if (pendingGate === 'coming-back') offerComingBack();
+    else if (pendingGate === 'coming-back') untrack(arriveHome);
   });
+
+  /* After an update with unread notes, Today says so once per version: a toast with a
+     way into the What changed sheet (whatChanged/releaseNotes.ts). Nothing opens by
+     itself. When the coming-back screen takes the arrival, the toast waits for the next
+     one, so the two never share a screen. */
+  function arriveHome() {
+    void offerComingBack().then((tookTheArrival) => {
+      if (tookTheArrival || page.url.pathname !== '/' || !whatChangedUnread()) return;
+      void import('$lib/whatChanged/bundledNotes').then(({ announceUpdate }) => {
+        if (page.url.pathname === '/') announceUpdate();
+      });
+    });
+  }
 
   /* comingBackSeenSince is the only repeat guard. Recheck
      on each Home arrival, including when demo replaces the journal.
@@ -475,15 +489,16 @@
      readWhatIsWaiting queries for an unseen gap of at least three
      weeks. Recheck path after awaiting and stay on Home if nothing
      is waiting. */
-  function offerComingBack() {
+  function offerComingBack(): Promise<boolean> {
     const day = todayEpochDay();
-    void import('$lib/data/comingBackReads').then(async ({ readReturnGap, readWhatIsWaiting }) => {
+    return import('$lib/data/comingBackReads').then(async ({ readReturnGap, readWhatIsWaiting }) => {
       const since = await readReturnGap(journal, day);
-      if (since === null || prefs.comingBackSeenSince === since) return;
-      if (!(await readWhatIsWaiting(journal, day, since))) return;
-      if (page.url.pathname !== '/') return;
-      goto('/coming-back');
-    });
+      if (since === null || prefs.comingBackSeenSince === since) return false;
+      if (!(await readWhatIsWaiting(journal, day, since))) return false;
+      if (page.url.pathname !== '/') return false;
+      void goto('/coming-back');
+      return true;
+    }).catch(() => false);
   }
 
   /* Auto-export runs while an Android journal is open and unlocked. */
@@ -781,6 +796,14 @@
     {#if managersRequested && !replacesApp}
       {#await import('$lib/components/VocabularyManagerSheets.svelte') then { default: VocabularyManagerSheets }}
         <VocabularyManagerSheets />
+      {/await}
+    {/if}
+    <!-- Over an open journal with its chrome, never over a gate, setup or the unlock's
+         opening; a lock takes it away and it comes back after the unlock. Loaded on
+         demand, since almost no visit asks for it. -->
+    {#if ui.whatChangedOpen && isReadyState(bootState) && prefs.onboarded && !chromeless && !ui.appOpening}
+      {#await import('$lib/whatChanged/WhatChangedSheet.svelte') then { default: WhatChangedSheet }}
+        <WhatChangedSheet onClosed={() => (ui.whatChangedOpen = false)} />
       {/await}
     {/if}
     <!-- Over an open journal with its chrome, and never over a gate, setup

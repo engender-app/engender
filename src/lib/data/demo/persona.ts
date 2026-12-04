@@ -298,6 +298,8 @@ export function demoPreferences(today: number = todayEpochDay()): Partial<Prefer
     activeScales: ['euphoria_dysphoria', 'femininity'],
     metricKind: 'mood',
     checkInEnabled: true,
+    // A visitor to the demo has not updated anything, so the What changed sheet stays away.
+    whatChangedSeenVersion: __APP_VERSION__,
     // 34 is asserted on literally by walkthrough.test.mjs flow 10b, which
     // reads the notice's rendered day count to prove it was computed from
     // epoch millis rather than an epoch day. Change the offset there too.
