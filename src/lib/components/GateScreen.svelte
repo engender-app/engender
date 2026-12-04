@@ -14,8 +14,8 @@
   import { blindEdge } from '$lib/motion/stepBlind';
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { gateDrawsFlag } from '$lib/theme/gateFlag';
-  import FlagSun from './FlagSun.svelte';
   import { lastCrash } from '$lib/support/lastCrash.svelte';
+  import FlagSun from './FlagSun.svelte';
 
   let {
     title,

@@ -14,6 +14,7 @@ let failedStartsBefore = $state(0);
 const early: unknown[] = [];
 let arrived = false;
 let cleared = false;
+let unloaded = false;
 
 export const lastCrash = {
   /** The record the previous session left, until it is sent, copied or dismissed. */
@@ -34,7 +35,10 @@ function today(): string {
 }
 
 export function beginStart(target: Window, storage: Storage, appVersion: string): void {
-  const take = (thrown: unknown) => (session ? session.note(thrown) : early.push(thrown));
+  const take = (thrown: unknown) => {
+    if (session) session.note(thrown);
+    else if (!unloaded) early.push(thrown);
+  };
   target.addEventListener('error', (event) => take(event.error));
   target.addEventListener('unhandledrejection', (event) => take(event.reason));
   void import('./crashRecord').then(({ startSession }) => {
@@ -44,6 +48,11 @@ export function beginStart(target: Window, storage: Storage, appVersion: string)
     if (!cleared) record = session.record;
     if (cleared) session.forgetFound();
     if (arrived) session.arrive();
+  }).catch(() => {
+    /* The chunk did not load (offline on a stale deploy): nothing is recorded or counted
+       this start, and what was held goes rather than piling up. */
+    unloaded = true;
+    early.length = 0;
   });
 }
 

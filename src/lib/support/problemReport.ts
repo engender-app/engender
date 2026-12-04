@@ -29,9 +29,9 @@ export interface ReportFacts {
 
 const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', pl: 'Polski' };
 
-/** The report exactly as the sheet shows it and the mail carries it. */
-/** The report text. A `lastError` (crashRecord.ts) goes in as its own block before the line
-    to fill in: type, the version and day it happened, then one code location a line. */
+/** The report exactly as the sheet shows it and the mail carries it. A `lastError`
+    (crashRecord.ts) goes in as its own block before the line to fill in: type, the version
+    and day it happened, then one code location a line. */
 export function problemReportText(facts: ReportFacts, lastError?: CrashRecord | null): string {
   const locale = { locale: facts.locale };
   const line = (label: string, value: string) => `${label}: ${value}`;
