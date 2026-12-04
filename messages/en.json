@@ -1244,6 +1244,10 @@
   "exp_warning_body": "Save this password in a password manager. Nobody can recover it if you forget it, and the backup cannot be opened without it. ",
   "exp_warning_confirm": "Encrypt and export",
   "exp_warning_title": "Keep the backup password",
+  "exp_web_access_allow": "Allow again",
+  "exp_web_access_hint": "When the browser asks, choose “Allow on every visit” so it stops asking.",
+  "exp_web_access_lost": "Backup folder access was lost. Allow it again, or choose another folder.",
+  "exp_web_title": "Backups to a folder",
   "exposure_dose_totals_title": "Dose totals",
   "exposure_medication_days_count": [
     {
@@ -3966,8 +3970,8 @@
   "wear_session_trend_title": "Hours worn each week",
   "wear_week_hours": "Week of {date}: {hours} hours",
   "what_changed": "What changed",
-  "what_changed_updated": "Updated to {version}",
   "what_changed_unread": "Unread changes",
+  "what_changed_updated": "Updated to {version}",
   "what_changed_version": "Version {version}",
   "what_is_it_label": "What is it?",
   "wrapped": "Wrapped",

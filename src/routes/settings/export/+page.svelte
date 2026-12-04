@@ -9,7 +9,16 @@
   import { disclose, resize } from '$lib/motion/reveal';
   import { crossfadeDuration, fadeOnly, scrollBehavior } from '$lib/motion/tokens';
   import { archivePasswordProblem } from '$lib/data/archive/password';
-  import { changeBackupPassword, checkBackupNow } from '$lib/data/archive/backup-password';
+  import { changeBackupPassword, checkBackupNow, journalBackupPasswordDoor } from '$lib/data/archive/backup-password';
+  import { askFolderAccess, folderAccess, runWebFolderBackup, type FolderAccess } from '$lib/data/archive/web-folder-backup';
+  import {
+    folderPickerAvailable,
+    loadBackupDestination,
+    pickBackupFolder,
+    recordBackupSuccess,
+    saveBackupDestination,
+    type WebBackupDestination
+  } from '$lib/data/archive/web-backup-destination';
   import { MIN_PASSPHRASE_LENGTH } from '$lib/data/journal-passphrase';
   import { exportFailureMessage, importFailureMessage, verifyFailureMessage } from '$lib/data/vocabulary/archiveErrorLabels';
   import type { PickedArchive } from '$lib/data/archive/pick';
@@ -49,6 +58,10 @@
   import { periodicCheck } from '$lib/data/backgroundSchedulers';
 
   let android = $derived(isAndroid());
+  /* The web build's folder block: Chrome and Edge, which have the folder picker. Elsewhere
+     the block is absent and the manual export above is the backup (ADR-0063). */
+  const webFolder = !isAndroid() && folderPickerAvailable();
+  const webPasswordDoor = journalBackupPasswordDoor(journal.archive);
   let backupAge = $derived(backupAgeDays(prefs.lastBackupAt));
   let standing = $derived(backupStanding(prefs.lastBackupAt));
   /* The last-backup mark comes and goes on this screen: a first export puts
@@ -280,7 +293,7 @@
     if (passwordSaving) return;
     passwordSaving = true;
     try {
-      const result = await changeBackupPassword(newBackupPass, repeatBackupPass);
+      const result = await changeBackupPassword(newBackupPass, repeatBackupPass, webFolder ? webPasswordDoor : undefined);
       if (result !== 'saved') {
         passwordErrorAt = result === 'mismatch' ? 'repeat' : 'new';
         passwordError =
@@ -442,9 +455,145 @@
     }
   }
 
+  /* The web build's folder, and what the browser grants for it now. Both are read, never
+     asked for: only a click may bring up the browser's prompt (the folder rule). Until the
+     first read lands, `webLoaded` holds every state line at nothing, so no wording is
+     painted that the read then replaces. */
+  let webDestination = $state.raw<WebBackupDestination | null>(null);
+  let webAccess = $state<FolderAccess | null>(null);
+  let webLoaded = $state(false);
+  const webLost = $derived(webDestination !== null && webAccess === 'lost');
+  const webFolderLine = $derived(!webLoaded ? '' : (webDestination?.folder.name ?? m.exp_auto_destination_missing()));
+  const webSuccessLine = $derived(
+    !webLoaded ? '' : m.exp_auto_last_success({ when: stampText(webDestination?.lastSuccessAt ?? null) })
+  );
+
+  async function refreshWebFolder() {
+    if (!webFolder) return;
+    try {
+      const [destination, hasPassword] = await Promise.all([loadBackupDestination(), journal.archive.hasBackupPassword()]);
+      webDestination = destination;
+      webAccess = destination ? await folderAccess(destination.folder) : null;
+      autoHasPassword = hasPassword;
+    } catch (error) {
+      console.error('could not read the backup folder', error);
+    } finally {
+      webLoaded = true;
+    }
+  }
+
+  async function pickWebFolder() {
+    if (autoBusy) return;
+    autoBusy = true;
+    try {
+      const folder = await pickBackupFolder();
+      if (!folder) return;
+      webDestination = await saveBackupDestination(folder);
+      webAccess = await folderAccess(folder);
+      toast(m.exp_auto_destination_saved());
+    } catch (error) {
+      console.error('could not pick the backup folder', error);
+      toast(m.exp_auto_config_failed());
+    } finally {
+      autoBusy = false;
+    }
+  }
+
+  /* The lost-access state's button: the same folder, asked for again from this click. On a
+     later visit in a tab this is where the browser offers "Allow on every visit". */
+  async function allowWebFolderAgain() {
+    if (!webDestination || autoBusy) return;
+    webAccess = await askFolderAccess(webDestination.folder);
+  }
+
+  async function backupNowToWebFolder() {
+    if (autoBusy || checkingPassword) return;
+    const destination = webDestination;
+    if (!destination) {
+      toast(m.exp_auto_pick_destination_first());
+      return;
+    }
+    checkingPassword = true;
+    try {
+      // The same two rules as Android: the saved password seals it, the field only checks.
+      const check = await checkBackupNow(expPass, webPasswordDoor);
+      if (!check.ok) {
+        if (check.problem === 'no-password') openPasswordSheet();
+        else toast(m.exp_backup_password_wrong(), { kind: 'failed' });
+        return;
+      }
+      /* A click, so it may ask for the folder again. The browser's prompt opens on this
+         click's activation, which a password check this short leaves in place. */
+      webAccess = await folderAccess(destination.folder);
+      if (webAccess === 'lost') webAccess = await askFolderAccess(destination.folder);
+      if (webAccess === 'lost') return;
+    } catch (error) {
+      console.error('could not check the backup password', error);
+      toast(m.exp_auto_failed());
+      return;
+    } finally {
+      checkingPassword = false;
+    }
+
+    autoBusy = true;
+    autoLabel = m.exp_running_packing();
+    const stop = new AbortController();
+    autoProgress.start({ onCancel: () => stop.abort() });
+    try {
+      const password = await journal.archive.readBackupPassword();
+      if (password === null) throw new Error('no-password');
+      const snapshot = await journal.archive.snapshot();
+      const result = await runWebFolderBackup(
+        { snapshot, snapshotAt: Date.now(), preferences: prefs },
+        {
+          folder: destination.folder,
+          password,
+          recordBackup: (at) => {
+            prefs.lastBackupAt = at;
+            prefs.backupNoticeDismissed = false;
+          },
+          watch: {
+            signal: stop.signal,
+            onProgress: (done, total) => {
+              // Packed; what is left is writing and reading it back, which has no count.
+              if (done === total) {
+                autoLabel = m.exp_auto_running_writing();
+                autoProgress.report(0, 0);
+                return;
+              }
+              autoProgress.report(done, total);
+            }
+          }
+        }
+      );
+      if (result.outcome === 'ok') {
+        webDestination = await recordBackupSuccess(destination, result.writtenAt);
+        await autoProgress.finish();
+        toast(m.exp_auto_saved_toast());
+      } else if (result.outcome === 'lost-access') {
+        autoProgress.abandon();
+        webAccess = 'lost';
+        toast(m.exp_web_access_lost(), { kind: 'failed' });
+      } else if (result.outcome === 'cancelled') {
+        autoProgress.abandon();
+        toast(m.exp_cancelled());
+      } else {
+        autoProgress.abandon();
+        console.error('the folder backup failed', result.reason);
+        toast(m.exp_auto_failed());
+      }
+    } catch (error) {
+      autoProgress.abandon();
+      console.error('the folder backup failed', error);
+      toast(m.exp_auto_failed());
+    } finally {
+      autoBusy = false;
+    }
+  }
+
   onMount(() => {
-    const statusCheck = periodicCheck(() => void refreshAutoStatus());
-    if (android) statusCheck.start();
+    const statusCheck = periodicCheck(() => void (webFolder ? refreshWebFolder() : refreshAutoStatus()));
+    if (android || webFolder) statusCheck.start();
     void refreshImportLog();
     return statusCheck.stop;
   });
@@ -1072,6 +1221,73 @@ The rows stand from the first frame and only their
     </div>
   {/if}
 
+  {#if webFolder}
+    <!-- The web build's half of the block above, in Chrome and Edge: a folder, the backup
+         password and "Back up now". Every line whose wording depends on a read is laid out
+         from the first frame and crossfades in once the read lands (`webLoaded`), the
+         password row's own pattern. -->
+    <SectionHeading text={m.exp_web_title()} />
+    <div class="spread">
+      <span class="small muted">{m.exp_auto_destination_label()}</span>
+      <button class="btn btn-soft" type="button" onclick={pickWebFolder} disabled={autoBusy} data-web-pick-folder>
+        <span class="swap">
+          <span class:is-on={!webDestination} aria-hidden={!!webDestination}>{m.exp_auto_choose_destination()}</span>
+          <span class:is-on={!!webDestination} aria-hidden={!webDestination}>{m.exp_auto_change_destination()}</span>
+        </span>
+      </button>
+    </div>
+    <p class="muted small">{m.exp_auto_destination_note()}</p>
+    <!-- Keyed on its wording, so a first read or another folder crossfades in one cell. -->
+    <p class="muted small keyed" data-web-folder={!webLoaded ? 'loading' : webDestination ? 'chosen' : 'missing'}>
+      {#key webFolderLine}
+        <span in:markFade|global out:markLeave|global>{webFolderLine || '\u00a0'}</span>
+      {/key}
+    </p>
+
+    <!-- The lost-access state. It opens its own height, so the rows under it move in the same
+         frames, and closes the same way once access is back. -->
+    {#if webLost}
+      <div class="notice notice-warn web-access-lost" role="status" data-web-access-lost transition:disclose>
+        <Icon name="alert" size={20} />
+        <div class="notice-body stack-3">
+          <span>{m.exp_web_access_lost()}</span>
+          <span class="small">{m.exp_web_access_hint()}</span>
+          <button class="btn btn-soft" type="button" onclick={allowWebFolderAgain} disabled={autoBusy} data-web-allow-again>
+            <span>{m.exp_web_access_allow()}</span>
+          </button>
+        </div>
+      </div>
+    {/if}
+
+    <div class="spread" data-backup-password-row>
+      <span class="small muted">{m.backup_password_label()}</span>
+      <button class="btn btn-soft" type="button" onclick={() => openPasswordSheet()} disabled={autoBusy}
+        data-change-backup-password>
+        <span class="swap">
+          <span class:is-on={!autoHasPassword} aria-hidden={autoHasPassword}>{m.exp_backup_password_set()}</span>
+          <span class:is-on={autoHasPassword} aria-hidden={!autoHasPassword}>{m.exp_backup_password_change()}</span>
+        </span>
+      </button>
+    </div>
+    <p class="muted small swap" data-backup-password-state={!webLoaded ? 'loading' : autoHasPassword ? 'saved' : 'missing'}>
+      <span class:is-on={webLoaded && autoHasPassword} aria-hidden={!webLoaded || !autoHasPassword}>{m.exp_auto_password_saved()}</span>
+      <span class:is-on={webLoaded && !autoHasPassword} aria-hidden={!webLoaded || autoHasPassword}>{m.exp_auto_password_missing()}</span>
+    </p>
+
+    <button class="btn btn-soft" type="button" onclick={backupNowToWebFolder} disabled={autoBusy} data-web-backup-now>
+      <span>{autoBusy ? m.exp_auto_running() : m.exp_auto_backup_now()}</span>
+    </button>
+    <Progress run={autoProgress} label={autoLabel} handle="auto-export" />
+
+    <div role="status" aria-live="polite" aria-atomic="true" data-auto-backup-status>
+      <p class="muted small keyed" data-web-last-success={webDestination?.lastSuccessAt ?? 'never'}>
+        {#key webSuccessLine}
+          <span in:markFade|global out:markLeave|global>{webSuccessLine || '\u00a0'}</span>
+        {/key}
+      </p>
+    </div>
+  {/if}
+
   <SectionHeading text={m.imp_section()} />
   <Field label={m.imp_file_label()} legend>
     {#snippet children()}
@@ -1478,6 +1694,16 @@ The rows stand from the first frame and only their
     transition:
       opacity var(--dur-fast) var(--ease-out),
       visibility 0s;
+  }
+  /* One cell for a line and the line replacing it, while they cross. */
+  .keyed {
+    display: grid;
+  }
+  .keyed > * {
+    grid-area: 1 / 1;
+  }
+  .web-access-lost {
+    margin: var(--space-3) 0;
   }
   .folder-switch {
     display: inline-flex;

@@ -1268,6 +1268,10 @@
   "exp_warning_body": "Zapisz to hasło w menedżerze haseł. Zapomnianego nie da się odzyskać, a bez niego kopia zapasowa się nie otworzy.",
   "exp_warning_confirm": "Zaszyfruj i eksportuj",
   "exp_warning_title": "Zachowaj hasło do kopii zapasowej",
+  "exp_web_access_allow": "Zezwól jeszcze raz",
+  "exp_web_access_hint": "Gdy przeglądarka zapyta, wybierz „Zezwalaj przy każdej wizycie”, żeby przestała pytać.",
+  "exp_web_access_lost": "Aplikacja straciła dostęp do folderu kopii zapasowej. Zezwól na dostęp jeszcze raz albo wybierz inny folder.",
+  "exp_web_title": "Kopie w folderze",
   "exposure_dose_totals_title": "Sumy dawek",
   "exposure_medication_days_count": [
     {
@@ -4076,8 +4080,8 @@
   "wear_session_trend_title": "Godziny noszenia w tygodniu",
   "wear_week_hours": "Tydzień od {date}: {hours} godz.",
   "what_changed": "Co się zmieniło",
-  "what_changed_updated": "Aktualizacja {version}",
   "what_changed_unread": "Nieprzeczytane zmiany",
+  "what_changed_updated": "Aktualizacja {version}",
   "what_changed_version": "Wersja {version}",
   "what_is_it_label": "Co to jest?",
   "wrapped": "Wrapped",
