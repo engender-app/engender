@@ -22,6 +22,7 @@
   import { fmtDay } from '$lib/data/dates';
   import type { Era, Milestone } from '$lib/data/types';
   import { EASE_OUT_CSS, NIL_OPACITY, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { resize } from '$lib/motion/reveal';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { eraBandRoles, roleAt } from '$lib/theme/roles';
   import { roleAttrs } from './kit/role';
@@ -89,6 +90,7 @@
     return () => {
       observer.disconnect();
       delete sizes[id];
+      delete landed[id];
     };
   }
 
@@ -201,7 +203,32 @@
     settled = true;
   });
 
-  /** Something added after the arrival opens where it lands. */
+  /* A block is laid out at the top of the rail to be measured, so it must not travel from
+     there to its place: it takes its first place without travel, and only from the frame
+     after does it travel when the rail is laid out again. One added after the arrival
+     opens in that same flush, where it lands. Its disc or stub is only drawn once it has a
+     place, so they need nothing more than to open as they mount. */
+  let landed = $state<Record<string, true>>({});
+
+  $effect(() => {
+    const line = layout?.line;
+    if (!line || !rail) return;
+    const fresh = [...line.keys()].filter((id) => !untrack(() => landed[id]));
+    if (!fresh.length) return;
+    const root = rail;
+    untrack(() => {
+      if (arrived && !isReducedMotion()) {
+        for (const id of fresh) {
+          const block = root.querySelector(`.tl-block[data-anchor="${CSS.escape(id)}"]`);
+          for (const node of block?.querySelectorAll<HTMLElement>('[data-arrive]') ?? []) open(node, 0);
+        }
+      }
+    });
+    requestAnimationFrame(() => {
+      for (const id of fresh) if (sizes[id]) landed[id] = true;
+    });
+  });
+
   function entering(node: HTMLElement) {
     if (arrived && !isReducedMotion()) open(node, 0);
   }
@@ -210,7 +237,8 @@
   const spineFade = () => ({ duration: arrived ? motionDuration('--dur-med') : 0 });
 </script>
 
-<div class="ms-rail" data-milestone-rail bind:this={rail} {...roleAttrs(roleAt(activeFlag.roles, 0))}>
+<!-- `resize` lets whatever is under the rail travel when it grows or shrinks. -->
+<div class="ms-rail" data-milestone-rail bind:this={rail} use:resize {...roleAttrs(roleAt(activeFlag.roles, 0))}>
   <div
     class="ms-rail-canvas"
     class:is-placed={layout !== null && (settled || allMeasured)}
@@ -233,7 +261,7 @@
           </defs>
           <rect class="guide" x={LINE_X - 1} width="2" y={layout.guideTop} height={layout.today - layout.guideTop} />
           <line class="ahead" x1={LINE_X} x2={LINE_X} y1={layout.today} y2={layout.futureEnd} />
-          <path class="river" d={layout.river} />
+          <path class="river" data-river d={layout.river} />
           {#each layout.bands as band (band.id)}
             <path d={layout.river} clip-path="url(#{uid}-{band.id})" style:fill="color-mix(in oklab, {eraColour(band.index)} 45%, var(--bg))" />
           {/each}
@@ -247,7 +275,9 @@
     {#each anchors as anchor (anchor.id)}
       {@const lineY = layout?.line.get(anchor.id) ?? 0}
       {@const blockTop = lineY - (sizes[anchor.id]?.lead ?? 0)}
-      {#if anchor.kind === 'era'}
+      {#if !layout?.line.has(anchor.id)}
+        <!-- Not placed yet: no mark on the line until there is somewhere to put it. -->
+      {:else if anchor.kind === 'era'}
         <span
           class="tl-stub"
           aria-hidden="true"
@@ -256,7 +286,7 @@
           style:translate="0 {lineY}px"
           style:background={eraColour(anchor.era.index)}
           {@attach entering}
-          out:fade={leave()}
+          out:fade|global={leave()}
         ></span>
       {:else}
         <span
@@ -266,10 +296,18 @@
           data-y={lineY}
           style:translate="{LINE_X}px {lineY}px"
           {@attach entering}
-          out:fade={leave()}
+          out:fade|global={leave()}
         ></span>
       {/if}
-      <div class="tl-block" data-anchor={anchor.id} style:translate="0 {blockTop}px" {@attach measure} out:fade={leave()}>
+      <div
+        class="tl-block"
+        class:is-unplaced={!layout?.line.has(anchor.id)}
+        data-anchor={anchor.id}
+        data-landed={landed[anchor.id]}
+        style:translate="0 {blockTop}px"
+        {@attach measure}
+        out:fade={leave()}
+      >
         {@render block(anchor, lineY)}
       </div>
     {/each}
@@ -277,7 +315,7 @@
 </div>
 
 {#snippet block(anchor: RailAnchor, lineY: number)}
-  <div class="tl-words" data-arrive="wipe" data-after="60" data-y={lineY} {@attach entering}>
+  <div class="tl-words" data-arrive="wipe" data-after="60" data-y={lineY}>
     {#if anchor.kind === 'era'}
       <button type="button" class="tl-open" data-tl-era={anchor.era.id} onclick={() => onOpenEra(anchor.era.id)}>
         <span class="tl-era" data-line><span class="tl-era-kicker">{m.tl_era_kicker()}</span> {anchor.era.name}</span>
@@ -299,7 +337,7 @@
         <button type="button" class="tl-open" data-tl-open onclick={() => onOpen(milestone)}>
           {#if anchor.future}
             {@const days = milestone.epochDay - today}
-            <span class="tl-count" data-line aria-hidden="true"><span data-arrive="count" data-count={days} data-y={lineY} {@attach entering}>{days}</span><small>{m.tl_days_unit({ n: days })}</small></span>
+            <span class="tl-count" data-line aria-hidden="true"><span data-arrive="count" data-count={days} data-y={lineY}>{days}</span><small>{m.tl_days_unit({ n: days })}</small></span>
             <span class="visually-hidden">{m.n_days({ n: days })}</span>
             <span class="tl-ahead-name" data-tl-name>{milestone.name}</span>
             <span class="tl-ahead-day">{fmtDay(milestone.epochDay, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
@@ -308,7 +346,7 @@
             <span class="tl-name" data-line data-tl-name>{milestone.name}</span>
             {#if milestone.description}<span class="tl-note">{milestone.description}</span>{/if}
             {#if milestone.photo}
-              <span class="tl-photo" data-arrive="drop" data-y={lineY} {@attach entering}><PhotoThumb photo={milestone.photo} full /></span>
+              <span class="tl-photo" data-arrive="drop" data-y={lineY}><PhotoThumb photo={milestone.photo} full /></span>
             {/if}
           {/if}
         </button>
@@ -330,9 +368,13 @@
 
   /* Its height is the rail's own, set once the blocks are measured; until then the blocks
      are laid out where they can be measured and nothing is shown. */
+  /* Nothing here transitions unless it says so: under reduced motion base.css gives every
+     element a 1ms transition of `all`, which eased the canvas from 0 to its height and
+     painted one frame with everything under the rail 1600px too high. */
   .ms-rail-canvas {
     position: relative;
     visibility: hidden;
+    transition-property: none;
   }
   .ms-rail-canvas.is-placed {
     visibility: visible;
@@ -366,14 +408,20 @@
   .tl-block {
     position: absolute;
     top: 0;
+    transition-property: none;
   }
 
   /* Everything placed on the line travels when the rail is laid out again, so a milestone
      added or removed moves the others to their new places rather than cutting them there. */
   .is-settled .tl-disc,
   .is-settled .tl-stub,
-  .is-settled .tl-block {
+  .is-settled .tl-block[data-landed] {
     transition: translate var(--dur-med) var(--ease-out);
+  }
+
+  /* Laid out only to be measured. */
+  .tl-block.is-unplaced {
+    visibility: hidden;
   }
 
   /* A disc is centred on its point; `translate` places the point and `scale` is the pop.
