@@ -137,8 +137,6 @@ describe('what Settings is built from', () => {
     for (const screen of [settings, onboarding]) {
       expect(screen).toContain("import { PALETTES, spokenPaletteName } from '$lib/theme/paletteChoices'");
       expect(screen).toContain('{#each PALETTES as [key, label] (key)}');
-      /* A long name's soft hyphen is where the grid may break it, not part of the name read out. */
-      expect(screen).toContain('aria-label={spokenPaletteName(label())}');
     }
     const moodKeys = [...settings.matchAll(/\['(\w+)', m\.mood_preset_\w+\]/g)].map((mm) => mm[1]);
     expect(moodKeys).toEqual(['amber', 'teal', 'plum', 'moss']);

@@ -2,7 +2,8 @@
    broken over two lines only at a space or at the soft hyphen its catalogue
    string carries, never past its own flag, with room for two lines in every
    tile so the rows stay even, and read out without the hyphen.
-   tests/tools/palette-name-wrap.mjs holds
+   tests/tools/palette-name-wrap.mjs, whose line and overhang measuring
+   this copies (keep the two in step), holds
    the same rule across setup and Settings, five widths and both languages,
    and reads the accessibility tree; this is the part CI runs. */
 

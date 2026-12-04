@@ -8,6 +8,10 @@
    finds it by the plain name. First paint uses final sizes. In setup,
    flags in each row share a wipe delay that increases row by row.
 
+   tests/browser-tier/screen-contracts/flag-names.ts measures the same
+   rule for CI, Settings at 320px only; a change to how a line or an
+   overhang is measured belongs in both.
+
    Run node tests/tools/palette-name-wrap.mjs against the dev server. */
 import { realpathSync } from 'node:fs';
 import { createServer } from 'vite';

@@ -454,25 +454,28 @@ export async function directionContracts(): Promise<Result[]> {
   });
   await screen.remove();
   /* The narrowest phone, where 3 English and 7 Polish names used to shrink. */
-  for (const locale of ['en', 'pl'] as const) {
-    await setLocale(locale, { reload: false });
-    await check(`Flag names in ${locale} stay at --text-xs at 320px and break only at a space or soft hyphen`, async () => {
-      for (const boost of [false, true]) {
-        document.documentElement.dataset.a11yTextSize = boost ? 'boost' : 'normal';
-        screen = await mountScreen('/settings', { ...f, width: 320 });
-        try {
-          await until(() => screen.target.querySelectorAll('[data-palette-pick]').length === 16, 'Settings flags');
-          await document.fonts.ready;
-          flagNamesHold(screen.target, `${locale} 320px${boost ? ' boosted' : ''}`);
-        } finally {
-          await screen.remove();
+  try {
+    for (const locale of ['en', 'pl'] as const) {
+      await setLocale(locale, { reload: false });
+      await check(`Flag names in ${locale} stay at --text-xs at 320px and break only at a space or soft hyphen`, async () => {
+        for (const boost of [false, true]) {
+          document.documentElement.dataset.a11yTextSize = boost ? 'boost' : 'normal';
+          screen = await mountScreen('/settings', { ...f, width: 320 });
+          try {
+            await until(() => screen.target.querySelectorAll('[data-palette-pick]').length === 16, 'Settings flags');
+            await document.fonts.ready;
+            flagNamesHold(screen.target, `${locale} 320px${boost ? ' boosted' : ''}`);
+          } finally {
+            await screen.remove();
+          }
         }
-      }
-      return true;
-    });
+        return true;
+      });
+    }
+  } finally {
+    document.documentElement.dataset.a11yTextSize = 'normal';
+    await setLocale('en', { reload: false });
   }
-  document.documentElement.dataset.a11yTextSize = 'normal';
-  await setLocale('en', { reload: false });
   screen = await mountScreen('/more', f);
   await until(() => screen.target.querySelector('.search-input'), 'More search');
   await check('Transition search sits in field on page ground with page ink', () => {
