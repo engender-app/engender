@@ -361,10 +361,17 @@ try {
 await flow('quick log', async () => {
 try {
   /* The entries are counted on the Journal door, which is where they draw; Home's mood pick
-     is one shape of its log strip and still one tap from landing. */
+     is one shape of its log strip and still one tap from landing. Today's day only: the
+     Journal loads earlier days by itself while its end is in view, so a count of every card
+     depends on how far that has got. */
+  const todayCards = () => page.evaluate(() => {
+    const now = new Date();
+    const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    return document.querySelectorAll(`[data-day-card="${day}"] [data-entry-card]`).length;
+  });
   await fresh('/calendar');
   await page.waitForSelector('[data-entry-card]');
-  const beforeCards = await page.locator('[data-entry-card]').count();
+  const beforeCards = await todayCards();
   await page.locator('[data-nav-item="home"]').first().click();
   await page.waitForSelector('[data-home-log] [data-mood="4"]');
   await page.locator('[data-home-log] [data-mood="4"]').click();
@@ -373,7 +380,7 @@ try {
   await page.waitForSelector('[data-home-log]');
   await page.locator('[data-nav-item="calendar"]').first().click();
   await page.waitForSelector('[data-entry-card]');
-  const afterCards = await page.locator('[data-entry-card]').count();
+  const afterCards = await todayCards();
   if (afterCards !== beforeCards) throw new Error(`entry count changed: ${beforeCards} -> ${afterCards}`);
   ok('home quick mood opens an unsaved seeded editor');
 
@@ -416,7 +423,7 @@ try {
   await page.waitForSelector('[data-home-hello]', { timeout: 10000 });
   await page.locator('[data-nav-item="calendar"]').first().click();
   await page.waitForSelector('[data-entry-card]');
-  const savedCards = await page.locator('[data-entry-card]').count();
+  const savedCards = await todayCards();
   if (savedCards !== beforeCards + 1) throw new Error(`finishing from the first step: ${beforeCards} cards became ${savedCards}`);
   ok('a face and one more touch on the first step saves that mood and lands on Home and the Journal');
 } catch (e) { fail('quick log', e); }
@@ -1369,7 +1376,7 @@ try {
   const lines = (await milestoneHit.innerText()).split('\n').map((l) => l.trim()).filter(Boolean);
   if (lines.length < 2) throw new Error(`a hit did not say what kind of thing it is: ${JSON.stringify(lines)}`);
 
-  await page.locator('#q').fill('diagnostyka');
+  await page.locator('#q').fill('clinic lab');
   await page.waitForSelector('[data-search-hit="labResults"]');
 
   /* A word in no record at all still says so, rather than showing the
