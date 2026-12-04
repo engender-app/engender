@@ -8,12 +8,12 @@ Changelogs summarize `CHANGELOG.md`; their filenames are Android version
 codes, so `1.0.0` maps to `1000000999.txt` through
 `scripts/android-version.mjs`.
 
-`.github/workflows/screenshots.yml` reshoots the graphics and screenshots on
-every commit to main and pushes any that changed straight to main, together
-with the landing site's screenshots. The README shows three of these files.
-At release, `release.yml` uploads this directory's text and images to the Play
-listing for stable tags, and F-Droid reads it at the tag. To regenerate by
-hand from this checkout:
+`.github/workflows/screenshots.yml` reshoots the graphics and screenshots,
+with the landing site's in `site-screens/`, on every pull request into main
+and commits whatever changed to its branch. The README shows three of these
+files. At release, `release.yml` uploads this directory's text and images to
+the Play listing for stable tags, and F-Droid reads it at the tag. To
+regenerate by hand from this checkout:
 
 ```sh
 VITE_DEMO=1 npm run build
