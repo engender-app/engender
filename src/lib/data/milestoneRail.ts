@@ -152,21 +152,22 @@ export function railRiver(counts: readonly { epochDay: number; count: number }[]
   return [{ day: start, value: 0 }, ...points, { day: today, value: 0 }];
 }
 
-/** The river's outline as an SVG path, symmetric about `x`: down one bank and back up the
-    other through each point, smoothed with Catmull-Rom curves. */
-export function riverPath(points: readonly { y: number; half: number }[], x: number): string {
-  const bank = (side: 1 | -1) => {
-    const p = points.map(({ y, half }) => [x + side * half, y] as const);
-    if (side < 0) p.reverse();
-    let d = `${side > 0 ? 'M' : 'L'}${p[0][0]} ${p[0][1]}`;
-    for (let i = 0; i < p.length - 1; i++) {
-      const p0 = p[i - 1] ?? p[i];
-      const p1 = p[i];
-      const p2 = p[i + 1];
-      const p3 = p[i + 2] ?? p2;
-      d += ` C${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]} ${p2[1]}`;
-    }
-    return d;
-  };
-  return points.length ? `${bank(1)} ${bank(-1)} Z` : '';
+/** The river drawn as bars: one every `pitch` px down it, each with the river's value at
+    that height, read off a straight line between its two nearest points. `points` run down
+    the page, `y` never decreasing; where the river is shut there is no bar. */
+export function riverBars(points: readonly { y: number; value: number }[], pitch: number): { y: number; value: number }[] {
+  const out: { y: number; value: number }[] = [];
+  if (points.length < 2) return out;
+  const top = points[0].y;
+  const bottom = points[points.length - 1].y;
+  let i = 0;
+  for (let k = 0; top + k * pitch <= bottom; k++) {
+    const y = top + k * pitch;
+    while (i < points.length - 2 && (points[i + 1].y < y || points[i + 1].y === points[i].y)) i++;
+    const a = points[i];
+    const b = points[i + 1];
+    const value = b.y > a.y ? a.value + ((b.value - a.value) * (y - a.y)) / (b.y - a.y) : a.value;
+    if (value > 0) out.push({ y, value });
+  }
+  return out;
 }

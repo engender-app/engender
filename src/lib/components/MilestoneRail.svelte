@@ -1,9 +1,9 @@
 <script lang="ts">
   /* The rail that opens Milestones: past and future on one line, at true time.
 
-     Each era is a ribbon on the line in its own stripe, and a pale river either side of it
-     swells with how much was written each week, so the record shows without a mark per
-     entry. Milestones, eras and today are type on the page beside the line, with no card:
+     Each era is a ribbon on the line in its own stripe, and right of the line a river of
+     thin bars swells with how much was written each week, so the record shows without a
+     mark per entry. Milestones, eras and today are type on the page beside the line, with no card:
      a milestone is its date, its name, its note and its photo; an era is its name, its
      dates and its entry count. Ahead of today each date counts up to how many days are
      left.
@@ -18,7 +18,7 @@
   import { currentDay } from '$lib/stores/today.svelte';
   import { milestoneStatus } from '$lib/data/milestoneStatus';
   import { resolveMilestoneOrigin } from '$lib/data/provenance';
-  import { railAnchors, railRiver, railScale, riverPath, type RailAnchor } from '$lib/data/milestoneRail';
+  import { railAnchors, railRiver, railScale, riverBars, type RailAnchor } from '$lib/data/milestoneRail';
   import { fmtDay } from '$lib/data/dates';
   import type { Era, Milestone } from '$lib/data/types';
   import { EASE_OUT_CSS, NIL_OPACITY, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
@@ -43,14 +43,17 @@
     onOpenEra: (eraId: string) => void;
   } = $props();
 
-  const uid = $props.id();
-
-  /* Where the line runs and where the words start, from the rail's left edge. The river
-     reaches RIBBON / 2 + 1 + RIVER px either side of the line at its widest. */
+  /* Where the line runs and where the words start, from the rail's left edge. The river's
+     bars come one every PITCH px, BAR px thick, and reach BAR_MAX px past the ribbon's
+     edge where the river is widest. In an era a bar starts BAR_GAP px off the ribbon; out
+     of one it grows from the line itself, so both reach the same outline. */
   const LINE_X = 24;
   const TEXT_X = 64;
   const RIBBON = 12;
-  const RIVER = 15;
+  const BAR = 2;
+  const PITCH = 4;
+  const BAR_GAP = 1;
+  const BAR_MAX = 22;
   const SCALE = { pxDay: 1.5, foldAt: 45, foldPx: 46, gap: 40 };
 
   let today = $derived(currentDay());
@@ -111,15 +114,20 @@
     const y = (day: number) => scale.yOf(day) + top;
     const line = new Map([...scale.y].map(([id, v]) => [id, v + top]));
     const height = Math.max(...sized.map((s) => line.get(s.id)! + s.below));
-    const river = railRiver(entryCounts, start, today).map((p) => ({
-      y: y(p.day),
-      half: p.value > 0 ? RIBBON / 2 + 1 + p.value * RIVER : RIBBON / 2 - 1
-    }));
     const bands = anchors.flatMap((a) =>
       a.kind === 'era' ? [{ id: a.era.id, index: a.era.index, y0: y(a.era.start), y1: Math.max(y(a.era.start) + RIBBON, y(a.era.end)) }] : []
     );
+    /* A bar takes the colour of the era its week falls in. */
+    const river = railRiver(entryCounts, start, today).map((p) => ({ y: y(p.day), value: p.value }));
+    const bars = riverBars(river, PITCH)
+      .filter((b) => b.value * BAR_MAX >= 1)
+      .map((b) => {
+        const era = bands.find((band) => b.y >= band.y0 && b.y <= band.y1)?.index;
+        const x = era === undefined ? LINE_X : LINE_X + RIBBON / 2 + BAR_GAP;
+        return { y: b.y, x, length: Math.max(BAR, LINE_X + RIBBON / 2 + BAR_GAP + b.value * BAR_MAX - x), era };
+      });
     const futureEnd = Math.max(line.get('today')!, ...anchors.filter((a) => a.kind === 'milestone' && a.future).map((a) => line.get(a.id)!));
-    return { line, height, river: riverPath(river, LINE_X), bands, guideTop: y(start), today: line.get('today')!, futureEnd };
+    return { line, height, bars, bands, guideTop: y(start), today: line.get('today')!, futureEnd };
   });
 
   /* ---- arrival ---- */
@@ -133,7 +141,7 @@
   let settled = $state(false);
 
   /** Opens one element as the line reaches it, `at` ms into the arrival. */
-  function open(node: HTMLElement, at: number) {
+  function open(node: HTMLElement | SVGElement, at: number) {
     const timing = (extra = 0, duration = motionDuration('--dur-slow')) => ({ duration, delay: at + extra, easing: EASE_OUT_CSS, fill: 'backwards' as const });
     switch (node.dataset.arrive) {
       case 'pop':
@@ -141,6 +149,9 @@
         break;
       case 'wipe':
         node.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], timing(Number(node.dataset.after ?? 0)));
+        break;
+      case 'grow':
+        node.animate([{ scale: '0 1' }, { scale: '1 1' }], timing(0, motionDuration('--dur-med')));
         break;
       case 'drop':
         node.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], timing(260, motionDuration('--dur-authored')));
@@ -153,7 +164,7 @@
 
   /** A count of days left climbs from 0 to its value. Writes to the text node Svelte
       already owns, so a later change of the number still lands. */
-  function countUp(node: HTMLElement, at: number) {
+  function countUp(node: HTMLElement | SVGElement, at: number) {
     const text = node.firstChild;
     const to = Number(node.dataset.count);
     if (!text || !Number.isFinite(to)) return;
@@ -189,7 +200,7 @@
       clipPath: `inset(0 0 ${height - seen * (1 - Math.pow(1 - k / 16, POWER))}px 0)`
     }));
     for (const spine of root.querySelectorAll<HTMLElement>('[data-spine]')) spine.animate(steps, { duration, fill: 'backwards' });
-    for (const node of root.querySelectorAll<HTMLElement>('[data-arrive]')) open(node, reach(Number(node.dataset.y) - 6));
+    for (const node of root.querySelectorAll<HTMLElement | SVGElement>('[data-arrive]')) open(node, reach(Number(node.dataset.y) - 6));
   }
 
   $effect(() => {
@@ -252,19 +263,25 @@
       <!-- One drawing per layout: when the rail changes under the person's hands the old
            drawing fades out where it was while the new one fades in, and the blocks travel
            between the two. -->
-      {#key layout.river + layout.bands.map((b) => `${b.y0},${b.y1}`).join()}
+      {#key [...layout.bars.map((b) => `${b.y},${b.length},${b.era}`), ...layout.bands.map((b) => `${b.y0},${b.y1}`)].join()}
         <svg class="ms-rail-spine" data-spine aria-hidden="true" width="100%" height={layout.height} in:fade={spineFade()} out:fade={spineFade()}>
-          <defs>
-            {#each layout.bands as band (band.id)}
-              <clipPath id="{uid}-{band.id}"><rect x="0" width="100%" y={band.y0} height={band.y1 - band.y0} /></clipPath>
-            {/each}
-          </defs>
           <rect class="guide" x={LINE_X - 1} width="2" y={layout.guideTop} height={layout.today - layout.guideTop} />
           <line class="ahead" x1={LINE_X} x2={LINE_X} y1={layout.today} y2={layout.futureEnd} />
-          <path class="river" data-river d={layout.river} />
-          {#each layout.bands as band (band.id)}
-            <path d={layout.river} clip-path="url(#{uid}-{band.id})" style:fill="color-mix(in oklab, {eraColour(band.index)} 45%, var(--bg))" />
-          {/each}
+          <g data-bars>
+            {#each layout.bars as bar (bar.y)}
+              <rect
+                class="bar"
+                data-arrive="grow"
+                data-y={bar.y}
+                x={bar.x}
+                y={bar.y - BAR / 2}
+                width={bar.length}
+                height={BAR}
+                rx={BAR / 2}
+                style:fill={bar.era === undefined ? null : eraColour(bar.era)}
+              />
+            {/each}
+          </g>
           {#each layout.bands as band (band.id)}
             <rect x={LINE_X - RIBBON / 2} width={RIBBON} y={band.y0} height={band.y1 - band.y0} rx={RIBBON / 2} style:fill={eraColour(band.index)} />
           {/each}
@@ -397,10 +414,13 @@
     stroke-dasharray: 4 6;
   }
 
-  /* Outside an era the river is grey; inside one it is that era's colour, drawn over this
-     through the era's own clip. */
-  .river {
-    fill: color-mix(in oklab, var(--text-2) 30%, var(--bg));
+  /* Outside an era a bar is the line's own grey, so it reads as growing out of the line;
+     inside one it is that era's colour, set on the bar. It grows out from the line, so it
+     scales from its left end. */
+  .bar {
+    fill: color-mix(in oklab, var(--text-2) 45%, var(--bg));
+    transform-box: fill-box;
+    transform-origin: left center;
   }
 
   .tl-disc,
