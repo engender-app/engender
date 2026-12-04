@@ -1191,7 +1191,7 @@ The rows stand from the first frame and only their
         <Icon name="documents" size={18} />
         <span class="pick-value keyed" class:is-missing={autoLoaded && autoDestinationUri === null}>
           {#key autoFolderLine}
-            <span in:markFade|global out:markLeave|global>{autoFolderLine || ' '}</span>
+            <span in:markFade|global out:markLeave|global>{autoFolderLine || '\u00a0'}</span>
           {/key}
         </span>
         <span class="pick-action swap">
@@ -1267,7 +1267,7 @@ The rows stand from the first frame and only their
         <div role="status" aria-live="polite" aria-atomic="true" data-auto-backup-status>
           <p class="backup-when keyed" data-web-last-success={webDestination?.lastSuccessAt ?? 'never'}>
             {#key webSuccessLine}
-              <span in:markFade|global out:markLeave|global>{webSuccessLine || ' '}</span>
+              <span in:markFade|global out:markLeave|global>{webSuccessLine || '\u00a0'}</span>
             {/key}
           </p>
         </div>
@@ -1287,7 +1287,7 @@ The rows stand from the first frame and only their
         <span class="pick-value keyed" class:is-missing={webLoaded && !webDestination}
           data-web-folder={!webLoaded ? 'loading' : webDestination ? 'chosen' : 'missing'}>
           {#key webFolderLine}
-            <span in:markFade|global out:markLeave|global>{webFolderLine || ' '}</span>
+            <span in:markFade|global out:markLeave|global>{webFolderLine || '\u00a0'}</span>
           {/key}
         </span>
         <span class="pick-action swap">
