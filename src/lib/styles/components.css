@@ -1972,7 +1972,7 @@ html[data-a11y-motion='reduce'] .fan-flight { display: none; }
 .photo-thumb {
   border-radius: var(--r-block);
   display: flex; align-items: center; justify-content: center;
-  color: rgb(255 255 255 / 0.85);
+  color: var(--text);
   position: relative; overflow: hidden; flex-shrink: 0;
 }
 /* The gradient stays underneath as the loading state, so a thumbnail
@@ -1983,7 +1983,9 @@ html[data-a11y-motion='reduce'] .fan-flight { display: none; }
   /* SH-108: was 10px, below the skill's 12px floor and off the --text-*
      scale, so the accessibility text-size boost never reached it. */
   font-size: var(--text-xs); text-align: center; padding: 2px;
-  background: rgb(0 0 0 / 0.35);
+  /* A solid strip of the card, never a scrim: Rule 10 puts no translucent
+     bar over a picture. */
+  background: var(--surface); color: var(--text);
 }
 
 /* ---------- photo alignment review ---------- */

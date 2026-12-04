@@ -96,6 +96,10 @@ The mood names under the faces, Add a margin note and the captions under photos
 were set in the phone's own font. They now use the app's typeface like the text
 around them.
 
+In Photos, the word on each tile that says where a photo came from, such as
+Entry or Milestone, sits on a plain strip the colour of the card instead of a
+dark see-through band over the picture.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.
