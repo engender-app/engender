@@ -48,14 +48,11 @@ describe('search boxes', () => {
       const box = source.lastIndexOf('class="search-box', at);
       expect(box, file).toBeGreaterThan(-1);
       expect(source.slice(box, at), file).not.toContain('</div>');
-      /* The button clears the query and puts the cursor back in the box:
-         it unmounts the moment the query goes, and on a phone a focus that
-         fell to the document would close the keyboard. */
-      const button = /<button\s+class="field-search-clear press"[\s\S]*?<\/button>/.exec(source.slice(at))?.[0];
-      expect(button, file).toBeDefined();
-      expect(button, file).toMatch(/query = ''/);
-      expect(button, file).toMatch(/box\?\.focus\(\)/);
-      expect(button, file).toContain('aria-label={m.hub_search_clear()}');
+      /* The clear control sits in the same box, after the input and before
+         the box closes. What it does when pressed is rendered behaviour, so
+         the screen contracts hold that, not this file. */
+      const rest = source.slice(at, source.indexOf('</div>', at));
+      expect(rest, file).toMatch(/<button\s+class="field-search-clear\b/);
     }
   });
 

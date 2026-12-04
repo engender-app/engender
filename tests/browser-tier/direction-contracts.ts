@@ -462,6 +462,14 @@ export async function directionContracts(): Promise<Result[]> {
     );
   });
   await check('Transition search hides the browser clear cross', () => nativeSearchCancelHidden(screen.target));
+  await check('Transition search clears with its own control and keeps focus', async () => {
+    const input = node(screen.target, '.search-input') as HTMLInputElement;
+    input.value = 'Contract';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    (await until(() => screen.target.querySelector<HTMLElement>('[data-hub-search-clear]'), 'More clear')).click();
+    await until(() => !screen.target.querySelector('[data-hub-search-clear]'), 'More clear gone');
+    return input.value === '' && document.activeElement === input;
+  });
   await screen.remove();
   return results;
 }
