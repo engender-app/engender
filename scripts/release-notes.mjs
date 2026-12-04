@@ -35,25 +35,30 @@ export const NO_NOTES_LABEL = 'What changed notes';
 /** The first release held to the What changed rule. Earlier ones shipped before the sheet existed. */
 const FIRST_ENFORCED = '1.3.0';
 
+/** @param {string} version */
 const notesPath = (version) => `src/lib/whatChanged/notes/${version}.json`;
 
+/** @param {string} version */
 const defaultReadNotes = (version) => {
   const file = fileURLToPath(new URL(`../${notesPath(version)}`, import.meta.url));
   return existsSync(file) ? readFileSync(file, 'utf8') : null;
 };
 
+/** @param {string} version @param {string} floor */
 const atLeast = (version, floor) => {
   const [a, b] = [version, floor].map((v) => v.split(/[-+]/, 1)[0].split('.').map((n) => Number(n) || 0));
   for (let i = 0; i < 3; i++) if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
   return true;
 };
 
-/** The text after the colon of a call-out line, or null when the section has no such line. */
+/** The text after the colon of a call-out line, or null when the section has no such line.
+ * @param {string} notes @param {string} label */
 function callOut(notes, label) {
   const line = notes.split('\n').find((text) => text.trim().toLowerCase().startsWith(`- ${label.toLowerCase()}:`));
   return line ? line.slice(line.indexOf(':') + 1).trim() : null;
 }
 
+/** @param {string} answer */
 const isNone = (answer) => /^none\b/i.test(answer);
 
 /**
@@ -61,6 +66,10 @@ const isNone = (answer) => /^none\b/i.test(answer);
  * in both languages with the same number of paragraphs, unless it says in a
  * "- What changed notes: none needed, <reason>" line that nothing a person can see goes away.
  * A notes file that exists is checked whatever the call-outs say.
+ *
+ * @param {string} notes
+ * @param {string} version
+ * @param {(version: string) => string | null} readNotes
  */
 function checkWhatChangedNotes(notes, version, readNotes) {
   const statement = callOut(notes, NO_NOTES_LABEL);
