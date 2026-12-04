@@ -15,6 +15,7 @@ export default defineConfig({
   publicDir: resolve(import.meta.dirname, '../../static'),
   define: {
     __DEMO__: JSON.stringify(false),
+    __PUBLIC_DEMO__: JSON.stringify(false),
     __APP_VERSION__: JSON.stringify('0.0.0-benchmark')
   },
   resolve: {

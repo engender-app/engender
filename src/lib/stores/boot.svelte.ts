@@ -1248,7 +1248,7 @@ async function prepareJournal(dataKey: Uint8Array<ArrayBuffer>, current: () => v
   });
 
   const preferences = await openPreferences(result.driver, bootCache);
-  /* The demo persona (Alice, onboarded, her active preset, 150 days of
+  /* The demo persona (Nina, onboarded, her active preset, 150 days of
      entries) is what makes the demo build land on a populated Home rather
      than on onboarding. Gated on the preference table being empty rather
      than on the journal being empty, so the demo bar's "first run" jump -

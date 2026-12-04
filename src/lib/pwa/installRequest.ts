@@ -29,7 +29,8 @@ export const installRequest: {
 let wake: (() => void) | null = null;
 
 export function takeInstallRequest(): boolean {
-  if (typeof location === 'undefined') return false;
+  // The hosted demo makes no install offer: it is not a journal to keep.
+  if (__PUBLIC_DEMO__ || typeof location === 'undefined') return false;
   const url = new URL(location.href);
   if (!url.searchParams.has('install')) return false;
   if (__DEMO__) installRequest.forced = url.searchParams.get('install') || null;

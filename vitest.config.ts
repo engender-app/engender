@@ -7,7 +7,7 @@ import { defineConfig } from 'vitest/config';
 import { appVersion } from './scripts/app-version.mjs';
 
 export default defineConfig({
-  define: { __APP_VERSION__: JSON.stringify(appVersion()) },
+  define: { __APP_VERSION__: JSON.stringify(appVersion()), __PUBLIC_DEMO__: 'false' },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],

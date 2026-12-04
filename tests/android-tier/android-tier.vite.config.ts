@@ -51,6 +51,7 @@ export default defineConfig({
   plugins: ['auto-export', 'archive-recovery', 'pin-count', 'key-gate', 'long-journal'].includes(name) ? [svelte({ configFile: false })] : [],
   define: {
     __DEMO__: JSON.stringify(false),
+    __PUBLIC_DEMO__: JSON.stringify(false),
     __APP_VERSION__: JSON.stringify('0.0.0-archive-recovery')
   },
   optimizeDeps: {

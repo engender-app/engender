@@ -14,7 +14,8 @@ const server = await createServer({
       server.middlewares.use((request, response, next) => {
         if (request.url !== '/credential-change-peer') return next();
         response.setHeader('Content-Type', 'text/html');
-        response.end('<!doctype html><title>Credential ownership probe</title>');
+        // /@vite/env sets the dev server's define globals, as on every app page.
+        response.end('<!doctype html><title>Credential ownership probe</title><script type="module" src="/@vite/env"></script>');
       });
     }
   }]

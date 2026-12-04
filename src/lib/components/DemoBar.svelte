@@ -1,12 +1,24 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import Icon from './Icon.svelte';
-  import { resetDemo, resetDemoFull, resetDemoComingBack, markFirstRun } from '$lib/data/demo/controls';
+  import { resetDemo, resetDemoFull, resetDemoComingBack, markFirstRun, switchDemoLanguage } from '$lib/data/demo/controls';
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { frame, SIMULATED_INSETS } from '$lib/data/demo/frame.svelte';
+  import { m } from '$lib/paraglide/messages';
+  import { getLocale } from '$lib/paraglide/runtime';
 
   /* Review-only controls (dev/demo builds): theme, phone frame, reset, jump.
-     The palette picker is NOT here — it lives in Settings, as in the real app. */
+     The palette picker is NOT here - it lives in Settings, as in the real app.
+
+     The hosted demo (`__PUBLIC_DEMO__`) gets the public bar instead: the line
+     saying the journal is invented, language, theme, Phone or Web, and Start
+     over, worded in the app's language. It cannot be hidden. The development
+     controls keep their English labels, which harnesses match on. */
+
+  const LANGUAGES = [
+    { code: 'en', short: 'EN', name: 'English' },
+    { code: 'pl', short: 'PL', name: 'Polski' }
+  ] as const;
 
   const JUMPS: [string, string][] = [
     ['first-run', 'Onboarding (first run)'],
@@ -118,20 +130,51 @@
 </script>
 
 {#if !hidden}
-<div class="demo-bar" data-demo-busy={busy ? '' : null}>
-  <span class="demo-title">Demo controls · R7</span>
-  <div class="demo-group" role="group" aria-label="Theme">
-    <button class="demo-btn" class:is-active={prefs.theme === 'light'} onclick={() => setTheme('light')}>
-      <Icon name="sun" size={15} /> Light
+<div
+  class="demo-bar"
+  class:is-public={__PUBLIC_DEMO__}
+  role={__PUBLIC_DEMO__ ? 'region' : undefined}
+  aria-label={__PUBLIC_DEMO__ ? m.demo_bar_label() : undefined}
+  data-demo-busy={busy ? '' : null}
+>
+  {#if __PUBLIC_DEMO__}
+    <p class="demo-invented" data-demo-invented>{m.demo_invented()}</p>
+    <div class="demo-group" role="group" aria-label={m.language()}>
+      {#each LANGUAGES as language (language.code)}
+        <button
+          class="demo-btn"
+          lang={language.code}
+          aria-label={language.name}
+          aria-pressed={getLocale() === language.code}
+          class:is-active={getLocale() === language.code}
+          data-demo-language={language.code}
+          disabled={busy}
+          onclick={() => {
+            if (getLocale() !== language.code) stateJump(() => switchDemoLanguage(language.code));
+          }}>{language.short}</button
+        >
+      {/each}
+    </div>
+  {:else}
+    <span class="demo-title">Demo controls · R7</span>
+  {/if}
+  <div class="demo-group" role="group" aria-label={__PUBLIC_DEMO__ ? m.theme() : 'Theme'}>
+    <button class="demo-btn" aria-pressed={prefs.theme === 'light'} class:is-active={prefs.theme === 'light'} onclick={() => setTheme('light')}>
+      <Icon name="sun" size={15} /> {__PUBLIC_DEMO__ ? m.theme_light() : 'Light'}
     </button>
-    <button class="demo-btn" class:is-active={prefs.theme === 'dark'} onclick={() => setTheme('dark')}>
-      <Icon name="moon" size={15} /> Dark
+    <button class="demo-btn" aria-pressed={prefs.theme === 'dark'} class:is-active={prefs.theme === 'dark'} onclick={() => setTheme('dark')}>
+      <Icon name="moon" size={15} /> {__PUBLIC_DEMO__ ? m.theme_dark() : 'Dark'}
     </button>
   </div>
-  <div class="demo-group" role="group" aria-label="Viewport">
-    <button class="demo-btn" class:is-active={frame.mode === 'phone'} onclick={() => (frame.mode = 'phone')}>Phone</button>
-    <button class="demo-btn" class:is-active={frame.mode === 'responsive'} onclick={() => (frame.mode = 'responsive')}>Web</button>
+  <div class="demo-group demo-view" role="group" aria-label={__PUBLIC_DEMO__ ? m.demo_view() : 'Viewport'}>
+    <button class="demo-btn" aria-pressed={frame.mode === 'phone'} class:is-active={frame.mode === 'phone'} onclick={() => (frame.mode = 'phone')}
+      >{__PUBLIC_DEMO__ ? m.demo_view_phone() : 'Phone'}</button
+    >
+    <button class="demo-btn" aria-pressed={frame.mode === 'responsive'} class:is-active={frame.mode === 'responsive'} onclick={() => (frame.mode = 'responsive')}
+      >{__PUBLIC_DEMO__ ? m.demo_view_web() : 'Web'}</button
+    >
   </div>
+  {#if !__PUBLIC_DEMO__}
   <!-- Forces quick add's misgendered row to fail, so the landed and the
        failed confirmations can be watched one after the other. Review only:
        QuickAdd reads it behind `__DEMO__`, and this bar is dropped from a
@@ -152,6 +195,7 @@
       onclick={() => (frame.insets = !frame.insets)}>Simulate cutout</button
     >
   </div>
+  {/if}
   <!-- A handle like its two neighbours below, so a harness grips this the
        way it grips them rather than by matching the label. -->
   <button
@@ -162,8 +206,9 @@
       stateJump(async () => {
         await resetDemo();
         await goto('/');
-      })}>Reset demo state</button
+      })}>{__PUBLIC_DEMO__ ? m.demo_reset() : 'Reset demo state'}</button
   >
+  {#if !__PUBLIC_DEMO__}
   <!-- The persona alone leaves most of the More hub empty, which is the state "Reset demo
        state" above still gives on purpose - this is the second jump, layering every other
        area on top for a pass that needs real content everywhere rather than the designed
@@ -208,6 +253,7 @@
   </div>
   <!-- Reload to get it back - see the `hidden` declaration above. -->
   <button class="demo-btn" data-hide-demo-bar onclick={() => (hidden = true)}>Hide this bar</button>
+  {/if}
 </div>
 {/if}
 
@@ -248,6 +294,16 @@
   border: 1px solid light-dark(#c5bfb8, #4a443e);
   background: light-dark(#fdfcfb, #37322d); color: inherit;
   max-width: 220px;
+  }
+
+  /* The public bar: the invented-journal line takes the first row on a phone
+     and sits beside the controls where there is room. Phone or Web only
+     means something on a screen wider than a phone, so a phone does not
+     spend a row on it. */
+  :global(.demo-bar.is-public) { gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); }
+  :global(.demo-bar .demo-invented) { flex: 1 1 18rem; margin: 0; font-weight: var(--weight-bold); }
+  @media (max-width: 40rem) {
+    :global(.demo-bar.is-public .demo-view) { display: none; }
   }
 
   /* phone-frame emulation: constrain the container, container queries do the rest */
