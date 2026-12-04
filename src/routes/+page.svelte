@@ -83,6 +83,9 @@
   import { splitHomeTiles, type HomeTile } from '$lib/data/liveTiles';
   import Icon from '$lib/components/Icon.svelte';
   import { noticeTurnedOffToast } from '$lib/notificationsTitle';
+  import { clearLastCrash, lastCrash } from '$lib/support/lastCrash.svelte';
+  import type { ReportFacts } from '$lib/support/problemReport';
+  import type { CrashRecord } from '$lib/support/crashRecord';
 
   const doorActive = useDoorActivity();
   let visit = 0;
@@ -542,6 +545,19 @@
   );
   let stockDismissSheetOpen = $state(false);
 
+  /* The last session's crash (support/lastCrash.svelte.ts). The sheet is loaded only while
+     the notice is up, and mounts closed so that opening it is the ordinary sheet arrival. */
+  let showCrashNotice = $derived(!!lastCrash.record && surfaceOn(prefs.surfaceOverrides, 'crash-notice'));
+  let crashReport = $state<{ facts: ReportFacts; lastError: CrashRecord } | null>(null);
+  let crashSheetOpen = $state(false);
+  async function openCrashReport() {
+    const lastError = lastCrash.record;
+    if (!lastError) return;
+    const { currentReportFacts } = await import('$lib/support/reportFacts');
+    crashReport = { facts: await currentReportFacts(), lastError };
+    crashSheetOpen = true;
+  }
+
   /* The reserve. On a cold open the today tier, the agenda, the stock and debrief notices
      and the rest of the tiles all answered in the same frame, ~50ms after the screen had
      painted without them, and every block under them teleported - the log strip 396px, the
@@ -954,6 +970,18 @@
       />
     {/if}
 
+    {#if showCrashNotice}
+      <Notice
+        icon="alert"
+        key="crash"
+        title={m.notice_crash_title()}
+        action={{ label: m.notice_crash_open(), onclick: openCrashReport }}
+        dismiss={{ label: m.dismiss(), onclick: clearLastCrash }}
+        aria-live="polite"
+        data-crash-notice=""
+      />
+    {/if}
+
     {#if showStockNotice && urgentDepletingStock && stockNoticeCopy}
       <Notice
         icon="alert"
@@ -1224,6 +1252,17 @@
       </div>
     </div>
   </Sheet>
+
+  {#if showCrashNotice || crashSheetOpen}
+    {#await import('$lib/components/ProblemReportSheet.svelte') then { default: ProblemReportSheet }}
+      <ProblemReportSheet
+        bind:open={crashSheetOpen}
+        facts={crashReport?.facts ?? null}
+        lastError={crashReport?.lastError}
+        onUsed={clearLastCrash}
+      />
+    {/await}
+  {/if}
 
   <Sheet
     open={stockDismissSheetOpen}

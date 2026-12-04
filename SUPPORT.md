@@ -19,6 +19,11 @@ your own mail app, so the mail comes from your address and names the app. Copy
 puts the same text on the clipboard for a GitHub issue. The app sends nothing
 itself.
 
+After an error the app did not expect, the next time you get in Today offers
+the same report with a Last error block: the error's type, where in the app's
+code it happened, and the version and day. If the app keeps failing before it
+can be unlocked, the lock screen offers Report a problem after two tries.
+
 Written by hand, a report needs:
 
 - App version, from Settings, then About.

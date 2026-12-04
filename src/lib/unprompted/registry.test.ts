@@ -30,7 +30,8 @@ describe('the unprompted registry', () => {
       'safe-space-nudge',
       'stock-notice',
       'wrapped',
-      'on-this-day'
+      'on-this-day',
+      'crash-notice'
     ]);
   });
 

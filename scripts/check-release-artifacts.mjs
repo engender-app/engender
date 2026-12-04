@@ -19,6 +19,7 @@ export const RELEASE_SIGNERS = Object.freeze({
 export function expectedArtifactNames(version) {
   return [
     `engender-web-${version}.tar.gz`,
+    `engender-web-sourcemaps-${version}.tar.gz`,
     `engender-src-${version}.tar.gz`,
     `engender-android-release-${version}.apk`,
     `engender-android-release-${version}.aab`
@@ -122,6 +123,27 @@ export function androidOcrAssetProblems(apk, webBuildDir = 'build') {
   return problems;
 }
 
+/** Source maps go out as their own release asset (source-maps.mjs) and nowhere else: not
+ * in the APK, and not in the web bundle that is served and precached.
+ * @param {string} apk
+ * @param {string} webBundle
+ */
+export function sourceMapProblems(apk, webBundle) {
+  /** @param {string} artifact @param {string} command @param {string[]} args */
+  const mapsIn = (artifact, command, args) => {
+    if (!existsSync(artifact)) return [];
+    try {
+      return execFileSync(command, args, { encoding: 'utf8', stdio: 'pipe' })
+        .split(/\r?\n/)
+        .filter((name) => name.endsWith('.map'))
+        .map((name) => `Source map inside ${artifact.split('/').pop()}: ${name}`);
+    } catch {
+      return [`Cannot list ${artifact}`];
+    }
+  };
+  return [...mapsIn(apk, 'unzip', ['-Z1', apk]), ...mapsIn(webBundle, 'tar', ['-tzf', webBundle])];
+}
+
 /**
  * @param {{version: string, releaseDir: string, androidBuildDir: string, versionCode: number, webBuildDir?: string}} input
  */
@@ -137,6 +159,7 @@ export function releaseArtifactProblems(input) {
   if (existsSync(apk)) {
     problems.push(...androidOcrAssetProblems(apk, input.webBuildDir), ...androidPermissionProblems(apk));
   }
+  problems.push(...sourceMapProblems(apk, join(releaseDir, `engender-web-${version}.tar.gz`)));
 
   const sumsPath = join(releaseDir, 'SHA256SUMS');
   if (!existsSync(sumsPath)) {

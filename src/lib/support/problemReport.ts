@@ -6,6 +6,7 @@
    import list). The app sends nothing itself. The person's own mail app does, from a
    mailto draft, or they copy the text. */
 import { m } from '$lib/paraglide/messages';
+import type { CrashRecord } from './crashRecord';
 
 export const SUPPORT_ADDRESS = 'help@engender.app';
 
@@ -28,8 +29,10 @@ export interface ReportFacts {
 
 const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', pl: 'Polski' };
 
-/** The report exactly as the sheet shows it and the mail carries it. */
-export function problemReportText(facts: ReportFacts): string {
+/** The report exactly as the sheet shows it and the mail carries it. A `lastError`
+    (crashRecord.ts) goes in as its own block before the line to fill in: type, the version
+    and day it happened, then one code location a line. */
+export function problemReportText(facts: ReportFacts, lastError?: CrashRecord | null): string {
   const locale = { locale: facts.locale };
   const line = (label: string, value: string) => `${label}: ${value}`;
   return [
@@ -43,6 +46,13 @@ export function problemReportText(facts: ReportFacts): string {
     line(m.problem_report_line_access({}, locale), facts.accessMode),
     line(m.problem_report_line_disguise({}, locale), facts.disguiseOn ? m.on({}, locale) : m.off({}, locale)),
     line(m.language({}, locale), LANGUAGE_NAMES[facts.locale]),
+    ...(lastError
+      ? [
+          '',
+          line(m.problem_report_line_last_error({}, locale), `${lastError.type} (${lastError.appVersion}, ${lastError.day})`),
+          ...lastError.frames.map((frame) => `  ${frame}`)
+        ]
+      : []),
     '',
     `${m.problem_report_line_what_happened({}, locale)}:`,
     ''

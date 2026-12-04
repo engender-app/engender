@@ -1,19 +1,29 @@
 <script lang="ts">
   /* The problem report, shown whole before it goes anywhere. The text in the block is the
      text the mail carries and the clipboard gets: one string, built once from the facts the
-     caller read (support/reportFacts.ts). */
+     caller read (support/reportFacts.ts). A caller with a crash record passes the one it
+     opened with, and hears through `onUsed` when the report was sent or copied. */
   import { m } from '$lib/paraglide/messages';
   import Sheet from '$lib/components/Sheet.svelte';
   import { toast } from '$lib/stores/toasts.svelte';
   import { problemReportMailto, problemReportText, type ReportFacts } from '$lib/support/problemReport';
+  import type { CrashRecord } from '$lib/support/crashRecord';
 
   let {
     open = $bindable(false),
     facts,
+    lastError = null,
+    onUsed,
     onClosed
-  }: { open?: boolean; facts: ReportFacts | null; onClosed?: () => void } = $props();
+  }: {
+    open?: boolean;
+    facts: ReportFacts | null;
+    lastError?: CrashRecord | null;
+    onUsed?: () => void;
+    onClosed?: () => void;
+  } = $props();
 
-  let text = $derived(facts ? problemReportText(facts) : '');
+  let text = $derived(facts ? problemReportText(facts, lastError) : '');
   let mailto = $derived(facts ? problemReportMailto(text, facts.locale) : undefined);
 
   /* The text is on screen already, so a refused clipboard (no user activation left, a
@@ -22,6 +32,7 @@
     try {
       await navigator.clipboard.writeText(text);
       toast(m.problem_report_copied());
+      onUsed?.();
     } catch (e) {
       console.warn('copying the problem report failed', e);
       toast(m.problem_report_copy_failed(), { kind: 'failed' });
@@ -34,7 +45,7 @@
   <p class="report-note" data-problem-report-note>{m.problem_report_note()}</p>
   <pre class="report-text" data-problem-report-text>{text}</pre>
   <div class="stack-3">
-    <a class="btn btn-primary btn-block press" href={mailto} data-problem-report-send>
+    <a class="btn btn-primary btn-block press" href={mailto} onclick={() => onUsed?.()} data-problem-report-send>
       <span>{m.problem_report_send()}</span>
     </a>
     <button class="btn btn-soft btn-block press" data-problem-report-copy onclick={copy}>

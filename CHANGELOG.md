@@ -35,6 +35,14 @@ backups and imports before they write anything. Search engines are asked not to
 list it, and it sends no page-opening count. The invented journal now belongs to
 Nina and names no real clinic or lab.
 
+After an error the app did not expect, the next start shows a notice on Today
+that opens the same report with the error's type and where in the code it
+happened. The note is kept on the device until then, outside the journal, and
+never holds the error's message. Its switch is After a crash, on Notices and
+notifications. If the app fails twice in a row before it can be unlocked, the
+lock screen offers Report a problem. Each release now carries its web source
+maps as a separate download, so a reported location can be read back to the code.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.

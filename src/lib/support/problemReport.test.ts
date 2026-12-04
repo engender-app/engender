@@ -112,6 +112,22 @@ test('the device line is there only when the device is known', () => {
   assert.match(problemReportText({ ...FACTS, locale: 'pl' }), /^Urządzenie: Pixel 7$/m);
 });
 
+test('a last error adds its type, version, day and locations above the line to fill in', () => {
+  const lastError = { type: 'TypeError', frames: ['chunks/Bx1.js:1:2345', 'nodes/2.js:4:56'], appVersion: '1.2.0', day: '2026-12-03' };
+  const lines = problemReportText(FACTS, lastError).split('\n');
+  assert.deepEqual(lines.slice(-7), [
+    '',
+    'Last error: TypeError (1.2.0, 2026-12-03)',
+    '  chunks/Bx1.js:1:2345',
+    '  nodes/2.js:4:56',
+    '',
+    'What happened:',
+    ''
+  ]);
+  assert.ok(problemReportText({ ...FACTS, locale: 'pl' }, lastError).includes('Ostatni błąd: TypeError (1.2.0, 2026-12-03)'));
+  assert.equal(problemReportText(FACTS, null), problemReportText(FACTS));
+});
+
 test('the mail draft goes to the support address with the shown text as its body', () => {
   const text = problemReportText(FACTS);
   const url = new URL(problemReportMailto(text, 'en'));
@@ -154,5 +170,8 @@ test('a report over the demo persona carries none of its content or counts', () 
 test('the report module cannot reach the journal', () => {
   const source = readFileSync(new URL('./problemReport.ts', import.meta.url), 'utf8');
   const imports = [...source.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((match) => match[1]);
-  assert.deepEqual(imports, ['$lib/paraglide/messages']);
+  assert.deepEqual(imports, ['$lib/paraglide/messages', './crashRecord']);
+  // And the record's module, whose type it borrows, imports nothing at all.
+  const record = readFileSync(new URL('./crashRecord.ts', import.meta.url), 'utf8');
+  assert.deepEqual([...record.matchAll(/from\s+['"]([^'"]+)['"]/g)], []);
 });

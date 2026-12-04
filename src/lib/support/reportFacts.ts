@@ -17,8 +17,8 @@ export async function currentReportFacts(): Promise<ReportFacts> {
     browser,
     os,
     device,
-    // The journal is migrated to this before any screen with About opens; a journal that
-    // could not be migrated stops at the boot failure notice instead.
+    // The schema this build migrates to: the journal's own by the time About opens, and the
+    // one it was about to reach when a gate offers the report.
     schema: LATEST_SCHEMA_VERSION,
     accessMode: bootState.accessMode ? accessModeTitle(bootState.accessMode) : '?',
     disguiseOn: prefs.disguise,
