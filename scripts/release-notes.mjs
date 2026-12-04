@@ -7,6 +7,10 @@
    version this release can still update from. "none" is a fine answer.
    Nothing at all is not, because a skipped line reads like an answered one.
 
+   From 1.3.0 a section whose schema or Archive answer is not "none" must also have
+   What changed notes (src/lib/whatChanged/notes/<version>.json, English and Polish)
+   or a "- What changed notes: none needed, <reason>" line.
+
    Run it directly - `node scripts/release-notes.mjs [version]` - to print
    what the release would say. Without an argument it asks
    scripts/app-version.mjs what this checkout is, the same way the pipeline
