@@ -60,7 +60,7 @@ See [Writing an ADR](../../CONTRIBUTING.md#writing-an-adr) for the header and si
 - [ADR-0096](0096-onset-bands-follow-soc8-table-1.md): Onset bands follow SOC8 Appendix C Table 1 and wait behind "What the literature says"
 - [ADR-0097](0097-cost-on-records.md): A cost is three fields on the record, and amounts never cross currencies
 - [ADR-0098](0098-archive-merge-keeps-the-newer-copy.md): Archive Merge keeps the newer copy of each row and carries deletions
-- [ADR-0099](0099-folder-sync-merges-another-devices-auto-export.md): Folder sync merges another device's auto-export, on Android only
+- [ADR-0099](0099-folder-sync-merges-another-devices-auto-export.md): Folder sync merges another device's auto-export
 - [ADR-0100](0100-the-app-makes-no-network-request.md): The app makes no network request, and Android declares no INTERNET permission
 - [ADR-0101](0101-disguise-hides-the-app-from-the-outside-and-stops-at-unlock.md): Disguise hides the app from the outside, and stops at unlock
 - [ADR-0102](0102-shipped-reference-content-carries-a-source-and-a-reviewed-on-date.md): Shipped reference content carries a source, a reviewed-on date and a staleness limit

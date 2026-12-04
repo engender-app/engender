@@ -99,3 +99,20 @@ describe('the web schedule', () => {
     expect(web).toContain('<p class="pick-hint" data-web-schedule-note>');
   });
 });
+
+describe('folder sync', () => {
+  it('is the last field of both blocks, after the schedule', () => {
+    for (const { body } of blocks) {
+      const sync = body.indexOf('{@render folderSyncRows()}');
+      expect(sync).toBeGreaterThan(body.indexOf('{m.exp_schedule()}'));
+      expect(body.slice(sync)).not.toContain('class="field"');
+    }
+  });
+
+  it('takes the field form, its note and its outcome as hints', () => {
+    const rows = markup.match(/\{#snippet folderSyncRows\(\)\}([\s\S]*?)\{\/snippet\}/)?.[1] ?? '';
+    expect(rows).toContain('<div class="field" data-folder-sync-row>');
+    expect(rows).toContain('<span class="field-label">{m.exp_folder_title()}</span>');
+    expect(rows).toMatch(/<p class="pick-hint swap" data-folder-sync-state=/);
+  });
+});

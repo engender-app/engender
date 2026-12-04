@@ -25,6 +25,9 @@ export interface BackupFolder {
   requestPermission(descriptor: { mode: 'readwrite' }): Promise<PermissionState>;
   getFileHandle(name: string, options?: { create?: boolean }): Promise<BackupFile>;
   removeEntry(name: string): Promise<void>;
+  /** What the folder holds. Folder sync lists it; a file's modification time comes from
+      its getFile(). */
+  values(): AsyncIterable<{ readonly kind: 'file' | 'directory'; readonly name: string }>;
 }
 
 interface BackupFile {
@@ -33,7 +36,7 @@ interface BackupFile {
     close(): Promise<void>;
     abort(): Promise<void>;
   }>;
-  getFile(): Promise<Blob>;
+  getFile(): Promise<File>;
 }
 
 export type FolderAccess = 'granted' | 'lost';

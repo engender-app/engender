@@ -60,6 +60,16 @@ app use the folder, the app does not ask by itself: the screen says so, with the
 time a backup has been waiting since, and Allow again asks for the same folder.
 Firefox and Safari have no folder picker and keep the manual export.
 
+The web app can also merge from that folder, as Android does. Switch on Merge
+backups from other devices, and after unlock the app looks in the folder for a
+newer backup another device saved there and merges it into your journal. It
+never merges a backup it wrote itself, and says when it merged one or why it
+could not. Both devices need the same backup password. A phone and a computer
+that share the folder through Syncthing or a cloud folder then hold the same
+journal. The switch is off until you turn it on. The app reads the folder only
+while the browser lets it: choose "Allow on every visit" when the browser asks,
+or install the app.
+
 About, in Settings, has a What changed list: a few lines on each release from
 this one on, in English or Polish. After an update Today says so once, and a dot
 on the settings gear stays until you have read them.
