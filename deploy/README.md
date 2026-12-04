@@ -131,8 +131,8 @@ Setting it up once:
    `demo.engender.app`.
 5. Install `deploy/nginx/demo.conf` as
    `/etc/nginx/sites-available/engender-demo.conf`, link it into
-   `sites-enabled`, then `sudo nginx -t` and reload. Until the first upload the
-   site answers 404.
+   `sites-enabled`, then `sudo nginx -t` and reload. Until the first upload
+   `current` does not exist and the site answers 500.
 
 Uploading a release, from a checkout of its tag:
 
