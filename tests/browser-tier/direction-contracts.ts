@@ -1,7 +1,7 @@
 import { flushSync } from 'svelte';
 import { mountInto } from './mount';
 import { mountScreen, until } from './mount-screen';
-import { fixture, assertions, node, style, type Result } from './screen-contracts/fixture';
+import { fixture, today, assertions, node, style, type Result } from './screen-contracts/fixture';
 import KitGallery from './kit-gallery.svelte';
 import ControlsGallery from './controls-gallery.svelte';
 import TileBlockGallery from './tile-block-gallery.svelte';
@@ -462,6 +462,60 @@ export async function directionContracts(): Promise<Result[]> {
     );
   });
   await screen.remove();
+  await check('Every button, input, select and textarea sets Nunito or Outfit', async () => {
+    /* A control does not inherit the page font unless app.css says so. The
+       mood row on a new entry and "Add a margin note" on a day are the two
+       that showed the system font, so each must have been read here, or the
+       walk proves nothing. */
+    const off = new Set<string>();
+    const seen = new Set<string>();
+    const read = (root: ParentNode, where: string) => {
+      for (const control of root.querySelectorAll<HTMLElement>('button, input, select, textarea')) {
+        const family = getComputedStyle(control).fontFamily.replace(/^["']/, '');
+        for (const name of control.classList) seen.add(name);
+        if (!/^(Nunito|Outfit)\b/.test(family))
+          off.add(`${where} ${control.tagName.toLowerCase()}.${[...control.classList].join('.')}: ${family}`);
+      }
+    };
+    document.querySelector('#screens')!.replaceChildren(target);
+    for (const gallery of [KitGallery, ControlsGallery, TileBlockGallery, DirectionSamples]) {
+      const mounted = mountInto(gallery, {}, target);
+      flushSync();
+      await until(() => target.querySelector('button'), 'gallery controls');
+      read(target, 'gallery');
+      await mounted.remove();
+    }
+    const [entry] = await f.journal.entries.entriesForDay(today - 1);
+    for (const [route, ready] of [
+      ['/', '[data-home-count]'],
+      ['/calendar', '[data-screen-title]'],
+      [`/day/${today - 1}`, '.margin-note-add'],
+      [`/entry/new/${today}`, '.mood-btn'],
+      [`/entry/${entry.id}`, '#ed-note'],
+      ['/search', '[data-screen-title]'],
+      ['/settings', '[data-palette-pick]'],
+      ['/more', '.search-input'],
+      ['/stats', '[data-screen-title]'],
+      ['/stats/cost', '[data-screen-title]'],
+      ['/care', '[data-screen-title]'],
+      ['/on-this-day', '[data-screen-title]'],
+      ['/doubt', '[data-screen-title]'],
+      ['/doubt/evidence', '[data-screen-title]'],
+      ['/transition/milestones', '[data-screen-title]'],
+      ['/transition/progress-photos', '[data-screen-title]'],
+      ['/transition/tryouts', '[data-screen-title]'],
+      ['/wrapped/week', '[data-screen-title]']
+    ]) {
+      const mounted = await mountScreen(route, f);
+      await until(() => mounted.target.querySelector(ready), `${route} ${ready}`);
+      read(mounted.target, route);
+      await mounted.remove();
+    }
+    const missing = ['mood-btn', 'margin-note-add'].filter((name) => !seen.has(name));
+    if (missing.length) throw new Error(`never mounted: ${missing.join(', ')}`);
+    if (off.size) throw new Error(`system font on ${off.size}: ${[...off].join('; ')}`);
+    return true;
+  });
   return results;
 }
 
