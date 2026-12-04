@@ -89,21 +89,15 @@ for (const c of CASES) {
   await page.waitForTimeout(1500);
   if (await page.locator('[data-what-changed]').count()) issues.push('the sheet showed on a fresh journal');
 
-  /* Owe the notes, then, with the sheet still unread, five weeks away: both are due on
-     the next arrival at Today. */
+  /* Owe the notes and read the sheet in the chosen language. */
   await page.locator('[data-demo-after-update]').dispatchEvent('click');
   await page.waitForSelector('[data-what-changed-close]', { timeout: 60000 });
-  await Promise.all([
-    page.waitForEvent('load', { timeout: 180000 }),
-    page.locator('[data-fill-coming-back]').dispatchEvent('click')
-  ]);
-  await page.waitForSelector('[data-what-changed-close]', { timeout: 60000 });
   await page.evaluate(() => {
-    document.querySelector('.demo-bar')?.remove();
+    document.querySelector('.demo-bar')?.classList.add('what-changed-check-hidden');
     document.body.classList.remove('has-demo-bar');
   });
+  await page.addStyleTag({ content: '.what-changed-check-hidden { display: none !important; }' });
   await page.waitForTimeout(800);
-  if (page.url().endsWith('/coming-back')) issues.push('the coming-back screen opened before the sheet');
   const r = await page.evaluate(READ);
   const want = EXPECT[c.locale];
   if (r.title !== want.title) issues.push(`title ${JSON.stringify(r.title)}`);
@@ -115,6 +109,16 @@ for (const c of CASES) {
   if (r.closeHeight === null || r.closeHeight < 48) issues.push(`close button ${r.closeHeight}px`);
   if (r.clipped.length) issues.push(`clipped: ${JSON.stringify(r.clipped)}`);
 
+  /* With the sheet still unread, five weeks away: both are due on the next arrival at
+     Today. The demo's reseed puts the persona's language back, so this half reads no
+     copy. */
+  await Promise.all([
+    page.waitForEvent('load', { timeout: 180000 }),
+    page.locator('[data-fill-coming-back]').dispatchEvent('click')
+  ]);
+  await page.waitForSelector('[data-what-changed-close]', { timeout: 60000 });
+  await page.waitForTimeout(800);
+  if (page.url().endsWith('/coming-back')) issues.push('the coming-back screen opened before the sheet');
   await page.locator('[data-what-changed-close]').click();
   try {
     await page.waitForURL('**/coming-back', { timeout: 30000 });
