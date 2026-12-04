@@ -1,14 +1,17 @@
-/* The What changed sheet end to end, on a demo build that bundles two invented releases'
-   notes (9.9.8 and 9.9.9) and calls itself 9.9.9. The script writes the notes, builds,
-   and removes them again, so run it on its own: node tests/what-changed-check.mjs.
+/* What changed end to end, on a demo build that bundles two invented releases' notes
+   (9.9.8 and 9.9.9) and calls itself 9.9.9. The script writes the notes, builds, and
+   removes them again, so run it on its own: node tests/what-changed-check.mjs.
 
    Checks, in English and Polish, at 390px and at 195px (200% zoom on a 390px phone):
-   - after an update both releases show, newest first, in the app's language;
-   - the sheet fits: no sideways scroll, nothing clipped, a close target of 48px;
-   - with a return also due, the sheet comes first and the coming-back screen follows
-     once it is closed;
-   - reloading after closing it shows nothing;
-   - with the notes chunk failing to load, the coming-back screen still opens.
+   - a fresh journal shows no dot and no toast, and nothing opens by itself;
+   - after an update, Today raises one "Updated to" toast, once per version, and the dot
+     marks Today's gear until the notes are opened;
+   - About's What changed row opens every release, newest first, in the app's language,
+     and the sheet fits: no sideways scroll, nothing clipped, a close target of 48px;
+   - opening the notes clears the dots;
+   - the toast's action opens the same sheet over Today;
+   - with a return also due, the coming-back screen takes the arrival and the toast waits
+     for the next one.
    Prints a row per case and exits nonzero on a failure. */
 import { execFileSync } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
@@ -64,9 +67,17 @@ const READ = () => {
 };
 
 const EXPECT = {
-  en: { title: 'What changed in 9.9.9', headings: ['Version 9.9.9', 'Version 9.9.8'] },
-  pl: { title: 'Co się zmieniło w wersji 9.9.9', headings: ['Wersja 9.9.9', 'Wersja 9.9.8'] }
+  en: { title: 'What changed', toast: 'Updated to 9.9.9', headings: ['Version 9.9.9', 'Version 9.9.8'] },
+  pl: { title: 'Co się zmieniło', toast: 'Zaktualizowano do wersji 9.9.9', headings: ['Wersja 9.9.9', 'Wersja 9.9.8'] }
 };
+
+const TOAST = '[data-toast-kind="what-changed"]';
+const hideBar = (page) =>
+  page.evaluate(() => {
+    document.querySelector('.demo-bar')?.classList.add('what-changed-check-hidden');
+    document.body.classList.remove('has-demo-bar');
+  }).then(() => page.addStyleTag({ content: '.what-changed-check-hidden { display: none !important; }' }));
+const count = (page, selector) => page.locator(`${selector}:visible`).count();
 
 let bad = 0;
 for (const c of CASES) {
@@ -82,25 +93,45 @@ for (const c of CASES) {
       await page.waitForSelector('[data-app-root][data-boot="ready"]');
     }
   };
+  const want = EXPECT[c.locale];
   await settle('/settings');
   await page.locator(`[data-segment="${c.locale}"]`).click();
   await page.keyboard.press('Escape');
   await settle('/');
-  /* A fresh demo journal was stamped with this version, so nothing is owed. */
-  await page.waitForTimeout(1500);
-  if (await page.locator('[data-what-changed]').count()) issues.push('the sheet showed on a fresh journal');
 
-  /* Owe the notes and read the sheet in the chosen language. */
-  await page.locator('[data-demo-after-update]').dispatchEvent('click');
-  await page.waitForSelector('[data-what-changed-close]', { timeout: 60000 });
-  await page.evaluate(() => {
-    document.querySelector('.demo-bar')?.classList.add('what-changed-check-hidden');
-    document.body.classList.remove('has-demo-bar');
-  });
-  await page.addStyleTag({ content: '.what-changed-check-hidden { display: none !important; }' });
+  /* A fresh demo journal was stamped with this version: nothing is unread. */
+  await page.waitForTimeout(1500);
+  if (await count(page, '[data-home-gear] [data-what-changed-dot]')) issues.push('dot on a fresh journal');
+  if (await page.locator(TOAST).count()) issues.push('toast on a fresh journal');
+
+  /* After an update: the toast, once, and the dot until the notes are opened. */
+  await Promise.all([page.waitForEvent('load', { timeout: 60000 }), page.locator('[data-demo-after-update]').dispatchEvent('click')]);
+  await page.waitForSelector('[data-app-root][data-boot="ready"]');
+  try {
+    await page.waitForSelector(TOAST, { timeout: 15000 });
+    const text = (await page.locator(TOAST).innerText()).replace(/\s+/g, ' ');
+    if (!text.includes(want.toast) || !text.includes(want.title)) issues.push(`toast reads ${JSON.stringify(text)}`);
+  } catch {
+    issues.push('no toast after the update');
+  }
+  if (await page.locator('[data-what-changed]').count()) issues.push('the sheet opened by itself');
+  if (!(await count(page, '[data-home-gear] [data-what-changed-dot]'))) issues.push('no dot on the gear after the update');
+  await settle('/');
+  await page.waitForTimeout(1500);
+  if (await page.locator(TOAST).count()) issues.push('the toast showed a second time');
+  if (!(await count(page, '[data-home-gear] [data-what-changed-dot]'))) issues.push('the dot went before the notes were opened');
+
+  /* About: the row, the sheet, its fit; opening it clears the dots. */
+  await settle('/settings');
+  if (!(await count(page, '[data-list-row="about"] [data-what-changed-dot]'))) issues.push('no dot on the About row');
+  await page.locator('[data-list-row="about"]').click();
+  await page.waitForSelector('[data-about-what-changed]');
+  if (!(await count(page, '[data-about-what-changed] [data-what-changed-dot]'))) issues.push('no dot on the What changed row');
+  await page.locator('[data-about-what-changed]').click();
+  await page.waitForSelector('[data-what-changed-close]', { timeout: 30000 });
+  await hideBar(page);
   await page.waitForTimeout(800);
   const r = await page.evaluate(READ);
-  const want = EXPECT[c.locale];
   if (r.title !== want.title) issues.push(`title ${JSON.stringify(r.title)}`);
   if (JSON.stringify(r.headings) !== JSON.stringify(want.headings)) issues.push(`headings ${JSON.stringify(r.headings)}`);
   const paragraphs = [...FIXTURES['9.9.9'][c.locale], ...FIXTURES['9.9.8'][c.locale]];
@@ -109,69 +140,60 @@ for (const c of CASES) {
   if (r.sheetOverflowX > 0) issues.push(`sheet scrolls sideways by ${r.sheetOverflowX}px`);
   if (r.closeHeight === null || r.closeHeight < 48) issues.push(`close button ${r.closeHeight}px`);
   if (r.clipped.length) issues.push(`clipped: ${JSON.stringify(r.clipped)}`);
-
-  /* With the sheet still unread, five weeks away: both are due on the next arrival at
-     Today. The demo's reseed puts the persona's language back, so this half reads no
-     copy. */
-  await Promise.all([
-    page.waitForEvent('load', { timeout: 180000 }),
-    page.locator('[data-fill-coming-back]').dispatchEvent('click')
-  ]);
-  await page.waitForSelector('[data-what-changed-close]', { timeout: 60000 });
-  await page.waitForTimeout(800);
-  if (page.url().endsWith('/coming-back')) issues.push('the coming-back screen opened before the sheet');
   await page.locator('[data-what-changed-close]').click();
-  try {
-    await page.waitForURL('**/coming-back', { timeout: 30000 });
-  } catch {
-    issues.push('the coming-back screen did not follow the sheet');
-  }
+  await page.waitForSelector('[data-what-changed]', { state: 'detached', timeout: 10000 });
+  await page.waitForTimeout(600);
+  if (await count(page, '[data-list-row="about"] [data-what-changed-dot]')) issues.push('the About dot stayed after reading');
   await settle('/');
-  await page.waitForTimeout(1500);
-  if (await page.locator('[data-what-changed]').count()) issues.push('the sheet showed again after a reload');
+  if (await count(page, '[data-home-gear] [data-what-changed-dot]')) issues.push('the gear dot stayed after reading');
+
+  /* The toast's action opens the same sheet over Today. */
+  await Promise.all([page.waitForEvent('load', { timeout: 60000 }), page.locator('[data-demo-after-update]').dispatchEvent('click')]);
+  await page.waitForSelector('[data-app-root][data-boot="ready"]');
+  try {
+    await page.locator(`${TOAST} [data-toast-action]`).click({ timeout: 15000 });
+    await page.waitForSelector('[data-what-changed-close]', { timeout: 30000 });
+    if (!page.url().endsWith('/')) issues.push(`the toast's sheet opened on ${page.url()}`);
+  } catch {
+    issues.push("the toast's action did not open the sheet");
+  }
 
   if (issues.length) bad++;
   console.log(`${c.w}x${c.h} ${c.locale}:` + (issues.length ? `\n    ${issues.join('\n    ')}` : ' OK'));
   await page.close();
 }
 
-/* A notes chunk that fails to load leaves the notes owed and still offers the return. */
+/* A return due as well: the coming-back screen takes the arrival without the toast, and
+   the toast waits for the next arrival at Today. */
 {
-  /* No service worker, which would answer chunk requests past the route below. */
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const issues = [];
   await page.goto(`${base}/`, { waitUntil: 'networkidle' });
   await page.waitForSelector('[data-app-root][data-boot="ready"]');
   if (await page.locator('[data-leave-setup]').count()) {
     await page.locator('[data-leave-setup]').click();
     await page.waitForSelector('[data-home-hello]');
   }
-  /* Chunk names are hashes, so a notes chunk is known by the invented text it holds. */
-  let blocked = 0;
-  await page.route(/\/_app\/immutable\/.*\.js$/, async (route) => {
-    const response = await route.fetch();
-    if ((await response.text()).includes(FIXTURES['9.9.9'].en[0])) {
-      blocked++;
-      return route.abort();
-    }
-    return route.fulfill({ response });
-  });
-  /* Owe the notes (that arrival fails to load them and has no return to offer), then five
-     weeks away: the next arrival fails to load them again and must still offer the return. */
-  await Promise.all([
-    page.waitForEvent('load', { timeout: 60000 }),
-    page.locator('[data-demo-after-update]').dispatchEvent('click')
-  ]);
+  /* The update, then five weeks away: the demo's new journal keeps the notes unread and
+     owes the toast again, so its first arrival owes both. */
+  await Promise.all([page.waitForEvent('load', { timeout: 60000 }), page.locator('[data-demo-after-update]').dispatchEvent('click')]);
   await page.waitForSelector('[data-app-root][data-boot="ready"]');
   await page.waitForTimeout(1500);
-  await page.locator('[data-fill-coming-back]').dispatchEvent('click');
-  let reached = true;
+  await page.evaluate(() => document.querySelectorAll('[data-toast]').forEach((t) => t.remove()));
+  await Promise.all([page.waitForEvent('load', { timeout: 180000 }), page.locator('[data-fill-coming-back]').dispatchEvent('click')]);
   try {
     await page.waitForURL('**/coming-back', { timeout: 60000 });
   } catch {
-    reached = false;
+    issues.push(`the coming-back screen did not take the arrival (at ${page.url()})`);
   }
-  if (!reached || blocked === 0) bad++;
-  console.log(`notes chunk blocked ${blocked} time(s): ${reached ? 'the return still opened' : 'the return never opened'}`);
+  await page.waitForTimeout(2000);
+  if (await page.locator(TOAST).count()) issues.push('the toast shared the coming-back screen');
+  /* Leaving the return for Today is the next arrival: the toast comes then. */
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-app-root][data-boot="ready"]');
+  if (!(await page.locator(TOAST).waitFor({ timeout: 15000 }).then(() => true, () => false))) issues.push('the toast never came after the return');
+  if (issues.length) bad++;
+  console.log('return due as well:' + (issues.length ? `\n    ${issues.join('\n    ')}` : ' OK'));
   await page.close();
 }
 
