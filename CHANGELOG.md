@@ -96,6 +96,10 @@ The mood names under the faces, Add a margin note and the captions under photos
 were set in the phone's own font. They now use the app's typeface like the text
 around them.
 
+In Photos, the word on each tile that says where a photo came from, such as
+Entry or Milestone, sits on a plain strip the colour of the card instead of a
+dark see-through band over the picture.
+
 The PL / EN switch on the first screen of setup has the same shape as the other
 switches in the app, in the colours of the band it sits on. Picking a language
 moves the selection to it before the app reloads in that language.

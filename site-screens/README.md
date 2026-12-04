@@ -19,10 +19,8 @@ node scripts/site-screens/capture-landing-screens.mjs http://localhost:5199
 node scripts/site-screens/capture-guide-screens.mjs http://localhost:5199
 ```
 
-`capture-landing-screens.mjs` takes an optional second argument, `tour`,
-`privacy` or `crops`, to refresh one set. The privacy set is the landing
-page's row of four: `privacy`, `lock`, `disguise` and `export`, the last
-shared with the tour. Set `CHROMIUM_PATH` if Chromium is not at
+`capture-landing-screens.mjs` takes an optional second argument, `tour` or
+`crops`, to refresh one set. Set `CHROMIUM_PATH` if Chromium is not at
 `/usr/bin/chromium-browser`.
 
 They show the built-in demo on 12 October 2026, with a 42-minute binder
