@@ -598,12 +598,14 @@ a.kit-entry:active {
 .kit-entry-row:first-child > .kit-entry .kit-entry-mark::before { top: 13px; }
 .kit-entry-row:last-child > .kit-entry .kit-entry-mark::before { bottom: calc(100% - 13px); }
 
-/* The face's top is level with the weekday's capitals and the hour's, one
-   top line across the row: 2.5px down from the cell's top, sampled from the
+/* The face's top is level with the hour's capitals, one top line across the
+   row, and level by eye rather than by ruler: at 2.5px down its outline met the
+   digits' tops exactly and the solid square still read as sitting higher than
+   the thin small figures beside it, so it sits 1px lower. Sampled from the
    render rather than worked out from font metrics. */
 .kit-entry-mark > * {
   position: relative;
-  top: 2.5px;
+  top: 3.5px;
   grid-row: 1;
   align-self: center;
 }

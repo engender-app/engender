@@ -76,7 +76,8 @@ on a small dark block. An entry shows its time and presentation on one line next
 to the mood face, then the note. A thin line joins the faces of one day. Tags on
 an entry are drawn plainer, and an entry with no note no longer says so. Earlier
 days load by themselves as you scroll near the end of the list, so the Show more
-days button is gone. Search results, the other entry lists and On this day use
+days button is gone, and once you have scrolled past the first entries a Back to
+top button takes you up again. Search results, the other entry lists and On this day use
 the same layout, with the month named over each month's first day.
 
 About, in Settings, has a What changed list: a few lines on each release from
