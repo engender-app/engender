@@ -306,6 +306,7 @@
       }
       autoHasPassword = true;
       passwordSheet = false;
+      if (webFolder) checkWebBackupNow();
       toast(sheetChanging ? m.exp_backup_password_changed_toast() : m.exp_backup_password_saved_toast());
       if (enableAfterPassword) {
         prefs.autoExportEnabled = true;
@@ -467,8 +468,8 @@
   const webSuccessLine = $derived(
     !webLoaded ? '' : m.exp_auto_last_success({ when: stampText(webDestination?.lastSuccessAt ?? null) })
   );
-  /* A backup that did not land, with its time, until one does: a failure under the last
-     success, a blocked one inside the lost-access state. */
+  /* A backup that did not land, with its time, until one does. A blocked one shows only
+     while access is still lost: once it is back, the next check writes it. */
   const webFailedAt = $derived(webDestination?.lastFailure?.kind === 'failed' ? webDestination.lastFailure.at : null);
   const webWaitingSince = $derived(
     webDestination?.lastFailure?.kind === 'lost-access' ? webDestination.lastFailure.at : null
@@ -497,6 +498,8 @@
       webDestination = await saveBackupDestination(folder);
       webAccess = await folderAccess(folder);
       toast(m.exp_auto_destination_saved());
+      // A new folder has no backup yet, so one is due as soon as there is a password.
+      checkWebBackupNow();
     } catch (error) {
       console.error('could not pick the backup folder', error);
       toast(m.exp_auto_config_failed());
@@ -1256,14 +1259,6 @@ The rows stand from the first frame and only their
         <Icon name="alert" size={20} />
         <div class="notice-body stack-3">
           <p>{m.exp_web_access_lost()}</p>
-          {#if webWaitingSince !== null}
-            <!-- Opens its own height when a scheduled backup is blocked with the notice up. -->
-            <div transition:disclose>
-              <p class="small" data-web-waiting-since={webWaitingSince}>
-                {m.exp_web_backup_waiting({ when: stampText(webWaitingSince) })}
-              </p>
-            </div>
-          {/if}
           <p class="small">{m.exp_web_access_hint()}</p>
           <div>
             <button class="btn btn-soft" type="button" onclick={allowWebFolderAgain} disabled={autoBusy} data-web-allow-again>
@@ -1309,10 +1304,20 @@ The rows stand from the first frame and only their
           <span in:markFade|global out:markLeave|global>{webSuccessLine || '\u00a0'}</span>
         {/key}
       </p>
+      <!-- Each opens its own height, apart from the lost-access notice above: the notice
+           opens on the screen's own read and the schedule records a blocked backup a moment
+           later, so a line inside the notice would grow it after its opening had measured it. -->
       {#if webFailedAt !== null}
         <div transition:disclose>
           <p class="muted small" data-web-last-failure={webFailedAt}>
             {m.exp_auto_last_failure({ when: stampText(webFailedAt) })}
+          </p>
+        </div>
+      {/if}
+      {#if webWaitingSince !== null && webLost}
+        <div transition:disclose>
+          <p class="muted small" data-web-waiting-since={webWaitingSince}>
+            {m.exp_web_backup_waiting({ when: stampText(webWaitingSince) })}
           </p>
         </div>
       {/if}
