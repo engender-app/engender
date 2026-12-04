@@ -6,6 +6,7 @@
 import { isAndroid } from '../../platform';
 import { nameSlug } from '../fold';
 import { dateInputValueFromEpochDay, todayEpochDay } from '../epochDay';
+import { ARCHIVE_FILE_EXTENSION } from './container';
 
 /** Whether the file left, and how - so the caller can tell a cancelled
     share sheet from a delivered file. */
@@ -26,6 +27,15 @@ export function exportFileName(name: string, extension: string, epochDay: number
   if (disguised) return `backup-${dateInputValueFromEpochDay(epochDay)}${extension}`;
   const slug = nameSlug(name);
   return `${slug ? `${slug}-` : ''}journal-${dateInputValueFromEpochDay(epochDay)}${extension}`;
+}
+
+/** A backup written into the backup folder: the export name, prefixed and stamped to the
+    second, so a second backup on the same day is a second file. Android's and the web
+    build's backups are named alike. */
+export function backupFileName(name: string, at: number, disguised: boolean): string {
+  const base = exportFileName(name, ARCHIVE_FILE_EXTENSION, undefined, disguised).slice(0, -ARCHIVE_FILE_EXTENSION.length);
+  const stamp = new Date(at).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  return `auto-${base}-${stamp}${ARCHIVE_FILE_EXTENSION}`;
 }
 
 export async function deliverFile(file: {
