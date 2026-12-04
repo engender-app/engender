@@ -13,10 +13,19 @@ const DATABASE = 'engender-backup-destination';
 const STORE = 'destination';
 const KEY = 'folder';
 
+/** Why a backup did not land: it failed, or the browser no longer granted the folder. */
+export type BackupFailureKind = 'failed' | 'lost-access';
+
 export interface WebBackupDestination {
   folder: BackupFolder;
   /** When the last verified backup was written into this folder, epoch milliseconds. */
   lastSuccessAt: number | null;
+  /** The backups this installation wrote into this folder and verified, oldest first: the
+      only files the five-backup retention may delete. */
+  written: string[];
+  /** The last backup that did not land, and why, until one does. A scheduled backup the
+      browser's permission blocked keeps the time it first waited. */
+  lastFailure: { at: number; kind: BackupFailureKind } | null;
 }
 
 /** Whether this browser has the folder picker at all. Firefox and Safari do not, and the
@@ -72,13 +81,28 @@ export async function loadBackupDestination(): Promise<WebBackupDestination | nu
 
 /** A newly picked folder. Its last backup is its own, so a new folder starts with none. */
 export async function saveBackupDestination(folder: BackupFolder): Promise<WebBackupDestination> {
-  const destination: WebBackupDestination = { folder, lastSuccessAt: null };
+  const destination: WebBackupDestination = { folder, lastSuccessAt: null, written: [], lastFailure: null };
   await transact('readwrite', (store) => store.put(destination, KEY));
   return destination;
 }
 
-export async function recordBackupSuccess(destination: WebBackupDestination, at: number): Promise<WebBackupDestination> {
-  const next = { ...destination, lastSuccessAt: at };
+export async function recordBackupSuccess(
+  destination: WebBackupDestination,
+  at: number,
+  written: string[]
+): Promise<WebBackupDestination> {
+  return put({ ...destination, lastSuccessAt: at, written, lastFailure: null });
+}
+
+export async function recordBackupFailure(
+  destination: WebBackupDestination,
+  kind: BackupFailureKind,
+  at: number
+): Promise<WebBackupDestination> {
+  return put({ ...destination, lastFailure: { at, kind } });
+}
+
+async function put(next: WebBackupDestination): Promise<WebBackupDestination> {
   await transact('readwrite', (store) => store.put(next, KEY));
   return next;
 }

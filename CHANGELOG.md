@@ -48,11 +48,16 @@ On Android the same notice follows a stop of the app itself, and each release
 also carries the Android mapping file that reads such a location back.
 
 In Chrome and Edge, the web app can back up to a folder. On the export screen,
-choose a folder and set a backup password, then press Back up now. As on
-Android, the app reads the encrypted archive back and opens it before it counts
-as a backup, and the Today notice about an old backup counts it. The password is kept inside the encrypted journal, so it
+choose a folder and set a backup password. A backup is then written weekly, or
+monthly if you choose, and Back up now writes one at any time. A web app does
+nothing while it is closed, so a due backup is written when you open the app or
+come back to it, after unlock. As on Android, the app reads the encrypted
+archive back and opens it before it counts as a backup, keeps the five newest it
+wrote, and says when one fails. The Today notice about an old backup counts
+these backups. The password is kept inside the encrypted journal, so it
 cannot be read while the journal is locked. When the browser stops letting the
-app use the folder, the screen says so and Allow again asks for the same folder.
+app use the folder, the app does not ask by itself: the screen says so, with the
+time a backup has been waiting since, and Allow again asks for the same folder.
 Firefox and Safari have no folder picker and keep the manual export.
 
 About, in Settings, has a What changed list: a few lines on each release from

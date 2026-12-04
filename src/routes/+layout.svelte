@@ -501,9 +501,12 @@
     }).catch(() => false);
   }
 
-  /* Auto-export runs while an Android journal is open and unlocked. */
+  /* Scheduled backups run while the journal is open and unlocked: Android's, and the web
+     build's where the browser has the folder picker. The picker test is spelled out here
+     rather than imported, so the folder store's module stays out of the first load. */
   $effect(() => {
-    if (isReadyState(bootState) && !locked && isAndroid()) return startBackgroundSchedulers();
+    if (isReadyState(bootState) && !locked && (isAndroid() || 'showDirectoryPicker' in window))
+      return startBackgroundSchedulers();
   });
 
   $effect(() => {

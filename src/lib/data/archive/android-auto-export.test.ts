@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { PREFERENCE_DEFAULTS } from '../prefs/catalogue.ts';
 import type { ArchiveSnapshot } from '../journal/archive.ts';
 import { emptyArchiveJournal } from '../journal/archiveSections.ts';
-import { isDue, nextDueAt, runAndroidAutoExport } from './android-auto-export.ts';
+import { isDue, runAndroidAutoExport } from './android-auto-export.ts';
+import { nextDueAt } from './backup-schedule.ts';
 import { androidAutoExport } from './android-auto-export-bridge.ts';
 
 vi.mock('$lib/platform', () => ({ isAndroid: () => true }));

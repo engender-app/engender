@@ -486,9 +486,9 @@ export async function resetApp(next: keyof typeof RESET_DESTINATION = 'welcome')
 }
 
 async function stopJournalTransfers(): Promise<void> {
+  const { stopScheduledBackups } = await import('../data/archive/scheduled-backups');
+  await stopScheduledBackups();
   if (!isAndroid()) return;
-  const { stopAutoExportScheduler } = await import('../data/archive/auto-export-scheduler');
-  await stopAutoExportScheduler();
   const { androidAutoExport } = await import('../data/archive/android-auto-export-bridge');
   const { androidFileDelivery } = await import('../data/archive/android-file-delivery-bridge');
   await androidAutoExport.abortPendingTransfers();

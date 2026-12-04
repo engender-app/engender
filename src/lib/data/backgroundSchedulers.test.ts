@@ -5,9 +5,9 @@ const { startExport, stopExport } = vi.hoisted(() => ({
   stopExport: vi.fn(),
 }));
 
-vi.mock('./archive/auto-export-scheduler', () => ({
-  startAutoExportScheduler: startExport,
-  stopAutoExportScheduler: stopExport
+vi.mock('./archive/scheduled-backups', () => ({
+  startScheduledBackups: startExport,
+  stopScheduledBackups: stopExport
 }));
 import { CHECK_EVERY_MS, periodicCheck, startBackgroundSchedulers } from './backgroundSchedulers';
 

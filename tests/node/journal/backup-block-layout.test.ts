@@ -83,3 +83,19 @@ describe('the backup password field', () => {
     expect(action).toContain('m.exp_backup_password_change()');
   });
 });
+
+describe('the web schedule', () => {
+  const web = blocks[0].body;
+  const status = web.slice(web.indexOf('{#if webReady}'), web.indexOf('handle="auto-export"'));
+
+  it('keeps the failed and waiting lines with the last backup they qualify', () => {
+    expect(status).toContain('data-web-last-failure');
+    expect(status).toContain('data-web-waiting-since');
+  });
+
+  it('is a field after the password, its note the hint', () => {
+    const schedule = web.indexOf('onChange={setWebSchedule}');
+    expect(schedule).toBeGreaterThan(web.indexOf("passwordField('web'"));
+    expect(web).toContain('<p class="pick-hint" data-web-schedule-note>');
+  });
+});

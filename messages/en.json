@@ -1249,6 +1249,8 @@
   "exp_web_access_allow": "Allow again",
   "exp_web_access_hint": "When the browser asks, choose “Allow on every visit” so it stops asking.",
   "exp_web_access_lost": "Backup folder access was lost. Allow it again, or choose another folder.",
+  "exp_web_backup_waiting": "A backup has been waiting for the folder since {when}.",
+  "exp_web_schedule_note": "Backups run only while the app is open, each time you open it or come back to it.",
   "exp_web_title": "Backups to a folder",
   "exposure_dose_totals_title": "Dose totals",
   "exposure_medication_days_count": [

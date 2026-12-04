@@ -10,6 +10,7 @@
 
 import type { PreferenceValues } from '../prefs/catalogue';
 import type { ArchiveSnapshot } from '../journal/archive';
+import { ARCHIVE_FILE_EXTENSION } from './container';
 import { backupFileName } from './deliver';
 import { packArchive, type PackWatch } from './pack';
 import { portablePreferences } from './payload';
@@ -69,13 +70,16 @@ interface WebFolderBackupDeps {
   folder: BackupFolder;
   /** The saved backup password (journal/backupPassword.ts), never the export field's. */
   password: string;
+  /** The backups this installation wrote into the folder and verified, oldest first. Only
+      these are ever deleted to keep the newest five. */
+  written?: readonly string[];
   now?(): number;
   recordBackup(at: number): void;
   watch?: PackWatch;
 }
 
 type WebFolderBackupResult =
-  | { outcome: 'ok'; writtenAt: number; fileName: string }
+  | { outcome: 'ok'; writtenAt: number; fileName: string; written: string[] }
   | { outcome: 'lost-access' }
   | { outcome: 'cancelled' }
   | { outcome: 'failed'; reason: string };
@@ -135,7 +139,8 @@ export async function runWebFolderBackup(
     await verifyArchive(blobBytes(stored), deps.password);
 
     deps.recordBackup(source.snapshotAt ?? writtenAt);
-    return { outcome: 'ok', writtenAt, fileName };
+    const kept = await keepNewest(deps.folder, [...(deps.written ?? []).filter((name) => name !== fileName), fileName]);
+    return { outcome: 'ok', writtenAt, fileName, written: kept };
   } catch (error) {
     if (created) await deps.folder.removeEntry(fileName).catch(() => {});
     const name = (error as Error)?.name;
@@ -143,4 +148,34 @@ export async function runWebFolderBackup(
     if (LOST_ACCESS.has(name)) return { outcome: 'lost-access' };
     return { outcome: 'failed', reason: (error as Error)?.message || 'web-folder-backup-failed' };
   }
+}
+
+/** How many verified backups of its own the folder keeps, as on Android (BackupRetention.java). */
+const KEEP = 5;
+
+/* Android's retention rule: newest first, only names this installation wrote and verified,
+   and only automatic archive names. A name the folder no longer holds leaves the list; one
+   that cannot be read either way stays, uncounted, since nothing proves it gone. A failure
+   here never undoes the backup that was just verified. */
+async function keepNewest(folder: BackupFolder, written: string[]): Promise<string[]> {
+  const kept = [...written];
+  let retained = 0;
+  for (let i = kept.length - 1; i >= 0; i--) {
+    const name = kept[i];
+    if (!name.startsWith('auto-') || !name.endsWith(ARCHIVE_FILE_EXTENSION)) continue;
+    try {
+      await folder.getFileHandle(name);
+    } catch (error) {
+      if ((error as Error)?.name === 'NotFoundError') kept.splice(i, 1);
+      continue;
+    }
+    if (++retained <= KEEP) continue;
+    try {
+      await folder.removeEntry(name);
+      kept.splice(i, 1);
+    } catch {
+      // Left in the list, to be tried again after the next backup.
+    }
+  }
+  return kept;
 }

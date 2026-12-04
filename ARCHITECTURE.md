@@ -72,7 +72,7 @@ The hosted origin serves only static files: the app shell, chunks, fonts, icons,
 | Unlock options | Passphrase, PIN, WebAuthn PRF biometric, device-bound | Passphrase, PIN, device lock or biometric prompt, unlocked |
 | Offline | Service worker, one cache per release (ADR-0021) | Bundle is local |
 | Updates | New release waits until the journal is idle | App update |
-| Background work | None | Reminders (AlarmManager), scheduled backups, widgets |
+| Background work | None; scheduled backups to a folder (Chrome, Edge) run only while the app is open | Reminders (AlarmManager), scheduled backups, widgets |
 | Minimum runtime | Secure context with OPFS | WebView 104 (`minWebViewVersion`, ADR-0023), `minSdk` 26 |
 
 The browser's SAHPool holds exclusive access handles, and the production driver
@@ -937,7 +937,8 @@ Lock cleanup also removes the legacy search key written by older builds.
 | [whatChanged/releaseNotes.ts](src/lib/whatChanged/releaseNotes.ts), [readRecord.ts](src/lib/whatChanged/readRecord.ts), [unread.ts](src/lib/whatChanged/unread.ts), [bundledNotes.ts](src/lib/whatChanged/bundledNotes.ts) | What changed in About: every bundled release's notes, whether any are unread (the dot, the only part on first load) and Today's once-per-version toast, which waits when `coming-back` takes the arrival |
 | [navigation/navigationTransition.ts](src/lib/navigation/navigationTransition.ts), [screen-transition.ts](src/lib/navigation/screen-transition.ts) | How one screen becomes another |
 | [navigation/smart-back.ts](src/lib/navigation/smart-back.ts), [sourceRecord.ts](src/lib/navigation/sourceRecord.ts), [searchReturn.ts](src/lib/navigation/searchReturn.ts), [journalVisit.ts](src/lib/navigation/journalVisit.ts), [scroll-region.ts](src/lib/navigation/scroll-region.ts) | Where Back goes and what the previous screen looked like |
-| [data/backgroundSchedulers.ts](src/lib/data/backgroundSchedulers.ts) | When the Android auto-export check runs: on start, every 15 minutes and on return to the foreground |
+| [data/backgroundSchedulers.ts](src/lib/data/backgroundSchedulers.ts) | When the scheduled-backup check runs, Android's or the web build's: on start after unlock, every 15 minutes and on return to the foreground |
+| [data/archive/web-backup-scheduler.ts](src/lib/data/archive/web-backup-scheduler.ts) | The web build's scheduled backups: due weekly or monthly, never asks for the folder, records a failure or a blocked backup with its time, keeps the five newest it wrote |
 | [android/platform-sync.ts](src/lib/android/platform-sync.ts) | Everything that runs only on Android while the journal is open: reminder sync, stock run-out, launch routes, the back button, the disguise alias, the lock-timing mirror |
 
 The return gap uses the median interval between distinct entry and dose writing days in the last year. One bounded query supplies those days; future records do not count.
