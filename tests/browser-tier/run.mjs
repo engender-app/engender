@@ -136,7 +136,7 @@ await block('Archive after browser installation loss', 2, async () => {
 
 await block('rendered screen contracts', 177, async () => {
   const result = await load('/screen-mount.html', 'screen-mount');
-  for (const [suite, expected] of Object.entries({ direction: 58, home: 58, calendar: 61 })) {
+  for (const [suite, expected] of Object.entries({ direction: 59, home: 58, calendar: 61 })) {
     const cases = result[suite];
     if (!Array.isArray(cases)) throw new Error(`${suite}: ${cases?.error ?? 'missing results'}`);
     if (cases.length !== expected) throw new Error(`${suite}: expected ${expected} checks, received ${cases.length}`);
