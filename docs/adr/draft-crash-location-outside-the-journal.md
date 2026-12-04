@@ -26,6 +26,9 @@ That start offers it on Today once; sending, copying or dismissing ends it.
 A second value beside it counts the starts in a row that never got in. After
 two, any gate offers the problem report under a label that names no app.
 
+On Android, a crash of the app's own process leaves the same kind of record,
+class names and frames, in the app's private files.
+
 Both values are device-local, in no Archive or export, and go with "Delete
 everything" and a reset.
 
@@ -51,6 +54,18 @@ fails a release whose APK or web bundle holds one. The Android build differs
 from the web build only in static OCR files, so the same maps read a location
 from the APK's WebView.
 
+On Android, `crash/NativeCrash.java` installs a default uncaught-exception
+handler first thing in `JournalApplication.onCreate`. It writes the class
+name of the exception and each cause, and their frames, never
+`getMessage()`, then hands the exception on to the handler that was there
+before, so the app ends as it always did. A WebView renderer that goes away
+is recorded as its own kind with no frames. `NativeCrashPlugin` lets
+`lastCrash.svelte.ts` read the record, show it in place of a web one and
+forget it on the same events; `DeviceStores` deletes it on a reset. Android
+does not back up the app's files. Release frames are minified, so R8 keeps
+line numbers and each release attaches its mapping file as
+`engender-android-mapping-<version>.txt`.
+
 ## Consequences
 
 - Someone with the unlocked phone can read in localStorage that the app
@@ -58,7 +73,8 @@ from the APK's WebView.
   about the journal, and the key name already says the app is installed, as
   the other mirrors do.
 - An error the platform gives the app no chance to see leaves nothing:
-  Android ending the app for memory, a force stop, a hung page. A failure in
+  Android ending the app for memory, a force stop, an app that stops
+  responding, a hung page. A failure in
   the code that runs before `hooks.client.ts` is missed too.
 - A person who closes the lock screen twice without unlocking is offered a
   report they did not need. The label is quiet and changes nothing until it
@@ -74,4 +90,5 @@ from the APK's WebView.
 - **Sending reports automatically.** Ruled out by the product: the app sends
   nothing, and Android keeps no `INTERNET` permission (ADR-0100).
 
-History: written 2026-12-04 for the problem report feature, ticket 02.
+History: written 2026-12-04 for the problem report feature, ticket 02; the
+Android record added by ticket 03.
