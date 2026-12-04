@@ -23,7 +23,7 @@
   import type { DaylioPreview } from '$lib/data/archive/daylio';
   import { DaylioBackupError, type DaylioBackupPreview, type DaylioSkipKind } from '$lib/data/archive/daylioBackup';
   import { normalizePhoto } from '$lib/data/photos/normalize';
-  import { recognizeSource } from '$lib/data/archive/sources';
+  import { recognizeSource, type ArchiveSource } from '$lib/data/archive/sources';
   import { IMPORT_FILE_SIZE_CEILING_BYTES } from '$lib/data/archive/zipReader';
   import { checkDaylioCsvFileSize, ImportTooLargeError } from '$lib/data/archive/daylioInputBudget';
   import type { ArchiveImportLogRecord } from '$lib/data/archive/payload';
@@ -672,7 +672,7 @@
   }
 
   async function chooseDaylio() {
-    let source: string | undefined;
+    let source: ArchiveSource['name'] | undefined;
     try {
       // Some Android file providers type a .daylio file as
       // application/octet-stream rather than zip, and Capacitor's picker
@@ -697,18 +697,26 @@
         return;
       }
 
-      // The file says what it is, not its name: a CSV header or a ZIP
-      // signature (archive/sources.ts).
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      source = recognizeSource(bytes)?.name;
+      // The file says what it is, not its name (archive/sources.ts). A CSV
+      // shows by its header, so the first bytes are enough, and its own
+      // 32 MiB limit is checked before the whole file is read. A backup
+      // shows only by its ZIP directory, which sits at the end.
+      const head = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
+      let bytes: Uint8Array | null = null;
+      if (recognizeSource(head)?.name === 'daylio') {
+        source = 'daylio';
+      } else {
+        bytes = new Uint8Array(await file.arrayBuffer());
+        source = recognizeSource(bytes)?.name;
+      }
       const { tagLabels } = await import('$lib/data/vocabulary/import-labels');
       if (source === 'daylio') {
         checkDaylioCsvFileSize(file.size);
-        daylioPreview = await journal.archive.previewDaylioImport(new TextDecoder().decode(bytes), { tagLabels });
+        daylioPreview = await journal.archive.previewDaylioImport(await file.text(), { tagLabels });
         if (daylioPreview.unmappedMoodLabels.length > 0) {
           daylioError = m.daylio_unmapped({ labels: daylioPreview.unmappedMoodLabels.join(', ') });
         }
-      } else if (source === 'daylio-backup') {
+      } else if (source === 'daylio-backup' && bytes) {
         backupPreview = await journal.archive.previewDaylioBackupImport(bytes, { tagLabels });
         if (backupPreview.unmappedMoodNames.length > 0) {
           daylioError = m.dlb_unmapped({ names: backupPreview.unmappedMoodNames.join(', ') });
@@ -1138,9 +1146,8 @@ The rows stand from the first frame and only their
   <!-- One bar for the two buttons above it: they are disabled by each
        other, so only one of them is ever running. -->
   <Progress run={importProgress} label={importLabel} handle="import" />
-  <!-- Two entries of one list: the hairlines the list card draws are what separates them
-       and what says where they begin and end, so the tonal ground each row used to carry is
-       gone. The `.hr` that used to sit above them was doing the list card's job. -->
+  <!-- One row for both of Daylio's files, in a list card: its hairlines say where the row
+       begins and ends, which the `.hr` that used to sit above it was doing. -->
   <div data-import-rows>
     <ListCard>
       <ListRow
@@ -1400,7 +1407,6 @@ The rows stand from the first frame and only their
       <button class="btn btn-ghost" onclick={() => (daylioSheet = false)}><span>{m.cancel()}</span></button>
     </div>
   </Sheet>
-
 </div>
 
 <!-- The hosted demo shows every one of these screens and stops where a file
