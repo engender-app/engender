@@ -8,10 +8,13 @@
    asks again when it has let it go. A reset deletes the database (boot.svelte.ts). */
 
 import type { BackupFolder } from './web-folder-backup';
+import type { SyncPosition } from './web-folder-sync';
+import type { FolderSyncOutcome } from './android-auto-export-bridge';
 
 const DATABASE = 'engender-backup-destination';
 const STORE = 'destination';
 const KEY = 'folder';
+const SYNC_KEY = 'folder-sync';
 
 /** Why a backup did not land: it failed, or the browser no longer granted the folder. */
 export type BackupFailureKind = 'failed' | 'lost-access';
@@ -27,6 +30,17 @@ export interface WebBackupDestination {
       browser's permission blocked keeps the time it first waited. */
   lastFailure: { at: number; kind: BackupFailureKind } | null;
 }
+
+/** Folder sync, this installation's own (ADR-0099): the switch, how far through the folder
+    it has got, and how the last archive it tried ended. Kept beside the folder, so no
+    Archive carries it; another folder starts from the beginning. */
+export interface WebFolderSync {
+  enabled: boolean;
+  position: SyncPosition;
+  last: { outcome: FolderSyncOutcome; at: number } | null;
+}
+
+const SYNC_OFF: WebFolderSync = { enabled: false, position: { through: 0, tried: [] }, last: null };
 
 /** Whether this browser has the folder picker at all. Firefox and Safari do not, and the
     export screen shows them no folder block (ADR-0063). */
@@ -79,11 +93,25 @@ export async function loadBackupDestination(): Promise<WebBackupDestination | nu
   return ((await transact('readonly', (store) => store.get(KEY))) as WebBackupDestination | undefined) ?? null;
 }
 
-/** A newly picked folder. Its last backup is its own, so a new folder starts with none. */
+/** A newly picked folder. Its last backup is its own, so a new folder starts with none, and
+    folder sync starts reading it from the beginning, as on Android. */
 export async function saveBackupDestination(folder: BackupFolder): Promise<WebBackupDestination> {
   const destination: WebBackupDestination = { folder, lastSuccessAt: null, written: [], lastFailure: null };
-  await transact('readwrite', (store) => store.put(destination, KEY));
+  const sync = await loadFolderSync();
+  await transact('readwrite', (store) => {
+    store.put({ ...sync, position: SYNC_OFF.position }, SYNC_KEY);
+    return store.put(destination, KEY);
+  });
   return destination;
+}
+
+/** Off until the person switches it on. */
+export async function loadFolderSync(): Promise<WebFolderSync> {
+  return ((await transact('readonly', (store) => store.get(SYNC_KEY))) as WebFolderSync | undefined) ?? SYNC_OFF;
+}
+
+export async function saveFolderSync(sync: WebFolderSync): Promise<void> {
+  await transact('readwrite', (store) => store.put(sync, SYNC_KEY));
 }
 
 export async function recordBackupSuccess(

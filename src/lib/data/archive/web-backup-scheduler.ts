@@ -11,7 +11,12 @@
    does the rest. A backup that fails for any other reason is recorded with its time and
    said once, under the unprompted registry's rules for the export failure notice, quiet
    hours included (failureNotice.ts). On the web the notice is a toast, since the app is
-   open whenever this runs. */
+   open whenever this runs.
+
+   Folder sync runs on the same check, ahead of the backup, so a merge and a backup never
+   overlap; "Back up now" waits its turn behind a merge the same way (exclusive). It is off
+   until the person switches it on, reads the folder only while the browser grants it, and
+   says what it did in a toast, as Android's does (auto-export-scheduler.ts). */
 
 import { journal } from '$lib/data/live/journal.svelte';
 import { prefs, setPreferenceDurably } from '$lib/data/prefs/store.svelte';
@@ -24,10 +29,13 @@ import { nextDueAt } from './backup-schedule';
 import { exportFailureNoticeStep } from './failureNotice';
 import type { PackWatch } from './pack';
 import { folderAccess, runWebFolderBackup } from './web-folder-backup';
+import { runWebFolderSync } from './web-folder-sync';
 import {
   loadBackupDestination,
+  loadFolderSync,
   recordBackupFailure,
   recordBackupSuccess,
+  saveFolderSync,
   type BackupFailureKind,
   type WebBackupDestination
 } from './web-backup-destination';
@@ -41,6 +49,19 @@ let activeRun: Promise<void> | null = null;
 let lastAttemptAt = 0;
 
 const listeners = new Set<() => void>();
+
+/* One piece of folder work at a time: a backup and a merge never overlap, whichever of the
+   schedule and a click started them. Neither calls the other, so nothing waits on itself. */
+let folderWork: Promise<unknown> = Promise.resolve();
+function exclusive<T>(work: () => Promise<T>): Promise<T> {
+  const next = folderWork.then(work, work);
+  folderWork = next.catch(() => {});
+  return next;
+}
+
+function changed() {
+  for (const listener of listeners) listener();
+}
 
 /** Called whenever a backup run changes the folder's record, so an open export screen can
     show it without waiting for its own next read. Returns the unsubscribe. */
@@ -56,9 +77,16 @@ type BackupOptions = { watch?: PackWatch; now?: () => number };
 /** One backup into the picked folder, sealed with the saved backup password, and the
     folder's record updated to match. "Back up now" and the schedule both come through here.
     The caller has already checked the folder is granted (and, for a click, asked for it). */
-export async function backUpToWebFolder(
+export function backUpToWebFolder(
   destination: WebBackupDestination,
   options: BackupOptions = {}
+): Promise<{ result: WebBackupResult; destination: WebBackupDestination }> {
+  return exclusive(() => backUp(destination, options));
+}
+
+async function backUp(
+  destination: WebBackupDestination,
+  options: BackupOptions
 ): Promise<{ result: WebBackupResult; destination: WebBackupDestination }> {
   const result = await attempt(destination, options).catch(
     (error): WebBackupResult => ({ outcome: 'failed', reason: (error as Error)?.message || 'web-backup-failed' })
@@ -98,7 +126,7 @@ async function noted(
     console.warn('could not note the backup in the folder record', error);
     return { ...destination, ...change };
   });
-  for (const listener of listeners) listener();
+  changed();
   return next;
 }
 
@@ -143,13 +171,54 @@ async function reportFailure(failedNow: boolean, at: number) {
   if (prefs.heldExportFailureNotice !== step.held) await setPreferenceDurably('heldExportFailureNotice', step.held);
 }
 
+const SYNC_TOAST = {
+  merged: () => m.exp_folder_merged_toast(),
+  'wrong-password': () => m.exp_folder_wrong_password_toast(),
+  'no-space': () => m.exp_folder_no_space_toast()
+} as Record<string, () => string>;
+
+/* Another device's newer archive, merged through the import screen's Merge. A folder the
+   browser does not grant now is left for the export screen to show; the position stays. */
+async function syncFromFolder(signal: AbortSignal, now: number) {
+  const sync = await loadFolderSync();
+  if (!sync.enabled) return;
+  const password = await journal.archive.readBackupPassword();
+  if (password === null) return;
+  signal.throwIfAborted();
+  const result = await exclusive(async () => {
+    // Read inside the turn, so a backup that just landed is already counted as its own.
+    const destination = await loadBackupDestination();
+    if (!destination) return null;
+    return runWebFolderSync(destination.folder, {
+      own: destination.written,
+      position: sync.position,
+      password,
+      merge: (contents) => journal.archive.merge(contents),
+      signal
+    });
+  });
+  if (!result || result.outcome === 'none' || result.outcome === 'lost-access') return;
+  await saveFolderSync({ ...sync, position: result.position, last: { outcome: result.outcome, at: now } });
+  changed();
+  toast((SYNC_TOAST[result.outcome] ?? m.exp_folder_failed_toast)(), { kind: 'folder-sync' });
+}
+
 async function run(owner: AbortController, now: number) {
   try {
-    const destination = await loadBackupDestination();
-    if (!destination || !(await journal.archive.hasBackupPassword())) {
+    const found = await loadBackupDestination();
+    if (!found || !(await journal.archive.hasBackupPassword())) {
       await reportFailure(false, now);
       return;
     }
+    try {
+      await syncFromFolder(owner.signal, now);
+    } catch (error) {
+      if (owner.signal.aborted) return;
+      console.error('folder sync failed', error);
+    }
+    owner.signal.throwIfAborted();
+    // Read again: a backup a click wrote while the merge ran has moved it.
+    const destination = (await loadBackupDestination()) ?? found;
     const failure = destination.lastFailure;
     const due =
       now >= nextDueAt({ schedule: prefs.autoExportSchedule, lastSuccessAt: destination.lastSuccessAt }) &&

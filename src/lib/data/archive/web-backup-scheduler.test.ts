@@ -7,15 +7,22 @@ import type { ArchiveSnapshot } from '../journal/archive.ts';
 import { emptyArchiveJournal } from '../journal/archiveSections.ts';
 import { PREFERENCE_DEFAULTS } from '../prefs/catalogue.ts';
 import { memoryFolder } from './test-support/memory-folder.ts';
-import type { WebBackupDestination } from './web-backup-destination.ts';
+import type { WebBackupDestination, WebFolderSync } from './web-backup-destination.ts';
+import { collect } from './container.ts';
+import { packArchive } from './pack.ts';
+import { portablePreferences } from './payload.ts';
 
 const { toast, stored, preferenceState, archive } = vi.hoisted(() => ({
   toast: vi.fn(),
-  stored: { destination: null as WebBackupDestination | null },
+  stored: {
+    destination: null as WebBackupDestination | null,
+    sync: null as WebFolderSync | null
+  },
   preferenceState: {} as Record<string, unknown>,
   archive: {
     hasBackupPassword: async () => true,
     readBackupPassword: async () => 'the saved backup password' as string | null,
+    merge: vi.fn(async (_contents: unknown) => {}),
     snapshot: async (): Promise<ArchiveSnapshot> => {
       throw new Error('set in beforeEach');
     }
@@ -23,7 +30,13 @@ const { toast, stored, preferenceState, archive } = vi.hoisted(() => ({
 }));
 
 vi.mock('$lib/paraglide/messages', () => ({
-  m: { notif_export_failure_notice_title: () => 'Scheduled backup failed' }
+  m: {
+    notif_export_failure_notice_title: () => 'Scheduled backup failed',
+    exp_folder_merged_toast: () => 'Merged',
+    exp_folder_wrong_password_toast: () => 'Another password',
+    exp_folder_no_space_toast: () => 'No space',
+    exp_folder_failed_toast: () => 'Could not merge'
+  }
 }));
 vi.mock('$lib/stores/toasts.svelte', () => ({ toast }));
 vi.mock('$lib/data/prefs/store.svelte', () => ({
@@ -40,7 +53,11 @@ vi.mock('./web-backup-destination', () => ({
   recordBackupSuccess: async (destination: WebBackupDestination, at: number, written: string[]) =>
     (stored.destination = { ...destination, lastSuccessAt: at, written, lastFailure: null }),
   recordBackupFailure: async (destination: WebBackupDestination, kind: 'failed' | 'lost-access', at: number) =>
-    (stored.destination = { ...destination, lastFailure: { at, kind } })
+    (stored.destination = { ...destination, lastFailure: { at, kind } }),
+  loadFolderSync: async () => stored.sync ?? { enabled: false, position: { through: 0, tried: [] }, last: null },
+  saveFolderSync: async (sync: WebFolderSync) => {
+    stored.sync = sync;
+  }
 }));
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -72,6 +89,8 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
   vi.setSystemTime(START);
   toast.mockClear();
+  archive.merge.mockReset();
+  stored.sync = null;
   Object.assign(preferenceState, { ...PREFERENCE_DEFAULTS, name: 'Alicja', lastBackupAt: null });
   options = {};
   folder = memoryFolder(options);
@@ -231,3 +250,79 @@ describe('scheduled backups on the web', () => {
     expect(backups()).toHaveLength(1);
   });
 });
+
+/** An archive another device wrote, from the same packer, under its own name. */
+async function phoneArchive(password = 'the saved backup password') {
+  return collect(packArchive({
+    journal: { ...emptyArchiveJournal() },
+    preferences: portablePreferences(PREFERENCE_DEFAULTS),
+    files: [],
+    readFile: async () => new Uint8Array()
+  }, password));
+}
+const PHONE = 'auto-phone-journal-2026-12-06-20261206T080000Z.gnd';
+const syncOn = () => (stored.sync = { enabled: true, position: { through: 0, tried: [] }, last: null });
+
+describe('folder sync on the web', () => {
+  test('is off until switched on: an archive from another device is left alone', async () => {
+    folder.put(PHONE, await phoneArchive(), START - DAY);
+    await openAt(START);
+    expect(archive.merge).not.toHaveBeenCalled();
+    expect(stored.sync).toBeNull();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  test("switched on, another device's archive is merged after unlock, before that check's backup, and says so", async () => {
+    syncOn();
+    folder.put(PHONE, await phoneArchive(), START - DAY);
+    const order: string[] = [];
+    archive.merge.mockImplementation(async () => void order.push('merge'));
+    const snapshot = archive.snapshot;
+    archive.snapshot = async () => (order.push('backup'), snapshot());
+
+    await openAt(START);
+
+    expect(order).toEqual(['merge', 'backup']);
+    expect(toast).toHaveBeenCalledWith('Merged', { kind: 'folder-sync' });
+    expect(stored.sync).toEqual({ enabled: true, position: { through: START - DAY, tried: [PHONE] }, last: { outcome: 'merged', at: START } });
+    // Its own backup, written just after, is never merged back.
+    await openAt(START + 8 * DAY);
+    expect(archive.merge).toHaveBeenCalledTimes(1);
+  });
+
+  test('an archive under another password is reported once and not tried again', async () => {
+    syncOn();
+    folder.put(PHONE, await phoneArchive('another password'), START - DAY);
+    await openAt(START);
+    await openAt(START + 2 * DAY);
+    expect(toast.mock.calls.filter(([text]) => text === 'Another password')).toHaveLength(1);
+    expect(stored.sync?.last).toEqual({ outcome: 'wrong-password', at: START });
+    expect(archive.merge).not.toHaveBeenCalled();
+  });
+
+  test('without the browser granting the folder, nothing is read, nothing asked, and the position stays', async () => {
+    syncOn();
+    folder.put(PHONE, await phoneArchive(), START - DAY);
+    folder.setPermission('prompt');
+    await openAt(START);
+    expect(archive.merge).not.toHaveBeenCalled();
+    expect(folder.asked).not.toContain('request');
+    expect(stored.sync?.position).toEqual({ through: 0, tried: [] });
+    folder.setPermission('granted');
+    await openAt(START + 2 * 60 * 60 * 1000);
+    expect(archive.merge).toHaveBeenCalledTimes(1);
+  });
+
+  test('a lock before Merge begins leaves the archive for after unlock', async () => {
+    syncOn();
+    folder.put(PHONE, await phoneArchive(), START - DAY);
+    vi.setSystemTime(START);
+    scheduler.startWebBackupScheduler();
+    await scheduler.stopWebBackupScheduler(); // locked before the check got anywhere
+    await settle();
+    expect(archive.merge).not.toHaveBeenCalled();
+    await openAt(START + 2 * 60 * 1000);
+    expect(archive.merge).toHaveBeenCalledTimes(1);
+  });
+});
+
