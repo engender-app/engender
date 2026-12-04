@@ -19,7 +19,7 @@ import org.junit.rules.TemporaryFolder;
 
 /**
  * What a crash leaves in the app's private storage: class names and frames, the shape
- * ticket 02's web record has, and never a message, which can hold a path, a query or
+ * the web build's crash record has, and never a message, which can hold a path, a query or
  * something the person wrote.
  */
 public class NativeCrashTest {

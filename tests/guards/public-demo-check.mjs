@@ -1,4 +1,4 @@
-/* The hosted demo build is fit to send a stranger to (public-demo ticket 01).
+/* The hosted demo build is fit to send a stranger to.
 
    VITE_DEMO=1 ENGENDER_PUBLIC_DEMO=1 npm run build
    node tests/guards/public-demo-check.mjs

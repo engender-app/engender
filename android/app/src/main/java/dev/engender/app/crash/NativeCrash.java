@@ -23,8 +23,8 @@ import org.json.JSONObject;
 /**
  * The newest crash of this app's own process, kept in its private storage until the next
  * start that gets past every gate (ADR draft-crash-location-outside-the-journal). The web
- * side reads it through {@link NativeCrashPlugin} and shows it as ticket 02's notice, so
- * the record has the web record's shape: a type, frames, the app version and the day.
+ * side reads it through {@link NativeCrashPlugin} and shows it in the same After a crash
+ * notice as a web crash, so the record has the web record's shape: a type, frames, the app version and the day.
  *
  * <p>Only class names and frames are kept. {@code getMessage()} is never called, because a
  * message can hold a path, a query or something the person wrote. Frames are written as
