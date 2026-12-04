@@ -128,7 +128,8 @@ Setting it up once:
    `/etc/nginx/snippets/engender-demo-headers.conf` and
    `deploy/nginx/demo-site.conf` as `/etc/nginx/snippets/engender-demo-site.conf`.
 4. Issue the certificate with the HTTP bootstrap procedure above, for
-   `demo.engender.app`.
+   `demo.engender.app`. The deploy hook installed there reloads nginx when it
+   renews.
 5. Install `deploy/nginx/demo.conf` as
    `/etc/nginx/sites-available/engender-demo.conf`, link it into
    `sites-enabled`, then `sudo nginx -t` and reload. Until the first upload
@@ -139,18 +140,20 @@ Uploading a release, from a checkout of its tag:
 ```bash
 npm ci && npm run build:demo-hosting
 node tests/guards/public-demo-check.mjs
-release=/srv/engender-demo/releases/$(git describe --tags)
+release=/srv/engender-demo/releases/$(git describe --tags --exact-match)
 rsync -a --delete build/ "zabka-vps:$release/"
 ssh zabka-vps "ln -sfn $release /srv/engender-demo/next && mv -T /srv/engender-demo/next /srv/engender-demo/current"
 ```
 
 `mv -T` replaces the `current` symlink in one rename, so no request sees half
 of two builds. Keep the previous release directory until the new one has been
-checked, then delete it. To check, `curl -sI https://demo.engender.app/` shows
+checked, then delete it. `--exact-match` stops the upload when the checkout is
+not exactly on a tag. To check, `curl -sI https://demo.engender.app/` shows
 `X-Robots-Tag: noindex` and the Journal's security headers, and the page opens
-on Nina's journal in English and Polish. Opening it adds nothing to either
-counter on `stats.engender.app`: the demo build sends no count, and this site
-has no counting path.
+on Nina's journal in English and, after the language switch in the demo bar, in
+Polish. Note both counters on `stats.engender.app`, open the demo, and check
+they have not moved: the demo build sends no count, and this site has no
+counting path.
 
 ## Private page-opening counts on the maintainer's VPS
 
