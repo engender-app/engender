@@ -252,6 +252,7 @@
   "boot_schema_too_new_retry": "Check for an update",
   "boot_schema_too_new_still_old": "No newer version is available yet. Try again later.",
   "boot_schema_too_new_title": "Your journal is newer than this version",
+  "cal_back_to_top": "Back to top",
   "cal_close_month": "Hide month",
   "cal_jump_has_entries": "has entries",
   "cal_jump_month": "Jump to month",

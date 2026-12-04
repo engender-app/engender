@@ -254,6 +254,7 @@
   "boot_schema_too_new_retry": "Sprawdź aktualizacje",
   "boot_schema_too_new_still_old": "Nowsza wersja nie jest jeszcze dostępna. Spróbuj później.",
   "boot_schema_too_new_title": "Dziennik jest nowszy niż ta wersja",
+  "cal_back_to_top": "Na górę",
   "cal_close_month": "Ukryj miesiąc",
   "cal_jump_has_entries": "są wpisy",
   "cal_jump_month": "Przejdź do miesiąca",

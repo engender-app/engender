@@ -890,7 +890,7 @@ try {
   if (days < 2) throw new Error(`the door drew ${days} day(s) of entries`);
   await page.waitForSelector('[data-entry-card]');
   const shown = await page.locator('[data-day-card]').count();
-  await page.locator('[data-day-card]').last().scrollIntoViewIfNeeded();
+  await page.locator('[data-app-scroll-region]').evaluate((el) => el.scrollTo(0, el.scrollHeight));
   await page.waitForFunction(shown => document.querySelectorAll('[data-day-card]').length > shown, shown);
   ok('the Journal door leads with the entries and grows them as the list ends');
 } catch (e) { fail('the Journal door blocks', e); }

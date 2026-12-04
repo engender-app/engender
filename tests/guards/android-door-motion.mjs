@@ -324,11 +324,11 @@ try {
   try {
     await door('calendar');
     assert.equal(await page.locator(`${activeRetained} [data-cal-month-btn]`).textContent(), clock.beforeLabel);
-    const shownDays = await page.locator(`${activeRetained} .cal-days > [data-day-card]`).count();
+    const shownDays = await page.locator(`${activeRetained} .cal-days [data-day-card]`).count();
     assert.ok(shownDays >= 5);
-    await page.locator(`${activeRetained} .cal-days > [data-day-card]`).last().scrollIntoViewIfNeeded();
+    await page.locator('[data-app-scroll-region]').evaluate((el) => el.scrollTo(0, el.scrollHeight));
     await page.waitForFunction((shown) =>
-      document.querySelectorAll('[data-retained-active] .cal-days > [data-day-card]').length > shown, shownDays);
+      document.querySelectorAll('[data-retained-active] .cal-days [data-day-card]').length > shown, shownDays);
     await page.locator(`${activeRetained} [data-cal-open]`).click();
     const presentation = page.locator(`${activeRetained} [data-presentation-highlight]`).first();
     await presentation.click();
@@ -343,7 +343,7 @@ try {
     assert.equal(await page.locator(`${activeRetained} [data-cal-month-btn]`).textContent(), clock.afterLabel,
       'hidden Calendar revisit kept previous month across midnight');
     assert.equal(await page.locator(`${activeRetained} [data-cal-open]`).getAttribute('aria-expanded'), 'false');
-    assert.equal(await page.locator(`${activeRetained} .cal-days > [data-day-card]`).count(), 5,
+    assert.equal(await page.locator(`${activeRetained} .cal-days [data-day-card]`).count(), 5,
       'hidden Calendar revisit kept expanded recent-day cap');
     assert.equal(await page.locator(`${activeRetained} [data-hm-cell-highlight]`).count(), 0);
     await page.locator(`${activeRetained} [data-cal-open]`).click();

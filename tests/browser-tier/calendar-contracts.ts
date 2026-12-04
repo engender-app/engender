@@ -63,12 +63,25 @@ export async function calendarContracts(): Promise<Result[]> {
       root().querySelector('[data-entry-note]') &&
       !root().querySelector('.card,.list-group,.list-row,.empty-state,[data-week-strip]')
   );
-  await check('Earlier days load as the end of the list comes near', async () => {
-    const days = () => root().querySelectorAll('.cal-days > [data-day-card]');
+  const region = () => node(document, '[data-app-scroll-region]');
+  await check('Earlier days load once the end of the list is in view, five at a time', async () => {
+    const days = () => root().querySelectorAll('.cal-days [data-day-card]');
     const count = days().length;
-    days()[count - 1].scrollIntoView({ block: 'end' });
+    region().scrollTo({ top: region().scrollHeight, behavior: 'instant' });
     await until(() => days().length > count, 'earlier days');
-    return (days().length - count) % 5 === 0;
+    return days().length - count === 5;
+  });
+  await check('A new batch rises in, each day by its place in the batch', () => {
+    const fresh = [...root().querySelectorAll('.cal-days > .cal-day.stagger-in')];
+    const places = fresh.map((d) => (d as HTMLElement).style.getPropertyValue('--stagger-i'));
+    return fresh.length === 5 && places.join() === '0,1,2,3,4';
+  });
+  await check('Back to top shows past the second entry and takes the region back up', async () => {
+    const button = () => root().querySelector<HTMLElement>('[data-cal-to-top]');
+    await until(() => button(), 'back to top');
+    button()!.click();
+    await until(() => region().scrollTop === 0 && !button(), 'back at the top');
+    return document.activeElement === region();
   });
   node(root(), '[data-cal-open]').click();
   await until(() => root().querySelector('[data-cal-month-state="grid"]'), 'expanded calendar');

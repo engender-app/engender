@@ -105,7 +105,7 @@ try {
   const dayCount = () => page.evaluate(() => document.querySelectorAll('.cal-days [data-day-card]').length);
   while (await dayCount() < 15) {
     const before = await dayCount();
-    await page.locator('.cal-days [data-day-card]').last().scrollIntoViewIfNeeded();
+    await page.locator('[data-app-scroll-region]').evaluate((el) => el.scrollTo(0, el.scrollHeight));
     await page.waitForFunction(before => document.querySelectorAll('.cal-days [data-day-card]').length > before, before);
   }
   const grown = await dayCount();
