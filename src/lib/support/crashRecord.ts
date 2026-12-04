@@ -75,14 +75,19 @@ export function rememberCrash(storage: Storage, record: CrashRecord): void {
 }
 
 /** The stored record, or null when there is none or what is stored is not one. */
+/** A stored value, from localStorage or Android's record (NativeCrash.java), if it has a
+    record's shape. */
+export function asCrashRecord(value: unknown): CrashRecord | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { type, frames, appVersion, day } = value as Record<string, unknown>;
+  if (typeof type !== 'string' || typeof appVersion !== 'string' || typeof day !== 'string') return null;
+  if (!Array.isArray(frames) || !frames.every((frame) => typeof frame === 'string')) return null;
+  return { type, frames, appVersion, day };
+}
+
 export function readCrash(storage: Storage): CrashRecord | null {
   try {
-    const value: unknown = JSON.parse(storage.getItem(CRASH_KEY) ?? 'null');
-    if (typeof value !== 'object' || value === null) return null;
-    const { type, frames, appVersion, day } = value as Record<string, unknown>;
-    if (typeof type !== 'string' || typeof appVersion !== 'string' || typeof day !== 'string') return null;
-    if (!Array.isArray(frames) || !frames.every((frame) => typeof frame === 'string')) return null;
-    return { type, frames, appVersion, day };
+    return asCrashRecord(JSON.parse(storage.getItem(CRASH_KEY) ?? 'null'));
   } catch {
     return null;
   }
@@ -156,5 +161,30 @@ export function startSession(storage: Storage, where: Where): Session {
       forgetFound();
     },
     forgetFound
+  };
+}
+
+/** Where Android keeps the record its own process left (support/native-crash-bridge.ts). */
+export interface NativeCrashStore {
+  read(): Promise<{ record: unknown }>;
+  forget(): Promise<void>;
+}
+
+/** Android's record, if there is one, and a way to forget it once. It is shown in place of
+    a web record: the process that wrote it ended after anything the page noted. */
+export async function takeNativeCrash(
+  store: NativeCrashStore
+): Promise<{ record: CrashRecord; forget(): void } | null> {
+  const found = await store.read().catch(() => ({ record: null }));
+  const record = asCrashRecord(found.record);
+  if (!record) return null;
+  let forgotten = false;
+  return {
+    record,
+    forget() {
+      if (forgotten) return;
+      forgotten = true;
+      void store.forget().catch(() => {});
+    }
   };
 }

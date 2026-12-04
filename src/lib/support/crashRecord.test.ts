@@ -11,7 +11,8 @@ import {
   forgetCrash,
   readCrash,
   rememberCrash,
-  startSession
+  startSession,
+  takeNativeCrash
 } from './crashRecord.ts';
 import { clearBrowserMirrors } from '../data/reset.ts';
 
@@ -159,4 +160,23 @@ test('a start keeps the record it found until it gets in, and a newer one surviv
   assert.equal(readCrash(storage)?.type, 'RangeError', 'the crash during this session is the next start’s');
   next.forgetFound();
   assert.equal(readCrash(storage)?.type, 'RangeError');
+});
+
+test("Android's record is taken if it has a record's shape, and forgotten once", async () => {
+  const record = { type: 'java.lang.IllegalStateException', frames: ['at a.b.c(SourceFile:12)'], appVersion: '1.3.0', day: '2026-12-04' };
+  let forgets = 0;
+  const store = (value: unknown, fails = false) => ({
+    read: () => (fails ? Promise.reject(new Error('no bridge')) : Promise.resolve({ record: value })),
+    forget: async () => void forgets++
+  });
+
+  assert.equal(await takeNativeCrash(store(null)), null);
+  assert.equal(await takeNativeCrash(store({ type: 'x' })), null);
+  assert.equal(await takeNativeCrash(store(record, true)), null);
+
+  const taken = await takeNativeCrash(store(record));
+  assert.deepEqual(taken?.record, record);
+  taken?.forget();
+  taken?.forget();
+  assert.equal(forgets, 1);
 });

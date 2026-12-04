@@ -138,6 +138,16 @@ public class DeviceStoresTest {
     }
 
     @Test
+    public void aResetDeletesTheCrashRecord() throws Exception {
+        File record = dev.engender.app.crash.NativeCrash.file(context);
+        java.nio.file.Files.write(record.toPath(), "{\"type\":\"java.lang.IllegalStateException\"}".getBytes());
+
+        wipe();
+
+        assertFalse("the crash record survived the reset", record.exists());
+    }
+
+    @Test
     public void aResetOnAPhoneWithNothingOnItIsNotAnError() {
         // The reset is also reachable straight after onboarding, before any
         // reminder, destination or password exists.
