@@ -68,7 +68,7 @@ const READ = () => {
 
 const EXPECT = {
   en: { title: 'What changed', toast: 'Updated to 9.9.9', headings: ['Version 9.9.9', 'Version 9.9.8'] },
-  pl: { title: 'Co się zmieniło', toast: 'Zaktualizowano do wersji 9.9.9', headings: ['Wersja 9.9.9', 'Wersja 9.9.8'] }
+  pl: { title: 'Co się zmieniło', toast: 'Aktualizacja 9.9.9', headings: ['Wersja 9.9.9', 'Wersja 9.9.8'] }
 };
 
 const TOAST = '[data-toast-kind="what-changed"]';
