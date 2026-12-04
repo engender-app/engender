@@ -72,8 +72,8 @@ everywhere outside the unlocked journal. Read the
 > recovery key can unlock a journal still on your device, but it can't bring
 > back a deleted one.
 
-Restore the Archive to open your journal on another device. On Android you can
-also schedule encrypted backups to a folder. CSV files, journal books and
+Restore the Archive to open your journal on another device. On Android, and in
+Chrome and Edge, you can also schedule encrypted backups to a folder. CSV files, journal books and
 clinician summaries are not encrypted: anyone you share them with can read
 them.
 
