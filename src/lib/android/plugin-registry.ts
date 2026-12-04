@@ -17,7 +17,7 @@ export const androidPluginOwners = {
   permissions: 'permissions/android-bridge',
   statusBar: 'android/status-bar-bridge',
   stepBack: 'android/step-back-bridge',
-  nativeCrash: 'support/native-crash-bridge',
+  nativeCrash: 'android/native-crash-bridge',
   // Official @capacitor/app plugin, not one of ours - imported directly
   // from that package rather than through registerAndroidPlugin() below,
   // but still asserted at startup like every other required plugin
