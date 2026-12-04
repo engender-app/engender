@@ -758,7 +758,6 @@
      control line already says this screen moves months, and the button only
      has to say the words are where the bigger jump lives. */
   .cal-month-btn {
-    font: inherit;
     color: inherit;
     background: none;
     border: none;

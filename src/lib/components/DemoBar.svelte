@@ -291,7 +291,7 @@
   :global(.demo-group) { display: inline-flex; gap: 2px; background: light-dark(#d7d2cb, #37322d); border-radius: 10px; padding: 3px; }
   :global(.demo-btn) {
   border: none; background: none; cursor: pointer;
-  font: inherit; font-size: var(--text-sm); color: inherit;
+  font-size: var(--text-sm); color: inherit;
   padding: 4px 12px; border-radius: 8px;
   display: inline-flex; align-items: center; gap: 6px;
   }
@@ -304,7 +304,7 @@
   :global(.demo-btn.is-active) { background: light-dark(#fdfcfb, #57504a); font-weight: var(--weight-bold); }
   :global(.demo-jump) { margin-left: auto; }
   :global(.demo-jump select) {
-  font: inherit; font-size: var(--text-sm);
+  font-size: var(--text-sm);
   padding: 5px 10px; border-radius: 8px;
   border: 1px solid light-dark(#c5bfb8, #4a443e);
   background: light-dark(#fdfcfb, #37322d); color: inherit;

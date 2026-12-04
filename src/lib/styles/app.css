@@ -1264,7 +1264,7 @@ html[data-a11y-motion='reduce']::view-transition-new(*.field-part) {
   padding: 0 var(--space-4);
   border: none; border-radius: var(--r-block);
   background: var(--accent); color: var(--on-accent);
-  font: inherit; font-weight: var(--weight-bold);
+  font-weight: var(--weight-bold);
   cursor: pointer;
 }
 .rail-item {

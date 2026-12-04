@@ -323,7 +323,6 @@
     border: 0;
     background: none;
     color: var(--accent-ink);
-    font: inherit;
     font-size: var(--text-sm);
     font-weight: var(--weight-bold);
     text-align: left;

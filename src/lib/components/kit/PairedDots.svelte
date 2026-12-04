@@ -76,7 +76,6 @@
     border: 0;
     background: none;
     padding: 0;
-    font: inherit;
     text-align: left;
     color: inherit;
     cursor: pointer;
