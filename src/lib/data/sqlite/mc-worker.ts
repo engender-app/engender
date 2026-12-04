@@ -295,8 +295,10 @@ onmessage = (event: MessageEvent<Request>) => {
       if (op === 'attach' || op === 'open') openError = error as Error;
       /* The message crosses the worker boundary as a string; the key never
          appears in one - SQLite reports codes ("file is not a database"),
-         not the PRAGMA text. */
-      postMessage({ id, ok: false, error: String((error as Error)?.message ?? error) });
+         not the PRAGMA text. A DOMException keeps its name, which is what
+         boot recognises a file another tab holds by. */
+      const text = error instanceof DOMException ? `${error.name}: ${error.message}` : String((error as Error)?.message ?? error);
+      postMessage({ id, ok: false, error: text });
     }
   });
 };

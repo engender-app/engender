@@ -239,6 +239,7 @@
   "boot_details_copy_failed": "Nie udało się ich skopiować. Zaznacz tekst poniżej i skopiuj go ręcznie.",
   "boot_failed_below_baseline": "Ten dziennik pochodzi z wczesnej wersji {appName} i ta wersja nie może go otworzyć. Wyeksportuj go w wersji, w której powstał, albo zacznij od nowa.",
   "boot_failed_engine": "Dziennik nie uruchomił się na tym urządzeniu. Nic się w nim nie zmieniło.",
+  "boot_failed_open_elsewhere": "Dziennik jest otwarty w innej karcie. Zamknij tamtą kartę i spróbuj ponownie.",
   "boot_failed_storage_full": "Brakuje miejsca, żeby otworzyć dziennik. Zwolnij trochę i spróbuj ponownie.",
   "boot_failed_unknown": "Jeśli ponowna próba nie pomoże, skopiuj szczegóły do zgłoszenia błędu.",
   "boot_failed_unreadable": "Klucz z tego urządzenia nie otwiera tego dziennika.",

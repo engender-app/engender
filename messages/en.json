@@ -237,6 +237,7 @@
   "boot_details_copy_failed": "Couldn’t copy them. Select the text below and copy it by hand.",
   "boot_failed_below_baseline": "This journal comes from a development build of {appName}, and this version can’t open it. Export it from the build that made it, or start over.",
   "boot_failed_engine": "The journal didn’t start on this device. Nothing in it was changed.",
+  "boot_failed_open_elsewhere": "Your journal is open in another tab. Close that tab, then try again.",
   "boot_failed_storage_full": "Not enough free space to open the journal. Free some up, then try again.",
   "boot_failed_unknown": "If trying again doesn’t help, copy the details into a bug report.",
   "boot_failed_unreadable": "The key on this device doesn’t open this journal.",
