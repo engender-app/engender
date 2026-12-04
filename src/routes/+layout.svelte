@@ -500,6 +500,13 @@
     return () => controller.abort();
   });
 
+  /* Setup sends every other address back to its steps, so shares and launch routes
+     wait until it is over; a change here restarts the sync below, which takes them. */
+  let settingUp = $derived(!prefs.onboarded || page.url.pathname.startsWith('/onboarding'));
+  /* Shared photos also wait for the gate; unlocking restarts the sync below. */
+  let gateActive = $derived(locked || needsPassphrase || needsAuthentication ||
+    needsDeviceRecovery || needsAccessModeAfterRecovery);
+
   /* Every Android-only effect that used to live here one at a time -
      reminder schedule sync, stock run-out reconciliation, launch-route
      consumption, visibility/focus resync, the back button, the disguise
@@ -513,12 +520,6 @@
      that changed; see platform-sync.ts's own comment for why that is safe,
      and for why its two table-write subscriptions are the one thing this
      does not restart. */
-  /* Setup sends every other address back to its steps, so shares and launch routes
-     wait until it is over; a change here restarts the sync below, which takes them. */
-  let settingUp = $derived(!prefs.onboarded || page.url.pathname.startsWith('/onboarding'));
-  /* Shared photos also wait for the gate; unlocking restarts the sync below. */
-  let gateActive = $derived(locked || needsPassphrase || needsAuthentication ||
-    needsDeviceRecovery || needsAccessModeAfterRecovery);
   $effect(() => {
     if (!isAndroid()) return;
     // Track readiness even though Back is registered before the key arrives.
@@ -544,7 +545,7 @@
     const lockAfter = prefs.lockAfter;
     const allowScreenCapture = prefs.allowScreenCapture;
     const settingUpNow = settingUp;
-    gateActive;
+    const gateActiveNow = gateActive;
 
     let cleanup: (() => void) | undefined;
     let unmounted = false;
@@ -618,7 +619,7 @@
           },
           androidBackButton,
           androidStepBack,
-          isGateActive: () => gateActive,
+          isGateActive: () => gateActiveNow,
           reminderTexts: () => ({
             channelReminders: m.reminders(),
             channelCheckIn: m.checkin_title(),

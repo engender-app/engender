@@ -335,14 +335,17 @@
      is open again, the same as one that returned to an open screen. Photos shared from
      another app wait the same way, and can arrive while this screen is already open. */
   let active = true;
+  const claim = () => void claimPendingPhotos('photos', () => active && !adding).then(askDay);
   onMount(() => {
-    const claim = () => void claimPendingPhotos('photos', () => active && !adding).then(askDay);
-    claim();
     const stop = whenHeld(claim);
     return () => {
       active = false;
       stop();
     };
+  });
+  // Also each time the Add sheet closes: a share that arrived over it waits for that.
+  $effect(() => {
+    if (adding === null) untrack(claim);
   });
 
   const cellDate = (photo: LibraryPhoto) =>

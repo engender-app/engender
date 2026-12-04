@@ -25,7 +25,8 @@ public final class SharedPhotos {
     private SharedPhotos() {}
 
     /** Takes the share an intent carries, replacing any not taken yet. Any
-        other intent leaves a waiting share alone. */
+        other intent, or a share with nothing readable in it, leaves a waiting
+        share alone. */
     public static synchronized void capture(Intent intent, boolean restored, String ownPackage) {
         if (intent == null) return;
         if (!isFreshShare(intent.getAction(), intent.getType(), intent.getFlags(), restored)) return;
@@ -33,7 +34,7 @@ public final class SharedPhotos {
         for (Uri uri : streams(intent)) {
             if (uri != null && readable(uri.getScheme(), uri.getAuthority(), ownPackage)) uris.add(uri);
         }
-        held = uris;
+        if (!uris.isEmpty()) held = uris;
     }
 
     /** The waiting share, once. */
