@@ -590,6 +590,34 @@ await block('photo normalization and OPFS storage', 23, async () => {
   else fail('picked bytes go straight into normalize()', JSON.stringify(picked.normalizedSizes));
 });
 
+// --- "Back up now" to a folder, with an OPFS handle standing in for the picked one --
+await block('backing up to a picked folder on the web', 6, async () => {
+  const r = await load('/web-folder-backup.html', 'web-folder-backup-probe');
+  if (r.error) throw new Error(r.error);
+
+  if (r.access === 'granted' && r.keptName === 'picked-backups')
+    ok('a directory handle keeps its name through IndexedDB and the browser grants it with no prompt');
+  else fail('a directory handle survives IndexedDB and is granted', JSON.stringify({ access: r.access, kept: r.keptName }));
+
+  if (r.backup?.outcome === 'ok' && r.listed?.length === 1 && r.listed[0] === r.backup.fileName && /^auto-nina-journal-.*\.gnd$/.test(r.listed[0]))
+    ok(`the backup is written, read back and opened, and lands as ${r.listed[0]}`);
+  else fail('the backup is written, read back and opened', JSON.stringify({ backup: r.backup, listed: r.listed }));
+
+  if (r.opened?.entries === 1 && r.opened.note === 'w folderze' && r.opened.photos === 2)
+    ok('the file in the folder opens with the saved backup password, with the entry and both photo files');
+  else fail('the file in the folder opens with the saved backup password', JSON.stringify(r.opened));
+
+  if (r.passwordInPayload === false) ok('the backup password is not inside the backup');
+  else fail('the backup password is not inside the backup', String(r.passwordInPayload));
+
+  if (JSON.stringify(r.recorded) === '[1765000000000]' && typeof r.lastSuccessAt === 'number')
+    ok("the backup is recorded at the snapshot's time, and the folder keeps when it last got one");
+  else fail('the backup is recorded', JSON.stringify({ recorded: r.recorded, lastSuccessAt: r.lastSuccessAt }));
+
+  if (r.afterForget === null) ok('a reset forgets the folder');
+  else fail('a reset forgets the folder', JSON.stringify(r.afterForget));
+});
+
 // --- the archive, packed on the real platform and downloaded --
 await block('packing and downloading an archive', 10, async () => {
   const r = await load('/archive.html', 'archive-probe');

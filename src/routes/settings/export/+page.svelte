@@ -1250,11 +1250,13 @@ The rows stand from the first frame and only their
       <div class="notice notice-warn web-access-lost" role="status" data-web-access-lost transition:disclose>
         <Icon name="alert" size={20} />
         <div class="notice-body stack-3">
-          <span>{m.exp_web_access_lost()}</span>
-          <span class="small">{m.exp_web_access_hint()}</span>
-          <button class="btn btn-soft" type="button" onclick={allowWebFolderAgain} disabled={autoBusy} data-web-allow-again>
-            <span>{m.exp_web_access_allow()}</span>
-          </button>
+          <p>{m.exp_web_access_lost()}</p>
+          <p class="small">{m.exp_web_access_hint()}</p>
+          <div>
+            <button class="btn btn-soft" type="button" onclick={allowWebFolderAgain} disabled={autoBusy} data-web-allow-again>
+              <span>{m.exp_web_access_allow()}</span>
+            </button>
+          </div>
         </div>
       </div>
     {/if}
