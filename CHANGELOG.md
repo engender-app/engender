@@ -88,6 +88,10 @@ On a phone, a button no longer stays shaded after you tap it. The shade that
 answers a mouse pointer resting on a control now shows only where there is a
 mouse.
 
+In Photos, the word on each tile that says where a photo came from, such as
+Entry or Milestone, sits on a plain strip the colour of the card instead of a
+dark see-through band over the picture.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.
