@@ -162,19 +162,19 @@
   });
 
   /* A way back up once the second entry has gone off the top. Measured on the same scroll
-     as the growth, against the scroll region's top rather than the window's, which on a
-     phone are the same line and at desktop width are not. Back at the top it focuses the
-     region, because the button it was pressed on is about to leave. */
+     as the growth, against the top of whatever scrolls the list: the app's scroll region,
+     or the document where the screen is mounted without the app around it. Back at the top
+     it focuses the region, because the button it was pressed on is about to leave. */
   let pastTheTop = $state(false);
+  const scrollRegion = () => listDays?.closest<HTMLElement>('[data-app-scroll-region]') ?? null;
   const notePastTheTop = () => {
     const second = listDays?.querySelectorAll('.kit-entry')[1];
-    const region = document.getElementById('app-main');
-    pastTheTop = !!second && !!region && doorActive() &&
-      second.getBoundingClientRect().bottom < region.getBoundingClientRect().top;
+    pastTheTop = !!second && doorActive() &&
+      second.getBoundingClientRect().bottom < (scrollRegion()?.getBoundingClientRect().top ?? 0);
   };
   const backToTop = () => {
-    const region = document.getElementById('app-main');
-    region?.scrollTo({ top: 0, behavior: scrollBehavior() });
+    const region = scrollRegion();
+    (region ?? document.scrollingElement)?.scrollTo({ top: 0, behavior: scrollBehavior() });
     region?.focus({ preventScroll: true });
   };
 
