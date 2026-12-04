@@ -597,10 +597,15 @@
   /* Still in the tab order at rest (opacity, never visibility), so focus
      reaching a year is what brings the rail back for a keyboard. */
   .photo-years.is-awake .photo-years-inner,
-  .photo-years-inner:hover,
   .photo-years-inner:focus-within {
     opacity: 1;
     pointer-events: auto;
+  }
+  @media (hover: hover) {
+    .photo-years-inner:hover {
+      opacity: 1;
+      pointer-events: auto;
+    }
   }
   /* A year stands on a photograph, so it carries its own surface the way
      every other control that does already has to (.photo-edit-day above,
@@ -624,7 +629,9 @@
      right one takes the border in and the left one starts 17px in: measured from the
      border's outside edge they left a 47px target. */
   .photo-year::after { content: ''; position: absolute; inset: -2px -1px -2px calc(17px - var(--touch-target)); }
-  .photo-year:hover { color: var(--text); border-color: var(--accent-border); }
+  @media (hover: hover) {
+    .photo-year:hover { color: var(--text); border-color: var(--accent-border); }
+  }
 
   /* A video note's tile. Flat rather than the hue a photograph's
      placeholder takes (PhotoThumb.svelte), because this one is not a

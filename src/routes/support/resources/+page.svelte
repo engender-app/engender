@@ -180,5 +180,7 @@
     text-decoration: none;
   }
 
-  .resource-site:hover { text-decoration: underline; }
+  @media (hover: hover) {
+    .resource-site:hover { text-decoration: underline; }
+  }
 </style>

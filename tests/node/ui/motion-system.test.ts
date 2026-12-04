@@ -650,6 +650,45 @@ describe('tier 1, response', () => {
   it('is loaded by the app shell', () => {
     expect(readFileSync(join(root, 'src/routes/+layout.svelte'), 'utf8')).toContain("import '$lib/motion/press.css'");
   });
+
+  /* A hover tint is feedback for a pointer that hovers, and only for one. On a touch
+     screen Chromium keeps :hover on the last control tapped, so an unguarded tint stayed
+     on that control until the next tap landed somewhere else, and eight published guide
+     shots carry one. Every stylesheet under src/ and every component <style> block: a
+     :hover rule that paints sits inside @media (hover: hover). Cursor, pointer-events and
+     transition timing paint nothing, so a rule made only of them may stand outside. */
+  it('paints a hover only where the pointer can hover', () => {
+    const NOT_PAINT = /^(cursor|pointer-events|transition(-[a-z]+)?)$/;
+    const guarded = (rule: Rule) => rule.context.some((at) => /\(\s*hover\s*:\s*hover\s*\)/.test(at));
+    const cssFiles: { path: string; css: string }[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith('.css')) cssFiles.push({ path: full.slice(root.length), css: stripComments(readFileSync(full, 'utf8')) });
+      }
+    };
+    walk(join(root, 'src'));
+
+    const unguarded: string[] = [];
+    let seen = 0;
+    for (const { path, css } of [...cssFiles, ...svelteStyleBlocks()]) {
+      const found = rules(css).filter((rule) => rule.prelude.includes(':hover'));
+      /* Every :hover in the text has to be a rule this parser saw. A nested `&:hover`
+         would sit inside its parent's body, out of reach, and pass unread. */
+      expect(found.reduce((n, rule) => n + rule.prelude.split(':hover').length - 1, 0), `${path}: every :hover is a rule's selector`).toBe(
+        css.split(':hover').length - 1
+      );
+      seen += found.length;
+      for (const rule of found) {
+        if (guarded(rule)) continue;
+        if (Object.keys(declarations(rule.body)).every((prop) => NOT_PAINT.test(prop))) continue;
+        unguarded.push(`${path}: ${rule.prelude.replace(/\s+/g, ' ')}`);
+      }
+    }
+    expect(seen, 'the sweep found the hover rules it is about').toBeGreaterThan(20);
+    expect(unguarded, 'a painting :hover outside @media (hover: hover) sticks on the last control a finger tapped').toEqual([]);
+  });
 });
 
 describe('tier 2, the withdrawal', () => {

@@ -2116,7 +2116,9 @@
     outline: 3px solid transparent;
     outline-offset: -3px;
   }
-  .editor-chip:hover { background: var(--surface-2); }
+  @media (hover: hover) {
+    .editor-chip:hover { background: var(--surface-2); }
+  }
   .editor-chip.is-open { outline-color: var(--text); }
   .editor-chip:focus-visible { outline-color: var(--focus-ring); outline-offset: 2px; }
   .editor-chip-name {
@@ -2207,8 +2209,10 @@
      button must not carry it: an overlay with no handler, painted after its sibling button
      because a positioned pseudo-element with auto z-index paints in tree order, swallowed
      every press on the x. */
-  .contextual-chip:hover {
-    border-color: var(--accent-border, var(--outline));
+  @media (hover: hover) {
+    .contextual-chip:hover {
+      border-color: var(--accent-border, var(--outline));
+    }
   }
   .contextual-chip.is-active {
     background: var(--accent-soft, var(--accent));

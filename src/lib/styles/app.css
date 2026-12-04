@@ -459,7 +459,9 @@ body {
    makes the lit tab more pronounced. One ink for one
    fill across both shapes of the navigation. */
 .nav-item.is-active { color: var(--on-accent-soft); }
-.nav-item:hover { color: var(--text); }
+@media (hover: hover) {
+  .nav-item:hover { color: var(--text); }
+}
 
 /* AppNav supplies the highlight's insets. The leading edge moves first and
    the trailing edge follows after --stagger-step. Insets preserve the radius
@@ -1271,7 +1273,9 @@ html[data-a11y-motion='reduce']::view-transition-new(*.field-part) {
   transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease-out);
 }
-.rail-item:hover { background: var(--surface-2); color: var(--text); }
+@media (hover: hover) {
+  .rail-item:hover { background: var(--surface-2); color: var(--text); }
+}
 /* Not over the lit row. The hover wash predates the travelling pill and used to sit beside
    it; once the pill became the lit fill, a pointer parked on the row it just landed on
    painted --surface-2 straight over the pink - so the rail's highlight settled cool
@@ -1280,7 +1284,9 @@ html[data-a11y-motion='reduce']::view-transition-new(*.field-part) {
    because .nav-item:hover only ever changed the ink. The lit row's own ink already survives
    hover, since .rail-item.is-active is declared after it; the fill is the whole of what was
    wrong. */
-.rail-item.is-active:hover { background: none; }
+@media (hover: hover) {
+  .rail-item.is-active:hover { background: none; }
+}
 /* The fill is .nav-pill's now, the same shape the bar uses, travelling down
    instead of across. What stays here is the colour and the weight. */
 .rail-item.is-active { color: var(--on-accent-soft); font-weight: var(--weight-bold); }

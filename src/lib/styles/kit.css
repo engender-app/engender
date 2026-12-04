@@ -836,9 +836,13 @@ a.kit-entry:active {
   inset: -12px;
 }
 
-.kit-tile-dismiss:hover,
 .kit-tile-dismiss:active {
   background: color-mix(in oklab, var(--role-fill-ink) 18%, transparent);
+}
+@media (hover: hover) {
+  .kit-tile-dismiss:hover {
+    background: color-mix(in oklab, var(--role-fill-ink) 18%, transparent);
+  }
 }
 
 /* Named areas rather than relying on source order: the note is a DOM sibling

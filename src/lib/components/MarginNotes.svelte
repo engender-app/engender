@@ -197,8 +197,10 @@
     transition-property: background-color;
     transition-duration: var(--dur-fast);
   }
-  .margin-note-open:hover {
-    background: var(--surface-2);
+  @media (hover: hover) {
+    .margin-note-open:hover {
+      background: var(--surface-2);
+    }
   }
 
   .margin-note-date {
@@ -247,7 +249,9 @@
     transition-property: background-color;
     transition-duration: var(--dur-fast);
   }
-  .margin-note-add:hover {
-    background: var(--surface-2);
+  @media (hover: hover) {
+    .margin-note-add:hover {
+      background: var(--surface-2);
+    }
   }
 </style>

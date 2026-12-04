@@ -312,9 +312,11 @@
     text-decoration: none;
   }
 
-  .vos-more a:hover span {
-    text-decoration: underline;
-    text-decoration-color: var(--role-mark);
-    text-underline-offset: 3px;
+  @media (hover: hover) {
+    .vos-more a:hover span {
+      text-decoration: underline;
+      text-decoration-color: var(--role-mark);
+      text-underline-offset: 3px;
+    }
   }
 </style>

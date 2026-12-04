@@ -155,8 +155,10 @@
     opacity: 0.45;
     cursor: default;
   }
-  .year-days-step[aria-disabled='true']:hover {
-    background: none;
+  @media (hover: hover) {
+    .year-days-step[aria-disabled='true']:hover {
+      background: none;
+    }
   }
   .year-days-step[aria-disabled='true']:active {
     transform: none;

@@ -295,12 +295,16 @@
   padding: 4px 12px; border-radius: 8px;
   display: inline-flex; align-items: center; gap: 6px;
   }
-  :global(.demo-btn:hover) { background: light-dark(#e8e4df, #45403a); }
+  @media (hover: hover) {
+    :global(.demo-btn:hover) { background: light-dark(#e8e4df, #45403a); }
+  }
   /* A state jump is a second or more of writes and nothing else may start
      one while it runs, so say so rather than swallowing the
      click in silence. */
   :global(.demo-btn:disabled), :global(.demo-jump select:disabled) { opacity: 0.45; cursor: progress; }
-  :global(.demo-btn:disabled:hover) { background: none; }
+  @media (hover: hover) {
+    :global(.demo-btn:disabled:hover) { background: none; }
+  }
   :global(.demo-btn.is-active) { background: light-dark(#fdfcfb, #57504a); font-weight: var(--weight-bold); }
   :global(.demo-jump) { margin-left: auto; }
   :global(.demo-jump select) {
