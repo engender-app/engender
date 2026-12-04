@@ -54,7 +54,7 @@
   import { m } from '$lib/paraglide/messages';
   import Icon from './Icon.svelte';
   import type { Photo } from '$lib/data/types';
-  import { readThumbnail } from '$lib/stores/photoFiles';
+  import { readPhoto, readThumbnail } from '$lib/stores/photoFiles';
 
   /* Renders a stored photo's thumbnail, never the full file: the Progress
      grid draws dozens of these at 104px, and decoding a 2048px JPEG for
@@ -63,12 +63,17 @@
 
      The gradient underneath is what shows while the bytes load, and what
      stays if there are none - a photo with no stored file (the demo
-     persona's), or one whose file the sweep reclaimed. */
+     persona's), or one whose file the sweep reclaimed.
+
+     `full` reads the stored photo itself instead, for the one place a photo
+     is drawn wider than its 320px thumbnail: a milestone on its rail, at the
+     text column's width. Still gated on coming near the screen. */
   let {
     photo,
     size = 72,
     label = '',
-    bytes
+    bytes,
+    full = false
   }: {
     /** `id` is optional because a draft the editor has not saved has none
         (types.ts: identity is minted on write, never in a screen). It only
@@ -80,6 +85,7 @@
         for a photo just picked, which has been normalized but has no stored
         file until the entry it belongs to is saved. */
     bytes?: Uint8Array;
+    full?: boolean;
   } = $props();
 
   let url = $state<string | null>(null);
@@ -120,7 +126,7 @@
     let objectUrl: string | null = null;
     let stale = false;
 
-    const thumbnail = given ? Promise.resolve(given) : readThumbnail(fileName!);
+    const thumbnail = given ? Promise.resolve(given) : full ? readPhoto(fileName!) : readThumbnail(fileName!);
     thumbnail.then(
       (loaded) => {
         if (stale || !loaded) return;

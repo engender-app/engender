@@ -76,7 +76,7 @@ function readCssNumber(token: string, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-export type DurationToken = '--dur-fast' | '--dur-med' | '--dur-slow' | '--dur-press' | '--dur-authored' | '--dur-sun-open' | '--dur-bloom';
+export type DurationToken = '--dur-fast' | '--dur-med' | '--dur-slow' | '--dur-press' | '--dur-authored' | '--dur-sun-open' | '--dur-bloom' | '--dur-rail-draw';
 type DistanceToken = '--motion-distance-sm' | '--motion-distance-md';
 
 /** The values base.css authors each token at, for the no-DOM path - exported so
@@ -90,7 +90,8 @@ export const DURATION_FALLBACK: Record<DurationToken, number> = {
   '--dur-press': 260,
   '--dur-authored': 700,
   '--dur-sun-open': 900,
-  '--dur-bloom': 800
+  '--dur-bloom': 800,
+  '--dur-rail-draw': 1200
 };
 
 /* DISTANCE_FALLBACK stays exported only for its own test. */

@@ -1122,7 +1122,6 @@
   "episode_end_reason_paused": "Paused for now",
   "episode_end_reason_stopped": "Decided to stop",
   "episode_end_reason_switched": "Switched drug or route",
-  "era_band_open_aria": "Open {name}",
   "era_bound_day": "A date",
   "era_bound_no_start": "No start",
   "era_bound_open_end": "Still running",
@@ -3496,9 +3495,25 @@
   "time_picker_invalid": "Enter a time from 00:00 to 23:59.",
   "time_picker_minute": "Minute",
   "time_picker_title": "Choose a time",
-  "tl_gap_aria": "{duration} later, with no milestones",
-  "tl_gap_label": "{duration} later",
-  "tl_you_are_here": "you are here",
+  "tl_days_unit": [
+    {
+      "declarations": [
+        "input n",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": "day",
+        "nPlural=other": "days"
+      }
+    }
+  ],
+  "tl_era_kicker": "Era:",
+  "tl_era_range": "{from} to {to}",
+  "tl_era_range_open": "{from} to now",
+  "tl_you_are_here": "You are here",
   "today": "Today",
   "today_status": "today",
   "tomorrow": "Tomorrow",
