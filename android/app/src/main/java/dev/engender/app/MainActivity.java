@@ -165,16 +165,7 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
      * here, from the plugins and from the WebView's file chooser alike. */
     @Override
     public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
-        // A file picked to open is read at once, and a network drive such as
-        // Proton Drive can fail that read, which the page can only report as
-        // an unreadable file. So every open picker lists local roots only.
-        // The WebView's file input asks with GET_CONTENT, whose picker also
-        // lists other apps that answer it, and those ignore EXTRA_LOCAL_ONLY;
-        // OPEN_DOCUMENT shows the same picker without that list. Save and
-        // folder pickers keep their cloud destinations.
-        String action = intent.getAction();
-        if (Intent.ACTION_GET_CONTENT.equals(action)) intent.setAction(Intent.ACTION_OPEN_DOCUMENT);
-        if (Intent.ACTION_OPEN_DOCUMENT.equals(intent.getAction())) intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+        keepOpenPickersLocal(intent);
         boolean opening = requestCode >= 0;
         // The handler is another app and may draw translucent over the
         // WebView, so the cover goes up before it exists, not when this
@@ -196,6 +187,19 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
             if (covered) runOnUiThread(this::revealLeaveCover);
             throw e;
         }
+    }
+
+    /** A file picked to open is read at once, and a network drive such as
+     * Proton Drive can fail that read, which the page can only report as an
+     * unreadable file. So the document pickers list local roots only. The
+     * WebView's file input asks with GET_CONTENT, whose picker also lists
+     * other apps that answer it, and those ignore EXTRA_LOCAL_ONLY;
+     * OPEN_DOCUMENT shows the same picker without that list. The system
+     * photo picker (ACTION_PICK_IMAGES), save pickers and folder pickers
+     * keep their cloud sources and destinations. */
+    private static void keepOpenPickersLocal(Intent intent) {
+        if (Intent.ACTION_GET_CONTENT.equals(intent.getAction())) intent.setAction(Intent.ACTION_OPEN_DOCUMENT);
+        if (Intent.ACTION_OPEN_DOCUMENT.equals(intent.getAction())) intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
     }
 
     private boolean handlerVerified(Intent intent) {
