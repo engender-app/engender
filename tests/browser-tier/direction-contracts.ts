@@ -1,7 +1,7 @@
 import { flushSync } from 'svelte';
 import { mountInto } from './mount';
 import { mountScreen, until } from './mount-screen';
-import { fixture, assertions, node, style, type Result } from './screen-contracts/fixture';
+import { fixture, assertions, node, style, nativeSearchCancelHidden, type Result } from './screen-contracts/fixture';
 import KitGallery from './kit-gallery.svelte';
 import ControlsGallery from './controls-gallery.svelte';
 import TileBlockGallery from './tile-block-gallery.svelte';
@@ -461,6 +461,7 @@ export async function directionContracts(): Promise<Result[]> {
       getComputedStyle(input).color === resolved(input, 'var(--text)')
     );
   });
+  await check('Transition search hides the browser clear cross', () => nativeSearchCancelHidden(screen.target));
   await screen.remove();
   return results;
 }
