@@ -1734,7 +1734,6 @@
   "ms_celebrate_label": "Celebrate it",
   "ms_date_hint": "Past or future.",
   "ms_default_name": "Milestone",
-  "ms_delete_aria": "Delete {name}",
   "ms_delete_hint": "Its photo is removed too. ",
   "ms_delete_q": "Delete “{name}”?",
   "ms_delete_sheet": "Delete milestone",
@@ -1742,22 +1741,6 @@
   "ms_description_placeholder": "How it felt",
   "ms_edit_title": "Edit milestone",
   "ms_intro": "Past milestones return as anniversaries.",
-  "ms_log_heading": "Every milestone",
-  "ms_log_heading_count": [
-    {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
-      "match": {
-        "countPlural=one": "{count} milestone",
-        "countPlural=other": "{count} milestones"
-      }
-    }
-  ],
   "ms_name_placeholder": "e.g. First laser session",
   "ms_new_title": "Your milestone",
   "ms_none": "No milestones yet.",

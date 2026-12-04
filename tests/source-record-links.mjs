@@ -147,8 +147,7 @@ try {
         procedureId: kind === 'procedure' ? id : null, roadmapGoalKey: kind === 'goal' ? id : null });
     }, { milestone: fixture.milestone, kind, id: fixture[kind] });
     await visit('/transition/milestones');
-    await page.locator('[data-ms-log-toggle]').click();
-    await page.locator(`[data-milestone="${fixture.milestone}"]`).click();
+    await page.locator(`.tl-block[data-anchor="${fixture.milestone}"] [data-tl-open]`).click();
     await page.locator('#ms-name').waitFor();
     await page.getByRole('dialog').locator('[data-notice-action]').first().click();
     if (kind === 'procedure') await page.locator(`[data-recovery-log="${fixture.procedure}"]`).waitFor();

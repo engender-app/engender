@@ -1651,7 +1651,7 @@ try {
   if (JSON.stringify(milestoneNames) !== JSON.stringify(expectedMilestones)) {
     throw new Error('milestones out of order: ' + JSON.stringify(milestoneNames));
   }
-  if (!(await page.locator('[data-river]').count())) throw new Error('the rail drew no river from the entries');
+  if (!(await page.locator('[data-bars] rect').count())) throw new Error('the rail drew no bars from the entries');
 
   await fresh('/media/photos');
   await page.waitForSelector('[data-photo-cell] img');

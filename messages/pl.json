@@ -1770,7 +1770,6 @@
   "ms_celebrate_label": "Świętuj",
   "ms_date_hint": "W przeszłości lub w przyszłości.",
   "ms_default_name": "Kamień milowy",
-  "ms_delete_aria": "Usuń {name}",
   "ms_delete_hint": "Zdjęcie zniknie razem z nim.",
   "ms_delete_q": "Usunąć „{name}”?",
   "ms_delete_sheet": "Usuń kamień milowy",
@@ -1778,24 +1777,6 @@
   "ms_description_placeholder": "Jak się z tym czułxś?",
   "ms_edit_title": "Edytuj kamień milowy",
   "ms_intro": "Minione kamienie milowe wracają jako rocznice.",
-  "ms_log_heading": "Wszystkie kamienie milowe",
-  "ms_log_heading_count": [
-    {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
-      "match": {
-        "countPlural=one": "{count} kamień milowy",
-        "countPlural=few": "{count} kamienie milowe",
-        "countPlural=many": "{count} kamieni milowych",
-        "countPlural=other": "{count} kamienia milowego"
-      }
-    }
-  ],
   "ms_name_placeholder": "np. pierwszy zabieg laserem",
   "ms_new_title": "Twój kamień milowy",
   "ms_none": "Jeszcze nie ma kamieni milowych.",

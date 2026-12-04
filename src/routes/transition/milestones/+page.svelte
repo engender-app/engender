@@ -5,25 +5,23 @@
   import { bootState } from '$lib/stores/boot.svelte';
   import { withSourceReturn } from '$lib/navigation/sourceRecord';
   /* Open with the rail to show which milestones fall before and after today.
-     The list below retains editing, photos and delete.
-     Tap a row to edit or use its own delete control. The header's add control
+     Tapping a milestone on it opens its editor, where it is edited or deleted, and
+     tapping an era opens the era's editor in place. The header's add control
      opens a sheet with all eight neutral templates in fixed order. */
   import { m } from '$lib/paraglide/messages';
   import { page } from '$app/state';
-  import { goto, afterNavigate } from '$app/navigation';
+  import { afterNavigate } from '$app/navigation';
   import DatePicker from '$lib/components/DatePicker.svelte';
+  import EraSheet from '$lib/components/EraSheet.svelte';
   import { journal, liveList } from '$lib/data/live/journal.svelte';
-  import { milestoneStatus } from '$lib/data/milestoneStatus';
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { resolveMilestoneOrigin } from '$lib/data/provenance';
-  import { fmtDay } from '$lib/data/dates';
   import {
     todayEpochDay,
     epochDayFromDateInputValue,
     epochDayFromDateInputValueOrToday,
     dateInputValueFromEpochDay
   } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
   import type { Milestone, MilestoneTemplate, Photo } from '$lib/data/types';
   import type { NormalizedPhoto } from '$lib/data/journal/photos';
   import type { EditorPhoto } from '$lib/stores/photoPicking';
@@ -42,7 +40,7 @@
   import Notice from '$lib/components/kit/Notice.svelte';
   import Skeleton from '$lib/components/Skeleton.svelte';
   import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import { collapse, crossfade, disclose, resize } from '$lib/motion/reveal';
+  import { crossfade, resize } from '$lib/motion/reveal';
   import { photoSection } from '$lib/components/kit/photoSection.svelte';
   import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
@@ -51,10 +49,7 @@
 
   let templates = $derived(vocabulary.milestoneTemplates);
   let picking = $state(false);
-  /* Closed by default: the rail already says what is
-     true now, and the record beneath it - where a milestone is edited or
-     deleted - is a delete affordance most visits never need open. */
-  let milestoneListOpen = $state(false);
+  let eraSheet = $state<EraSheet>();
 
   function openPicker() {
     picking = true;
@@ -145,13 +140,6 @@
     findById: (id) => sorted.find((mi) => mi.id === id)
   });
 
-  function statusText(mi: Milestone): string {
-    const s = milestoneStatus(mi, currentDay());
-    if (s.type === 'countdown') return m.ms_status_in_days({ days: m.n_days({ n: s.days ?? 0 }) });
-    if (s.type === 'today') return m.today_status();
-    return m.ms_status_years_ago({ years: m.n_years({ n: s.years ?? 0 }) });
-  }
-
   function openEditor(existing: Milestone | null, seed: MilestoneTemplate | null) {
     picking = false;
     template = seed;
@@ -160,10 +148,9 @@
 
   let restoredId = $state<string | null>(null);
   export const snapshot = {
-    capture: () => ({ editorId: record.editor?.id ?? null, milestoneListOpen }),
-    restore: (state: { editorId: string | null; milestoneListOpen: boolean }) => {
+    capture: () => ({ editorId: record.editor?.id ?? null }),
+    restore: (state: { editorId: string | null }) => {
       restoredId = state.editorId;
-      milestoneListOpen = state.milestoneListOpen;
     }
   };
   afterNavigate(({ type }) => { if (type !== 'popstate') restoredId = null; });
@@ -266,74 +253,16 @@
            empty state below. -->
       <div out:crossfade><Skeleton variant="block" count={1} /></div>
     {:else if sorted.length}
-      <!-- What is true now, before what was true before. The rail carries today's place among the milestones and the
-           hollow marks ahead of it; the list under it is the same set as
-           rows, which is where a milestone is opened, edited or deleted. -->
-      <!-- Wrapped so the whole of it can leave as one when the last milestone is deleted,
-           and the empty notice can arrive, instead of one swapping for the other in a
-           frame. -->
+      <!-- Wrapped so the rail can leave as one when the last milestone is deleted, and the
+           empty notice can arrive, instead of one swapping for the other in a frame. -->
       <div out:crossfade>
       <MilestoneRail
         milestones={sorted}
         eras={erasQuery.rows}
         entryCounts={entryCountsQuery.rows}
         onOpen={(mi) => openEditor(mi, null)}
-        onOpenEra={(id) => goto(`/settings/eras?edit=${id}`)}
+        onOpenEra={(id) => { const era = erasQuery.rows.find((e) => e.id === id); if (era) eraSheet?.open(era); }}
       />
-      <ListCard role={roleAt(activeFlag.roles, 0)}>
-        <ListRow
-          data-ms-log-toggle
-          onclick={() => (milestoneListOpen = !milestoneListOpen)}
-          aria-expanded={milestoneListOpen}
-          chevron={false}
-          title={m.ms_log_heading()}
-        >
-          {#snippet trailing()}
-            {m.ms_log_heading_count({ count: sorted.length })}
-            <Icon name={milestoneListOpen ? 'chevronDown' : 'chevronRight'} size={20} />
-          {/snippet}
-        </ListRow>
-        {#if milestoneListOpen}
-          <div data-ms-log transition:disclose>
-            {#each sorted as mi (mi.id)}
-              {@const origin = resolveMilestoneOrigin(mi)}
-              <div class="rows-divide" transition:collapse>
-                <ListRow
-                  key={mi.id}
-                  data-milestone={mi.id}
-                  icon="summit"
-                  title={mi.name}
-                  subtitle={[
-                    `${fmtDay(mi.epochDay, { day: 'numeric', month: 'short', year: 'numeric' })} · ${statusText(mi)}`,
-                    origin?.text,
-                    mi.id === prefs.journeyAnchorMilestoneId && m.journey_anchor_row_badge()
-                  ]}
-                  chevron={false}
-                  onclick={() => openEditor(mi, null)}
-                  action={{ icon: 'trash', label: m.ms_delete_aria({ name: mi.name }), onclick: () => record.askToDelete(mi) }}
-                >
-                  {#snippet leading()}
-                    <!-- A milestone that has a photograph of itself shows it. The
-                         disc with the summit in it is what a milestone without one
-                         gets, rather than the picture being a fourth thing on the
-                         row beside the glyph standing in for it.
-
-                         Round, and at the disc's own size: a list where some rows
-                         lead with a circle and others with a rounded square reads
-                         as two lists interleaved, which is what the rendered screen
-                         showed (2026-08-26). -->
-                    {#if mi.photo}
-                      <span class="ms-photo"><PhotoThumb photo={mi.photo} size={36} /></span>
-                    {:else}
-                      <span class="kit-row-ico"><Icon name="summit" size={22} /></span>
-                    {/if}
-                  {/snippet}
-                </ListRow>
-              </div>
-            {/each}
-          </div>
-        {/if}
-      </ListCard>
       </div>
     {:else}
       <div in:crossfade>
@@ -370,12 +299,15 @@
        milestone" while the heading below it said the name being typed. It
        is the title pair on both lines now, which is also the label a screen
        reader reads out. -->
+  <EraSheet bind:this={eraSheet} eras={erasQuery.rows} />
+
   <RecordSheet
     {record}
     handle="milestone"
     newTitle={m.ms_new_title()}
     editTitle={m.ms_edit_title()}
     saveLabel={(draft) => (draft.id ? m.save_changes() : m.add_milestone())}
+    deleteLabel={m.ms_delete_sheet()}
     confirm={{
       title: m.ms_delete_sheet(),
       question: (milestone) => m.ms_delete_q({ name: milestone.name }),
@@ -526,16 +458,5 @@
 <style>
   .ms-picker-heading {
     margin: 0 0 var(--space-3);
-  }
-
-  .ms-photo {
-    flex: 0 0 auto;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    overflow: hidden;
-    display: grid;
-    place-items: center;
-    border: var(--role-hairline);
   }
 </style>

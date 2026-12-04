@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Era, Milestone } from './types';
-import { railAnchors, railRiver, railScale, type SizedAnchor } from './milestoneRail';
+import { railAnchors, railRiver, railScale, riverBars, type SizedAnchor } from './milestoneRail';
 
 const TODAY = 20500;
 
@@ -129,5 +129,33 @@ describe('the river', () => {
   it('ends at today: an entry dated ahead is not drawn past it', () => {
     const river = railRiver([{ epochDay: 150, count: 3 }], 100, 140);
     expect(Math.max(...river.map((p) => p.day))).toBe(140);
+  });
+});
+
+describe('the river as bars', () => {
+  const points = [
+    { y: 0, value: 0 },
+    { y: 40, value: 1 },
+    { y: 80, value: 0 }
+  ];
+
+  it('puts a bar every pitch down the river, its value read off the river there', () => {
+    expect(riverBars(points, 10)).toEqual([
+      { y: 10, value: 0.25 },
+      { y: 20, value: 0.5 },
+      { y: 30, value: 0.75 },
+      { y: 40, value: 1 },
+      { y: 50, value: 0.75 },
+      { y: 60, value: 0.5 },
+      { y: 70, value: 0.25 }
+    ]);
+  });
+
+  it('leaves out where the river is shut', () => {
+    expect(riverBars([{ y: 0, value: 0 }, { y: 20, value: 0 }, { y: 30, value: 1 }], 5).map((b) => b.y)).toEqual([25, 30]);
+  });
+
+  it('copes with points at the same height, as a fold can make', () => {
+    expect(riverBars([{ y: 0, value: 0 }, { y: 10, value: 1 }, { y: 10, value: 0.5 }, { y: 20, value: 0 }], 10)).toEqual([{ y: 10, value: 1 }]);
   });
 });
