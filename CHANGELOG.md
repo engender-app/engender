@@ -88,6 +88,10 @@ On a phone, a button no longer stays shaded after you tap it. The shade that
 answers a mouse pointer resting on a control now shows only where there is a
 mouse.
 
+The flag names in setup and in Settings are all the same size. A long name
+used to shrink to fit under its flag. Now it breaks over two lines, with a
+hyphen where the word splits.
+
 The Journal's search box has the same clear button as the search on Transition,
 in place of the browser's small blue cross. Clearing empties the results and
 leaves the cursor in the box.
