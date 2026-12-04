@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { compareVersions, dueVersions, lastSeenVersion, nextSeenVersion, noteVersion } from './releaseNotes';
+import { announcement, compareVersions, dueVersions, lastSeenVersion, listedVersions, nextSeenVersion, noteVersion, unread } from './releaseNotes';
 
 describe('compareVersions', () => {
   it('orders by number, not by text', () => {
@@ -61,5 +61,51 @@ describe('nextSeenVersion', () => {
 describe('noteVersion', () => {
   it('takes the version from a bundled notes path', () => {
     expect(noteVersion('./notes/1.3.0.json')).toBe('1.3.0');
+  });
+});
+
+describe('listedVersions', () => {
+  it('lists every bundled release up to the build, newest first', () => {
+    expect(listedVersions(['1.3.0', '1.5.0', '1.4.0', '2.0.0'], '1.5.0')).toEqual(['1.5.0', '1.4.0', '1.3.0']);
+  });
+});
+
+describe('unread', () => {
+  const bundled = ['1.3.0', '1.4.0'];
+
+  it('is up after an update that brought notes', () => {
+    expect(unread(bundled, '1.3.0', '1.4.0')).toBe(true);
+  });
+
+  it('is down once the installation has caught up', () => {
+    expect(unread(bundled, '1.4.0', '1.4.0')).toBe(false);
+  });
+
+  it('is down after an update whose release has no notes and nothing older is unread', () => {
+    expect(unread(bundled, '1.4.0', '1.4.1')).toBe(false);
+  });
+
+  it('is up for a 1.2.0 journal, which kept no record', () => {
+    expect(unread(bundled, null, '1.3.0')).toBe(true);
+  });
+});
+
+describe('announcement', () => {
+  const bundled = ['1.3.0', '1.4.0'];
+
+  it('announces the running version once notes are unread', () => {
+    expect(announcement(bundled, '1.3.0', null, '1.4.0')).toBe('1.4.0');
+  });
+
+  it('announces a version once', () => {
+    expect(announcement(bundled, '1.3.0', '1.4.0', '1.4.0')).toBeNull();
+  });
+
+  it('announces a newer update although an older one was announced and never read', () => {
+    expect(announcement(bundled, '1.2.0', '1.3.0', '1.4.0')).toBe('1.4.0');
+  });
+
+  it('announces nothing once the notes are read', () => {
+    expect(announcement(bundled, '1.4.0', null, '1.4.0')).toBeNull();
   });
 });
