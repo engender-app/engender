@@ -124,13 +124,10 @@ Setting it up once:
    sudo install -d -o zabka -g zabka -m 0755 /srv/engender-demo /srv/engender-demo/releases
    ```
 
-3. Install `deploy/nginx/demo-headers.conf` as
-   `/etc/nginx/snippets/engender-demo-headers.conf` and
-   `deploy/nginx/demo-site.conf` as `/etc/nginx/snippets/engender-demo-site.conf`.
-4. Issue the certificate with the HTTP bootstrap procedure above, for
+3. Issue the certificate with the HTTP bootstrap procedure above, for
    `demo.engender.app`. The deploy hook installed there reloads nginx when it
    renews.
-5. Install `deploy/nginx/demo.conf` as
+4. Install `deploy/nginx/demo.conf` as
    `/etc/nginx/sites-available/engender-demo.conf`, link it into
    `sites-enabled`, then `sudo nginx -t` and reload. Until the first upload
    `current` does not exist and the site answers 500.
@@ -148,12 +145,14 @@ ssh zabka-vps "ln -sfn $release /srv/engender-demo/next && mv -T /srv/engender-d
 `mv -T` replaces the `current` symlink in one rename, so no request sees half
 of two builds. Keep the previous release directory until the new one has been
 checked, then delete it. `--exact-match` stops the upload when the checkout is
-not exactly on a tag. To check, `curl -sI https://demo.engender.app/` shows
-`X-Robots-Tag: noindex` and the Journal's security headers, and the page opens
+not exactly on a tag. To check, `curl -sI https://demo.engender.app/` shows the
+Journal's security headers, the page carries `<meta name="robots"
+content="noindex">`, and it opens
 on Nina's journal in English and, after the language switch in the demo bar, in
 Polish. Note both counters on `stats.engender.app`, open the demo, and check
-they have not moved: the demo build sends no count, and this site has no
-counting path.
+they have not moved: the demo build sends no count, and the counting paths
+the Journal's rules bring along accept only the Journal's and the landing's
+origins.
 
 ## Private page-opening counts on the maintainer's VPS
 
