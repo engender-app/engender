@@ -17,6 +17,34 @@ function resolved(root: HTMLElement, value: string, property = 'color') {
   return answer;
 }
 
+/** The edge a node draws, top side, as one comparable string. */
+function edgeOf(n: Element) {
+  const s = getComputedStyle(n);
+  return `${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor}`;
+}
+
+/** The edge `border` would draw with `value`, resolved beside `n`, so a
+    width the browser snaps to device pixels is snapped the same way. */
+function edgeLike(n: Element, value: string) {
+  const sample = document.createElement('span');
+  sample.style.border = value;
+  n.parentElement!.append(sample);
+  const answer = edgeOf(sample);
+  sample.remove();
+  return answer;
+}
+
+/** Rule 4: a control that is typed into or toggled draws --edge-control,
+    which is not a block's 1px --outline. */
+function drawsControlEdge(n: Element) {
+  const control = edgeLike(n, 'var(--edge-control)');
+  return (
+    control.includes('solid') &&
+    control !== edgeLike(n, '1px solid var(--outline)') &&
+    edgeOf(n) === control
+  );
+}
+
 export async function directionContracts(): Promise<Result[]> {
   const results: Result[] = [];
   const check = assertions(results);
@@ -269,11 +297,11 @@ export async function directionContracts(): Promise<Result[]> {
       css('.kit-bar-mark').borderRadius === '2px'
   );
   await check(
-    'Chart picker face keeps six-pixel box and two-pixel edge',
+    'Chart picker face keeps six-pixel box and draws the control edge',
     () =>
       css('.kit-chart-pick-face').height === '28px' &&
       css('.kit-chart-pick-face').borderRadius === '6px' &&
-      css('.kit-chart-pick-face').borderTopWidth === '2px'
+      drawsControlEdge(node(target, '.kit-chart-pick-face'))
   );
   await kit.remove();
   const tiles = mountInto(TileBlockGallery, {}, target);
@@ -368,6 +396,11 @@ export async function directionContracts(): Promise<Result[]> {
         css(selector).backgroundColor === 'rgba(0, 0, 0, 0)'
     )
   );
+  await check('Text fields and chips draw the control edge, buttons stay blocks', () =>
+    ['input.input', 'textarea.input', '.tag-chip:not(.is-selected)'].every((selector) =>
+      drawsControlEdge(node(target, selector))
+    ) && edgeOf(node(target, '.btn-soft')) === edgeLike(node(target, '.btn-soft'), '1px solid var(--outline)')
+  );
   await controls.remove();
   const f = await fixture('direction', 6);
   let screen = await mountScreen('/', f);
@@ -459,7 +492,8 @@ export async function directionContracts(): Promise<Result[]> {
     return (
       input.closest('[data-screen-field]') &&
       getComputedStyle(box).backgroundColor === resolved(box, 'var(--bg)') &&
-      getComputedStyle(input).color === resolved(input, 'var(--text)')
+      getComputedStyle(input).color === resolved(input, 'var(--text)') &&
+      getComputedStyle(box).borderTopWidth === edgeLike(box, 'var(--edge-control)').split(' ')[0]
     );
   });
   await check('Transition search hides the browser clear cross', () => nativeSearchCancelHidden(screen.target));

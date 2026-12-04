@@ -2194,7 +2194,7 @@
     min-height: 36px;
     box-sizing: border-box;
     border-radius: var(--r-block);
-    border: 1.5px solid var(--outline);
+    border: var(--edge-control);
     background: var(--surface);
     color: var(--text);
     font-size: var(--text-sm);
