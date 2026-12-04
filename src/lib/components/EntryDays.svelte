@@ -7,12 +7,12 @@
      Local height transitions let days and entries appear or disappear as
      the query changes while the caller animates the whole list's arrival.
      Keep kit-entry-row wrappers for the rail's first and last marks. */
-  import { fmtDayBar, fmtTime } from '$lib/data/dates';
+  import { fmtDayBar, fmtMonthYear, fmtTime } from '$lib/data/dates';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { HOME_AREA_ROLE, roleAt } from '$lib/theme/roles';
   import { currentDay } from '$lib/stores/today.svelte';
   import { disclose } from '$lib/motion/reveal';
-  import { entryMarks, type EntryDayGroup } from '$lib/data/recentEntries';
+  import { entryMarks, recentDayMonths, type EntryDayGroup } from '$lib/data/recentEntries';
   import { entryTags } from '$lib/data/vocabulary/entryTags';
   import { entryPresentation } from '$lib/data/vocabulary/entryPresentation';
   import type { MarginNote } from '$lib/data/types';
@@ -51,6 +51,11 @@
      carries. */
   const today = $derived(currentDay());
 
+  /* The gutter gives a day its weekday and number only, so each month's first day carries
+     the month over it, the first day of the list too: these lists have no heading of
+     their own that names one, and a search runs back across months and years. */
+  const months = $derived(recentDayMonths(groups));
+
   /* Entries take the days' stripe unless the screen names another, the same stripe Calendar
      gives its days. Good moments named none, so its tags fell back to the accent and read
      magenta beside every other screen's cyan. */
@@ -58,8 +63,12 @@
 </script>
 
 <div class="entry-days" class:is-arriving={arrive}>
-  {#each groups as group (group.epochDay)}
+  {#each months.groups as group, i (group.epochDay)}
+    {@const month = i === 0 ? months.month : group.monthDivider}
     <div class="entry-days-day" transition:disclose>
+    {#if month}
+      <svelte:element this={`h${level ?? 3}`} class="kit-month-divider">{fmtMonthYear(month.year, month.month)}</svelte:element>
+    {/if}
     <DayCard
       key={String(group.epochDay)}
       {role}

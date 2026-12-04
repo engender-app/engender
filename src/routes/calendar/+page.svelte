@@ -571,7 +571,7 @@
               <!-- Falls out of the dates themselves (recentDayMonths), not
                    inserted per screen: reads "August 2026" the first time an
                    August day appears scrolling down from today. -->
-              <h3 class="cal-month-divider" data-cal-month-divider>
+              <h3 class="kit-month-divider" data-cal-month-divider>
                 {fmtMonthYear(group.monthDivider.year, group.monthDivider.month)}
               </h3>
             {/if}
@@ -819,33 +819,11 @@
   .cal-swap { display: grid; }
   .cal-swap > * { grid-area: 1 / 1; }
   /* No gap: the room between two days is inside the upper one, so the gutter's line runs
-     unbroken from day to day (kit.css). The last day, and a day a month heading follows,
-     take less of it. */
+     unbroken from day to day (kit.css). The last day takes less of it. */
   .cal-days { display: grid; align-content: start; }
-  .cal-days > :global(.kit-day:last-child) > :global(.kit-day-body),
-  .cal-days > :global(.kit-day:has(+ .cal-month-divider)) > :global(.kit-day-body) {
+  .cal-days > :global(.kit-day:last-child) > :global(.kit-day-body) {
     padding-bottom: var(--space-5);
   }
 
-  /* A later month, at the caption size with a hairline to the edge: it
-     marks where the list crosses into another month without being another
-     named area of the screen, which a second section heading said it was. */
-  .cal-month-divider {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    font-family: inherit;
-    font-size: var(--text-xs);
-    font-weight: var(--weight-bold);
-    line-height: 1.3;
-    letter-spacing: 0.02em;
-    color: var(--text);
-    margin: var(--space-3) 0 var(--space-5);
-  }
-  .cal-month-divider::after {
-    content: '';
-    flex: 1;
-    border-top: 1px solid var(--hairline);
-  }
 
 </style>

@@ -6,7 +6,8 @@
   import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
   import { readReserve, rememberReserve } from '$lib/data/homeReserve';
   import { m } from '$lib/paraglide/messages';
-  import { fmtDayBar, fmtTime } from '$lib/data/dates';
+  import { fmtDayBar, fmtMonthYear, fmtTime } from '$lib/data/dates';
+  import { localDateFromEpochDay } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import { liveList } from '$lib/data/live/journal.svelte';
   import { tablesReadBy } from '$lib/data/live/writes';
@@ -84,12 +85,16 @@
   }, [...tablesReadBy('stats', 'isGoodDay'), ...tablesReadBy('entries', 'entriesForDay')]);
 
   let days = $derived(
-    daysQuery.rows.map((d) => ({
-      ...d,
-      title: d.years !== undefined ? m.on_this_day_years_title({ years: m.n_years({ n: d.years }) }) : LOOKBACK_TITLE[d.key as 'year' | 'sixMonths' | 'month'](),
-      date: fmtDayBar(d.epochDay, today),
-      photos: d.entries.flatMap((entry) => entry.photos)
-    }))
+    daysQuery.rows.map((d) => {
+      const local = localDateFromEpochDay(d.epochDay);
+      return {
+        ...d,
+        title: d.years !== undefined ? m.on_this_day_years_title({ years: m.n_years({ n: d.years }) }) : LOOKBACK_TITLE[d.key as 'year' | 'sixMonths' | 'month'](),
+        date: fmtDayBar(d.epochDay, today),
+        month: fmtMonthYear(local.getFullYear(), local.getMonth()),
+        photos: d.entries.flatMap((entry) => entry.photos)
+      };
+    })
   );
 
   /* Once per target: `days` is replaced on every refresh of the query, and
@@ -128,6 +133,8 @@
         <!-- No count on the bar: an entry count above a list of that many
              entries is noise (spec 05). -->
         {#if d.entries.length}
+          <!-- The gutter names the weekday and the day; this, the month and year. -->
+          <h3 class="kit-month-divider">{d.month}</h3>
           <DayCard key={String(d.epochDay)} day={d.epochDay} role={roleAt(activeFlag.roles, i)} heading={d.date}>
             {#each d.entries as entry (entry.id)}
               {@const presentation = entryPresentation(entry)}

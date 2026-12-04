@@ -162,8 +162,13 @@
     overflow: visible;
   }
 
-  /* Level with the entry's words, past the face. */
+  /* Level with the entry's words, past the face. A caller that hands the snippet but has
+     no notes to put in it (EntryDays without a map) leaves the block empty, and an empty
+     block takes no room. */
   .kit-entry-annotations {
     padding: 0 0 var(--space-4) calc(26px + var(--space-3));
+  }
+  .kit-entry-annotations:not(:has(*)) {
+    display: none;
   }
 </style>
