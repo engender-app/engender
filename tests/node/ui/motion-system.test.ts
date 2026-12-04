@@ -80,19 +80,22 @@ function normalise(prop: string, value: string | undefined) {
 
 const sheets = SHEETS.map((path) => ({ path, css: stripComments(readFileSync(join(root, path), 'utf8')) }));
 
-/** Every .svelte file's path and full source, under src/. */
-function svelteFiles(): { path: string; source: string }[] {
+/** Every file under src/ whose name ends in `extension`, with its path and full source. */
+function filesUnder(extension: string): { path: string; source: string }[] {
   const out: { path: string; source: string }[] = [];
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const full = join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (entry.name.endsWith('.svelte')) out.push({ path: full.slice(root.length), source: readFileSync(full, 'utf8') });
+      else if (entry.name.endsWith(extension)) out.push({ path: full.slice(root.length), source: readFileSync(full, 'utf8') });
     }
   };
   walk(join(root, 'src'));
   return out;
 }
+
+/** Every .svelte file's path and full source, under src/. */
+const svelteFiles = () => filesUnder('.svelte');
 
 /** Every `<style>` block in the app's components and routes, comments
     stripped, for the one check that has to hold outside the shared sheets. */
@@ -652,42 +655,32 @@ describe('tier 1, response', () => {
   });
 
   /* A hover tint is feedback for a pointer that hovers, and only for one. On a touch
-     screen Chromium keeps :hover on the last control tapped, so an unguarded tint stayed
-     on that control until the next tap landed somewhere else, and eight published guide
-     shots carry one. Every stylesheet under src/ and every component <style> block: a
-     :hover rule that paints sits inside @media (hover: hover). Cursor, pointer-events and
-     transition timing paint nothing, so a rule made only of them may stand outside. */
+     screen Chromium keeps :hover on the last control tapped, so an unguarded tint stays
+     on that control until the next tap lands somewhere else. Every stylesheet under src/
+     (all of them, not SHEETS: clinician-print, fonts and palettes are read here too) and
+     every component <style> block: a :hover rule sits inside @media (hover: hover). No
+     exemption for rules that only switch pointer-events or the cursor, because a sticky
+     hover that turns pointer-events on leaves an invisible control tappable. */
   it('paints a hover only where the pointer can hover', () => {
-    const NOT_PAINT = /^(cursor|pointer-events|transition(-[a-z]+)?)$/;
-    const guarded = (rule: Rule) => rule.context.some((at) => /\(\s*hover\s*:\s*hover\s*\)/.test(at));
-    const cssFiles: { path: string; css: string }[] = [];
-    const walk = (dir: string) => {
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        const full = join(dir, entry.name);
-        if (entry.isDirectory()) walk(full);
-        else if (entry.name.endsWith('.css')) cssFiles.push({ path: full.slice(root.length), css: stripComments(readFileSync(full, 'utf8')) });
-      }
-    };
-    walk(join(root, 'src'));
+    const guarded = (rule: Rule) =>
+      rule.context.some((at) => /^@media\s+(?!not\b)/.test(at) && /\(\s*hover\s*:\s*hover\s*\)/.test(at));
+    /* The :hover pseudo-classes in some CSS text, leaving out the `hover:hover`
+       inside a media query's own condition. */
+    const hovers = (css: string) => css.replace(/@media[^{]*/g, '').split(':hover').length - 1;
+    const stylesheets = filesUnder('.css').map(({ path, source }) => ({ path, css: stripComments(source) }));
 
     const unguarded: string[] = [];
     let seen = 0;
-    for (const { path, css } of [...cssFiles, ...svelteStyleBlocks()]) {
+    for (const { path, css } of [...stylesheets, ...svelteStyleBlocks()]) {
       const found = rules(css).filter((rule) => rule.prelude.includes(':hover'));
       /* Every :hover in the text has to be a rule this parser saw. A nested `&:hover`
          would sit inside its parent's body, out of reach, and pass unread. */
-      expect(found.reduce((n, rule) => n + rule.prelude.split(':hover').length - 1, 0), `${path}: every :hover is a rule's selector`).toBe(
-        css.split(':hover').length - 1
-      );
+      expect(found.reduce((n, rule) => n + hovers(rule.prelude), 0), `${path}: every :hover is a rule's selector`).toBe(hovers(css));
       seen += found.length;
-      for (const rule of found) {
-        if (guarded(rule)) continue;
-        if (Object.keys(declarations(rule.body)).every((prop) => NOT_PAINT.test(prop))) continue;
-        unguarded.push(`${path}: ${rule.prelude.replace(/\s+/g, ' ')}`);
-      }
+      for (const rule of found) if (!guarded(rule)) unguarded.push(`${path}: ${rule.prelude.replace(/\s+/g, ' ')}`);
     }
     expect(seen, 'the sweep found the hover rules it is about').toBeGreaterThan(20);
-    expect(unguarded, 'a painting :hover outside @media (hover: hover) sticks on the last control a finger tapped').toEqual([]);
+    expect(unguarded, 'a :hover outside @media (hover: hover) sticks on the last control a finger tapped').toEqual([]);
   });
 });
 
