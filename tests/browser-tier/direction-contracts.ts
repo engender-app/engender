@@ -1,8 +1,10 @@
 import { flushSync } from 'svelte';
+import { setLocale } from '$lib/paraglide/runtime';
 import { mountInto } from './mount';
 import { mountScreen, until } from './mount-screen';
 import { fixture, assertions, node, style, type Result } from './screen-contracts/fixture';
 import { nativeSearchCancelHidden } from '../native-search-cancel.mjs';
+import { flagNamesHold } from './screen-contracts/flag-names';
 import KitGallery from './kit-gallery.svelte';
 import ControlsGallery from './controls-gallery.svelte';
 import TileBlockGallery from './tile-block-gallery.svelte';
@@ -451,6 +453,26 @@ export async function directionContracts(): Promise<Result[]> {
     return node(screen.target, '[data-screen-field]').getBoundingClientRect().top >= 0;
   });
   await screen.remove();
+  /* The narrowest phone, where 3 English and 7 Polish names used to shrink. */
+  for (const locale of ['en', 'pl'] as const) {
+    await setLocale(locale, { reload: false });
+    await check(`Flag names in ${locale} stay at --text-xs at 320px and break only at a space or soft hyphen`, async () => {
+      for (const boost of [false, true]) {
+        document.documentElement.dataset.a11yTextSize = boost ? 'boost' : 'normal';
+        screen = await mountScreen('/settings', { ...f, width: 320 });
+        try {
+          await until(() => screen.target.querySelectorAll('[data-palette-pick]').length === 16, 'Settings flags');
+          await document.fonts.ready;
+          flagNamesHold(screen.target, `${locale} 320px${boost ? ' boosted' : ''}`);
+        } finally {
+          await screen.remove();
+        }
+      }
+      return true;
+    });
+  }
+  document.documentElement.dataset.a11yTextSize = 'normal';
+  await setLocale('en', { reload: false });
   screen = await mountScreen('/more', f);
   await until(() => screen.target.querySelector('.search-input'), 'More search');
   await check('Transition search sits in field on page ground with page ink', () => {
