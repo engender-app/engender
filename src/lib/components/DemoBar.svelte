@@ -2,7 +2,7 @@
   import { goto } from '$app/navigation';
   import Icon from './Icon.svelte';
   import { resetDemo, resetDemoFull, resetDemoComingBack, markFirstRun, switchDemoLanguage } from '$lib/data/demo/controls';
-  import { prefs } from '$lib/data/prefs/store.svelte';
+  import { flushPreferences, prefs } from '$lib/data/prefs/store.svelte';
   import { frame, SIMULATED_INSETS } from '$lib/data/demo/frame.svelte';
   import { m } from '$lib/paraglide/messages';
   import { getLocale } from '$lib/paraglide/runtime';
@@ -243,6 +243,20 @@
         await resetDemoComingBack();
         location.assign('/');
       })}>Five weeks away</button
+  >
+  <!-- The What changed sheet's state: an installation that last saw 0.0.0, so every notes
+       file this build bundles is owed. A reload, for the reason the jump above gives. It
+       keeps the journal, so after "Five weeks away" it shows the sheet and then the return. -->
+  <button
+    class="demo-btn"
+    data-demo-after-update
+    disabled={busy}
+    onclick={() =>
+      stateJump(async () => {
+        prefs.whatChangedSeenVersion = '0.0.0';
+        await flushPreferences();
+        location.assign('/');
+      })}>After an update</button
   >
   <div class="demo-jump">
     <label class="visually-hidden" for="demo-jump">Jump to screen</label>
