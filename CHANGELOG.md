@@ -4,7 +4,9 @@ Every release gets a section here before it is tagged, and the release pipeline
 reads it: `node scripts/release-notes.mjs` refuses a version with no section of
 its own, and refuses a section that leaves one of the four call-outs
 unanswered. Those four are what a person needs to know before installing an
-update, and "none" is a perfectly good answer to any of them.
+update, and "none" is a perfectly good answer to any of them. From 1.3.0, every
+release also needs What changed notes in English and Polish in
+`src/lib/whatChanged/notes/<version>.json`, and the tag cannot be cut without them.
 
 ## 1.3.0
 
