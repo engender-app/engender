@@ -63,8 +63,7 @@ export async function calendarContracts(): Promise<Result[]> {
       root().querySelector('[data-entry-note]') &&
       !root().querySelector('.card,.list-group,.list-row,.empty-state,[data-week-strip]')
   );
-  /* Mounted without the app, the document scrolls the screen rather than a region. */
-  const region = () => root().closest<HTMLElement>('[data-app-scroll-region]') ?? document.scrollingElement!;
+  const region = () => node(root(), '[data-app-scroll-region]');
   await check('Earlier days load as the end of the list comes near, five at a time', async () => {
     const days = () => root().querySelectorAll('.cal-days [data-day-card]');
     const count = days().length;
@@ -74,10 +73,11 @@ export async function calendarContracts(): Promise<Result[]> {
   });
   await check('Back to top shows past the second entry and takes the region back up', async () => {
     const button = () => root().querySelector<HTMLElement>('[data-cal-to-top]');
+    region().scrollTo({ top: region().scrollHeight, behavior: 'instant' });
     await until(() => button(), 'back to top');
     button()!.click();
     await until(() => region().scrollTop === 0 && !button(), 'back at the top');
-    return document.activeElement === (root().closest('[data-app-scroll-region]') ?? document.body);
+    return document.activeElement === region();
   });
   node(root(), '[data-cal-open]').click();
   await until(() => root().querySelector('[data-cal-month-state="grid"]'), 'expanded calendar');
