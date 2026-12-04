@@ -63,15 +63,12 @@ export async function calendarContracts(): Promise<Result[]> {
       root().querySelector('[data-entry-note]') &&
       !root().querySelector('.card,.list-group,.list-row,.empty-state,[data-week-strip]')
   );
-  await check('Earlier entries grows five days at a tap', async () => {
-    const count = root().querySelectorAll('[data-entry-card]').length;
-    const more = node(root(), '[data-recent-days-more]');
-    more.click();
-    await until(
-      () => root().querySelectorAll('[data-entry-card]').length > count,
-      'earlier entries'
-    );
-    return root().querySelectorAll('[data-entry-card]').length === count + 5;
+  await check('Earlier days load as the end of the list comes near', async () => {
+    const days = () => root().querySelectorAll('.cal-days > [data-day-card]');
+    const count = days().length;
+    days()[count - 1].scrollIntoView({ block: 'end' });
+    await until(() => days().length > count, 'earlier days');
+    return (days().length - count) % 5 === 0;
   });
   node(root(), '[data-cal-open]').click();
   await until(() => root().querySelector('[data-cal-month-state="grid"]'), 'expanded calendar');

@@ -163,8 +163,24 @@ export async function directionContracts(): Promise<Result[]> {
       css('.kit-row').paddingRight === '0px'
     );
   });
+  await check('A day in the gutter: no fill, its full date as the heading, quiet tags', () => {
+    const card = node(target, '.kit-day.is-gutter');
+    const bar = node(card, '.kit-day-bar');
+    const pill = node(card, '.kit-pill');
+    const entries = card.querySelectorAll('.kit-entry');
+    return (
+      getComputedStyle(bar).backgroundColor === 'rgba(0, 0, 0, 0)' &&
+      bar.textContent!.replace(/\s+/g, ' ').trim().startsWith('Tuesday 25 August') &&
+      node(bar, '.visually-hidden').textContent === 'Tuesday 25 August' &&
+      getComputedStyle(pill).backgroundColor === 'rgba(0, 0, 0, 0)' &&
+      getComputedStyle(pill).color === resolved(pill, 'var(--text-2)') &&
+      entries.length === 2 &&
+      !card.querySelector('[data-entry-note]:empty') &&
+      entries[1].querySelectorAll('[data-entry-note]').length === 0
+    );
+  });
   await check('Day date bar uses page-on-ink with no edge', () => {
-    const bar = node(target, '.kit-day-bar');
+    const bar = node(target, '.kit-day:not(.is-gutter) .kit-day-bar');
     const s = getComputedStyle(bar);
     return (
       s.backgroundColor === resolved(bar, 'var(--text)') &&

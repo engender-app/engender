@@ -324,10 +324,11 @@ try {
   try {
     await door('calendar');
     assert.equal(await page.locator(`${activeRetained} [data-cal-month-btn]`).textContent(), clock.beforeLabel);
-    assert.equal(await page.locator(`${activeRetained} .cal-days > [data-day-card]`).count(), 5);
-    await page.locator(`${activeRetained} [data-recent-days-more]`).click();
-    await page.waitForFunction(() =>
-      document.querySelectorAll('[data-retained-active] .cal-days > [data-day-card]').length > 5);
+    const shownDays = await page.locator(`${activeRetained} .cal-days > [data-day-card]`).count();
+    assert.ok(shownDays >= 5);
+    await page.locator(`${activeRetained} .cal-days > [data-day-card]`).last().scrollIntoViewIfNeeded();
+    await page.waitForFunction((shown) =>
+      document.querySelectorAll('[data-retained-active] .cal-days > [data-day-card]').length > shown, shownDays);
     await page.locator(`${activeRetained} [data-cal-open]`).click();
     const presentation = page.locator(`${activeRetained} [data-presentation-highlight]`).first();
     await presentation.click();
