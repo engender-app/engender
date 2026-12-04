@@ -5587,12 +5587,12 @@ try {
   await writeFile(file, await makeDaylioBackup());
 
   await fresh('/settings/export');
-  await page.locator('[data-daylio-backup]').click();
-  await page.waitForSelector('[data-pick-backup]');
+  await page.locator('[data-daylio]').click();
+  await page.waitForSelector('[data-pick-daylio]');
 
   const pick = async () => {
     const chooser = page.waitForEvent('filechooser');
-    await page.locator('[data-pick-backup]').click();
+    await page.locator('[data-pick-daylio]').click();
     await (await chooser).setFiles(file);
   };
 
@@ -5609,8 +5609,8 @@ try {
     throw new Error('a committed import wrote no history row');
   }
 
-  await page.locator('[data-daylio-backup]').click();
-  await page.waitForSelector('[data-pick-backup]');
+  await page.locator('[data-daylio]').click();
+  await page.waitForSelector('[data-pick-daylio]');
   await pick();
   /* The preview has to have resolved before the absence below means
      anything, and the moods block is what says it did - it is listed for a
@@ -5636,10 +5636,10 @@ try {
   const backup = await makeDaylioBackup(payload);
 
   await fresh('/settings/export');
-  await page.locator('[data-daylio-backup]').click();
-  await page.waitForSelector('[data-pick-backup]');
+  await page.locator('[data-daylio]').click();
+  await page.waitForSelector('[data-pick-daylio]');
   const chooser = page.waitForEvent('filechooser');
-  await page.locator('[data-pick-backup]').click();
+  await page.locator('[data-pick-daylio]').click();
   await (await chooser).setFiles({ name: 'duplicate-moods.daylio', mimeType: 'application/octet-stream', buffer: Buffer.from(backup) });
   const moods = page.locator('[data-backup-mood]').filter({ has: page.locator('[data-backup-mood-name]', { hasText: /^Same mood label$/ }) }); // text-under-test: the two fixture mood names
   await moods.first().waitFor({ timeout: 15000 });
@@ -5656,6 +5656,44 @@ try {
   await page.waitForSelector('[data-sheet-scrim]', { state: 'detached' });
   ok('Daylio preview preserves equal custom mood labels, distinct positions, and a name matching a built-in fallback without page errors');
 } catch (e) { fail('duplicate Daylio mood labels preview', e); }
+});
+
+/* One row takes both of Daylio's files and tells them apart by content. A
+   CSV gets the note that it carries entries only; a backup, picked next in
+   the same sheet, replaces that preview and has no note. Nothing is
+   committed, so the journal the next flows read is unchanged. */
+await flow('one Daylio import for CSV and backup', async () => {
+try {
+  const errorOffset = errors.length;
+  const { makeDaylioBackup } = await import('../src/lib/data/archive/test-support/daylio-backup.ts');
+  const csv = 'full_date,date,weekday,time,mood,activities,note_title,note\n2026-01-15,January 15,Thursday,09:00,Rad,,,walkthrough csv\n';
+
+  await fresh('/settings/export');
+  if (await page.locator('[data-import-rows] [data-list-row]').count() !== 1) {
+    throw new Error('the import list should hold one Daylio row');
+  }
+  await page.locator('[data-daylio]').click();
+  await page.waitForSelector('[data-pick-daylio]');
+  const pick = async (file) => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.locator('[data-pick-daylio]').click();
+    await (await chooser).setFiles(file);
+  };
+
+  await pick({ name: 'daylio_export.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await page.waitForSelector('[data-confirm-daylio]', { timeout: 15000 });
+  if (!(await page.locator('[data-daylio-csv-note]').isVisible())) throw new Error('a CSV preview showed no entries-only note');
+
+  await pick({ name: 'walkthrough.daylio', mimeType: 'application/octet-stream', buffer: Buffer.from(await makeDaylioBackup()) });
+  await page.waitForSelector('[data-confirm-backup]', { timeout: 15000 });
+  if (await page.locator('[data-daylio-csv-note]').count()) throw new Error('a backup preview kept the CSV note');
+  if (await page.locator('[data-confirm-daylio]').count()) throw new Error('a backup preview kept the CSV import button');
+
+  if (errors.length !== errorOffset) throw new Error(errors.slice(errorOffset).join('\n'));
+  await page.locator('[data-sheet-scrim]').click({ position: { x: 4, y: 4 } });
+  await page.waitForSelector('[data-sheet-scrim]', { state: 'detached' });
+  ok('one Daylio row previews a CSV with its entries-only note and a backup without it');
+} catch (e) { fail('one Daylio import for CSV and backup', e); }
 });
 
 
