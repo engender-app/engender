@@ -118,10 +118,11 @@ Setting it up once:
    overrides the `*.engender.app` wildcard for that name. Wait until both
    authoritative nameservers answer with the VPS before asking for a
    certificate.
-2. Create the directory the site serves, owned by the account that uploads:
+2. Create the directory the site serves, owned by the account that uploads
+   (`journal` for the release workflow):
 
    ```bash
-   sudo install -d -o zabka -g zabka -m 0755 /srv/engender-demo /srv/engender-demo/releases
+   sudo install -d -o journal -g journal -m 0755 /srv/engender-demo /srv/engender-demo/releases
    ```
 
 3. Issue the certificate with the HTTP bootstrap procedure above, for
@@ -132,20 +133,47 @@ Setting it up once:
    `sites-enabled`, then `sudo nginx -t` and reload. Until the first upload
    `current` does not exist and the site answers 500.
 
-Uploading a release, from a checkout of its tag:
+A stable release run deploys the demo itself. `build-demo` builds the tagged
+commit, runs `tests/guards/public-demo-check.mjs` and packs the build as
+`engender-demo-<version>.tar.gz`. `deploy-demo` then runs after `deploy-web`,
+with the same `release` environment, VPS secrets and `journal` account, and
+uploads it with the forced command `demo sha256:<digest>`. The receiver
+extracts it to `/srv/engender-demo/releases/<version>-<12 digest characters>`,
+switches `current` and keeps that release and the one before it. The job then
+reads `release.json` and `index.html` back from `https://demo.engender.app`.
+Prerelease tags do not deploy the demo. Rerunning only `deploy-demo` is safe:
+an identical upload reports `Release already active`, and one whose switch
+failed switches to the directory it already left.
+
+On the VPS, before the first release that deploys the demo: reinstall
+`deploy/receive-release.sh` as described under "Deploy command" (root-owned,
+mode 755, `/usr/local/libexec/engender-receive-release`), and make sure
+everything under `/srv/engender-demo` belongs to `journal`, or the receiver
+cannot delete old releases. The old receiver refuses `demo sha256:<digest>`:
 
 ```bash
-npm ci && npm run build:demo-hosting
-node tests/guards/public-demo-check.mjs
-release=/srv/engender-demo/releases/$(git describe --tags --exact-match)
-rsync -a --delete build/ "zabka-vps:$release/"
-ssh zabka-vps "ln -sfn $release /srv/engender-demo/next && mv -T /srv/engender-demo/next /srv/engender-demo/current"
+sudo install -d -o journal -g journal -m 0755 /srv/engender-demo /srv/engender-demo/releases
+sudo chown -R journal:journal /srv/engender-demo
 ```
 
-`mv -T` replaces the `current` symlink in one rename, so no request sees half
-of two builds. Keep the previous release directory until the new one has been
-checked, then delete it. `--exact-match` stops the upload when the checkout is
-not exactly on a tag. To check, `curl -sI https://demo.engender.app/` shows the
+Fallback, to upload by hand from a checkout of the tag. It goes through the
+same receiver, as `journal`, from an account with sudo on the VPS:
+
+```bash
+git describe --tags --exact-match
+npm ci && npm run build:demo-hosting
+node tests/guards/public-demo-check.mjs
+tar -C build -czf demo.tar.gz .
+digest=$(sha256sum demo.tar.gz | cut -d' ' -f1)
+scp demo.tar.gz zabka-vps:/tmp/demo.tar.gz
+ssh -t zabka-vps "sudo -u journal env SSH_ORIGINAL_COMMAND='demo sha256:$digest' /usr/local/libexec/engender-receive-release < /tmp/demo.tar.gz; rm /tmp/demo.tar.gz"
+```
+
+The archive goes over first so that sudo's password prompt has the terminal
+to itself.
+
+`git describe --exact-match` fails when the checkout is not exactly on a tag;
+stop there. To check, `curl -sI https://demo.engender.app/` shows the
 Journal's security headers, the page carries `<meta name="robots"
 content="noindex">`, and it opens
 on Nina's journal in English and, after the language switch in the demo bar, in
@@ -245,7 +273,8 @@ refuses an archive that does not hash to it before extracting anything. The
 job then calls `journal-release.mjs` on the VPS and compares the public
 `release.json`, `index.html`, `service-worker.js` and `_app/version.json` with
 the bundle before reporting success. No build runs on the VPS, and nginx
-configuration is not part of deployment.
+configuration is not part of deployment. The demo goes up the same way in a
+second job after this one (see "The public demo").
 
 Configure these secrets in GitHub's `release` environment: `VPS_HOST`,
 `VPS_PORT`, `VPS_USER`, `VPS_DEPLOY_KEY`, and `VPS_KNOWN_HOSTS`. Use the

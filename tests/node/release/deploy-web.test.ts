@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 
-function replay({ upload = true, live = '1.2.3', configured = true, swap = false, liveIndex = 'release document', digestArg = '' } = {}) {
+function replay({ upload = true, live = '1.2.3', configured = true, swap = false, liveIndex = 'release document', digestArg = '', demo = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'engender-web-deploy-'));
   roots.push(root);
   for (const dir of ['bin', 'fixture', 'build', 'received', 'live']) mkdirSync(join(root, dir));
@@ -33,7 +33,7 @@ function replay({ upload = true, live = '1.2.3', configured = true, swap = false
   const commands = {
     gh: 'touch "$TEST_ROOT/gh-called"\nwhile [[ "$1" != --dir ]]; do shift; done\ncp "$TEST_ROOT"/fixture/* "$2/"',
     ssh: `printf '%s\\n' "$@" > "$TEST_ROOT/ssh-args"\nwhile [[ "$1" != -i ]]; do shift; done\nprintf '%s' "$2" > "$TEST_ROOT/key-path"\nstat -c %a "$2" > "$TEST_ROOT/key-mode"\n${upload ? 'tar -xzf - -C "$TEST_ROOT/received"' : 'exit 42'}`,
-    curl: 'touch "$TEST_ROOT/http-called"\nfor a in "$@"; do [[ "$a" == https://* ]] && url="$a"; done\nwhile [[ "$1" != -o ]]; do shift; done\ncase "$url" in\n  */release.json) cp "$TEST_ROOT/live.json" "$2";;\n  */index.html) cp "$TEST_ROOT/live/index.html" "$2";;\n  *) cp "$TEST_ROOT/build${url#https://journal.engender.app}" "$2";;\nesac'
+    curl: 'touch "$TEST_ROOT/http-called"\nfor a in "$@"; do [[ "$a" == https://* ]] && url="$a"; done\necho "$url" >> "$TEST_ROOT/urls"\nwhile [[ "$1" != -o ]]; do shift; done\ncase "$url" in\n  */release.json) cp "$TEST_ROOT/live.json" "$2";;\n  */index.html) cp "$TEST_ROOT/live/index.html" "$2";;\n  *) cp "$TEST_ROOT/build${url#https://*.engender.app}" "$2";;\nesac'
   };
   for (const [name, body] of Object.entries(commands)) {
     const file = join(root, 'bin', name);
@@ -41,7 +41,7 @@ function replay({ upload = true, live = '1.2.3', configured = true, swap = false
     chmodSync(file, 0o755);
   }
   const expected = digestArg || digest;
-  const result = spawnSync('bash', ['scripts/deploy-web.sh', bundle, expected], {
+  const result = spawnSync('bash', ['scripts/deploy-web.sh', ...(demo ? ['--demo'] : []), bundle, expected], {
     encoding: 'utf8',
     env: {
       ...process.env, PATH: `${join(root, 'bin')}:${process.env.PATH}`, TEST_ROOT: root,
@@ -51,6 +51,8 @@ function replay({ upload = true, live = '1.2.3', configured = true, swap = false
   });
   return { root, result, digest };
 }
+
+const sshArgs = (root: string) => readFileSync(join(root, 'ssh-args'), 'utf8').split('\n');
 
 describe('web deployment transport', () => {
   it('sends the verified published bundle, pins the SSH host, verifies production and removes the private key', () => {
@@ -104,5 +106,43 @@ describe('web deployment transport', () => {
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('Missing release configuration: VPS_DEPLOY_KEY');
     expect(existsSync(join(root, 'ssh-args'))).toBe(false);
+  });
+
+  describe('demo mode', () => {
+    it('sends `demo sha256:<digest>`, verifies demo.engender.app and says so', () => {
+      const { root, result, digest } = replay({ demo: true });
+      expect(result.status, result.stderr).toBe(0);
+      expect(sshArgs(root)).toContain(`demo sha256:${digest}`);
+      expect(readFileSync(join(root, 'received/index.html'), 'utf8')).toBe('release document');
+      expect(result.stdout).toContain('Deployed v1.2.3 to https://demo.engender.app');
+      const urls = readFileSync(join(root, 'urls'), 'utf8').trim().split('\n');
+      expect(urls.length).toBeGreaterThanOrEqual(2);
+      for (const url of urls) expect(url).toMatch(/^https:\/\/demo\.engender\.app\//);
+      expect(existsSync(readFileSync(join(root, 'key-path'), 'utf8'))).toBe(false);
+    });
+
+    it('leaves the Journal command word off the Journal upload', () => {
+      const { root, result } = replay();
+      expect(result.status, result.stderr).toBe(0);
+      expect(sshArgs(root).some((arg) => arg.startsWith('demo '))).toBe(false);
+    });
+
+    it('checks the demo origin, not the Journal, and fails when it serves a different release', () => {
+      const { result } = replay({ demo: true, live: '1.2.2' });
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('Production release.json does not match');
+    });
+
+    it('fails when the demo index.html differs from the bundle', () => {
+      const { result } = replay({ demo: true, liveIndex: 'something else' });
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('does not match the published release');
+    });
+
+    it('refuses a bundle that is not the digest the build job recorded, before any upload', () => {
+      const { root, result } = replay({ demo: true, swap: true });
+      expect(result.status).not.toBe(0);
+      expect(existsSync(join(root, 'ssh-args'))).toBe(false);
+    });
   });
 });

@@ -1,13 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Usage: deploy-web.sh <web bundle .tar.gz> <expected sha256>
+# Usage: deploy-web.sh [--demo] <web bundle .tar.gz> <expected sha256>
+# With --demo the same bundle format goes to the public demo: the upload is
+# `demo sha256:<digest>` and the read-back checks demo.engender.app.
 # The expected digest is the one the package job computed over the bundle it
 # built (needs.package.outputs.web_sha256). It is never read from a file that
 # travels with the bundle, so replacing a release asset and its SHA256SUMS
 # together gets nowhere.
-bundle=${1:?usage: deploy-web.sh <bundle> <sha256>}
-expected=${2:?usage: deploy-web.sh <bundle> <sha256>}
+command_prefix=''
+origin=https://journal.engender.app
+files=(index.html service-worker.js _app/version.json)
+if [[ "${1:-}" == --demo ]]; then
+  shift
+  command_prefix='demo '
+  origin=https://demo.engender.app
+  files=(index.html)
+fi
+bundle=${1:?usage: deploy-web.sh [--demo] <bundle> <sha256>}
+expected=${2:?usage: deploy-web.sh [--demo] <bundle> <sha256>}
 [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || { echo "Expected digest is not a SHA-256: $expected" >&2; exit 1; }
 actual=$(sha256sum "$bundle" | cut -d' ' -f1)
 if [[ "$actual" != "$expected" ]]; then
@@ -47,11 +58,11 @@ ssh -T -F /dev/null \
   -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
   -o "UserKnownHostsFile=$work/known_hosts" -o GlobalKnownHostsFile=/dev/null \
   -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
-  -i "$work/key" -p "$VPS_PORT" -l "$VPS_USER" "$VPS_HOST" "sha256:$expected" < "$bundle"
+  -i "$work/key" -p "$VPS_PORT" -l "$VPS_USER" "$VPS_HOST" "${command_prefix}sha256:$expected" < "$bundle"
 
 curl --fail --silent --show-error --retry 3 --max-time 30 \
   -H 'Cache-Control: no-cache' \
-  https://journal.engender.app/release.json -o "$work/live.json"
+  "$origin/release.json" -o "$work/live.json"
 node --input-type=module - "$work/payload/build/release.json" "$work/live.json" <<'NODE'
 import { readFileSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
@@ -63,13 +74,13 @@ assert.deepEqual(
 NODE
 
 # Read back the files that decide what a browser runs, not only the metadata.
-for file in index.html service-worker.js _app/version.json; do
+for file in "${files[@]}"; do
   curl --fail --silent --show-error --retry 3 --max-time 30 \
     -H 'Cache-Control: no-cache' \
-    "https://journal.engender.app/$file" -o "$work/live-file"
+    "$origin/$file" -o "$work/live-file"
   if ! cmp -s "$work/live-file" "$work/payload/build/$file"; then
     echo "Production $file does not match the published release" >&2
     exit 1
   fi
 done
-echo "Deployed $RELEASE_TAG to https://journal.engender.app"
+echo "Deployed $RELEASE_TAG to $origin"
