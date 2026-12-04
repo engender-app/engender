@@ -50,9 +50,7 @@ try {
     const { journal } = await import('/src/lib/data/live/journal.svelte.ts');
     for (let i = 0; i < 24; i++) await journal.milestones.upsertMilestone({ name: `Milestone ${i}`, epochDay: 18000 + i * 30 });
   });
-  const toggle = page.locator('[data-ms-log-toggle]');
-  await toggle.click();
-  await page.locator('[data-ms-log]').waitFor();
+  await page.locator('[data-tl-item]').first().waitFor();
   await region.evaluate((el) => { el.scrollTop = 220; });
   const before = await region.evaluate((el) => el.scrollTop);
   assert.ok(before > 100, 'the milestone context starts scrolled');
@@ -63,9 +61,10 @@ try {
   await page.locator('[data-close-record]').click();
   await page.locator('#era-name').waitFor({ state: 'detached' });
   await back();
-  assert.equal(await page.locator('[data-ms-log-toggle]').getAttribute('aria-expanded'), 'true', 'the milestone disclosure remains open');
   await page.waitForFunction((before) => Math.abs(document.querySelector('[data-app-scroll-region]').scrollTop - before) <= 1, before);
 
+  /* Tapping an era on the rail edits it in place: the same editor opens over the rail, and
+     saving leaves the person where they were with the rail showing the new name. */
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const band = page.locator('[data-tl-era]').first();
   /* The rail shows once its blocks are measured; until then nothing on it can take focus. */
@@ -74,23 +73,14 @@ try {
   const bandBefore = await region.evaluate((el) => el.scrollTop);
   await page.keyboard.press('Enter');
   await page.locator('#era-name').waitFor();
-  await page.waitForURL((url) => url.pathname === '/settings/eras' && !url.search);
+  assert.equal(new URL(page.url()).pathname, '/transition/milestones', 'the era opens without leaving the rail');
   assert.equal(await page.locator('#era-name').inputValue(), 'First era', 'the band reaches the same editor');
-  await page.locator('[data-close-record]').click();
+  await page.locator('#era-name').fill('Renamed era');
+  await page.locator('[data-save-era]').click();
   await page.locator('#era-name').waitFor({ state: 'detached' });
-  await back();
-  assert.equal(await page.locator('[data-ms-log-toggle]').getAttribute('aria-expanded'), 'true');
+  await page.locator('[data-tl-era]', { hasText: 'Renamed era' }).waitFor();
+  assert.equal(new URL(page.url()).pathname, '/transition/milestones', 'saving stays on the rail');
   await page.waitForFunction((before) => Math.abs(document.querySelector('[data-app-scroll-region]').scrollTop - before) <= 1, bandBefore);
-
-  const eraId = await page.locator('[data-tl-era]').first().getAttribute('data-tl-era');
-  await page.goto(`${server.resolvedUrls.local[0]}settings/eras?edit=${eraId}`, { waitUntil: 'networkidle' });
-  await page.locator('#era-name').waitFor();
-  assert.equal(await page.locator('#era-name').inputValue(), 'First era', 'direct edit links still open the era');
-  await page.waitForURL((url) => url.pathname === '/settings/eras' && !url.search);
-  await page.locator('[data-close-record]').click();
-  await page.locator('#era-name').waitFor({ state: 'detached' });
-  await page.goBack();
-  await page.waitForURL('**/transition/milestones');
 
   if (process.argv.includes('--gallery')) {
     const out = '.claude/milestone-era-shots';
@@ -131,7 +121,7 @@ try {
     }
   }
   assert.deepEqual(errors, []);
-  console.log('PASS milestone era creation, shared editor, keyboard entry and return context');
+  console.log('PASS milestone era creation, shared editor, in-place era edit and return context');
 } finally {
   await browser.close();
   await server.close();

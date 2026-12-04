@@ -690,29 +690,26 @@ it('preserves recording failure alongside screencast cleanup errors', async () =
 it('resets mounted state before each same-route native scene', async () => {
   const { prepareSceneExpression, scenesFor, navigateSweepPage } = await import('../../yank-sweep-core.mjs');
   const { runInNewContext } = await import('node:vm');
-  let expanded = false;
+  let editing = false;
   const env = environment();
-  const toggle = control({
-    scrollIntoView: () => { env.document.elementFromPoint = () => toggle; },
-    getAttribute: (name) => name === 'aria-expanded' ? String(expanded) : null,
-    click: vi.fn(() => { expanded = !expanded; })
+  const opener = control({
+    scrollIntoView: () => { env.document.elementFromPoint = () => opener; },
+    click: vi.fn(() => { editing = true; })
   });
-  const row = control({ scrollIntoView: () => { env.document.elementFromPoint = () => row; } });
+  const remove = control({ scrollIntoView: () => { env.document.elementFromPoint = () => remove; } });
   env.document.querySelector = () => null;
-  env.document.querySelectorAll = (selector) => selector === '[data-ms-log-toggle]' ? [toggle]
-    : selector.startsWith('[data-milestone]') && expanded ? [row] : [];
+  env.document.querySelectorAll = (selector) => selector === '[data-tl-open]' ? [opener]
+    : selector === '[data-delete-milestone]' && editing ? [remove] : [];
   env.setTimeout = (resolve) => resolve();
-  env.location = { pathname: '/transition/milestones', search: '', assign: vi.fn(() => { expanded = false; }) };
-  for (const name of ['milestones-edit', 'milestone-delete-ask']) {
-    const scene = scenesFor().find((scene) => scene.name === name);
-    for (let pass = 0; pass < 3; pass++) {
-      navigateSweepPage(scene.at, env);
-      await runInNewContext(prepareSceneExpression(scene), env);
-      expect(expanded).toBe(true);
-    }
+  env.location = { pathname: '/transition/milestones', search: '', assign: vi.fn(() => { editing = false; }) };
+  const scene = scenesFor().find((scene) => scene.name === 'milestone-delete-ask');
+  for (let pass = 0; pass < 3; pass++) {
+    navigateSweepPage(scene.at, env);
+    await runInNewContext(prepareSceneExpression(scene), env);
+    expect(editing).toBe(true);
   }
-  expect(toggle.click).toHaveBeenCalledTimes(6);
-  expect(env.location.assign).toHaveBeenCalledTimes(6);
+  expect(opener.click).toHaveBeenCalledTimes(3);
+  expect(env.location.assign).toHaveBeenCalledTimes(3);
 });
 
 
