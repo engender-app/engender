@@ -48,10 +48,9 @@ On Android the same notice follows a stop of the app itself, and each release
 also carries the Android mapping file that reads such a location back.
 
 In Chrome and Edge, the web app can back up to a folder. On the export screen,
-choose a folder, set a backup password in its own step and press Back up now:
-the app writes an encrypted archive into the folder, reads it back and opens it
-before it counts as a backup, as on Android, and the Today notice about an old
-backup counts it. The password is kept inside the encrypted journal, so it
+choose a folder and set a backup password, then press Back up now. As on
+Android, the app reads the encrypted archive back and opens it before it counts
+as a backup, and the Today notice about an old backup counts it. The password is kept inside the encrypted journal, so it
 cannot be read while the journal is locked. When the browser stops letting the
 app use the folder, the screen says so and Allow again asks for the same folder.
 Firefox and Safari have no folder picker and keep the manual export.

@@ -61,7 +61,8 @@ handle is kept by structured clone, which SQLite cannot hold.
 - **The folder's name is plaintext.** The IndexedDB record holds a handle that
   names the picked folder, and the time of the last backup, both readable
   without unlocking. Neither says anything about the journal's content.
-- **Script in the page can read the password** once the journal is unlocked,
-  as it can read the journal itself.
+- **The password is kept as typed** inside the encrypted journal, not as a
+  hash, because every backup needs it to seal the archive. Script in the page
+  can read it once the journal is unlocked, as it can read the journal itself.
 
 History: decided 2026-12-03 in web-scheduled-backups/02; written in /03.

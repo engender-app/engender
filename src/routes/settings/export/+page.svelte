@@ -515,6 +515,11 @@
     }
     checkingPassword = true;
     try {
+      /* A click, so it may ask for the folder again. Asked first, before any journal read,
+         because the browser's prompt needs this click's activation, which lasts seconds. */
+      webAccess = await folderAccess(destination.folder);
+      if (webAccess === 'lost') webAccess = await askFolderAccess(destination.folder);
+      if (webAccess === 'lost') return;
       // The same two rules as Android: the saved password seals it, the field only checks.
       const check = await checkBackupNow(expPass, webPasswordDoor);
       if (!check.ok) {
@@ -522,11 +527,6 @@
         else toast(m.exp_backup_password_wrong(), { kind: 'failed' });
         return;
       }
-      /* A click, so it may ask for the folder again. The browser's prompt opens on this
-         click's activation, which a password check this short leaves in place. */
-      webAccess = await folderAccess(destination.folder);
-      if (webAccess === 'lost') webAccess = await askFolderAccess(destination.folder);
-      if (webAccess === 'lost') return;
     } catch (error) {
       console.error('could not check the backup password', error);
       toast(m.exp_auto_failed());
@@ -542,9 +542,11 @@
     try {
       const password = await journal.archive.readBackupPassword();
       if (password === null) throw new Error('no-password');
+      // The backup's age is the journal's at capture, so the time is read before it.
+      const snapshotAt = Date.now();
       const snapshot = await journal.archive.snapshot();
       const result = await runWebFolderBackup(
-        { snapshot, snapshotAt: Date.now(), preferences: prefs },
+        { snapshot, snapshotAt, preferences: prefs },
         {
           folder: destination.folder,
           password,
@@ -567,7 +569,12 @@
         }
       );
       if (result.outcome === 'ok') {
-        webDestination = await recordBackupSuccess(destination, result.writtenAt);
+        /* The verified backup is in the folder and counted already; failing to note it
+           here only leaves the last-success line behind, so it is not a failed backup. */
+        webDestination = await recordBackupSuccess(destination, result.writtenAt).catch((error) => {
+          console.warn('could not note the backup time for this folder', error);
+          return { ...destination, lastSuccessAt: result.writtenAt };
+        });
         await autoProgress.finish();
         toast(m.exp_auto_saved_toast());
       } else if (result.outcome === 'lost-access') {
