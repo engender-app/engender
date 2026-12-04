@@ -2,10 +2,6 @@
    Android app leaves when its own process dies. lastCrash.svelte.ts loads this on Android
    only. */
 import { androidPluginOwners, registerAndroidPlugin } from '$lib/android/plugin-registry';
+import type { NativeCrashStore } from './crashRecord';
 
-export interface NativeCrashBridge {
-  read(): Promise<{ record: unknown }>;
-  forget(): Promise<void>;
-}
-
-export const nativeCrash = registerAndroidPlugin<NativeCrashBridge>(androidPluginOwners.nativeCrash);
+export const nativeCrash = registerAndroidPlugin<NativeCrashStore>(androidPluginOwners.nativeCrash);

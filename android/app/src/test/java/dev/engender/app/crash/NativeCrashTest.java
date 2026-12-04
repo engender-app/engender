@@ -81,7 +81,9 @@ public class NativeCrashTest {
     @Test
     public void aMessageNeverReachesTheFile() throws Exception {
         File file = new File(folder.getRoot(), "last-crash.json");
-        NativeCrash.write(file, NativeCrash.recordOf(chain(), "1.3.0", "2026-12-04"));
+        NativeCrash.handler(file, "1.3.0", () -> "2026-12-04", (thread, error) -> {})
+            .uncaughtException(Thread.currentThread(), chain());
+        assertTrue(file.exists());
 
         String stored = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
         assertFalse(stored, stored.contains("Kowalska"));

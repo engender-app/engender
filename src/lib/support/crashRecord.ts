@@ -74,7 +74,6 @@ export function rememberCrash(storage: Storage, record: CrashRecord): void {
   }
 }
 
-/** The stored record, or null when there is none or what is stored is not one. */
 /** A stored value, from localStorage or Android's record (NativeCrash.java), if it has a
     record's shape. */
 export function asCrashRecord(value: unknown): CrashRecord | null {
@@ -85,6 +84,7 @@ export function asCrashRecord(value: unknown): CrashRecord | null {
   return { type, frames, appVersion, day };
 }
 
+/** The stored record, or null when there is none or what is stored is not one. */
 export function readCrash(storage: Storage): CrashRecord | null {
   try {
     return asCrashRecord(JSON.parse(storage.getItem(CRASH_KEY) ?? 'null'));

@@ -34,9 +34,10 @@ błędu, miejsce w kodzie aplikacji, wersję aplikacji i dzień. Nigdy treści
 komunikatu błędu, bo mogłaby cytować dziennik. Notatka znika przy następnym
 wejściu do aplikacji, gdy już zaproponuje zgłoszenie problemu, i usuwa ją
 też Usuń wszystko. Na Androidzie, gdy zatrzyma się sama aplikacja, taka sama
-notatka trafia do jej prywatnej pamięci, której Android nie kopiuje. Aplikacja liczy też, ile razy z rzędu została otwarta bez
-wejścia do środka, i zapomina tę liczbę, gdy wejdziesz. Ani jedno, ani drugie
-nie opuszcza urządzenia, dopóki nie wyślesz zgłoszenia.
+notatka trafia do jej prywatnej pamięci, której Android nie kopiuje.
+Aplikacja liczy też, ile razy z rzędu została otwarta bez wejścia do środka,
+i zapomina tę liczbę, gdy wejdziesz. Ani jedno, ani drugie nie opuszcza
+urządzenia, dopóki nie wyślesz zgłoszenia.
 
 ## Utracone klucze i hasła
 

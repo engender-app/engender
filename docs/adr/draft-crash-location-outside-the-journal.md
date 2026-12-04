@@ -56,7 +56,8 @@ from the APK's WebView.
 
 On Android, `crash/NativeCrash.java` installs a default uncaught-exception
 handler first thing in `JournalApplication.onCreate`. It writes the class
-name of the exception and each cause, and their frames, never
+name of the exception and up to three causes, and up to 12 frames each,
+leaving out what a cause shares with the trace around it, never
 `getMessage()`, then hands the exception on to the handler that was there
 before, so the app ends as it always did. A WebView renderer that goes away
 is recorded as its own kind with no frames. `NativeCrashPlugin` lets

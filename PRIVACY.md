@@ -31,11 +31,11 @@ your device, unencrypted, because the journal may be locked at that moment:
 the kind of error, where in the app's code it happened, the app version and
 the day. Never the error's message, which could quote your journal. The note
 is deleted the next time you get into the app, after offering it to you as a
-problem report, and goes with Delete everything. On Android, if the app itself
-stops, the same kind of note is kept in the app's private storage, which
-Android does not back up. It also counts the times in
-a row the app was opened without getting in, and forgets the count once you
-do. Neither leaves your device unless you send a report yourself.
+problem report, and goes with Delete everything. On Android, if the app
+itself stops, the same kind of note is kept in the app's private storage,
+which Android does not back up. The app also counts the times in a row it
+was opened without getting in, and forgets the count once you do. Neither
+leaves your device unless you send a report yourself.
 
 ## Lost keys and passwords
 

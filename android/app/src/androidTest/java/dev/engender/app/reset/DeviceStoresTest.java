@@ -18,6 +18,7 @@ import org.junit.runner.RunWith;
 
 import java.security.KeyStore;
 import java.io.File;
+import java.nio.file.Files;
 
 import dev.engender.app.photos.CameraCapture;
 import dev.engender.app.keystore.CredentialWrapStore;
@@ -26,6 +27,7 @@ import javax.crypto.KeyGenerator;
 
 import dev.engender.app.backup.AutoExportPlugin;
 import dev.engender.app.clipboard.SensitiveClipboard;
+import dev.engender.app.crash.NativeCrash;
 import dev.engender.app.lock.LockTimingPlugin;
 import dev.engender.app.reminders.ReminderPayloadStore;
 import dev.engender.app.reminders.ReminderScheduler;
@@ -129,7 +131,7 @@ public class DeviceStoresTest {
     public void aResetDeletesAnAbandonedCameraCapture() throws Exception {
         CameraCapture.prepare(context);
         File output = new File(context.getCacheDir(), "camera-capture/capture.jpg");
-        java.nio.file.Files.write(output.toPath(), new byte[] { 1, 2, 3 });
+        Files.write(output.toPath(), new byte[] { 1, 2, 3 });
         assertTrue(output.exists());
 
         wipe();
@@ -139,8 +141,8 @@ public class DeviceStoresTest {
 
     @Test
     public void aResetDeletesTheCrashRecord() throws Exception {
-        File record = dev.engender.app.crash.NativeCrash.file(context);
-        java.nio.file.Files.write(record.toPath(), "{\"type\":\"java.lang.IllegalStateException\"}".getBytes());
+        File record = NativeCrash.file(context);
+        Files.write(record.toPath(), "{\"type\":\"java.lang.IllegalStateException\"}".getBytes());
 
         wipe();
 

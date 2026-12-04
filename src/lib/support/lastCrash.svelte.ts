@@ -47,14 +47,14 @@ export function beginStart(target: Window, storage: Storage, appVersion: string)
   };
   target.addEventListener('error', (event) => take(event.error));
   target.addEventListener('unhandledrejection', (event) => take(event.reason));
-  void import('./crashRecord').then(({ startSession, takeNativeCrash }) => {
+  void import('./crashRecord').then(({ startSession }) => {
     session = startSession(storage, { origin: target.location.origin, appVersion, day: today });
     for (const thrown of early.splice(0)) session.note(thrown);
     failedStartsBefore = session.failedStartsBefore;
     if (!cleared) record = session.record;
     if (cleared) session.forgetFound();
     if (arrived) session.arrive();
-    if (isAndroid()) void readNativeCrash(takeNativeCrash);
+    if (isAndroid()) void readNativeCrash();
   }).catch(() => {
     /* The chunk did not load (offline on a stale deploy): nothing is recorded or counted
        this start, and what was held goes rather than piling up. */
@@ -63,9 +63,12 @@ export function beginStart(target: Window, storage: Storage, appVersion: string)
   });
 }
 
-async function readNativeCrash(take: typeof import('./crashRecord').takeNativeCrash): Promise<void> {
-  const { nativeCrash } = await import('./native-crash-bridge');
-  const native = await take(nativeCrash);
+async function readNativeCrash(): Promise<void> {
+  const [{ takeNativeCrash }, { nativeCrash }] = await Promise.all([
+    import('./crashRecord'),
+    import('./native-crash-bridge')
+  ]);
+  const native = await takeNativeCrash(nativeCrash);
   if (!native) return;
   forgetNative = native.forget;
   if (!cleared) record = native.record;
