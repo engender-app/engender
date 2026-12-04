@@ -84,6 +84,10 @@ About, in Settings, has a What changed list: a few lines on each release from
 this one on, in English or Polish. After an update Today says so once, and a dot
 on the settings gear stays until you have read them.
 
+On a phone, a button no longer stays shaded after you tap it. The shade that
+answers a mouse pointer resting on a control now shows only where there is a
+mouse.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.

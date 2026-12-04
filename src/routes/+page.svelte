@@ -1534,9 +1534,13 @@
     cursor: pointer;
   }
 
-  .home-fold:hover,
   .home-fold:active {
     color: var(--text);
+  }
+  @media (hover: hover) {
+    .home-fold:hover {
+      color: var(--text);
+    }
   }
 
   /* Tier 3, change within a screen: the mark turns to point at what it has

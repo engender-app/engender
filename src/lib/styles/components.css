@@ -239,7 +239,9 @@
    coloured field that was a solid disc, near the arrow's own darkness in the
    dark theme (rgb 29 42 52 behind an ink of 16 24 32), so the arrow sank into
    its hover. */
-.screen-field .icon-btn:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+@media (hover: hover) {
+  .screen-field .icon-btn:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+}
 .screen-back {
   grid-column: 1 / -1;
   justify-self: start;
@@ -477,7 +479,9 @@
   transition-timing-function: var(--ease-press), var(--ease-out), var(--ease-out);
   text-decoration: none;
 }
-.icon-btn:hover { background: var(--surface-2); }
+@media (hover: hover) {
+  .icon-btn:hover { background: var(--surface-2); }
+}
 .icon .muted, .icon.muted { color: var(--text-2); }
 /* A starred toggle reads as filled rather than only outlined - the same
    currentColor treatment every other icon here already uses, so it still
@@ -739,7 +743,9 @@ a.segment {
   transition-duration: var(--dur-med), var(--dur-med);
   transition-timing-function: var(--ease-out), var(--ease-out);
 }
-.segment:hover { color: var(--text); }
+@media (hover: hover) {
+  .segment:hover { color: var(--text); }
+}
 /* The pill behind it is .segment-pill now, one element for the whole control,
    so what is left here is the text. Positioned so it paints over the pill:
    the pill is a positioned element and would otherwise sit on top of static
@@ -1213,7 +1219,9 @@ html[data-a11y-motion='reduce'] .mood-face.is-alive .mood-face-look { animation:
 /* Hover joins the magnifier's answer rather than replacing it - tier 4's
    "no hover-dependent motion" is about inventing motion for hover, not
    about a hover pointer being denied the response a finger gets. */
-.mood-btn:not(.is-selected):hover .mood-face { opacity: 0.75; }
+@media (hover: hover) {
+  .mood-btn:not(.is-selected):hover .mood-face { opacity: 0.75; }
+}
 /* Nothing chosen yet: every face at full strength, edge at its own weight. */
 .mood-picker:not(:has(.is-selected)) .mood-btn .mood-face { opacity: 1; }
 .mood-picker:not(:has(.is-selected)) .mood-btn .mood-face-disc { stroke: var(--outline); }
@@ -1483,7 +1491,9 @@ html[data-a11y-motion='reduce'] .mood-face.is-alive .mood-face-look { animation:
   transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 /* The chip's ::after is the shared .hit-floor box above. */
-.tag-chip:hover { border-color: var(--accent-border); }
+@media (hover: hover) {
+  .tag-chip:hover { border-color: var(--accent-border); }
+}
 .tag-chip.is-selected {
   background: var(--accent-soft); border-color: var(--accent);
   color: var(--on-accent-soft);
@@ -1768,14 +1778,19 @@ html[data-a11y-motion='reduce'] :is(.app-nav[inert], .app-rail[inert], [data-app
 /* Armed: what happens if the finger comes up here. The same state a hover
    or a keyboard focus shows, because it answers the same question. */
 .fan-item.is-armed,
-.fan-item:hover:not(:disabled),
 .fan-item:focus-visible {
   background: var(--accent);
   color: var(--on-accent);
 }
 .fan-item.is-armed .fan-icon,
-.fan-item:hover:not(:disabled) .fan-icon,
 .fan-item:focus-visible .fan-icon { color: var(--on-accent); }
+@media (hover: hover) {
+  .fan-item:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .fan-item:hover:not(:disabled) .fan-icon { color: var(--on-accent); }
+}
 
 /* The mood row is the bottom of the entry card, not a card of its own:
    picking a mood is how today's entry starts, so it belongs to the surface
@@ -1802,8 +1817,10 @@ html[data-a11y-motion='reduce'] :is(.app-nav[inert], .app-rail[inert], [data-app
 .fan-mood + .fan-mood { border-left: 1px solid var(--outline); }
 .fan-mood-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fan-mood.is-armed,
-.fan-mood:hover,
 .fan-mood:focus-visible { background: var(--accent-soft); color: var(--on-accent-soft); }
+@media (hover: hover) {
+  .fan-mood:hover { background: var(--accent-soft); color: var(--on-accent-soft); }
+}
 
 /* The mark travelling from the row you chose into the add control. Transform and opacity
    only, over the same --dur-med/--ease-out every other tier-2 and tier-3 move in the app
@@ -2210,12 +2227,16 @@ html[data-a11y-motion='reduce'] .pin-wait { display: none; }
   transition-duration: var(--dur-press), var(--dur-fast);
   transition-timing-function: var(--ease-press), var(--ease-out);
 }
-.pin-key:hover { background: var(--surface-2); }
+@media (hover: hover) {
+  .pin-key:hover { background: var(--surface-2); }
+}
 /* A 62px key is a compact control, so it takes the default depth every
    button gets from press.css now - there is no reason left to
    write that down here a second time. */
 .pin-key.is-ghost { background: none; border-color: transparent; }
-.pin-key.is-ghost:hover { background: var(--surface-2); }
+@media (hover: hover) {
+  .pin-key.is-ghost:hover { background: var(--surface-2); }
+}
 .pin-key:disabled { cursor: default; opacity: 0.45; }
 .pin-key:disabled:active { transform: none; }
 /* The short form (rule 14): under 640px tall - a raised keyboard's
@@ -2383,9 +2404,11 @@ html[data-a11y-motion='reduce'] .skeleton::after {
     border-top: 0;
   }
 
-  select.input option:hover,
-  .kit-chart-pick select option:hover {
-    background: var(--surface-2);
+  @media (hover: hover) {
+    select.input option:hover,
+    .kit-chart-pick select option:hover {
+      background: var(--surface-2);
+    }
   }
 
   /* The tick the base appearance puts before the chosen row, in the app's

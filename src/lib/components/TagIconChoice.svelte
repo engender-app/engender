@@ -62,8 +62,10 @@
     cursor: pointer;
     transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
   }
-  .icon-choice-cell:hover {
-    border-color: var(--outline);
+  @media (hover: hover) {
+    .icon-choice-cell:hover {
+      border-color: var(--outline);
+    }
   }
   .icon-choice-cell.is-selected {
     background: var(--accent-soft);

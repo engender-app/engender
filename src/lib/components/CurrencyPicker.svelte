@@ -127,8 +127,10 @@
     text-align: start;
     cursor: pointer;
   }
-  .currency-row:hover {
-    background: var(--surface-2);
+  @media (hover: hover) {
+    .currency-row:hover {
+      background: var(--surface-2);
+    }
   }
   .currency-row.is-set-apart {
     margin-bottom: var(--space-1);
