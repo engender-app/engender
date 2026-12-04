@@ -36,7 +36,9 @@ everything" and a reset.
 Before reading frames it skips everything ahead of the first `at` line, which
 is where V8 repeats the message, and it keeps a type name only if it is a
 plain identifier. `lastCrash.svelte.ts` holds the current start for the gate
-and Today, and `hooks.client.ts` begins it before anything else runs. When a
+and Today, and `hooks.client.ts` begins it before anything else runs: two
+listeners hold what is thrown until `crashRecord.ts` loads as its own chunk,
+so the parser stays out of the first load. When a
 start gets in, it forgets only the record it found. One written during the
 session is left for the next start.
 

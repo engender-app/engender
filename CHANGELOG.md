@@ -20,6 +20,14 @@ happened. Send by email opens a draft to help@engender.app in your own mail app,
 and Copy puts the same text on the clipboard for a GitHub issue. The report holds
 nothing from the journal.
 
+After an error the app did not expect, the next start shows a notice on Today
+that opens the same report with the error's type and where in the code it
+happened. The note is kept on the device until then, outside the journal, and
+never holds the error's message. Its switch is After a crash, on Notices and
+notifications. If the app fails twice in a row before it can be unlocked, the
+lock screen offers Report a problem. Each release now carries its web source
+maps as a separate download, so a reported location can be read back to the code.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.

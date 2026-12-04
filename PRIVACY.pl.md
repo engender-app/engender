@@ -22,11 +22,20 @@ engender nie ma kont ani serwera z twoim dziennikiem. Dziennik zostaje na
 twoim urządzeniu i nic z niego nie trafia do autorki ani do nikogo innego.
 Jego baza i media są zaszyfrowane na urządzeniu.
 
-Dwie rzeczy są poza tym szyfrowaniem. To, czego aplikacja potrzebuje przed
+Kilka rzeczy jest poza tym szyfrowaniem. To, czego aplikacja potrzebuje przed
 odblokowaniem, jest zapisane bez szyfrowania: motyw, paleta, język,
 kamuflaż, czas blokady i informacje o sposobie odblokowania. Na Androidzie zrobione zdjęcie trafia najpierw
 do niezaszyfrowanego pliku tymczasowego w pamięci podręcznej aplikacji,
 a dopiero potem engender je importuje i szyfruje.
+
+Gdy aplikacja trafi na nieoczekiwany błąd, zapisuje o nim krótką notatkę na
+urządzeniu, bez szyfrowania, bo dziennik może być wtedy zablokowany: rodzaj
+błędu, miejsce w kodzie aplikacji, wersję aplikacji i dzień. Nigdy treści
+komunikatu błędu, bo mogłaby cytować dziennik. Notatka znika przy następnym
+wejściu do aplikacji, gdy już zaproponuje zgłoszenie problemu, i usuwa ją
+też Usuń wszystko. Aplikacja liczy też, ile razy z rzędu została otwarta bez
+wejścia do środka, i zapomina tę liczbę, gdy wejdziesz. Ani jedno, ani drugie
+nie opuszcza urządzenia, dopóki nie wyślesz zgłoszenia.
 
 ## Utracone klucze i hasła
 
@@ -129,8 +138,9 @@ a o wcześniejsze usunięcie możesz poprosić.
 Zgłoś problem w sekcji O aplikacji przygotowuje maila do wysłania. Jest w nim
 wersja aplikacji i schematu bazy, web albo Android, model telefonu, wersja
 przeglądarki albo WebView, wersja i build systemu, sposób otwierania
-dziennika, to, czy kamuflaż jest włączony, i język aplikacji. Nie ma w nim
-niczego z dziennika. Widzisz całość wcześniej i nic nie wychodzi, dopóki nie
+dziennika, to, czy kamuflaż jest włączony, i język aplikacji, a po błędzie
+także notatka opisana w części Twój dziennik. Nie ma w nim niczego
+z dziennika. Widzisz całość wcześniej i nic nie wychodzi, dopóki nie
 wyślesz tego ze swojej poczty.
 
 Zgłoszenia na GitHubie są publiczne i podlegają zasadom GitHuba.
