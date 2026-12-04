@@ -1,7 +1,7 @@
 import { flushSync } from 'svelte';
 import { mountInto } from './mount';
 import { mountScreen, until } from './mount-screen';
-import { fixture, assertions, node, style, type Result } from './screen-contracts/fixture';
+import { fixture, today, assertions, node, style, type Result } from './screen-contracts/fixture';
 import { nativeSearchCancelHidden } from '../native-search-cancel.mjs';
 import KitGallery from './kit-gallery.svelte';
 import ControlsGallery from './controls-gallery.svelte';
@@ -474,6 +474,77 @@ export async function directionContracts(): Promise<Result[]> {
     return input.value === '' && document.activeElement === input;
   });
   await screen.remove();
+  await check('Every button, input, select and textarea sets Nunito or Outfit', async () => {
+    /* A control does not inherit the page font unless app.css says so. The
+       mood row on a new entry, "Add a margin note" on a day and a photo
+       cell are the three that showed the system font, so each must have
+       been read here, or the walk proves nothing. */
+    const faces = ['--font-body', '--font-display'].map((name) =>
+      token(name).split(',')[0].replace(/["']/g, '').trim()
+    );
+    const required = ['mood-btn', 'margin-note-add', 'photo-cell'];
+    const offFace = new Set<string>();
+    const reached = new Set<string>();
+    const read = (root: ParentNode, where: string) => {
+      for (const control of root.querySelectorAll<HTMLElement>('button, input, select, textarea')) {
+        const family = getComputedStyle(control).fontFamily.split(',')[0].replace(/["']/g, '').trim();
+        for (const name of required) if (control.classList.contains(name)) reached.add(name);
+        if (!faces.includes(family))
+          offFace.add(`${where} ${control.tagName.toLowerCase()}.${[...control.classList].join('.')}: ${family}`);
+      }
+    };
+    document.querySelector('#screens')!.replaceChildren(target);
+    for (const gallery of [KitGallery, ControlsGallery, TileBlockGallery, DirectionSamples]) {
+      const mounted = mountInto(gallery, {}, target);
+      flushSync();
+      await until(() => target.querySelector('button'), 'gallery controls');
+      read(target, 'gallery');
+      await mounted.remove();
+    }
+    const [entry] = await f.journal.entries.entriesForDay(today - 1);
+    if (!entry) throw new Error('the direction fixture has no entry yesterday');
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const blob = await new Promise<Blob>((resolve) =>
+      canvas.toBlob((value) => resolve(value!), 'image/jpeg')
+    );
+    const jpeg = new Uint8Array(await blob.arrayBuffer());
+    await f.journal.progressPhotos.addPhoto(today - 1, 'hair', { full: jpeg, thumb: jpeg });
+    for (const [route, ready] of [
+      ['/', '[data-home-count]'],
+      ['/calendar', '[data-screen-title]'],
+      [`/day/${today - 1}`, '.margin-note-add'],
+      [`/entry/new/${today}`, '.mood-btn'],
+      [`/entry/${entry.id}`, '#ed-note'],
+      ['/search', '[data-screen-title]'],
+      ['/settings', '[data-palette-pick]'],
+      ['/more', '.search-input'],
+      ['/stats', '[data-screen-title]'],
+      ['/stats/cost', '[data-screen-title]'],
+      ['/care', '[data-screen-title]'],
+      ['/on-this-day', '[data-screen-title]'],
+      ['/doubt', '[data-screen-title]'],
+      ['/doubt/evidence', '[data-screen-title]'],
+      ['/transition/milestones', '[data-screen-title]'],
+      ['/transition/progress-photos', '[data-screen-title]'],
+      ['/transition/tryouts', '[data-screen-title]'],
+      ['/wrapped/week', '[data-screen-title]']
+    ]) {
+      const mounted = await mountScreen(route, f);
+      await until(() => mounted.target.querySelector(ready), `${route} ${ready}`);
+      read(mounted.target, route);
+      if (route === '/transition/progress-photos') {
+        (await until(() => mounted.target.querySelector<HTMLElement>('[data-segment="hair"]'), 'Hair pose')).click();
+        await until(() => mounted.target.querySelector('.photo-cell'), 'progress photo cell');
+        read(mounted.target, `${route} hair`);
+      }
+      await mounted.remove();
+    }
+    const missing = required.filter((name) => !reached.has(name));
+    if (missing.length) throw new Error(`never mounted: ${missing.join(', ')}`);
+    if (offFace.size) throw new Error(`system font on ${offFace.size}: ${[...offFace].join('; ')}`);
+    return true;
+  });
   return results;
 }
 

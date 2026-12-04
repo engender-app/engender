@@ -92,6 +92,10 @@ The Journal's search box has the same clear button as the search on Transition,
 in place of the browser's small blue cross. Clearing empties the results and
 leaves the cursor in the box.
 
+The mood names under the faces, Add a margin note and the captions under photos
+were set in the phone's own font. They now use the app's typeface like the text
+around them.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.

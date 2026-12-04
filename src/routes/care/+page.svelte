@@ -1094,7 +1094,6 @@
     border: 0;
     background: none;
     color: inherit;
-    font: inherit;
     text-align: left;
     cursor: pointer;
   }
@@ -1170,7 +1169,6 @@
     border-top: 1px solid var(--hairline);
     background: none;
     color: inherit;
-    font: inherit;
     text-align: left;
     cursor: pointer;
   }
@@ -1197,7 +1195,6 @@
   .care-mark-btn {
     border: 0;
     background: none;
-    font: inherit;
     cursor: pointer;
   }
 

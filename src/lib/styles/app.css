@@ -13,6 +13,12 @@
 *::-webkit-scrollbar { display: none; }
 
 :is(button, a, input, select, textarea, label) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* A form control does not inherit the page's font: the browser gives it the
+   system font at 13.33px. Said once here, so no class has to repeat it. A
+   class still sets its own size and weight on top. */
+button, input, select, textarea { font: inherit; }
+
 h1, h2, h3 { text-wrap: balance; }
 
 html { color-scheme: light dark; }
@@ -1260,7 +1266,7 @@ html[data-a11y-motion='reduce']::view-transition-new(*.field-part) {
   padding: 0 var(--space-4);
   border: none; border-radius: var(--r-block);
   background: var(--accent); color: var(--on-accent);
-  font: inherit; font-weight: var(--weight-bold);
+  font-weight: var(--weight-bold);
   cursor: pointer;
 }
 .rail-item {

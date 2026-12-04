@@ -297,7 +297,6 @@
     border-radius: var(--r-block);
     background: none;
     color: var(--text);
-    font: inherit;
     font-size: var(--text-md);
     font-weight: var(--weight-bold);
     cursor: pointer;

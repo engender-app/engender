@@ -122,7 +122,6 @@
     border-radius: var(--r-block);
     background: none;
     color: var(--text);
-    font: inherit;
     font-weight: var(--weight-medium);
     text-align: start;
     cursor: pointer;

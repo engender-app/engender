@@ -495,7 +495,6 @@
     border: none;
     background: none;
     color: inherit;
-    font: inherit;
     text-align: left;
     cursor: pointer;
   }
