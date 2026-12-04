@@ -7,9 +7,10 @@
 # ruleset requires that branch to be up to date, so the shots it carries are
 # the shots of what main becomes. Nothing here touches main or any deployment.
 #
-# The commit goes through a deploy key: a push made with GITHUB_TOKEN starts
-# no workflow, so the required checks would never run on the new head. That
-# push starts this workflow again, which finds nothing changed and stops.
+# The commit goes through SCREENSHOTS_TOKEN, a fine-grained token scoped to
+# Contents here and Actions on the landing repository: a push made with GITHUB_TOKEN starts no
+# workflow, so the required checks would never run on the new head. That push
+# starts this workflow again, which finds nothing changed and stops.
 name: Screenshots
 
 on:
@@ -40,7 +41,7 @@ jobs:
           # The branch itself rather than the merge preview, so the commit
           # lands on it.
           ref: ${{ github.event.pull_request.head.ref }}
-          ssh-key: ${{ secrets.SCREENSHOTS_DEPLOY_KEY }}
+          token: ${{ secrets.SCREENSHOTS_TOKEN }}
           # The build id and version come from tags, as in ci.yml.
           fetch-depth: 0
           fetch-tags: true

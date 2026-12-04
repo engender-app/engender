@@ -510,20 +510,20 @@ jobs:
 
   # The landing repository builds from the latest stable release's
   # site-screens/, so it redeploys once this release is published. Its own
-  # workflow does the build and upload; this only starts it, with a token
-  # that can do nothing but run that repository's workflows.
+  # workflow does the build and upload; this only starts it, with
+  # SCREENSHOTS_TOKEN, a fine-grained token scoped to Actions on that
+  # repository and Contents on this one.
   deploy-landing:
     name: Redeploy the landing site
     needs: publish
     if: ${{ !contains(inputs.tag, '-') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    environment: release
     permissions: {}
     steps:
       - name: Start the landing deploy
         env:
-          GH_TOKEN: ${{ secrets.LANDING_DEPLOY_TOKEN }}
+          GH_TOKEN: ${{ secrets.SCREENSHOTS_TOKEN }}
         run: gh workflow run deploy.yml --repo engender-app/engender-landing --ref main
 
   deploy-web:
