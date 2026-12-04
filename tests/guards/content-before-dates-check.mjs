@@ -23,7 +23,7 @@ const sheet = () => page.locator('[data-sheet]');
 const radio = () => sheet().locator('[role="radio"][tabindex="0"]');
 const flows = [
   { handle: 'milestone', path: 'transition/milestones', date: 'ms-date', area: 'milestones', operation: 'upsertMilestone',
-    add: '[data-add]', row: '[data-milestone]', text: 'Fixture milestone',
+    add: '[data-add]', row: '[data-tl-item]', text: 'Fixture milestone',
     values: { 'ms-name': 'Fixture milestone', 'ms-description': 'A day to remember', 'ms-date': '2024-03-12' },
     change: 'ms-description', controls: () => [page.locator('#ms-name'), page.locator('#ms-description'), page.locator('#ms-date'), sheet().locator('.photo-remove'), sheet().locator('[data-add-photo]'), sheet().locator('[data-capture-photo]'), sheet().locator('[data-milestone-celebrate] [role="switch"]'), sheet().locator('[data-milestone-anchor] [role="switch"]')],
     labels: { 'ms-name': 'name_label', 'ms-description': 'ms_description_label', 'ms-date': 'date_label' } },
@@ -71,10 +71,6 @@ async function order(flow) {
 }
 async function reopen(flow) {
   await settlePage(page, server.resolvedUrls.local[0], flow.path, 'light');
-  if (flow.handle === 'milestone') {
-    const toggle = page.locator('[data-ms-log-toggle]');
-    if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
-  }
   await page.locator(`${flow.row.slice(0, -1)}="${flow.id}"]`).click();
 }
 async function valuesMatch(flow) {
@@ -161,9 +157,6 @@ try {
       await sheet().locator('.photo-wrap img').waitFor();
     }
     await save(flow);
-    if (flow.handle === 'milestone') {
-      await page.locator('[data-ms-log-toggle]').click();
-    }
     if (flow.handle === 'cycle-event') {
       flow.id = await page.evaluate(async () => {
         const { journal } = await import('/src/lib/data/live/journal.svelte.ts');

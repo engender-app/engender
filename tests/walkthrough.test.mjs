@@ -1653,7 +1653,7 @@ try {
   if (JSON.stringify(milestoneNames) !== JSON.stringify(expectedMilestones)) {
     throw new Error('milestones out of order: ' + JSON.stringify(milestoneNames));
   }
-  if (!(await page.locator('[data-tl-gap]').count())) throw new Error('the long milestone gap was not compressed');
+  if (!(await page.locator('[data-bars] rect').count())) throw new Error('the rail drew no bars from the entries');
 
   await fresh('/media/photos');
   await page.waitForSelector('[data-photo-cell] img');

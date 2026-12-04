@@ -1122,7 +1122,6 @@
   "episode_end_reason_paused": "Paused for now",
   "episode_end_reason_stopped": "Decided to stop",
   "episode_end_reason_switched": "Switched drug or route",
-  "era_band_open_aria": "Open {name}",
   "era_bound_day": "A date",
   "era_bound_no_start": "No start",
   "era_bound_open_end": "Still running",
@@ -1720,7 +1719,6 @@
   "ms_celebrate_label": "Celebrate it",
   "ms_date_hint": "Past or future.",
   "ms_default_name": "Milestone",
-  "ms_delete_aria": "Delete {name}",
   "ms_delete_hint": "Its photo is removed too. ",
   "ms_delete_q": "Delete “{name}”?",
   "ms_delete_sheet": "Delete milestone",
@@ -1728,22 +1726,6 @@
   "ms_description_placeholder": "How it felt",
   "ms_edit_title": "Edit milestone",
   "ms_intro": "Past milestones return as anniversaries.",
-  "ms_log_heading": "Every milestone",
-  "ms_log_heading_count": [
-    {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
-      "match": {
-        "countPlural=one": "{count} milestone",
-        "countPlural=other": "{count} milestones"
-      }
-    }
-  ],
   "ms_name_placeholder": "e.g. First laser session",
   "ms_new_title": "Your milestone",
   "ms_none": "No milestones yet.",
@@ -3481,9 +3463,25 @@
   "time_picker_invalid": "Enter a time from 00:00 to 23:59.",
   "time_picker_minute": "Minute",
   "time_picker_title": "Choose a time",
-  "tl_gap_aria": "{duration} later, with no milestones",
-  "tl_gap_label": "{duration} later",
-  "tl_you_are_here": "you are here",
+  "tl_days_unit": [
+    {
+      "declarations": [
+        "input n",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": "day",
+        "nPlural=other": "days"
+      }
+    }
+  ],
+  "tl_era_kicker": "Era:",
+  "tl_era_range": "{from} to {to}",
+  "tl_era_range_open": "{from} to now",
+  "tl_you_are_here": "You are here",
   "today": "Today",
   "today_status": "today",
   "tomorrow": "Tomorrow",

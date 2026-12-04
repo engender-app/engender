@@ -1,45 +1,66 @@
 <script lang="ts">
-  /* The rail opens Milestones with past and future on one line. timelineItems
-     orders dates, compresses empty stretches and places today's marker even
-     when every milestone is ahead. Milestones arrive in the boot mirror
-     (ADR-0004). Use the flag role for the rail and hollow marks for future dates.
+  /* The rail that opens Milestones: past and future on one line, at true time.
 
-     A compressed gap has no continuous day-to-pixel scale. timelineEraBands
-     anchors each era to the first and last rendered rows it touches, then the
-     component measures those elements. An era wholly inside a compressed
-     gap draws no band. eraBandRoles gives it the same colour as Look back. */
+     Each era is a ribbon on the line in its own stripe, and right of the line a river of
+     thin bars swells with how much was written each week, so the record shows without a
+     mark per entry. Milestones, eras and today are type on the page beside the line, with no card:
+     a milestone is its date, its name, its note and its photo; an era is its name, its
+     dates and its entry count. Ahead of today each date counts up to how many days are
+     left.
+
+     milestoneRail.ts places everything. This component measures its blocks, since where
+     each one sits depends on how tall the ones around it are, and draws. On a visit the
+     line draws down the part of the rail on screen and each thing opens as the line
+     reaches it; after that a change moves what is already drawn rather than redrawing it. */
   import { m } from '$lib/paraglide/messages';
-  import { calendarDuration } from '$lib/data/epochDay';
+  import { untrack } from 'svelte';
+  import { fade } from 'svelte/transition';
   import { currentDay } from '$lib/stores/today.svelte';
   import { milestoneStatus } from '$lib/data/milestoneStatus';
   import { resolveMilestoneOrigin } from '$lib/data/provenance';
-  import { timelineItems } from '$lib/data/timelineItems';
-  import { placeEraLabel, timelineEraBands } from '$lib/data/timelineEraBands';
-  import { fmtDay, fmtDuration } from '$lib/data/dates';
+  import { railAnchors, railRiver, railScale, riverBars, type RailAnchor } from '$lib/data/milestoneRail';
+  import { fmtDay } from '$lib/data/dates';
   import type { Era, Milestone } from '$lib/data/types';
-  import { tick } from 'svelte';
-  import { fade } from 'svelte/transition';
-  import { collapse } from '$lib/motion/reveal';
-  import { EASE_OUT_CSS, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { EASE_OUT_CSS, NIL_OPACITY, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { resize } from '$lib/motion/reveal';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { eraBandRoles, roleAt, type Role } from '$lib/theme/roles';
+  import { eraBandRoles, roleAt } from '$lib/theme/roles';
   import { roleAttrs } from './kit/role';
   import PhotoThumb from './PhotoThumb.svelte';
 
   let {
     milestones,
     eras,
+    entryCounts,
     onOpen,
     onOpenEra
   }: {
     milestones: Milestone[];
     eras: readonly Era[];
+    /** Entries per day, oldest first (eras area's getEntryCounts): the river. */
+    entryCounts: readonly { epochDay: number; count: number }[];
     onOpen: (milestone: Milestone) => void;
     onOpenEra: (eraId: string) => void;
   } = $props();
 
+  /* Where the line runs and where the words start, from the rail's left edge. The river's
+     bars come one every PITCH px, BAR px thick, and reach BAR_MAX px past the ribbon's
+     edge where the river is widest. In an era a bar starts BAR_GAP px off the ribbon; out
+     of one it grows from the line itself, so both reach the same outline. */
+  const LINE_X = 24;
+  const TEXT_X = 64;
+  const RIBBON = 12;
+  const BAR = 2;
+  const PITCH = 4;
+  const BAR_GAP = 1;
+  const BAR_MAX = 22;
+  const SCALE = { pxDay: 1.5, foldAt: 45, foldPx: 46, gap: 40 };
+
   let today = $derived(currentDay());
-  let items = $derived(timelineItems(milestones, today));
+  let firstDay = $derived(Math.min(entryCounts[0]?.epochDay ?? today, milestones[0]?.epochDay ?? today, today));
+  let anchors = $derived(railAnchors(milestones, eras, today, firstDay));
+  let bandRoles = $derived(eraBandRoles(activeFlag.roles));
+  const eraColour = (index: number) => roleAt(bandRoles, index)?.stripe ?? 'var(--text-2)';
 
   const statusOf = (milestone: Milestone) => {
     const s = milestoneStatus(milestone, today);
@@ -47,497 +68,550 @@
     if (s.type === 'today') return m.today_status();
     return m.ms_status_years_ago({ years: m.n_years({ n: s.years ?? 0 }) });
   };
+  const monthYear = (day: number) => fmtDay(day, { month: 'short', year: 'numeric' });
+  const entriesIn = (start: number, end: number) =>
+    entryCounts.reduce((sum, c) => (c.epochDay >= start && c.epochDay <= end ? sum + c.count : sum), 0);
 
-  const gapLabel = (fromEpochDay: number, toEpochDay: number) =>
-    fmtDuration(calendarDuration(fromEpochDay, toEpochDay));
+  /* Each block's height, and how far below its top the line it hangs from sits: the first
+     line of whichever element carries `data-line`, which is what its disc lines up with. */
+  let sizes = $state<Record<string, { lead: number; height: number }>>({});
 
-  /* Era bands: which rows each era covers (pure, tested), and the pixels
-     that turns into (this component's own job, since it depends on what
-     actually rendered). */
-  let eraBandRanges = $derived(timelineEraBands(items, eras, today));
-  let bandRoles = $derived(eraBandRoles(activeFlag.roles));
+  /* One function for every block, reading the block's id off the block, so a change to the
+     anchors never tears a block's observer down and measures it again. */
+  function measure(node: HTMLElement) {
+    const id = node.dataset.anchor!;
+    const read = () => {
+      const line = node.querySelector<HTMLElement>('[data-line]');
+      const lineHeight = line ? parseFloat(getComputedStyle(line).lineHeight) || line.offsetHeight : 0;
+      const next = { lead: line ? line.offsetTop + lineHeight / 2 : 0, height: node.offsetHeight };
+      const was = sizes[id];
+      if (!was || was.lead !== next.lead || was.height !== next.height) sizes[id] = next;
+    };
+    untrack(read);
+    const observer = new ResizeObserver(() => untrack(read));
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      delete sizes[id];
+      delete landed[id];
+    };
+  }
+
+  /* Laid out from the blocks measured so far: one just added is placed in the flush after
+     its first measure, and the rest stay where they are meanwhile. */
+  let placedAnchors = $derived(anchors.filter((a) => sizes[a.id]));
+  let allMeasured = $derived(anchors.length > 0 && placedAnchors.length === anchors.length);
+
+  let layout = $derived.by(() => {
+    const anchors = placedAnchors;
+    if (!anchors.length || !anchors.some((a) => a.kind === 'today')) return null;
+    const sized = anchors.map((a) => ({ id: a.id, day: a.day, lead: sizes[a.id].lead, below: sizes[a.id].height - sizes[a.id].lead }));
+    const start = Math.min(firstDay, anchors[0].day) - 4;
+    const end = Math.max(anchors[anchors.length - 1].day, today) + 6;
+    const scale = railScale(sized, entryCounts.map((c) => c.epochDay), start, end, today, SCALE);
+    /* Room for the first block above its own line, and a little air over it. */
+    const top = Math.max(0, ...sized.map((s) => s.lead - scale.y.get(s.id)!)) + 8;
+    const y = (day: number) => scale.yOf(day) + top;
+    const line = new Map([...scale.y].map(([id, v]) => [id, v + top]));
+    const height = Math.max(...sized.map((s) => line.get(s.id)! + s.below));
+    const bands = anchors.flatMap((a) =>
+      a.kind === 'era' ? [{ id: a.era.id, index: a.era.index, y0: y(a.era.start), y1: Math.max(y(a.era.start) + RIBBON, y(a.era.end)) }] : []
+    );
+    /* A bar takes the colour of the era its week falls in. */
+    const river = railRiver(entryCounts, start, today).map((p) => ({ y: y(p.day), value: p.value }));
+    const bars = riverBars(river, PITCH)
+      .filter((b) => b.value * BAR_MAX >= 1)
+      .map((b) => {
+        const era = bands.find((band) => b.y >= band.y0 && b.y <= band.y1)?.index;
+        const x = era === undefined ? LINE_X : LINE_X + RIBBON / 2 + BAR_GAP;
+        return { y: b.y, x, length: Math.max(BAR, LINE_X + RIBBON / 2 + BAR_GAP + b.value * BAR_MAX - x), era };
+      });
+    const futureEnd = Math.max(line.get('today')!, ...anchors.filter((a) => a.kind === 'milestone' && a.future).map((a) => line.get(a.id)!));
+    return { line, height, bars, bands, guideTop: y(start), today: line.get('today')!, futureEnd };
+  });
+
+  /* ---- arrival ---- */
 
   let rail = $state<HTMLElement | undefined>();
-  /** One element per row of `items`, in the same order, bound from the
-      `{#each}` below regardless of which of the three shapes that row
-      takes - the only thing a band needs from a row is where it sits. */
-  let itemEls = $state<(HTMLElement | undefined)[]>([]);
-  /** One hidden copy of each band's name, in `eraBandRanges` order, set in the same type as
-      the drawn name: what its rendered length is, measured before the band it goes into is
-      placed. */
-  let rulerEls = $state<(HTMLElement | undefined)[]>([]);
+  /** Not reactive: whether the visit's arrival has played, so whatever is added after it
+      opens on its own rather than waiting for a line that has already been drawn. */
+  let arrived = false;
+  /** Whether things on the rail travel when it is laid out again. Off until the first
+      layout has been painted, or every block would slide down from the top on arrival. */
+  let settled = $state(false);
 
-  interface BandRect {
-    id: string;
-    name: string;
-    top: number;
-    height: number;
-    role: Role | undefined;
-    /** Where the name sits, relative to the band's own top - the largest
-        stretch of the band no dot's ring reaches into, not the band's
-        full height (`placeEraLabel`). A band covering one milestone still
-        has a top and a bottom clear of that milestone's own dot; a band
-        covering three picks whichever of the gaps between them is
-        biggest. */
-    labelTop: number;
-    labelHeight: number;
-  }
-
-  /** How far a dot's own ring reaches past its 12px circle - `.tl-dot`'s
-      `box-shadow: 0 0 0 4px`, which `getBoundingClientRect` never counts
-      as part of the element's box. A label sharing that ring's actual
-      footprint is the collision this exists to rule out, not just the
-      bare circle's. */
-  const DOT_RING_PX = 4;
-
-  /** `.tl-era-band`'s border. `labelTop` counts from the band's outer edge, the way its
-      rows were measured, but an absolutely placed child counts from inside the border, so
-      without this the name sat 1px lower than the stretch it was placed in. */
-  const BAND_EDGE_PX = 1;
-
-  /** A rough vertical advance per character of a rotated `--text-xs` bold name. Generous
-      rather than tight: a band a few pixels taller than its name strictly needs reads as a
-      band with room to breathe, and a band a few pixels short of it reads as broken. This
-      sets how long a short band is drawn; the name's measured length (`rulerEls`) is what
-      decides whether the name actually fits between the band's dots, which a whole band's
-      length says nothing about - "Full time" was 88px long and still ran into the today dot
-      that took 20px of it. */
-  const CHAR_HEIGHT_PX = 8;
-  const LABEL_PADDING_PX = 16;
-  /** Never under the touch floor either (`floor`, the --touch-target token): a band is a
-      button, and a three-letter name ("HRT") would otherwise draw a 40px one. */
-  const minLabelHeight = (name: string, floor: number) =>
-    Math.max(floor, name.length * CHAR_HEIGHT_PX + LABEL_PADDING_PX);
-
-  let bandRects = $state<BandRect[]>([]);
-
-  /* Deleting or restoring a milestone changes the bands under the rows while those rows are
-     still collapsing or opening: a band whose era lost its last row was gone at full
-     opacity in one frame, and a name whose biggest dot-free stretch moved jumped there,
-     101px in one frame. A band leaving fades where it stood, one arriving after the rail
-     first placed its bands fades in, and a name that is placed somewhere else within its
-     band travels there. */
-  let nameEls: Record<string, HTMLElement | undefined> = {};
-  let bandsPlaced = false;
-  const bandFade = () => ({ duration: bandsPlaced ? motionDuration('--dur-fast') : 0 });
-
-  /** The name's centre, which is where its text is drawn (it is centred in
-      its own box), measured from its band's top. */
-  function centreIn(name: HTMLElement, band: HTMLElement) {
-    const box = name.getBoundingClientRect();
-    return box.top + box.height / 2 - band.getBoundingClientRect().top;
-  }
-
-  function followNames(from: Map<string, number>) {
-    if (isReducedMotion()) return;
-    for (const [id, offset] of from) {
-      const name = nameEls[id];
-      const band = name?.parentElement;
-      if (!name?.isConnected || !band) continue;
-      for (const running of name.getAnimations()) running.cancel();
-      const dy = offset - centreIn(name, band);
-      if (Math.abs(dy) < 2) continue;
-      name.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], {
-        duration: motionDuration('--dur-med'),
-        easing: EASE_OUT_CSS
-      });
+  /** Opens one element as the line reaches it, `at` ms into the arrival. */
+  function open(node: HTMLElement | SVGElement, at: number) {
+    const timing = (extra = 0, duration = motionDuration('--dur-slow')) => ({ duration, delay: at + extra, easing: EASE_OUT_CSS, fill: 'backwards' as const });
+    switch (node.dataset.arrive) {
+      case 'pop':
+        node.animate([{ scale: 0.2, opacity: 0 }, { scale: 1.18, opacity: 1, offset: 0.6 }, { scale: 1, opacity: 1 }], timing());
+        break;
+      case 'wipe':
+        node.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], timing(Number(node.dataset.after ?? 0)));
+        break;
+      case 'grow':
+        node.animate([{ scale: '0 1' }, { scale: '1 1' }], timing(0, motionDuration('--dur-med')));
+        break;
+      case 'drop':
+        node.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], timing(260, motionDuration('--dur-authored')));
+        break;
+      case 'count':
+        countUp(node, at);
+        break;
     }
   }
 
-  function measureBands() {
-    const el = rail;
-    if (!el) {
-      bandRects = [];
+  /** A count of days left climbs from 0 to its value. Writes to the text node Svelte
+      already owns, so a later change of the number still lands. */
+  function countUp(node: HTMLElement | SVGElement, at: number) {
+    const text = node.firstChild;
+    const to = Number(node.dataset.count);
+    if (!text || !Number.isFinite(to)) return;
+    const duration = motionDuration('--dur-slow');
+    text.nodeValue = '0';
+    setTimeout(() => {
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const p = Math.min(1, (now - t0) / duration);
+        text.nodeValue = String(Math.round(to * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) requestAnimationFrame(step);
+        else text.nodeValue = node.dataset.count ?? '';
+      };
+      requestAnimationFrame(step);
+    }, at);
+  }
+
+  /* The line reaches a point `seen` px down at ease-out: fast at the top, settling as it
+     comes to the bottom of the screen. Anything below the screen is opened when the line
+     finishes, out of sight. */
+  const POWER = 2.4;
+
+  function arrive(root: HTMLElement, height: number) {
+    if (isReducedMotion()) {
+      root.animate([{ opacity: NIL_OPACITY }, { opacity: 1 }], { duration: crossfadeDuration(), easing: EASE_OUT_CSS });
       return;
     }
-    const railTop = el.getBoundingClientRect().top;
-    const floor = parseFloat(getComputedStyle(el).getPropertyValue('--touch-target')) || 0;
-    const next: BandRect[] = [];
-    eraBandRanges.forEach((band, index) => {
-      const first = itemEls[band.startIndex];
-      const last = itemEls[band.endIndex];
-      if (!first || !last) return;
-      const a = first.getBoundingClientRect();
-      const b = last.getBoundingClientRect();
-
-      const rings: [number, number][] = [];
-      for (let i = band.startIndex; i <= band.endIndex; i += 1) {
-        const dot = itemEls[i]?.querySelector('.tl-dot');
-        if (!dot) continue;
-        const dotRect = dot.getBoundingClientRect();
-        rings.push([dotRect.top - railTop - DOT_RING_PX, dotRect.bottom - railTop + DOT_RING_PX]);
-      }
-
-      const nameLength = rulerEls[index]?.getBoundingClientRect().height ?? 0;
-      const placed = placeEraLabel(
-        { top: a.top - railTop, height: b.bottom - a.top },
-        rings,
-        nameLength,
-        minLabelHeight(band.name, floor),
-        { endsToday: items[band.endIndex]?.kind === 'today' }
-      );
-
-      next.push({ id: band.id, name: band.name, role: roleAt(bandRoles, index), ...placed });
-    });
-    /* Where each name is drawn now, relative to its band, so only a change
-       of placement travels and the name never lags the band itself. */
-    const from = new Map<string, number>();
-    for (const [id, name] of Object.entries(nameEls)) {
-      const band = name?.parentElement;
-      if (name?.isConnected && band) from.set(id, centreIn(name, band));
-    }
-    bandRects = next;
-    void tick().then(() => {
-      if (next.length) bandsPlaced = true;
-      followNames(from);
-    });
+    const duration = motionDuration('--dur-rail-draw');
+    const seen = Math.max(1, Math.min(height, window.innerHeight - root.getBoundingClientRect().top));
+    const reach = (y: number) => (y >= seen ? duration : duration * (1 - Math.pow(1 - Math.max(0, y) / seen, 1 / POWER)));
+    const steps = Array.from({ length: 17 }, (_, k) => ({
+      offset: k / 16,
+      clipPath: `inset(0 0 ${height - seen * (1 - Math.pow(1 - k / 16, POWER))}px 0)`
+    }));
+    for (const spine of root.querySelectorAll<HTMLElement>('[data-spine]')) spine.animate(steps, { duration, fill: 'backwards' });
+    for (const node of root.querySelectorAll<HTMLElement | SVGElement>('[data-arrive]')) open(node, reach(Number(node.dataset.y) - 6));
   }
 
-  /* Re-measured whenever the rows or the eras themselves change, and on
-     any resize of the rail - a locale whose row text wraps to a second
-     line changes every row's height, and with it every band under it. */
   $effect(() => {
-    eraBandRanges;
-    itemEls;
-    rulerEls;
-    measureBands();
+    if (!layout || !allMeasured || !rail || arrived) return;
+    arrived = true;
+    const root = rail;
+    const height = layout.height;
+    untrack(() => arrive(root, height));
+    /* Style is computed with every block already in place before travel is switched on. */
+    void root.offsetHeight;
+    settled = true;
   });
-  /* A name's own length changes without the rail's when its font arrives
-     late or the text size setting changes, so the rulers are watched too. */
+
+  /* A block is laid out at the top of the rail to be measured, so it must not travel from
+     there to its place: it takes its first place without travel, and only from the frame
+     after does it travel when the rail is laid out again. One added after the arrival
+     opens in that same flush, where it lands. Its disc or stub is only drawn once it has a
+     place, so they need nothing more than to open as they mount. */
+  let landed = $state<Record<string, true>>({});
+
   $effect(() => {
-    if (!rail) return;
-    const el = rail;
-    const observer = new ResizeObserver(() => measureBands());
-    observer.observe(el);
-    for (const ruler of rulerEls) if (ruler) observer.observe(ruler);
-    return () => observer.disconnect();
+    const line = layout?.line;
+    if (!line || !rail) return;
+    const fresh = [...line.keys()].filter((id) => !untrack(() => landed[id]));
+    if (!fresh.length) return;
+    const root = rail;
+    untrack(() => {
+      if (arrived && !isReducedMotion()) {
+        for (const id of fresh) {
+          const block = root.querySelector(`.tl-block[data-anchor="${CSS.escape(id)}"]`);
+          for (const node of block?.querySelectorAll<HTMLElement>('[data-arrive]') ?? []) open(node, 0);
+        }
+      }
+    });
+    requestAnimationFrame(() => {
+      for (const id of fresh) if (sizes[id]) landed[id] = true;
+    });
   });
+
+  function entering(node: HTMLElement) {
+    if (arrived && !isReducedMotion()) open(node, 0);
+  }
+
+  const leave = () => ({ duration: motionDuration('--dur-fast') });
+  const spineFade = () => ({ duration: arrived ? motionDuration('--dur-med') : 0 });
 </script>
 
-<!-- One role for the whole rail rather than one per item: the rail is a
-     single area of the screen, and a colour per milestone would make the
-     palette a sequence of unrelated marks. -->
-<div
-  class="timeline"
-  class:has-eras={bandRects.length > 0}
-  data-milestone-rail
-  bind:this={rail}
-  {...roleAttrs(roleAt(activeFlag.roles, 0))}
->
-  <!-- Era bands cover the thread under the rows, and dots paint above both.
-       measureBands places a name in the largest dot-free gap. If the gap is
-       too small, placeEraLabel extends the band at its roomier end to fit
-       the label and padding. Each band is a button that opens a local sheet. -->
-  {#each eraBandRanges as band, index (band.id)}
-    <span class="tl-era-ruler" aria-hidden="true" bind:this={rulerEls[index]}>{band.name}</span>
-  {/each}
-  {#each bandRects as band (band.id)}
-    <button
-      type="button"
-      class="tl-era-band hit-floor"
-      data-tl-era={band.id}
-      style:top="{band.top}px"
-      style:height="{band.height}px"
-      aria-label={m.era_band_open_aria({ name: band.name })}
-      onclick={() => onOpenEra(band.id)}
-      {...roleAttrs(band.role)}
-      transition:fade={bandFade()}
-    >
-      <span class="tl-era-name" bind:this={nameEls[band.id]} style:top="{band.labelTop - BAND_EDGE_PX}px" style:height="{band.labelHeight}px">{band.name}</span>
-    </button>
-  {/each}
-  {#each items as item, index (item.id)}
-    <!-- Adding or deleting a milestone changes the rail under the person's
-         hands, and a mark that cuts in or out in one frame is the yank the
-         standing clause forbids. `collapse` gives the height back over the
-         same curve everywhere else does, and stands down while the screen
-         is still arriving (`stillArriving` in motion/reveal.ts) - the
-         arrival is the field blind's, not twenty marks each playing their
-         own over the top of it. -->
-    {#if item.kind === 'today'}
-      <div class="tl-item tl-today" data-tl-today bind:this={itemEls[index]} transition:collapse|global>
-        <span class="tl-dot is-today"></span>
-        <p class="tl-here">{m.tl_you_are_here()}</p>
-      </div>
-    {:else if item.kind === 'gap'}
-      {@const label = gapLabel(item.fromEpochDay, item.toEpochDay)}
-      <!-- The axis runs behind this rather than being interrupted by it, so the label is
-           the only thing here: two dashed rules either side of it were what broke the line
-           into pieces. The fuller sentence is hidden text rather than an aria-label, which
-           a plain div does not have read. -->
-      <div class="tl-gap" data-tl-gap bind:this={itemEls[index]} transition:collapse|global>
-        <span class="tl-gap-label" aria-hidden="true">{m.tl_gap_label({ duration: label })}</span>
-        <span class="visually-hidden">{m.tl_gap_aria({ duration: label })}</span>
-      </div>
-    {:else}
-      {@const origin = resolveMilestoneOrigin(item.milestone)}
-      <div
-        class="tl-item"
-        class:is-future={item.future}
-        data-tl-item={item.milestone.id}
-        bind:this={itemEls[index]}
-        transition:collapse|global
-      >
-        <span class="tl-dot"></span>
-        <div class="tl-body">
-          <!-- Straight into the editor the list below opens: the two drawings of a
-               milestone are on one screen now, so this is a call rather than the `?edit=`
-               deep link it used to be from the other tab. -->
-          <button type="button" class="tl-body-link" data-tl-open onclick={() => onOpen(item.milestone)}>
-            <div class="tl-head">
-              <span class="tl-name" data-tl-name>{item.milestone.name}</span>
-              {#if item.future}<span class="tl-count">{statusOf(item.milestone)}</span>{/if}
-            </div>
-            <span class="tl-date">
-              {fmtDay(item.milestone.epochDay, { day: 'numeric', month: 'long', year: 'numeric' })}{item.future
-                ? ''
-                : ` · ${statusOf(item.milestone)}`}
-            </span>
-            {#if item.milestone.photo}
-              <div class="tl-photo"><PhotoThumb photo={item.milestone.photo} size={88} /></div>
-            {/if}
-          </button>
-          {#if origin}
-            <p class="tl-provenance muted small">
-              {origin.text}
-              {#if origin.href}<a href={origin.href}>{m.prov_open_source()}</a>{/if}
-            </p>
-          {/if}
-        </div>
-      </div>
+<!-- `resize` lets whatever is under the rail travel when it grows or shrinks. -->
+<div class="ms-rail" data-milestone-rail bind:this={rail} use:resize {...roleAttrs(roleAt(activeFlag.roles, 0))}>
+  <div
+    class="ms-rail-canvas"
+    class:is-placed={layout !== null && (settled || allMeasured)}
+    class:is-settled={settled}
+    style:height="{layout?.height ?? 0}px"
+    style:--line-x="{LINE_X}px"
+    style:--text-x="{TEXT_X}px"
+    style:--ribbon="{RIBBON}px"
+  >
+    {#if layout}
+      <!-- One drawing per layout: when the rail changes under the person's hands the old
+           drawing fades out where it was while the new one fades in, and the blocks travel
+           between the two. -->
+      {#key [...layout.bars.map((b) => `${b.y},${b.length},${b.era}`), ...layout.bands.map((b) => `${b.y0},${b.y1}`)].join()}
+        <svg class="ms-rail-spine" data-spine aria-hidden="true" width="100%" height={layout.height} in:fade={spineFade()} out:fade={spineFade()}>
+          <rect class="guide" x={LINE_X - 1} width="2" y={layout.guideTop} height={layout.today - layout.guideTop} />
+          <line class="ahead" x1={LINE_X} x2={LINE_X} y1={layout.today} y2={layout.futureEnd} />
+          <g data-bars>
+            {#each layout.bars as bar (bar.y)}
+              <rect
+                class="bar"
+                data-arrive="grow"
+                data-y={bar.y}
+                x={bar.x}
+                y={bar.y - BAR / 2}
+                width={bar.length}
+                height={BAR}
+                rx={BAR / 2}
+                style:fill={bar.era === undefined ? null : eraColour(bar.era)}
+              />
+            {/each}
+          </g>
+          {#each layout.bands as band (band.id)}
+            <rect x={LINE_X - RIBBON / 2} width={RIBBON} y={band.y0} height={band.y1 - band.y0} rx={RIBBON / 2} style:fill={eraColour(band.index)} />
+          {/each}
+        </svg>
+      {/key}
     {/if}
-  {/each}
+
+    {#each anchors as anchor (anchor.id)}
+      {@const lineY = layout?.line.get(anchor.id) ?? 0}
+      {@const blockTop = lineY - (sizes[anchor.id]?.lead ?? 0)}
+      {#if !layout?.line.has(anchor.id)}
+        <!-- Not placed yet: no mark on the line until there is somewhere to put it. -->
+      {:else if anchor.kind === 'era'}
+        <span
+          class="tl-stub"
+          aria-hidden="true"
+          data-arrive="wipe"
+          data-y={lineY}
+          style:translate="0 {lineY}px"
+          style:background={eraColour(anchor.era.index)}
+          {@attach entering}
+          out:fade|global={leave()}
+        ></span>
+      {:else}
+        <span
+          class="tl-disc is-{anchor.kind === 'milestone' ? (anchor.future ? 'ahead' : 'past') : 'today'}"
+          aria-hidden="true"
+          data-arrive="pop"
+          data-y={lineY}
+          style:translate="{LINE_X}px {lineY}px"
+          {@attach entering}
+          out:fade|global={leave()}
+        ></span>
+      {/if}
+      <div
+        class="tl-block"
+        class:is-unplaced={!layout?.line.has(anchor.id)}
+        data-anchor={anchor.id}
+        data-landed={landed[anchor.id]}
+        style:translate="0 {blockTop}px"
+        {@attach measure}
+        out:fade={leave()}
+      >
+        {@render block(anchor, lineY)}
+      </div>
+    {/each}
+  </div>
 </div>
 
+{#snippet block(anchor: RailAnchor, lineY: number)}
+  <div class="tl-words" data-arrive="wipe" data-after="60" data-y={lineY}>
+    {#if anchor.kind === 'era'}
+      <button type="button" class="tl-open" data-tl-era={anchor.era.id} onclick={() => onOpenEra(anchor.era.id)}>
+        <span class="tl-era" data-line><span class="tl-era-kicker">{m.tl_era_kicker()}</span> {anchor.era.name}</span>
+        <span class="tl-era-range">
+          {anchor.era.end >= today
+            ? m.tl_era_range_open({ from: monthYear(anchor.era.start) })
+            : m.tl_era_range({ from: monthYear(anchor.era.start), to: monthYear(anchor.era.end) })}{#if entriesIn(anchor.era.start, anchor.era.end)}{` · ${m.n_entries({ n: entriesIn(anchor.era.start, anchor.era.end) })}`}{/if}
+        </span>
+      </button>
+    {:else if anchor.kind === 'today'}
+      <div data-tl-today>
+        <p class="tl-here" data-line>{m.tl_you_are_here()}</p>
+        <p class="tl-here-day">{fmtDay(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      </div>
+    {:else}
+      {@const milestone = anchor.milestone}
+      {@const origin = resolveMilestoneOrigin(milestone)}
+      <div data-tl-item={milestone.id}>
+        <button type="button" class="tl-open" data-tl-open onclick={() => onOpen(milestone)}>
+          {#if anchor.future}
+            {@const days = milestone.epochDay - today}
+            <span class="tl-count" data-line aria-hidden="true"><span data-arrive="count" data-count={days} data-y={lineY}>{days}</span><small>{m.tl_days_unit({ n: days })}</small></span>
+            <span class="visually-hidden">{m.n_days({ n: days })}</span>
+            <span class="tl-ahead-name" data-tl-name>{milestone.name}</span>
+            <span class="tl-ahead-day">{fmtDay(milestone.epochDay, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+          {:else}
+            <span class="tl-kicker">{fmtDay(milestone.epochDay, { day: 'numeric', month: 'short', year: 'numeric' })} · {statusOf(milestone)}</span>
+            <span class="tl-name" data-line data-tl-name>{milestone.name}</span>
+            {#if milestone.description}<span class="tl-note">{milestone.description}</span>{/if}
+            {#if milestone.photo}
+              <span class="tl-photo" data-arrive="drop" data-y={lineY}><PhotoThumb photo={milestone.photo} full /></span>
+            {/if}
+          {/if}
+        </button>
+        {#if origin}
+          <p class="tl-provenance muted small">
+            {origin.text}
+            {#if origin.href}<a href={origin.href}>{m.prov_open_source()}</a>{/if}
+          </p>
+        {/if}
+      </div>
+    {/if}
+  </div>
+{/snippet}
+
 <style>
-  /* Draw a continuous left-hand axis in the flag stripe. Put each
-     milestone dot on the line and its description beside it. Keep
-     the line continuous through gaps and today's mark. */
-  .timeline {
+  .ms-rail {
     position: relative;
-    padding-left: 30px;
   }
 
-  /* Widened only when there is a band to show: a
-     journal with no eras spends nothing on the extra room. The dot/axis
-     column moves 10px further right to make that room on its own left,
-     symmetric with the 10px the band's other edge takes on its right - so
-     the column stays exactly where a band centres on it rather than the
-     band being centred on empty space beside the column. */
-  .timeline.has-eras {
-    padding-left: 40px;
+  /* Its height is the rail's own, set once the blocks are measured; until then the blocks
+     are laid out where they can be measured and nothing is shown. */
+  /* Nothing here transitions unless it says so: under reduced motion base.css gives every
+     element a 1ms transition of `all`, which eased the canvas from 0 to its height and
+     painted one frame with everything under the rail 1600px too high. */
+  .ms-rail-canvas {
+    position: relative;
+    visibility: hidden;
+    transition-property: none;
+  }
+  .ms-rail-canvas.is-placed {
+    visibility: visible;
   }
 
-  /* The thread, top to bottom, behind everything - including the gap and the today marker,
-     which used to interrupt it. A timeline whose axis stops is not an axis. An era's own
-     band paints over it further down this stretch, on purpose: the thread is what an
-     unnamed stretch draws, the band is what the same stretch draws once it is named, and
-     neither needs to show through the other. */
-  .timeline::before {
-    content: '';
+  .ms-rail-spine {
     position: absolute;
-    left: 5px;
-    top: 6px;
-    bottom: 6px;
-    width: 2px;
-    border-radius: 1px;
-    background: color-mix(in oklab, var(--role-draw) 60%, var(--bg));
-  }
-  .timeline.has-eras::before {
-    left: 15px;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
   }
 
-  /* An era's band: centred on the thread and the dots rather than beside them, the way the
-     ticket's own reference draws it, over the bare thread and under the dots (a dot's own
-     ring still cuts a clean gap through a band or a name behind it, the way it always has
-     through the thread). Every band wears an edge, the reason SpanTimeline's own bands do -
-     a black or white flag leaves no other way for two adjacent bands to read as separate
-     objects.
-
-     The drawn band is 20px; its target is the 48px floor (.hit-floor in components.css),
-     14px out each side. That is exactly the room there is: the band's centre is 16px into
-     the rail, so the target runs from 8px into the screen's own gutter to the 40px where
-     the milestone cards begin, and covers nothing that is pressable (it was 20px wide). */
-  .tl-era-band {
-    position: absolute;
-    left: 6px;
-    width: 20px;
-    box-sizing: border-box;
-    padding: var(--space-1) 0;
-    margin: 0;
-    border: 1px solid var(--outline);
-    border-radius: var(--r-block);
-    background: var(--role-draw);
-    color: var(--role-fill-ink);
-    font: inherit;
-    cursor: pointer;
-    /* A band's colour is its place in the role order, so a band before it
-       leaving recolours it; that change fades rather than cutting. */
-    transition-property: background-color, border-color, color;
-    transition-duration: var(--dur-med);
-    transition-timing-function: var(--ease-out);
+  .guide {
+    fill: color-mix(in oklab, var(--text-2) 45%, var(--bg));
   }
 
-  /* Placed by `measureBands`' `largestGap`, not the band's own centre - the
-     one stretch of the band no dot's ring reaches into, so the name never
-     competes with the mark it is naming. Centred within that stretch,
-     which is its own top/height rather than the band's. */
-  .tl-era-name {
-    position: absolute;
-    left: 0;
-    right: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .ahead {
+    stroke: var(--text-2);
+    stroke-width: 2;
+    stroke-dasharray: 4 6;
   }
 
-  /* The name and its ruler share one type, so the length the ruler gives
-     is the length the name draws. The ruler takes its own length (no
-     height of its own, nothing to stretch it) and is never seen. */
-  .tl-era-name,
-  .tl-era-ruler {
-    writing-mode: vertical-rl;
-    font-size: var(--text-xs);
-    font-weight: var(--weight-bold);
-    white-space: nowrap;
+  /* Outside an era a bar is the line's own grey, so it reads as growing out of the line;
+     inside one it is that era's colour, set on the bar. It grows out from the line, so it
+     scales from its left end. */
+  .bar {
+    fill: color-mix(in oklab, var(--text-2) 45%, var(--bg));
+    transform-box: fill-box;
+    transform-origin: left center;
   }
 
-  .tl-era-ruler {
+  .tl-disc,
+  .tl-stub,
+  .tl-block {
     position: absolute;
     top: 0;
-    left: 0;
+    transition-property: none;
+  }
+
+  /* Everything placed on the line travels when the rail is laid out again, so a milestone
+     added or removed moves the others to their new places rather than cutting them there. */
+  .is-settled .tl-disc,
+  .is-settled .tl-stub,
+  .is-settled .tl-block[data-landed] {
+    transition: translate var(--dur-med) var(--ease-out);
+  }
+
+  /* Laid out only to be measured. */
+  .tl-block.is-unplaced {
     visibility: hidden;
-    pointer-events: none;
   }
 
-  .tl-item {
-    position: relative;
-    margin-bottom: var(--space-4);
-  }
-
-  /* The point on the axis, centred on the line and cut out of it by a ring in the page
-     colour, so the line appears to pass behind rather than through. Not a control, and it
-     paints over an era's band, so it lets presses through: a press on the dot used to fall
-     to nothing, and the band's target had a 20px hole wherever a milestone sat on it. */
-  .tl-dot {
-    pointer-events: none;
-    position: absolute;
-    left: -30px;
-    top: 18px;
-    width: 12px;
-    height: 12px;
+  /* A disc is centred on its point; `translate` places the point and `scale` is the pop.
+     The ring in the page colour cuts it out of the ribbon and the river behind it. */
+  .tl-disc {
+    left: 0;
+    box-sizing: border-box;
     border-radius: 50%;
-    background: var(--role-draw);
-    box-shadow: 0 0 0 4px var(--bg);
+    outline: 5px solid var(--bg);
+    pointer-events: none;
   }
-
-  /* Ahead rather than behind: the same point, unfilled. */
-  .tl-item.is-future .tl-dot {
-    background: var(--bg);
-    box-shadow: 0 0 0 4px var(--bg), inset 0 0 0 2px var(--role-draw);
-  }
-
-  /* Today is the one mark on the axis that is not a milestone, so it is the
-     one drawn in the text colour rather than the flag's. */
-  .tl-today {
-    margin: var(--space-5) 0;
-    min-height: 20px;
-  }
-
-  .tl-today .tl-dot {
-    top: 2px;
+  .tl-disc.is-past {
+    width: 22px;
+    height: 22px;
+    margin: -11px 0 0 -11px;
     background: var(--text);
-    box-shadow: 0 0 0 4px var(--bg);
+  }
+  .tl-disc.is-today {
+    width: 28px;
+    height: 28px;
+    margin: -14px 0 0 -14px;
+    background: var(--bg);
+    border: 6px solid var(--text);
+  }
+  .tl-disc.is-ahead {
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    background: var(--bg);
+    border: 3px solid var(--text-2);
+  }
+
+  /* An era's name hangs off a short rule in its own colour, out from the ribbon. */
+  .tl-stub {
+    left: calc(var(--line-x) + var(--ribbon) / 2);
+    width: calc(var(--text-x) - var(--line-x) - var(--ribbon) / 2 - 8px);
+    height: 2px;
+    margin-top: -1px;
+  }
+
+  .tl-block {
+    left: var(--text-x);
+    right: 0;
+  }
+
+  .tl-open {
+    display: block;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .tl-kicker,
+  .tl-era {
+    display: block;
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    line-height: 1.2;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-2);
+  }
+
+  .tl-era {
+    font-weight: var(--weight-bold);
+    letter-spacing: 0.08em;
+    color: var(--text);
+  }
+  .tl-era-kicker {
+    color: var(--text-2);
+  }
+
+  .tl-era-range {
+    display: block;
+    margin-top: 3px;
+    font-size: var(--text-sm);
+    color: var(--text-2);
+  }
+
+  .tl-name {
+    display: block;
+    margin-top: 6px;
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-bold);
+    line-height: 1.06;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .tl-note {
+    display: block;
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--text-2);
+  }
+
+  .tl-photo {
+    display: block;
+    max-width: 420px;
+    margin-top: var(--space-3);
+  }
+  .tl-photo :global(.photo-thumb) {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--r-block);
   }
 
   .tl-here {
     margin: 0;
-    padding-top: 1px;
-    font-size: var(--text-sm);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
     font-weight: var(--weight-bold);
+    line-height: 1;
+    letter-spacing: -0.02em;
     color: var(--text);
   }
-
-  .tl-body {
-    background: var(--surface);
-    border: 1px solid var(--outline);
-    border-radius: var(--r-block);
-    padding: var(--space-4);
-  }
-
-  /* Wraps everything but the provenance line - the row's own click target, kept out of the
-     provenance <a> so the two never nest. */
-  .tl-body-link {
-    display: block;
-    width: 100%;
-    background: none;
-    border: none;
-    padding: 0;
-    margin: 0;
-    text-align: left;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-  }
-
-  .tl-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-
-  .tl-name {
-    font-weight: var(--weight-bold);
-    min-width: 0;
+  .tl-here-day {
+    margin: 6px 0 0;
+    font-size: var(--text-sm);
+    color: var(--text-2);
   }
 
   .tl-count {
-    flex: 0 0 auto;
-    font-size: var(--text-xs);
-    font-weight: var(--weight-bold);
+    display: block;
+    font-family: var(--font-display);
+    font-size: var(--text-4xl);
+    font-weight: var(--weight-display);
+    line-height: 0.9;
+    letter-spacing: var(--display-track);
+    font-variant-numeric: tabular-nums;
     color: var(--role-ink);
-    background: var(--role-tint);
-    border: var(--role-hairline);
-    padding: 3px 10px;
-    border-radius: var(--r-block);
+  }
+  .tl-count small {
+    margin-left: 4px;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    letter-spacing: 0;
   }
 
-  .tl-date {
+  .tl-ahead-name {
+    display: block;
+    margin-top: var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    line-height: 1.1;
+    color: var(--text);
+  }
+  .tl-ahead-day {
     display: block;
     margin-top: var(--space-1);
     font-size: var(--text-sm);
     color: var(--text-2);
   }
 
-  .tl-photo { margin-top: var(--space-3); }
-
   .tl-provenance {
     margin: var(--space-1) 0 0;
   }
-
   .tl-provenance a {
     color: inherit;
     text-decoration: underline;
-  }
-
-  /* The compressed stretch. It sits on the axis rather than replacing it: the
-     line runs behind, and this is a label with the page colour behind it so
-     the line does not cross the words. */
-  .tl-gap {
-    position: relative;
-    display: flex;
-    align-items: center;
-    margin: var(--space-5) 0;
-    padding-left: 6px;
-    color: var(--text-2);
-    font-size: var(--text-xs);
-  }
-
-  .tl-gap-label {
-    background: var(--bg);
-    padding: 2px 8px 2px 0;
   }
 </style>
