@@ -67,6 +67,7 @@
   import { nextSeenVersion } from '$lib/whatChanged/readRecord';
   import Icon from '$lib/components/Icon.svelte';
   import Switch from '$lib/components/Switch.svelte';
+  import Segmented from '$lib/components/Segmented.svelte';
   import DisguisePreview from '$lib/components/DisguisePreview.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
   import ListRow from '$lib/components/kit/ListRow.svelte';
@@ -246,8 +247,19 @@
     ['en', 'English']
   ] as const;
   const locale = getLocale();
-  function pickLanguage(code: AppLanguage) {
-    if (code !== locale) void chooseLanguage(code);
+  let language = $state<string>(locale);
+  let languageSwitch: HTMLElement | undefined = $state();
+  /* The pill crosses to the chosen code before the reload takes the page.
+     Reloading on the click left it under the old code to the last frame,
+     so the choice was never seen to land. A second pick while it travels
+     takes over; one back to the language already showing reloads nothing.
+     Reduced motion shortens the travel to a millisecond. */
+  async function pickLanguage(code: AppLanguage) {
+    language = code;
+    await new Promise(requestAnimationFrame);
+    const travel = languageSwitch?.querySelector('[role="radiogroup"]')?.getAnimations({ subtree: true }) ?? [];
+    await Promise.all(travel.map((animation) => animation.finished.catch(() => undefined)));
+    if (language === code && code !== locale) void chooseLanguage(code);
   }
 
   /* The opening ($lib/onboarding/opening.ts) plays on a cold load of the
@@ -793,27 +805,16 @@
            in one cell as the field collapses into the first step. -->
       <div class="setup-head">
         {#if hero}
-          <div
-            class="setup-lang"
-            role="radiogroup"
-            aria-label={m.language()}
-            data-opening="sign"
-            use:rovingRadio={{ selectOnArrow: false }}
-            in:fieldPart
-            out:fieldPart
-          >
-            {#each LANGUAGES as [code, name] (code)}
-              <button
-                role="radio"
-                aria-checked={code === locale}
-                aria-label={name}
-                lang={code}
-                data-language-pick={code}
-                onclick={() => pickLanguage(code)}
-              >
-                {code.toUpperCase()}
-              </button>
-            {/each}
+          <div data-opening="sign" bind:this={languageSwitch} in:fieldPart out:fieldPart>
+            <Segmented
+              name={m.language()}
+              key="setup-language"
+              field
+              options={LANGUAGES.map(([code, name]) => ({ value: code, label: code.toUpperCase(), aria: name, lang: code }))}
+              value={language}
+              selectOnArrow={false}
+              onChange={(code) => pickLanguage(code as AppLanguage)}
+            />
           </div>
         {:else if !awaitingAccessMode}
           <!-- NAV-006: onboarding had no way back between steps at all, so
@@ -1557,33 +1558,6 @@
     font-weight: var(--weight-medium);
     /* "istnienia." alone on the second line at 412px otherwise. */
     text-wrap: pretty;
-  }
-
-  /* Use a 2px inset stroke in field ink for the first step's
-     language pill. The ink clears the 3:1 boundary floor and
-     measured 9.59:1 on trans in both themes. A border would
-     reduce the two controls' height to 44px. The inset stroke
-     preserves each half's minimum 48px square. */
-  .setup-lang {
-    display: flex;
-    border-radius: 999px;
-    box-shadow: inset 0 0 0 2px currentColor;
-  }
-  .setup-lang button {
-    min-width: var(--touch-target);
-    min-height: var(--touch-target);
-    padding: 0 var(--space-3);
-    border: 0;
-    border-radius: 999px;
-    background: none;
-    color: inherit;
-    font-size: var(--text-sm);
-    font-weight: var(--weight-bold);
-    letter-spacing: 0.06em;
-  }
-  .setup-lang button[aria-checked='true'] {
-    background: var(--field-ink);
-    color: var(--field);
   }
 
   /* The first sun's CSS entrance gives way to the opening's own, which

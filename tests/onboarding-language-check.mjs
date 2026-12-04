@@ -9,6 +9,11 @@
    way: a pl-PL browser picks EN on the welcome, leaves setup through the
    access-mode step, and Settings must still say English.
 
+   The switch is Segmented on the field (DIRECTION.md Rule 5: the pill is a
+   tag's alone), and its pill has to reach the chosen code before the reload
+   takes the page away, or the choice would land in one frame on the next
+   page instead of travelling there on this one.
+
    Run after `npm run build` (test:browser does). */
 import assert from 'node:assert/strict';
 import { launchBrowser, untilSplashLets } from './browser-harness.mjs';
@@ -26,8 +31,10 @@ page.on('pageerror', (error) => errors.push(error.message));
 let loads = 0;
 page.on('load', () => loads++);
 
+const pick = (code) => page.locator(`[data-segmented="setup-language"] [data-segment="${code}"]`);
+
 async function welcome() {
-  await page.locator('[data-language-pick]').first().waitFor({ timeout: 60000 });
+  await pick('pl').waitFor({ timeout: 60000 });
   await untilSplashLets(page);
 }
 
@@ -35,13 +42,38 @@ try {
   await page.goto(`${origin}/onboarding`, { waitUntil: 'networkidle' });
   await welcome();
   assert.equal(await page.getAttribute('html', 'lang'), 'pl');
-  assert.equal(await page.locator('[data-language-pick="pl"]').getAttribute('aria-checked'), 'true');
+  assert.equal(await pick('pl').getAttribute('aria-checked'), 'true');
+  assert.deepEqual(
+    await page.evaluate(() => {
+      const track = document.querySelector('[data-segmented="setup-language"]');
+      return {
+        field: track.classList.contains('is-field'),
+        pills: [track, ...track.querySelectorAll('*')].filter((n) => getComputedStyle(n).borderTopLeftRadius === '999px').length
+      };
+    }),
+    { field: true, pills: 0 },
+    'the welcome switch is the segmented track on the field, with no pill in it'
+  );
 
-  await Promise.all([page.waitForEvent('load'), page.locator('[data-language-pick="en"]').click()]);
+  /* Where the pill is on the frame the page goes away, kept across the reload. */
+  await page.evaluate(() => {
+    addEventListener('pagehide', () => {
+      const track = document.querySelector('[data-segmented="setup-language"]');
+      const pill = track.querySelector('.segment-pill').getBoundingClientRect();
+      const en = track.querySelector('[data-segment="en"]').getBoundingClientRect();
+      sessionStorage.setItem('language-check-unload', JSON.stringify({
+        offset: Math.max(Math.abs(pill.left - en.left), Math.abs(pill.right - en.right)),
+        moving: track.querySelector('.segment-pill').getAnimations().length
+      }));
+    });
+  });
+  await Promise.all([page.waitForEvent('load'), pick('en').click()]);
   await welcome();
   assert.equal(await page.getAttribute('html', 'lang'), 'en', 'the reload lands in English');
   assert.equal((await page.locator('[data-setup-question]').innerText()).trim(), 'Welcome!', 'and back on the welcome');
-  assert.equal(await page.locator('[data-language-pick="en"]').getAttribute('aria-checked'), 'true');
+  assert.equal(await pick('en').getAttribute('aria-checked'), 'true');
+  const unload = JSON.parse(await page.evaluate(() => sessionStorage.getItem('language-check-unload')));
+  assert.ok(unload.offset < 1 && unload.moving === 0, `the pill had arrived under EN before the reload: ${JSON.stringify(unload)}`);
   const afterChoice = loads;
 
   /* "Straight to the app" detours through the access-mode step, which is
