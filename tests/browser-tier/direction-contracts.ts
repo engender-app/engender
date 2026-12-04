@@ -164,21 +164,35 @@ export async function directionContracts(): Promise<Result[]> {
       css('.kit-row').paddingRight === '0px'
     );
   });
-  await check('A day in the gutter: no fill, its full date as the heading, quiet tags', () => {
+  await check('A day in the gutter: no fill, its full date as the heading', () => {
     const card = node(target, '.kit-day.is-gutter');
     const bar = node(card, '.kit-day-bar');
-    const pill = node(card, '.kit-pill');
     const entries = card.querySelectorAll('.kit-entry');
     return (
       getComputedStyle(bar).backgroundColor === 'rgba(0, 0, 0, 0)' &&
       bar.textContent!.replace(/\s+/g, ' ').trim().startsWith('Tuesday 25 August') &&
       node(bar, '.visually-hidden').textContent === 'Tuesday 25 August' &&
-      getComputedStyle(pill).backgroundColor === 'rgba(0, 0, 0, 0)' &&
-      getComputedStyle(pill).color === resolved(pill, 'var(--text-2)') &&
       entries.length === 2 &&
       !card.querySelector('[data-entry-note]:empty') &&
       entries[1].querySelectorAll('[data-entry-note]').length === 0
     );
+  });
+  await check('An entry tag is a block of the page: no fill, 1px outline, secondary ink', () => {
+    const tags = [...target.querySelectorAll<HTMLElement>('[data-entry-tag]')];
+    if (tags.length < 3) throw new Error(`entry tags in the gallery: ${tags.length}`);
+    return tags.every((tag) => {
+      const s = getComputedStyle(tag);
+      return (
+        s.backgroundColor === 'rgba(0, 0, 0, 0)' &&
+        ['Top', 'Right', 'Bottom', 'Left'].every(
+          (side) =>
+            s.getPropertyValue(`border-${side.toLowerCase()}-width`) === '1px' &&
+            s.getPropertyValue(`border-${side.toLowerCase()}-style`) === 'solid' &&
+            s.getPropertyValue(`border-${side.toLowerCase()}-color`) === resolved(tag, 'var(--outline)')
+        ) &&
+        s.color === resolved(tag, 'var(--text-2)')
+      );
+    });
   });
   await check('Day date bar uses page-on-ink with no edge', () => {
     const bar = node(target, '.kit-day:not(.is-gutter) .kit-day-bar');
@@ -328,6 +342,15 @@ export async function directionContracts(): Promise<Result[]> {
     const trail = node(target, '.cn-trail line');
     return css('.cn-trail line').strokeWidth === '1px' &&
       css('.cn-trail line').stroke === resolved(trail, 'var(--text-2)');
+  });
+  await check('A procedure phase pill is a milestone badge: the stripe as its fill', () => {
+    const pill = node(target, '[data-phase-pill]');
+    const s = getComputedStyle(pill);
+    return (
+      s.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
+      s.backgroundColor === resolved(pill, 'var(--role-draw)', 'background-color') &&
+      s.color === resolved(pill, 'var(--role-fill-ink)')
+    );
   });
   await check(
     'Breathing exercise renders without old card container',

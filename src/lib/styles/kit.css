@@ -662,18 +662,9 @@ a.kit-entry:active {
   color: var(--text-2);
 }
 
-/* A tag on an entry is quiet: the page as its ground, a hairline edge and
-   secondary ink, the grammar of a secondary button, so the note stays the
-   loudest thing in the row. */
-.kit-entry-meta .kit-pill {
-  background: none;
-  border-color: var(--hairline);
-  color: var(--text-2);
-}
-
-/* With no fill, a tag's word is what reads as its edge, not the hairline, so the row hangs
+/* With no fill, a tag's word is what reads as its edge, not the outline, so the row hangs
    by a pill's inset (its padding and border): the first word on each line starts where the
-   note does, and the hairline sits in the gap beside the face. A mark is not inset, so the
+   note does, and the outline sits in the gap beside the face. A mark is not inset, so the
    first one steps back onto the note's edge. */
 .kit-entry-meta {
   margin-left: calc(-1 * (var(--space-2) + 1px));
@@ -682,14 +673,17 @@ a.kit-entry:active {
   margin-left: calc(var(--space-2) + 1px);
 }
 
-/* The milestone row's badge: the area's own stripe as a fill. */
+/* A tag is a block of the page: no fill, the outline every block draws and
+   secondary ink, so the note it hangs under stays the loudest thing in the
+   row. A procedure's phase pill is a milestone's badge and fills itself
+   with the stripe (ProcedureRecoveryCard). */
 .kit-pill {
   padding: 1px var(--space-2);
   /* The one capsule left in the kit: a tag is a pill because it is one word. */
   border-radius: var(--radius-pill);
-  background: var(--role-draw);
+  background: none;
   border: 1px solid var(--outline);
-  color: var(--role-fill-ink);
+  color: var(--text-2);
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   white-space: nowrap;

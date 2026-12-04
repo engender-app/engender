@@ -1,6 +1,7 @@
 <script lang="ts">
   import BreathingExercise from '$lib/components/BreathingExercise.svelte';
   import GenderConstellationChart from '$lib/components/GenderConstellationChart.svelte';
+  import ProcedureRecoveryCard from '$lib/components/ProcedureRecoveryCard.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import Skeleton from '$lib/components/Skeleton.svelte';
   import WrappedCard from '$lib/components/WrappedCard.svelte';
@@ -11,6 +12,15 @@
   <Segmented name="Narrow reading" compact value="first" options={[{ value: "first", label: "First" }, { value: "second", label: "Second" }]} onChange={() => {}} />
   <BreathingExercise />
   <Skeleton />
+  <div data-kit-role>
+    <ProcedureRecoveryCard
+      today={20000}
+      procedure={{
+        id: 'p', name: 'Orchiectomy', surgeryEpochDay: 20010, consults: [], notes: '', kind: 'orchiectomy',
+        dilationOptIn: false, archived: false, cost: { amount: null, currency: null, refunded: false }
+      }}
+    />
+  </div>
   <WrappedCard content={{ paletteArt: false, stats: [{ label: 'Entries', value: '3' }] }} />
   <GenderConstellationChart
     points={[
