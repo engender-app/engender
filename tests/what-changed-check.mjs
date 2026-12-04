@@ -137,14 +137,32 @@ for (const c of CASES) {
 
 /* A notes chunk that fails to load leaves the notes owed and still offers the return. */
 {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  /* No service worker, which would answer chunk requests past the route below. */
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
   await page.goto(`${base}/`, { waitUntil: 'networkidle' });
   await page.waitForSelector('[data-app-root][data-boot="ready"]');
   if (await page.locator('[data-leave-setup]').count()) {
     await page.locator('[data-leave-setup]').click();
     await page.waitForSelector('[data-home-hello]');
   }
-  await page.route(/bundledNotes[^/]*\.js$/, (route) => route.abort());
+  /* Chunk names are hashes, so a notes chunk is known by the invented text it holds. */
+  let blocked = 0;
+  await page.route(/\/_app\/immutable\/.*\.js$/, async (route) => {
+    const response = await route.fetch();
+    if ((await response.text()).includes(FIXTURES['9.9.9'].en[0])) {
+      blocked++;
+      return route.abort();
+    }
+    return route.fulfill({ response });
+  });
+  /* Owe the notes (that arrival fails to load them and has no return to offer), then five
+     weeks away: the next arrival fails to load them again and must still offer the return. */
+  await Promise.all([
+    page.waitForEvent('load', { timeout: 60000 }),
+    page.locator('[data-demo-after-update]').dispatchEvent('click')
+  ]);
+  await page.waitForSelector('[data-app-root][data-boot="ready"]');
+  await page.waitForTimeout(1500);
   await page.locator('[data-fill-coming-back]').dispatchEvent('click');
   let reached = true;
   try {
@@ -152,8 +170,8 @@ for (const c of CASES) {
   } catch {
     reached = false;
   }
-  if (!reached) bad++;
-  console.log(`notes chunk blocked: ${reached ? 'OK, the return still opened' : 'the return never opened'}`);
+  if (!reached || blocked === 0) bad++;
+  console.log(`notes chunk blocked ${blocked} time(s): ${reached ? 'the return still opened' : 'the return never opened'}`);
   await page.close();
 }
 
