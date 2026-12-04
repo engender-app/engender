@@ -1,8 +1,8 @@
 # What changed notes
 
-One file per release that needs the What changed sheet: `<version>.json`, for example
-`1.4.0.json`. A release needs one when it removes records, changes the Archive format or
-asks the person to do something. Fixes and additions do not.
+One file per release from 1.3.0 on: `<version>.json`, for example `1.4.0.json`. The
+notes are the short changelog the What changed sheet in About shows, in the app's
+language. A release candidate reads the file of the release it becomes.
 
 ```json
 {
@@ -11,16 +11,10 @@ asks the person to do something. Fixes and additions do not.
 }
 ```
 
-Both languages, the same number of paragraphs. An agent drafts them from the release's
-changelog section in its changelog ticket, English through `humanizer` and Polish through
-`humanizer-pl`, and Alicja signs them with the release.
+Both languages, the same number of paragraphs, none blank. An agent drafts them from the
+release's changelog section in its changelog ticket, English through `humanizer` and
+Polish through `humanizer-pl`, and Alicja signs them with the release.
 
-`node scripts/release-notes.mjs <version>` enforces this from 1.3.0. If the release's
-Schema changes or Archive format changes call-out is anything but "none", the file must
-exist and hold at least one paragraph per language, the same number in each. A release
-that changes the schema without removing anything a person can see (a migration that only
-adds a column) says so in its changelog section instead, with a reason:
-
-```
-- What changed notes: none needed, the migration only adds a column.
-```
+`node scripts/release-notes.mjs <version>` checks a file that exists. With
+`--require-notes`, which the tag script and the release workflow use, a missing file fails
+too.

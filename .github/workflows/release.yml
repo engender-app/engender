@@ -118,7 +118,7 @@ jobs:
       - name: Release notes
         run: |
           mkdir -p dist
-          node scripts/release-notes.mjs > dist/release-notes.md
+          node scripts/release-notes.mjs --require-notes > dist/release-notes.md
           cat dist/release-notes.md
 
       - name: Derive Android version values from the same release version

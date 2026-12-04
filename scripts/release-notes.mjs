@@ -7,9 +7,10 @@
    version this release can still update from. "none" is a fine answer.
    Nothing at all is not, because a skipped line reads like an answered one.
 
-   From 1.3.0 a section whose schema or Archive answer is not "none" must also have
-   What changed notes (src/lib/whatChanged/notes/<version>.json, English and Polish)
-   or a "- What changed notes: none needed, <reason>" line.
+   From 1.3.0 every release also has What changed notes in
+   src/lib/whatChanged/notes/<version>.json, English and Polish. A file that exists is
+   always checked; a missing one fails only with --require-notes, which the tag script and
+   the release workflow use.
 
    Run it directly - `node scripts/release-notes.mjs [version]` - to print
    what the release would say. Without an argument it asks
@@ -28,9 +29,6 @@ export const REQUIRED_CALL_OUTS = [
   'Security migrations',
   'Minimum supported version'
 ];
-
-/** The optional line a release uses to say its schema or Archive change needs no What changed sheet. */
-const NO_NOTES_LABEL = 'What changed notes';
 
 /** The first release held to the What changed rule. Earlier ones shipped before the sheet existed. */
 const FIRST_ENFORCED = '1.3.0';
@@ -51,44 +49,24 @@ const atLeast = (version, floor) => {
   return true;
 };
 
-/** The text after the colon of a call-out line, or null when the section has no such line.
- * @param {string} notes @param {string} label */
-function callOut(notes, label) {
-  const line = notes.split('\n').find((text) => text.trim().toLowerCase().startsWith(`- ${label.toLowerCase()}:`));
-  return line ? line.slice(line.indexOf(':') + 1).trim() : null;
-}
-
-/** @param {string} answer */
-const isNone = (answer) => /^none(\.|$)/i.test(answer);
-
 /**
- * A release that moves the schema or the Archive format owes the What changed sheet its notes,
- * in both languages with the same number of paragraphs, unless it says in a
- * "- What changed notes: none needed, <reason>" line that nothing a person can see goes away.
- * A notes file that exists is checked whatever the call-outs say.
+ * From FIRST_ENFORCED every release ships notes in `notes/<version>.json`: non-blank "en" and
+ * "pl" paragraphs, the same number in each. A file that exists is always checked; a missing one
+ * fails only when `required` is set, which the tag script and the release workflow do.
+ * A pre-release reads the file of the release it becomes, as the app does.
  *
- * @param {string} notes
  * @param {string} release  the version being released, pre-release suffix included
  * @param {(version: string) => string | null} readNotes
+ * @param {boolean} required
  */
-function checkWhatChangedNotes(notes, release, readNotes) {
-  // The app shows notes/<version>.json for a candidate too, so the check looks the same file up.
+function checkWhatChangedNotes(release, readNotes, required) {
   const version = release.split(/[-+]/, 1)[0];
-  const statement = callOut(notes, NO_NOTES_LABEL);
-  if (statement !== null && !/^none needed\s*[,;:.-]\s*\S/i.test(statement)) {
-    throw new Error(
-      `The ${version} "${NO_NOTES_LABEL}" line needs a reason: "- ${NO_NOTES_LABEL}: none needed, <why nothing a person can see is removed>."`
-    );
-  }
-  const stated = statement !== null;
-
   const raw = readNotes(version);
-  const moved = ['Schema changes', 'Archive format changes'].filter((label) => !isNone(callOut(notes, label) ?? ''));
   if (raw === null) {
-    if (moved.length && !stated) {
+    if (required) {
       throw new Error(
-        `${version} changes ${moved.join(' and ')} but has no What changed notes. Add ${notesPath(version)} ` +
-          `with "en" and "pl" paragraphs, or add "- ${NO_NOTES_LABEL}: none needed, <reason>" to the changelog section.`
+        `${release} has no What changed notes. Add ${notesPath(version)} with "en" and "pl" paragraphs, ` +
+          'the same number in each.'
       );
     }
     return;
@@ -118,11 +96,13 @@ function checkWhatChangedNotes(notes, release, readNotes) {
  *
  * @param {string} changelog  the whole CHANGELOG.md
  * @param {string} version    the public version name being released
- * @param {{ readNotes?: (version: string) => string | null }} [options]  how to read a version's notes file (text, or null when absent)
+ * @param {{ readNotes?: (version: string) => string | null, requireNotes?: boolean }} [options]
+ *   readNotes: how to read a version's notes file (text, or null when absent);
+ *   requireNotes: fail when a release from 1.3.0 on has no notes file
  * @returns {string}
  * @throws when there is no section for that version, or it skips a call-out
  */
-export function extractReleaseNotes(changelog, version, { readNotes = defaultReadNotes } = {}) {
+export function extractReleaseNotes(changelog, version, { readNotes = defaultReadNotes, requireNotes = false } = {}) {
   const lines = changelog.split('\n');
   // The first token of the heading is the version; anything after it, a date
   // most likely, is the author's business.
@@ -139,7 +119,8 @@ export function extractReleaseNotes(changelog, version, { readNotes = defaultRea
   const notes = (end === -1 ? rest : rest.slice(0, end)).join('\n').trim();
 
   const unanswered = REQUIRED_CALL_OUTS.filter((label) => {
-    return !callOut(notes, label);
+    const line = notes.split('\n').find((text) => text.trim().toLowerCase().startsWith(`- ${label.toLowerCase()}:`));
+    return !line || !line.slice(line.indexOf(':') + 1).trim();
   });
   if (unanswered.length) {
     throw new Error(
@@ -148,7 +129,7 @@ export function extractReleaseNotes(changelog, version, { readNotes = defaultRea
     );
   }
 
-  if (atLeast(version, FIRST_ENFORCED)) checkWhatChangedNotes(notes, version, readNotes);
+  if (atLeast(version, FIRST_ENFORCED)) checkWhatChangedNotes(version, readNotes, requireNotes);
 
   if (version === '1.0.0') {
     const schema = latestSchemaVersion();
@@ -177,9 +158,11 @@ export function validateStableReleaseNotes(notes, schema) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const version = process.argv[2] ?? appVersion();
+  const args = process.argv.slice(2);
+  const requireNotes = args.includes('--require-notes');
+  const version = args.find((arg) => !arg.startsWith('--')) ?? appVersion();
   try {
-    console.log(extractReleaseNotes(readFileSync('CHANGELOG.md', 'utf8'), version));
+    console.log(extractReleaseNotes(readFileSync('CHANGELOG.md', 'utf8'), version, { requireNotes }));
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);

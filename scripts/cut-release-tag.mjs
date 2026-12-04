@@ -147,7 +147,7 @@ function assertMainTip() {
  */
 function assertChangelogSection(version) {
   const changelog = readFileSync('CHANGELOG.md', 'utf8');
-  extractReleaseNotes(changelog, version);
+  extractReleaseNotes(changelog, version, { requireNotes: true });
 }
 
 /**

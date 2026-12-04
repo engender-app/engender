@@ -7,7 +7,7 @@
    publishing notes that quietly skip it. */
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { migrations } from '../../../src/lib/data/sqlite/migrations.ts';
 import { androidVersionCode } from '../../../scripts/android-version.mjs';
 import { REQUIRED_CALL_OUTS, extractReleaseNotes, validateStableReleaseNotes } from '../../../scripts/release-notes.mjs';
@@ -84,111 +84,76 @@ describe('extractReleaseNotes', () => {
   });
 });
 
-describe('the What changed notes a release owes', () => {
-  /* From 1.3.0 a release that moves the schema or the Archive format owes the What changed
-     sheet notes in both languages, or a written reason it needs none. */
-  const moved = (answer: string, extra: string[] = []) =>
-    complete('1.4.0').replace('- Schema changes: none', `- Schema changes: ${answer}`).replace(/\n$/, `\n${extra.join('\n')}\n`);
-  const archiveMoved = complete('1.4.0').replace('- Archive format changes: none', '- Archive format changes: codec 3 drops the diary field');
+describe('the What changed notes every release owes', () => {
+  /* From 1.3.0 every release ships notes in English and Polish. Cutting the tag and the release
+     workflow require them; the plain run only checks a file that exists, because 1.3.0's own
+     notes are written late in its changelog ticket. */
   const files = (record: Record<string, unknown>) => (version: string) => (version in record ? JSON.stringify(record[version]) : null);
   const both = { '1.4.0': { en: ['Saved questions are gone.'], pl: ['Zapisanych pytań już nie ma.'] } };
-  const run = (text: string, notes: (version: string) => string | null) => extractReleaseNotes(changelog(text), '1.4.0', { readNotes: notes });
-  const failure = (text: string, notes: (version: string) => string | null) => {
+  const failure = (version: string, requireNotes: boolean, notes: (version: string) => string | null) => {
     try {
-      run(text, notes);
+      extractReleaseNotes(changelog(complete(version)), version, { readNotes: notes, requireNotes });
     } catch (e) {
       return (e as Error).message;
     }
     return '';
   };
+  const bad: Record<string, string | null> = {
+    'English only': JSON.stringify({ en: ['Gone.'] }),
+    'empty pl': JSON.stringify({ en: ['Gone.'], pl: [] }),
+    'blank en': JSON.stringify({ en: [' '], pl: ['Nie ma.'] }),
+    'unequal': JSON.stringify({ en: ['One.', 'Two.'], pl: ['Raz.'] }),
+    'not JSON': '{ nope',
+    'a bare list': '[]',
+    'null': 'null'
+  };
 
-  it('refuses a schema change with no notes and names the file it wants', () => {
-    expect(failure(moved('schema 126 drops a table'), files({}))).toMatch(/src\/lib\/whatChanged\/notes\/1\.4\.0\.json/);
+  it('requires the file when the tag is cut, and names it', () => {
+    expect(failure('1.4.0', true, files({}))).toMatch(/src\/lib\/whatChanged\/notes\/1\.4\.0\.json/);
+    expect(failure('1.3.0', true, files({}))).toMatch(/1\.3\.0\.json/);
   });
 
-  it('refuses an Archive format change with no notes', () => {
-    expect(failure(archiveMoved, files({}))).toMatch(/Archive format changes.*1\.4\.0\.json|1\.4\.0\.json.*Archive format changes/s);
+  it('passes at tag time with notes in both languages, whatever the call-outs say', () => {
+    expect(failure('1.4.0', true, files(both))).toBe('');
   });
 
-  it('refuses notes in one language only', () => {
-    expect(failure(moved('schema 126'), files({ '1.4.0': { en: ['Gone.'] } }))).toMatch(/pl/);
-    expect(failure(moved('schema 126'), files({ '1.4.0': { en: ['Gone.'], pl: [] } }))).toMatch(/pl/);
-    expect(failure(moved('schema 126'), files({ '1.4.0': { en: [' '], pl: ['Nie ma.'] } }))).toMatch(/en/);
+  it('does not require the file in the plain run', () => {
+    expect(failure('1.4.0', false, files({}))).toBe('');
   });
 
-  it('refuses notes whose languages hold a different number of paragraphs', () => {
-    expect(failure(moved('schema 126'), files({ '1.4.0': { en: ['One.', 'Two.'], pl: ['Raz.'] } }))).toMatch(/same number/);
-  });
-
-  it('refuses a notes file that is not JSON', () => {
-    expect(failure(moved('schema 126'), () => '{ nope')).toMatch(/1\.4\.0\.json/);
-  });
-
-  it('passes with notes in both languages', () => {
-    expect(failure(moved('schema 126'), files(both))).toBe('');
-    expect(failure(archiveMoved, files(both))).toBe('');
-  });
-
-  it('passes with a stated reason that no notes are needed', () => {
-    const stated = moved('schema 126 adds a column', ['- What changed notes: none needed, the migration only adds a column.']);
-    expect(failure(stated, files({}))).toBe('');
-  });
-
-  it('refuses "none needed" with no reason', () => {
-    for (const bare of ['none needed', 'none needed.', 'none needed,', 'none']) {
-      const stated = moved('schema 126', [`- What changed notes: ${bare}`]);
-      expect(failure(stated, files({})), bare).toMatch(/What changed notes/);
-    }
-  });
+  for (const [name, text] of Object.entries(bad)) {
+    it(`refuses a notes file that is ${name}, in both modes`, () => {
+      for (const requireNotes of [true, false]) expect(failure('1.4.0', requireNotes, () => text), name).toMatch(/1\.4\.0\.json/);
+    });
+  }
 
   it('looks a pre-release up by the notes of the release it becomes', () => {
-    const candidate = (text: string, notes: (version: string) => string | null) =>
-      extractReleaseNotes(changelog(text.replace('## 1.4.0', '## 1.4.0-rc.1')), '1.4.0-rc.1', { readNotes: notes });
+    const run = (notes: (version: string) => string | null) =>
+      extractReleaseNotes(changelog(complete('1.4.0-rc.1')), '1.4.0-rc.1', { readNotes: notes, requireNotes: true });
     const seen: string[] = [];
-    expect(() => candidate(moved('schema 126'), (v) => (seen.push(v), files(both)(v)))).not.toThrow();
+    expect(() => run((v) => (seen.push(v), files(both)(v)))).not.toThrow();
     expect(seen).toEqual(['1.4.0']);
-    expect(() => candidate(moved('schema 126'), files({}))).toThrow(/notes\/1\.4\.0\.json/);
-  });
-
-  it('counts only "none" alone, or "none." and more text, as none', () => {
-    expect(failure(moved('none, but schema 126 drops a table'), files({}))).toMatch(/1\.4\.0\.json/);
-    expect(failure(moved('None yet'), files({}))).toMatch(/1\.4\.0\.json/);
-    expect(failure(moved('none. This release uses schema 125.'), files({}))).toBe('');
-    expect(failure(moved('None'), files({}))).toBe('');
-  });
-
-  it('refuses "none neededx" and a "none needed" with no separator before the reason', () => {
-    for (const bad of ['none neededx', 'none needed because it adds a column']) {
-      expect(failure(moved('schema 126', [`- What changed notes: ${bad}`]), files({})), bad).toMatch(/What changed notes/);
-    }
-    expect(failure(moved('schema 126', ['- What changed notes: none needed: only adds a column']), files({}))).toBe('');
-  });
-
-  it('passes a stated reason beside a valid notes file', () => {
-    expect(failure(moved('schema 126', ['- What changed notes: none needed, only adds a column']), files(both))).toBe('');
-  });
-
-  it('refuses a notes file that is a bare [] or null', () => {
-    expect(failure(moved('schema 126'), () => '[]')).toMatch(/1\.4\.0\.json/);
-    expect(failure(moved('schema 126'), () => 'null')).toMatch(/1\.4\.0\.json/);
-  });
-
-  it('passes a release whose call-outs are all none, with no notes', () => {
-    expect(failure(complete('1.4.0'), files({}))).toBe('');
-  });
-
-  it('still checks a notes file that exists although the call-outs are none', () => {
-    expect(failure(complete('1.4.0'), files({ '1.4.0': { en: ['Gone.'], pl: [] } }))).toMatch(/pl/);
+    expect(() => run(files({}))).toThrow(/notes\/1\.4\.0\.json/);
   });
 
   it('leaves releases before 1.3.0 alone', () => {
-    const old = complete('1.1.0', 'schema 100 changed');
-    expect(extractReleaseNotes(changelog(old), '1.1.0', { readNotes: files({}) })).toContain('schema 100 changed');
+    expect(failure('1.2.0', true, files({}))).toBe('');
   });
 
-  it('passes for the 1.3.0 section in this repository', () => {
+  it('passes the real 1.3.0 section in the plain run', () => {
     const output = execFileSync(process.execPath, ['scripts/release-notes.mjs', '1.3.0'], { encoding: 'utf8' });
     expect(output).toContain('- Schema changes: none');
+  });
+
+  it('fails the CLI for 1.3.0 with --require-notes until its notes file exists', () => {
+    const run = () => execFileSync(process.execPath, ['scripts/release-notes.mjs', '1.3.0', '--require-notes'], { encoding: 'utf8', stdio: 'pipe' });
+    if (existsSync('src/lib/whatChanged/notes/1.3.0.json')) expect(run).not.toThrow();
+    else expect(run).toThrow(/1\.3\.0\.json/);
+  });
+
+  it('is demanded by the tag script and the release workflow', () => {
+    expect(readFileSync('scripts/cut-release-tag.mjs', 'utf8')).toMatch(/requireNotes:\s*true/);
+    expect(readFileSync('.github/workflows/release.yml', 'utf8')).toMatch(/release-notes\.mjs --require-notes/);
   });
 });
 
