@@ -592,7 +592,6 @@
     border-radius: var(--r-block);
     background: none;
     color: var(--text);
-    font: inherit;
     font-family: var(--font-display);
     font-weight: var(--weight-display);
     font-size: var(--text-lg);
@@ -680,7 +679,6 @@
     border: none;
     background: none;
     color: var(--text);
-    font: inherit;
     font-size: var(--text-md);
     font-variant-numeric: tabular-nums;
     cursor: pointer;

@@ -2109,7 +2109,6 @@
     border: 1px solid var(--outline);
     background: var(--surface);
     color: var(--text);
-    font: inherit;
     text-align: left;
     cursor: pointer;
     transition: outline-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
@@ -2198,7 +2197,6 @@
     border: 1.5px solid var(--outline);
     background: var(--surface);
     color: var(--text);
-    font: inherit;
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
     cursor: pointer;

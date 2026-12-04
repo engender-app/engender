@@ -1528,7 +1528,6 @@
     box-shadow: inset 0 0 0 1px var(--outline);
     border-radius: var(--r-block);
     color: var(--text-2);
-    font: inherit;
     font-size: var(--text-sm);
     text-align: left;
     cursor: pointer;

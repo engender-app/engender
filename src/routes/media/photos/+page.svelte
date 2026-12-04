@@ -617,7 +617,7 @@
     padding: var(--space-2) 0;
     border: 1px solid var(--outline); border-radius: var(--radius-pill);
     background: var(--surface); cursor: pointer;
-    font: inherit; font-size: var(--text-xs); font-variant-numeric: tabular-nums;
+    font-size: var(--text-xs); font-variant-numeric: tabular-nums;
     line-height: 1;
     writing-mode: vertical-rl;
     color: var(--text-2);

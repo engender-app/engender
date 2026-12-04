@@ -88,6 +88,14 @@ On a phone, a button no longer stays shaded after you tap it. The shade that
 answers a mouse pointer resting on a control now shows only where there is a
 mouse.
 
+The Journal's search box has the same clear button as the search on Transition,
+in place of the browser's small blue cross. Clearing empties the results and
+leaves the cursor in the box.
+
+The mood names under the faces, Add a margin note and the captions under photos
+were set in the phone's own font. They now use the app's typeface like the text
+around them.
+
 In Photos, the word on each tile that says where a photo came from, such as
 Entry or Milestone, sits on a plain strip the colour of the card instead of a
 dark see-through band over the picture.

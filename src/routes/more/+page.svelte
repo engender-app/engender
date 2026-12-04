@@ -427,21 +427,4 @@
     display: block;
     margin-bottom: var(--space-5);
   }
-  .field-search-clear {
-    flex: 0 0 auto;
-    width: var(--touch-target);
-    height: var(--touch-target);
-    margin-right: calc(-1 * var(--space-3));
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 0;
-    background: none;
-    color: var(--text);
-    cursor: pointer;
-  }
-  :global(.screen-field) .field-search-clear:focus-visible {
-    outline: var(--focus-ring-width) solid var(--focus-ring);
-    outline-offset: -2px;
-  }
 </style>

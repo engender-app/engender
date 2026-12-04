@@ -7,6 +7,7 @@ import { realpathSync } from 'node:fs';
 import { createServer } from 'vite';
 import { launchChromium, toEntryStepWith } from '../browser-harness.mjs';
 import { JUMP_FIRST_RUN_EXPRESSION, WALK_FIRST_RUN_FINISH_EXPRESSION } from '../yank-sweep-core.mjs';
+import { nativeSearchCancelHidden } from '../native-search-cancel.mjs';
 
 const server = await createServer({
   cacheDir: '.svelte-kit/noticed-effects-picker-vite',
@@ -226,8 +227,10 @@ try {
   assertNoYank(typed, 'typing');
   assert.deepEqual(await offered(), [ownAdded], 'the query folds Crème to creme and keeps only that effect');
   assert.equal(await page.locator('.effect-group .section-heading, .effect-group h3').count(), 0, 'a search result has no heading');
+  assert(await page.evaluate(nativeSearchCancelHidden), "the browser's own clear cross is hidden");
   const cleared = await sample(900, () => page.locator('[data-effect-search-clear]').click());
   assertNoYank(cleared, 'clearing');
+  assert(await page.evaluate(() => document.activeElement?.hasAttribute('data-effect-search')), 'clearing leaves focus in the box');
   assert.deepEqual(set(await offered()), set([...masc, ...own]), 'clearing brings the filtered list back');
   console.log('PASS search: flat, folded, in the filter;', typed.length + cleared.length, 'frames, no yank');
 

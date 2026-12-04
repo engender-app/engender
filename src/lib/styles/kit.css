@@ -150,7 +150,6 @@
      none of these from the user-agent sheet worth cancelling. */
   background: none;
   border: none;
-  font-family: inherit;
   cursor: pointer;
 }
 
@@ -186,7 +185,6 @@
   border: 0;
   background: none;
   color: inherit;
-  font: inherit;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -318,7 +316,6 @@
   border: 0;
   background: none;
   color: inherit;
-  font: inherit;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -1241,7 +1238,6 @@ a.kit-entry:active {
   border: none;
   background: none;
   color: var(--text-2);
-  font: inherit;
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
   cursor: pointer;
@@ -1307,7 +1303,6 @@ a.kit-entry:active {
   padding: 0;
   border: 0;
   background: none;
-  font: inherit;
   color: inherit;
 }
 
@@ -1485,7 +1480,6 @@ a.kit-notice-body {
   border: 0;
   border-radius: var(--r-block);
   background: none;
-  font: inherit;
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   color: var(--text);
@@ -1618,7 +1612,6 @@ a.kit-notice-body {
   opacity: 0;
   appearance: none;
   -webkit-appearance: none;
-  font: inherit;
   cursor: pointer;
 }
 
@@ -2164,7 +2157,6 @@ a.kit-notice-body {
   border-radius: var(--r-block);
   background: none;
   color: inherit;
-  font: inherit;
   text-align: left;
   cursor: pointer;
   transition-property: background-color;

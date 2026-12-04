@@ -769,7 +769,8 @@ Imported or read by the probes above, never run on their own:
 `cold-screen-sampler` (shared frame capture),
 `probe-handshake`, `palettes`, `png-decode`, `pdf-fixture`, `photo-fixture`,
 `prep-fixture`, `media-fixtures`, `fake-microphone`, `motion-sampling`,
-`setup-flow`, `frame-band-distances`, `contrast-walk`, `yank-sweep-core`, `field-text-core`, `field-text-edge-series`, `device-evidence`, `picker-motion-yanks`.
+`setup-flow`, `frame-band-distances`, `contrast-walk`, `yank-sweep-core`, `field-text-core`, `field-text-edge-series`, `device-evidence`, `picker-motion-yanks`,
+`native-search-cancel` (whether the page's stylesheets hide Chromium's clear cross on every search input).
 
 `run-guards` runs the roster; its Node tests check retry, builds and sharding.
 The roster's `diagnostics` paths identify files to retain per attempt. Only files
