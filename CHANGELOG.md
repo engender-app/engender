@@ -74,7 +74,8 @@ The Journal's recent entries put each day's date beside its entries instead of
 on a dark bar above them: the weekday over the day's number, with today's number
 on a small dark block. An entry shows its time and presentation on one line next
 to the mood face, then the note. A thin line joins the faces of one day. Tags on
-an entry are drawn plainer, and an entry with no note no longer says so. Earlier
+an entry are drawn plainer, as an outline with no colour, and an entry with no
+note no longer says so. Earlier
 days load by themselves as you scroll near the end of the list, so the Show more
 days button is gone, and once you have scrolled past the first entries a Back to
 top button takes you up again. Search results, the other entry lists and On this day use
