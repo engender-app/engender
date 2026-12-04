@@ -4,10 +4,12 @@
      heading. One button, and closing it any other way means the same: read.
 
      Mounted closed and opened once mounted, as InstallSheet is: the sheet's entrance is a
-     local transition and would not play on a block created already open. A gate unmounts
+     local transition and would not play on a block created already open. It waits for the
+     screen to stop moving, so arriving at Today from another screen finishes before the
+     sheet rises rather than both moving at once. A gate unmounts
      it with the rest of the journal; that is not a close, so nothing is marked read and it
      comes back after the unlock. */
-  import { onMount } from 'svelte';
+  import { screenStill } from '$lib/stores/ui.svelte';
   import { m } from '$lib/paraglide/messages';
   import Sheet from '$lib/components/Sheet.svelte';
   import { markCaughtUp } from './bundledNotes';
@@ -24,8 +26,8 @@
 
   let open = $state(false);
   let closedByPerson = false;
-  onMount(() => {
-    open = true;
+  $effect(() => {
+    if (!open && !closedByPerson && screenStill()) open = true;
   });
 
   function close() {
