@@ -511,7 +511,11 @@ export function openJournal(driver: SqliteDriver, files: PhotoFileStore): Journa
       'commitDaylioBackupImport',
       'importLog',
       'replace',
-      'merge'
+      'merge',
+      'hasBackupPassword',
+      'backupPasswordMatches',
+      'setBackupPassword',
+      'readBackupPassword'
     ]),
     reconcileBuiltIns: async (options) => {
       const stamp = builtInsStamp();
