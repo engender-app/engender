@@ -18,6 +18,8 @@ picker.ts owns the loop. */
      pick, so a read that lost the race with a lock can be undone: the token
      is redeemable again (stores/pendingPick.ts). */
   reopenPicked(options: { token: string }): Promise<{ reopened: boolean }>;
+  /** Photos another app shared since the last call, held behind tokens like a pick. */
+  takeShared(): Promise<{ tokens: string[] }>;
   writeFile(options: { name: string; base64: string; directory?: string }): Promise<void>;
   sizeFile(options: { name: string; directory?: string }): Promise<{ size: number | null }>;
   sizeFiles(options: { names: string[]; directory?: string }): Promise<{ sizes: (number | null)[] }>;

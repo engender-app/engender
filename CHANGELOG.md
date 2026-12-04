@@ -8,6 +8,12 @@ update, and "none" is a perfectly good answer to any of them.
 
 ## 1.3.0
 
+On Android, engender appears in the share sheet for images. Sharing one photo
+or several from another app opens the app, asks for the lock if one is set,
+and then asks which day the photos belong to. Nothing from a share is kept
+until the journal is open. While the app is disguised as Notes, it is not in
+the share sheet.
+
 On Android, a long press on the app icon offers New entry, which opens a new
 entry for today. If a lock is set, the app asks for it first. While the app is
 disguised as Notes, the long press offers no such option.

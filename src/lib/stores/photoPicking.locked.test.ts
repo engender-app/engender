@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-const { filePick, cameraPick, cameraRecheck, normalizePhoto, toast, androidPickedBytes, PickDeferredError } = vi.hoisted(() => {
+const { filePick, cameraPick, cameraRecheck, normalizePhoto, toast, androidPickedBytes, sharedPhotoTokens, PickDeferredError } = vi.hoisted(() => {
   class PickDeferredError extends Error {
     constructor(readonly tokens: string[]) {
       super('pick-deferred');
@@ -13,6 +13,7 @@ const { filePick, cameraPick, cameraRecheck, normalizePhoto, toast, androidPicke
     normalizePhoto: vi.fn(),
     toast: vi.fn(),
     androidPickedBytes: vi.fn(),
+    sharedPhotoTokens: vi.fn(),
     PickDeferredError
   };
 });
@@ -26,7 +27,8 @@ vi.mock('$lib/paraglide/messages', () => ({
     photo_too_large: () => 'photo-too-large',
     document_too_large: () => 'too-large',
     picked_while_locked_added: () => 'added',
-    picked_while_locked_lost: () => 'lost'
+    picked_while_locked_lost: () => 'lost',
+    photo_selection_too_large: () => 'selection-too-large'
   }
 }));
 vi.mock('./toasts.svelte', () => ({ toast }));
@@ -37,10 +39,11 @@ vi.mock('../data/photos/picker', () => ({
   filePhotoPicker: () => ({ pick: filePick }),
   cameraPhotoPicker: () => ({ pick: cameraPick, recheck: cameraRecheck }),
   androidPickedBytes,
+  sharedPhotoTokens,
   PickDeferredError
 }));
 
-import { capturePhoto, claimPendingPhotos, pickPhotos } from './photoPicking';
+import { capturePhoto, claimPendingPhotos, pickPhotos, takeSharedPhotos } from './photoPicking';
 import { dropPending } from './pendingPick';
 import { PhotoTooLargeError } from '../data/photos/limits';
 
@@ -147,5 +150,41 @@ describe('a file native cannot give back after a lock', () => {
     expect(next).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledTimes(1);
     expect(toast).toHaveBeenCalledWith('picker-failed');
+  });
+});
+
+/* A share from another app is taken only once the journal is open, and like a
+   pick kept through a lock, only its tokens wait for Photos to read them. */
+describe('photos shared from another app', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    dropPending();
+    vi.stubGlobal('location', { pathname: '/media/photos' });
+  });
+
+  test('wait for Photos by token, unread, and arrive there without the lock message', async () => {
+    sharedPhotoTokens.mockResolvedValue(['s1', 's2']);
+    normalizePhoto.mockResolvedValue(NORMALIZED);
+    androidPickedBytes.mockResolvedValue(new Uint8Array([7]));
+
+    expect(await takeSharedPhotos()).toBe(true);
+    expect(androidPickedBytes).not.toHaveBeenCalled();
+
+    expect(await claimPendingPhotos('photos')).toEqual([NORMALIZED, NORMALIZED]);
+    expect(androidPickedBytes.mock.calls).toEqual([['s1'], ['s2']]);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  test('are nothing to do when there was no share', async () => {
+    sharedPhotoTokens.mockResolvedValue([]);
+    expect(await takeSharedPhotos()).toBe(false);
+    expect(await claimPendingPhotos('photos')).toEqual([]);
+  });
+
+  test('are refused with the picker\'s own words', async () => {
+    sharedPhotoTokens.mockRejectedValue(new PhotoTooLargeError());
+    expect(await takeSharedPhotos()).toBe(false);
+    expect(toast).toHaveBeenCalledWith('photo-too-large');
+    expect(await claimPendingPhotos('photos')).toEqual([]);
   });
 });

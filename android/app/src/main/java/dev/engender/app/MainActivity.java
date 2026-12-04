@@ -29,6 +29,7 @@ import dev.engender.app.chrome.KeyboardFollow;
 import dev.engender.app.disguise.DisguiseState;
 import dev.engender.app.photos.PhotoPickChannel;
 import dev.engender.app.photos.PhotoWriteChannel;
+import dev.engender.app.photos.SharedPhotos;
 import dev.engender.app.lock.HandlerTrust;
 import dev.engender.app.lock.LeaveCover;
 import dev.engender.app.lock.LockTimingPlugin;
@@ -135,6 +136,7 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
         }
         KeyboardFollow.install(getWindow().getDecorView());
         captureReminderRoute(getIntent());
+        SharedPhotos.capture(getIntent(), savedInstanceState != null, getPackageName());
         ContextCompat.registerReceiver(this, screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
@@ -149,8 +151,10 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
         super.onNewIntent(intent);
         setIntent(intent);
         captureReminderRoute(intent);
-        // A notification touched while the app is in front raises neither a
-        // focus nor a visibility event, so the page is told directly.
+        SharedPhotos.capture(intent, false, getPackageName());
+        // A notification touched or a photo shared while the app is in front
+        // raises neither a focus nor a visibility event, so the page is told
+        // directly.
         if (!rendererGone && bridge != null && bridge.getWebView() != null) {
             bridge.getWebView().evaluateJavascript(
                 "window.__launchRouteFromNative && window.__launchRouteFromNative();", null);
