@@ -17,10 +17,13 @@ function resolved(root: HTMLElement, value: string, property = 'color') {
   return answer;
 }
 
-/** The edge a node draws, top side, as one comparable string. */
-function edgeOf(n: Element) {
+type Edge = { width: string; style: string; color: string };
+const sameEdge = (a: Edge, b: Edge) => a.width === b.width && a.style === b.style && a.color === b.color;
+
+/** The edge a node draws, top side. */
+function edgeOf(n: Element): Edge {
   const s = getComputedStyle(n);
-  return `${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor}`;
+  return { width: s.borderTopWidth, style: s.borderTopStyle, color: s.borderTopColor };
 }
 
 /** The edge `border` would draw with `value`, resolved beside `n`, so a
@@ -39,9 +42,9 @@ function edgeLike(n: Element, value: string) {
 function drawsControlEdge(n: Element) {
   const control = edgeLike(n, 'var(--edge-control)');
   return (
-    control.includes('solid') &&
-    control !== edgeLike(n, '1px solid var(--outline)') &&
-    edgeOf(n) === control
+    control.style === 'solid' &&
+    !sameEdge(control, edgeLike(n, '1px solid var(--outline)')) &&
+    sameEdge(edgeOf(n), control)
   );
 }
 
@@ -396,11 +399,15 @@ export async function directionContracts(): Promise<Result[]> {
         css(selector).backgroundColor === 'rgba(0, 0, 0, 0)'
     )
   );
-  await check('Text fields and chips draw the control edge, buttons stay blocks', () =>
+  await check('Text fields and chips draw the control edge', () =>
     ['input.input', 'textarea.input', '.tag-chip:not(.is-selected)'].every((selector) =>
       drawsControlEdge(node(target, selector))
-    ) && edgeOf(node(target, '.btn-soft')) === edgeLike(node(target, '.btn-soft'), '1px solid var(--outline)')
+    )
   );
+  await check('A secondary button keeps the block edge, not the control edge', () => {
+    const button = node(target, '.btn-soft');
+    return sameEdge(edgeOf(button), edgeLike(button, '1px solid var(--outline)'));
+  });
   await controls.remove();
   const f = await fixture('direction', 6);
   let screen = await mountScreen('/', f);
@@ -493,7 +500,7 @@ export async function directionContracts(): Promise<Result[]> {
       input.closest('[data-screen-field]') &&
       getComputedStyle(box).backgroundColor === resolved(box, 'var(--bg)') &&
       getComputedStyle(input).color === resolved(input, 'var(--text)') &&
-      getComputedStyle(box).borderTopWidth === edgeLike(box, 'var(--edge-control)').split(' ')[0]
+      getComputedStyle(box).borderTopWidth === edgeLike(box, 'var(--edge-control)').width
     );
   });
   await check('Transition search hides the browser clear cross', () => nativeSearchCancelHidden(screen.target));

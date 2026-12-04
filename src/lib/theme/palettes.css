@@ -379,16 +379,17 @@
      the page tint underneath it. */
   --outline: color-mix(in oklab, var(--text) 19%, transparent);
   --hairline: color-mix(in oklab, var(--text) 14%, transparent);
-  /* The edge of a control, and nothing else. A field's fill is the card on a page barely
-     lighter than it, so its edge is the only thing that says where it is, and at
-     --outline's 19% that was 1.44:1. 53% is the least that clears 3:1 (WCAG 1.4.11) on bg,
+  /* The colour of a control's edge and of a gate's typed-answer rule. A field's fill is
+     the card on a page barely lighter than it, so its edge is the only thing that says
+     where it is, and at --outline's 19% that was 1.44:1. 53% is the least that clears 3:1 (WCAG 1.4.11) on bg,
      surface and surface-2 in all 16 palettes x 2 themes; demiboy light is the tightest at
-     3.1:1. Use a control-only token rather than a stronger rule 4; guarded in
+     3.1:1. Kept to controls rather than made a stronger rule 4; guarded in
      tests/node/ui/palette-contrast.test.ts. */
   --input-edge: color-mix(in oklab, var(--text) 53%, transparent);
   /* Rule 4's control edge: anything typed into or toggled (a field, a search box, a chip,
      a check, the chart picker) draws this and nothing else. Every other outlined thing is
-     a block at 1px --outline. Held by tests/node/ui/control-edges.test.ts. */
+     a block at 1px --outline, apart from the marks and shapes Rule 4 names. Held by
+     tests/node/ui/control-edges.test.ts. */
   --edge-control: 1.5px solid var(--input-edge);
 }
 
