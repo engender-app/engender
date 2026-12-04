@@ -23,7 +23,7 @@
   import type { DaylioPreview } from '$lib/data/archive/daylio';
   import { DaylioBackupError, type DaylioBackupPreview, type DaylioSkipKind } from '$lib/data/archive/daylioBackup';
   import { normalizePhoto } from '$lib/data/photos/normalize';
-  import { recognizeSource } from '$lib/data/archive/sources';
+  import { recognizeSource, type ArchiveSource } from '$lib/data/archive/sources';
   import { IMPORT_FILE_SIZE_CEILING_BYTES } from '$lib/data/archive/zipReader';
   import { checkDaylioCsvFileSize, ImportTooLargeError } from '$lib/data/archive/daylioInputBudget';
   import type { ArchiveImportLogRecord } from '$lib/data/archive/payload';
@@ -95,15 +95,14 @@
      yet" and belongs to the field rather than to the flow. */
   let impErrorKind = $state<RestoreFailureKind | ''>('');
   let plainSheet = $state<'csv' | 'json' | null>(null);
+  /* One Daylio sheet for both of Daylio's files. Which preview is set says
+     which file was picked: a CSV export or a .daylio backup. */
   let daylioSheet = $state(false);
   let daylioName = $state('');
-  let daylioPreview = $state.raw<DaylioPreview | null>(null);
   let daylioError = $state('');
+  let daylioPreview = $state.raw<DaylioPreview | null>(null);
   let daylioImporting = $state(false);
-  let backupSheet = $state(false);
-  let backupName = $state('');
   let backupPreview = $state.raw<DaylioBackupPreview | null>(null);
-  let backupError = $state('');
   let backupImporting = $state(false);
   let importLog = $state.raw<ArchiveImportLogRecord[]>([]);
   let exportWarningOpen = $state(false);
@@ -667,29 +666,83 @@
   function openDaylio() {
     daylioName = '';
     daylioPreview = null;
+    backupPreview = null;
     daylioError = '';
     daylioSheet = true;
   }
 
   async function chooseDaylio() {
+    let source: ArchiveSource['name'] | undefined;
     try {
-      const [file] = await chooseFiles('.csv,text/csv');
+      // Some Android file providers type a .daylio file as
+      // application/octet-stream rather than zip, and Capacitor's picker
+      // greys out a file that matches no accept entry at all -
+      // application/zip alone made that file unselectable.
+      const [file] = await chooseFiles('.csv,text/csv,.daylio,application/zip,application/octet-stream');
       if (!file) return;
       daylioName = file.name;
       daylioPreview = null;
+      backupPreview = null;
       daylioError = '';
-      // Before `File.text()` reads the whole file into a string.
-      checkDaylioCsvFileSize(file.size);
+
+      // Checked before the file is buffered at all: a corrupted or hostile
+      // member's declared size is zipReader.ts's job, but the file's own
+      // size on disk is cheaper to refuse before a single byte is read.
+      if (file.size === 0) {
+        daylioError = m.dlb_file_empty();
+        return;
+      }
+      if (file.size > IMPORT_FILE_SIZE_CEILING_BYTES) {
+        daylioError = m.dlb_file_too_large();
+        return;
+      }
+
+      // The file says what it is, not its name (archive/sources.ts). A CSV
+      // shows by its header, so the first bytes are enough, and its own
+      // 32 MiB limit is checked before the whole file is read. A backup
+      // shows only by its ZIP directory, which sits at the end.
+      const head = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
+      let bytes: Uint8Array | null = null;
+      if (recognizeSource(head)?.name === 'daylio') {
+        source = 'daylio';
+      } else {
+        bytes = new Uint8Array(await file.arrayBuffer());
+        source = recognizeSource(bytes)?.name;
+      }
       const { tagLabels } = await import('$lib/data/vocabulary/import-labels');
-      daylioPreview = await journal.archive.previewDaylioImport(await file.text(), { tagLabels });
-      if (daylioPreview.unmappedMoodLabels.length > 0) {
-        daylioError = m.daylio_unmapped({ labels: daylioPreview.unmappedMoodLabels.join(', ') });
+      if (source === 'daylio') {
+        checkDaylioCsvFileSize(file.size);
+        daylioPreview = await journal.archive.previewDaylioImport(await file.text(), { tagLabels });
+        if (daylioPreview.unmappedMoodLabels.length > 0) {
+          daylioError = m.daylio_unmapped({ labels: daylioPreview.unmappedMoodLabels.join(', ') });
+        }
+      } else if (source === 'daylio-backup' && bytes) {
+        backupPreview = await journal.archive.previewDaylioBackupImport(bytes, { tagLabels });
+        if (backupPreview.unmappedMoodNames.length > 0) {
+          daylioError = m.dlb_unmapped({ names: backupPreview.unmappedMoodNames.join(', ') });
+        }
+      } else {
+        daylioError = m.daylio_unreadable();
       }
     } catch (error) {
       console.error('the Daylio preview failed', error);
       daylioPreview = null;
-      // Same rule as importFailure: the parse detail is a console diagnostic.
-      daylioError = error instanceof ImportTooLargeError ? m.daylio_too_large() : m.daylio_unreadable();
+      backupPreview = null;
+      /* The parse detail is a console diagnostic, like importFailure's,
+         and the error's own `kind` is what this branches on. One kind gets
+         its own sentence: an iPhone backup is a different schema rather
+         than a damaged file, and telling somebody their file is unreadable
+         when the real answer is "not this platform" sends them looking for
+         a fix that does not exist. A ceiling refusal is its own case too,
+         ahead of the rest: it isn't a corrupt container. */
+      const backup = source === 'daylio-backup';
+      if (error instanceof ImportTooLargeError) {
+        daylioError = backup ? m.dlb_too_large() : m.daylio_too_large();
+      } else if (error instanceof DaylioBackupError && error.kind === 'platform') {
+        daylioError = m.dlb_not_android();
+      } else {
+        daylioError = backup ? m.dlb_unreadable() : m.daylio_unreadable();
+      }
     }
   }
 
@@ -718,17 +771,6 @@
     } finally {
       daylioImporting = false;
     }
-  }
-
-  /* The backup import, beside the CSV one above and deliberately not folded
-     into it: the two files carry different things, and somebody holding a
-     CSV export has a CSV export. */
-
-  function openBackup() {
-    backupName = '';
-    backupPreview = null;
-    backupError = '';
-    backupSheet = true;
   }
 
   /** What the preview counts, in the order the sheet lists them. Rows with
@@ -772,67 +814,10 @@
 
   const nothingArriving = (preview: DaylioBackupPreview): boolean => arrivingRows(preview).length === 0;
 
-  async function chooseBackup() {
-    try {
-      // Some Android file providers type a .daylio file as
-      // application/octet-stream rather than zip, and Capacitor's picker
-      // greys out a file that matches no accept entry at all -
-      // application/zip alone made that file unselectable.
-      const [file] = await chooseFiles('.daylio,application/zip,application/octet-stream');
-      if (!file) return;
-      backupName = file.name;
-      backupPreview = null;
-      backupError = '';
-
-      // Checked before the file is buffered at all: a corrupted or hostile
-      // member's declared size is zipReader.ts's job, but the file's own
-      // size on disk is cheaper to refuse before a single byte is read.
-      if (file.size === 0) {
-        backupError = m.dlb_file_empty();
-        return;
-      }
-      if (file.size > IMPORT_FILE_SIZE_CEILING_BYTES) {
-        backupError = m.dlb_file_too_large();
-        return;
-      }
-
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      // A CSV handed to the backup row is a mistake worth naming, since the
-      // row that reads it is one screen away (archive/sources.ts).
-      if (recognizeSource(bytes)?.name === 'daylio') {
-        backupError = m.dlb_is_csv();
-        return;
-      }
-
-      const { tagLabels } = await import('$lib/data/vocabulary/import-labels');
-      backupPreview = await journal.archive.previewDaylioBackupImport(bytes, { tagLabels });
-      if (backupPreview.unmappedMoodNames.length > 0) {
-        backupError = m.dlb_unmapped({ names: backupPreview.unmappedMoodNames.join(', ') });
-      }
-    } catch (error) {
-      console.error('the Daylio backup preview failed', error);
-      backupPreview = null;
-      /* The parse detail is a console diagnostic, like importFailure's,
-         and the error's own `kind` is what this branches on. One kind gets
-         its own sentence: an iPhone backup is a different schema rather
-         than a damaged file, and telling somebody their file is unreadable
-         when the real answer is "not this platform" sends them looking for
-         a fix that does not exist. A ceiling refusal is its own case too,
-         ahead of the rest: it isn't a corrupt container. */
-      if (error instanceof ImportTooLargeError) {
-        backupError = m.dlb_too_large();
-      } else if (error instanceof DaylioBackupError && error.kind === 'platform') {
-        backupError = m.dlb_not_android();
-      } else {
-        backupError = m.dlb_unreadable();
-      }
-    }
-  }
-
   async function importBackup() {
     if (!backupPreview || backupPreview.unmappedMoodNames.length > 0 || backupImporting) return;
     backupImporting = true;
-    backupError = '';
+    daylioError = '';
     backupLabel = m.dlb_running_assets();
     backupProgress.start();
     try {
@@ -844,7 +829,7 @@
         restoreWatcher(backupProgress, (label) => (backupLabel = label), m.dlb_running_assets)
       );
       await backupProgress.finish();
-      backupSheet = false;
+      daylioSheet = false;
       await refreshImportLog();
       toast(
         m.dlb_imported_toast({
@@ -856,7 +841,7 @@
     } catch (error) {
       backupProgress.abandon();
       console.error('the Daylio backup import failed', error);
-      backupError = m.dlb_failed();
+      daylioError = m.dlb_failed();
     } finally {
       backupImporting = false;
     }
@@ -1161,9 +1146,8 @@ The rows stand from the first frame and only their
   <!-- One bar for the two buttons above it: they are disabled by each
        other, so only one of them is ever running. -->
   <Progress run={importProgress} label={importLabel} handle="import" />
-  <!-- Two entries of one list: the hairlines the list card draws are what separates them
-       and what says where they begin and end, so the tonal ground each row used to carry is
-       gone. The `.hr` that used to sit above them was doing the list card's job. -->
+  <!-- One row for both of Daylio's files, in a list card: its hairlines say where the row
+       begins and ends, which the `.hr` that used to sit above it was doing. -->
   <div data-import-rows>
     <ListCard>
       <ListRow
@@ -1172,13 +1156,6 @@ The rows stand from the first frame and only their
         subtitle={m.daylio_row_sub()}
         onclick={openDaylio}
         data-daylio
-      />
-      <ListRow
-        icon="package"
-        title={m.dlb_row_title()}
-        subtitle={m.dlb_row_sub()}
-        onclick={openBackup}
-        data-daylio-backup
       />
     </ListCard>
   </div>
@@ -1324,6 +1301,10 @@ The rows stand from the first frame and only their
       </div>
     {/if}
     {#if daylioPreview}
+      <div class="notice notice-info" style="margin-bottom:var(--space-4)" data-daylio-csv-note>
+        <Icon name="info" size={20} />
+        <div class="notice-body">{m.daylio_csv_note()}</div>
+      </div>
       <div class="kit-panel" data-kit-surface style="margin-bottom:var(--space-4)">
         <div class="rows-divide value-row"><span>{m.daylio_entries_to_add()}</span><strong>{daylioPreview.entryCount}</strong></div>
         <div class="rows-divide value-row">
@@ -1331,7 +1312,6 @@ The rows stand from the first frame and only their
           <strong>{m.daylio_tag_counts({ matched: String(daylioPreview.matchedTagCount), new: String(daylioPreview.newTagCount) })}</strong>
         </div>
         <div class="rows-divide value-row"><span>{m.daylio_notes_row()}</span><strong>{m.daylio_notes_kept()}</strong></div>
-        <div class="rows-divide value-row"><span>{m.photos_row()}</span><strong>{m.daylio_photos_absent()}</strong></div>
         <div class="hr"></div>
         <p class="small" style="margin-bottom:var(--space-2)"><strong>{m.daylio_mood_mapping()}</strong></p>
         {#if daylioPreview.moodMappings.length > 0}
@@ -1346,38 +1326,6 @@ The rows stand from the first frame and only their
         {/if}
       </div>
       <p class="muted small" style="margin-bottom:var(--space-4)">{m.daylio_always_merge()}</p>
-    {/if}
-    <div class="stack-3">
-      {#if daylioPreview && __PUBLIC_DEMO__}
-        {@render demoStopsHere()}
-      {:else if daylioPreview}
-        <button class="btn btn-primary" data-confirm-daylio onclick={importDaylio}
-          disabled={daylioPreview.unmappedMoodLabels.length > 0 || daylioImporting}>
-          <span>{daylioImporting ? m.imp_running() : m.daylio_confirm({ count: daylioPreview.entryCount })}</span>
-        </button>
-      {/if}
-      <Progress run={daylioProgress} label={m.daylio_running_rows()} handle="daylio" />
-      <button class="btn btn-ghost" onclick={() => (daylioSheet = false)}><span>{m.cancel()}</span></button>
-    </div>
-  </Sheet>
-
-  <Sheet bind:open={backupSheet} title={m.dlb_sheet_title()}>
-    <h3>{m.dlb_sheet_title()}</h3>
-    <Field label={m.dlb_file_label()} legend>
-      {#snippet children()}
-        <button class="input" style="text-align:left;color:var(--text-2)" data-pick-backup onclick={chooseBackup}>
-          <Icon name="upload" size={18} />
-          <span style={backupName ? 'color:var(--text)' : ''}>
-            {backupName || m.dlb_file_placeholder()}
-          </span>
-        </button>
-      {/snippet}
-    </Field>
-    {#if backupError}
-      <div class="notice notice-danger" style="margin-bottom:var(--space-4)" role="alert">
-        <Icon name="alert" size={20} />
-        <div class="notice-body">{backupError}</div>
-      </div>
     {/if}
     {#if backupPreview}
       {#if backupPreview.unexpectedVersion !== null}
@@ -1438,6 +1386,14 @@ The rows stand from the first frame and only their
       <p class="muted small" style="margin-bottom:var(--space-4)">{m.daylio_always_merge()}</p>
     {/if}
     <div class="stack-3">
+      {#if daylioPreview && __PUBLIC_DEMO__}
+        {@render demoStopsHere()}
+      {:else if daylioPreview}
+        <button class="btn btn-primary" data-confirm-daylio onclick={importDaylio}
+          disabled={daylioPreview.unmappedMoodLabels.length > 0 || daylioImporting}>
+          <span>{daylioImporting ? m.imp_running() : m.daylio_confirm({ count: daylioPreview.entryCount })}</span>
+        </button>
+      {/if}
       {#if backupPreview && !nothingArriving(backupPreview) && __PUBLIC_DEMO__}
         {@render demoStopsHere()}
       {:else if backupPreview && !nothingArriving(backupPreview)}
@@ -1446,8 +1402,9 @@ The rows stand from the first frame and only their
           <span>{backupImporting ? m.imp_running() : m.dlb_confirm()}</span>
         </button>
       {/if}
+      <Progress run={daylioProgress} label={m.daylio_running_rows()} handle="daylio" />
       <Progress run={backupProgress} label={backupLabel} handle="daylio-backup" />
-      <button class="btn btn-ghost" onclick={() => (backupSheet = false)}><span>{m.cancel()}</span></button>
+      <button class="btn btn-ghost" onclick={() => (daylioSheet = false)}><span>{m.cancel()}</span></button>
     </div>
   </Sheet>
 </div>
