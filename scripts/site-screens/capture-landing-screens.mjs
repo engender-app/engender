@@ -75,6 +75,9 @@ async function capture(page, path, clip) {
     await Promise.all([...document.images].map((image) => image.decode()));
     document.activeElement?.blur();
   });
+  // The last click leaves the pointer resting on that control, and a mouse
+  // there keeps its hover tint in the shot. Park it off the page.
+  await page.mouse.move(-1, -1);
   const deadline = Date.now() + 30000;
   let previous = '';
   let stillSince = Date.now();
