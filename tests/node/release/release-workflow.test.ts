@@ -60,7 +60,7 @@ describe('release publication contract', () => {
   });
 
   it('deploys stable web releases only after publication, with isolated credentials and serialized switches', () => {
-    const deploy = workflow.slice(workflow.indexOf('\n  deploy-web:'));
+    const deploy = workflow.slice(workflow.indexOf('\n  deploy-web:'), workflow.indexOf('\n  deploy-demo:'));
     expect(deploy).toContain('needs: [resolve, package, publish]');
     expect(deploy).toContain("if: ${{ !contains(inputs.tag, '-') }}");
     expect(deploy).toContain('environment: release');
@@ -77,6 +77,57 @@ describe('release publication contract', () => {
     const pkg = workflow.slice(workflow.indexOf('\n  package:'), workflow.indexOf('\n  publish:'));
     expect(pkg).toContain('web_sha256: ${{ steps.web.outputs.web_sha256 }}');
     expect(workflow.slice(0, workflow.indexOf('\n  deploy-web:'))).not.toContain('secrets.VPS_');
+  });
+
+  describe('public demo', () => {
+    const jobText = (name: string, next?: string) => {
+      const start = workflow.indexOf(`\n  ${name}:`);
+      expect(start, `job ${name}`).toBeGreaterThan(-1);
+      const end = next ? workflow.indexOf(`\n  ${next}:`) : workflow.length;
+      return workflow.slice(start, end);
+    };
+    const build = jobText('build-demo', 'deploy-web');
+    const deploy = jobText('deploy-demo');
+
+    it('builds the demo from the tagged commit for stable tags only, with no secret and no environment', () => {
+      expect(build).toContain('needs: [resolve, checks]');
+      expect(build).toContain("if: ${{ !contains(inputs.tag, '-') }}");
+      expect(build).toContain('ref: ${{ needs.resolve.outputs.sha }}');
+      expect(build).not.toMatch(/environment:|secrets\./);
+      expect(build).toContain('contents: read');
+      expect(build).toContain('npm ci');
+      expect(build).toContain('npm run build:demo-hosting');
+      expect(build).toContain('npx playwright-core install --with-deps chromium');
+      expect(build.indexOf('npm run build:demo-hosting')).toBeLessThan(build.indexOf('node tests/guards/public-demo-check.mjs'));
+      expect(build.indexOf('node tests/guards/public-demo-check.mjs')).toBeLessThan(build.indexOf('tar --create'));
+    });
+
+    it('packs the build like the web bundle, records the digest as an output and uploads it', () => {
+      expect(build).toContain('engender-demo-$ENGENDER_VERSION.tar.gz');
+      expect(build).toContain('--sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 --format=gnu');
+      expect(build).toContain('--directory=build .');
+      expect(build).toContain('demo_sha256: ${{ steps.demo.outputs.demo_sha256 }}');
+      expect(build).toContain('upload-artifact');
+      expect(build).toContain('name: demo');
+    });
+
+    it('deploys after the Journal, from this run\'s artifact and digest, with the same environment and its own lock', () => {
+      expect(deploy).toContain('needs: [resolve, build-demo, deploy-web]');
+      expect(deploy).toContain("if: ${{ !contains(inputs.tag, '-') }}");
+      expect(deploy).toContain('environment: release');
+      expect(deploy).toContain('group: demo-production');
+      expect(deploy).not.toContain('journal-production');
+      expect(deploy).toContain('cancel-in-progress: false');
+      expect(deploy).toContain('DEMO_SHA256: ${{ needs.build-demo.outputs.demo_sha256 }}');
+      expect(deploy).toContain('name: demo');
+      expect(deploy).toContain('bash scripts/deploy-web.sh --demo "dist/engender-demo-$ENGENDER_VERSION.tar.gz" "$DEMO_SHA256"');
+      expect(deploy).not.toMatch(/gh release|SHA256SUMS|GH_TOKEN|continue-on-error:/);
+      expect(deploy).not.toMatch(/DEMO_SHA256: \$\{\{ (?!needs\.build-demo\.outputs\.)/);
+      for (const name of ['VPS_HOST', 'VPS_PORT', 'VPS_USER', 'VPS_DEPLOY_KEY', 'VPS_KNOWN_HOSTS']) {
+        expect(deploy).toContain(`${name}: \${{ secrets.${name} }}`);
+      }
+      expect(workflow.slice(0, workflow.indexOf('\n  deploy-web:'))).not.toContain('secrets.VPS_');
+    });
   });
 
   it.each(['1.0.0-rc.1', '1.0.0-beta.2', '1.0.0-preview.7', '1.0.0-0'])('excludes %s from stable release discovery', (version) => {
