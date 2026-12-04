@@ -10,7 +10,7 @@ import { createReporter, launchPersistentChromium, setAppLanguage } from '../bro
 
 const server = await createServer({
   cacheDir: '.svelte-kit/restore-preferences-vite',
-  define: { __DEMO__: 'false' },
+  define: { __DEMO__: 'false', __PUBLIC_DEMO__: 'false' },
   server: { port: 0, watch: null }
 });
 await server.listen();

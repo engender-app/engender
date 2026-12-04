@@ -22,7 +22,7 @@ const results = [];
 const note = (name, value) => { results.push({ name, ...value }); console.log(JSON.stringify({ name, ...value })); };
 
 await page.clock.install({ time: new Date('2026-11-20T10:00:00Z') });
-await page.addInitScript(() => { window.__DEMO__ = false; window.__APP_VERSION__ = '0.0.0-t10'; });
+await page.addInitScript(() => { window.__DEMO__ = false; window.__PUBLIC_DEMO__ = false; window.__APP_VERSION__ = '0.0.0-t10'; });
 
 async function load() {
   await page.goto(`${origin}/cold-unlock.html`);

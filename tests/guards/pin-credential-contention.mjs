@@ -93,6 +93,9 @@ try {
   browser = await launchChromium();
   await block('Real browser key slots', 6, async () => {
     const context = await browser.newContext();
+    /* A bare page has no Vite client to set the build constants; legacy-journal.ts reads
+       __PUBLIC_DEMO__ as it loads. */
+    await context.addInitScript(() => { globalThis.__PUBLIC_DEMO__ = false; });
     const page = await context.newPage();
     try {
       await page.goto(`${base}pin-credential-peer`);
@@ -201,6 +204,7 @@ try {
     await block(`PIN ${gate}: ${locale}`, 15, async () => {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', locale });
       await context.addInitScript((locale) => localStorage.setItem('PARAGLIDE_LOCALE', locale), locale);
+      await context.addInitScript(() => { globalThis.__PUBLIC_DEMO__ = false; });
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', (error) => errors.push(error.message));

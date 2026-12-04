@@ -18,6 +18,7 @@ export async function coldUnlock(browser, origin) {
     try {
       await page.addInitScript((native) => {
         window.__DEMO__ = false;
+        window.__PUBLIC_DEMO__ = false;
         window.__APP_VERSION__ = '0.0.0-browser-tier';
         window.closedJournalWorkers = 0;
         window.lockWhenJournalOpens = false;

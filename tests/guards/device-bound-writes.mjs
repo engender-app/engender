@@ -17,6 +17,9 @@ await server.listen();
 const browser = await launchChromium();
 try {
   const page = await browser.newPage();
+  /* A bare page has no Vite client to set the build constants; legacy-journal.ts reads
+     __PUBLIC_DEMO__ as it loads. */
+  await page.addInitScript(() => { globalThis.__PUBLIC_DEMO__ = false; });
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/device-bound-write-proof`);
   const result = await page.evaluate(async () => {
     const journal = await import('/src/lib/data/device-bound-journal.ts');
