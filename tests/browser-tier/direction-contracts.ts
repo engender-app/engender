@@ -184,11 +184,11 @@ export async function directionContracts(): Promise<Result[]> {
       const s = getComputedStyle(tag);
       return (
         s.backgroundColor === 'rgba(0, 0, 0, 0)' &&
-        ['Top', 'Right', 'Bottom', 'Left'].every(
+        ['top', 'right', 'bottom', 'left'].every(
           (side) =>
-            s.getPropertyValue(`border-${side.toLowerCase()}-width`) === '1px' &&
-            s.getPropertyValue(`border-${side.toLowerCase()}-style`) === 'solid' &&
-            s.getPropertyValue(`border-${side.toLowerCase()}-color`) === resolved(tag, 'var(--outline)')
+            s.getPropertyValue(`border-${side}-width`) === '1px' &&
+            s.getPropertyValue(`border-${side}-style`) === 'solid' &&
+            s.getPropertyValue(`border-${side}-color`) === resolved(tag, 'var(--outline)')
         ) &&
         s.color === resolved(tag, 'var(--text-2)')
       );
