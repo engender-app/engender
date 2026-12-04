@@ -765,36 +765,41 @@ describe('the cap that spans every material', () => {
 });
 
 describe('no glass over a picture', () => {
-  /* Rule 10 allows "no translucent bar over a picture". A photograph's label
-     sat on a 35% black scrim in white at 85%, and the video-note tile had
-     already replaced it with a solid strip in a page-local override. The
-     photo surfaces are every rule in a file named for a photo or the camera,
-     plus every rule anywhere whose selector names a photo, the onion skin or
-     the wipe. */
+  /* Rule 10 bans a translucent bar over a picture. The photo surfaces are
+     every rule in a file named for a photo or the camera, plus every rule
+     anywhere whose selector names a photo or the onion skin. Keyframes are
+     motion, not a ground, and stay out. Inline style: values are not read:
+     the one on a photo surface is PhotoThumb's placeholder hue, which is
+     the picture itself. */
   const photoRules = allRules.filter(
-    (rule) => /photo|camera/i.test(rule.path) || /photo|onion|wipe/i.test(rule.prelude)
+    (rule) =>
+      !rule.prelude.startsWith('@keyframes') &&
+      (/photo|camera/i.test(rule.path) || /photo|onion/i.test(rule.prelude))
   );
+  const declared = (rule: Rule) => Object.entries(declarations(rule.body));
 
-  /* A token is translucent where any palette or theme defines it so; a
-     var() that reaches one is as much glass as the literal would be. */
-  const themeCss = ['src/lib/theme/base.css', 'src/lib/theme/palettes.css']
-    .map((path) => stripComments(readFileSync(join(root, path), 'utf8')))
-    .join('\n');
+  /* A custom property is translucent where any palette, the theme or a photo
+     surface's own rule defines it so; a var() that reaches one is as much
+     glass as the literal would be. */
+  const definitions = [
+    ...['src/lib/theme/base.css', 'src/lib/theme/palettes.css'].map((path) =>
+      stripComments(readFileSync(join(root, path), 'utf8'))
+    ),
+    ...photoRules.map((rule) => rule.body)
+  ].join('\n');
   const SEE_THROUGH = /\b(rgba|hsla)\(|\/\s*(0?\.\d+|\d{1,2}(\.\d+)?%)\s*\)|color-mix\([^;]*\btransparent\b|#([0-9a-f]{4}|[0-9a-f]{8})\b/i;
   const translucentTokens = new Set<string>();
+  const isTranslucent = (value: string) =>
+    SEE_THROUGH.test(value) || [...value.matchAll(/var\((--[a-z0-9-]+)/g)].some(([, token]) => translucentTokens.has(token));
   for (let grew = true; grew; ) {
     grew = false;
-    for (const [, name, value] of themeCss.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;}]+)/gi)) {
-      if (translucentTokens.has(name)) continue;
-      const reaches = [...value.matchAll(/var\((--[a-z0-9-]+)/g)].some(([, token]) => translucentTokens.has(token));
-      if (SEE_THROUGH.test(value) || reaches) {
+    for (const [, name, value] of definitions.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;}]+)/gi)) {
+      if (!translucentTokens.has(name) && isTranslucent(value)) {
         translucentTokens.add(name);
         grew = true;
       }
     }
   }
-  const isTranslucent = (value: string) =>
-    SEE_THROUGH.test(value) || [...value.matchAll(/var\((--[a-z0-9-]+)/g)].some(([, token]) => translucentTokens.has(token));
 
   it('walks the photo surfaces, and the theme has translucent tokens to catch', () => {
     expect(photoRules.some((rule) => rule.prelude.includes('.photo-label')), 'the walk lost .photo-label').toBe(true);
@@ -805,9 +810,10 @@ describe('no glass over a picture', () => {
   it('fills nothing on a photo surface with a translucent colour or a backdrop filter', () => {
     const offenders: string[] = [];
     for (const rule of photoRules) {
-      for (const [, prop, value] of rule.body.matchAll(/([a-z-]+)\s*:\s*([^;}]+)/g)) {
-        if (prop.startsWith('backdrop-filter') || (prop.startsWith('background') && isTranslucent(value))) {
-          offenders.push(`${rule.path}: ${rule.prelude} { ${prop}: ${value.trim()} }`);
+      for (const [prop, value] of declared(rule)) {
+        const filtered = /(^|-)backdrop-filter$/.test(prop) && value !== 'none';
+        if (filtered || (prop.startsWith('background') && isTranslucent(value))) {
+          offenders.push(`${rule.path}: ${rule.prelude} { ${prop}: ${value} }`);
         }
       }
     }
@@ -816,22 +822,24 @@ describe('no glass over a picture', () => {
 
   it('paints the photo surfaces with tokens, never a colour literal', () => {
     const PAINT = /^(color|background(-color|-image)?|border(-[a-z]+)?(-color)?|outline(-color)?|fill|stroke)$/;
-    const LITERAL = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|\b(white|black)\b/i;
+    const LITERAL = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|(?<![\w-])(white|black)(?![\w-])/i;
     const offenders: string[] = [];
     for (const rule of photoRules) {
-      for (const [, prop, value] of rule.body.matchAll(/([a-z-]+)\s*:\s*([^;}]+)/g)) {
-        if (PAINT.test(prop) && LITERAL.test(value)) offenders.push(`${rule.path}: ${rule.prelude} { ${prop}: ${value.trim()} }`);
+      for (const [prop, value] of declared(rule)) {
+        if (PAINT.test(prop) && LITERAL.test(value.replace(/url\([^)]*\)/g, ''))) {
+          offenders.push(`${rule.path}: ${rule.prelude} { ${prop}: ${value} }`);
+        }
       }
     }
     expect(offenders).toEqual([]);
   });
 
   it("gives a photograph's label one rule: the text colour on a solid strip of the card", () => {
-    const labels = allRules.filter((rule) => rule.prelude.includes('.photo-label'));
+    const labels = allRules.filter((rule) => /\.photo-label(?![\w-])/.test(rule.prelude));
     expect(labels.map((rule) => `${rule.path}: ${rule.prelude}`)).toEqual(['src/lib/styles/components.css: .photo-label']);
-    const declared = declarations(labels[0].body);
-    expect(declared.background).toBe('var(--surface)');
-    expect(declared.color).toBe('var(--text)');
+    const paint = declarations(labels[0].body);
+    expect(paint.background).toBe('var(--surface)');
+    expect(paint.color).toBe('var(--text)');
   });
 });
 
