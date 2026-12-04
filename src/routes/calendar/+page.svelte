@@ -144,9 +144,11 @@
     };
   });
   /* An answer at the asked-for length, or the journal's end, lets go of the ask and
-     measures again: on a tall screen one step may not reach a screen past the edge. */
+     measures again: on a tall screen one step may not reach a screen past the edge. A
+     kept door that comes back measures again too, since nothing scrolled while it was
+     away. */
   $effect(() => {
-    if (!listDays || recent.loading) return;
+    if (!listDays || recent.loading || !doorActive()) return;
     if (dayGroups.length < recentDaysLimit && moreDaysRemaining > 0) return;
     void tick().then(() => {
       askingForDays = false;
@@ -824,6 +826,4 @@
   .cal-days > :global(.kit-day:last-child) > :global(.kit-day-body) {
     padding-bottom: var(--space-5);
   }
-
-
 </style>

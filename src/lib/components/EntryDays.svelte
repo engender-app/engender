@@ -103,15 +103,6 @@
 </div>
 
 <style>
-  /* A margin under every day rather than the grid gap this used to be: a
-     gap stays at full size while a day collapses beside it and is lost in
-     the frame the day is removed, where a margin travels with its box
-     (reveal.ts). Under every day, the last too, because a margin between
-     siblings moves to the next day when the first one goes. */
-  .entry-days-day {
-    margin-bottom: 0;
-  }
-
   /* The stagger is written out and capped the way kit.css writes the tile
      grid's: a fourteenth day counting its own way up would wait most of a
      second for a turn nobody is watching for, so everything past the sixth
