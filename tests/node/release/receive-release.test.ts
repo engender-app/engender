@@ -22,7 +22,7 @@ function receiver() {
   }
   const run = (kind = 'valid', digestOf: 'archive' | 'other' | 'none' = 'archive', { mode = '', version = '1.2.3' } = {}) => {
     const archive = execFileSync('python3', ['-c', `
-import io, json, sys, tarfile
+import gzip, io, json, sys, tarfile
 kind = sys.argv[1]
 files = {
     'index.html': 'release document',
@@ -36,7 +36,9 @@ if kind == 'traversal':
     files['../../escaped'] = 'escaped'
 if kind == 'incomplete':
     del files['index.html']
-with tarfile.open(fileobj=sys.stdout.buffer, mode='w|gz') as archive:
+# gzip writes the time into its header unless told otherwise, and an upload
+# repeated in another second would then name a different release directory.
+with gzip.GzipFile(fileobj=sys.stdout.buffer, mode='wb', mtime=0) as gz, tarfile.open(fileobj=gz, mode='w|') as archive:
     for name, text in files.items():
         data = text.encode()
         member = tarfile.TarInfo(name if kind == 'traversal' else './' + name)
