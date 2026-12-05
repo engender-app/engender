@@ -610,11 +610,13 @@ a.kit-entry:active {
    table, and that difference left the face 0.2px low. In em of the hour's size so
    the text-size boost, which grows the words and not the face, keeps it level. The
    28px face overflows its 26px track by 1px at the top and its square starts 1px
-   inside its box, which cancel. */
+   inside its box, which cancel. Moved by translate rather than top: Chromium snaps a
+   top offset to whole pixels with the box, which put the face half a pixel off the
+   line at one text size or the other; a translate draws it where it is computed. */
 .kit-entry-mark > * {
   position: relative;
   font-size: var(--text-xs);
-  top: calc(var(--row-baseline) - 0.72em);
+  translate: 0 calc(var(--row-baseline) - 0.72em);
   grid-row: 1;
   align-self: center;
 }
