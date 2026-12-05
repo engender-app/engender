@@ -240,7 +240,7 @@ export async function directionContracts(): Promise<Result[]> {
       );
     });
   });
-  await check("A day row's weekday, face and hour top out on one line, at both text sizes", async () => {
+  await check("A day row's weekday, face, hour and the words beside the hour top out on one line, at both text sizes", async () => {
     /* The three tops may differ by 0.25px, half a device pixel at 2x, so they land on
        the same pixel row. A line of text's ink starts at its baseline less the ascent of
        `sample` in the element's own font. Canvas rounds a measured ascent to whole
@@ -261,6 +261,7 @@ export async function directionContracts(): Promise<Result[]> {
     const spreads: string[] = [];
     let rows = 0;
     let weekdays = 0;
+    let labels = 0;
     try {
       for (const size of ['normal', 'boost']) {
         root.dataset.a11yTextSize = size;
@@ -270,10 +271,12 @@ export async function directionContracts(): Promise<Result[]> {
           const square = entry.querySelector('.mood-face-disc');
           const time = entry.querySelector<HTMLElement>('.kit-entry-time');
           if (!square || !time) continue;
-          const tops: Record<string, number> = {
-            face: square.getBoundingClientRect().top,
-            hour: inkTop(time, time.textContent!.trim())
-          };
+          const tops: Record<string, number> = { face: square.getBoundingClientRect().top };
+          /* Every word on the hour's line, the presentation's name included, read from
+             its own letters, so a name with an ascender is held to the line too. */
+          for (const word of entry.querySelectorAll<HTMLElement>('.kit-entry-head > *'))
+            tops[word === time ? 'hour' : word.className.split(' ')[0]] = inkTop(word, word.textContent!.trim());
+          if (entry.querySelector('.kit-entry-presentation')) labels += 1;
           /* The weekday stands beside its day's first entry only. Its capitals are read
              from an H, so a Polish accent (ŚR) is not taken for their top. */
           const card = entry.closest('.kit-day.is-gutter');
@@ -294,7 +297,7 @@ export async function directionContracts(): Promise<Result[]> {
       if (before === undefined) delete root.dataset.a11yTextSize;
       else root.dataset.a11yTextSize = before;
     }
-    if (rows < 4 || weekdays < 2) throw new Error(`rows measured: ${rows}, weekdays: ${weekdays}`);
+    if (rows < 4 || weekdays < 2 || labels < 2) throw new Error(`rows measured: ${rows}, weekdays: ${weekdays}, labels: ${labels}`);
     if (spreads.length) throw new Error(`tops against the hour's, + is lower: ${spreads.join(', ')}`);
     return true;
   });

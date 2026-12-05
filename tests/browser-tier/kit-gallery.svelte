@@ -250,7 +250,14 @@
 
   <p class="gallery-note">Day card with its date in the gutter, two entries and one with no note</p>
   <DayCard key="20325" day={20325} heading="Tuesday 25 August" role={roleAt(roles, 1)}>
-    <DayEntry key="d" time="09:10" mood={2} note="Rain all day." tags={['tired']} />
+    <DayEntry
+      key="d"
+      time="09:10"
+      mood={2}
+      presentation={{ name: 'femme', color: 'var(--text)' }}
+      note="Rain all day."
+      tags={['tired']}
+    />
     <DayEntry key="e" time="19:45" mood={4} tags={['calm', 'family']} />
   </DayCard>
 
