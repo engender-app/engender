@@ -11,7 +11,7 @@
    shots changed after the last reshoot. Needs Chromium, cwebp and ImageMagick;
    it uses playwright-core's Chromium, the one CI pins, unless CHROMIUM_PATH
    says otherwise. */
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -115,10 +115,15 @@ function check() {
   process.exitCode = 1;
 }
 
+/* Asynchronous on purpose: the landing captures load pages from a server in
+   this process, which spawnSync would leave unable to answer. */
 /** @param {string} command @param {string[]} args @param {NodeJS.ProcessEnv} [env] */
 function run(command, args, env = {}) {
-  const result = spawnSync(command, args, { stdio: 'inherit', env: { ...process.env, ...env } });
-  if (result.status !== 0) throw new Error(`${command} ${args.join(' ')} failed`);
+  return new Promise((resolveRun, reject) => {
+    const child = spawn(command, args, { stdio: 'inherit', env: { ...process.env, ...env } });
+    child.once('error', reject);
+    child.once('exit', (code) => (code === 0 ? resolveRun(undefined) : reject(new Error(`${command} ${args.join(' ')} failed`))));
+  });
 }
 
 async function shoot() {
@@ -136,18 +141,18 @@ async function shoot() {
     }
   }
 
-  run('npm', ['run', 'build'], { VITE_DEMO: '1' });
-  run('node', ['scripts/store-listing-assets.mjs']);
+  await run('npm', ['run', 'build'], { VITE_DEMO: '1' });
+  await run('node', ['scripts/store-listing-assets.mjs']);
   const { serveBuild } = await import('../tests/serve-build.mjs');
   const server = await serveBuild(process.cwd(), { port: 5199 });
   try {
-    run('node', ['scripts/site-screens/capture-landing-screens.mjs', 'http://localhost:5199']);
-    run('node', ['scripts/site-screens/capture-guide-screens.mjs', 'http://localhost:5199']);
+    await run('node', ['scripts/site-screens/capture-landing-screens.mjs', 'http://localhost:5199']);
+    await run('node', ['scripts/site-screens/capture-guide-screens.mjs', 'http://localhost:5199']);
   } finally {
     await server.close();
   }
   // A reshoot redraws every image; one that came out the same is put back.
-  run('scripts/keep-unchanged-images.sh', ['.']);
+  await run('scripts/keep-unchanged-images.sh', ['.']);
 
   // The README shows store shots by file name; a renamed or dropped shot must
   // not leave it pointing at nothing.
