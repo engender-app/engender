@@ -331,8 +331,11 @@
     overflow-wrap: anywhere;
   }
 
-  /* Keep labels in normal case with default letter spacing. */
+  /* A milestone's badge, not a tag: the area's own stripe as its fill, in
+     the ink proven against it. Labels keep normal case and spacing. */
   .proc-phase-pill {
+    background: var(--role-draw);
+    color: var(--role-fill-ink);
     font-size: var(--text-xs);
     font-weight: var(--weight-medium);
     flex: 0 0 auto;

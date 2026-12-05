@@ -222,21 +222,96 @@ export async function directionContracts(): Promise<Result[]> {
       s.borderTopColor === resolved(icon, 'var(--outline)')
     );
   });
-  await check('A day in the gutter: no fill, its full date as the heading, quiet tags', () => {
+  await check('A day in the gutter: no fill, its full date as the heading', () => {
     const card = node(target, '.kit-day.is-gutter');
     const bar = node(card, '.kit-day-bar');
-    const pill = node(card, '.kit-pill');
     const entries = card.querySelectorAll('.kit-entry');
     return (
       getComputedStyle(bar).backgroundColor === 'rgba(0, 0, 0, 0)' &&
       bar.textContent!.replace(/\s+/g, ' ').trim().startsWith('Tuesday 25 August') &&
       node(bar, '.visually-hidden').textContent === 'Tuesday 25 August' &&
-      getComputedStyle(pill).backgroundColor === 'rgba(0, 0, 0, 0)' &&
-      getComputedStyle(pill).color === resolved(pill, 'var(--text-2)') &&
       entries.length === 2 &&
       !card.querySelector('[data-entry-note]:empty') &&
       entries[1].querySelectorAll('[data-entry-note]').length === 0
     );
+  });
+  await check('An entry tag is a block of the page: no fill, 1px outline, secondary ink', () => {
+    const tags = [...target.querySelectorAll<HTMLElement>('[data-entry-tag]')];
+    if (tags.length < 3) throw new Error(`entry tags in the gallery: ${tags.length}`);
+    return tags.every((tag) => {
+      const s = getComputedStyle(tag);
+      return (
+        s.backgroundColor === 'rgba(0, 0, 0, 0)' &&
+        ['top', 'right', 'bottom', 'left'].every(
+          (side) =>
+            s.getPropertyValue(`border-${side}-width`) === '1px' &&
+            s.getPropertyValue(`border-${side}-style`) === 'solid' &&
+            s.getPropertyValue(`border-${side}-color`) === resolved(tag, 'var(--outline)')
+        ) &&
+        s.color === resolved(tag, 'var(--text-2)')
+      );
+    });
+  });
+  await check("A day row's weekday, face, hour and the words beside the hour top out on one line, at both text sizes", async () => {
+    /* The three tops may differ by 0.25px, half a device pixel at 2x, so they land on
+       the same pixel row. A line of text's ink starts at its baseline less the ascent of
+       `sample` in the element's own font. Canvas rounds a measured ascent to whole
+       pixels, so it is read at a hundred times the size and scaled back. */
+    const inkTop = (element: HTMLElement, sample: string) => {
+      const strut = document.createElement('span');
+      strut.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+      element.append(strut);
+      const baseline = strut.getBoundingClientRect().bottom;
+      strut.remove();
+      const pen = document.createElement('canvas').getContext('2d')!;
+      const s = getComputedStyle(element);
+      pen.font = `${s.fontWeight} ${parseFloat(s.fontSize) * 100}px ${s.fontFamily}`;
+      return baseline - pen.measureText(sample).actualBoundingBoxAscent / 100;
+    };
+    const root = document.documentElement;
+    const before = root.dataset.a11yTextSize;
+    const spreads: string[] = [];
+    let rows = 0;
+    let weekdays = 0;
+    let labels = 0;
+    try {
+      for (const size of ['normal', 'boost']) {
+        root.dataset.a11yTextSize = size;
+        await document.fonts.load(`${css('.kit-entry-time').fontSize} Nunito`);
+        await document.fonts.load(`${css('.kit-day-weekday').fontWeight} ${css('.kit-day-weekday').fontSize} Nunito`);
+        for (const entry of target.querySelectorAll<HTMLElement>('.kit-entry')) {
+          const square = entry.querySelector('.mood-face-disc');
+          const time = entry.querySelector<HTMLElement>('.kit-entry-time');
+          if (!square || !time) continue;
+          const tops: Record<string, number> = { face: square.getBoundingClientRect().top };
+          /* Every word on the hour's line, the presentation's name included, read from
+             its own letters, so a name with an ascender is held to the line too. */
+          for (const word of entry.querySelectorAll<HTMLElement>('.kit-entry-head > *'))
+            tops[word === time ? 'hour' : word.className.split(' ')[0]] = inkTop(word, word.textContent!.trim());
+          if (entry.querySelector('.kit-entry-presentation')) labels += 1;
+          /* The weekday stands beside its day's first entry only. Its capitals are read
+             from an H, so a Polish accent (ŚR) is not taken for their top. */
+          const card = entry.closest('.kit-day.is-gutter');
+          if (card && card.querySelector('.kit-entry') === entry) {
+            tops.weekday = inkTop(node(card as HTMLElement, '.kit-day-weekday'), 'H');
+            weekdays += 1;
+          }
+          rows += 1;
+          const values = Object.values(tops);
+          if (Math.max(...values) - Math.min(...values) > 0.25)
+            spreads.push(
+              `${size} ${time.textContent!.trim()}: ` +
+                Object.entries(tops).map(([k, v]) => `${k} ${(v - tops.hour).toFixed(2)}`).join(' ')
+            );
+        }
+      }
+    } finally {
+      if (before === undefined) delete root.dataset.a11yTextSize;
+      else root.dataset.a11yTextSize = before;
+    }
+    if (rows < 4 || weekdays < 2 || labels < 2) throw new Error(`rows measured: ${rows}, weekdays: ${weekdays}, labels: ${labels}`);
+    if (spreads.length) throw new Error(`tops against the hour's, + is lower: ${spreads.join(', ')}`);
+    return true;
   });
   await check('Day date bar uses page-on-ink with no edge', () => {
     const bar = node(target, '.kit-day:not(.is-gutter) .kit-day-bar');
@@ -386,6 +461,15 @@ export async function directionContracts(): Promise<Result[]> {
     const trail = node(target, '.cn-trail line');
     return css('.cn-trail line').strokeWidth === '1px' &&
       css('.cn-trail line').stroke === resolved(trail, 'var(--text-2)');
+  });
+  await check('A procedure phase pill is a milestone badge: the stripe as its fill', () => {
+    const pill = node(target, '[data-phase-pill]');
+    const s = getComputedStyle(pill);
+    return (
+      s.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
+      s.backgroundColor === resolved(pill, 'var(--role-draw)', 'background-color') &&
+      s.color === resolved(pill, 'var(--role-fill-ink)')
+    );
   });
   await check(
     'Breathing exercise renders without old card container',

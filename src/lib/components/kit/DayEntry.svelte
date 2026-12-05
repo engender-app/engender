@@ -128,18 +128,19 @@
 <style>
   /* The hour and the presentation on one line, level with the face. The hour
      is a quiet figure (kit.css's .kit-entry-time); the presentation keeps its
-     own colour. The 2px pull and the 18px line put the hour's capitals on the
-     face's top line, which kit.css's .kit-entry-mark sets 2.5px down. A column too
+     own colour. The row's line and pull (kit.css, .kit-entry) set the hour's baseline,
+     the one the gutter's weekday shares and the face is placed from, and every word on
+     this line sits on that baseline rather than being centred in it. A column too
      narrow for both, as at 200% zoom on a phone, puts the presentation under the hour
      rather than pushing the page sideways. */
   .kit-entry-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     gap: 0 var(--space-3);
-    margin: -2px 0 var(--space-1);
+    margin: var(--row-pull) 0 var(--space-1);
     font-size: var(--text-xs);
-    line-height: 18px;
+    line-height: var(--row-line);
   }
 
   /* Two lines of the note, then an ellipsis. Here rather than in kit.css:
