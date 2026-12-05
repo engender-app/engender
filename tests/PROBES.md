@@ -922,7 +922,7 @@ npx vitest run src/lib/data/doseDraft.test.ts src/lib/data/doseSchedule.test.ts 
 
 `npm run build && npm run verify:capabilities` runs the production and lifecycle
 matrix sequentially in Chromium, Firefox and automated WebKit. WebKit runs in
-the Playwright 1.63.0 Noble container pinned by digest in
+the Playwright 1.65.2 Noble container pinned by digest in
 `tests/browser-tier/capability-run.mjs`; its version must match the installed
 `playwright-core`. The host needs Podman (or `CONTAINER_RUNTIME`), Chromium,
 Playwright Firefox, and network access for the container's media tools.
