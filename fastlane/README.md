@@ -8,9 +8,10 @@ Changelogs summarize `CHANGELOG.md`; their filenames are Android version
 codes, so `1.0.0` maps to `1000000999.txt` through
 `scripts/android-version.mjs`.
 
-`.github/workflows/screenshots.yml` reshoots the graphics and screenshots,
-with the landing site's in `site-screens/`, on every pull request into main
-and commits whatever changed to its branch. The README shows three of these
+`npm run screenshots` reshoots the graphics and screenshots, with the landing
+site's in `site-screens/`, and commits whatever changed with
+`screenshots.lock`. Run it on a branch before its pull request into main: CI's
+first job fails while the shots are older than the app. The README shows three of these
 files. At release, `release.yml` uploads this directory's text and images to
 the Play listing for stable tags, and F-Droid reads it at the tag. To
 regenerate by hand from this checkout:

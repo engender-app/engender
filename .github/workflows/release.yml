@@ -480,9 +480,9 @@ jobs:
 
   # The listing is what everyone on Play sees, so release candidates leave it
   # alone. It runs no repository code: fastlane supply reads the tagged
-  # fastlane/metadata as data. screenshots.yml commits those images into each
-  # pull request, so the tag already carries the screens of the version it
-  # ships. Like the bundle upload, a failure here leaves the release in place.
+  # fastlane/metadata as data. `npm run screenshots` commits those images before
+  # each pull request and CI refuses stale ones, so the tag already carries the
+  # screens of the version it ships. Like the bundle upload, a failure here leaves the release in place.
   play-listing:
     name: Update the Play store listing
     needs: [resolve, publish]
