@@ -100,6 +100,11 @@ In Photos, the word on each tile that says where a photo came from, such as
 Entry or Milestone, sits on a plain strip the colour of the card instead of a
 dark see-through band over the picture.
 
+Actions written as words now all look alike: bold, never underlined, in the
+colour Skip and Cancel already had. That includes the small actions beside a
+section heading, Select over photos, Add a second scale, and the website links
+on Support resources, which keep their arrow.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.
