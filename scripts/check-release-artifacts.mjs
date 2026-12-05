@@ -302,6 +302,21 @@ export function androidSignatureProblems({ apk, aab }, expected = RELEASE_SIGNER
   return problems;
 }
 
+/** F-Droid ships the GitHub APK only if its signature, copied onto F-Droid's
+ * own rebuild of the tag, still verifies. apksigcopier is the tool F-Droid
+ * does that with, and the unsigned Gradle APK stands in for the rebuild here,
+ * so this fails whenever signing changed bytes the signature covers.
+ * @param {{apk: string, unsignedApk: string}} artifacts */
+export function upstreamSignatureProblems({ apk, unsignedApk }) {
+  if (!commandExists('apksigcopier')) return ['apksigcopier is not available on PATH'];
+  try {
+    run('apksigcopier', ['compare', apk, '--unsigned', unsignedApk]);
+    return [];
+  } catch {
+    return [`The APK signature does not carry over to the unsigned build, so F-Droid cannot ship this APK: ${apk}`];
+  }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const version = process.env.ENGENDER_VERSION?.trim();
   const versionCode = Number.parseInt(process.env.ENGENDER_VERSION_CODE ?? '', 10);
@@ -318,11 +333,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const problems = releaseArtifactProblems({ version, releaseDir, androidBuildDir, versionCode });
 
   problems.push(...androidSignatureProblems({ apk, aab }));
+  problems.push(...upstreamSignatureProblems({ apk, unsignedApk: join(androidBuildDir, 'outputs', 'apk', 'release', 'app-release-unsigned.apk') }));
 
   for (const problem of problems) console.log(`FAIL ${problem}`);
   if (problems.length) {
     console.log(`\n${problems.length} release-artifact failure(s).`);
     process.exit(1);
   }
-  console.log('PASS release artifacts have expected names, checksums, pinned signers, Android permissions and version metadata.');
+  console.log('PASS release artifacts have expected names, checksums, pinned signers, a signature F-Droid can carry over, Android permissions and version metadata.');
 }

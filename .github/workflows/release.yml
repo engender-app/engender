@@ -232,9 +232,15 @@ jobs:
           export ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
           /bin/mkdir -p dist/release
           "$build_tools/zipalign" -P 16 -f 4 unsigned/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          # F-Droid publishes this APK only if its signature, copied onto
+          # F-Droid's own rebuild of the tag, still verifies. So signing may
+          # add a signature and nothing else: apksigner by default rewrites
+          # the padding of every stored entry, and the JAR (v1) scheme adds
+          # deflated files a copier must recompress byte for byte. minSdk 26
+          # never reads v1. check-release-artifacts.mjs tests the result.
           "$build_tools/apksigner" sign --ks "$key" --ks-key-alias "$ANDROID_KEY_ALIAS" \
             --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
-            --v4-signing-enabled false \
+            --alignment-preserved true --v1-signing-enabled false --v4-signing-enabled false \
             --out "dist/release/engender-android-release-$ENGENDER_VERSION.apk" "$RUNNER_TEMP/aligned.apk"
           "$JAVA_HOME/bin/jarsigner" -keystore "$key" -storepass:env ANDROID_KEYSTORE_PASSWORD \
             -keypass:env ANDROID_KEY_PASSWORD \
@@ -286,9 +292,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      # check-release-artifacts.mjs inspects the APK with these.
+      # check-release-artifacts.mjs inspects the APK with these, and with
+      # apksigcopier, the tool F-Droid moves the APK signature onto its own
+      # rebuild with.
       - name: Put Android build tools on PATH
         run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends apksigcopier
           build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           test -x "$build_tools/apksigner"
           test -x "$build_tools/aapt2"
@@ -310,9 +320,9 @@ jobs:
           (cd dist/release && printf '%s  %s\n' \
             "$SIGNED_APK_SHA256" "engender-android-release-$ENGENDER_VERSION.apk" \
             "$SIGNED_AAB_SHA256" "engender-android-release-$ENGENDER_VERSION.aab" | sha256sum -c -)
-          # The two files check-release-artifacts.mjs reads from the build.
+          # The files check-release-artifacts.mjs reads from the build.
           mkdir -p android/app/build/outputs/apk/release dist
-          cp unsigned/output-metadata.json android/app/build/outputs/apk/release/
+          cp unsigned/output-metadata.json unsigned/app-release-unsigned.apk android/app/build/outputs/apk/release/
           cp unsigned/release-notes.md dist/release-notes.md
           # Reads a crash report's Android frames back to source; signing leaves the code
           # it describes unchanged, so the build's mapping is the signed APK's.
