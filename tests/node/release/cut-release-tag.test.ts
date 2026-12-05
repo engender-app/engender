@@ -79,7 +79,7 @@ describe('RELEASE_VERSION_RE', () => {
 });
 
 describe('release tag dry run', () => {
-  it('passes on clean main at origin without creating or pushing a tag', () => {
+  function dryRun(versionCode: string, check: (result: ReturnType<typeof spawnSync>, git: (...args: string[]) => string) => void) {
     const root = mkdtempSync(join(tmpdir(), 'release-tag-'));
     const checkout = join(root, 'checkout');
     const origin = join(root, 'origin.git');
@@ -100,19 +100,35 @@ Pre-squash development journals are not supported; export text or PDF from the o
 `);
       mkdirSync(join(checkout, 'src/lib/data/sqlite'), { recursive: true });
       writeFileSync(join(checkout, 'src/lib/data/sqlite/migrations.ts'), 'export const migrations = [{ version: 123 }];\n');
-      git('add', 'CHANGELOG.md', 'src/lib/data/sqlite/migrations.ts');
+      mkdirSync(join(checkout, 'android'));
+      writeFileSync(join(checkout, 'android/version-code.txt'), versionCode);
+      git('add', 'CHANGELOG.md', 'src/lib/data/sqlite/migrations.ts', 'android/version-code.txt');
       git('-c', 'commit.gpgsign=false', 'commit', '-m', 'Prepare release notes');
       git('clone', '--bare', checkout, origin);
       git('remote', 'add', 'origin', origin);
-      const result = spawnSync(process.execPath, [fileURLToPath(new URL('../../../scripts/cut-release-tag.mjs', import.meta.url)), '1.0.0', '--dry-run'], { cwd: checkout, encoding: 'utf8' });
-      expect(result.status, result.stderr).toBe(0);
+      check(spawnSync(process.execPath, [fileURLToPath(new URL('../../../scripts/cut-release-tag.mjs', import.meta.url)), '1.0.0', '--dry-run'], { cwd: checkout, encoding: 'utf8' }), git);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  it('passes on clean main at origin without creating or pushing a tag', () => {
+    dryRun('1000000999\n', (result, git) => {
+      expect(result.status, String(result.stderr)).toBe(0);
       expect(result.stdout).toContain('PASS checks for v1.0.0');
       expect(result.stdout).toContain('Would create signed tag v1.0.0');
       expect(git('tag', '--list')).toBe('');
       expect(git('ls-remote', '--tags', 'origin')).toBe('');
       expect(git('status', '--porcelain')).toBe('');
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
+    });
+  });
+
+  it('refuses a tag whose tracked versionCode was not bumped', () => {
+    dryRun('999000999\n', (result, git) => {
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('android/version-code.txt');
+      expect(result.stderr).toContain('1000000999');
+      expect(git('tag', '--list')).toBe('');
+    });
   });
 });
