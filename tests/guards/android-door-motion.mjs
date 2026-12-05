@@ -209,7 +209,9 @@ try {
     const result = await interruptDeparture(action);
     results.push(result);
     assert(!result.samples.some((sample) => sample.screens.some((screen) => screen.title === 'Calendar')),
-      'superseded Calendar painted');
+      `${action}: superseded Calendar painted ${JSON.stringify(result.samples.map((sample) =>
+        [Math.round(sample.at), sample.opacity === null ? null : +sample.opacity.toFixed(3), sample.path,
+          sample.screens.map((screen) => screen.title).join('|')]))}`);
     assert(result.samples.every((sample) => sample.opacity === null || sample.opacity <= result.before + 0.025),
       'interruption restored outgoing opacity');
     const title = action === 'door' ? 'Look back' : 'Settings';
