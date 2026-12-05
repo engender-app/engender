@@ -418,7 +418,7 @@
         <!-- The target's own screen lists the documents pointing at it
              (ADR-0065); the milestone stores nothing about the
              link. -->
-        <LinkedDocuments kind="milestone" id={editor.id} />
+        <LinkedDocuments kind="milestone" id={editor.id} role={roleAt(activeFlag.roles, 0)} />
       {/if}
     {/snippet}
   </RecordSheet>

@@ -265,7 +265,7 @@
            height when a change of mode adds or takes away the secret. -->
       {#if current === 'passphrase' || current === 'pin'}
       <div transition:disclose>
-      <ListCard>
+      <ListCard role="chrome">
         {#if current === 'passphrase'}
           <ListRow
             key="change-passphrase"

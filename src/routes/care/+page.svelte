@@ -832,6 +832,7 @@
     keys={cycleShown ? ['cycle-events'] : []}
     ready={!episodesQuery.loading && (!cycleShown || !cycleEventsQuery.loading)}
     card
+    role={roleAt(activeFlag.roles, AREA_ROLE.readings)}
   >
     {#snippet after()}
       {#each recentCycleEvents as event (event.id)}

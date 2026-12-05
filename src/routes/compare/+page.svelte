@@ -530,6 +530,7 @@
   eras={eraRanges}
   journal={journalSpan}
   {today}
+  {role}
   onPick={pick}
   onClose={() => (pickingSide = null)}
 />

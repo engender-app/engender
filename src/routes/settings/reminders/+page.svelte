@@ -289,7 +289,7 @@
         action={{ label: m.rem_switched_off_action(), href: '/settings/notifications' }}
       />
     {/if}
-    <ListCard>
+    <ListCard role="chrome">
       {#each reminders.rows as r (r.id)}
         <!-- A navigable title beside an independent Switch, and ListRow has
              no shape for that: `href` makes the whole row the link, which

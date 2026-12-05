@@ -273,7 +273,7 @@
     {#if selectedChanges.length}
       <div transition:collapse>
         <FieldGroupHeading legend={m.roadmap_institution_changes()} />
-        <ListCard>
+        <ListCard role={roleAt(activeFlag.roles, 1)}>
           {#each selectedChanges as change (change.id)}
             <div transition:collapse>
               <ListRow
@@ -325,7 +325,7 @@
       </button>
     </div>
 
-    <LinkedDocuments kind="goal" {id} />
+    <LinkedDocuments kind="goal" {id} role={roleAt(activeFlag.roles, 1)} />
 
     {#if selectedBuiltIn}
       <div class="inst-edit">

@@ -272,7 +272,7 @@
        so what is being chosen here is only whose room this is. -->
   <Sheet open={appointmentSheet} title={m.in_the_room_visit_sheet()} onClose={() => (appointmentSheet = false)}>
     <h3>{m.in_the_room_visit_sheet()}</h3>
-    <ListCard>
+    <ListCard role={roleAt(activeFlag.roles, 0)}>
       {#each todaysAppointments as appointment (appointment.id)}
         <ListRow
           key={appointment.id}

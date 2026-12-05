@@ -42,6 +42,19 @@
   --role-edge: var(--role-edge-in, transparent);
 }
 
+/* Chrome (DIRECTION Rule 3) takes no colour, so its tokens start from the
+   text rather than the accent, and a stripe an ancestor handed in stops
+   here. A row pressed in Settings washes grey, not in the accent. */
+[data-kit-role][data-kit-chrome] {
+  --role: initial;
+  --role-ink-in: initial;
+  --role-mark-in: initial;
+  --role-fill-ink-in: initial;
+  --role-edge-in: initial;
+  --role-c: var(--text);
+  --role-fill-ink: var(--bg);
+}
+
 /* Route styles can read the five --role tokens from descendants of
    [data-kit-role]. Match inside that subtree. These properties
    inherit and have no unstamped fallback. */
@@ -232,12 +245,15 @@
   /* A block of the area's stripe, the exact hex, with the glyph in the ink proven on that
      fill. The tinted disc it replaces was the 15% wash that made Home five pink smudges.
      The 1px edge is drawn so a white band on the light page and a black one on the dark
-     page still have an edge. */
+     page still have an edge.
+     Where no role was handed in (chrome, Rule 3) the square is a block of the page: no
+     fill and a --text glyph. It reads --role and --role-fill-ink-in rather than
+     --role-draw and --role-fill-ink, which fall back to the accent and its on-colour. */
   border-radius: var(--r-block);
   display: grid;
   place-items: center;
-  color: var(--role-fill-ink);
-  background: var(--role-draw);
+  color: var(--role-fill-ink-in, var(--text));
+  background: var(--role, none);
   border: 1px solid var(--outline);
 }
 

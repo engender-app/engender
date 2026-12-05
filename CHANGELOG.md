@@ -109,6 +109,12 @@ a text field. The first three had a faint line that was hard to see against the
 page, and the chart picker had a thick dark one. Buttons keep their thin
 outline.
 
+The icon squares in Settings, its screens and setup are now plain outlined
+squares with the icon in the colour of the text. They were filled with a colour
+that is not one of your flag's. A few lists elsewhere that also used that
+colour, such as the body map's region row, the dilation row under Surgery and a
+document's link, now take the flag colour of the screen they are on.
+
 The PL / EN switch on the first screen of setup has the same shape as the other
 switches in the app, in the colours of the band it sits on. Picking a language
 moves the selection to it before the app reloads in that language.

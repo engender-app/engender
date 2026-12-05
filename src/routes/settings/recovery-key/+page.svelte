@@ -387,7 +387,7 @@
           </div>
         </form>
       {:else}
-        <ListCard>
+        <ListCard role="chrome">
           <ListRow key="finish-recovery-key" icon="key" title={m.rk_unfinished_have()} onclick={openFinish} />
           <ListRow key="make-another-recovery-key" icon="repeat" title={m.rk_unfinished_another()} onclick={mint} />
           <ListRow
@@ -402,7 +402,7 @@
       <div class="kit-panel" data-kit-surface>
         <p class="ob-text">{m.rk_active_body()}</p>
       </div>
-      <ListCard>
+      <ListCard role="chrome">
         <ListRow
           key="replace-recovery-key"
           icon="key"

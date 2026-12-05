@@ -229,6 +229,11 @@
     />
   </ListCard>
 
+  <p class="gallery-note">A chrome list card: no role, its icon square a block of the page</p>
+  <ListCard role="chrome">
+    <ListRow key="theme" icon="sun" title="Theme" href="#theme" />
+  </ListCard>
+
   <p class="gallery-note">Day card, role 2 on the date bar, entries on a timeline</p>
   <DayCard key="20324" heading="Monday 24 August" role={roleAt(roles, 1)}>
     <DayEntry

@@ -21,15 +21,19 @@
     hairRemovalAreaName,
     hairRemovalMethodName
   } from '$lib/data/vocabulary/labels';
+  import type { Role } from '$lib/theme/roles';
 
   let {
     open = $bindable(false),
     region,
+    role,
     presentationId,
     onClose
   }: {
     open: boolean;
     region: string;
+    /** The stripe of the area the host shows this in (Rule 3). */
+    role: Role | undefined;
     /** Body-map filter (ADR-0048), carried over from whichever mode /body-map is currently
         reading - so the trajectory this sheet shows agrees with the trend chart that opened
         it. */
@@ -100,7 +104,7 @@
       <section class="inspector-section" data-track="trajectory">
         <SectionHeading text={m.body_region_track_trajectory()} />
         {#if breakdown.trajectory.length > 0}
-          <ListCard>
+          <ListCard {role}>
             {#each breakdown.trajectory as t, i (`${t.entryId}-${t.epochDay}-${i}`)}
               <ListRow
                 icon="heart"
@@ -141,7 +145,7 @@
       <section class="inspector-section" data-track="hair-removal">
         <SectionHeading text={m.body_region_track_hair_removal()} />
         {#if breakdown.hairRemovalSessions.length > 0}
-          <ListCard>
+          <ListCard {role}>
             {#each breakdown.hairRemovalSessions as s (s.id)}
               <ListRow
                 icon="razor"

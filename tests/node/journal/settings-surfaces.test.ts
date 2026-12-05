@@ -87,7 +87,7 @@ describe('what Settings is built from', () => {
   it('ends the privacy rows with erasing everything, behind a confirmation', () => {
     const privacy = outsideSheets.slice(
       outsideSheets.indexOf('<SectionHeading text={m.settings_privacy()} />')
-    ).match(/<ListCard>[\s\S]*?<\/ListCard>/)?.[0] ?? '';
+    ).match(/<ListCard role="chrome">[\s\S]*?<\/ListCard>/)?.[0] ?? '';
     // The PDF export sits low, just above erasing.
     const order = ['key="security"', '<DisguiseSetting />', 'key="export"', 'key="permissions"', 'key="trash"', 'key="journal-book"', 'key="erase"'].map((k) => privacy.indexOf(k));
     expect(order.every((at) => at > -1)).toBe(true);

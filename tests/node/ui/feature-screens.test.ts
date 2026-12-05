@@ -359,10 +359,10 @@ describe('the two print surfaces', () => {
     /* The one screen in the app whose output leaves it, on paper. A stripe
        behind an icon disc is neither what a clinician needs nor what the
        person handing the page over chose to disclose, so every list card
-       here is handed no role. */
+       here is chrome. */
     const source = sourceOf.get('health/clinician-summary')!;
     expect(source).not.toContain('roleAt(');
-    expect(markupOf.get('health/clinician-summary')).not.toMatch(/<ListCard\b[^>]*role=/);
+    expect(markupOf.get('health/clinician-summary')).not.toMatch(/<ListCard\b(?![^>]*role="chrome")/);
   });
 
   it('shares its seam with the journal book rather than forking it', () => {

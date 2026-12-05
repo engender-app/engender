@@ -75,7 +75,7 @@
       <!-- One flush list in the order comingBack.ts supplies. No empty
            card: its hairlines only belong to a list with rows. -->
       {#if showing.length > 0}
-        <ListCard>
+        <ListCard role={roleAt(activeFlag.roles, 0)}>
           {#each showing as item, i (waitingItemKey(item))}
             <div
               class="rows-divide"

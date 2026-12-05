@@ -51,6 +51,7 @@
   import ListCard from '$lib/components/kit/ListCard.svelte';
   import ListRow from '$lib/components/kit/ListRow.svelte';
   import FieldGroupHeading from '$lib/components/kit/FieldGroupHeading.svelte';
+  import type { Role } from '$lib/theme/roles';
 
   let {
     side,
@@ -61,6 +62,7 @@
     eras,
     journal,
     today,
+    role,
     onPick,
     onClose
   }: {
@@ -76,6 +78,8 @@
         on, widened to cover every era. */
     journal: EpochRange | null;
     today: number;
+    /** The stripe of the area the host shows this in (Rule 3). */
+    role: Role | undefined;
     onPick: (choice: PeriodChoice) => void;
     onClose: () => void;
   } = $props();
@@ -139,7 +143,7 @@
 <Sheet open={side !== null} {title} {onClose}>
   <h3>{title}</h3>
   <div class="compare-sheet" data-compare-sheet={shownSide} data-compare-whole={whole ? `${whole.start}:${whole.end}` : undefined}>
-    <ListCard>
+    <ListCard {role}>
       {#each presets as preset (preset.choice.kind)}
         <ListRow
           key={`compare-preset-${preset.choice.kind}`}
@@ -158,7 +162,7 @@
 
     {#if eras.length}
       <FieldGroupHeading legend={m.eras_title()} />
-      <ListCard>
+      <ListCard {role}>
         {#each eras as era (era.id)}
           {@const at = place(era.range)}
           <ListRow

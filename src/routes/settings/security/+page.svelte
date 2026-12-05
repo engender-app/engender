@@ -48,7 +48,7 @@
   <ScreenHeader title={m.settings_lock_row()} back="/settings" />
 
   <div data-security-list use:resize>
-    <ListCard>
+    <ListCard role="chrome">
       <ListRow
         key="access-mode"
         icon="lock"
