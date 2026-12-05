@@ -1,0 +1,18 @@
+{
+  "en": [
+    "On Android, other apps can share photos to engender, and a long press on the app icon opens a new entry for today.",
+    "About has Report a problem. You see the whole report before anything leaves the app, and it holds nothing from your journal. After a crash, Today offers to open it.",
+    "In Chrome and Edge, the web app can back up to a folder on a schedule and merge the backups another device saved there.",
+    "The Journal shows each day's date beside its entries, and earlier days load as you scroll.",
+    "Buttons, search boxes, tags, flag names and the icons in Settings now look alike across the app.",
+    "There is a demo with an invented journal at demo.engender.app."
+  ],
+  "pl": [
+    "Na Androidzie inne aplikacje mogą udostępniać zdjęcia do engender, a dłuższe przytrzymanie ikony aplikacji otwiera nowy wpis na dziś.",
+    "W O aplikacji jest Zgłoś problem. Całe zgłoszenie widać, zanim cokolwiek opuści aplikację, i nie ma w nim nic z dziennika. Po awarii Dzisiaj proponuje jego otwarcie.",
+    "W Chrome i Edge aplikacja w przeglądarce może robić kopie do folderu według harmonogramu i dołączać kopie zapisane tam przez inne urządzenie.",
+    "Dziennik pokazuje datę obok wpisów z danego dnia, a wcześniejsze dni wczytują się przy przewijaniu.",
+    "Przyciski, pola wyszukiwania, tagi, nazwy flag i ikony w Ustawieniach wyglądają teraz tak samo w całej aplikacji.",
+    "Pod adresem demo.engender.app jest wersja demonstracyjna z wymyślonym dziennikiem."
+  ]
+}
