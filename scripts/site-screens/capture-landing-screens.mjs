@@ -10,9 +10,8 @@ import { demoTime, startDemoTimer, toggleDosePanel } from './demo-live-panels.mj
 
 const run = promisify(execFile);
 const origin = process.argv[2] ?? 'http://localhost:5199';
-/* `tour`, `privacy` or `crops`, or all three when left out, so one set can
-   be refreshed from a Journal revision without re-shooting the others from
-   it. */
+/* `tour` or `crops`, or both when left out, so one set can be refreshed
+   from a Journal revision without re-shooting the other from it. */
 const only = process.argv[3];
 const out = fileURLToPath(new URL('../../site-screens/static/screens/', import.meta.url));
 /* Each crop's pixel size, which the page gives its <img> so the browser keeps
@@ -28,18 +27,8 @@ const screens = [
   ['search', '/search', '.search-input'],
   ['scale', '/stats/day-by-day?from=2026-04-09&to=2026-10-09', '[data-values-list]'],
   ['milestones', '/transition/milestones', '.screen'],
-  ['export', '/settings/export', '[data-export]'],
   ['voice', '/voice?tab=compare', '[data-voice-cell]'],
 ].filter(() => !only || only === 'tour');
-/* The privacy group's row on the landing page: the settings that hold it,
-   the lock's choices, the disguise sheet and the encrypted export. Export is
-   also in the tour set, for the guide. */
-const privacyScreens = [
-  ['privacy', '/settings', '[data-list-row="security"]'],
-  ['lock', '/settings/security', '[data-security-list]'],
-  ['disguise', '/settings', '[data-list-row="disguise"]'],
-  ['export', '/settings/export', '[data-export]'],
-].filter(() => !only || only === 'privacy');
 
 /* One detail per Features cell, shot at the full 432px width of the phone so
    the screen's own margins frame it: the cell's name, its route, the element
@@ -75,6 +64,9 @@ async function capture(page, path, clip) {
     await Promise.all([...document.images].map((image) => image.decode()));
     document.activeElement?.blur();
   });
+  // The last click leaves the pointer resting on that control, and a mouse
+  // there keeps its hover tint in the shot. Park it off the page.
+  await page.mouse.move(-1, -1);
   const deadline = Date.now() + 30000;
   let previous = '';
   let stillSince = Date.now();
@@ -150,7 +142,7 @@ try {
     await page.locator('#ed-note').fill(locale === 'en' ? 'Practised saying my name before leaving home. A quiet start.' : 'Rano trochę ćwiczeń z nowym imieniem, jeszcze przed wyjściem z domu.');
     await page.locator('[data-save]').click();
     await page.waitForURL((url) => !url.pathname.startsWith('/entry/'));
-    for (const [name, route, ready] of [...screens, ...privacyScreens.filter(([name]) => !screens.some(([taken]) => taken === name))]) {
+    for (const [name, route, ready] of screens) {
       await open(page, route, locale);
       await page.locator(ready).first().waitFor();
       if (name === 'home') {
@@ -171,17 +163,6 @@ try {
       if (name === 'month') {
         await page.locator('[data-cal-open]').click();
         await page.locator('[data-cal-step="prev"]').click();
-      }
-      if (name === 'privacy') {
-        await page.locator(ready).evaluate((node) => {
-          node.scrollIntoView({ block: 'start' });
-          document.querySelector('[data-app-scroll-region]')?.scrollBy(0, -120);
-        });
-      }
-      if (name === 'disguise') {
-        await page.locator(ready).click();
-        await page.locator('[role="dialog"] [role="switch"]').click();
-        await page.locator('[role="dialog"] [role="switch"][aria-checked="true"]').waitFor();
       }
       if (name === 'day') assert.equal(await page.locator('[data-entry-card]').count(), 2);
       if (name === 'scale') await page.locator('[data-chart-picker="stats-metric"]').selectOption('euphoria_dysphoria');

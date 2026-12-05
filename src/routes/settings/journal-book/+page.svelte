@@ -454,7 +454,6 @@
     border: 0;
     background: none;
     color: var(--text-2);
-    font: inherit;
     font-size: var(--text-sm);
     text-align: left;
     cursor: pointer;

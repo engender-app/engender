@@ -1042,7 +1042,6 @@
     border: 0;
     background: none;
     color: var(--text-2);
-    font: inherit;
     font-size: var(--text-sm);
     text-align: left;
     cursor: pointer;
@@ -1100,7 +1099,6 @@
     border: 0;
     background: none;
     color: inherit;
-    font: inherit;
     text-align: left;
     cursor: pointer;
     transition: background-color var(--dur-fast) var(--ease-out);
@@ -1218,7 +1216,6 @@
      tappable and is not. Keep a 48dp target for
      the sheet's only text entry. */
   .dose-amount input {
-    font: inherit;
     color: var(--text);
     background: none;
     border: 0;

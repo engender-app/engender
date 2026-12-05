@@ -1577,7 +1577,6 @@
     border-radius: 999px;
     background: none;
     color: inherit;
-    font: inherit;
     font-size: var(--text-sm);
     font-weight: var(--weight-bold);
     letter-spacing: 0.06em;

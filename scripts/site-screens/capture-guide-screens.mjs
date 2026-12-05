@@ -45,6 +45,9 @@ async function save(page, locale, name, dir = out) {
   await page.evaluate(() => document.fonts.ready);
   await page.locator('[data-toast]').waitFor({ state: 'hidden', timeout: 10_000 });
   await page.evaluate(() => { document.querySelector('.demo-bar').style.display = 'none'; });
+  // The last click leaves the pointer resting on that control, and a mouse
+  // there keeps its hover tint in the shot. Park it off the page.
+  await page.mouse.move(-1, -1);
   const frame = page.locator('[data-app-viewport]');
   const box = await frame.boundingBox();
   if (!box || Math.round(box.width) !== 390 || Math.round(box.height) !== 844) {

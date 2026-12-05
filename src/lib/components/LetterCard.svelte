@@ -263,7 +263,6 @@
     padding: var(--space-4) 0 var(--space-3);
     margin-block: calc(-1 * var(--space-4)) calc(-1 * var(--space-3));
     color: inherit;
-    font: inherit;
     cursor: pointer;
   }
 

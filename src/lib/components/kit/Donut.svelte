@@ -341,7 +341,6 @@
     border-radius: var(--r-block);
     background: none;
     color: inherit;
-    font: inherit;
     text-align: left;
     cursor: pointer;
     transition: background-color var(--dur-fast) var(--ease-out);

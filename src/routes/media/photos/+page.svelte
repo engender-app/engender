@@ -617,7 +617,7 @@
     padding: var(--space-2) 0;
     border: 1px solid var(--outline); border-radius: var(--radius-pill);
     background: var(--surface); cursor: pointer;
-    font: inherit; font-size: var(--text-xs); font-variant-numeric: tabular-nums;
+    font-size: var(--text-xs); font-variant-numeric: tabular-nums;
     line-height: 1;
     writing-mode: vertical-rl;
     color: var(--text-2);
@@ -642,14 +642,6 @@
     width: 100%;
     aspect-ratio: 1;
   }
-  /* The label in the text colour on a solid strip of the card. The shared .photo-label is a
-     35% black scrim made for a photograph, and over this flat tile it left "Video note" at
-     1.9:1. */
-  .photo-video-thumb .photo-label {
-    background: var(--surface);
-    color: var(--text);
-  }
-
   .photo-count {
     font-size: var(--text-sm);
     color: var(--text);

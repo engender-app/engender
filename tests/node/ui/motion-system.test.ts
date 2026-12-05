@@ -764,6 +764,85 @@ describe('the cap that spans every material', () => {
   });
 });
 
+describe('no glass over a picture', () => {
+  /* Rule 10 bans a translucent bar over a picture. The photo surfaces are
+     every rule in a file named for a photo or the camera, plus every rule
+     anywhere whose selector names a photo or the onion skin. Keyframes are
+     motion, not a ground, and stay out. Inline style: values are not read:
+     the one on a photo surface is PhotoThumb's placeholder hue, which is
+     the picture itself. */
+  const photoRules = allRules.filter(
+    (rule) =>
+      !rule.prelude.startsWith('@keyframes') &&
+      (/photo|camera/i.test(rule.path) || /photo|onion/i.test(rule.prelude))
+  );
+  const declared = (rule: Rule) => Object.entries(declarations(rule.body));
+
+  /* A custom property is translucent where any palette, the theme or a photo
+     surface's own rule defines it so; a var() that reaches one is as much
+     glass as the literal would be. */
+  const definitions = [
+    ...['src/lib/theme/base.css', 'src/lib/theme/palettes.css'].map((path) =>
+      stripComments(readFileSync(join(root, path), 'utf8'))
+    ),
+    ...photoRules.map((rule) => rule.body)
+  ].join('\n');
+  const SEE_THROUGH = /\b(rgba|hsla)\(|\/\s*(0?\.\d+|\d{1,2}(\.\d+)?%)\s*\)|color-mix\([^;]*\btransparent\b|#([0-9a-f]{4}|[0-9a-f]{8})\b/i;
+  const translucentTokens = new Set<string>();
+  const isTranslucent = (value: string) =>
+    SEE_THROUGH.test(value) || [...value.matchAll(/var\((--[a-z0-9-]+)/g)].some(([, token]) => translucentTokens.has(token));
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const [, name, value] of definitions.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;}]+)/gi)) {
+      if (!translucentTokens.has(name) && isTranslucent(value)) {
+        translucentTokens.add(name);
+        grew = true;
+      }
+    }
+  }
+
+  it('walks the photo surfaces, and the theme has translucent tokens to catch', () => {
+    expect(photoRules.some((rule) => rule.prelude.includes('.photo-label')), 'the walk lost .photo-label').toBe(true);
+    expect(photoRules.some((rule) => rule.path.endsWith('PhotoWipe.svelte')), 'the walk lost the wipe').toBe(true);
+    expect(translucentTokens.has('--scrim'), 'the token walk lost --scrim').toBe(true);
+  });
+
+  it('fills nothing on a photo surface with a translucent colour or a backdrop filter', () => {
+    const offenders: string[] = [];
+    for (const rule of photoRules) {
+      for (const [prop, value] of declared(rule)) {
+        const filtered = /(^|-)backdrop-filter$/.test(prop) && value !== 'none';
+        if (filtered || (prop.startsWith('background') && isTranslucent(value))) {
+          offenders.push(`${rule.path}: ${rule.prelude} { ${prop}: ${value} }`);
+        }
+      }
+    }
+    expect(offenders, 'a label or control over a photograph sits on a solid ground').toEqual([]);
+  });
+
+  it('paints the photo surfaces with tokens, never a colour literal', () => {
+    const PAINT = /^(color|background(-color|-image)?|border(-[a-z]+)?(-color)?|outline(-color)?|fill|stroke)$/;
+    const LITERAL = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|(?<![\w-])(white|black)(?![\w-])/i;
+    const offenders: string[] = [];
+    for (const rule of photoRules) {
+      for (const [prop, value] of declared(rule)) {
+        if (PAINT.test(prop) && LITERAL.test(value.replace(/url\([^)]*\)/g, ''))) {
+          offenders.push(`${rule.path}: ${rule.prelude} { ${prop}: ${value} }`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("gives a photograph's label one rule: the text colour on a solid strip of the card", () => {
+    const labels = allRules.filter((rule) => /\.photo-label(?![\w-])/.test(rule.prelude));
+    expect(labels.map((rule) => `${rule.path}: ${rule.prelude}`)).toEqual(['src/lib/styles/components.css: .photo-label']);
+    const paint = declarations(labels[0].body);
+    expect(paint.background).toBe('var(--surface)');
+    expect(paint.color).toBe('var(--text)');
+  });
+});
+
 describe('the token layer behind the five tiers', () => {
   /* Tokens cover authored moments, press response, navigation, changes
      within a screen and stillness. */
