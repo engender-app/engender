@@ -129,13 +129,14 @@
   /* The hour and the presentation on one line, level with the face. The hour
      is a quiet figure (kit.css's .kit-entry-time); the presentation keeps its
      own colour. The row's line and pull (kit.css, .kit-entry) set the hour's baseline,
-     the one the gutter's weekday shares and the face is placed from. A column too
+     the one the gutter's weekday shares and the face is placed from, and every word on
+     this line sits on that baseline rather than being centred in it. A column too
      narrow for both, as at 200% zoom on a phone, puts the presentation under the hour
      rather than pushing the page sideways. */
   .kit-entry-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     gap: 0 var(--space-3);
     margin: var(--row-pull) 0 var(--space-1);
     font-size: var(--text-xs);
