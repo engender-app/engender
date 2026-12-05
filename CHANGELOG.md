@@ -113,6 +113,11 @@ The PL / EN switch on the first screen of setup has the same shape as the other
 switches in the app, in the colours of the band it sits on. Picking a language
 moves the selection to it before the app reloads in that language.
 
+Actions written as words now all look alike: bold, never underlined, in the
+colour Skip and Cancel already had. That includes the small actions beside a
+section heading, Select over photos, Add a second scale, and the website links
+on Support resources, which keep their arrow.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.

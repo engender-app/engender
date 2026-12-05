@@ -809,16 +809,14 @@
    every fade has finished. */
 /* Select over a photo grid (holdSelect.svelte.ts): a word on the line above
    the tiles rather than a block, with its touch area drawn out past the
-   word. While picking, or where there is nothing to pick, it fades out and
-   keeps its place, so nothing around it moves. */
+   word. Its look is .btn-ghost's, the one every text action has. While
+   picking, or where there is nothing to pick, it fades out and keeps its
+   place, so nothing around it moves. */
 .select-start {
   position: relative;
   padding: 0;
   border: 0;
-  background: none;
   font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  color: var(--accent-ink);
   transition: opacity var(--dur-fast) var(--ease-out);
 }
 .select-start::after { content: ''; position: absolute; inset: -13px -12px; }

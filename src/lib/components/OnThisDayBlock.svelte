@@ -127,7 +127,7 @@
       <section id="on-this-day-{d.key}" data-lookback={d.key}>
         <SectionHeading text={d.title}>
           {#snippet action()}
-            <a class="kit-heading-action" data-lookback-open={d.key} href={`/day/${d.epochDay}`}>{m.day_open_whole()}</a>
+            <a class="btn-ghost kit-heading-action" data-lookback-open={d.key} href={`/day/${d.epochDay}`}>{m.day_open_whole()}</a>
           {/snippet}
         </SectionHeading>
         <!-- No count on the bar: an entry count above a list of that many

@@ -284,7 +284,7 @@
                 }}
               />
             {:else}
-              <button class="reading-compare-add" data-compare-open onclick={() => (comparing = true)}>
+              <button class="btn-ghost reading-compare-add" data-compare-open onclick={() => (comparing = true)}>
                 {m.stats_compare_open()}
               </button>
             {/if}
@@ -317,14 +317,12 @@
 
 
 
+  /* Size and place only: the look is .btn-ghost's, every text action's. */
   .reading-compare-add {
     min-height: var(--touch-target);
     padding: 0;
     border: 0;
-    background: none;
-    color: var(--accent-ink);
     font-size: var(--text-sm);
-    font-weight: var(--weight-bold);
     text-align: left;
     cursor: pointer;
   }
