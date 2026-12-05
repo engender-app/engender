@@ -333,7 +333,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const problems = releaseArtifactProblems({ version, releaseDir, androidBuildDir, versionCode });
 
   problems.push(...androidSignatureProblems({ apk, aab }));
-  problems.push(...upstreamSignatureProblems({ apk, unsignedApk: join(androidBuildDir, 'outputs', 'apk', 'release', 'app-release-unsigned.apk') }));
+  const unsignedApk = join(androidBuildDir, 'outputs', 'apk', 'release', 'app-release-unsigned.apk');
+  problems.push(...upstreamSignatureProblems({ apk, unsignedApk }));
 
   for (const problem of problems) console.log(`FAIL ${problem}`);
   if (problems.length) {
