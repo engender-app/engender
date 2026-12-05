@@ -1,5 +1,6 @@
 /* OCR is installed before offline readiness, but initialized only on a scan.
-   Versioned sets are produced by prepare-vendor-assets.mjs. PDF fonts and worker load on demand (ADR-0065). */
+   Versioned sets are produced by prepare-vendor-assets.mjs. PDF fonts and
+   worker load on demand (ADR-0065). */
 export const OCR_ROOT = '/tesseract/';
 
 /** The PDF renderer's worker, which is emitted with a hashed name. */
