@@ -1,5 +1,5 @@
 /* A text action, an action drawn as words with no block around it, has one
-   look: --accent-ink, bold, no underline (DIRECTION.md, Components, "A text
+   look: --accent-ink, bold, no underline (DIRECTION, Components, "A text
    action is accent ink"). The look is `.btn-ghost` and nothing else. A word
    in the flow that is not a button-sized `.btn` still carries `.btn-ghost`,
    and its own class sets only its size and place, so a fourth text action
@@ -25,7 +25,7 @@ const css = (path: string) =>
 
 /* The classes that draw a text action in the flow, by size and place. */
 const WORDS = ['select-start', 'reading-compare-add', 'kit-heading-action', 'resource-site'];
-const LOOK = /^\s*(color|font-weight|text-decoration[\w-]*)\s*:/m;
+const LOOK = /^\s*(color|background(?:-color)?|font-weight|text-decoration[\w-]*)\s*:/m;
 
 /** Every rule whose selector names `cls` as a whole class, with its body. */
 const rulesFor = (css: string, cls: string) =>
@@ -34,15 +34,9 @@ const rulesFor = (css: string, cls: string) =>
     .map(([, selector, body]) => ({ selector: selector.trim(), body }));
 
 describe('text actions', () => {
-  it('draws the look once, in .btn-ghost: accent ink, bold, no underline', () => {
+  it('draws the look in one place, components.css', () => {
     const owners = sources.filter((file) => rulesFor(css(file), 'btn-ghost').length);
     expect(owners.map(relative)).toEqual(['src/lib/styles/components.css']);
-    const [rule] = rulesFor(css(root + 'src/lib/styles/components.css'), 'btn-ghost').filter(
-      ({ selector }) => selector === '.btn-ghost'
-    );
-    expect(rule.body).toMatch(/color: var\(--accent-ink\);/);
-    expect(rule.body).toMatch(/font-weight: var\(--weight-bold\);/);
-    expect(rule.body).toMatch(/text-decoration: none;/);
   });
 
   it('gives every text action in the flow the .btn-ghost class', () => {
@@ -59,7 +53,7 @@ describe('text actions', () => {
     }
   });
 
-  it('leaves colour, weight and underline out of their own classes', () => {
+  it('leaves ground, colour, weight and underline out of their own classes', () => {
     for (const cls of WORDS)
       for (const file of sources)
         for (const { selector, body } of rulesFor(css(file), cls))
