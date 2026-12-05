@@ -1,4 +1,4 @@
-import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -336,5 +336,19 @@ describe('pinned actions', () => {
     const called = [...workflow.matchAll(/uses: \.\/\.github\/workflows\/(\S+)/g)].map((m) => m[1]);
     expect(called.length).toBeGreaterThan(0);
     for (const name of called) expect(files).toContain(name);
+  });
+});
+
+describe('one Node version for every build', () => {
+  // F-Droid's recipe installs the Node in .nvmrc, so its rebuild of a tag
+  // runs the same Node the release workflow ran for that tag.
+  it('takes Node from .nvmrc in every workflow, as one exact version', () => {
+    const directory = new URL('../../../.github/workflows/', import.meta.url);
+    const setups = readdirSync(directory).filter(name => name.endsWith('.yml')).flatMap(name =>
+      readFileSync(new URL(name, directory), 'utf8').split('uses: actions/setup-node@').slice(1)
+        .map(step => `${name}: ${step.split('\n      - ')[0].match(/node-version(?:-file)?: \S+/)?.[0]}`));
+    expect(setups.length).toBeGreaterThan(0);
+    expect(setups.filter(setup => !setup.endsWith('node-version-file: .nvmrc'))).toEqual([]);
+    expect(readFileSync(new URL('../../../.nvmrc', import.meta.url), 'utf8')).toMatch(/^\d+\.\d+\.\d+\n$/);
   });
 });
