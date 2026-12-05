@@ -162,7 +162,9 @@ describe('scheduled backups on the web', () => {
     expect(stored.destination?.written).toHaveLength(5);
     expect(backups().filter((name) => name !== theirs)).toEqual([...(stored.destination?.written ?? [])].sort());
     expect(folder.files.get(theirs)).toEqual(new Uint8Array([7]));
-  });
+    // Six encrypted exports: 1.3s here, past the 5s default on a slow CI
+    // runner (v1.3.0's release run).
+  }, 20_000);
 
   test('a lost folder permission is never asked for: the export screen gets the state and its time', async () => {
     folder.setPermission('prompt');
