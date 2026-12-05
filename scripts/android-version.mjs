@@ -111,7 +111,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const checkAt = process.argv.indexOf('--check-file');
   if (checkAt !== -1) {
-    const problem = versionCodeFileProblem(version, process.argv[checkAt + 1]);
+    const path = process.argv[checkAt + 1];
+    if (!path || path.startsWith('--')) {
+      console.error('--check-file needs a path');
+      process.exit(1);
+    }
+    const problem = versionCodeFileProblem(version, path);
     if (problem) {
       console.error(problem);
       process.exit(1);

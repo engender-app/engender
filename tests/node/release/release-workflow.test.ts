@@ -359,6 +359,6 @@ describe('one Node version for every build', () => {
 describe('the versionCode F-Droid reads', () => {
   it('builds no release whose tagged tree records another versionCode', () => {
     const step = workflow.split('      - name: Derive Android version values from the same release version\n')[1].split('\n      - name:')[0];
-    expect(step).toContain('node scripts/android-version.mjs "$ENGENDER_VERSION" --check-file android/version-code.txt');
+    expect(step).toMatch(/^ +node scripts\/android-version\.mjs "\$ENGENDER_VERSION" --check-file android\/version-code\.txt /m);
   });
 });

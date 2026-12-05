@@ -68,12 +68,17 @@ describe('the tracked versionCode', () => {
       expect(wrong.status).toBe(1);
       expect(wrong.stdout).toBe('');
       expect(wrong.stderr).toMatch(/1004000999/);
+      for (const args of [['--check-file'], ['--check-file', '--json']]) {
+        const missing = spawnSync(process.execPath, [script, '1.3.0', ...args], { encoding: 'utf8' });
+        expect(missing.status).toBe(1);
+        expect(missing.stderr).toContain('--check-file needs a path');
+      }
     });
   });
 
   // F-Droid's update check reads this file in each stable tag, and skips
   // prerelease tags, so the committed number is always a stable release's.
-  it('holds the code of a stable release in the repository', () => {
+  it('holds a stable release\'s code in the repository, by its shape alone', () => {
     const code = readFileSync(new URL('../../../android/version-code.txt', import.meta.url), 'utf8');
     expect(code).toMatch(/^\d+999\n$/);
   });
