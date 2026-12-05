@@ -59,6 +59,12 @@ jobs:
       # From the lockfile, so this installs what was committed rather than
       # whatever the registry offers today.
       - run: npm ci
+      # The release-artifact tests sign fixtures and hand them to the tool
+      # F-Droid copies upstream signatures with.
+      - name: apksigcopier
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends apksigcopier
 
       - name: Collect every Node check
         id: node-checks

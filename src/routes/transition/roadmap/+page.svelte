@@ -1147,7 +1147,7 @@
      depth, and a colour change is the feedback reduced motion keeps. */
   .roadmap-box {
     position: relative;
-    border: 2px solid var(--outline);
+    border: var(--edge-control);
     border-radius: var(--r-block);
     width: 28px;
     height: 28px;

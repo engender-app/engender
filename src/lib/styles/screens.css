@@ -179,7 +179,7 @@
 .search-box {
   display: flex; align-items: center; gap: var(--space-2);
   background: var(--surface);
-  border: 1.5px solid var(--outline);
+  border: var(--edge-control);
   border-radius: var(--r-block);
   padding: 0 var(--space-4);
   color: var(--text-2);

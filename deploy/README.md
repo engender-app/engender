@@ -492,6 +492,15 @@ GitHub APK certificate in `AllowedAPKSigningKeys`. F-Droid independently rebuild
 the source and verifies the upstream signature. No private key is given to
 F-Droid, and no Play-signed APK is redistributed through these channels.
 
+F-Droid verifies by copying the GitHub APK's signature onto its own build with
+apksigcopier. That works only if signing added the signature and changed
+nothing else, so the sign job keeps Gradle's alignment
+(`--alignment-preserved true`) and skips the v1 JAR scheme, which minSdk 26
+never reads. `check-release-artifacts.mjs` runs `apksigcopier compare` between
+the signed APK and the unsigned build and fails the release if the copy would
+not verify. That covers signing only. Whether F-Droid's rebuild matches ours is
+still F-Droid's comparison, below.
+
 GitHub/F-Droid in-place switching is a target, not a verified capability.
 Before claiming it works, retain:
 

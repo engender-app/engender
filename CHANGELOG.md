@@ -101,6 +101,11 @@ In Photos, the word on each tile that says where a photo came from, such as
 Entry or Milestone, sits on a plain strip the colour of the card instead of a
 dark see-through band over the picture.
 
+Search boxes, chips, checkboxes and the chart picker now have the same edge as
+a text field. The first three had a faint line that was hard to see against the
+page, and the chart picker had a thick dark one. Buttons keep their thin
+outline.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.
