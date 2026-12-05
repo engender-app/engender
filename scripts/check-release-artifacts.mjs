@@ -19,6 +19,8 @@ export const RELEASE_SIGNERS = Object.freeze({
 export function expectedArtifactNames(version) {
   return [
     `engender-web-${version}.tar.gz`,
+    `engender-web-sourcemaps-${version}.tar.gz`,
+    `engender-android-mapping-${version}.txt`,
     `engender-src-${version}.tar.gz`,
     `engender-android-release-${version}.apk`,
     `engender-android-release-${version}.aab`
@@ -92,9 +94,6 @@ export function androidOcrAssetProblems(apk, webBuildDir = 'build') {
     required = ['tesseract.esm.min.js', 'worker.min.js', 'tesseract-core.wasm.js',
       'lang-data/eng.traineddata', 'lang-data/pol.traineddata']
       .map(name => `tesseract/${generation}/${name}`).concat('tesseract/assets.json');
-    // The root copies serve web pages cached before generations existed. The
-    // Android build leaves them out (ENGENDER_TARGET=android), so only the
-    // current generation has to be in the APK.
     packagedOcrDir = `tesseract/${generation}`;
   }
   const problems = required.filter((path) => !existsSync(join(webBuildDir, path)))
@@ -122,6 +121,37 @@ export function androidOcrAssetProblems(apk, webBuildDir = 'build') {
   return problems;
 }
 
+/** Source maps go out as their own release asset (source-maps.mjs) and nowhere else: not
+ * in the APK, and not in the web bundle that is served and precached.
+ * @param {string} apk
+ * @param {string} webBundle
+ */
+export function sourceMapProblems(apk, webBundle) {
+  /** @param {string} artifact @param {string} command @param {string[]} args */
+  const mapsIn = (artifact, command, args) => {
+    if (!existsSync(artifact)) return [];
+    try {
+      return execFileSync(command, args, { encoding: 'utf8', stdio: 'pipe' })
+        .split(/\r?\n/)
+        .filter((name) => name.endsWith('.map'))
+        .map((name) => `Source map inside ${artifact.split('/').pop()}: ${name}`);
+    } catch {
+      return [`Cannot list ${artifact}`];
+    }
+  };
+  return [...mapsIn(apk, 'unzip', ['-Z1', apk]), ...mapsIn(webBundle, 'tar', ['-tzf', webBundle])];
+}
+
+/** The release's R8 mapping file, which reads a crash report's Android frames back to
+    source (NativeCrash.java). R8 writes a `# compiler: R8` header first.
+    @param {string} mapping */
+export function androidMappingProblems(mapping) {
+  if (!existsSync(mapping)) return [];
+  return readFileSync(mapping, 'utf8').startsWith('# compiler: R8')
+    ? []
+    : [`${mapping.split('/').pop()} is not an R8 mapping file`];
+}
+
 /**
  * @param {{version: string, releaseDir: string, androidBuildDir: string, versionCode: number, webBuildDir?: string}} input
  */
@@ -137,6 +167,8 @@ export function releaseArtifactProblems(input) {
   if (existsSync(apk)) {
     problems.push(...androidOcrAssetProblems(apk, input.webBuildDir), ...androidPermissionProblems(apk));
   }
+  problems.push(...sourceMapProblems(apk, join(releaseDir, `engender-web-${version}.tar.gz`)));
+  problems.push(...androidMappingProblems(join(releaseDir, `engender-android-mapping-${version}.txt`)));
 
   const sumsPath = join(releaseDir, 'SHA256SUMS');
   if (!existsSync(sumsPath)) {
@@ -267,6 +299,21 @@ export function androidSignatureProblems({ apk, aab }, expected = RELEASE_SIGNER
   return problems;
 }
 
+/** F-Droid ships the GitHub APK only if its signature, copied onto F-Droid's
+ * own rebuild of the tag, still verifies. apksigcopier is the tool F-Droid
+ * does that with, and the unsigned Gradle APK stands in for the rebuild here,
+ * so this fails whenever signing changed bytes the signature covers.
+ * @param {{apk: string, unsignedApk: string}} artifacts */
+export function upstreamSignatureProblems({ apk, unsignedApk }) {
+  if (!commandExists('apksigcopier')) return ['apksigcopier is not available on PATH'];
+  try {
+    run('apksigcopier', ['compare', apk, '--unsigned', unsignedApk]);
+    return [];
+  } catch {
+    return [`The APK signature does not carry over to the unsigned build, so F-Droid cannot ship this APK: ${apk}`];
+  }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const version = process.env.ENGENDER_VERSION?.trim();
   const versionCode = Number.parseInt(process.env.ENGENDER_VERSION_CODE ?? '', 10);
@@ -283,11 +330,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const problems = releaseArtifactProblems({ version, releaseDir, androidBuildDir, versionCode });
 
   problems.push(...androidSignatureProblems({ apk, aab }));
+  const unsignedApk = join(androidBuildDir, 'outputs', 'apk', 'release', 'app-release-unsigned.apk');
+  problems.push(...upstreamSignatureProblems({ apk, unsignedApk }));
 
   for (const problem of problems) console.log(`FAIL ${problem}`);
   if (problems.length) {
     console.log(`\n${problems.length} release-artifact failure(s).`);
     process.exit(1);
   }
-  console.log('PASS release artifacts have expected names, checksums, pinned signers, Android permissions and version metadata.');
+  console.log('PASS release artifacts have expected names, checksums, pinned signers, a signature F-Droid can carry over, Android permissions and version metadata.');
 }

@@ -4,7 +4,134 @@ Every release gets a section here before it is tagged, and the release pipeline
 reads it: `node scripts/release-notes.mjs` refuses a version with no section of
 its own, and refuses a section that leaves one of the four call-outs
 unanswered. Those four are what a person needs to know before installing an
-update, and "none" is a perfectly good answer to any of them.
+update, and "none" is a perfectly good answer to any of them. From 1.3.0, every
+release also needs What changed notes in English and Polish in
+`src/lib/whatChanged/notes/<version>.json`, and the tag cannot be cut without them.
+
+## 1.3.0
+
+On Android, engender appears in the share sheet for images. Sharing one photo
+or several from another app opens the app, asks for the lock if one is set,
+and then asks which day the photos belong to. Nothing from a share is kept
+until the journal is open. While the app is disguised as Notes, it is not in
+the share sheet.
+
+On Android, a long press on the app icon offers New entry, which opens a new
+entry for today. If a lock is set, the app asks for it first. While the app is
+disguised as Notes, the long press offers no such option.
+
+About, in Settings, has a Report a problem row. It shows the whole report before
+anything leaves the app: the app and schema version, web or Android, the phone
+model, the browser or WebView version, the system version and build, the access
+mode, whether disguise is on and the app language, with an empty line for what
+happened. Send by email opens a draft to help@engender.app in your own mail app,
+and Copy puts the same text on the clipboard for a GitHub issue. The report holds
+nothing from the journal.
+
+There is a public demo at demo.engender.app. It opens an invented journal, and a
+bar on every screen says so and cannot be closed. The bar switches the language
+and the theme, shows the app in a phone frame or across the browser window, and
+starts the demo over. The demo keeps its journal apart from a real one in the
+same browser, does not offer to install itself, and stops journal exports,
+backups and imports before they write anything. Search engines are asked not to
+list it, and it sends no page-opening count. The invented journal now belongs to
+Nina and names no real clinic or lab.
+
+After an error the app did not expect, the next start shows a notice on Today
+that opens the same report with the error's type and where in the code it
+happened. The note is kept on the device until then, outside the journal, and
+never holds the error's message. Its switch is After a crash, on Notices and
+notifications. If the app fails twice in a row before it can be unlocked, the
+lock screen offers Report a problem. Each release now carries its web source
+maps as a separate download, so a reported location can be read back to the code.
+On Android the same notice follows a stop of the app itself, and each release
+also carries the Android mapping file that reads such a location back.
+
+In Chrome and Edge, the web app can back up to a folder. On the export screen,
+choose a folder and set a backup password. A backup is then written weekly, or
+monthly if you choose, and Back up now writes one at any time. A web app does
+nothing while it is closed, so a due backup is written when you open the app or
+come back to it, after unlock. As on Android, the app reads the encrypted
+archive back and opens it before it counts as a backup, keeps the five newest it
+wrote, and says when one fails. The Today notice about an old backup counts
+these backups. The password is kept inside the encrypted journal, so it
+cannot be read while the journal is locked. When the browser stops letting the
+app use the folder, the app does not ask by itself: the screen says so, with the
+time a backup has been waiting since, and Allow again asks for the same folder.
+Firefox and Safari have no folder picker and keep the manual export.
+
+The web app can also merge from that folder, as Android does. Switch on Merge
+backups from other devices, and after unlock the app looks in the folder for a
+newer backup another device saved there and merges it into your journal. It
+never merges a backup it wrote itself, and says when it merged one or why it
+could not. Both devices need the same backup password. A phone and a computer
+that share the folder through Syncthing or a cloud folder then hold the same
+journal. The switch is off until you turn it on. The app reads the folder only
+while the browser lets it: choose "Allow on every visit" when the browser asks,
+or install the app.
+
+The Journal's recent entries put each day's date beside its entries instead of
+on a dark bar above them: the weekday over the day's number, with today's number
+on a small dark block. An entry shows its time and presentation on one line next
+to the mood face, then the note. A thin line joins the faces of one day. Tags on
+an entry are drawn plainer, as an outline with no colour, and an entry with no
+note no longer says so. Earlier
+days load by themselves as you scroll near the end of the list, so the Show more
+days button is gone, and once you have scrolled past the first entries a Back to
+top button takes you up again. Search results, the other entry lists and On this day use
+the same layout, with the month named over each month's first day.
+
+About, in Settings, has a What changed list: a few lines on each release from
+this one on, in English or Polish. After an update Today says so once, and a dot
+on the settings gear stays until you have read them.
+
+On a phone, a button no longer stays shaded after you tap it. The shade that
+answers a mouse pointer resting on a control now shows only where there is a
+mouse.
+
+The flag names in setup and in Settings are all the same size. A long name
+used to shrink to fit under its flag. Now it breaks over two lines, with a
+hyphen where the word splits.
+
+The Journal's search box has the same clear button as the search on Transition,
+in place of the browser's small blue cross. Clearing empties the results and
+leaves the cursor in the box.
+
+The mood names under the faces, Add a margin note and the captions under photos
+were set in the phone's own font. They now use the app's typeface like the text
+around them.
+
+In Photos, the word on each tile that says where a photo came from, such as
+Entry or Milestone, sits on a plain strip the colour of the card instead of a
+dark see-through band over the picture.
+
+Search boxes, chips, checkboxes and the chart picker now have the same edge as
+a text field. The first three had a faint line that was hard to see against the
+page, and the chart picker had a thick dark one. Buttons keep their thin
+outline.
+
+The icon squares in Settings, its screens and setup are now plain outlined
+squares with the icon in the colour of the text. They were filled with a colour
+that is not one of your flag's. A few lists elsewhere that also used that
+colour, such as the body map's region row, the dilation row under Surgery and a
+document's link, now take the flag colour of the screen they are on.
+
+The PL / EN switch on the first screen of setup has the same shape as the other
+switches in the app, in the colours of the band it sits on. Picking a language
+moves the selection to it before the app reloads in that language.
+
+Actions written as words now all look alike: bold, never underlined, in the
+colour Skip and Cancel already had. That includes the small actions beside a
+section heading, Select over photos, Add a second scale, and the website links
+on Support resources, which keep their arrow.
+
+The web app no longer keeps the lab slip scanner of 1.0.0-rc.1. A browser tab
+still open on that release has to be reloaded before it can scan a slip.
+
+- Schema changes: none. This release uses schema 125, the same as 1.2.0.
+- Archive format changes: none.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
 
 ## 1.2.0
 

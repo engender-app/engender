@@ -49,7 +49,7 @@
 
   {#each sections as section (section.id)}
     <SectionHeading text={heading[section.id]()} />
-    <ListCard>
+    <ListCard role="chrome">
       {#each section.entries as entry (entry.name + entry.version)}
         <ListRow
           key="licence"

@@ -206,7 +206,7 @@
               {/key}
             </div>
             <a
-              class="kit-heading-action"
+              class="btn-ghost kit-heading-action"
               href="#body-map-charts"
               data-body-map-chart-jump
               onclick={rememberMapScroll}
@@ -316,7 +316,7 @@
       <!-- The sheet, behind one explicit row. It used to be what every tap on
            this screen did, which is why the map could not be browsed; it is a
            place to go now rather than the consequence of looking. -->
-      <ListCard>
+      <ListCard role={figureRole}>
         <ListRow
           title={m.body_map_inspect_row()}
           subtitle={regionName}
@@ -331,6 +331,7 @@
   <BodyRegionInspectorSheet
     bind:open={inspectorOpen}
     {region}
+    role={figureRole}
     presentationId={modeFilter}
     onClose={() => (inspectorOpen = false)}
   />

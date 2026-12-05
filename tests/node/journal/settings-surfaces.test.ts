@@ -87,7 +87,7 @@ describe('what Settings is built from', () => {
   it('ends the privacy rows with erasing everything, behind a confirmation', () => {
     const privacy = outsideSheets.slice(
       outsideSheets.indexOf('<SectionHeading text={m.settings_privacy()} />')
-    ).match(/<ListCard>[\s\S]*?<\/ListCard>/)?.[0] ?? '';
+    ).match(/<ListCard role="chrome">[\s\S]*?<\/ListCard>/)?.[0] ?? '';
     // The PDF export sits low, just above erasing.
     const order = ['key="security"', '<DisguiseSetting />', 'key="export"', 'key="permissions"', 'key="trash"', 'key="journal-book"', 'key="erase"'].map((k) => privacy.indexOf(k));
     expect(order.every((at) => at > -1)).toBe(true);
@@ -135,7 +135,7 @@ describe('what Settings is built from', () => {
     expect(paletteKeys).toEqual(PALETTES);
     const onboarding = read('src/routes/onboarding/+page.svelte');
     for (const screen of [settings, onboarding]) {
-      expect(screen).toContain("import { PALETTES } from '$lib/theme/paletteChoices'");
+      expect(screen).toContain("import { PALETTES, spokenPaletteName } from '$lib/theme/paletteChoices'");
       expect(screen).toContain('{#each PALETTES as [key, label] (key)}');
     }
     const moodKeys = [...settings.matchAll(/\['(\w+)', m\.mood_preset_\w+\]/g)].map((mm) => mm[1]);

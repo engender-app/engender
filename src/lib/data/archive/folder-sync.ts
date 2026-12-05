@@ -1,15 +1,14 @@
-/* After Android unlock, merge another device's newer archive from the
-   chosen auto-export folder via the same journal.archive.merge as
-   manual import (ADR-0098). FolderArchives.java skips this device's
-   exports and previously tried files. Derive the key in the plugin
-   so the saved password stays there. Report the result so it can
-   advance. Web has no folder sync (ADR-0099). */
+/* After unlock, merge another device's newer archive from the backup folder via the same
+   journal.archive.merge as manual import (ADR-0098), through merge-archive.ts. On Android FolderArchives.java picks
+   the file, skipping this device's exports and files already tried, and the key is derived
+   in the plugin so the saved password stays there. The web build picks its file in
+   web-folder-sync.ts and comes through the same mergeArchive, so both have one Merge path. */
 
 import { isAndroid } from '../../platform';
-import { archiveFailureKind } from './failure';
 import { spaceShortage } from '../spaceShortage';
-import { openArchive, type KeyDerivation } from './pack';
+import type { KeyDerivation } from './pack';
 import type { RestoreContents } from '../journal/restore';
+import { mergeArchive } from './merge-archive';
 import { androidAutoExport, type AutoExportStatus, type FolderSyncOutcome } from './android-auto-export-bridge';
 
 export interface FolderSyncDeps {
@@ -70,37 +69,11 @@ export async function runFolderSync(status: AutoExportStatus, deps: FolderSyncDe
 
   let outcome: FolderSyncOutcome | 'cancelled' = 'cancelled';
   try {
-    outcome = await mergeStaged(staged.path, deps);
+    outcome = await mergeArchive(deps.read(staged.path), savedPassword, deps);
     return { outcome, modifiedAt };
   } finally {
     await androidAutoExport.finishFolderArchive({ modifiedAt, outcome })
       .catch((error: unknown) => console.error('folder sync could not record its outcome', error));
-  }
-}
-
-/* Throws only an abort, and only before Merge has written anything; every
-   other way it can end is an outcome the plugin records. */
-async function mergeStaged(path: string, deps: FolderSyncDeps): Promise<FolderSyncOutcome> {
-  try {
-    const { payload, files } = await openArchive(deps.read(path), savedPassword);
-    deps.signal?.throwIfAborted();
-    await deps.merge({
-      journal: payload.journal,
-      preferences: payload.preferences,
-      files,
-      fileCount: payload.files.length
-    });
-    return 'merged';
-  } catch (error) {
-    /* A lock during the open stays a lock even when the open then fails on
-       its own (a wrong password, say): the archive is tried again next time
-       rather than reported and moved past while nobody was looking. */
-    if ((error as Error)?.name === 'AbortError' || deps.signal?.aborted) throw error;
-    console.error('folder sync could not merge an archive', error);
-    /* A full device is not the archive's fault: reported as what it is, and left to be
-       tried again (finding 1). */
-    if (spaceShortage(error) === 'device') return 'no-space';
-    return archiveFailureKind(error);
   }
 }
 

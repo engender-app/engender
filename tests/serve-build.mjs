@@ -58,8 +58,7 @@ export function buildRequestHandler(root) {
     } catch {
       pathname = '/';
     }
-    const legacyModel = /^\/tesseract\/lang-data\/(eng|pol)\.traineddata\.gz$/.exec(pathname);
-    const file = resolve(build, `.${legacyModel ? pathname.slice(0, -3) : pathname}`);
+    const file = resolve(build, `.${pathname}`);
     const inside = file === build || file.startsWith(build + sep);
     const isFile = inside && existsSync(file) && statSync(file).isFile();
 

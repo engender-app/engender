@@ -31,7 +31,7 @@
 
 <Notice data-recovery-offer={variant} icon="key" title={m.rko_title()} text={body} />
 
-<ListCard>
+<ListCard role="chrome">
   <ListRow key="make-recovery-key" icon="key" title={m.rko_make()} href="/settings/recovery-key" />
 </ListCard>
 

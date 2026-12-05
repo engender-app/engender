@@ -242,8 +242,10 @@
       background var(--dur-fast) var(--ease-out),
       border-color var(--dur-fast) var(--ease-out);
   }
-  .site-dot:hover::after {
-    border-color: var(--accent);
+  @media (hover: hover) {
+    .site-dot:hover::after {
+      border-color: var(--accent);
+    }
   }
   /* Both of the map's other two things are a ring around the dot rather
      than a change to it, because the dot itself is spoken for: neither

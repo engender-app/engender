@@ -1,6 +1,6 @@
 # Polityka prywatności
 
-Ostatnia aktualizacja: 11 listopada 2026
+Ostatnia aktualizacja: 4 grudnia 2026
 
 engender to dziennik tranzycji. Tworzy go i publikuje Alicja Barankiewicz
 w Warszawie. Ta polityka dotyczy aplikacji na Androida, aplikacji
@@ -22,11 +22,22 @@ engender nie ma kont ani serwera z twoim dziennikiem. Dziennik zostaje na
 twoim urządzeniu i nic z niego nie trafia do autorki ani do nikogo innego.
 Jego baza i media są zaszyfrowane na urządzeniu.
 
-Dwie rzeczy są poza tym szyfrowaniem. To, czego aplikacja potrzebuje przed
+Kilka rzeczy jest poza tym szyfrowaniem. To, czego aplikacja potrzebuje przed
 odblokowaniem, jest zapisane bez szyfrowania: motyw, paleta, język,
 kamuflaż, czas blokady i informacje o sposobie odblokowania. Na Androidzie zrobione zdjęcie trafia najpierw
 do niezaszyfrowanego pliku tymczasowego w pamięci podręcznej aplikacji,
 a dopiero potem engender je importuje i szyfruje.
+
+Gdy aplikacja trafi na nieoczekiwany błąd, zapisuje o nim krótką notatkę na
+urządzeniu, bez szyfrowania, bo dziennik może być wtedy zablokowany: rodzaj
+błędu, miejsce w kodzie aplikacji, wersję aplikacji i dzień. Nigdy treści
+komunikatu błędu, bo mogłaby cytować dziennik. Notatka znika przy następnym
+wejściu do aplikacji, gdy już zaproponuje zgłoszenie problemu, i usuwa ją
+też Usuń wszystko. Na Androidzie, gdy zatrzyma się sama aplikacja, taka sama
+notatka trafia do jej prywatnej pamięci, której Android nie kopiuje.
+Aplikacja liczy też, ile razy z rzędu została otwarta bez wejścia do środka,
+i zapomina tę liczbę, gdy wejdziesz. Ani jedno, ani drugie nie opuszcza
+urządzenia, dopóki nie wyślesz zgłoszenia.
 
 ## Utracone klucze i hasła
 
@@ -102,7 +113,10 @@ to liczby otwarć, nie osób.
 ## Pliki, które eksportujesz
 
 Kopia zapasowa albo eksport trafia tam, dokąd je wyślesz, a aplikacja lub
-usługa, która je odbiera, obsługuje je na własnych zasadach. Zaszyfrowaną
+usługa, która je odbiera, obsługuje je na własnych zasadach. W Chrome i Edge
+aplikacja w przeglądarce może też zapisywać zaszyfrowane kopie zapasowe w
+wybranym przez ciebie folderze, ale tylko wtedy, gdy przeglądarka pozwala jej z
+niego korzystać. Zaszyfrowaną
 kopię zapasową otwiera tylko hasło do kopii, które ustalasz.
 Pozostałe eksporty służą do czytania, udostępniania albo druku, więc nie są
 szyfrowane: dane CSV i JSON, książka dziennika, zestawienie dla lekarza,
@@ -125,6 +139,14 @@ Gdy piszesz na help@engender.app, autorka dostaje twój adres e-mail,
 wiadomość i załączniki i używa ich, żeby ci odpowiedzieć. Nigdy nie wysyłaj mi swojego dziennika!!!
 Korespondencja jest usuwana w ciągu 30 dni od rozwiązania zgłoszenia,
 a o wcześniejsze usunięcie możesz poprosić.
+
+Zgłoś problem w sekcji O aplikacji przygotowuje maila do wysłania. Jest w nim
+wersja aplikacji i schematu bazy, web albo Android, model telefonu, wersja
+przeglądarki albo WebView, wersja i build systemu, sposób otwierania
+dziennika, to, czy kamuflaż jest włączony, i język aplikacji, a po błędzie
+także notatka opisana w części Twój dziennik. Nie ma w nim niczego
+z dziennika. Widzisz całość wcześniej i nic nie wychodzi, dopóki nie
+wyślesz tego ze swojej poczty.
 
 Zgłoszenia na GitHubie są publiczne i podlegają zasadom GitHuba.
 

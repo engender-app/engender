@@ -19,7 +19,8 @@
 
   import { navigating, page } from '$app/state';
   import type { DoorPath } from '$lib/navigation/RetainedDoors.svelte';
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
+  import { whatChangedUnread } from '$lib/whatChanged/unread';
   import { dropJournalScreens, dropRetainedDoors } from '$lib/motion/outgoingScreen';
   import { countPageLoad } from '$lib/document/page-load';
   import { assets } from '$app/paths';
@@ -58,6 +59,7 @@
   import { currentDay } from '$lib/stores/today.svelte';
   import { routeGate } from '$lib/navigation/routeGates';
   import { navigateWithTransition } from '$lib/navigation/navigationTransition';
+  import { holdAndroidTab } from '$lib/navigation/androidTabMotion';
   import { startBackgroundSchedulers } from '$lib/data/backgroundSchedulers';
   import { markScreenArrival } from '$lib/motion/screenArrival';
 
@@ -81,6 +83,7 @@
   import SessionUnlock from '$lib/components/SessionUnlock.svelte';
   import JournalGate from '$lib/components/JournalGate.svelte';
   import Toasts from '$lib/components/Toasts.svelte';
+  import { arriveInApp } from '$lib/support/lastCrash.svelte';
 
   let { children } = $props();
 
@@ -257,6 +260,11 @@
 
   let chromeless = $derived(replacesApp || chromelessPath(path));
   let journalShown = $derived(bootState.status === 'ready' && !replacesApp);
+  /* This start got in: the gate's count of failed starts and the last session's crash
+     record both end here (support/lastCrash.svelte.ts). */
+  $effect(() => {
+    if (journalShown && !locked) arriveInApp();
+  });
   /* No bottom bar: every chromeless screen, and a new entry, which is a step
      but keeps Today's retained doors mounted under it (chromeless.ts). The
      desktop rail stays for a new entry (app.css, .is-barless). */
@@ -345,7 +353,11 @@
     return { destroy: () => observer.disconnect() };
   }
 
-  /* Tier 2, one screen becoming another (navigationTransition.ts). */
+  /* Tier 2, one screen becoming another (navigationTransition.ts). From the
+     tap, not the load: a tab still leaving waits for the navigation that
+     started after it. navigating, not beforeNavigate, which SvelteKit skips
+     while another navigation is in flight. */
+  $effect(() => { if (navigating.complete) holdAndroidTab({ to: navigating.to, complete: navigating.complete }); });
   onNavigate((navigation) => {
     /* Before the page changes, so the nav lights the borrowed tab from the
        first frame: a page reached through history gets back the tab it was
@@ -460,8 +472,21 @@
   $effect(() => {
     if (pendingGate === 'close-chooser') ui.chooserOpen = false;
     else if (pendingGate === 'onboarding') goto('/onboarding');
-    else if (pendingGate === 'coming-back') offerComingBack();
+    else if (pendingGate === 'coming-back') untrack(arriveHome);
   });
+
+  /* After an update with unread notes, Today says so once per version: a toast with a
+     way into the What changed sheet (whatChanged/releaseNotes.ts). Nothing opens by
+     itself. When the coming-back screen takes the arrival, the toast waits for the next
+     one, so the two never share a screen. */
+  function arriveHome() {
+    void offerComingBack().then((tookTheArrival) => {
+      if (tookTheArrival || page.url.pathname !== '/' || !whatChangedUnread()) return;
+      void import('$lib/whatChanged/bundledNotes').then(({ announceUpdate }) => {
+        if (page.url.pathname === '/') announceUpdate();
+      });
+    });
+  }
 
   /* comingBackSeenSince is the only repeat guard. Recheck
      on each Home arrival, including when demo replaces the journal.
@@ -469,20 +494,24 @@
      readWhatIsWaiting queries for an unseen gap of at least three
      weeks. Recheck path after awaiting and stay on Home if nothing
      is waiting. */
-  function offerComingBack() {
+  function offerComingBack(): Promise<boolean> {
     const day = todayEpochDay();
-    void import('$lib/data/comingBackReads').then(async ({ readReturnGap, readWhatIsWaiting }) => {
+    return import('$lib/data/comingBackReads').then(async ({ readReturnGap, readWhatIsWaiting }) => {
       const since = await readReturnGap(journal, day);
-      if (since === null || prefs.comingBackSeenSince === since) return;
-      if (!(await readWhatIsWaiting(journal, day, since))) return;
-      if (page.url.pathname !== '/') return;
-      goto('/coming-back');
-    });
+      if (since === null || prefs.comingBackSeenSince === since) return false;
+      if (!(await readWhatIsWaiting(journal, day, since))) return false;
+      if (page.url.pathname !== '/') return false;
+      void goto('/coming-back');
+      return true;
+    }).catch(() => false);
   }
 
-  /* Auto-export runs while an Android journal is open and unlocked. */
+  /* Scheduled backups run while the journal is open and unlocked: Android's, and the web
+     build's where the browser has the folder picker. The picker test is spelled out here
+     rather than imported, so the folder store's module stays out of the first load. */
   $effect(() => {
-    if (isReadyState(bootState) && !locked && isAndroid()) return startBackgroundSchedulers();
+    if (isReadyState(bootState) && !locked && (isAndroid() || 'showDirectoryPicker' in window))
+      return startBackgroundSchedulers();
   });
 
   $effect(() => {
@@ -499,6 +528,13 @@
     }).catch(() => {});
     return () => controller.abort();
   });
+
+  /* Setup sends every other address back to its steps, so shares and launch routes
+     wait until it is over; a change here restarts the sync below, which takes them. */
+  let settingUp = $derived(!prefs.onboarded || page.url.pathname.startsWith('/onboarding'));
+  /* Shared photos also wait for the gate; unlocking restarts the sync below. */
+  let gateActive = $derived(locked || needsPassphrase || needsAuthentication ||
+    needsDeviceRecovery || needsAccessModeAfterRecovery);
 
   /* Every Android-only effect that used to live here one at a time -
      reminder schedule sync, stock run-out reconciliation, launch-route
@@ -537,6 +573,8 @@
     const launcherIconShape = prefs.launcherIconShape;
     const lockAfter = prefs.lockAfter;
     const allowScreenCapture = prefs.allowScreenCapture;
+    const settingUpNow = settingUp;
+    const gateActiveNow = gateActive;
 
     let cleanup: (() => void) | undefined;
     let unmounted = false;
@@ -570,6 +608,8 @@
         cleanup = startAndroidPlatformSync({
           isAndroid,
           isReady: () => isReadyState(bootState),
+          // Loaded at the first ask, after the journal opens: the photo pipeline is no part of boot.
+          takeSharedPhotos: () => import('$lib/stores/photoPicking').then((photos) => photos.takeSharedPhotos()),
           todayEpochDay,
           prefs: {
             checkInEnabled,
@@ -585,7 +625,8 @@
             palette,
             launcherIconShape,
             lockAfter,
-            allowScreenCapture
+            allowScreenCapture,
+            settingUp: settingUpNow
           },
           journal: {
             reminders: journal.reminders,
@@ -607,8 +648,7 @@
           },
           androidBackButton,
           androidStepBack,
-          isGateActive: () => locked || needsPassphrase || needsAuthentication ||
-            needsDeviceRecovery || needsAccessModeAfterRecovery,
+          isGateActive: () => gateActiveNow,
           reminderTexts: () => ({
             channelReminders: m.reminders(),
             channelCheckIn: m.checkin_title(),
@@ -764,6 +804,14 @@
     {#if managersRequested && !replacesApp}
       {#await import('$lib/components/VocabularyManagerSheets.svelte') then { default: VocabularyManagerSheets }}
         <VocabularyManagerSheets />
+      {/await}
+    {/if}
+    <!-- Over an open journal with its chrome, never over a gate, setup or the unlock's
+         opening; a lock takes it away and it comes back after the unlock. Loaded on
+         demand, since almost no visit asks for it. -->
+    {#if ui.whatChangedOpen && isReadyState(bootState) && prefs.onboarded && !chromeless && !ui.appOpening}
+      {#await import('$lib/whatChanged/WhatChangedSheet.svelte') then { default: WhatChangedSheet }}
+        <WhatChangedSheet onClosed={() => (ui.whatChangedOpen = false)} />
       {/await}
     {/if}
     <!-- Over an open journal with its chrome, and never over a gate, setup

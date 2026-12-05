@@ -9,7 +9,18 @@
   import { disclose, resize } from '$lib/motion/reveal';
   import { crossfadeDuration, fadeOnly, scrollBehavior } from '$lib/motion/tokens';
   import { archivePasswordProblem } from '$lib/data/archive/password';
-  import { changeBackupPassword, checkBackupNow } from '$lib/data/archive/backup-password';
+  import { changeBackupPassword, checkBackupNow, journalBackupPasswordDoor } from '$lib/data/archive/backup-password';
+  import { askFolderAccess, folderAccess, type FolderAccess } from '$lib/data/archive/web-folder-backup';
+  import {
+    folderPickerAvailable,
+    loadBackupDestination,
+    loadFolderSync,
+    pickBackupFolder,
+    saveBackupDestination,
+    setFolderSyncEnabled,
+    type WebBackupDestination
+  } from '$lib/data/archive/web-backup-destination';
+  import { backUpToWebFolder, checkWebBackupNow, onWebBackupChange } from '$lib/data/archive/web-backup-scheduler';
   import { MIN_PASSPHRASE_LENGTH } from '$lib/data/journal-passphrase';
   import { exportFailureMessage, importFailureMessage, verifyFailureMessage } from '$lib/data/vocabulary/archiveErrorLabels';
   import type { PickedArchive } from '$lib/data/archive/pick';
@@ -23,7 +34,7 @@
   import type { DaylioPreview } from '$lib/data/archive/daylio';
   import { DaylioBackupError, type DaylioBackupPreview, type DaylioSkipKind } from '$lib/data/archive/daylioBackup';
   import { normalizePhoto } from '$lib/data/photos/normalize';
-  import { recognizeSource } from '$lib/data/archive/sources';
+  import { recognizeSource, type ArchiveSource } from '$lib/data/archive/sources';
   import { IMPORT_FILE_SIZE_CEILING_BYTES } from '$lib/data/archive/zipReader';
   import { checkDaylioCsvFileSize, ImportTooLargeError } from '$lib/data/archive/daylioInputBudget';
   import type { ArchiveImportLogRecord } from '$lib/data/archive/payload';
@@ -49,6 +60,10 @@
   import { periodicCheck } from '$lib/data/backgroundSchedulers';
 
   let android = $derived(isAndroid());
+  /* The web build's folder block: Chrome and Edge, which have the folder picker. Elsewhere
+     the block is absent and the manual export above is the backup (ADR-0063). */
+  const webFolder = !isAndroid() && folderPickerAvailable();
+  const webPasswordDoor = journalBackupPasswordDoor(journal.archive);
   let backupAge = $derived(backupAgeDays(prefs.lastBackupAt));
   let standing = $derived(backupStanding(prefs.lastBackupAt));
   /* The last-backup mark comes and goes on this screen: a first export puts
@@ -95,15 +110,14 @@
      yet" and belongs to the field rather than to the flow. */
   let impErrorKind = $state<RestoreFailureKind | ''>('');
   let plainSheet = $state<'csv' | 'json' | null>(null);
+  /* One Daylio sheet for both of Daylio's files. Which preview is set says
+     which file was picked: a CSV export or a .daylio backup. */
   let daylioSheet = $state(false);
   let daylioName = $state('');
-  let daylioPreview = $state.raw<DaylioPreview | null>(null);
   let daylioError = $state('');
+  let daylioPreview = $state.raw<DaylioPreview | null>(null);
   let daylioImporting = $state(false);
-  let backupSheet = $state(false);
-  let backupName = $state('');
   let backupPreview = $state.raw<DaylioBackupPreview | null>(null);
-  let backupError = $state('');
   let backupImporting = $state(false);
   let importLog = $state.raw<ArchiveImportLogRecord[]>([]);
   let exportWarningOpen = $state(false);
@@ -118,6 +132,14 @@
   let autoLastFailureReason = $state<string | null>(null);
   let autoHasPassword = $state(false);
   let autoBusy = $state(false);
+  /* The first status read has landed, and a frame has passed since. The block's status
+     waits for the first (nothing is painted that the read then replaces) and opens in place
+     only after the second, so a block that opens already set up lays it out at once. */
+  let autoLoaded = $state(false);
+  let autoSettled = $state(false);
+  /* The status and "Back up now" lead the block only once there is something to back up;
+     until then the settings that make a backup possible come first. */
+  const autoReady = $derived(autoLoaded && autoDestinationUri !== null && autoHasPassword && prefs.autoExportEnabled);
 
   /* Five bars for six operations.
      Import and verify share one because they share their two buttons and
@@ -193,14 +215,20 @@
      with its own transition off, and fades in a frame later rather than
      sliding from off to on as the screen arrives. */
   let autoFolderLoaded = $state(false);
-  const folderSyncState = $derived(
+  /* On the web, a switch that is on while the browser no longer grants the folder says so
+     here: sync cannot look until a click allows the folder again. */
+  const folderSyncState = $derived.by(() =>
     !autoFolderLoaded ? null
+      : autoFolderSync && webLost ? 'needs-access'
       : autoFolderOutcome == null || autoFolderAt == null ? 'never'
       : autoFolderOutcome === 'merged' || autoFolderOutcome === 'wrong-password' || autoFolderOutcome === 'no-space'
         ? autoFolderOutcome
       : 'failed'
   );
   const folderWhen = $derived(stampText(autoFolderAt));
+  const autoFolderLine = $derived(
+    !autoLoaded ? '' : (autoDestination ?? (autoDestinationUri ? m.exp_auto_destination_chosen() : m.exp_auto_destination_missing()))
+  );
 
   function applyAutoStatus(status: AutoExportStatus) {
     prefs.autoExportEnabled = status.enabled;
@@ -214,10 +242,19 @@
     autoDeferredAt = status.deferredAt ?? null;
     autoLastFailureAt = status.lastFailureAt;
     autoLastFailureReason = status.lastFailureReason;
-    autoFolderSync = status.folderSync ?? false;
-    autoFolderOutcome = status.folderLastOutcome ?? null;
-    autoFolderAt = status.folderLastAt ?? null;
+    applyFolderSync(status.folderSync ?? false, status.folderLastOutcome ?? null, status.folderLastAt ?? null);
+  }
+
+  /* The switch takes its state while hidden, then fades in a frame later (autoFolderLoaded). */
+  function applyFolderSync(enabled: boolean, outcome: FolderSyncOutcome | null, at: number | null) {
+    autoFolderSync = enabled;
+    autoFolderOutcome = outcome;
+    autoFolderAt = at;
     if (!autoFolderLoaded) requestAnimationFrame(() => requestAnimationFrame(() => (autoFolderLoaded = true)));
+    if (!autoLoaded) {
+      autoLoaded = true;
+      requestAnimationFrame(() => (autoSettled = true));
+    }
   }
 
   async function refreshAutoStatus() {
@@ -281,7 +318,7 @@
     if (passwordSaving) return;
     passwordSaving = true;
     try {
-      const result = await changeBackupPassword(newBackupPass, repeatBackupPass);
+      const result = await changeBackupPassword(newBackupPass, repeatBackupPass, webFolder ? webPasswordDoor : undefined);
       if (result !== 'saved') {
         passwordErrorAt = result === 'mismatch' ? 'repeat' : 'new';
         passwordError =
@@ -294,6 +331,7 @@
       }
       autoHasPassword = true;
       passwordSheet = false;
+      if (webFolder) checkWebBackupNow();
       toast(sheetChanging ? m.exp_backup_password_changed_toast() : m.exp_backup_password_saved_toast());
       if (enableAfterPassword) {
         prefs.autoExportEnabled = true;
@@ -321,6 +359,7 @@
   }
 
   async function setFolderSync(enabled: boolean) {
+    if (webFolder) return setWebFolderSync(enabled);
     if (!android) return;
     autoFolderSync = enabled;
     try {
@@ -443,11 +482,175 @@
     }
   }
 
+  /* The web build's folder, and what the browser grants for it now. Both are read, never
+     asked for: only a click may bring up the browser's prompt (the folder rule). Until the
+     first read lands, `webLoaded` holds every state line at nothing, so no wording is
+     painted that the read then replaces. */
+  let webDestination = $state.raw<WebBackupDestination | null>(null);
+  let webAccess = $state<FolderAccess | null>(null);
+  let webLoaded = $state(false);
+  const webLost = $derived(webDestination !== null && webAccess === 'lost');
+  // As on Android (autoReady): the status leads once a folder and a password exist.
+  const webReady = $derived(webLoaded && webDestination !== null && autoHasPassword);
+  let webSettled = $state(false);
+  const webFolderLine = $derived(!webLoaded ? '' : (webDestination?.folder.name ?? m.exp_auto_destination_missing()));
+  const webSuccessLine = $derived(
+    !webLoaded ? '' : m.exp_auto_last_success({ when: stampText(webDestination?.lastSuccessAt ?? null) })
+  );
+  /* A backup that did not land, with its time, until one does. A blocked one shows only
+     while access is still lost: once it is back, the next check writes it. */
+  const webFailedAt = $derived(webDestination?.lastFailure?.kind === 'failed' ? webDestination.lastFailure.at : null);
+  const webWaitingSince = $derived(
+    webDestination?.lastFailure?.kind === 'lost-access' ? webDestination.lastFailure.at : null
+  );
+
+  async function refreshWebFolder() {
+    if (!webFolder) return;
+    try {
+      const [destination, hasPassword, sync] = await Promise.all([
+        loadBackupDestination(),
+        journal.archive.hasBackupPassword(),
+        loadFolderSync()
+      ]);
+      webDestination = destination;
+      webAccess = destination ? await folderAccess(destination.folder) : null;
+      autoHasPassword = hasPassword;
+      applyFolderSync(sync.enabled, sync.last?.outcome ?? null, sync.last?.at ?? null);
+    } catch (error) {
+      console.error('could not read the backup folder', error);
+    } finally {
+      if (!webLoaded) requestAnimationFrame(() => (webSettled = true));
+      webLoaded = true;
+    }
+  }
+
+  async function pickWebFolder() {
+    if (autoBusy) return;
+    autoBusy = true;
+    try {
+      const folder = await pickBackupFolder();
+      if (!folder) return;
+      webDestination = await saveBackupDestination(folder);
+      webAccess = await folderAccess(folder);
+      toast(m.exp_auto_destination_saved());
+      // A new folder has no backup yet, so one is due as soon as there is a password.
+      checkWebBackupNow();
+    } catch (error) {
+      console.error('could not pick the backup folder', error);
+      toast(m.exp_auto_config_failed());
+    } finally {
+      autoBusy = false;
+    }
+  }
+
+  /* The lost-access state's button: the same folder, asked for again from this click. On a
+     later visit in a tab this is where the browser offers "Allow on every visit". */
+  async function allowWebFolderAgain() {
+    if (!webDestination || autoBusy) return;
+    webAccess = await askFolderAccess(webDestination.folder);
+    // A backup that was waiting for the folder runs now rather than at the next check.
+    if (webAccess === 'granted') checkWebBackupNow();
+  }
+
+  /* Nothing runs at the switch: the next open looks, as on Android. */
+  async function setWebFolderSync(enabled: boolean) {
+    autoFolderSync = enabled;
+    try {
+      await setFolderSyncEnabled(enabled);
+    } catch (error) {
+      console.error('could not configure folder sync', error);
+      autoFolderSync = !enabled;
+      toast(m.exp_auto_config_failed());
+    }
+  }
+
+  function setWebSchedule(value: string) {
+    prefs.autoExportSchedule = value === 'monthly' ? 'monthly' : 'weekly';
+  }
+
+  async function backupNowToWebFolder() {
+    if (autoBusy || checkingPassword) return;
+    const destination = webDestination;
+    if (!destination) {
+      toast(m.exp_auto_pick_destination_first());
+      return;
+    }
+    checkingPassword = true;
+    try {
+      /* A click, so it may ask for the folder again. Asked first, before any journal read,
+         because the browser's prompt needs this click's activation, which lasts seconds. */
+      webAccess = await folderAccess(destination.folder);
+      if (webAccess === 'lost') webAccess = await askFolderAccess(destination.folder);
+      if (webAccess === 'lost') return;
+      // The same two rules as Android: the saved password seals it, the field only checks.
+      const check = await checkBackupNow(expPass, webPasswordDoor);
+      if (!check.ok) {
+        if (check.problem === 'no-password') openPasswordSheet();
+        else toast(m.exp_backup_password_wrong(), { kind: 'failed' });
+        return;
+      }
+    } catch (error) {
+      console.error('could not check the backup password', error);
+      toast(m.exp_auto_failed());
+      return;
+    } finally {
+      checkingPassword = false;
+    }
+
+    autoBusy = true;
+    autoLabel = m.exp_running_packing();
+    const stop = new AbortController();
+    autoProgress.start({ onCancel: () => stop.abort() });
+    try {
+      const { result, destination: next } = await backUpToWebFolder(destination, {
+        watch: {
+          signal: stop.signal,
+          onProgress: (done, total) => {
+            // Packed; what is left is writing and reading it back, which has no count.
+            if (done === total) {
+              autoLabel = m.exp_auto_running_writing();
+              autoProgress.report(0, 0);
+              return;
+            }
+            autoProgress.report(done, total);
+          }
+        }
+      });
+      webDestination = next;
+      if (result.outcome === 'ok') {
+        await autoProgress.finish();
+        toast(m.exp_auto_saved_toast());
+      } else if (result.outcome === 'lost-access') {
+        autoProgress.abandon();
+        webAccess = 'lost';
+        toast(m.exp_web_access_lost(), { kind: 'failed' });
+      } else if (result.outcome === 'cancelled') {
+        autoProgress.abandon();
+        toast(m.exp_cancelled());
+      } else {
+        autoProgress.abandon();
+        console.error('the folder backup failed', result.reason);
+        toast(m.exp_auto_failed());
+      }
+    } catch (error) {
+      autoProgress.abandon();
+      console.error('the folder backup failed', error);
+      toast(m.exp_auto_failed());
+    } finally {
+      autoBusy = false;
+    }
+  }
+
   onMount(() => {
-    const statusCheck = periodicCheck(() => void refreshAutoStatus());
-    if (android) statusCheck.start();
+    const statusCheck = periodicCheck(() => void (webFolder ? refreshWebFolder() : refreshAutoStatus()));
+    if (android || webFolder) statusCheck.start();
+    // A scheduled backup that lands, fails or waits while this screen is open shows at once.
+    const unsubscribe = webFolder ? onWebBackupChange(() => void refreshWebFolder()) : () => {};
     void refreshImportLog();
-    return statusCheck.stop;
+    return () => {
+      statusCheck.stop();
+      unsubscribe();
+    };
   });
 
   async function refreshImportLog() {
@@ -667,29 +870,83 @@
   function openDaylio() {
     daylioName = '';
     daylioPreview = null;
+    backupPreview = null;
     daylioError = '';
     daylioSheet = true;
   }
 
   async function chooseDaylio() {
+    let source: ArchiveSource['name'] | undefined;
     try {
-      const [file] = await chooseFiles('.csv,text/csv');
+      // Some Android file providers type a .daylio file as
+      // application/octet-stream rather than zip, and Capacitor's picker
+      // greys out a file that matches no accept entry at all -
+      // application/zip alone made that file unselectable.
+      const [file] = await chooseFiles('.csv,text/csv,.daylio,application/zip,application/octet-stream');
       if (!file) return;
       daylioName = file.name;
       daylioPreview = null;
+      backupPreview = null;
       daylioError = '';
-      // Before `File.text()` reads the whole file into a string.
-      checkDaylioCsvFileSize(file.size);
+
+      // Checked before the file is buffered at all: a corrupted or hostile
+      // member's declared size is zipReader.ts's job, but the file's own
+      // size on disk is cheaper to refuse before a single byte is read.
+      if (file.size === 0) {
+        daylioError = m.dlb_file_empty();
+        return;
+      }
+      if (file.size > IMPORT_FILE_SIZE_CEILING_BYTES) {
+        daylioError = m.dlb_file_too_large();
+        return;
+      }
+
+      // The file says what it is, not its name (archive/sources.ts). A CSV
+      // shows by its header, so the first bytes are enough, and its own
+      // 32 MiB limit is checked before the whole file is read. A backup
+      // shows only by its ZIP directory, which sits at the end.
+      const head = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
+      let bytes: Uint8Array | null = null;
+      if (recognizeSource(head)?.name === 'daylio') {
+        source = 'daylio';
+      } else {
+        bytes = new Uint8Array(await file.arrayBuffer());
+        source = recognizeSource(bytes)?.name;
+      }
       const { tagLabels } = await import('$lib/data/vocabulary/import-labels');
-      daylioPreview = await journal.archive.previewDaylioImport(await file.text(), { tagLabels });
-      if (daylioPreview.unmappedMoodLabels.length > 0) {
-        daylioError = m.daylio_unmapped({ labels: daylioPreview.unmappedMoodLabels.join(', ') });
+      if (source === 'daylio') {
+        checkDaylioCsvFileSize(file.size);
+        daylioPreview = await journal.archive.previewDaylioImport(await file.text(), { tagLabels });
+        if (daylioPreview.unmappedMoodLabels.length > 0) {
+          daylioError = m.daylio_unmapped({ labels: daylioPreview.unmappedMoodLabels.join(', ') });
+        }
+      } else if (source === 'daylio-backup' && bytes) {
+        backupPreview = await journal.archive.previewDaylioBackupImport(bytes, { tagLabels });
+        if (backupPreview.unmappedMoodNames.length > 0) {
+          daylioError = m.dlb_unmapped({ names: backupPreview.unmappedMoodNames.join(', ') });
+        }
+      } else {
+        daylioError = m.daylio_unreadable();
       }
     } catch (error) {
       console.error('the Daylio preview failed', error);
       daylioPreview = null;
-      // Same rule as importFailure: the parse detail is a console diagnostic.
-      daylioError = error instanceof ImportTooLargeError ? m.daylio_too_large() : m.daylio_unreadable();
+      backupPreview = null;
+      /* The parse detail is a console diagnostic, like importFailure's,
+         and the error's own `kind` is what this branches on. One kind gets
+         its own sentence: an iPhone backup is a different schema rather
+         than a damaged file, and telling somebody their file is unreadable
+         when the real answer is "not this platform" sends them looking for
+         a fix that does not exist. A ceiling refusal is its own case too,
+         ahead of the rest: it isn't a corrupt container. */
+      const backup = source === 'daylio-backup';
+      if (error instanceof ImportTooLargeError) {
+        daylioError = backup ? m.dlb_too_large() : m.daylio_too_large();
+      } else if (error instanceof DaylioBackupError && error.kind === 'platform') {
+        daylioError = m.dlb_not_android();
+      } else {
+        daylioError = backup ? m.dlb_unreadable() : m.daylio_unreadable();
+      }
     }
   }
 
@@ -718,17 +975,6 @@
     } finally {
       daylioImporting = false;
     }
-  }
-
-  /* The backup import, beside the CSV one above and deliberately not folded
-     into it: the two files carry different things, and somebody holding a
-     CSV export has a CSV export. */
-
-  function openBackup() {
-    backupName = '';
-    backupPreview = null;
-    backupError = '';
-    backupSheet = true;
   }
 
   /** What the preview counts, in the order the sheet lists them. Rows with
@@ -772,67 +1018,10 @@
 
   const nothingArriving = (preview: DaylioBackupPreview): boolean => arrivingRows(preview).length === 0;
 
-  async function chooseBackup() {
-    try {
-      // Some Android file providers type a .daylio file as
-      // application/octet-stream rather than zip, and Capacitor's picker
-      // greys out a file that matches no accept entry at all -
-      // application/zip alone made that file unselectable.
-      const [file] = await chooseFiles('.daylio,application/zip,application/octet-stream');
-      if (!file) return;
-      backupName = file.name;
-      backupPreview = null;
-      backupError = '';
-
-      // Checked before the file is buffered at all: a corrupted or hostile
-      // member's declared size is zipReader.ts's job, but the file's own
-      // size on disk is cheaper to refuse before a single byte is read.
-      if (file.size === 0) {
-        backupError = m.dlb_file_empty();
-        return;
-      }
-      if (file.size > IMPORT_FILE_SIZE_CEILING_BYTES) {
-        backupError = m.dlb_file_too_large();
-        return;
-      }
-
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      // A CSV handed to the backup row is a mistake worth naming, since the
-      // row that reads it is one screen away (archive/sources.ts).
-      if (recognizeSource(bytes)?.name === 'daylio') {
-        backupError = m.dlb_is_csv();
-        return;
-      }
-
-      const { tagLabels } = await import('$lib/data/vocabulary/import-labels');
-      backupPreview = await journal.archive.previewDaylioBackupImport(bytes, { tagLabels });
-      if (backupPreview.unmappedMoodNames.length > 0) {
-        backupError = m.dlb_unmapped({ names: backupPreview.unmappedMoodNames.join(', ') });
-      }
-    } catch (error) {
-      console.error('the Daylio backup preview failed', error);
-      backupPreview = null;
-      /* The parse detail is a console diagnostic, like importFailure's,
-         and the error's own `kind` is what this branches on. One kind gets
-         its own sentence: an iPhone backup is a different schema rather
-         than a damaged file, and telling somebody their file is unreadable
-         when the real answer is "not this platform" sends them looking for
-         a fix that does not exist. A ceiling refusal is its own case too,
-         ahead of the rest: it isn't a corrupt container. */
-      if (error instanceof ImportTooLargeError) {
-        backupError = m.dlb_too_large();
-      } else if (error instanceof DaylioBackupError && error.kind === 'platform') {
-        backupError = m.dlb_not_android();
-      } else {
-        backupError = m.dlb_unreadable();
-      }
-    }
-  }
-
   async function importBackup() {
     if (!backupPreview || backupPreview.unmappedMoodNames.length > 0 || backupImporting) return;
     backupImporting = true;
-    backupError = '';
+    daylioError = '';
     backupLabel = m.dlb_running_assets();
     backupProgress.start();
     try {
@@ -844,7 +1033,7 @@
         restoreWatcher(backupProgress, (label) => (backupLabel = label), m.dlb_running_assets)
       );
       await backupProgress.finish();
-      backupSheet = false;
+      daylioSheet = false;
       await refreshImportLog();
       toast(
         m.dlb_imported_toast({
@@ -856,7 +1045,7 @@
     } catch (error) {
       backupProgress.abandon();
       console.error('the Daylio backup import failed', error);
-      backupError = m.dlb_failed();
+      daylioError = m.dlb_failed();
     } finally {
       backupImporting = false;
     }
@@ -944,7 +1133,7 @@ The rows stand from the first frame and only their
           is the list card's own, and the separator
          between two rows is `.kit-row + .kit-row`'s rather than an `.hr`
          written out per row. -->
-    <ListCard>
+    <ListCard role="chrome">
       {#each importLog as record (record.id)}
         <ListRow
           static
@@ -994,97 +1183,161 @@ The rows stand from the first frame and only their
         onChange={setAutoEnabled} />
     </div>
 
-    <div class="spread">
-      <span class="small muted">{m.exp_auto_destination_label()}</span>
-      <button class="btn btn-soft" type="button" onclick={pickAutoDestination} disabled={autoBusy}>
-        <span>{autoDestinationUri ? m.exp_auto_change_destination() : m.exp_auto_choose_destination()}</span>
-      </button>
-    </div>
-    <p class="muted small">
-      {m.exp_auto_destination_note()}
-    </p>
-    <p class="muted small">
-      {autoDestination ?? (autoDestinationUri ? m.exp_auto_destination_chosen() : m.exp_auto_destination_missing())}
-    </p>
+    <!-- What happened first, once backups are on with a folder and a password: the last
+         backup and "Back up now". Until then the settings below are what to do first. -->
+    {#if autoReady}
+      <div class="backup-status" data-backup-status-block transition:disclose={{ skip: !autoSettled }}>
+        <div role="status" aria-live="polite" aria-atomic="true" data-auto-backup-status>
+          <p class="backup-when">{m.exp_auto_last_success({ when: stampText(autoLastSuccessAt) })}</p>
+          {#if autoSnapshotAt != null}
+            <p class="backup-note">{m.exp_auto_snapshot({ when: stampText(autoSnapshotAt) })}</p>
+          {/if}
+          {#if autoDeferredAt != null}
+            <p class="backup-note">{m.exp_auto_deferred()}</p>
+          {:else if autoStagedAt != null}
+            <p class="backup-note">{m.exp_auto_staged({ when: stampText(autoStagedAt) })}</p>
+          {/if}
+          {#if autoLastFailureAt !== null}
+            <p class="backup-note">{m.exp_auto_last_failure({ when: stampText(autoLastFailureAt) })}</p>
+            {#if autoLastFailureReason}
+              <p class="backup-note">{m.exp_auto_failed()}</p>
+            {/if}
+          {/if}
+        </div>
+        <button class="btn btn-soft btn-block" type="button" onclick={backupNowToDestination} disabled={autoBusy}>
+          <span>{autoBusy ? m.exp_auto_running() : m.exp_auto_backup_now()}</span>
+        </button>
+        <Progress run={autoProgress} label={autoLabel} handle="auto-export" />
+      </div>
+    {/if}
 
-    <!-- The backup password's own row: the one place it is set or changed. Both wordings of
-         the button and of the line under it are always laid out in one grid cell and only
-         their opacity moves, so the row keeps its size when a password is first saved. -->
-    <div class="spread" data-backup-password-row>
-      <span class="small muted">{m.backup_password_label()}</span>
-      <button class="btn btn-soft" type="button" onclick={() => openPasswordSheet()} disabled={autoBusy}
-        data-change-backup-password>
-        <span class="swap">
-          <span class:is-on={!autoHasPassword} aria-hidden={autoHasPassword}>{m.exp_backup_password_set()}</span>
-          <span class:is-on={autoHasPassword} aria-hidden={!autoHasPassword}>{m.exp_backup_password_change()}</span>
+    <!-- The settings as labelled fields. The folder field is the picker and holds the
+         folder's name; held until the first read, as the password field is. -->
+    <div class="field" class:is-held={!autoLoaded}>
+      <span class="field-label" id="auto-folder-label">{m.exp_auto_destination_label()}</span>
+      <button class="input pick press-wide" type="button" onclick={pickAutoDestination} disabled={autoBusy}
+        id="auto-folder-pick" aria-labelledby="auto-folder-label auto-folder-pick" data-auto-pick-folder>
+        <Icon name="documents" size={18} />
+        <span class="pick-value keyed" class:is-missing={autoLoaded && autoDestinationUri === null}>
+          {#key autoFolderLine}
+            <span in:markFade|global out:markLeave|global>{autoFolderLine || '\u00a0'}</span>
+          {/key}
+        </span>
+        <span class="pick-action swap">
+          <span class:is-on={!autoDestinationUri} aria-hidden={!!autoDestinationUri}>{m.exp_auto_choose_destination()}</span>
+          <span class:is-on={!!autoDestinationUri} aria-hidden={!autoDestinationUri}>{m.exp_auto_change_destination()}</span>
         </span>
       </button>
+      <p class="pick-hint">{m.exp_auto_destination_note()}</p>
     </div>
-    <p class="muted small swap" data-backup-password-state={autoHasPassword ? 'saved' : 'missing'}>
-      <span class:is-on={autoHasPassword} aria-hidden={!autoHasPassword}>{m.exp_auto_password_saved()}</span>
-      <span class:is-on={!autoHasPassword} aria-hidden={autoHasPassword}>{m.exp_auto_password_missing()}</span>
-    </p>
 
-    <!-- Folder sync: the folder above, read back. Always laid out, so switching it moves
-         nothing on the screen. -->
-    <div class="spread" data-folder-sync-row>
-      <span class="small muted">{m.exp_folder_title()}</span>
-      <span class="folder-switch" class:is-loaded={autoFolderLoaded}>
-        <Switch checked={autoFolderSync} label={m.exp_folder_title()} onChange={setFolderSync} />
-      </span>
-    </div>
-    <p class="muted small">{m.exp_folder_note()}</p>
-    <!-- Every wording laid out in one cell and crossfaded, so the first
-         status read and a later outcome change no height and swap no text
-         in a frame (the backup password line's own pattern). -->
-    <p class="muted small swap" data-folder-sync-state={folderSyncState ?? 'loading'}>
-      <span class:is-on={folderSyncState === 'never'} aria-hidden={folderSyncState !== 'never'}>{m.exp_folder_never()}</span>
-      <span class:is-on={folderSyncState === 'merged'} aria-hidden={folderSyncState !== 'merged'}>{m.exp_folder_last_merged({ when: folderWhen })}</span>
-      <span class:is-on={folderSyncState === 'wrong-password'} aria-hidden={folderSyncState !== 'wrong-password'}>{m.exp_folder_last_wrong_password({ when: folderWhen })}</span>
-      <span class:is-on={folderSyncState === 'failed'} aria-hidden={folderSyncState !== 'failed'}>{m.exp_folder_last_failed({ when: folderWhen })}</span>
-      <span class:is-on={folderSyncState === 'no-space'} aria-hidden={folderSyncState !== 'no-space'}>{m.exp_folder_last_no_space({ when: folderWhen })}</span>
-    </p>
+    {@render passwordField('auto', autoLoaded)}
 
-    {#if prefs.autoExportEnabled}
-      <div class="spread">
-        <span class="small muted">{m.exp_schedule()}</span>
+    <div class="field" class:is-held={!autoLoaded}>
+      <span class="field-label">{m.exp_schedule()}</span>
+      <div>
         <Segmented name={m.exp_schedule()}
           options={[{ value: 'weekly', label: m.exp_schedule_weekly() }, { value: 'monthly', label: m.exp_schedule_monthly() }]}
           value={prefs.autoExportSchedule}
           onChange={setAutoSchedule} />
       </div>
+      <p class="pick-hint">{m.exp_auto_native_limits()}</p>
+    </div>
 
-      <button class="btn btn-soft" type="button"
-        onclick={backupNowToDestination} disabled={autoBusy}>
-        <span>{autoBusy ? m.exp_auto_running() : m.exp_auto_backup_now()}</span>
-      </button>
-      <Progress run={autoProgress} label={autoLabel} handle="auto-export" />
+    {@render folderSyncRows()}
+  {/if}
+
+  {#if webFolder}
+    <!-- The web build's half of the block above, in Chrome and Edge, laid out the same way:
+         the status first once a folder and a password exist, then the settings as fields.
+         Every line whose wording depends on a read waits for it (`webLoaded`) and crossfades
+         in, so nothing is painted that the read then replaces. -->
+    <SectionHeading text={m.exp_web_title()} />
+
+    <!-- The lost-access state. It opens its own height, so the rows under it move in the same
+         frames, and closes the same way once access is back. -->
+    {#if webLost}
+      <div class="notice notice-warn web-access-lost" role="status" data-web-access-lost transition:disclose>
+        <Icon name="alert" size={20} />
+        <div class="notice-body stack-3">
+          <p>{m.exp_web_access_lost()}</p>
+          <p class="small">{m.exp_web_access_hint()}</p>
+          <div>
+            <button class="btn btn-soft" type="button" onclick={allowWebFolderAgain} disabled={autoBusy} data-web-allow-again>
+              <span>{m.exp_web_access_allow()}</span>
+            </button>
+          </div>
+        </div>
+      </div>
     {/if}
 
-    <div role="status" aria-live="polite" aria-atomic="true" data-auto-backup-status>
-      <p class="muted small">
-        {m.exp_auto_last_success({ when: stampText(autoLastSuccessAt) })}
-      </p>
-      {#if autoSnapshotAt != null}
-        <p class="small muted">{m.exp_auto_snapshot({ when: stampText(autoSnapshotAt) })}</p>
-      {/if}
-      {#if autoDeferredAt != null}
-        <p class="small muted">{m.exp_auto_deferred()}</p>
-      {:else if autoStagedAt != null}
-        <p class="small muted">{m.exp_auto_staged({ when: stampText(autoStagedAt) })}</p>
-      {/if}
-      <p class="small muted">
-        {m.exp_auto_native_limits()}
-      </p>
-      {#if autoLastFailureAt !== null}
-        <p class="muted small">
-          {m.exp_auto_last_failure({ when: stampText(autoLastFailureAt) })}
-        </p>
-        {#if autoLastFailureReason}
-          <p class="muted small">{m.exp_auto_failed()}</p>
-        {/if}
-      {/if}
+    {#if webReady}
+      <div class="backup-status" data-backup-status-block transition:disclose={{ skip: !webSettled }}>
+        <div role="status" aria-live="polite" aria-atomic="true" data-auto-backup-status>
+          <p class="backup-when keyed" data-web-last-success={webDestination?.lastSuccessAt ?? 'never'}>
+            {#key webSuccessLine}
+              <span in:markFade|global out:markLeave|global>{webSuccessLine || '\u00a0'}</span>
+            {/key}
+          </p>
+          <!-- Each opens its own height, apart from the lost-access notice above: the notice
+               opens on the screen's own read and the schedule records a blocked backup a moment
+               later, so a line inside the notice would grow it after its opening had measured it. -->
+          {#if webFailedAt !== null}
+            <div transition:disclose>
+              <p class="backup-note" data-web-last-failure={webFailedAt}>
+                {m.exp_auto_last_failure({ when: stampText(webFailedAt) })}
+              </p>
+            </div>
+          {/if}
+          {#if webWaitingSince !== null && webLost}
+            <div transition:disclose>
+              <p class="backup-note" data-web-waiting-since={webWaitingSince}>
+                {m.exp_web_backup_waiting({ when: stampText(webWaitingSince) })}
+              </p>
+            </div>
+          {/if}
+        </div>
+        <button class="btn btn-soft btn-block" type="button" onclick={backupNowToWebFolder} disabled={autoBusy} data-web-backup-now>
+          <span>{autoBusy ? m.exp_auto_running() : m.exp_auto_backup_now()}</span>
+        </button>
+        <Progress run={autoProgress} label={autoLabel} handle="auto-export" />
+      </div>
+    {/if}
+
+    <div class="field" class:is-held={!webLoaded}>
+      <span class="field-label" id="web-folder-label">{m.exp_auto_destination_label()}</span>
+      <button class="input pick press-wide" type="button" onclick={pickWebFolder} disabled={autoBusy}
+        id="web-folder-pick" aria-labelledby="web-folder-label web-folder-pick" data-web-pick-folder>
+        <Icon name="documents" size={18} />
+        <!-- Keyed on its wording, so a first read or another folder crossfades in one cell. -->
+        <span class="pick-value keyed" class:is-missing={webLoaded && !webDestination}
+          data-web-folder={!webLoaded ? 'loading' : webDestination ? 'chosen' : 'missing'}>
+          {#key webFolderLine}
+            <span in:markFade|global out:markLeave|global>{webFolderLine || '\u00a0'}</span>
+          {/key}
+        </span>
+        <span class="pick-action swap">
+          <span class:is-on={!webDestination} aria-hidden={!!webDestination}>{m.exp_auto_choose_destination()}</span>
+          <span class:is-on={!!webDestination} aria-hidden={!webDestination}>{m.exp_auto_change_destination()}</span>
+        </span>
+      </button>
+      <p class="pick-hint">{m.exp_auto_destination_note()}</p>
     </div>
+
+    {@render passwordField('web', webLoaded)}
+
+    <div class="field" class:is-held={!webLoaded}>
+      <span class="field-label">{m.exp_schedule()}</span>
+      <div>
+        <Segmented name={m.exp_schedule()}
+          options={[{ value: 'weekly', label: m.exp_schedule_weekly() }, { value: 'monthly', label: m.exp_schedule_monthly() }]}
+          value={prefs.autoExportSchedule}
+          onChange={setWebSchedule} />
+      </div>
+      <p class="pick-hint" data-web-schedule-note>{m.exp_web_schedule_note()}</p>
+    </div>
+
+    {@render folderSyncRows()}
   {/if}
 
   <SectionHeading text={m.imp_section()} />
@@ -1113,7 +1366,7 @@ The rows stand from the first frame and only their
   <Field label={m.imp_how_label()} legend>
     {#snippet children(id)}
       <div role="radiogroup" tabindex="-1" aria-labelledby={id} use:rovingRadio data-import-modes>
-        <ListCard>
+        <ListCard role="chrome">
           {#each IMPORT_MODES as mode (mode.value)}
             <ListRow
               key={`import-${mode.value}`}
@@ -1146,9 +1399,13 @@ The rows stand from the first frame and only their
        broke onto two lines. Import is the block, the act this section is
        for; checking a backup is the lighter one under it. -->
   <div class="stack-3">
-    <button class="btn btn-soft btn-block" data-import onclick={requestImport} disabled={importing || verifying}>
-      <span>{importing ? m.imp_running() : m.imp_run()}</span>
-    </button>
+    {#if __PUBLIC_DEMO__}
+      {@render demoStopsHere()}
+    {:else}
+      <button class="btn btn-soft btn-block" data-import onclick={requestImport} disabled={importing || verifying}>
+        <span>{importing ? m.imp_running() : m.imp_run()}</span>
+      </button>
+    {/if}
     <button class="btn btn-ghost btn-block" data-verify onclick={doVerify} disabled={importing || verifying}>
       <Icon name="shield" size={18} />
       <span>{verifying ? m.verify_running() : m.verify_run()}</span>
@@ -1157,24 +1414,16 @@ The rows stand from the first frame and only their
   <!-- One bar for the two buttons above it: they are disabled by each
        other, so only one of them is ever running. -->
   <Progress run={importProgress} label={importLabel} handle="import" />
-  <!-- Two entries of one list: the hairlines the list card draws are what separates them
-       and what says where they begin and end, so the tonal ground each row used to carry is
-       gone. The `.hr` that used to sit above them was doing the list card's job. -->
+  <!-- One row for both of Daylio's files, in a list card: its hairlines say where the row
+       begins and ends, which the `.hr` that used to sit above it was doing. -->
   <div data-import-rows>
-    <ListCard>
+    <ListCard role="chrome">
       <ListRow
         icon="book"
         title={m.daylio_row_title()}
         subtitle={m.daylio_row_sub()}
         onclick={openDaylio}
         data-daylio
-      />
-      <ListRow
-        icon="package"
-        title={m.dlb_row_title()}
-        subtitle={m.dlb_row_sub()}
-        onclick={openBackup}
-        data-daylio-backup
       />
     </ListCard>
   </div>
@@ -1195,9 +1444,13 @@ The rows stand from the first frame and only their
       </div>
     </div>
     <div class="stack-3">
-      <button class="btn btn-danger" data-confirm-export onclick={confirmExport}>
-        <span>{exportWithoutPassword ? m.exp_nopass_confirm() : m.exp_warning_confirm()}</span>
-      </button>
+      {#if __PUBLIC_DEMO__}
+        {@render demoStopsHere()}
+      {:else}
+        <button class="btn btn-danger" data-confirm-export onclick={confirmExport}>
+          <span>{exportWithoutPassword ? m.exp_nopass_confirm() : m.exp_warning_confirm()}</span>
+        </button>
+      {/if}
       <button class="btn btn-ghost" onclick={() => (exportWarningOpen = false)}><span>{m.cancel()}</span></button>
     </div>
   </Sheet>
@@ -1254,9 +1507,13 @@ The rows stand from the first frame and only their
         </div>
       </div>
       <div class="stack-3">
-        <button class="btn btn-danger" data-confirm-plain onclick={confirmPlain}>
-          <span>{m.plain_confirm({ format: plainSheet.toUpperCase() })}</span>
-        </button>
+        {#if __PUBLIC_DEMO__}
+          {@render demoStopsHere()}
+        {:else}
+          <button class="btn btn-danger" data-confirm-plain onclick={confirmPlain}>
+            <span>{m.plain_confirm({ format: plainSheet.toUpperCase() })}</span>
+          </button>
+        {/if}
         <button class="btn btn-ghost" onclick={() => (plainSheet = null)}><span>{m.cancel()}</span></button>
       </div>
     {/if}
@@ -1273,7 +1530,7 @@ The rows stand from the first frame and only their
         {m.imp_replace_note()}
       </div>
     </div>
-    <ListCard>
+    <ListCard role="chrome">
       <ListRow
         key="replace-backup"
         icon="download"
@@ -1312,6 +1569,10 @@ The rows stand from the first frame and only their
       </div>
     {/if}
     {#if daylioPreview}
+      <div class="notice notice-info" style="margin-bottom:var(--space-4)" data-daylio-csv-note>
+        <Icon name="info" size={20} />
+        <div class="notice-body">{m.daylio_csv_note()}</div>
+      </div>
       <div class="kit-panel" data-kit-surface style="margin-bottom:var(--space-4)">
         <div class="rows-divide value-row"><span>{m.daylio_entries_to_add()}</span><strong>{daylioPreview.entryCount}</strong></div>
         <div class="rows-divide value-row">
@@ -1319,7 +1580,6 @@ The rows stand from the first frame and only their
           <strong>{m.daylio_tag_counts({ matched: String(daylioPreview.matchedTagCount), new: String(daylioPreview.newTagCount) })}</strong>
         </div>
         <div class="rows-divide value-row"><span>{m.daylio_notes_row()}</span><strong>{m.daylio_notes_kept()}</strong></div>
-        <div class="rows-divide value-row"><span>{m.photos_row()}</span><strong>{m.daylio_photos_absent()}</strong></div>
         <div class="hr"></div>
         <p class="small" style="margin-bottom:var(--space-2)"><strong>{m.daylio_mood_mapping()}</strong></p>
         {#if daylioPreview.moodMappings.length > 0}
@@ -1334,36 +1594,6 @@ The rows stand from the first frame and only their
         {/if}
       </div>
       <p class="muted small" style="margin-bottom:var(--space-4)">{m.daylio_always_merge()}</p>
-    {/if}
-    <div class="stack-3">
-      {#if daylioPreview}
-        <button class="btn btn-primary" data-confirm-daylio onclick={importDaylio}
-          disabled={daylioPreview.unmappedMoodLabels.length > 0 || daylioImporting}>
-          <span>{daylioImporting ? m.imp_running() : m.daylio_confirm({ count: daylioPreview.entryCount })}</span>
-        </button>
-      {/if}
-      <Progress run={daylioProgress} label={m.daylio_running_rows()} handle="daylio" />
-      <button class="btn btn-ghost" onclick={() => (daylioSheet = false)}><span>{m.cancel()}</span></button>
-    </div>
-  </Sheet>
-
-  <Sheet bind:open={backupSheet} title={m.dlb_sheet_title()}>
-    <h3>{m.dlb_sheet_title()}</h3>
-    <Field label={m.dlb_file_label()} legend>
-      {#snippet children()}
-        <button class="input" style="text-align:left;color:var(--text-2)" data-pick-backup onclick={chooseBackup}>
-          <Icon name="upload" size={18} />
-          <span style={backupName ? 'color:var(--text)' : ''}>
-            {backupName || m.dlb_file_placeholder()}
-          </span>
-        </button>
-      {/snippet}
-    </Field>
-    {#if backupError}
-      <div class="notice notice-danger" style="margin-bottom:var(--space-4)" role="alert">
-        <Icon name="alert" size={20} />
-        <div class="notice-body">{backupError}</div>
-      </div>
     {/if}
     {#if backupPreview}
       {#if backupPreview.unexpectedVersion !== null}
@@ -1424,17 +1654,93 @@ The rows stand from the first frame and only their
       <p class="muted small" style="margin-bottom:var(--space-4)">{m.daylio_always_merge()}</p>
     {/if}
     <div class="stack-3">
-      {#if backupPreview && !nothingArriving(backupPreview)}
+      {#if daylioPreview && __PUBLIC_DEMO__}
+        {@render demoStopsHere()}
+      {:else if daylioPreview}
+        <button class="btn btn-primary" data-confirm-daylio onclick={importDaylio}
+          disabled={daylioPreview.unmappedMoodLabels.length > 0 || daylioImporting}>
+          <span>{daylioImporting ? m.imp_running() : m.daylio_confirm({ count: daylioPreview.entryCount })}</span>
+        </button>
+      {/if}
+      {#if backupPreview && !nothingArriving(backupPreview) && __PUBLIC_DEMO__}
+        {@render demoStopsHere()}
+      {:else if backupPreview && !nothingArriving(backupPreview)}
         <button class="btn btn-primary" data-confirm-backup onclick={importBackup}
           disabled={backupPreview.unmappedMoodNames.length > 0 || backupImporting}>
           <span>{backupImporting ? m.imp_running() : m.dlb_confirm()}</span>
         </button>
       {/if}
+      <Progress run={daylioProgress} label={m.daylio_running_rows()} handle="daylio" />
       <Progress run={backupProgress} label={backupLabel} handle="daylio-backup" />
-      <button class="btn btn-ghost" onclick={() => (backupSheet = false)}><span>{m.cancel()}</span></button>
+      <button class="btn btn-ghost" onclick={() => (daylioSheet = false)}><span>{m.cancel()}</span></button>
     </div>
   </Sheet>
 </div>
+
+{#snippet passwordField(id: string, loaded: boolean)}
+  <!-- The backup password, the one place it is set or changed: the field holds whether one
+       is saved and its action says Set or Change. Every wording is laid out in one cell and
+       only its opacity moves, so the field keeps its size when a password is first saved. -->
+  <div class="field" class:is-held={!loaded} data-backup-password-row>
+    <span class="field-label" id="{id}-password-label">{m.backup_password_label()}</span>
+    <button class="input pick press-wide" type="button" onclick={() => openPasswordSheet()} disabled={autoBusy}
+      id="{id}-password-pick" aria-labelledby="{id}-password-label {id}-password-pick" data-change-backup-password>
+      <Icon name="key" size={18} />
+      <span class="pick-value swap" class:is-missing={loaded && !autoHasPassword}
+        data-backup-password-state={!loaded ? 'loading' : autoHasPassword ? 'saved' : 'missing'}>
+        <span class:is-on={loaded && autoHasPassword} aria-hidden={!loaded || !autoHasPassword}>{m.exp_backup_password_value_saved()}</span>
+        <span class:is-on={loaded && !autoHasPassword} aria-hidden={!loaded || autoHasPassword}>{m.exp_backup_password_value_missing()}</span>
+      </span>
+      <span class="pick-action swap">
+        <span class:is-on={!autoHasPassword} aria-hidden={autoHasPassword}>{m.exp_backup_password_set()}</span>
+        <span class:is-on={autoHasPassword} aria-hidden={!autoHasPassword}>{m.exp_backup_password_change()}</span>
+      </span>
+    </button>
+    <p class="pick-hint swap">
+      <span class:is-on={loaded && autoHasPassword} aria-hidden={!loaded || !autoHasPassword}>{m.exp_backup_password_hint_saved()}</span>
+      <span class:is-on={loaded && !autoHasPassword} aria-hidden={!loaded || autoHasPassword}>{m.exp_backup_password_hint_missing()}</span>
+    </p>
+  </div>
+{/snippet}
+
+<!-- The hosted demo shows every one of these screens and stops where a file
+     would be written or read into the journal: an invented journal must not
+     reach a real one. -->
+<!-- Svelte compiles a snippet whether or not anything renders it, so the
+     branch inside is what lets a production build drop the demo's line. -->
+{#snippet folderSyncRows()}
+  <!-- Folder sync, on Android and on the web: the folder above, read back, as the block's
+       last field with its switch beside the label. Always laid out, so switching it moves
+       nothing on the screen. -->
+  <div class="field" data-folder-sync-row>
+    <div class="spread">
+      <span class="field-label">{m.exp_folder_title()}</span>
+      <span class="folder-switch" class:is-loaded={autoFolderLoaded}>
+        <Switch checked={autoFolderSync} label={m.exp_folder_title()} onChange={setFolderSync} />
+      </span>
+    </div>
+    <p class="pick-hint">{m.exp_folder_note()}</p>
+    <!-- Every wording laid out in one cell and crossfaded, so the first
+         status read and a later outcome change no height and swap no text
+         in a frame (the backup password line's own pattern). -->
+    <p class="pick-hint swap" data-folder-sync-state={folderSyncState ?? 'loading'}>
+      <span class:is-on={folderSyncState === 'never'} aria-hidden={folderSyncState !== 'never'}>{m.exp_folder_never()}</span>
+      <span class:is-on={folderSyncState === 'merged'} aria-hidden={folderSyncState !== 'merged'}>{m.exp_folder_last_merged({ when: folderWhen })}</span>
+      <span class:is-on={folderSyncState === 'wrong-password'} aria-hidden={folderSyncState !== 'wrong-password'}>{m.exp_folder_last_wrong_password({ when: folderWhen })}</span>
+      <span class:is-on={folderSyncState === 'failed'} aria-hidden={folderSyncState !== 'failed'}>{m.exp_folder_last_failed({ when: folderWhen })}</span>
+      <span class:is-on={folderSyncState === 'no-space'} aria-hidden={folderSyncState !== 'no-space'}>{m.exp_folder_last_no_space({ when: folderWhen })}</span>
+      {#if webFolder}
+        <span class:is-on={folderSyncState === 'needs-access'} aria-hidden={folderSyncState !== 'needs-access'}>{m.exp_folder_needs_access()}</span>
+      {/if}
+    </p>
+  </div>
+{/snippet}
+
+{#snippet demoStopsHere()}
+  {#if __PUBLIC_DEMO__}
+    <p class="muted small" data-demo-no-export>{m.demo_no_export()}</p>
+  {/if}
+{/snippet}
 
 <style>
   /* The stale mark's footprint, held whether a mark is in it or not. The
@@ -1494,6 +1800,73 @@ The rows stand from the first frame and only their
     transition:
       opacity var(--dur-fast) var(--ease-out),
       visibility 0s;
+  }
+  /* One cell for a line and the line replacing it, while they cross. */
+  .keyed {
+    display: grid;
+  }
+  .keyed > * {
+    grid-area: 1 / 1;
+  }
+  /* The backup blocks' status: the last backup in ink at a content title's weight, any
+     note under it in grey, and "Back up now" the column's width under them. */
+  .backup-status {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .backup-when {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+    color: var(--text);
+    margin: 0;
+  }
+  .backup-note {
+    font-size: var(--text-sm);
+    color: var(--text-2);
+    margin: var(--space-1) 0 0;
+  }
+  /* A setting's field is a button holding the current value, with its action trailing in
+     the accent ink. It is as wide as the column, so it presses at the wide depth
+     (.press-wide, press.css). */
+  .pick {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    text-align: left;
+    cursor: pointer;
+  }
+  .pick-value {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    font-weight: var(--weight-bold);
+    overflow-wrap: anywhere;
+  }
+  .pick-value.is-missing {
+    color: var(--text-2);
+    font-weight: var(--weight-medium);
+  }
+  .pick-action {
+    color: var(--accent-ink);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+  }
+  .pick-hint {
+    font-size: var(--text-sm);
+    color: var(--text-2);
+    margin: calc(-1 * var(--space-1)) 0 0;
+  }
+  /* A field whose value waits for the first read is held out of sight until it lands, then
+     fades in where it already stands. */
+  .field {
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .field.is-held {
+    opacity: 0;
+  }
+  .web-access-lost {
+    margin: var(--space-3) 0;
   }
   .folder-switch {
     display: inline-flex;

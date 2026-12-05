@@ -1,6 +1,11 @@
 /* Palette choices shared by onboarding and Settings, in picker order. */
 import { m } from '$lib/paraglide/messages';
 
+/** A long flag name carries a soft hyphen in the catalogue, where the flag
+ *  picker may break it over two lines. The hyphen is not part of the name,
+ *  so the name a screen reader hears leaves it out. */
+export const spokenPaletteName = (name: string) => name.replaceAll('\u00ad', '');
+
 export const PALETTES: [string, () => string][] = [
     ['trans', m.palette_trans],
     ['nonbinary', m.palette_nonbinary],

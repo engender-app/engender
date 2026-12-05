@@ -43,6 +43,15 @@ sudo systemctl reload nginx
 sudo certbot certonly --webroot -w /var/lib/letsencrypt -d journal.engender.app
 ```
 
+Webroot certificates renew without touching nginx, which keeps serving the old
+certificate until something reloads it. One deploy hook covers every
+certificate on the box:
+
+```bash
+printf '#!/bin/sh\nnginx -t -q && systemctl reload nginx\n' | sudo tee /etc/letsencrypt/renewal-hooks/deploy/reload-nginx
+sudo chmod 0755 /etc/letsencrypt/renewal-hooks/deploy/reload-nginx
+```
+
 After issuance, install the snippets and replace the bootstrap site with
 `deploy/nginx/journal.conf` as described below. Its HTTP challenge location
 keeps renewals out of the immutable release directories. The site serves the
@@ -75,9 +84,16 @@ origin serves gzip as before. Getting the order wrong is what to avoid: the
 snippet without the module is an unknown directive, and nginx refuses to start
 rather than ignoring it.
 
-For a hosted demo, `npm run build:demo-hosting` writes Brotli quality 11
-sidecars into `build/` after the PWA asset list has been generated. Upload
-the whole directory. The optional snippet serves those files to clients
+For a hosted demo, `npm run build:demo-hosting` builds the public demo and
+writes Brotli quality 11 sidecars into `build/` after the PWA asset list has
+been generated. Upload the whole directory, to its own origin and never into
+the Journal's release directory. The public demo is a demo build with
+`ENGENDER_PUBLIC_DEMO=1` on top: its bar says the journal is invented and
+offers only language, theme, Phone or Web and Start over, its database has a
+name of its own, it makes no install offer and links no manifest, export and
+import stop before writing anything, and its document carries
+`<meta name="robots" content="noindex">`. `tests/guards/public-demo-check.mjs`
+checks all of that against the build. The optional snippet serves those files to clients
 accepting Brotli and keeps quality 5 dynamic compression as the fallback.
 Compression adds build time and release storage; the decoded bytes stay the
 same. Use `npm run build` for Android: hosting sidecars do not belong in the
@@ -90,6 +106,81 @@ sudo ln -sf /etc/nginx/sites-available/engender-journal.conf /etc/nginx/sites-en
 sudo nginx -t
 sudo systemctl reload nginx
 ```
+
+## The public demo
+
+The demo runs at `demo.engender.app` on the Journal's VPS, with its own nginx
+site, certificate and directory. It is rebuilt from each release tag.
+
+Setting it up once:
+
+1. In the DNS panel, add an A record for `demo` pointing at the VPS. It
+   overrides the `*.engender.app` wildcard for that name. Wait until both
+   authoritative nameservers answer with the VPS before asking for a
+   certificate.
+2. Create the directory the site serves, owned by the account that uploads
+   (`journal` for the release workflow):
+
+   ```bash
+   sudo install -d -o journal -g journal -m 0755 /srv/engender-demo /srv/engender-demo/releases
+   ```
+
+3. Issue the certificate with the HTTP bootstrap procedure above, for
+   `demo.engender.app`. The deploy hook installed there reloads nginx when it
+   renews.
+4. Install `deploy/nginx/demo.conf` as
+   `/etc/nginx/sites-available/engender-demo.conf`, link it into
+   `sites-enabled`, then `sudo nginx -t` and reload. Until the first upload
+   `current` does not exist and the site answers 500.
+
+A stable release run deploys the demo itself. `build-demo` builds the tagged
+commit, runs `tests/guards/public-demo-check.mjs` and packs the build as
+`engender-demo-<version>.tar.gz`. `deploy-demo` then runs after `deploy-web`,
+with the same `release` environment, VPS secrets and `journal` account, and
+uploads it with the forced command `demo sha256:<digest>`. The receiver
+extracts it to `/srv/engender-demo/releases/<version>-<12 digest characters>`,
+switches `current` and keeps that release and the one before it. The job then
+reads `release.json` and `index.html` back from `https://demo.engender.app`.
+Prerelease tags do not deploy the demo. Rerunning only `deploy-demo` is safe:
+an identical upload reports `Release already active`, and one whose switch
+failed switches to the directory it already left.
+
+On the VPS, before the first release that deploys the demo: reinstall
+`deploy/receive-release.sh` as described under "Deploy command" (root-owned,
+mode 755, `/usr/local/libexec/engender-receive-release`), and make sure
+everything under `/srv/engender-demo` belongs to `journal`, or the receiver
+cannot delete old releases. The old receiver refuses `demo sha256:<digest>`:
+
+```bash
+sudo install -d -o journal -g journal -m 0755 /srv/engender-demo /srv/engender-demo/releases
+sudo chown -R journal:journal /srv/engender-demo
+```
+
+Fallback, to upload by hand from a checkout of the tag. It goes through the
+same receiver, as `journal`, from an account with sudo on the VPS:
+
+```bash
+git describe --tags --exact-match
+npm ci && npm run build:demo-hosting
+node tests/guards/public-demo-check.mjs
+tar -C build -czf demo.tar.gz .
+digest=$(sha256sum demo.tar.gz | cut -d' ' -f1)
+scp demo.tar.gz zabka-vps:/tmp/demo.tar.gz
+ssh -t zabka-vps "sudo -u journal env SSH_ORIGINAL_COMMAND='demo sha256:$digest' /usr/local/libexec/engender-receive-release < /tmp/demo.tar.gz; rm /tmp/demo.tar.gz"
+```
+
+The archive goes over first so that sudo's password prompt has the terminal
+to itself.
+
+`git describe --exact-match` fails when the checkout is not exactly on a tag;
+stop there. To check, `curl -sI https://demo.engender.app/` shows the
+Journal's security headers, the page carries `<meta name="robots"
+content="noindex">`, and it opens
+on Nina's journal in English and, after the language switch in the demo bar, in
+Polish. Note both counters on `stats.engender.app`, open the demo, and check
+they have not moved: the demo build sends no count, and the counting paths
+the Journal's rules bring along accept only the Journal's and the landing's
+origins.
 
 ## Private page-opening counts on the maintainer's VPS
 
@@ -182,7 +273,8 @@ refuses an archive that does not hash to it before extracting anything. The
 job then calls `journal-release.mjs` on the VPS and compares the public
 `release.json`, `index.html`, `service-worker.js` and `_app/version.json` with
 the bundle before reporting success. No build runs on the VPS, and nginx
-configuration is not part of deployment.
+configuration is not part of deployment. The demo goes up the same way in a
+second job after this one (see "The public demo").
 
 Configure these secrets in GitHub's `release` environment: `VPS_HOST`,
 `VPS_PORT`, `VPS_USER`, `VPS_DEPLOY_KEY`, and `VPS_KNOWN_HOSTS`. Use the
@@ -400,6 +492,15 @@ GitHub APK certificate in `AllowedAPKSigningKeys`. F-Droid independently rebuild
 the source and verifies the upstream signature. No private key is given to
 F-Droid, and no Play-signed APK is redistributed through these channels.
 
+F-Droid verifies by copying the GitHub APK's signature onto its own build with
+apksigcopier. That works only if signing added the signature and changed
+nothing else, so the sign job keeps Gradle's alignment
+(`--alignment-preserved true`) and skips the v1 JAR scheme, which minSdk 26
+never reads. `check-release-artifacts.mjs` runs `apksigcopier compare` between
+the signed APK and the unsigned build and fails the release if the copy would
+not verify. That covers signing only. Whether F-Droid's rebuild matches ours is
+still F-Droid's comparison, below.
+
 GitHub/F-Droid in-place switching is a target, not a verified capability.
 Before claiming it works, retain:
 
@@ -429,13 +530,7 @@ Archive and verify restoration on a separate disposable installation before
 uninstalling. Uninstalling removes the local journal; a signing decision does
 not authorize that operation.
 
-OCR generations live under `/tesseract/<sha256>/`. Release preparation retains
-previous OCR directories and freezes historical root URLs before switching
-`current`. Keep these directories when copying releases outside this helper.
-The nginx snippet serves legacy `.traineddata.gz` requests from canonical
-`.traineddata` files; do not add `.gz` duplicates to APK assets.
-
-The upload carries the frozen pre-generation Tesseract library at its original
-immutable URL. Release preparation checks the receipt against both a retained
-copy and any staged fallback. Missing or changed required bytes refuse the
-switch; a verified staged copy also supports first deployment.
+OCR generations live under `/tesseract/<sha256>/`, the only place OCR files
+are served from. Release preparation retains previous OCR directories before
+switching `current`. Keep these directories when copying releases outside this
+helper.

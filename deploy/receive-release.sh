@@ -2,7 +2,14 @@
 set -euo pipefail
 umask 022
 
-cd /home/journal
+# `demo sha256:<digest>` uploads the public demo to its own root, as the same
+# account; `sha256:<digest>` alone is the Journal, as before. The mode is only
+# a path choice here, the command is checked in full once the upload is in.
+base=/home/journal
+if [[ "${SSH_ORIGINAL_COMMAND:-}" == demo\ * ]]; then
+  base=/srv/engender-demo
+fi
+cd "$base"
 exec 9>.deploy.lock
 flock -w 120 9
 upload=$(mktemp -d .incoming-XXXXXXXX)
@@ -11,12 +18,13 @@ cat > "$upload/archive.tar.gz"
 
 # The digest the build job recorded arrives with the upload (the CI side runs
 # `ssh ... sha256:<digest>`; a forced command sees it as SSH_ORIGINAL_COMMAND).
-# The archive is the web bundle itself, so this is the same hash.
-if [[ ! "${SSH_ORIGINAL_COMMAND:-}" =~ ^sha256:([0-9a-f]{64})$ ]]; then
+# The archive is the web or demo bundle itself, so this is the same hash.
+if [[ ! "${SSH_ORIGINAL_COMMAND:-}" =~ ^(demo\ )?sha256:([0-9a-f]{64})$ ]]; then
   echo 'Upload must name the expected sha256 digest' >&2
   exit 1
 fi
-expected=${BASH_REMATCH[1]}
+mode=${BASH_REMATCH[1]:+demo}
+expected=${BASH_REMATCH[2]}
 actual=$(sha256sum "$upload/archive.tar.gz" | cut -d' ' -f1)
 if [[ "$actual" != "$expected" ]]; then
   echo "Archive digest $actual is not the expected digest $expected" >&2
@@ -46,6 +54,47 @@ with tarfile.open(directory / 'archive.tar.gz') as archive:
             raise ValueError('Deployment archive must contain only the web bundle')
     archive.extractall(directory / 'build', filter='data')
 PY
+
+if [[ "$mode" == demo ]]; then
+  # The demo is a plain directory behind a symlink. It never reaches the
+  # Journal's release tool or its home directory.
+  version=$(python3 - "$upload/build" <<'PY'
+import json, re, sys
+from pathlib import Path
+build = Path(sys.argv[1])
+for required in ('index.html', 'release.json'):
+    if not (build / required).is_file():
+        raise SystemExit(f'Demo bundle misses {required}')
+version = json.loads((build / 'release.json').read_text())['version']
+if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version):
+    raise SystemExit(f'Demo bundle has an invalid version: {version}')
+print(version)
+PY
+)
+  name="$version-${expected:0:12}"
+  release="$base/releases/$name"
+  previous=$(readlink current 2>/dev/null || true)
+  if [[ "$previous" == "$release" ]]; then
+    echo 'Release already active'
+    exit 0
+  fi
+  # A directory of this name holds these bytes: the name carries the digest,
+  # and mv puts it there whole. One that a failed switch left behind is reused.
+  if [[ ! -e "$release" ]]; then
+    mkdir -p releases
+    mv "$upload/build" "$release"
+  fi
+  ln -sfn "$release" next
+  mv -T next current
+  # Keep the new release and the one it replaced, delete the rest.
+  shopt -s nullglob
+  for old in releases/*/; do
+    old=${old%/}
+    [[ "$base/$old" == "$release" || "$base/$old" == "$previous" ]] || rm -rf "$old"
+  done
+  echo "Deployed demo $name"
+  exit 0
+fi
 
 # A rerun after a failed HTTP check must not replace an immutable release.
 if diff -qr "$upload/build" current >/dev/null 2>&1; then

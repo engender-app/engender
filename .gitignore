@@ -2,6 +2,7 @@ node_modules/
 node_modules
 .svelte-kit/
 build/
+/sourcemaps/
 # A build copied aside to be looked at while work carries on. `npm run build`
 # rewrites build/ and .svelte-kit/ under whatever is serving them, which kills
 # a dev server mid-review; a snapshot in its own directory survives that.
@@ -63,7 +64,8 @@ src/lib/pwa/*.generated.ts
 
 # Copied out of node_modules by scripts/prepare-vendor-assets.mjs
 static/tesseract/
-# Frozen pre-generation runtime copied by the same asset recipe
+# Left on disk by an older postinstall, which wrote the pre-generation OCR
+# chunk here. Nothing writes it now; delete it where it remains.
 static/_app/immutable/chunks/C6xHUsg2.js
 static/pdf-fonts/
 

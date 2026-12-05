@@ -10,6 +10,7 @@
         <item>Dobrze</item>
         <item>Świetnie</item>
     </string-array>
+    <string name="shortcut_new_entry">Nowy wpis</string>
     <string name="widget_doubt_title">Bezpieczna przestrzeń</string>
     <string name="widget_doubt_description">Dobre wspomnienia i ćwiczenia oddechowe</string>
     <string name="backup_failure_channel">Kopie zapasowe</string>

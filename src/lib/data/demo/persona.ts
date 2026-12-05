@@ -1,4 +1,4 @@
-/* One coherent persona: Alice, ~2.5 years into transition. Deterministic
+/* One coherent persona: Nina, ~2.5 years into transition. Deterministic
    (seeded PRNG) and generated relative to "today", so the demo never looks
    stale and Reset restores exactly this state.
 
@@ -6,7 +6,12 @@
    which vite.config.ts injects as a literal `false` in a production build,
    so Rollup folds the branch and drops this file rather than hiding it in
    the bundle. tests/browser-tier/verify-build.mjs greps the built bundle
-   for "Alice" to prove it.
+   for "Nina" to prove it.
+
+   The hosted demo (demo.engender.app) shows all of this to strangers, so it
+   names no real clinic, lab, doctor or person: the places are described
+   rather than named, and Dr Kowalska is the stock Polish placeholder
+   surname.
 
    Its counterpart is vocabulary/builtins.ts, which does ship: the built-in
    vocabulary every real user needs used to live in this same file, which
@@ -129,11 +134,11 @@ const NOTES = [
   'Laser session #6. Stings, but the shadow is basically gone on my cheeks.',
   'Called the clinic about bloodwork. Results next week.',
   'Bad dysphoria day. Stayed in, ordered pierogi, watched comfort shows. That is allowed.',
-  'Picnic with the girls. Photos! I did not hate any of them. Growth.',
+  'Picnic with the girls. Photos! I didn\'t hate a single one.',
   'Voice held steady through a whole phone call with a stranger.',
   'Mum asked how the hormones are going. First time she asked anything. Progress?',
   'Gym went fine. Locker room still scary, but fine.',
-  'Rewatched old photos. Two years feels like a different life.',
+  'Looked through old photos. Two years ago feels like a different life.',
   'Quiet day. Nothing happened and that was lovely.',
   'Misgendered at the bakery. It rolled off faster than it used to.',
   'Painted my nails a ridiculous pink and I love them.',
@@ -155,7 +160,7 @@ const NOTES_PL = [
   'Laser, sesja nr 6. Szczypie, ale cienia na policzkach prawie już nie ma.',
   'Telefon do przychodni w sprawie badań krwi. Wyniki w przyszłym tygodniu.',
   'Zły dzień z dysforią. Cały dzień w domu, pierogi z dostawy, seriale na pocieszenie. Tak też wolno.',
-  'Piknik z dziewczynami. Zdjęcia! Ani jednego nie chcę skasować. Coś się zmienia.',
+  'Piknik z dziewczynami. Zdjęcia! Ani jednego nie chcę skasować.',
   'Głos wytrzymał całą rozmowę przez telefon z kimś obcym.',
   'Mama zapytała, jak idą hormony. Pierwszy raz o cokolwiek zapytała. Postęp?',
   'Siłownia w porządku. Szatnia dalej straszna, ale w porządku.',
@@ -289,10 +294,12 @@ function buildEntries(today: number, locale: PersonaLocale, presentationNames: [
 export function demoPreferences(today: number = todayEpochDay()): Partial<PreferenceValues> {
   return {
     onboarded: true,
-    name: 'Alice',
+    name: 'Nina',
     activeScales: ['euphoria_dysphoria', 'femininity'],
     metricKind: 'mood',
     checkInEnabled: true,
+    // A visitor to the demo has not updated anything, so the What changed sheet stays away.
+    whatChangedSeenVersion: __APP_VERSION__,
     // 34 is asserted on literally by walkthrough.test.mjs flow 10b, which
     // reads the notice's rendered day count to prove it was computed from
     // epoch millis rather than an epoch day. Change the offset there too.
@@ -365,15 +372,15 @@ export function persona(today: number = todayEpochDay(), locale: PersonaLocale =
     providers: [
       {
         name: endocrinologist,
-        contact: 'Przychodnia na Kopernika, 22 555 01 23',
+        contact: 'Przychodnia na Kopernika',
         competence: 'good',
         impressions: say('Uses my name without being told. Explains every change to the dose.', 'Mówi do mnie moim imieniem bez przypominania. Tłumaczy każdą zmianę dawki.')
       },
       {
-        name: say('Psychologist, Centrum Zdrowia', 'Psycholożka, Centrum Zdrowia'),
+        name: say('Psychologist, private practice', 'Psycholożka, gabinet prywatny'),
         contact: null,
         competence: 'mixed',
-        impressions: say('Kind, but spent the opinion visit on my childhood.', 'Miła, ale całą wizytę w sprawie opinii przegadała o moim dzieciństwie.')
+        impressions: say('Kind, but spent the opinion visit on my childhood.', 'Miła, ale na wizycie w sprawie opinii mówiła tylko o moim dzieciństwie.')
       }
     ],
     appointments: [
@@ -427,7 +434,7 @@ export function persona(today: number = todayEpochDay(), locale: PersonaLocale =
     // One document, dated well before HRT start: the referral that started
     // it (ADR-0065). No link -, the one that gives a
     // document a link, has not landed.
-    documents: [{ epochDay: today - 760, title: 'Skierowanie do endokrynologa' }],
+    documents: [{ epochDay: today - 760, title: say('Referral to an endocrinologist', 'Skierowanie do endokrynologa') }],
     /* Two labs across the estradiol series, which is what raises the
        comparability flag on it: a series folds results together by unit
        alone, and these were not all drawn by the same lab. No timing context
@@ -435,12 +442,12 @@ export function persona(today: number = todayEpochDay(), locale: PersonaLocale =
        derive one from - the demo seeds tags, entries, milestones, reminders
        and labs, and nothing else. */
     labResults: [
-      { epochDay: today - 700, analyte: 'estradiol', value: 41, unit: 'pg/mL', note: say('baseline', 'na start'), provider: 'Diagnostyka' },
-      { epochDay: today - 610, analyte: 'estradiol', value: 96, unit: 'pg/mL', note: '', provider: 'Diagnostyka' },
-      // Paid at ALAB, the last one refunded.
-      { epochDay: today - 430, analyte: 'estradiol', value: 148, unit: 'pg/mL', note: say('dose up', 'dawka w górę'), provider: 'ALAB', drawTime: '07:50', cost: { amount: 45, currency: 'PLN', refunded: false } },
-      { epochDay: today - 250, analyte: 'estradiol', value: 173, unit: 'pg/mL', note: '', provider: 'ALAB', drawTime: '08:10', cost: { amount: 45, currency: 'PLN', refunded: false } },
-      { epochDay: today - 70, analyte: 'estradiol', value: 165, unit: 'pg/mL', note: say('patches', 'plastry'), provider: 'ALAB', drawTime: '07:35', cost: { amount: 49.5, currency: 'PLN', refunded: true } },
+      { epochDay: today - 700, analyte: 'estradiol', value: 41, unit: 'pg/mL', note: say('baseline', 'na start'), provider: say('Clinic lab', 'Laboratorium przychodni') },
+      { epochDay: today - 610, analyte: 'estradiol', value: 96, unit: 'pg/mL', note: '', provider: say('Clinic lab', 'Laboratorium przychodni') },
+      // Paid at the draw point, the last one refunded.
+      { epochDay: today - 430, analyte: 'estradiol', value: 148, unit: 'pg/mL', note: say('dose up', 'dawka w górę'), provider: say('Mokotów draw point', 'Punkt pobrań na Mokotowie'), drawTime: '07:50', cost: { amount: 45, currency: 'PLN', refunded: false } },
+      { epochDay: today - 250, analyte: 'estradiol', value: 173, unit: 'pg/mL', note: '', provider: say('Mokotów draw point', 'Punkt pobrań na Mokotowie'), drawTime: '08:10', cost: { amount: 45, currency: 'PLN', refunded: false } },
+      { epochDay: today - 70, analyte: 'estradiol', value: 165, unit: 'pg/mL', note: say('patches', 'plastry'), provider: say('Mokotów draw point', 'Punkt pobrań na Mokotowie'), drawTime: '07:35', cost: { amount: 49.5, currency: 'PLN', refunded: true } },
       { epochDay: today - 700, analyte: 'testosterone', value: 480, unit: 'ng/dL', note: say('baseline', 'na start') },
       { epochDay: today - 610, analyte: 'testosterone', value: 120, unit: 'ng/dL', note: '' },
       { epochDay: today - 430, analyte: 'testosterone', value: 38, unit: 'ng/dL', note: '' },

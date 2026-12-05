@@ -38,7 +38,7 @@ describe('changing the passphrase', () => {
 describe('the access-mode screen', () => {
   it('draws the change-the-secret card only for a mode that has one to change', () => {
     const page = read('src/routes/settings/access-mode/+page.svelte');
-    expect(page).toMatch(/\{#if current === 'passphrase' \|\| current === 'pin'\}\s*<div[^>]*transition:disclose[^>]*>\s*<ListCard>/);
+    expect(page).toMatch(/\{#if current === 'passphrase' \|\| current === 'pin'\}\s*<div[^>]*transition:disclose[^>]*>\s*<ListCard role="chrome">/);
   });
 });
 

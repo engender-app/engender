@@ -9,6 +9,7 @@ import {
   heldReads,
   type Result
 } from './screen-contracts/fixture';
+import { nativeSearchCancelHidden } from '../native-search-cancel.mjs';
 import { setScreenRoute } from './screen-router.svelte';
 import { prefs, selectMetric } from '$lib/data/prefs/store.svelte';
 import { activeFlag, refreshActiveFlag } from '$lib/theme/activeFlag.svelte';
@@ -63,15 +64,21 @@ export async function calendarContracts(): Promise<Result[]> {
       root().querySelector('[data-entry-note]') &&
       !root().querySelector('.card,.list-group,.list-row,.empty-state,[data-week-strip]')
   );
-  await check('Earlier entries grows five days at a tap', async () => {
-    const count = root().querySelectorAll('[data-entry-card]').length;
-    const more = node(root(), '[data-recent-days-more]');
-    more.click();
-    await until(
-      () => root().querySelectorAll('[data-entry-card]').length > count,
-      'earlier entries'
-    );
-    return root().querySelectorAll('[data-entry-card]').length === count + 5;
+  const region = () => node(root(), '[data-app-scroll-region]');
+  await check('Earlier days load as the end of the list comes near, five at a time', async () => {
+    const days = () => root().querySelectorAll('.cal-days [data-day-card]');
+    const count = days().length;
+    region().scrollTo({ top: region().scrollHeight, behavior: 'instant' });
+    await until(() => days().length > count, 'earlier days');
+    return days().length - count === 5;
+  });
+  await check('Back to top shows past the second entry and takes the region back up', async () => {
+    const button = () => root().querySelector<HTMLElement>('[data-cal-to-top]');
+    region().scrollTo({ top: region().scrollHeight, behavior: 'instant' });
+    await until(() => button(), 'back to top');
+    button()!.click();
+    await until(() => region().scrollTop === 0 && !button(), 'back at the top');
+    return document.activeElement === region();
   });
   node(root(), '[data-cal-open]').click();
   await until(() => root().querySelector('[data-cal-month-state="grid"]'), 'expanded calendar');
@@ -415,6 +422,16 @@ export async function calendarContracts(): Promise<Result[]> {
     'Search day bar does not invent total entries on filtered day',
     () => !root().querySelector('.kit-day-aside,[data-day-entry-row]')
   );
+  await check('Search hides the browser clear cross', () => nativeSearchCancelHidden(root()));
+  await check('Search clears with its own control, keeps focus and empties the results', async () => {
+    /* Focused first, as a tap leaves it, so the button unmounting under
+       focus is part of what is checked. */
+    const clear = node(root(), '[data-search-clear]');
+    clear.focus();
+    clear.click();
+    await until(() => !root().querySelector('[data-entry-card]'), 'cleared results');
+    return search.value === '' && document.activeElement === search;
+  });
   node(root(), '[data-filter-toggle]').click();
   await until(() => document.querySelector('[data-filter-mood]'), 'filter sheet');
   for (const handle of [

@@ -11,7 +11,7 @@
    UI it happened. */
 
 import { batchWrites, journal, onTablesWritten } from '../live/journal.svelte';
-import { prefs } from '../prefs/store.svelte';
+import { chooseLanguage, flushPreferences, prefs, type AppLanguage } from '../prefs/store.svelte';
 import { PREFERENCE_DEFAULTS } from '../prefs/catalogue';
 import { withHasEntries } from '../acknowledgements';
 import { clearJournal, seedPersonaJournal } from './journal-seed';
@@ -37,7 +37,11 @@ onTablesWritten((tables) => {
    Thousands of writes then trigger one round of live queries, avoiding
    repeated reads against a growing journal. */
 async function reseed(seed: () => Promise<void>): Promise<void> {
-  Object.assign(prefs, PREFERENCE_DEFAULTS, demoPreferences());
+  /* A new journal, not a new installation: which notes this installation has opened
+     stays, so "After an update" then "Five weeks away" leaves them unread, and the new
+     journal's first arrival owes both the return and the toast. */
+  const whatChangedSeenVersion = prefs.whatChangedSeenVersion ?? __APP_VERSION__;
+  Object.assign(prefs, PREFERENCE_DEFAULTS, demoPreferences(), { whatChangedSeenVersion });
   prefs.acknowledgements = withHasEntries(prefs.acknowledgements, true);
   await batchWrites(async () => {
     await clearJournal(journal);
@@ -52,6 +56,18 @@ async function reseed(seed: () => Promise<void>): Promise<void> {
 
 export async function resetDemo(): Promise<void> {
   await reseed(() => seedPersonaJournal(journal, undefined, getLocale()));
+}
+
+/** The public bar's language switch. The persona writes in the app's
+    language, so the journal is rebuilt in the new one before the switch
+    reloads the page. The theme a visitor picked survives it. */
+export async function switchDemoLanguage(language: AppLanguage): Promise<void> {
+  const theme = prefs.theme;
+  await reseed(() => seedPersonaJournal(journal, undefined, language));
+  prefs.theme = theme;
+  // The switch reloads the page, which would drop writes still in flight.
+  await flushPreferences();
+  await chooseLanguage(language);
 }
 
 /** The persona plus every other More-hub area - a

@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 2026-11-11
+Last updated: 2026-12-04
 
 engender is a journal for tracking a gender transition, made and published
 by Alicja Barankiewicz in Warsaw, Poland. This policy covers the Android
@@ -20,11 +20,22 @@ There is no engender account and no server holding your journal. Your
 journal stays on your device, and none of it is sent to the developer or to
 anyone else. Its database and media are encrypted at rest.
 
-Two things sit outside that encryption. What the app needs before you
+A few things sit outside that encryption. What the app needs before you
 unlock it is stored unencrypted: theme, palette, language, disguise, lock
 timing and the details of how the journal unlocks. On Android, a photo you take passes through an
 unencrypted temporary file in the app's cache before engender imports and
 encrypts it.
+
+If the app hits an error it did not expect, it keeps a short note of it on
+your device, unencrypted, because the journal may be locked at that moment:
+the kind of error, where in the app's code it happened, the app version and
+the day. Never the error's message, which could quote your journal. The note
+is deleted the next time you get into the app, after offering it to you as a
+problem report, and goes with Delete everything. On Android, if the app
+itself stops, the same kind of note is kept in the app's private storage,
+which Android does not back up. The app also counts the times in a row it
+was opened without getting in, and forgets the count once you do. Neither
+leaves your device unless you send a report yourself.
 
 ## Lost keys and passwords
 
@@ -98,7 +109,9 @@ measure openings, not people.
 ## Files you export
 
 A backup or an export goes where you send it, and whatever app or service
-receives it handles it under its own terms. An encrypted backup
+receives it handles it under its own terms. In Chrome and Edge the web app can
+also write encrypted backups into a folder you pick, and only while the
+browser lets it use that folder. An encrypted backup
 can only be opened with the backup password you chose. Other exports are
 meant to be read, shared or printed, so they are not encrypted: CSV and JSON
 data, journal books, clinician summaries, photo collages and timelapses,
@@ -123,6 +136,13 @@ Please don't send a real journal, backup, password or recovery key. If you
 send one by mistake, it is deleted when noticed. Support email is deleted
 within 30 days of the request being resolved, and you can ask for it to be
 deleted sooner.
+
+Report a problem, under About, fills in an email for you to send. It holds
+the app and schema version, web or Android, your phone's model, the browser
+or WebView version, the system version and build, how the journal opens,
+whether disguise is on and the app language, and after an error the note
+described under Your journal. Nothing from your journal is in it. You see all of it first, and nothing leaves until you send it from your
+own mail app.
 
 GitHub issues are public, and GitHub's own policies apply to them.
 

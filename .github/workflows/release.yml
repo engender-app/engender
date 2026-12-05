@@ -20,6 +20,14 @@
 #   publish  GitHub Release and the optional Play upload, from the files above.
 #   deploy-web  production web switch for stable tags, from the run's own
 #            bundle and the package job's digest, never a release asset.
+#   build-demo  the public demo, built from the tagged commit for stable tags.
+#            Holds no secret.
+#   deploy-demo  demo.engender.app, after deploy-web, from build-demo's own
+#            archive and digest, through the same forced command.
+#   play-listing  Play store listing text, screenshots and graphics from the
+#            tagged fastlane/metadata, for stable tags.
+#   deploy-landing  starts the landing site's deploy for stable tags, whose
+#            build copies site-screens/ from the latest stable release.
 name: Release
 
 on:
@@ -95,7 +103,7 @@ jobs:
           fetch-tags: true
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
         with:
@@ -118,13 +126,15 @@ jobs:
       - name: Release notes
         run: |
           mkdir -p dist
-          node scripts/release-notes.mjs > dist/release-notes.md
+          node scripts/release-notes.mjs --require-notes > dist/release-notes.md
           cat dist/release-notes.md
 
       - name: Derive Android version values from the same release version
         run: |
           mkdir -p dist
-          node scripts/android-version.mjs "$ENGENDER_VERSION" > dist/android-version.env
+          # --check-file stops a tag whose tree records another versionCode:
+          # F-Droid's update check reads that file to build the tag.
+          node scripts/android-version.mjs "$ENGENDER_VERSION" --check-file android/version-code.txt > dist/android-version.env
           cat dist/android-version.env
           # android-version.mjs prints ANDROID_VERSION_CODE; build.gradle reads
           # ENGENDER_VERSION_CODE (ENGENDER_VERSION is already set from the
@@ -135,13 +145,13 @@ jobs:
       - name: Build unsigned Android release artifacts
         env:
           ANDROID_REQUIRE_RELEASE_VERSION: 'true'
-          ENGENDER_TARGET: android
         run: |
           npm run build
           npx cap sync android
           (cd android && ./gradlew :app:assembleRelease :app:bundleRelease --max-workers=2 --no-daemon)
           test -f android/app/build/outputs/apk/release/app-release-unsigned.apk
           test -f android/app/build/outputs/bundle/release/app-release.aab
+          test -s android/app/build/outputs/mapping/release/mapping.txt
 
       # What the signing job is handed, and the digests it must find. The
       # digests travel as job outputs, which only this job can write, rather
@@ -153,6 +163,7 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release-unsigned.apk dist/unsigned/
           cp android/app/build/outputs/bundle/release/app-release.aab dist/unsigned/
           cp android/app/build/outputs/apk/release/output-metadata.json dist/unsigned/
+          cp android/app/build/outputs/mapping/release/mapping.txt dist/unsigned/
           cp dist/release-notes.md dist/unsigned/
           {
             echo "apk_sha256=$(sha256sum dist/unsigned/app-release-unsigned.apk | cut -d' ' -f1)"
@@ -222,9 +233,15 @@ jobs:
           export ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
           /bin/mkdir -p dist/release
           "$build_tools/zipalign" -P 16 -f 4 unsigned/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          # F-Droid publishes this APK only if its signature, copied onto
+          # F-Droid's own rebuild of the tag, still verifies. So signing may
+          # add a signature and nothing else: apksigner by default rewrites
+          # the padding of every stored entry, and the JAR (v1) scheme adds
+          # deflated files a copier must recompress byte for byte. minSdk 26
+          # never reads v1. check-release-artifacts.mjs tests the result.
           "$build_tools/apksigner" sign --ks "$key" --ks-key-alias "$ANDROID_KEY_ALIAS" \
             --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
-            --v4-signing-enabled false \
+            --alignment-preserved true --v1-signing-enabled false --v4-signing-enabled false \
             --out "dist/release/engender-android-release-$ENGENDER_VERSION.apk" "$RUNNER_TEMP/aligned.apk"
           "$JAVA_HOME/bin/jarsigner" -keystore "$key" -storepass:env ANDROID_KEYSTORE_PASSWORD \
             -keypass:env ANDROID_KEY_PASSWORD \
@@ -270,15 +287,19 @@ jobs:
           fetch-tags: true
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
         with:
           distribution: temurin
           java-version: '21'
-      # check-release-artifacts.mjs inspects the APK with these.
+      # check-release-artifacts.mjs inspects the APK with these, and with
+      # apksigcopier, the tool F-Droid moves the APK signature onto its own
+      # rebuild with.
       - name: Put Android build tools on PATH
         run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends apksigcopier
           build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           test -x "$build_tools/apksigner"
           test -x "$build_tools/aapt2"
@@ -300,10 +321,13 @@ jobs:
           (cd dist/release && printf '%s  %s\n' \
             "$SIGNED_APK_SHA256" "engender-android-release-$ENGENDER_VERSION.apk" \
             "$SIGNED_AAB_SHA256" "engender-android-release-$ENGENDER_VERSION.aab" | sha256sum -c -)
-          # The two files check-release-artifacts.mjs reads from the build.
+          # The files check-release-artifacts.mjs reads from the build.
           mkdir -p android/app/build/outputs/apk/release dist
-          cp unsigned/output-metadata.json android/app/build/outputs/apk/release/
+          cp unsigned/output-metadata.json unsigned/app-release-unsigned.apk android/app/build/outputs/apk/release/
           cp unsigned/release-notes.md dist/release-notes.md
+          # Reads a crash report's Android frames back to source; signing leaves the code
+          # it describes unchanged, so the build's mapping is the signed APK's.
+          cp unsigned/mapping.txt "dist/release/engender-android-mapping-$ENGENDER_VERSION.txt"
           node scripts/android-version.mjs "$ENGENDER_VERSION" > dist/android-version.env
           version_code="$(grep '^ANDROID_VERSION_CODE=' dist/android-version.env | cut -d= -f2)"
           echo "ENGENDER_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
@@ -402,6 +426,117 @@ jobs:
           track: Dla queerków
           status: completed
 
+  build-demo:
+    name: Build the public demo
+    needs: [resolve, checks]
+    if: ${{ !contains(inputs.tag, '-') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Runs repository code (npm, the build, a browser), so like build and
+    # package it holds no secret and no environment.
+    permissions:
+      contents: read
+    env:
+      ENGENDER_VERSION: ${{ needs.resolve.outputs.version }}
+    outputs:
+      demo_sha256: ${{ steps.demo.outputs.demo_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build the demo
+        run: npm run build:demo-hosting
+      # Installed the way ci.yml does, so the guard drives the pinned Chromium.
+      - name: Chromium
+        run: |
+          npx playwright-core install --with-deps chromium
+          echo "CHROMIUM_PATH=$(node -e 'console.log(require("playwright-core").chromium.executablePath())')" >> "$GITHUB_ENV"
+      - name: Check the build is fit to publish
+        run: node tests/guards/public-demo-check.mjs
+      # Packed like the web bundle (scripts/package-release.mjs): sorted names,
+      # no owner, one fixed timestamp, no gzip timestamp. The digest leaves
+      # this job as an output, which only this job can write.
+      - name: Pack the demo and record its digest
+        id: demo
+        run: |
+          mkdir -p dist/demo
+          tar --create --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 --format=gnu \
+            --directory=build . | gzip --no-name --best > "dist/demo/engender-demo-$ENGENDER_VERSION.tar.gz"
+          echo "demo_sha256=$(sha256sum "dist/demo/engender-demo-$ENGENDER_VERSION.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: demo
+          path: dist/demo/
+          if-no-files-found: error
+          retention-days: 3
+
+  # The listing is what everyone on Play sees, so release candidates leave it
+  # alone. It runs no repository code: fastlane supply reads the tagged
+  # fastlane/metadata as data. `npm run screenshots` commits those images before
+  # each pull request and CI refuses stale ones, so the tag already carries the
+  # screens of the version it ships. Like the bundle upload, a failure here leaves the release in place.
+  play-listing:
+    name: Update the Play store listing
+    needs: [resolve, publish]
+    if: ${{ !contains(inputs.tag, '-') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+    env:
+      PLAY_UPLOAD_ENABLED: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: env.PLAY_UPLOAD_ENABLED == 'true'
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+          sparse-checkout: fastlane/metadata
+      - name: Upload the listing text, screenshots and graphics
+        if: env.PLAY_UPLOAD_ENABLED == 'true'
+        continue-on-error: true
+        env:
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          gem install --user-install --no-document fastlane -v 2.242.0
+          PATH="$(ruby -e 'print Gem.user_dir')/bin:$PATH"
+          # Changelogs travel with the bundle's release, not the listing.
+          # sync_image_upload replaces only images whose bytes changed.
+          fastlane supply \
+            --package_name dev.engender.app \
+            --metadata_path fastlane/metadata/android \
+            --skip_upload_apk true \
+            --skip_upload_aab true \
+            --skip_upload_changelogs true \
+            --sync_image_upload true
+
+  # The landing repository builds from the latest stable release's
+  # site-screens/, so it redeploys once this release is published. Its own
+  # workflow does the build and upload; this only starts it, with
+  # SCREENSHOTS_TOKEN, a fine-grained token scoped to Actions on that
+  # repository and Contents on this one.
+  deploy-landing:
+    name: Redeploy the landing site
+    needs: publish
+    if: ${{ !contains(inputs.tag, '-') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Start the landing deploy
+        env:
+          GH_TOKEN: ${{ secrets.SCREENSHOTS_TOKEN }}
+        run: gh workflow run deploy.yml --repo engender-app/engender-landing --ref main
+
   deploy-web:
     name: Deploy production web
     needs: [resolve, package, publish]
@@ -421,7 +556,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
       # The bundle comes from this run's artifacts and its digest from the
       # package job's output. Nothing is read from the GitHub Release, whose
       # assets can be replaced by anyone with release access.
@@ -440,3 +575,39 @@ jobs:
           VPS_DEPLOY_KEY: ${{ secrets.VPS_DEPLOY_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: bash scripts/deploy-web.sh "dist/release/engender-web-$ENGENDER_VERSION.tar.gz" "$WEB_SHA256"
+
+  deploy-demo:
+    name: Deploy the public demo
+    needs: [resolve, build-demo, deploy-web]
+    if: ${{ !contains(inputs.tag, '-') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    concurrency:
+      group: demo-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The default branch's own deploy script, not the tagged commit's.
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: demo
+          path: dist
+      - name: Upload, switch and verify the demo
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          ENGENDER_VERSION: ${{ needs.resolve.outputs.version }}
+          DEMO_SHA256: ${{ needs.build-demo.outputs.demo_sha256 }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_DEPLOY_KEY: ${{ secrets.VPS_DEPLOY_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: bash scripts/deploy-web.sh --demo "dist/engender-demo-$ENGENDER_VERSION.tar.gz" "$DEMO_SHA256"

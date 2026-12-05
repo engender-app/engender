@@ -739,7 +739,9 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
   }
-  .vc-delta-figures dt a:hover { color: var(--role-ink); text-decoration-color: var(--role-mark); }
+  @media (hover: hover) {
+    .vc-delta-figures dt a:hover { color: var(--role-ink); text-decoration-color: var(--role-mark); }
+  }
   .vc-delta-figures dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: var(--weight-medium); text-align: right; }
   .vc-aside { color: var(--text-2); font-weight: 400; }
 </style>

@@ -196,7 +196,7 @@ for (const probe of (LOCK_ONLY ? ['locked-journal'] : RECOVERY_ONLY ? ['archive-
 }
 
 // --- Sync the app's web assets so the APK carries the real bundle ----------
-const appBuild = run('npm', ['run', 'build'], { cwd: repo, env: { ...env, ENGENDER_TARGET: 'android' } });
+const appBuild = run('npm', ['run', 'build'], { cwd: repo, env });
 if (appBuild.status !== 0) {
   fail('build the web bundle the Android app wraps', appBuild.stderr || appBuild.stdout);
   process.exit(1);

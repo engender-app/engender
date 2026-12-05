@@ -34,6 +34,7 @@ export type UnpromptedKind =
   | 'stock-notice'
   | 'wrapped'
   | 'on-this-day'
+  | 'crash-notice'
   | 'reminders'
   | 'check-in'
   | 'wear-elapsed'
@@ -148,6 +149,13 @@ const ROWS = [
     area: null,
     title: () => m.on_this_day(),
     surface: { subtitle: () => m.on_this_day_settings_sub(), defaultOn: true }
+  },
+  {
+    key: 'crash-notice',
+    // the app's own failure, about no area at all.
+    area: null,
+    title: () => m.notice_crash_setting(),
+    surface: { subtitle: () => m.notice_crash_setting_sub(), defaultOn: true }
   },
   {
     key: 'reminders',

@@ -20,7 +20,7 @@ export const CI_CHECKS = {
     { id: 'budget', name: 'First-load budget', command: 'npm', args: ['run', 'check:first-load-budget'], requires: ['build'] }
   ],
   android: [
-    { id: 'build', name: 'Android production build', command: 'npm', args: ['run', 'build'], env: { ENGENDER_TARGET: 'android' } },
+    { id: 'build', name: 'Android production build', command: 'npm', args: ['run', 'build'] },
     { id: 'sync', name: 'Capacitor sync', command: 'npx', args: ['cap', 'sync', 'android'], requires: ['build'] },
     { id: 'jvm', name: 'Android JVM unit tests', command: './gradlew', args: [':app:testDebugUnitTest'], cwd: 'android', requires: ['sync'] },
     { id: 'policy', name: 'Android dependency policy', command: 'node', args: ['scripts/check-android-dependencies.mjs'], requires: ['sync'] },

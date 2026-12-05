@@ -1,4 +1,4 @@
-import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -31,6 +31,15 @@ function replayPublish(version: string): string[] {
 }
 
 describe('release publication contract', () => {
+  it("hands the build's R8 mapping to the release, before its checksums are written", () => {
+    const build = workflow.split('\n  build:\n')[1].split('\n  sign:\n')[0];
+    expect(build).toContain('cp android/app/build/outputs/mapping/release/mapping.txt dist/unsigned/');
+    const pack = workflow.split('\n  package:\n')[1].split('\n  publish:\n')[0];
+    const copied = pack.indexOf('cp unsigned/mapping.txt "dist/release/engender-android-mapping-$ENGENDER_VERSION.txt"');
+    expect(copied).toBeGreaterThan(-1);
+    expect(copied).toBeLessThan(pack.indexOf('node scripts/package-release.mjs'));
+  });
+
   it('gates publication on CI alone, with no candidate evidence record', () => {
     expect(workflow).not.toContain('check-progressive-release.mjs');
     const build = workflow.slice(workflow.indexOf('\n  build:'), workflow.indexOf('\n  sign:'));
@@ -51,7 +60,7 @@ describe('release publication contract', () => {
   });
 
   it('deploys stable web releases only after publication, with isolated credentials and serialized switches', () => {
-    const deploy = workflow.slice(workflow.indexOf('\n  deploy-web:'));
+    const deploy = workflow.slice(workflow.indexOf('\n  deploy-web:'), workflow.indexOf('\n  deploy-demo:'));
     expect(deploy).toContain('needs: [resolve, package, publish]');
     expect(deploy).toContain("if: ${{ !contains(inputs.tag, '-') }}");
     expect(deploy).toContain('environment: release');
@@ -68,6 +77,58 @@ describe('release publication contract', () => {
     const pkg = workflow.slice(workflow.indexOf('\n  package:'), workflow.indexOf('\n  publish:'));
     expect(pkg).toContain('web_sha256: ${{ steps.web.outputs.web_sha256 }}');
     expect(workflow.slice(0, workflow.indexOf('\n  deploy-web:'))).not.toContain('secrets.VPS_');
+  });
+
+  describe('public demo', () => {
+    // One job: from its header to the next job's header, whatever job that is.
+    const jobText = (name: string) => {
+      const start = workflow.indexOf(`\n  ${name}:`);
+      expect(start, `job ${name}`).toBeGreaterThan(-1);
+      const next = workflow.slice(start + 1).search(/\n  [a-z][a-z-]*:\n/);
+      return next === -1 ? workflow.slice(start) : workflow.slice(start, start + 1 + next);
+    };
+    const build = jobText('build-demo');
+    const deploy = jobText('deploy-demo');
+
+    it('builds the demo from the tagged commit for stable tags only, with no secret and no environment', () => {
+      expect(build).toContain('needs: [resolve, checks]');
+      expect(build).toContain("if: ${{ !contains(inputs.tag, '-') }}");
+      expect(build).toContain('ref: ${{ needs.resolve.outputs.sha }}');
+      expect(build).not.toMatch(/environment:|secrets\./);
+      expect(build).toContain('contents: read');
+      expect(build).toContain('npm ci');
+      expect(build).toContain('npm run build:demo-hosting');
+      expect(build).toContain('npx playwright-core install --with-deps chromium');
+      expect(build.indexOf('npm run build:demo-hosting')).toBeLessThan(build.indexOf('node tests/guards/public-demo-check.mjs'));
+      expect(build.indexOf('node tests/guards/public-demo-check.mjs')).toBeLessThan(build.indexOf('tar --create'));
+    });
+
+    it('packs the build like the web bundle, records the digest as an output and uploads it', () => {
+      expect(build).toContain('engender-demo-$ENGENDER_VERSION.tar.gz');
+      expect(build).toContain('--sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 --format=gnu');
+      expect(build).toContain('--directory=build .');
+      expect(build).toContain('demo_sha256: ${{ steps.demo.outputs.demo_sha256 }}');
+      expect(build).toContain('upload-artifact');
+      expect(build).toContain('name: demo');
+    });
+
+    it('deploys after the Journal, from this run\'s artifact and digest, with the same environment and its own lock', () => {
+      expect(deploy).toContain('needs: [resolve, build-demo, deploy-web]');
+      expect(deploy).toContain("if: ${{ !contains(inputs.tag, '-') }}");
+      expect(deploy).toContain('environment: release');
+      expect(deploy).toContain('group: demo-production');
+      expect(deploy).not.toContain('journal-production');
+      expect(deploy).toContain('cancel-in-progress: false');
+      expect(deploy).toContain('DEMO_SHA256: ${{ needs.build-demo.outputs.demo_sha256 }}');
+      expect(deploy).toContain('name: demo');
+      expect(deploy).toContain('bash scripts/deploy-web.sh --demo "dist/engender-demo-$ENGENDER_VERSION.tar.gz" "$DEMO_SHA256"');
+      expect(deploy).not.toMatch(/gh release|SHA256SUMS|GH_TOKEN|continue-on-error:/);
+      expect(deploy).not.toMatch(/DEMO_SHA256: \$\{\{ (?!needs\.build-demo\.outputs\.)/);
+      for (const name of ['VPS_HOST', 'VPS_PORT', 'VPS_USER', 'VPS_DEPLOY_KEY', 'VPS_KNOWN_HOSTS']) {
+        expect(deploy).toContain(`${name}: \${{ secrets.${name} }}`);
+      }
+      expect(workflow.slice(0, workflow.indexOf('\n  deploy-web:'))).not.toContain('secrets.VPS_');
+    });
   });
 
   it.each(['1.0.0-rc.1', '1.0.0-beta.2', '1.0.0-preview.7', '1.0.0-0'])('excludes %s from stable release discovery', (version) => {
@@ -144,7 +205,7 @@ describe('walkthrough CI coverage', () => {
     expect(browser).toContain('fail-fast: false');
     expect(browser).toContain("startsWith(matrix.name, 'walkthrough-') && '1'");
     expect(browser).toContain("startsWith(matrix.name, 'walkthrough-') && '9.9.9-walkthrough'");
-    expect(checks).toMatch(/needs: \[node, android, browser, guards, benchmark\]/);
+    expect(checks).toMatch(/needs: \[screenshots, node, android, browser, guards, benchmark\]/);
     expect(checks).toContain("if (job.result !== 'success') failed = true");
     expect(workflow).toContain('uses: ./.github/workflows/ci.yml');
   });
@@ -275,5 +336,29 @@ describe('pinned actions', () => {
     const called = [...workflow.matchAll(/uses: \.\/\.github\/workflows\/(\S+)/g)].map((m) => m[1]);
     expect(called.length).toBeGreaterThan(0);
     for (const name of called) expect(files).toContain(name);
+  });
+});
+
+describe('one Node version for every build', () => {
+  // F-Droid's recipe installs the Node in .nvmrc, so its rebuild of a tag
+  // runs the same Node the release workflow ran for that tag.
+  it('takes Node from .nvmrc in every workflow, as one exact version of Node 24', () => {
+    const directory = new URL('../../../.github/workflows/', import.meta.url);
+    for (const name of readdirSync(directory).filter(file => /\.ya?ml$/.test(file))) {
+      const text = readFileSync(new URL(name, directory), 'utf8');
+      const setups = text.match(/actions\/setup-node@/g)?.length ?? 0;
+      const pinned = text.match(/^\s+node-version-file: \.nvmrc$/gm)?.length ?? 0;
+      expect({ name, setups, pinned, floating: /^\s+node-version:/m.test(text) })
+        .toEqual({ name, setups, pinned: setups, floating: false });
+    }
+    // README.md asks for Node.js 24; a new major changes both.
+    expect(readFileSync(new URL('../../../.nvmrc', import.meta.url), 'utf8')).toMatch(/^24\.\d+\.\d+\n$/);
+  });
+});
+
+describe('the versionCode F-Droid reads', () => {
+  it('builds no release whose tagged tree records another versionCode', () => {
+    const step = workflow.split('      - name: Derive Android version values from the same release version\n')[1].split('\n      - name:')[0];
+    expect(step).toMatch(/^ +node scripts\/android-version\.mjs "\$ENGENDER_VERSION" --check-file android\/version-code\.txt /m);
   });
 });

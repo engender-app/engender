@@ -27,12 +27,14 @@
   import ScaleChecklist from '$lib/components/ScaleChecklist.svelte';
   import FeatureVisibilityList from '$lib/components/FeatureVisibilityList.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
+  import ProblemReportSheet from '$lib/components/ProblemReportSheet.svelte';
+  import { currentReportFacts } from '$lib/support/reportFacts';
+  import type { ReportFacts } from '$lib/support/problemReport';
   import { isAndroid } from '$lib/platform';
   import { notificationsTitle } from '$lib/notificationsTitle';
   import { vocabulary } from '$lib/data/vocabulary/vocabulary';
   import { changePalette, changeTheme, isAppearancePending } from '$lib/motion/paletteChange';
   import { paletteRing } from '$lib/motion/paletteRing';
-  import { paletteNameFit } from '$lib/components/paletteNameFit';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { crossfadeDuration, fadeOnly } from '$lib/motion/tokens';
   import { collapse, resize } from '$lib/motion/reveal';
@@ -41,7 +43,8 @@
   import { lockAfterSub } from '$lib/lock/lock-after-words';
   import { accessModeTitle } from '$lib/components/AccessModeSetup.svelte';
 
-  import { PALETTES } from '$lib/theme/paletteChoices';
+  import { PALETTES, spokenPaletteName } from '$lib/theme/paletteChoices';
+  import { hasNotes, whatChangedUnread } from '$lib/whatChanged/unread';
 
   /* Mood has its own fixed five-step scale, independent of the flag palette. */
   const MOOD_PRESETS: [string, () => string][] = [
@@ -110,6 +113,33 @@
       : [...prefs.activeScales, key];
   }
   let aboutSheet = $state(false);
+  /* The report opens from About, after About has left: the same hand-over as Tag groups
+     to Manage tags, so two sheets never run their motion at once. The facts are read
+     before About closes, so the report arrives whole rather than filling in. */
+  let reportSheet = $state(false);
+  let reportFacts = $state<ReportFacts | null>(null);
+  let reportAfterAbout = false;
+  async function openReport() {
+    reportFacts = await currentReportFacts();
+    reportAfterAbout = true;
+    aboutSheet = false;
+  }
+  /* What changed hands over the same way; its sheet is the layout's, shared with Today's
+     "Updated to" toast. */
+  let whatChangedAfterAbout = false;
+  function openWhatChanged() {
+    whatChangedAfterAbout = true;
+    aboutSheet = false;
+  }
+  function aboutClosed() {
+    if (whatChangedAfterAbout) {
+      whatChangedAfterAbout = false;
+      ui.whatChangedOpen = true;
+    }
+    if (!reportAfterAbout) return;
+    reportAfterAbout = false;
+    reportSheet = true;
+  }
   let moodSheet = $state(false);
   let a11ySheet = $state(false);
   let tagGroupsSheet = $state(false);
@@ -222,13 +252,14 @@
        it: a flag is a block of its own (rule 13), the grid is the one setup
        draws (screens.css), and the card's padding left each flag too narrow
        for its name. The frame travels between flags (paletteRing). -->
-  <div class="palette-grid" role="radiogroup" use:rovingRadio use:paletteRing use:paletteNameFit aria-label={m.colour_palette()}>
+  <div class="palette-grid" role="radiogroup" use:rovingRadio use:paletteRing aria-label={m.colour_palette()}>
     <span class="palette-selection-ring" aria-hidden="true"></span>
     {#each PALETTES as [key, label] (key)}
       <button
         class="palette-swatch press"
         class:is-active={prefs.palette === key}
         role="radio"
+        aria-label={spokenPaletteName(label())}
         aria-checked={prefs.palette === key}
         data-palette-pick={key}
         onclick={() => pickPalette(key)}
@@ -238,7 +269,7 @@
       </button>
     {/each}
   </div>
-  <ListCard>
+  <ListCard role="chrome">
     <div class="kit-row settings-unit-row" style="cursor:default">
       <span class="kit-row-ico"><Icon name="sun" size={22} /></span>
       <span class="kit-row-text">
@@ -317,7 +348,7 @@
   <!-- What an entry asks and how it reads back. `data-settings-list` stays on
        this area: the walkthrough waits on it as the screen's own settle. -->
   <div data-settings-list>
-    <ListCard>
+    <ListCard role="chrome">
       <ListRow
         key="scales"
         icon="scales"
@@ -342,7 +373,7 @@
 
   <SectionHeading text={m.settings_reminders()} />
   <!-- The app speaking up, and the words it uses when it does. -->
-  <ListCard>
+  <ListCard role="chrome">
     {#if !isWeb}
       <ListRow
         key="reminders"
@@ -367,7 +398,7 @@
        entry editor's chips, the body map, the bands behind the milestone
        rail - and created only here. Modes raise as a
        sheet without navigating away from this list. -->
-  <ListCard>
+  <ListCard role="chrome">
     <ListRow key="presentations" icon="palette" title={m.presentations_title()} chevron={false} onclick={() => (ui.raisedManager = 'modes')}>
       {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
     </ListRow>
@@ -376,7 +407,7 @@
   </ListCard>
 
   <SectionHeading text={m.settings_privacy()} />
-  <ListCard>
+  <ListCard role="chrome">
     <ListRow key="security" icon="lock" title={m.settings_lock_row()} subtitle={lockLine} href="/settings/security" />
     <DisguiseSetting />
     <ListRow
@@ -403,13 +434,16 @@
     </ListRow>
   </ListCard>
 
+  <!-- What changed's unread dot, said as well as shown (whatChanged/unread.ts). -->
+  {#snippet unreadDot()}<span class="unread-dot" data-what-changed-dot={whatChangedUnread()} aria-hidden="true"></span>{#if whatChangedUnread()}<span class="visually-hidden">{m.what_changed_unread()}</span>{/if}{/snippet}
+
   <!-- No heading: these rows are about the app rather than a setting. -->
-  <ListCard>
+  <ListCard role="chrome">
     <ListRow key="support" icon="heart" title={m.support_row()} href="https://buymeacoffee.com/engender" target="_blank" rel="noreferrer" chevron={false}>
       {#snippet trailing()}<Icon name="external" size={20} />{/snippet}
     </ListRow>
     <ListRow key="about" icon="info" title={m.about()} chevron={false} onclick={() => (aboutSheet = true)}>
-      {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
+      {#snippet trailing()}{@render unreadDot()}<Icon name="chevronDown" size={20} />{/snippet}
     </ListRow>
   </ListCard>
 
@@ -438,7 +472,7 @@
            switch, the way the first run's checkbox rows take one. A label
            is not a control itself: the switch stays the one thing focused
            and announced, under its own aria-label. -->
-      <ListCard>
+      <ListCard role="chrome">
         <label class="kit-row" data-genital-effects-toggle>
           <span class="kit-row-ico"><Icon name="sprout" size={22} /></span>
           <span class="kit-row-text">
@@ -506,7 +540,7 @@
         {m.reset_offer_archive_password()}
       </div>
     </div>
-    <ListCard>
+    <ListCard role="chrome">
       <ListRow
         key="erase-backup"
         icon="download"
@@ -612,7 +646,7 @@
     </div>
   </Sheet>
 
-  <Sheet bind:open={aboutSheet} title={m.about()}>
+  <Sheet bind:open={aboutSheet} title={m.about()} onClosed={aboutClosed}>
     <div class="about-content">
       <header class="about-identity">
         <!-- The logotype, in the flag this person picked: the white tile and its black edge
@@ -639,7 +673,7 @@
            keeps the chevron every Settings row carries. -->
       {#snippet external()}<Icon name="external" size={20} />{/snippet}
       <nav class="about-links" aria-label={m.about()}>
-        <ListCard>
+        <ListCard role="chrome">
           <ListRow key="about-guide" icon="book" title={m.about_guide_link()} href={guideUrl} target="_blank" rel="noreferrer" chevron={false} trailing={external} />
           <ListRow key="about-site" icon="globe" title={m.about_site_link()} href={SITE_URL} target="_blank" rel="noreferrer" chevron={false} trailing={external} />
           <ListRow key="about-privacy" icon="shield" title={m.about_privacy_link()} href={privacyUrl} target="_blank" rel="noreferrer" chevron={false} trailing={external} data-about-link="privacy" />
@@ -647,8 +681,21 @@
           <ListRow key="about-licences" icon="note" title={m.licences_title()} href="/settings/licences" data-about-link="licences" />
         </ListCard>
       </nav>
+
+      <ListCard role="chrome">
+        {#if hasNotes}
+          <ListRow key="about-what-changed" icon="sparkle" title={m.what_changed()} chevron={false} onclick={openWhatChanged} data-about-what-changed>
+            {#snippet trailing()}{@render unreadDot()}<Icon name="chevronDown" size={20} />{/snippet}
+          </ListRow>
+        {/if}
+        <ListRow key="about-report" icon="envelope" title={m.problem_report()} chevron={false} onclick={openReport} data-about-report>
+          {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
+        </ListRow>
+      </ListCard>
     </div>
   </Sheet>
+
+  <ProblemReportSheet bind:open={reportSheet} facts={reportFacts} />
 </div>
 
 <style>
@@ -664,8 +711,8 @@
   }
 
   /* The one row on the hub that destroys something says so in its type,
-     the way .btn-danger does. The disc keeps its role fill and the ink
-     proven on it. */
+     the way .btn-danger does. Its icon square stays the block of the page
+     every chrome row draws. */
   :global([data-list-row='erase'] .kit-row-title) {
     color: var(--danger);
   }

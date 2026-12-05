@@ -361,10 +361,17 @@ try {
 await flow('quick log', async () => {
 try {
   /* The entries are counted on the Journal door, which is where they draw; Home's mood pick
-     is one shape of its log strip and still one tap from landing. */
+     is one shape of its log strip and still one tap from landing. Today's day only: the
+     Journal loads earlier days by itself while its end is in view, so a count of every card
+     depends on how far that has got. */
+  const todayCards = () => page.evaluate(() => {
+    const now = new Date();
+    const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    return document.querySelectorAll(`[data-day-card="${day}"] [data-entry-card]`).length;
+  });
   await fresh('/calendar');
   await page.waitForSelector('[data-entry-card]');
-  const beforeCards = await page.locator('[data-entry-card]').count();
+  const beforeCards = await todayCards();
   await page.locator('[data-nav-item="home"]').first().click();
   await page.waitForSelector('[data-home-log] [data-mood="4"]');
   await page.locator('[data-home-log] [data-mood="4"]').click();
@@ -373,7 +380,7 @@ try {
   await page.waitForSelector('[data-home-log]');
   await page.locator('[data-nav-item="calendar"]').first().click();
   await page.waitForSelector('[data-entry-card]');
-  const afterCards = await page.locator('[data-entry-card]').count();
+  const afterCards = await todayCards();
   if (afterCards !== beforeCards) throw new Error(`entry count changed: ${beforeCards} -> ${afterCards}`);
   ok('home quick mood opens an unsaved seeded editor');
 
@@ -416,7 +423,7 @@ try {
   await page.waitForSelector('[data-home-hello]', { timeout: 10000 });
   await page.locator('[data-nav-item="calendar"]').first().click();
   await page.waitForSelector('[data-entry-card]');
-  const savedCards = await page.locator('[data-entry-card]').count();
+  const savedCards = await todayCards();
   if (savedCards !== beforeCards + 1) throw new Error(`finishing from the first step: ${beforeCards} cards became ${savedCards}`);
   ok('a face and one more touch on the first step saves that mood and lands on Home and the Journal');
 } catch (e) { fail('quick log', e); }
@@ -880,8 +887,8 @@ try {
 } catch (e) { fail('the month expansion', e); }
 });
 
-/* 4b. What the Journal door leads with: the entries, uncapped, and a control that grows
-       them. */
+/* 4b. What the Journal door leads with: the entries, uncapped, growing as the end of the
+       list comes near. */
 await flow('the Journal door blocks', async () => {
 try {
   await fresh('/calendar');
@@ -889,8 +896,10 @@ try {
   const days = await page.locator('[data-day-card]').count();
   if (days < 2) throw new Error(`the door drew ${days} day(s) of entries`);
   await page.waitForSelector('[data-entry-card]');
-  await page.waitForSelector('[data-recent-days-more]');
-  ok('the Journal door leads with the entries and grows them on a tap');
+  const shown = await page.locator('[data-day-card]').count();
+  await page.locator('[data-app-scroll-region]').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await page.waitForFunction(shown => document.querySelectorAll('[data-day-card]').length > shown, shown);
+  ok('the Journal door leads with the entries and grows them as the list ends');
 } catch (e) { fail('the Journal door blocks', e); }
 });
 
@@ -1367,7 +1376,7 @@ try {
   const lines = (await milestoneHit.innerText()).split('\n').map((l) => l.trim()).filter(Boolean);
   if (lines.length < 2) throw new Error(`a hit did not say what kind of thing it is: ${JSON.stringify(lines)}`);
 
-  await page.locator('#q').fill('diagnostyka');
+  await page.locator('#q').fill('clinic lab');
   await page.waitForSelector('[data-search-hit="labResults"]');
 
   /* A word in no record at all still says so, rather than showing the
@@ -1651,7 +1660,7 @@ try {
   if (JSON.stringify(milestoneNames) !== JSON.stringify(expectedMilestones)) {
     throw new Error('milestones out of order: ' + JSON.stringify(milestoneNames));
   }
-  if (!(await page.locator('[data-tl-gap]').count())) throw new Error('the long milestone gap was not compressed');
+  if (!(await page.locator('[data-bars] rect').count())) throw new Error('the rail drew no bars from the entries');
 
   await fresh('/media/photos');
   await page.waitForSelector('[data-photo-cell] img');
@@ -5587,12 +5596,12 @@ try {
   await writeFile(file, await makeDaylioBackup());
 
   await fresh('/settings/export');
-  await page.locator('[data-daylio-backup]').click();
-  await page.waitForSelector('[data-pick-backup]');
+  await page.locator('[data-daylio]').click();
+  await page.waitForSelector('[data-pick-daylio]');
 
   const pick = async () => {
     const chooser = page.waitForEvent('filechooser');
-    await page.locator('[data-pick-backup]').click();
+    await page.locator('[data-pick-daylio]').click();
     await (await chooser).setFiles(file);
   };
 
@@ -5609,8 +5618,8 @@ try {
     throw new Error('a committed import wrote no history row');
   }
 
-  await page.locator('[data-daylio-backup]').click();
-  await page.waitForSelector('[data-pick-backup]');
+  await page.locator('[data-daylio]').click();
+  await page.waitForSelector('[data-pick-daylio]');
   await pick();
   /* The preview has to have resolved before the absence below means
      anything, and the moods block is what says it did - it is listed for a
@@ -5636,10 +5645,10 @@ try {
   const backup = await makeDaylioBackup(payload);
 
   await fresh('/settings/export');
-  await page.locator('[data-daylio-backup]').click();
-  await page.waitForSelector('[data-pick-backup]');
+  await page.locator('[data-daylio]').click();
+  await page.waitForSelector('[data-pick-daylio]');
   const chooser = page.waitForEvent('filechooser');
-  await page.locator('[data-pick-backup]').click();
+  await page.locator('[data-pick-daylio]').click();
   await (await chooser).setFiles({ name: 'duplicate-moods.daylio', mimeType: 'application/octet-stream', buffer: Buffer.from(backup) });
   const moods = page.locator('[data-backup-mood]').filter({ has: page.locator('[data-backup-mood-name]', { hasText: /^Same mood label$/ }) }); // text-under-test: the two fixture mood names
   await moods.first().waitFor({ timeout: 15000 });
@@ -5656,6 +5665,46 @@ try {
   await page.waitForSelector('[data-sheet-scrim]', { state: 'detached' });
   ok('Daylio preview preserves equal custom mood labels, distinct positions, and a name matching a built-in fallback without page errors');
 } catch (e) { fail('duplicate Daylio mood labels preview', e); }
+});
+
+/* One row takes both of Daylio's files and tells them apart by content. A
+   CSV gets the note that it carries entries only; a backup, picked next in
+   the same sheet, replaces that preview and has no note. Nothing is
+   committed, so the journal the next flows read is unchanged. */
+await flow('one Daylio import for CSV and backup', async () => {
+try {
+  const errorOffset = errors.length;
+  const { makeDaylioBackup } = await import('../src/lib/data/archive/test-support/daylio-backup.ts');
+  const csv = 'full_date,date,weekday,time,mood,activities,note_title,note\n2026-01-15,January 15,Thursday,09:00,Rad,,,walkthrough csv\n';
+
+  await fresh('/settings/export');
+  if (await page.locator('[data-import-rows] button').count() !== 1) {
+    throw new Error('the import list should hold one Daylio row');
+  }
+  await page.locator('[data-daylio]').click();
+  await page.waitForSelector('[data-pick-daylio]');
+  const pick = async (file) => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.locator('[data-pick-daylio]').click();
+    await (await chooser).setFiles(file);
+  };
+
+  await pick({ name: 'daylio_export.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await page.waitForSelector('[data-confirm-daylio]', { timeout: 15000 });
+  if (!(await page.locator('[data-daylio-csv-note]').isVisible())) throw new Error('a CSV preview showed no entries-only note');
+
+  await pick({ name: 'walkthrough.daylio', mimeType: 'application/octet-stream', buffer: Buffer.from(await makeDaylioBackup()) });
+  // The mood rows rather than the import button: the flow before this one
+  // imported the same backup, so this preview may have nothing to add.
+  await page.locator('[data-sheet] [data-backup-mood]').first().waitFor({ timeout: 15000 });
+  if (await page.locator('[data-daylio-csv-note]').count()) throw new Error('a backup preview kept the CSV note');
+  if (await page.locator('[data-confirm-daylio]').count()) throw new Error('a backup preview kept the CSV import button');
+
+  if (errors.length !== errorOffset) throw new Error(errors.slice(errorOffset).join('\n'));
+  await page.locator('[data-sheet-scrim]').click({ position: { x: 4, y: 4 } });
+  await page.waitForSelector('[data-sheet-scrim]', { state: 'detached' });
+  ok('one Daylio row previews a CSV with its entries-only note and a backup without it');
+} catch (e) { fail('one Daylio import for CSV and backup', e); }
 });
 
 
@@ -7817,6 +7866,90 @@ try {
 } catch (e) { fail('licence notices', e); }
 });
 
+/* The problem report: About opens it once About has left, the block shows the text, and
+   the mail draft carries that same text to the support address. */
+await flow('problem report', async () => {
+try {
+  await fresh('/settings');
+  await page.locator('[data-list-row="about"]').click();
+  await page.locator('[data-about-report]').click();
+  const block = page.locator('[data-problem-report-text]');
+  await block.waitFor();
+  const text = await block.textContent();
+  if (!text.startsWith('Version: 9.9.9-walkthrough\nPlatform: Web\n')) throw new Error(`the report starts ${JSON.stringify(text.slice(0, 60))}`);
+  if (!text.trimEnd().endsWith('What happened:')) throw new Error('the report has no line to fill in');
+  const href = await page.locator('[data-problem-report-send]').getAttribute('href');
+  const url = new URL(href);
+  if (url.protocol !== 'mailto:' || url.pathname !== 'help@engender.app') throw new Error(`the draft goes to ${href.slice(0, 40)}`);
+  const body = new URLSearchParams(url.search.replaceAll('+', '%2B')).get('body').replaceAll('\r\n', '\n');
+  if (body !== text) throw new Error('the mail body is not the text shown');
+  ok('About opens the problem report, and the mail draft carries the text it shows');
+} catch (e) { fail('problem report', e); }
+});
+
+/* A crash on one start, the notice on the next. The errors are dispatched rather than
+   thrown so the suite's no-page-errors check keeps meaning what it says, but they reach
+   the app's own listeners as a real one would. */
+await flow('crash notice', async () => {
+try {
+  await fresh('/');
+  await page.evaluate(() => {
+    const at = (name) => {
+      const error = new Error('Dr Kowalska said 42');
+      error.name = name;
+      error.stack = `${name}: Dr Kowalska said 42\n    at readTile (${location.origin}/_app/immutable/chunks/walk.js:1:2345)`;
+      return error;
+    };
+    window.dispatchEvent(new ErrorEvent('error', { error: at('TypeError') }));
+    window.dispatchEvent(new PromiseRejectionEvent('unhandledrejection', { promise: Promise.resolve(), reason: at('RangeError') }));
+  });
+  await page.waitForFunction(() => localStorage.getItem('engender-last-crash')?.includes('RangeError'));
+  const stored = await page.evaluate(() => localStorage.getItem('engender-last-crash'));
+  if (/Kowalska|42/.test(stored)) throw new Error('the message reached storage: ' + stored);
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await booted();
+  const notice = page.locator('[data-crash-notice]');
+  await notice.waitFor();
+  await page.waitForFunction(() => localStorage.getItem('engender-last-crash') === null);
+  await notice.getByRole('button', { name: 'See the report' }).click();
+  const block = page.locator('[data-problem-report-text]');
+  await block.waitFor();
+  const text = await block.textContent();
+  if (!/\nLast error: RangeError \(9\.9\.9-walkthrough, \d{4}-\d\d-\d\d\)\n  chunks\/walk\.js:1:2345\n/.test(text)) {
+    throw new Error('the report has no last error block: ' + JSON.stringify(text.slice(-160)));
+  }
+  await page.keyboard.press('Escape');
+  await block.waitFor({ state: 'detached' });
+  await notice.getByRole('button', { name: 'Dismiss' }).click();
+  await notice.waitFor({ state: 'detached' });
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await booted();
+  await page.waitForSelector('[data-home-hello]');
+  if (await page.locator('[data-crash-notice]').count()) throw new Error('the notice came back on the start after');
+
+  /* Switched off on Notices and notifications, a crash leaves its record but Today says
+     nothing about it. */
+  await page.goto(BASE + '/settings/notifications', { waitUntil: 'networkidle' });
+  await booted();
+  const toggle = page.locator('[data-live-tile="crash-notice"]').getByRole('switch');
+  if ((await toggle.getAttribute('aria-checked')) !== 'true') throw new Error('the crash notice is not on by default');
+  await toggle.click();
+  await page.waitForFunction(() => document.querySelector('[data-live-tile="crash-notice"] [role="switch"]')?.getAttribute('aria-checked') === 'false');
+  await page.evaluate(() => localStorage.setItem('engender-last-crash', JSON.stringify({ type: 'TypeError', frames: ['chunks/walk.js:1:1'], appVersion: '9.9.9-walkthrough', day: '2026-12-03' })));
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await booted();
+  await page.waitForSelector('[data-home-hello]');
+  await page.waitForTimeout(1500);
+  if (await page.locator('[data-crash-notice]').count()) throw new Error('the notice showed while switched off');
+  await page.goto(BASE + '/settings/notifications', { waitUntil: 'networkidle' });
+  await booted();
+  await page.locator('[data-live-tile="crash-notice"]').getByRole('switch').click();
+  ok('an error on one start leaves its type and location, never its message, the next start offers it once, and its switch silences it');
+} catch (e) { fail('crash notice', e); }
+});
+
 /* Run last. This flow changes the journal to PIN mode and checks
    its gate, throttle and unlock. Leaving PIN mode through Security
    would require the four-character demo passphrase, which correctly
@@ -7944,11 +8077,15 @@ try {
   await page.evaluate(() => localStorage.removeItem('engender-pin-attempts'));
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('[data-pin-pad]');
+  /* Every reload above stopped at this gate, so the starts that never got in have long
+     passed two and the gate offers the problem report. */
+  await page.waitForSelector('[data-gate-report]');
   await typePin('1234');
   /* The right PIN is what makes boot finish, so this is the one place in the
      flow where waiting for the app is the assertion. */
   await booted();
   await page.waitForSelector('[data-home-hello]');
+  await page.waitForFunction(() => localStorage.getItem('engender-failed-starts') === null);
 
   /* The mode reads back off the keystore from the other side too: PIN is
      current now, so the module must have stopped offering it and must say so.

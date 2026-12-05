@@ -23,7 +23,7 @@ const sheet = () => page.locator('[data-sheet]');
 const radio = () => sheet().locator('[role="radio"][tabindex="0"]');
 const flows = [
   { handle: 'milestone', path: 'transition/milestones', date: 'ms-date', area: 'milestones', operation: 'upsertMilestone',
-    add: '[data-add]', row: '[data-milestone]', text: 'Fixture milestone',
+    add: '[data-add]', row: '[data-tl-item]', text: 'Fixture milestone',
     values: { 'ms-name': 'Fixture milestone', 'ms-description': 'A day to remember', 'ms-date': '2024-03-12' },
     change: 'ms-description', controls: () => [page.locator('#ms-name'), page.locator('#ms-description'), page.locator('#ms-date'), sheet().locator('.photo-remove'), sheet().locator('[data-add-photo]'), sheet().locator('[data-capture-photo]'), sheet().locator('[data-milestone-celebrate] [role="switch"]'), sheet().locator('[data-milestone-anchor] [role="switch"]')],
     labels: { 'ms-name': 'name_label', 'ms-description': 'ms_description_label', 'ms-date': 'date_label' } },
@@ -71,10 +71,6 @@ async function order(flow) {
 }
 async function reopen(flow) {
   await settlePage(page, server.resolvedUrls.local[0], flow.path, 'light');
-  if (flow.handle === 'milestone') {
-    const toggle = page.locator('[data-ms-log-toggle]');
-    if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
-  }
   await page.locator(`${flow.row.slice(0, -1)}="${flow.id}"]`).click();
 }
 async function valuesMatch(flow) {
@@ -106,7 +102,8 @@ async function capture(name, zoom, flow) {
     const style = getComputedStyle(input);
     const context = document.createElement('canvas').getContext('2d');
     context.font = `${style.fontSize} ${style.fontFamily}`;
-    return context.measureText(input.value).width + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) <= input.clientWidth;
+    return context.measureText(input.value).width + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+      <= input.offsetWidth - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
   }), true, `${name}: readable date`);
   if (gallery) {
     await sheet().evaluate((el) => { el.scrollTop = 0; });
@@ -161,9 +158,6 @@ try {
       await sheet().locator('.photo-wrap img').waitFor();
     }
     await save(flow);
-    if (flow.handle === 'milestone') {
-      await page.locator('[data-ms-log-toggle]').click();
-    }
     if (flow.handle === 'cycle-event') {
       flow.id = await page.evaluate(async () => {
         const { journal } = await import('/src/lib/data/live/journal.svelte.ts');
@@ -299,10 +293,7 @@ try {
         }, { palette, theme });
         await capture(`${locale}-${flow.handle}-${palette}-${theme}`, 1, flow);
       }
-      if (flow.handle === 'milestone') {
-        await close();
-        await page.getByRole('button', { name: copy.ms_delete_aria.replace('{name}', flow.values['ms-name']), exact: true }).click();
-      } else await page.locator(`[data-delete-${flow.handle}]`).click();
+      await page.locator(`[data-delete-${flow.handle}]`).click();
       await page.locator(`[data-confirm-delete-${flow.handle}]`).waitFor();
       await sheet().getByRole('button', { name: copy.keep_it, exact: true }).click();
       await page.waitForSelector('[data-sheet]', { state: 'detached' });

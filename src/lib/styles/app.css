@@ -13,6 +13,12 @@
 *::-webkit-scrollbar { display: none; }
 
 :is(button, a, input, select, textarea, label) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* A form control does not inherit the page's font: the browser gives it the
+   system font at 13.33px. Said once here, so no class has to repeat it. A
+   class still sets its own size and weight on top. */
+button, input, select, textarea { font: inherit; }
+
 h1, h2, h3 { text-wrap: balance; }
 
 html { color-scheme: light dark; }
@@ -384,7 +390,24 @@ body {
    for: the arrival swing needs something to transform
    that is not the row itself, since the row carries the press. */
 .nav-icon,
-.rail-icon { display: grid; place-items: center; }
+.rail-icon { display: grid; place-items: center; position: relative; }
+/* What changed's unread dot sits on the gear's shoulder (whatChanged/UnreadDot.svelte). */
+.rail-icon > .unread-dot { position: absolute; top: -2px; right: -3px; }
+/* What changed's unread dot: always drawn so it can shrink away once the notes are read
+   rather than vanish in a frame, and grow back for a newer release. The accent clears
+   3:1 on every surface (kit.css). */
+.unread-dot {
+  display: block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  scale: 0.3;
+  transition: opacity var(--dur-med) var(--ease-out), scale var(--dur-med) var(--ease-out);
+}
+.unread-dot[data-what-changed-dot='true'] { opacity: 1; scale: 1; }
 /* One line, never wrapped: a two-line label would grow the bar's height on
    one tab and not the others. A name that does not fit its fifth of the bar
    moves the bar to two rows (.is-two-rows, below) rather than ending in an
@@ -442,7 +465,9 @@ body {
    makes the lit tab more pronounced. One ink for one
    fill across both shapes of the navigation. */
 .nav-item.is-active { color: var(--on-accent-soft); }
-.nav-item:hover { color: var(--text); }
+@media (hover: hover) {
+  .nav-item:hover { color: var(--text); }
+}
 
 /* AppNav supplies the highlight's insets. The leading edge moves first and
    the trailing edge follows after --stagger-step. Insets preserve the radius
@@ -1241,7 +1266,7 @@ html[data-a11y-motion='reduce']::view-transition-new(*.field-part) {
   padding: 0 var(--space-4);
   border: none; border-radius: var(--r-block);
   background: var(--accent); color: var(--on-accent);
-  font: inherit; font-weight: var(--weight-bold);
+  font-weight: var(--weight-bold);
   cursor: pointer;
 }
 .rail-item {
@@ -1254,7 +1279,9 @@ html[data-a11y-motion='reduce']::view-transition-new(*.field-part) {
   transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease-out);
 }
-.rail-item:hover { background: var(--surface-2); color: var(--text); }
+@media (hover: hover) {
+  .rail-item:hover { background: var(--surface-2); color: var(--text); }
+}
 /* Not over the lit row. The hover wash predates the travelling pill and used to sit beside
    it; once the pill became the lit fill, a pointer parked on the row it just landed on
    painted --surface-2 straight over the pink - so the rail's highlight settled cool
@@ -1263,7 +1290,9 @@ html[data-a11y-motion='reduce']::view-transition-new(*.field-part) {
    because .nav-item:hover only ever changed the ink. The lit row's own ink already survives
    hover, since .rail-item.is-active is declared after it; the fill is the whole of what was
    wrong. */
-.rail-item.is-active:hover { background: none; }
+@media (hover: hover) {
+  .rail-item.is-active:hover { background: none; }
+}
 /* The fill is .nav-pill's now, the same shape the bar uses, travelling down
    instead of across. What stays here is the colour and the weight. */
 .rail-item.is-active { color: var(--on-accent-soft); font-weight: var(--weight-bold); }

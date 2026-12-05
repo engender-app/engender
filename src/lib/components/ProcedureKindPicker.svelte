@@ -16,14 +16,18 @@
   import ListRow from './kit/ListRow.svelte';
   import Icon from './Icon.svelte';
   import { rovingRadio } from './rovingRadio';
+  import type { Role } from '$lib/theme/roles';
 
   let {
     open,
+    role,
     current,
     onPick,
     onClose
   }: {
     open: boolean;
+    /** The stripe of the area the host shows this in (Rule 3). */
+    role: Role | undefined;
     current: ProcedureKind | null;
     onPick: (kind: ProcedureKind) => void;
     onClose: () => void;
@@ -38,7 +42,7 @@
 <Sheet {open} title={m.surgery_kind_sheet()} {onClose}>
   <h3>{m.surgery_kind_sheet()}</h3>
   <div role="radiogroup" aria-label={m.surgery_kind_sheet()} tabindex="-1" use:rovingRadio={{ selectOnArrow: false }}>
-    <ListCard>
+    <ListCard {role}>
       {#each PROCEDURE_KINDS as kind (kind)}
         <ListRow
           key={kind}

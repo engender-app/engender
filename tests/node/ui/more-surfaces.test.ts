@@ -241,7 +241,7 @@ describe('every row the hub carries', () => {
        after the link. The link row heads the card and the events follow it, so the
        card is named before what is in it. */
     const hosted = read('src/lib/components/HostedRows.svelte');
-    const rowsAt = hosted.indexOf('{@render hostedRows()}', hosted.indexOf('<ListCard>'));
+    const rowsAt = hosted.indexOf('{@render hostedRows()}', hosted.indexOf('<ListCard '));
     const afterAt = hosted.indexOf('{@render after?.()}');
     expect(rowsAt).toBeGreaterThan(-1);
     expect(afterAt).toBeGreaterThan(rowsAt);

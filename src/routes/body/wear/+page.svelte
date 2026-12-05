@@ -564,7 +564,7 @@
         {/if}
       </ChartCard>
 
-      <ListCard>
+      <ListCard role={roleAt(activeFlag.roles, SECTION_ROLE.chart)}>
         <div class="kit-row" data-wear-cue-switch>
           <span class="kit-row-text">
             <span class="kit-row-title">{m.wear_duration_cue_toggle()}</span>

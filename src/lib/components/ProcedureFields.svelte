@@ -21,6 +21,7 @@
   import Field from './kit/Field.svelte';
   import ListCard from './kit/ListCard.svelte';
   import ListRow from './kit/ListRow.svelte';
+  import type { Role } from '$lib/theme/roles';
 
   let {
     name = $bindable(),
@@ -29,7 +30,8 @@
     cost = $bindable(),
     dilationOptIn = $bindable(),
     archived = $bindable(),
-    showArchive = false
+    showArchive = false,
+    role
   }: {
     name: string;
     kind: ProcedureKind | null;
@@ -41,6 +43,8 @@
     /** Only for a procedure that exists: there is nothing to archive
         before the first save. */
     showArchive?: boolean;
+    /** The stripe of the area the host shows this in (Rule 3). */
+    role: Role | undefined;
   } = $props();
 
   let pickingKind = $state(false);
@@ -59,7 +63,7 @@
 </Field>
 <Field label={m.surgery_kind_label()} legend>
   {#snippet children()}
-    <ListCard>
+    <ListCard {role}>
       <ListRow
         key="procedure-kind"
         data-procedure-kind
@@ -109,6 +113,7 @@
 {/if}
 <ProcedureKindPicker
   open={pickingKind}
+  {role}
   current={kind}
   onPick={(picked) => (kind = picked)}
   onClose={() => (pickingKind = false)}

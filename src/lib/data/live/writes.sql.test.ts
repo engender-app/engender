@@ -23,6 +23,7 @@ const photo = (seed: string) => ({ full: bytes(`full ${seed}`), thumb: bytes(`th
     leaves that operation to its dedicated import test. */
 const WRITE_OPT_OUTS: Record<string, string> = {
   'archive.commitDaylioBackupImport': 'parses a real .daylio backup zip, which this sweep has no fixture for',
+  'archive.setBackupPassword': 'touches only its own device-local `pref` row, which no coarse name covers and no live query reads (journal/backupPassword.ts)',
   undoable:
     'has no tables of its own: it runs one of the deletes driven above through the same wrapper, ' +
     'and undoable-delete.test.ts holds its rows table by table'
@@ -30,7 +31,10 @@ const WRITE_OPT_OUTS: Record<string, string> = {
 
 /** The Daylio backup preview has the same zip fixture requirement. */
 const READ_OPT_OUTS: Record<string, string> = {
-  'archive.previewDaylioBackupImport': 'parses a real .daylio backup zip, which this sweep has no fixture for'
+  'archive.previewDaylioBackupImport': 'parses a real .daylio backup zip, which this sweep has no fixture for',
+  'archive.hasBackupPassword': 'touches only its own device-local `pref` row, which no coarse name covers and no live query reads (journal/backupPassword.ts)',
+  'archive.backupPasswordMatches': 'touches only its own device-local `pref` row, which no coarse name covers and no live query reads (journal/backupPassword.ts)',
+  'archive.readBackupPassword': 'touches only its own device-local `pref` row, which no coarse name covers and no live query reads (journal/backupPassword.ts)'
 };
 
 /** The two driven operations whose SQL wipes the journal for real - see
@@ -956,6 +960,7 @@ beforeAll(async () => {
   await driveRead('marginNotes', 'forEntries', () => journal.marginNotes.forEntries([entryId]));
   await driveRead('eras', 'getEras', () => journal.eras.getEras());
   await driveRead('eras', 'getJournalBounds', () => journal.eras.getJournalBounds());
+  await driveRead('eras', 'getEntryCounts', () => journal.eras.getEntryCounts());
   await driveRead('eraMutes', 'getMutedEraUuids', () => journal.eraMutes.getMutedEraUuids());
   await driveRead('documents', 'getDocuments', () => journal.documents.getDocuments());
   await driveRead('documents', 'getDocument', () => journal.documents.getDocument(documentId));

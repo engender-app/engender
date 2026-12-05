@@ -102,7 +102,9 @@ for (const mode of ['merge', 'replace'] as const) {
     await refusesWithoutChanges(mode, incoming);
   });
 
-  test(`${mode} refuses missing identity in every current section`, async () => {
+  /* One refused import per archive section: 1.8s here, past the 5s default
+     on a slow CI runner (PR #21). */
+  test(`${mode} refuses missing identity in every current section`, { timeout: 20_000 }, async () => {
     for (const section of ARCHIVE_SECTION_NAMES) {
       const incoming = golden();
       const row = incoming[section][0] as unknown as Record<string, unknown>;

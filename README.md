@@ -14,7 +14,7 @@ You might jot down how it felt when a barista called out your new name, mark
 the day on a scale you named, then come back a month later to see how the
 weeks moved.
 
-**[Open the web app](https://journal.engender.app/)** · [Read the getting-started guide](https://engender.app/en/guide/)
+**[Open the web app](https://journal.engender.app/)** · [Look around a made-up journal first](https://demo.engender.app/) · [Read the getting-started guide](https://engender.app/en/guide/)
 
 The journal is free, works in English and Polish, and needs no account. You
 can install the web app from your browser and use it offline after the first
@@ -72,14 +72,14 @@ everywhere outside the unlocked journal. Read the
 > recovery key can unlock a journal still on your device, but it can't bring
 > back a deleted one.
 
-Restore the Archive to open your journal on another device. On Android you can
-also schedule encrypted backups to a folder. CSV files, journal books and
-clinician summaries are not encrypted: anyone you share them with can read
-them.
+Restore the Archive to open your journal on another device. On Android, and in
+Chrome and Edge, you can also schedule encrypted backups to a folder. CSV
+files, journal books and clinician summaries are not encrypted: anyone you
+share them with can read them.
 
 ## Run from source
 
-You need Node.js 24 and npm. From the repository root:
+You need Node.js 24 (the exact version is in `.nvmrc`) and npm. From the repository root:
 
 ```sh
 npm ci

@@ -161,13 +161,9 @@ try {
   if (ocrResponse.status === 200 && ocrCache.includes('max-age=31536000') && ocrCache.includes('immutable')) {
     ok('content-addressed OCR generations are immutable');
   } else fail('OCR generations are immutable', `${ocrResponse.status} ${ocrCache}`);
-  for (const lang of ['eng', 'pol']) {
-    const response = await fetch(`${origin}/tesseract/lang-data/${lang}.traineddata.gz`);
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (response.status === 200 && bytes.equals(readFileSync(`build/tesseract/lang-data/${lang}.traineddata`)))
-      ok(`legacy ${lang} gzip URL serves canonical model bytes`);
-    else fail(`legacy ${lang} gzip URL serves canonical model bytes`, `${response.status}, ${bytes.length} bytes`);
-  }
+  const rootModel = await fetch(`${origin}/tesseract/lang-data/eng.traineddata.gz`);
+  if (rootModel.status === 404) ok('OCR is served from its generation only, with no root copy');
+  else fail('OCR is served from its generation only', String(rootModel.status));
   const absentOcr = await fetch(`${origin}/tesseract/${'0'.repeat(64)}/missing.js`);
   if (absentOcr.status === 404) ok('missing OCR generations return 404, never the SPA shell');
   else fail('missing OCR generations return 404', String(absentOcr.status));

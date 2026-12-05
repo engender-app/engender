@@ -18,15 +18,19 @@
   import ListCard from './kit/ListCard.svelte';
   import ListRow from './kit/ListRow.svelte';
   import SectionHeading from './kit/SectionHeading.svelte';
+  import type { Role } from '$lib/theme/roles';
 
   let {
     open,
+    role,
     targets,
     current,
     onPick,
     onClose
   }: {
     open: boolean;
+    /** The stripe of the area the host shows this in (Rule 3). */
+    role: Role | undefined;
     targets: ReturnType<typeof documentTargets>;
     current: DocumentTarget | null;
     onPick: (target: DocumentTarget | null) => void;
@@ -49,7 +53,7 @@
   <h3>{m.document_link_sheet()}</h3>
 
   {#if current}
-    <ListCard>
+    <ListCard {role}>
       <ListRow
         key="clear"
         data-clear-target
@@ -70,7 +74,7 @@
 
   {#each sections as section (section.kind)}
     <SectionHeading text={section.heading} />
-    <ListCard>
+    <ListCard {role}>
       {#each section.rows as row (row.id)}
         <ListRow
           key={row.id}

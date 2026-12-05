@@ -1,10 +1,10 @@
 import { isAndroid } from '$lib/platform';
 import type { PreferenceValues } from '../prefs/catalogue';
 import type { ArchiveSnapshot } from '../journal/archive';
-import { ARCHIVE_FILE_EXTENSION } from './container';
-import { exportFileName } from './deliver';
+import { backupFileName } from './deliver';
 import { packArchive, type KeyDerivation, type PackWatch } from './pack';
 import { portablePreferences } from './payload';
+import { nextDueAt } from './backup-schedule';
 import { androidAutoExport, type AutoExportStatus } from './android-auto-export-bridge';
 
 // Large archives can overflow argument limits if one giant spread is used.
@@ -54,22 +54,10 @@ const isDestinationFailure = (message: string): boolean =>
 const isTransientFailure = (message: string): boolean =>
   message.includes('verification-failed') || message.includes('destination-full') || message.includes('partial-write');
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-export function nextDueAt(status: Pick<AutoExportStatus, 'schedule' | 'lastSuccessAt'>): number {
-  const span = status.schedule === 'weekly' ? 7 * DAY_MS : 30 * DAY_MS;
-  return (status.lastSuccessAt ?? 0) + span;
-}
 
 export function isDue(status: Pick<AutoExportStatus, 'enabled' | 'destinationUri' | 'hasPassword' | 'schedule' | 'lastSuccessAt'>, now: number): boolean {
   if (!status.enabled || !status.destinationUri || !status.hasPassword) return false;
   return now >= nextDueAt(status);
-}
-
-function timestampedFileName(name: string, at: number, disguised: boolean): string {
-  const base = exportFileName(name, ARCHIVE_FILE_EXTENSION, undefined, disguised).slice(0, -ARCHIVE_FILE_EXTENSION.length);
-  const stamp = new Date(at).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-  return `auto-${base}-${stamp}${ARCHIVE_FILE_EXTENSION}`;
 }
 
 async function disable(status: AutoExportStatus) {
@@ -108,7 +96,7 @@ export async function runAndroidAutoExport(
   }
 
   const writtenAt = deps.now?.() ?? Date.now();
-  const fileName = timestampedFileName(source.preferences.name, writtenAt, source.preferences.disguise);
+  const fileName = backupFileName(source.preferences.name, writtenAt, source.preferences.disguise);
   const derivation: KeyDerivation = async (salt, kdf) => {
     const { key } = await androidAutoExport.deriveKey({
       salt: toBase64(salt),

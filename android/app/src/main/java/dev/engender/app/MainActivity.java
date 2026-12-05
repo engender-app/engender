@@ -29,11 +29,13 @@ import dev.engender.app.chrome.KeyboardFollow;
 import dev.engender.app.disguise.DisguiseState;
 import dev.engender.app.photos.PhotoPickChannel;
 import dev.engender.app.photos.PhotoWriteChannel;
+import dev.engender.app.photos.SharedPhotos;
 import dev.engender.app.lock.HandlerTrust;
 import dev.engender.app.lock.LeaveCover;
 import dev.engender.app.lock.LockTimingPlugin;
 import dev.engender.app.lock.OwnSystemUi;
 import dev.engender.app.navigation.StepBackPlugin;
+import dev.engender.app.crash.NativeCrash;
 import dev.engender.app.launch.AppLaunch;
 import dev.engender.app.reminders.ReminderScheduler;
 import dev.engender.app.screencapture.ScreenCapturePlugin;
@@ -109,6 +111,9 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
                 public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                     if (rendererGone) return true;
                     rendererGone = true;
+                    // The page that would have noted it is gone with the renderer, so the
+                    // notice on the rebuilt bridge's start comes from here.
+                    NativeCrash.rememberRendererGone(MainActivity.this);
                     // A dead renderer cannot run the JS lock callback. Replace
                     // the whole bridge so boot starts without a session key or
                     // retained doors, just as it does in a new process.
@@ -135,6 +140,7 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
         }
         KeyboardFollow.install(getWindow().getDecorView());
         captureReminderRoute(getIntent());
+        SharedPhotos.capture(getIntent(), savedInstanceState != null, getPackageName());
         ContextCompat.registerReceiver(this, screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
@@ -149,8 +155,10 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
         super.onNewIntent(intent);
         setIntent(intent);
         captureReminderRoute(intent);
-        // A notification touched while the app is in front raises neither a
-        // focus nor a visibility event, so the page is told directly.
+        SharedPhotos.capture(intent, false, getPackageName());
+        // A notification touched or a photo shared while the app is in front
+        // raises neither a focus nor a visibility event, so the page is told
+        // directly.
         if (!rendererGone && bridge != null && bridge.getWebView() != null) {
             bridge.getWebView().evaluateJavascript(
                 "window.__launchRouteFromNative && window.__launchRouteFromNative();", null);
@@ -161,6 +169,7 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
      * here, from the plugins and from the WebView's file chooser alike. */
     @Override
     public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
+        keepOpenPickersLocal(intent);
         boolean opening = requestCode >= 0;
         // The handler is another app and may draw translucent over the
         // WebView, so the cover goes up before it exists, not when this
@@ -182,6 +191,19 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
             if (covered) runOnUiThread(this::revealLeaveCover);
             throw e;
         }
+    }
+
+    /** A file picked to open is read at once, and a network drive such as
+     * Proton Drive can fail that read, which the page can only report as an
+     * unreadable file. So the document pickers list local roots only. The
+     * WebView's file input asks with GET_CONTENT, whose picker also lists
+     * other apps that answer it, and those ignore EXTRA_LOCAL_ONLY;
+     * OPEN_DOCUMENT shows the same picker without that list. The system
+     * photo picker (ACTION_PICK_IMAGES), save pickers and folder pickers
+     * keep their cloud sources and destinations. */
+    private static void keepOpenPickersLocal(Intent intent) {
+        if (Intent.ACTION_GET_CONTENT.equals(intent.getAction())) intent.setAction(Intent.ACTION_OPEN_DOCUMENT);
+        if (Intent.ACTION_OPEN_DOCUMENT.equals(intent.getAction())) intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
     }
 
     private boolean handlerVerified(Intent intent) {

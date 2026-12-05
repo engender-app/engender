@@ -15,7 +15,7 @@ export default defineConfig({
     '$app/navigation': resolve(repo, 'tests/browser-tier/app-navigation-stub.ts'),
     '$app/environment': resolve(repo, 'tests/browser-tier/app-environment-stub.ts')
   } },
-  define: { __DEMO__: 'false', __APP_VERSION__: JSON.stringify('0.0.0-wordmark-probe') },
+  define: { __DEMO__: 'false', __PUBLIC_DEMO__: 'false', __APP_VERSION__: JSON.stringify('0.0.0-wordmark-probe') },
   worker: { format: 'es' },
   build: { outDir: resolve(repo, 'android/app/src/main/assets/public/ui03'), emptyOutDir: true, target: 'chrome104' }
 });

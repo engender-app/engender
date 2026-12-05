@@ -579,10 +579,10 @@ a failed group does not cancel its siblings.
 
 | Group | Starting state and retained sequence | Baseline flow span |
 | --- | --- | --- |
-| journal | Alice persona. Entry writes remain before search; stale-backup notice stays before archive and CSV exports. | 193 seconds |
-| setup | Alice persona. Onboarding variants stay together; the forgotten-PIN reset restores the persona before wrapped and comparison. Journal-book reset stays before regimen and route checks. | 296 seconds |
-| features | Alice persona. The demo-jump overlap check stays before fill-every-feature and its consumers. Coming-back restores the full fixture before letters, comparison, import, injection map and eras. | 205 seconds |
-| actions | Alice persona plus the full fixture, needed by quick-add dose. The full-fixture reset stays before appointments; effects reset stays before media. Recovery-key creation, mode changes and recovery at the gate stay together at the end. | 263 seconds |
+| journal | Nina persona. Entry writes remain before search; stale-backup notice stays before archive and CSV exports. | 193 seconds |
+| setup | Nina persona. Onboarding variants stay together; the forgotten-PIN reset restores the persona before wrapped and comparison. Journal-book reset stays before regimen and route checks. | 296 seconds |
+| features | Nina persona. The demo-jump overlap check stays before fill-every-feature and its consumers. Coming-back restores the full fixture before letters, comparison, import, injection map and eras. | 205 seconds |
+| actions | Nina persona plus the full fixture, needed by quick-add dose. The full-fixture reset stays before appointments; effects reset stays before media. Recovery-key creation, mode changes and recovery at the gate stay together at the end. | 263 seconds |
 
 The split uses timestamps from passing [Checks run 37223064935](https://github.com/engender-app/engender/actions/runs/37223064935),
 job 111497183448. The unsplit job took 1064 seconds (17.73 runner minutes),
@@ -664,7 +664,6 @@ To run one on its own, use
 | `wear-entry-check` | a wear session duration typed key by key keeps decimals and a minus, saves the hours typed and reopens as typed; empty and negative durations stay refused |
 | `leave-lock-check` | leaving locks and unmounts the journal under Immediately; two-finger swipes do not lock under any timing; Restart keeps the running journal open |
 | `milestone-era-handoff-check` | Milestones exposes era creation, shares the Settings editor with era bands and retains disclosure and scroll on return |
-| `milestone-era-label-clear` | an era's name on the milestone rail is drawn whole and clear of every dot's ring, today's included, at 390px, 195px and 1280px, light and dark, English and Polish, text at 100% and 200%, and still opens its era |
 | `plane-date-labels-clear` | Two scales at once writes each date clear of every dot, the head's ring, the trail's joins, the readout and the other dates, inside the plot and at 4.5:1 on the card, with the head at the end and scrubbed back, at 390px and 1280px, light and dark, English and Polish, text at 100% and 200%; with motion on, no date arrives or leaves at full opacity in one frame across a play sweep and a keyboard scrub |
 | `toast-stack-check` | two toasts up at once never overlap: deleting two entries inside one toast's four seconds leaves both Restore actions reachable at their centre and across a 48px target, each restoring its own entry; the earlier toast never moves while the newer arrives above it, and the later one travels into the gap over several frames when the earlier leaves; the stack centres on the content column at 1280px, failures over an open sheet stack at the top undimmed, reduced motion keeps the stack, and a lock clears it |
 | `update-notice-check` | the waiting-update notice sits 12px under the field at the inset phone width at 390px and at the full 680px header width at 1024px and 1280px, with the rail and column keeping their places and widths; it opens and closes over several frames with the line under it travelling instead of jumping; a navigation carries it as one object from under one field to under the next, and on one side of a transition it fades; it is announced once, not by every screen that draws it; a dismissal survives lock and unlock without a second announcement, a fresh page offers the release again, unlock remounts Home and preserves an unsaved editor note on its route, Update now still hands over, and reduced motion cuts it in at the same place |
@@ -717,6 +716,7 @@ To run one on its own, use
 | `restore-previous-journal` | after a migration fails past its copy, the failure screen offers the journal from before the update and restoring it boots, on the web (a control retry of the stamped live file must fail); an interrupted restore finishes by itself on the next boot; "Try opening again" pressed the frame it appears boots like a slow retry, 5 of 5 |
 | `day-addresses` | malformed day addresses keep the unavailable notice, navigation and Back; ISO dates select the right day, future entries are refused, and same-route navigation reads the second letter |
 | `search-return-privacy` | a search restored after opening an entry never writes its query to Web Storage, and a closed profile holds no trace of it |
+| `public-demo-check` | the hosted demo build (ENGENDER_PUBLIC_DEMO=1): a no-index document with no manifest, no development controls in the bundle, the invented-journal line on Home, a barless editor and a sheet in English and Polish, a bar with language, theme, Phone or Web and Start over only, the journal under its own database name, no install offer, export and import stopping with the demo line, a language switch that rebuilds Nina's journal, and no page-opening count |
 | `device-recovery-check` | recovery after real key loss, against a production build, where the first run is real |
 | `settings-erase-check` | Settings' Delete everything in passphrase, PIN, biometric (virtual authenticator with PRF) and device-bound (the web's Unlocked) mode, against a production build: Buy Me a Coffee support link immediately above About; a saved photo makes the OPFS fixture independent of deferred housekeeping; cancelling preserves every root entry and photo byte; confirming lands at first run saying so once (a reload does not repeat it) with no device key left; a new journal finds nothing from before (a control search finds the entry first) |
 | `reset-restart-check` | Delete everything killed within 160 ms of the reset, at seeds 6501 to 6530, against a production build: an erased cut returns to first run with no app-owned mirrors or preferences left, and a partial cut keeps an openable journal |
@@ -729,6 +729,7 @@ To run one on its own, use
 | `roadmap-goal-visibility` | Demo-build hide, reload, goal source link and restore guard. `--polish --zoom` checks Polish at 195px width; `--gallery` captures hidden goals across all palettes and both themes. |
 | `locale-25` | Polish weekdays, decimal values and translated joins at 390 px; a real 30 MiB PNG imports while the document ceiling stays 25 MiB (run after a build) |
 | `return-floor-check` (`npm run test:return-floor`) | Red on main. At 195px, the width 200% zoom leaves of a 390px phone, the English milestone subtitle "Its day was 4 September 2026." is wider than its row, and `.kit-row-sub` cannot break the word. Promote it once that is fixed. |
+| `what-changed-check` | What changed on a demo build it makes itself, with invented 9.9.8 and 9.9.9 notes it writes and removes again. In both languages at 390 and 195px: nothing on a fresh journal; after an update one toast per version and a dot until the notes are opened; About's sheet shows both releases newest first, nothing clipped or sideways, a 48px close; the toast's action opens it over Today; with a return also due the toast waits for the next arrival. Leaves a demo build in `build/`. |
 | `a11y-targets-large-text` | Measures controls at 320 and 390px with text at 100% and 200%, including both steps of a new entry and opened letters. Also checks selected journal, lab, and appointment screens at 195px in both languages. Targets must reach 48px, listed controls must not overlap, and tested titles must fit. Bottom-nav names must fit in both languages at 100%, 130%, and 200%. The probe counts extensions to the layout box, checks which edges another element covers, and verifies its threshold with planted 47px and 48px controls. Calendar date links at 320px are reported only. |
 
 `browser-tier/run.mjs` also imports seven probes (`care-read`,
@@ -768,7 +769,8 @@ Imported or read by the probes above, never run on their own:
 `cold-screen-sampler` (shared frame capture),
 `probe-handshake`, `palettes`, `png-decode`, `pdf-fixture`, `photo-fixture`,
 `prep-fixture`, `media-fixtures`, `fake-microphone`, `motion-sampling`,
-`setup-flow`, `frame-band-distances`, `contrast-walk`, `yank-sweep-core`, `field-text-core`, `field-text-edge-series`, `device-evidence`, `picker-motion-yanks`.
+`setup-flow`, `frame-band-distances`, `contrast-walk`, `yank-sweep-core`, `field-text-core`, `field-text-edge-series`, `device-evidence`, `picker-motion-yanks`,
+`native-search-cancel` (whether the page's stylesheets hide Chromium's clear cross on every search input).
 
 `run-guards` runs the roster; its Node tests check retry, builds and sharding.
 The roster's `diagnostics` paths identify files to retain per attempt. Only files
@@ -787,7 +789,7 @@ available for the surface or device it measures.
 
 | Probe | Purpose |
 | --- | --- |
-| `palette-name-wrap` | every flag name in the palette picker wraps only between words and stays over its own flag, English and Polish, at 320, 360, 390 and 430px; dev server, run with `node tests/tools/palette-name-wrap.mjs` |
+| `palette-name-wrap` | every flag name in the palette picker stays at `--text-xs`, wraps only between words or at its soft hyphen, stays over its own flag and has room for two lines, in setup and Settings, English and Polish, at 320, 360, 390, 430 and 1280px with and without the text-size boost; also reads each name from the accessibility tree without the soft hyphen. The CI half, Settings at 320px, is in `tests/browser-tier/screen-contracts/flag-names.ts`; dev server, run with `node tests/tools/palette-name-wrap.mjs` |
 | `quick-add-mood-withdrawal` | check scrim withdrawal before mood navigation, chosen mood and heading focus for tap, keyboard and slide in both themes and motion preferences; requires a demo build, run with `node tests/tools/quick-add-mood-withdrawal.mjs` |
 | `android-tab-status-strip` | sample tab and system-icon backgrounds in an Android WebView; requires a demo build and attached device |
 | `yank-sweep-strip-check` | read a sweep's saved casts and check the status strip (`.app-strip`, inset minus 9 CSS px) against `--bg` in every frame, naming the first frame and millisecond that leaves it; a band a sheet's scrim dims evenly is not counted. Run `node tests/tools/yank-sweep-strip-check.mjs <sweep out dir>` over a device sweep or a desktop `yank-sweep --force-inset 58` run; exits 1 when any cast moves. Seen failing on a demo build copy with `.app::before` transparent (11 of 14 door and mood casts) before passing on the real build (`mood-pick` only, where the screen and editor field cover the band on both builds) |
@@ -813,17 +815,6 @@ lab extraction, interrupted installation/retry and two compatible immutable
 generations. Generation B changes only a library comment, so this proves
 asset isolation rather than compatibility with an arbitrary future Tesseract
 upgrade. The owned Android equivalent is `tests/android-tier/ocr-offline.mjs`.
-
-For historical retained-scanner proof, build the dispatch baseline separately
-and run `OCR_LEGACY_BUILD=/path/to/baseline node
-tests/browser-tier/ocr-legacy-offline.mjs`. The directory must contain `build/`
-and the exact pre-generation runtime recorded in `legacy-ocr-assets.json`.
-The probe opens the genuine production scanner without initializing its
-library, completes the old worker's asset download, reloads to obtain a
-controller, then checks interrupted update and first offline English/Polish
-scans after activation. The asset recipe ships the frozen runtime under
-`scripts/vendor/legacy-ocr/`. Node regressions check cache retention, staged
-fallback, release-copy identity and missing/changed-byte refusal.
 
 `restore-preferences-check` (`node tests/guards/restore-preferences-check.mjs`) uses
 production Archive encryption and Replace against isolated persistent Chromium
@@ -931,7 +922,7 @@ npx vitest run src/lib/data/doseDraft.test.ts src/lib/data/doseSchedule.test.ts 
 
 `npm run build && npm run verify:capabilities` runs the production and lifecycle
 matrix sequentially in Chromium, Firefox and automated WebKit. WebKit runs in
-the Playwright 1.63.0 Noble container pinned by digest in
+the Playwright 1.65.2 Noble container pinned by digest in
 `tests/browser-tier/capability-run.mjs`; its version must match the installed
 `playwright-core`. The host needs Podman (or `CONTAINER_RUNTIME`), Chromium,
 Playwright Firefox, and network access for the container's media tools.

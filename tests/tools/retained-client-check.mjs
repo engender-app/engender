@@ -44,7 +44,7 @@ try {
       if (!id.endsWith('/src/lib/data/sqlite/mc-driver.ts')) return;
       return source.replace("new Worker(new URL('../mc-worker.ts', import.meta.url),", 'new (globalThis.Worker)((globalThis as unknown as { __retainedWorkerUrl: string }).__retainedWorkerUrl,');
     }
-  }], resolve: { alias: { $lib: resolve('src/lib') } }, define: { __DEMO__: 'false' },
+  }], resolve: { alias: { $lib: resolve('src/lib') } }, define: { __DEMO__: 'false', __PUBLIC_DEMO__: 'false' },
   build: { outDir: join(temporary, 'fixture'), target: 'chrome104', emptyOutDir: true,
     lib: { entry: 'tests/retained-client/probe.ts', name: 'retainedClient', formats: ['iife'], fileName: () => 'probe.js' } } });
   const fixture = readFileSync(join(temporary, 'fixture/probe.js'), 'utf8');

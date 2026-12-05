@@ -294,11 +294,6 @@
     "holds": "Milestones exposes era creation, shares the Settings editor with era bands and retains disclosure and scroll on return"
   },
   {
-    "name": "milestone-era-label-clear",
-    "tier": "dev",
-    "holds": "an era's name on the milestone rail is drawn whole and clear of every dot's ring, today's included, at 390px, 195px and 1280px, light and dark, English and Polish, text at 100% and 200%, and still opens its era"
-  },
-  {
     "name": "plane-date-labels-clear",
     "tier": "dev",
     "holds": "Two scales at once writes each date clear of every dot, the head's ring, the trail's joins, the readout and the other dates, inside the plot and at 4.5:1 on the card, with the head at the end and scrubbed back, at 390px and 1280px, light and dark, English and Polish, text at 100% and 200%; with motion on, no date arrives or leaves at full opacity in one frame across a play sweep and a keyboard scrub"
@@ -594,6 +589,12 @@
     "name": "search-return-privacy",
     "tier": "built",
     "holds": "a search restored after opening an entry never writes its query to Web Storage, and a closed profile holds no trace of it"
+  },
+  {
+    "name": "public-demo-check",
+    "tier": "built",
+    "holds": "the hosted demo build (ENGENDER_PUBLIC_DEMO=1): a no-index document with no manifest, no development controls in the bundle, the invented-journal line on Home, a barless editor and a sheet in English and Polish, a bar with language, theme, Phone or Web and Start over only, the journal under its own database name, no install offer, export and import stopping with the demo line, a language switch that rebuilds Nina's journal, and no page-opening count",
+    "build": "public-demo"
   },
   {
     "name": "device-recovery-check",

@@ -96,3 +96,17 @@ test('an empty journal has no bounds to clamp against', async () => {
   const { journal } = await journalWithBuiltIns();
   assert.equal(await journal.eras.getJournalBounds(), null);
 });
+
+test('entry counts are one row per day that holds an entry, oldest first, trash left out', async () => {
+  const { journal } = await journalWithBuiltIns();
+  await journal.entries.upsertEntry({ epochDay: 19300, timestamp: 1, mood: 3, note: 'a' });
+  await journal.entries.upsertEntry({ epochDay: 19100, timestamp: 2, mood: 4, note: 'b' });
+  await journal.entries.upsertEntry({ epochDay: 19300, timestamp: 3, mood: 2, note: 'c' });
+  const trashed = await journal.entries.upsertEntry({ epochDay: 19200, timestamp: 4, mood: 2, note: 'd' });
+  await journal.entries.deleteEntry(trashed);
+
+  assert.deepEqual(await journal.eras.getEntryCounts(), [
+    { epochDay: 19100, count: 1 },
+    { epochDay: 19300, count: 2 }
+  ]);
+});

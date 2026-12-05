@@ -28,13 +28,19 @@ const PLAINTEXT_LOCAL_STORAGE: Record<string, string> = {
   'engender-entry-draft': 'an encrypted blob, not plaintext',
   'engender-home-reserve': "Home's three layout heights, per device, read before the journal answers; they name no screen",
   'engender-orphan-sweep': 'FA 51 install-local housekeeping stamp; its -retry and -handled keys derive from it',
-  'yank-sweep-profile': 'the demo and the yank sweep only'
+  'yank-sweep-profile': 'the demo and the yank sweep only',
+  'engender-last-crash': "ADR draft-crash-location-outside-the-journal: an error's type and code locations, never its message, until the next start that gets in",
+  'engender-failed-starts': 'ADR draft-crash-location-outside-the-journal: how many starts in a row never got past a gate'
 };
 
 /** Names `engender-` also carries that are not localStorage keys. */
 const NOT_LOCAL_STORAGE: Record<string, string> = {
   'engender-journal-initialization': 'a Web Lock name',
   'engender-device-key': 'an IndexedDB database name',
+  'engender-backup-destination':
+    "an IndexedDB database name: the web backup folder's handle and its last backup time, ADR draft-web-backup-password",
+  'engender-backups': "the folder picker's id, which only remembers where the picker last opened",
+  'engender-demo': "the hosted demo's SQLite file name, engender-demo.sqlite3",
   'engender-search-return': 'a legacy sessionStorage key, only ever removed',
   'engender-shell': 'the offline shell cache name prefix and its client-count URL',
   'engender-app': 'the GitHub organisation in a source link',

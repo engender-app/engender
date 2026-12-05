@@ -694,6 +694,8 @@ public final class ReminderScheduler {
             String mood = route.substring("/entry/new/today?seedMood=".length());
             return mood.length() == 1 && mood.charAt(0) >= '1' && mood.charAt(0) <= '5' ? route : null;
         }
+        // The launcher's New entry shortcut: today, nothing seeded.
+        if (route.equals("/entry/new/today")) return route;
         // The Safe space widget: the existing /doubt route itself -
         // no query parameter to carry.
         if (route.equals("/doubt")) return route;

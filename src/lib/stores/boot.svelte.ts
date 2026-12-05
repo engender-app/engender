@@ -486,9 +486,9 @@ export async function resetApp(next: keyof typeof RESET_DESTINATION = 'welcome')
 }
 
 async function stopJournalTransfers(): Promise<void> {
+  const { stopScheduledBackups } = await import('../data/archive/scheduled-backups');
+  await stopScheduledBackups();
   if (!isAndroid()) return;
-  const { stopAutoExportScheduler } = await import('../data/archive/auto-export-scheduler');
-  await stopAutoExportScheduler();
   const { androidAutoExport } = await import('../data/archive/android-auto-export-bridge');
   const { androidFileDelivery } = await import('../data/archive/android-file-delivery-bridge');
   await androidAutoExport.abortPendingTransfers();
@@ -550,6 +550,13 @@ async function resetAppOwned(next: keyof typeof RESET_DESTINATION = 'welcome'): 
   await deleteDeviceKeyDatabase().catch((error) => {
     console.warn('could not remove the browser device keys during the reset', error);
   });
+  /* The web build's backup folder (archive/web-backup-destination.ts), also IndexedDB and
+     also this installation's: a new journal starts with no folder chosen. */
+  await import('../data/archive/web-backup-destination')
+    .then(({ forgetBackupDestination }) => forgetBackupDestination())
+    .catch((error) => {
+      console.warn('could not forget the backup folder during the reset', error);
+    });
   /* And PIN mode's binding key where the platform holds it somewhere that sweep cannot
      reach: on Android it is a Keystore alias rather than an IndexedDB row, so nothing above
      this line touches it. Overlaps the sweep on the web deliberately - removing a key twice
@@ -1248,7 +1255,7 @@ async function prepareJournal(dataKey: Uint8Array<ArrayBuffer>, current: () => v
   });
 
   const preferences = await openPreferences(result.driver, bootCache);
-  /* The demo persona (Alice, onboarded, her active preset, 150 days of
+  /* The demo persona (Nina, onboarded, her active preset, 150 days of
      entries) is what makes the demo build land on a populated Home rather
      than on onboarding. Gated on the preference table being empty rather
      than on the journal being empty, so the demo bar's "first run" jump -

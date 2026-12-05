@@ -28,9 +28,9 @@ export function startBackgroundSchedulers(): () => void {
   let stopped = false;
   const stops: (() => void)[] = [];
   const schedulers = [
-    import('./archive/auto-export-scheduler').then((m) => ({
-      start: m.startAutoExportScheduler,
-      stop: m.stopAutoExportScheduler
+    import('./archive/scheduled-backups').then((m) => ({
+      start: m.startScheduledBackups,
+      stop: m.stopScheduledBackups
     }))
   ];
   for (const scheduler of schedulers) {

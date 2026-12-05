@@ -10,7 +10,7 @@
 
      Both forms use role 0 for the date values, since every flag palette gives that role a
      colour. Day cards use the same role as Home. */
-  import { flushSync, untrack } from 'svelte';
+  import { flushSync, tick, untrack } from 'svelte';
   import { onNavigate } from '$app/navigation';
   import { navigating } from '$app/state';
   import { depthAfter, navigationDepth, sameUrl } from '$lib/navigation/smart-back';
@@ -43,9 +43,12 @@
     crossfadeDuration,
     fadeOnly,
     isReducedMotion,
-    motionDuration
+    motionDistance,
+    motionDuration,
+    scrollBehavior
   } from '$lib/motion/tokens';
-  import { maskHeight, resize } from '$lib/motion/reveal';
+  import { fly } from 'svelte/transition';
+  import { maskHeight } from '$lib/motion/reveal';
   import { regroupSteps, type CellBox, type CellStep } from '$lib/motion/regroup';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { HOME_AREA_ROLE, roleAt, type Role } from '$lib/theme/roles';
@@ -97,10 +100,10 @@
 
   /* Five days, not five entries: every entry of each shown day draws, so a day with more
      than one holds its own timeline rather than a bare count over a truncated one
-     (recentEntries.ts). Growing rather than fixed since five more days at a tap, the whole
-     read regrown at the wider limit each time rather than a second page appended, which is
-     what keeps the days already on screen from ever being asked for twice (this is still
-     one bounded read per render). */
+     (recentEntries.ts). The read grows five days at a time as the end of the list nears
+     the screen, the whole read regrown at the wider limit each time rather than a second
+     page appended, which is what keeps the days already on screen from ever being asked
+     for twice (this is still one bounded read per render). */
   const RECENT_DAYS_STEP = 5;
   let recentDaysLimit = $state(restored?.recentDaysLimit ?? RECENT_DAYS_STEP);
   let recent = liveList((j) => j.entries.recentDays(recentDaysLimit));
@@ -113,6 +116,68 @@
      exactly on a limit is the one case that guess gets wrong. */
   let totalDaysQuery = liveQuery((j) => j.entries.countDistinctDays());
   let moreDaysRemaining = $derived(Math.max(0, (totalDaysQuery.value ?? 0) - dayGroups.length));
+
+  /* Earlier days arrive as the person scrolls: a scroll that brings the end of the list
+     within half a screen of the bottom edge asks for the next five, one ask at a time,
+     until the journal runs out. They answer within a frame, so the list never seems to
+     end. Nothing loads ahead of a scroll, so arriving shows the first five days and no
+     more, except where those leave the list's end on screen with nothing to scroll. The
+     list's own laid-out bottom is what is measured. The gate's box reveals new days only
+     as far as the screen shows and takes the rest as the page scrolls (`resize`), so
+     anything under the box sits at the screen's edge whatever the list's length. */
+  let listDays: HTMLElement | undefined = $state();
+  let askingForDays = false;
+  const growIfWithin = (reach: number) => {
+    if (askingForDays || moreDaysRemaining === 0 || !listDays || !doorActive()) return;
+    const box = listDays.getBoundingClientRect();
+    if (box.height === 0 || box.bottom > reach) return;
+    askingForDays = true;
+    recentDaysLimit += RECENT_DAYS_STEP;
+  };
+  $effect(() => {
+    if (!listDays) return;
+    let frame = 0;
+    const check = () => {
+      if (!frame) frame = requestAnimationFrame(() => ((frame = 0), growIfWithin(innerHeight * 1.5), notePastTheTop()));
+    };
+    const options = { capture: true, passive: true };
+    document.addEventListener('scroll', check, options);
+    addEventListener('resize', check, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('scroll', check, options);
+      removeEventListener('resize', check);
+    };
+  });
+  /* An answer at the asked-for length, or the journal's end, lets go of the ask. It asks
+     again only when the end is still on screen, where there is nothing to scroll that
+     would ask; a kept door that comes back checks the same. */
+  $effect(() => {
+    if (!listDays || recent.loading || !doorActive()) return;
+    if (dayGroups.length < recentDaysLimit && moreDaysRemaining > 0) return;
+    void tick().then(() => {
+      askingForDays = false;
+      growIfWithin(innerHeight);
+    });
+  });
+
+  /* A way back up once the second entry has gone off the top. Measured on the same scroll
+     as the growth, against the top of the scroll region the list sits in, which on a
+     phone is the window's top and at desktop width is not. Back at the top it focuses the
+     region, because the button it was pressed on is about to leave. */
+  let pastTheTop = $state(false);
+  const scrollRegion = () => listDays?.closest<HTMLElement>('[data-app-scroll-region]');
+  const notePastTheTop = () => {
+    const second = listDays?.querySelectorAll('.kit-entry')[1];
+    const region = scrollRegion();
+    pastTheTop = !!second && !!region && doorActive() &&
+      second.getBoundingClientRect().bottom < region.getBoundingClientRect().top;
+  };
+  const backToTop = () => {
+    const region = scrollRegion();
+    region?.scrollTo({ top: 0, behavior: scrollBehavior() });
+    region?.focus({ preventScroll: true });
+  };
 
   /* Which era each month belongs to: each era paired
      with the role it draws in, the same way role 0 is picked for the
@@ -362,6 +427,7 @@
     year = saved?.year ?? current.getFullYear();
     month = saved?.month ?? current.getMonth();
     recentDaysLimit = saved?.recentDaysLimit ?? RECENT_DAYS_STEP;
+    askingForDays = false;
   });
 
   $effect.pre(() => {
@@ -382,6 +448,7 @@
     folding = false;
     selectedPresentation = null;
     recentDaysLimit = RECENT_DAYS_STEP;
+    askingForDays = false;
     dir = 1;
   });
 
@@ -523,19 +590,20 @@
   <div class="cal-swap">
     <ReadGate read={recent} variant="card" count={3}>
       {#snippet rows()}
-        <div class="cal-days">
+        <div class="cal-days" bind:this={listDays}>
           {#each recentMonths.groups as group (group.epochDay)}
             {#if group.monthDivider}
               <!-- Falls out of the dates themselves (recentDayMonths), not
                    inserted per screen: reads "August 2026" the first time an
                    August day appears scrolling down from today. -->
-              <h3 class="cal-month-divider" data-cal-month-divider>
+              <h3 class="kit-month-divider" data-cal-month-divider>
                 {fmtMonthYear(group.monthDivider.year, group.monthDivider.month)}
               </h3>
             {/if}
             <DayCard
               key={String(group.epochDay)}
               role={roleAt(activeFlag.roles, HOME_AREA_ROLE.days)}
+              day={group.epochDay}
               heading={fmtDayBar(group.epochDay, currentDay())}
             >
               {#each group.entries as entry (entry.id)}
@@ -572,16 +640,20 @@
       {/snippet}
     </ReadGate>
   </div>
-  <!-- Outside the gate, so the gate's own height travel (`resize`, on its
-       wrapper) is what reveals the days a tap adds: they are uncovered by
-       its clip from the bottom of the last day down, the days already on
-       screen stay where they are, and this control rides the clip's edge
-       instead of vanishing under it until the travel ends. Its own box
-       travels the same way when the day count answers late or runs out. -->
-  <div class="cal-more" use:resize>
-    {#if moreDaysRemaining > 0}
-      <button class="btn btn-soft" data-recent-days-more onclick={() => (recentDaysLimit += RECENT_DAYS_STEP)}>
-        <span>{m.list_more_days({ count: Math.min(RECENT_DAYS_STEP, moreDaysRemaining) })}</span>
+
+  <!-- Last in the screen and sticky to the scroll region's bottom, so it stands over the
+       column's own right edge at every width rather than the window's. -->
+  <div class="cal-to-top">
+    {#if pastTheTop}
+      <button
+        type="button"
+        class="icon-btn press cal-to-top-button"
+        data-cal-to-top
+        aria-label={m.cal_back_to_top()}
+        onclick={backToTop}
+        transition:fly={{ y: motionDistance('--motion-distance-sm'), duration: motionDuration('--dur-med') }}
+      >
+        <Icon name="arrowUp" size={22} />
       </button>
     {/if}
   </div>
@@ -686,7 +758,6 @@
      control line already says this screen moves months, and the button only
      has to say the words are where the bigger jump lives. */
   .cal-month-btn {
-    font: inherit;
     color: inherit;
     background: none;
     border: none;
@@ -788,28 +859,28 @@
      treatment of the same gate. */
   .cal-swap { display: grid; }
   .cal-swap > * { grid-area: 1 / 1; }
-  .cal-days { display: grid; gap: var(--space-3); align-content: start; }
-
-  /* A later month, at the caption size with a hairline to the edge: it
-     marks where the list crosses into another month without being another
-     named area of the screen, which a second section heading said it was. */
-  .cal-month-divider {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
+  /* No gap: the room between two days is inside the upper one, so the gutter's line runs
+     unbroken from day to day (kit.css). The last day takes less of it. */
+  .cal-days { display: grid; align-content: start; }
+  .cal-days > :global(.kit-day:last-child) > :global(.kit-day-body) {
+    padding-bottom: var(--space-5);
+  }
+  /* Takes no room: a zero-height holder stuck to the bottom of what the region shows, the
+     button hung from it. The region's bottom padding is already the bar's clearance and
+     sticking measures inside it, so 0 is the breath above the bar. Ink, the small-control
+     treatment (rule 4), with no shadow, which the bar alone casts. */
+  .screen > .cal-to-top {
+    position: sticky;
+    bottom: 0;
+    height: 0;
     margin: 0;
-    font-family: inherit;
-    font-size: var(--text-xs);
-    font-weight: var(--weight-bold);
-    line-height: 1.3;
-    letter-spacing: 0.02em;
-    color: var(--text);
+    z-index: 2;
   }
-  .cal-month-divider::after {
-    content: '';
-    flex: 1;
-    border-top: 1px solid var(--hairline);
+  .cal-to-top-button {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    background: var(--text);
+    color: var(--bg);
   }
-
-  .cal-more { display: grid; }
 </style>

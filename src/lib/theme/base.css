@@ -147,6 +147,11 @@
      threw it. */
   --dur-bloom: 800ms;
 
+  /* The milestone rail's arrival: its line drawing down the part of the rail on screen,
+     each milestone and era opening as the line reaches it. The one tier-0 entrance a
+     screen of records has, so it is long enough to watch, and it plays once per visit. */
+  --dur-rail-draw: 1200ms;
+
   /* Duration of Progress.svelte's indeterminate sweep. It lasts only
      while work runs. Keep it out of the duration clamp. Reduced motion
      uses animation: none because a 1ms loop would strobe. */
@@ -276,6 +281,7 @@ html[data-a11y-motion='reduce'] {
   --dur-authored: 1ms;
   --dur-sun-open: 1ms;
   --dur-bloom: 1ms;
+  --dur-rail-draw: 1ms;
   --stagger-step: 0ms;
   --stagger-ring: 0ms;
 }
@@ -296,6 +302,7 @@ html[data-a11y-motion='reduce'] *::after {
     --dur-authored: 1ms;
     --dur-sun-open: 1ms;
     --dur-bloom: 1ms;
+    --dur-rail-draw: 1ms;
     --stagger-step: 0ms;
     --stagger-ring: 0ms;
   }

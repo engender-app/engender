@@ -21,7 +21,7 @@ export default defineConfig({
     '$app/paths': resolve(import.meta.dirname, 'paths.ts')
   } },
   worker: { format: 'es' },
-  define: { __DEMO__: 'false', __APP_VERSION__: JSON.stringify('0.0.0-update-handover') },
+  define: { __DEMO__: 'false', __PUBLIC_DEMO__: 'false', __APP_VERSION__: JSON.stringify('0.0.0-update-handover') },
   optimizeDeps: { exclude: ['@evolu/sqlite-wasm'] },
   plugins: [svelte(), {
     name: 'held-update-worker',

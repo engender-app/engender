@@ -62,11 +62,11 @@ const SHEETS = [
          alone and hide the interaction. */
       'read-reserve',
       'read-reserve-body',
-      /* DayCard's `tight` and EntryDays' per-entry wrapper. One consumer each, but both
+      /* DayCard's gutter and EntryDays' per-entry wrapper. One consumer each, but both
          rules are about the day card's own body and rail - `.kit-entry-row` is what the
          rail's first and last segment rules count through - so they sit beside those rules
          in kit.css, where the cascade between them is read in one place. */
-      'is-tight',
+      'is-gutter',
       'kit-entry-row'
     ])
   },

@@ -229,6 +229,11 @@
     />
   </ListCard>
 
+  <p class="gallery-note">A chrome list card: no role, its icon square a block of the page</p>
+  <ListCard role="chrome">
+    <ListRow key="theme" icon="sun" title="Theme" href="#theme" />
+  </ListCard>
+
   <p class="gallery-note">Day card, role 2 on the date bar, entries on a timeline</p>
   <DayCard key="20324" heading="Monday 24 August" role={roleAt(roles, 1)}>
     <DayEntry
@@ -246,6 +251,19 @@
       note="Went somewhere for once. Held the pitch through a whole phone call."
     />
     <DayEntry key="c" time="22:40" mood={4} note="Tired, but not in the bad way." />
+  </DayCard>
+
+  <p class="gallery-note">Day card with its date in the gutter, two entries and one with no note</p>
+  <DayCard key="20325" day={20325} heading="Tuesday 25 August" role={roleAt(roles, 1)}>
+    <DayEntry
+      key="d"
+      time="09:10"
+      mood={2}
+      presentation={{ name: 'femme', color: 'var(--text)' }}
+      note="Rain all day."
+      tags={['tired']}
+    />
+    <DayEntry key="e" time="19:45" mood={4} tags={['calm', 'family']} />
   </DayCard>
 
   <p class="gallery-note">Tile grid, two-up, the flag under the number</p>
@@ -292,7 +310,7 @@
 
   <SectionHeading text="Charts">
     {#snippet action()}
-      <a class="kit-heading-action" href="#all">See all</a>
+      <a class="btn-ghost kit-heading-action" href="#all">See all</a>
     {/snippet}
   </SectionHeading>
 

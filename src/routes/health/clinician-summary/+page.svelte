@@ -294,7 +294,7 @@
   <!-- Section Inclusion / Redaction Toggles -->
   <div style="margin-bottom:var(--space-4)">
     <SectionHeading text={m.clinician_summary_include_title()} />
-    <ListCard>
+    <ListCard role="chrome">
       <div class="inclusion-container" data-dossier-inclusion>
         {#each CLINICIAN_SUMMARY_SECTION_KEYS as key (key)}
           <div class="spread inclusion-row" data-inclusion={key}>
@@ -314,7 +314,7 @@
     <div style="margin-bottom:var(--space-4)">
       <SectionHeading text={m.clinician_summary_drugs_title()} />
       <p class="muted small" style="margin-bottom:var(--space-2)">{m.clinician_summary_drugs_note()}</p>
-      <ListCard>
+      <ListCard role="chrome">
         <div class="inclusion-container" data-dossier-drugs>
           {#each drugNames as drug (drug)}
             <div class="spread inclusion-row" data-drug={drug}>

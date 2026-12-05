@@ -251,7 +251,7 @@ const SCENES = [
   /* Transition screens: buttons, switchers and modals */
   { name: 'milestones-picker', at: '/transition/milestones', act: '[data-add]', after: {"selector": "[data-sheet]"}, is: 'the milestone template picker sheet rising' },
   /* The recorded list is disclosed before measuring the edit action. */
-  { name: 'milestones-edit', at: '/transition/milestones', act: '[data-milestone] .kit-row-main', prepare: ['[data-ms-log-toggle]'], when: 'persona', after: {"selector": "[data-sheet]"}, is: 'an existing milestone edit sheet opening' },
+  { name: 'milestones-edit', at: '/transition/milestones', act: '[data-tl-open]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'an existing milestone edit sheet opening' },
   { name: 'milestones-rail-edit', at: '/transition/milestones', act: '[data-tl-open]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'a mark on the rail opening the same editor' },
   { name: 'roadmap-goal-tick', at: '/transition/roadmap', act: '[data-goal] .kit-row-main', when: 'persona', after: {"selector": "[data-goal]", "attribute": "data-status"}, is: 'a goal check state cycled' },
   { name: 'roadmap-open-goal', at: '/transition/roadmap', act: '[data-open-goal]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'a goal details sheet opening' },
@@ -368,7 +368,7 @@ const SCENES = [
   { name: 'today-editor-reorder', at: '/', prepare: ['[data-edit-today]'], act: '[data-edit-grip]', key: 'ArrowDown', when: 'persona', after: { selector: '[data-edit-pinned-row]', order: 'data-edit-pinned-row' }, is: 'moving a pinned row down with keyboard' },
   { name: 'voice-tab-switch', at: '/voice', act: '[data-segmented="voice-tab"] [data-segment]:not([aria-checked="true"])', after: { selector: '[data-segmented="voice-tab"] [aria-checked="true"]', attribute: 'data-segment' }, is: 'switching the voice surface' },
   { name: 'tryout-new', at: '/transition/tryouts', act: 'a[href="/transition/tryouts/new"]', after: { route: '/transition/tryouts/new' }, is: 'opening the new tryout editor' },
-  { name: 'milestone-delete-ask', at: '/transition/milestones', prepare: ['[data-ms-log-toggle]'], act: '[data-milestone] .kit-row-act', when: 'persona', after: { selector: '[data-sheet] .btn-danger' }, is: 'asking to remove a recorded milestone without confirming it' },
+  { name: 'milestone-delete-ask', at: '/transition/milestones', prepare: ['[data-tl-open]'], act: '[data-delete-milestone]', when: 'persona', after: { selector: '[data-sheet] .btn-danger' }, is: 'asking to remove a recorded milestone without confirming it' },
   { name: 'hair-removal-create', freshEmpty: true, at: '/body/hair-removal', act: '[data-add]', after: { selector: '[data-save-hair-removal-session]' }, is: 'opening a new hair removal session' },
   { name: 'hair-removal-save', at: '/body/hair-removal', freshEmpty: true, prepare: ['[data-add]'], act: '[data-save-hair-removal-session]', after: { selector: '[data-hair-removal-saved]', countIncrease: 1, alsoAbsent: '[data-sheet]' }, is: 'saving a new hair removal session and returning to its list' },
   { name: 'hair-removal-cancel', freshEmpty: true, at: '/body/hair-removal', prepare: ['[data-add]'], act: '[data-close-record]', after: { selector: '[data-sheet]', absent: true }, is: 'backing out of an untouched session editor' },
@@ -642,7 +642,7 @@ export const profileProofExpression = (profile) => `(() => {
   const proof = { prepared: localStorage.getItem(${JSON.stringify(PROFILE_KEY)}),
     greeting: document.querySelector('[data-home-hello]')?.textContent?.trim(), route: location.pathname };
   if (proof.prepared !== ${JSON.stringify(profile)}) throw new Error('wrong journal profile: ' + JSON.stringify(proof));
-  if (${JSON.stringify(profile)} === 'persona' && !proof.greeting?.includes('Alice')) throw new Error('persona greeting missing: ' + JSON.stringify(proof));
+  if (${JSON.stringify(profile)} === 'persona' && !proof.greeting?.includes('Nina')) throw new Error('persona greeting missing: ' + JSON.stringify(proof));
   return proof;
 })()`;
 

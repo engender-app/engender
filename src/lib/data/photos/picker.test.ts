@@ -14,7 +14,8 @@ vi.mock('./android-bridge.ts', () => ({
     captureImage: vi.fn(),
     pickDocument: vi.fn(),
     readPickedChunk: vi.fn(),
-    reopenPicked: vi.fn()
+    reopenPicked: vi.fn(),
+    takeShared: vi.fn()
   }
 }));
 
@@ -32,7 +33,8 @@ import {
   androidPickedBytes,
   cameraPhotoPicker,
   documentPicker,
-  filePhotoPicker
+  filePhotoPicker,
+  sharedPhotoTokens
 } from './picker.ts';
 import { DocumentRefusedError } from '../documents/accept.ts';
 import { PHOTO_SIZE_CEILING, PhotoTooLargeError } from './limits';
@@ -648,5 +650,24 @@ describe('a lock that lands while the picked photo is being normalized', () => {
 
     await camera.recheck!();
     expect(vi.mocked(androidPhotos.reopenPicked)).not.toHaveBeenCalled();
+  });
+});
+
+describe('sharedPhotoTokens', () => {
+  test('hands back the tokens native holds for a share', async () => {
+    vi.mocked(androidPhotos.takeShared).mockResolvedValue({ tokens: ['s1', 's2'] });
+    await expect(sharedPhotoTokens()).resolves.toEqual(['s1', 's2']);
+  });
+
+  test('refuses a shared photo over the ceiling the way the picker does', async () => {
+    vi.mocked(androidPhotos.takeShared).mockRejectedValue(new Error('too-large'));
+    await expect(sharedPhotoTokens()).rejects.toBeInstanceOf(PhotoTooLargeError);
+  });
+
+  test('refuses a share bigger than a pick may be', async () => {
+    vi.mocked(androidPhotos.takeShared).mockRejectedValue(new Error('selection-too-large'));
+    await expect(sharedPhotoTokens()).rejects.toBeInstanceOf(MediaBudgetError);
+    vi.mocked(androidPhotos.takeShared).mockResolvedValue({ tokens: Array.from({ length: MAX_PICK_COUNT + 1 }, (_, i) => `t${i}`) });
+    await expect(sharedPhotoTokens()).rejects.toBeInstanceOf(MediaBudgetError);
   });
 });

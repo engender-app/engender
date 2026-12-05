@@ -46,7 +46,7 @@
   import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
   import { searchHitRows } from '$lib/components/searchHitRows';
   import { flip } from 'svelte/animate';
-  import { crossfade, disclose, resize } from '$lib/motion/reveal';
+  import { collapse, crossfade, disclose, resize } from '$lib/motion/reveal';
   import { whileStaying } from '$lib/motion/whileStaying';
   import { fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
 
@@ -55,6 +55,7 @@
   const MOOD_VALUES = [1, 2, 3, 4, 5] as const;
 
   let query = $state('');
+  let box = $state<HTMLInputElement | undefined>(undefined);
   /** How long the search waits after the last keystroke before it asks
        - long enough that typing at speed never
       fires a run per key, short enough that a pause reads as instant. */
@@ -489,6 +490,7 @@
       <Icon name="search" size={20} />
       <input
         class="search-input"
+        bind:this={box}
         id="q"
         name="q"
         type="search"
@@ -497,6 +499,24 @@
         autocomplete="off"
         bind:value={query}
       />
+      <!-- Transition's search box and the effect picker's clear the same
+           way: the app's own 48px cross rather than Chromium's 16px one,
+           and the cursor stays in the box so a phone keeps its keyboard.
+           An empty query skips the debounce, so the results go with it. -->
+      {#if query}
+        <button
+          class="field-search-clear press"
+          data-search-clear
+          aria-label={m.hub_search_clear()}
+          transition:collapse={whileStaying}
+          onclick={() => {
+            query = '';
+            box?.focus();
+          }}
+        >
+          <Icon name="x" size={20} />
+        </button>
+      {/if}
     </div>
 
     <button

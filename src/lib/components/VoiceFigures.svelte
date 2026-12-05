@@ -487,9 +487,11 @@
     text-decoration: none;
   }
 
-  .vf-more a:hover span {
-    text-decoration: underline;
-    text-decoration-color: var(--role-mark);
-    text-underline-offset: 3px;
+  @media (hover: hover) {
+    .vf-more a:hover span {
+      text-decoration: underline;
+      text-decoration-color: var(--role-mark);
+      text-underline-offset: 3px;
+    }
   }
 </style>

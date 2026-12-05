@@ -31,6 +31,7 @@
     'android-plaintext': m.ak_plaintext_journal,
     engine: m.boot_failed_engine,
     'storage-full': m.boot_failed_storage_full,
+    'open-elsewhere': m.boot_failed_open_elsewhere,
     unknown: m.boot_failed_unknown
   };
 

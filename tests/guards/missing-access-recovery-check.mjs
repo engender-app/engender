@@ -7,7 +7,7 @@ import { launchChromium } from '../browser-harness.mjs';
 import { firstRun, choosePassphrase } from '../browser-tier/built-flow.mjs';
 
 const server = await createServer({
-  define: { __DEMO__: 'false' },
+  define: { __DEMO__: 'false', __PUBLIC_DEMO__: 'false' },
   server: { port: 0, fs: { allow: [process.cwd(), realpathSync('node_modules')] } }
 });
 await server.listen();

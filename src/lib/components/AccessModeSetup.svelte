@@ -323,7 +323,7 @@
   {/if}
 
   <div class="am-modes" data-access-modes>
-    <ListCard>
+    <ListCard role="chrome">
       {#each modes as mode (mode)}
         <ListRow
           key={mode}

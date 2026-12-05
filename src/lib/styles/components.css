@@ -239,7 +239,9 @@
    coloured field that was a solid disc, near the arrow's own darkness in the
    dark theme (rgb 29 42 52 behind an ink of 16 24 32), so the arrow sank into
    its hover. */
-.screen-field .icon-btn:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+@media (hover: hover) {
+  .screen-field .icon-btn:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+}
 .screen-back {
   grid-column: 1 / -1;
   justify-self: start;
@@ -426,10 +428,6 @@
   outline-offset: -2px;
 }
 .screen-field .search-input:focus-visible { outline: none; }
-/* The browser's own clear cross is 16px, is drawn by Chromium and by
-   nothing else, and would be the one control on the screen under the touch
-   floor. The field draws its own instead (the button beside the input). */
-.screen-field .search-input::-webkit-search-cancel-button { display: none; }
 /* On the web the field is a banner across the column rather than a block meeting the
    window's edges, so it takes the radius on all four corners. Rule 7's chrome case takes
    its one platform branch here too: Settings is reached by a gear in Today's foot on the
@@ -477,7 +475,9 @@
   transition-timing-function: var(--ease-press), var(--ease-out), var(--ease-out);
   text-decoration: none;
 }
-.icon-btn:hover { background: var(--surface-2); }
+@media (hover: hover) {
+  .icon-btn:hover { background: var(--surface-2); }
+}
 .icon .muted, .icon.muted { color: var(--text-2); }
 /* A starred toggle reads as filled rather than only outlined - the same
    currentColor treatment every other icon here already uses, so it still
@@ -548,8 +548,12 @@
    read - on trans light it is 4.38:1 against --bg, which is what setup's two ways past a
    step measured walked every step of the flow through tests/tools/setup-contrast.mjs. Every
    ghost button in the app was under the floor on that pair; the token for accent-coloured
-   text already existed and this rule was not using it. */
-.btn-ghost { background: none; color: var(--accent-ink); }
+   text already existed and this rule was not using it.
+   This is every text action's look, not only a .btn's (DIRECTION, "A text action is accent
+   ink"): a word in the flow - Select, a heading's action, a site link - carries .btn-ghost
+   without .btn, and its own class sets only its size and place. Weight and no underline are
+   stated here for those, since .btn is what gives them to a button. */
+.btn-ghost { background: none; color: var(--accent-ink); font-weight: var(--weight-bold); text-decoration: none; }
 .btn-danger { background: none; border: 1px solid var(--outline); color: var(--danger); }
 .btn-block { width: 100%; }
 
@@ -576,7 +580,7 @@
    ring. */
 :root[data-input='pointer'] :is(input, textarea):focus-visible { outline: none; }
 :root[data-input='pointer'] :is(input, textarea).input:focus { border-color: var(--input-edge); }
-:root[data-input='pointer'] .search-box:focus-within { border-color: var(--outline); outline: none; }
+:root[data-input='pointer'] .search-box:focus-within { border-color: var(--input-edge); outline: none; }
 :root[data-input='pointer'] .screen-field .search-box:focus-within { border-color: var(--field-ink); }
 
 /* ---------- switch ---------- */
@@ -724,7 +728,7 @@ a.segment {
      deliberately: that one divides a width it knows it fits in. */
   flex: 0 0 auto;
   border-radius: var(--r-block);
-  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium);
+  font-size: var(--text-sm); font-weight: var(--weight-medium);
   color: var(--text-2);
   white-space: nowrap;
   /* Two things, and neither is a transform: this control's press is the
@@ -739,7 +743,9 @@ a.segment {
   transition-duration: var(--dur-med), var(--dur-med);
   transition-timing-function: var(--ease-out), var(--ease-out);
 }
-.segment:hover { color: var(--text); }
+@media (hover: hover) {
+  .segment:hover { color: var(--text); }
+}
 /* The pill behind it is .segment-pill now, one element for the whole control,
    so what is left here is the text. Positioned so it paints over the pill:
    the pill is a positioned element and would otherwise sit on top of static
@@ -873,9 +879,9 @@ a.segment {
 .field { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); }
 .field-label { font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--text-2); }
 .input, textarea.input, select.input {
-  font: inherit; color: var(--text);
+  color: var(--text);
   background: var(--surface);
-  border: 1.5px solid var(--input-edge);
+  border: var(--edge-control);
   border-radius: var(--r-block);
   padding: 12px var(--space-4);
   min-height: var(--touch-target);
@@ -972,7 +978,6 @@ a.segment {
   border: 0;
   background: none;
   color: var(--text-2);
-  font: inherit;
   font-size: var(--text-sm);
   text-align: left;
   cursor: pointer;
@@ -1213,7 +1218,9 @@ html[data-a11y-motion='reduce'] .mood-face.is-alive .mood-face-look { animation:
 /* Hover joins the magnifier's answer rather than replacing it - tier 4's
    "no hover-dependent motion" is about inventing motion for hover, not
    about a hover pointer being denied the response a finger gets. */
-.mood-btn:not(.is-selected):hover .mood-face { opacity: 0.75; }
+@media (hover: hover) {
+  .mood-btn:not(.is-selected):hover .mood-face { opacity: 0.75; }
+}
 /* Nothing chosen yet: every face at full strength, edge at its own weight. */
 .mood-picker:not(:has(.is-selected)) .mood-btn .mood-face { opacity: 1; }
 .mood-picker:not(:has(.is-selected)) .mood-btn .mood-face-disc { stroke: var(--outline); }
@@ -1475,15 +1482,17 @@ html[data-a11y-motion='reduce'] .mood-face.is-alive .mood-face-look { animation:
   padding: var(--space-2) 14px; min-height: 36px;
   /* A tag is the one capsule left. */
   border-radius: var(--radius-pill);
-  border: 1.5px solid var(--outline);
+  border: var(--edge-control);
   background: var(--surface);
   color: var(--text);
-  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium);
+  font-size: var(--text-sm); font-weight: var(--weight-medium);
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 /* The chip's ::after is the shared .hit-floor box above. */
-.tag-chip:hover { border-color: var(--accent-border); }
+@media (hover: hover) {
+  .tag-chip:hover { border-color: var(--accent-border); }
+}
 .tag-chip.is-selected {
   background: var(--accent-soft); border-color: var(--accent);
   color: var(--on-accent-soft);
@@ -1498,7 +1507,7 @@ html[data-a11y-motion='reduce'] .mood-face.is-alive .mood-face-look { animation:
    its own - two chip pickers reaching for a presentation's colour is not
    two chips, it is one modifier two pills opt into. */
 /* The ring takes the presentation's colour and keeps the pill's own
-   1.5px, which is the kit's chip weight. It used to take --role-hairline
+   1.5px, which is the control edge's weight. It used to take --role-hairline
    whole, width and all, and a 1px ring beside every other 1.5px control
    on the Journal read as a lighter kind of chip. */
 .presentation-chip[data-kit-role] {
@@ -1753,7 +1762,7 @@ html[data-a11y-motion='reduce'] :is(.app-nav[inert], .app-rail[inert], [data-app
   padding: var(--space-2) var(--space-4);
   border: none; background: none;
   color: var(--text);
-  font: inherit; font-weight: var(--weight-medium);
+  font-weight: var(--weight-medium);
   text-align: left;
   cursor: pointer;
   transition-property: background-color, color, opacity;
@@ -1768,14 +1777,19 @@ html[data-a11y-motion='reduce'] :is(.app-nav[inert], .app-rail[inert], [data-app
 /* Armed: what happens if the finger comes up here. The same state a hover
    or a keyboard focus shows, because it answers the same question. */
 .fan-item.is-armed,
-.fan-item:hover:not(:disabled),
 .fan-item:focus-visible {
   background: var(--accent);
   color: var(--on-accent);
 }
 .fan-item.is-armed .fan-icon,
-.fan-item:hover:not(:disabled) .fan-icon,
 .fan-item:focus-visible .fan-icon { color: var(--on-accent); }
+@media (hover: hover) {
+  .fan-item:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .fan-item:hover:not(:disabled) .fan-icon { color: var(--on-accent); }
+}
 
 /* The mood row is the bottom of the entry card, not a card of its own:
    picking a mood is how today's entry starts, so it belongs to the surface
@@ -1793,7 +1807,7 @@ html[data-a11y-motion='reduce'] :is(.app-nav[inert], .app-rail[inert], [data-app
   border: none;
   background: none;
   color: var(--text-2);
-  font: inherit; font-size: var(--text-xs); font-weight: var(--weight-bold);
+  font-size: var(--text-xs); font-weight: var(--weight-bold);
   cursor: pointer;
   transition-property: background-color, color;
   transition-duration: var(--dur-fast);
@@ -1802,8 +1816,10 @@ html[data-a11y-motion='reduce'] :is(.app-nav[inert], .app-rail[inert], [data-app
 .fan-mood + .fan-mood { border-left: 1px solid var(--outline); }
 .fan-mood-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fan-mood.is-armed,
-.fan-mood:hover,
 .fan-mood:focus-visible { background: var(--accent-soft); color: var(--on-accent-soft); }
+@media (hover: hover) {
+  .fan-mood:hover { background: var(--accent-soft); color: var(--on-accent-soft); }
+}
 
 /* The mark travelling from the row you chose into the add control. Transform and opacity
    only, over the same --dur-med/--ease-out every other tier-2 and tier-3 move in the app
@@ -1948,7 +1964,7 @@ html[data-a11y-motion='reduce'] .fan-flight { display: none; }
   position: relative;
   pointer-events: auto;
   border: none; background: none; cursor: pointer;
-  color: inherit; font: inherit; font-weight: var(--weight-bold);
+  color: inherit; font-weight: var(--weight-bold);
   text-decoration: underline; padding: 4px;
 }
 .toast-action::after {
@@ -1960,7 +1976,7 @@ html[data-a11y-motion='reduce'] .fan-flight { display: none; }
 .photo-thumb {
   border-radius: var(--r-block);
   display: flex; align-items: center; justify-content: center;
-  color: rgb(255 255 255 / 0.85);
+  color: var(--text);
   position: relative; overflow: hidden; flex-shrink: 0;
 }
 /* The gradient stays underneath as the loading state, so a thumbnail
@@ -1971,7 +1987,9 @@ html[data-a11y-motion='reduce'] .fan-flight { display: none; }
   /* SH-108: was 10px, below the skill's 12px floor and off the --text-*
      scale, so the accessibility text-size boost never reached it. */
   font-size: var(--text-xs); text-align: center; padding: 2px;
-  background: rgb(0 0 0 / 0.35);
+  /* A solid strip of the card, never a scrim: Rule 10 puts no translucent
+     bar over a picture. */
+  background: var(--surface); color: var(--text);
 }
 
 /* ---------- photo alignment review ---------- */
@@ -2210,12 +2228,16 @@ html[data-a11y-motion='reduce'] .pin-wait { display: none; }
   transition-duration: var(--dur-press), var(--dur-fast);
   transition-timing-function: var(--ease-press), var(--ease-out);
 }
-.pin-key:hover { background: var(--surface-2); }
+@media (hover: hover) {
+  .pin-key:hover { background: var(--surface-2); }
+}
 /* A 62px key is a compact control, so it takes the default depth every
    button gets from press.css now - there is no reason left to
    write that down here a second time. */
 .pin-key.is-ghost { background: none; border-color: transparent; }
-.pin-key.is-ghost:hover { background: var(--surface-2); }
+@media (hover: hover) {
+  .pin-key.is-ghost:hover { background: var(--surface-2); }
+}
 .pin-key:disabled { cursor: default; opacity: 0.45; }
 .pin-key:disabled:active { transform: none; }
 /* The short form (rule 14): under 640px tall - a raised keyboard's
@@ -2383,9 +2405,11 @@ html[data-a11y-motion='reduce'] .skeleton::after {
     border-top: 0;
   }
 
-  select.input option:hover,
-  .kit-chart-pick select option:hover {
-    background: var(--surface-2);
+  @media (hover: hover) {
+    select.input option:hover,
+    .kit-chart-pick select option:hover {
+      background: var(--surface-2);
+    }
   }
 
   /* The tick the base appearance puts before the chosen row, in the app's

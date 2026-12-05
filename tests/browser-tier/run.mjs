@@ -134,9 +134,9 @@ await block('Archive after browser installation loss', 2, async () => {
   console.log(`RECOVERY ${JSON.stringify({ revision: execFileSync('git', ['-C', resolve(here, '../..'), 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), runtime: browser.version(), source: 'web', destination: 'web', producer: 'manual', sourceIdentity: source.identity, destinationIdentity: destination.identity, sourceDestroyed: true, ...destination })}`);
 });
 
-await block('rendered screen contracts', 177, async () => {
+await block('rendered screen contracts', 192, async () => {
   const result = await load('/screen-mount.html', 'screen-mount');
-  for (const [suite, expected] of Object.entries({ direction: 58, home: 58, calendar: 61 })) {
+  for (const [suite, expected] of Object.entries({ direction: 73, home: 58, calendar: 64 })) {
     const cases = result[suite];
     if (!Array.isArray(cases)) throw new Error(`${suite}: ${cases?.error ?? 'missing results'}`);
     if (cases.length !== expected) throw new Error(`${suite}: expected ${expected} checks, received ${cases.length}`);
@@ -588,6 +588,88 @@ await block('photo normalization and OPFS storage', 23, async () => {
   if (picked.normalizedSizes.length === 2 && picked.normalizedSizes.every((s) => s.width === 1 && s.height === 1))
     ok('picked bytes go straight into normalize() with no filename or MIME type involved');
   else fail('picked bytes go straight into normalize()', JSON.stringify(picked.normalizedSizes));
+});
+
+// --- "Back up now" to a folder, with an OPFS handle standing in for the picked one --
+await block('backing up to a picked folder on the web', 6, async () => {
+  const r = await load('/web-folder-backup.html', 'web-folder-backup-probe');
+  if (r.error) throw new Error(r.error);
+
+  if (r.access === 'granted' && r.keptName === 'picked-backups')
+    ok('a directory handle keeps its name through IndexedDB and the browser grants it with no prompt');
+  else fail('a directory handle survives IndexedDB and is granted', JSON.stringify({ access: r.access, kept: r.keptName }));
+
+  if (r.backup?.outcome === 'ok' && r.listed?.length === 1 && r.listed[0] === r.backup.fileName && /^auto-nina-journal-.*\.gnd$/.test(r.listed[0]))
+    ok(`the backup is written, read back and opened, and lands as ${r.listed[0]}`);
+  else fail('the backup is written, read back and opened', JSON.stringify({ backup: r.backup, listed: r.listed }));
+
+  if (r.opened?.entries === 1 && r.opened.note === 'w folderze' && r.opened.photos === 2)
+    ok('the file in the folder opens with the saved backup password, with the entry and both photo files');
+  else fail('the file in the folder opens with the saved backup password', JSON.stringify(r.opened));
+
+  if (r.passwordInPayload === false) ok('the backup password is not inside the backup');
+  else fail('the backup password is not inside the backup', String(r.passwordInPayload));
+
+  if (JSON.stringify(r.recorded) === '[1765000000000]' && typeof r.lastSuccessAt === 'number')
+    ok("the backup is recorded at the snapshot's time, and the folder keeps when it last got one");
+  else fail('the backup is recorded', JSON.stringify({ recorded: r.recorded, lastSuccessAt: r.lastSuccessAt }));
+
+  const kept = r.retention;
+  const foreign = 'auto-journal-2026-01-01-20260101T090000Z.gnd';
+  if (
+    kept?.written?.length === 5 &&
+    JSON.stringify(kept.listed) === JSON.stringify([...kept.written, foreign].sort()) &&
+    JSON.stringify(kept.foreignBytes) === '[7,7,7]'
+  )
+    ok('after six more backups the folder holds the five newest of its own, and a file it did not write is untouched');
+  else fail('retention keeps five of its own', JSON.stringify(kept));
+
+  if (kept?.lastFailure?.kind === 'lost-access' && kept.lastFailure.at === 1765100000000)
+    ok('a blocked backup and its time are kept with the folder');
+  else fail('a blocked backup is kept with the folder', JSON.stringify(kept?.lastFailure));
+
+  if (r.afterForget === null) ok('a reset forgets the folder');
+  else fail('a reset forgets the folder', JSON.stringify(r.afterForget));
+});
+
+// --- folder sync on the web, with OPFS handles standing in for the picked folder --
+await block('folder sync on the web', 7, async () => {
+  const r = await load('/web-folder-sync.html', 'web-folder-sync-probe', 60_000);
+  if (r.error) throw new Error(r.error);
+
+  const files = (r.listing ?? []).filter((entry) => entry.kind === 'file');
+  if (
+    files.length === 2 &&
+    files.every((entry) => entry.size > 0 && Number.isFinite(entry.lastModified) && entry.lastModified <= r.now) &&
+    files[1].lastModified > files[0].lastModified &&
+    r.listing.some((entry) => entry.kind === 'directory')
+  )
+    ok('a directory handle kept in IndexedDB lists its files, each with its size and getFile().lastModified');
+  else fail('a kept handle lists files with modification times', JSON.stringify(r.listing));
+
+  if (r.syncDefault?.enabled === false) ok('folder sync is off until switched on');
+  else fail('folder sync is off by default', JSON.stringify(r.syncDefault));
+
+  if (r.firstSync?.outcome === 'merged' && r.firstSync.name === 'auto-phone-journal-2026-12-04-20261204T080000Z.gnd' &&
+      JSON.stringify(r.notesAfter) === JSON.stringify(['z przeglądarki', 'z telefonu']))
+    ok("another device's archive is merged on the real driver, and this browser's own backup beside it is not");
+  else fail("another device's archive is merged", JSON.stringify({ first: r.firstSync, notes: r.notesAfter }));
+
+  if (r.secondSync === 'none' && r.syncKept?.last?.outcome === 'merged' && r.syncKept.position?.tried?.length === 1)
+    ok('the position and the last outcome are kept through IndexedDB, and the same archive is not merged twice');
+  else fail('the position is kept', JSON.stringify({ second: r.secondSync, kept: r.syncKept }));
+
+  if (r.syncInArchive === false) ok('a backup written with folder sync on carries none of its state');
+  else fail('folder sync state is in no archive', String(r.syncInArchive));
+
+  if (r.afterNewFolder?.enabled === true && r.afterNewFolder.position?.through === 0 && r.afterForget?.enabled === false)
+    ok('another folder starts the position over and keeps the switch; a reset forgets both');
+  else fail('another folder and a reset', JSON.stringify({ newFolder: r.afterNewFolder, forget: r.afterForget }));
+
+  const late = r.afterLateOutcome;
+  if (late?.enabled === false && late.position?.through === 0 && late.last?.at === 1)
+    ok("an outcome that ends after another pick and a switch-off records itself without moving the new folder's position or the switch");
+  else fail('a late outcome leaves the new folder alone', JSON.stringify(late));
 });
 
 // --- the archive, packed on the real platform and downloaded --

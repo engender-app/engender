@@ -23,6 +23,7 @@ import type { PhotoFileStore } from '../photos/photo-file-store';
 import type { NormalizedPhoto } from './photos';
 import { readImportLog, readRowContext } from './archiveRead';
 import { readArchiveJournal } from './archiveSections';
+import { makeBackupPasswordStore, type BackupPasswordStore } from './backupPassword';
 
 export interface ArchiveSnapshot {
   journal: ArchiveJournal;
@@ -45,7 +46,9 @@ interface DaylioBackupCommitResult {
   attachmentsAdded: number;
 }
 
-export interface ArchiveArea {
+/** The web build's backup password lives here too (backupPassword.ts): it seals the
+    archives this area's snapshot becomes. */
+export interface ArchiveArea extends BackupPasswordStore {
   snapshot(): Promise<ArchiveSnapshot>;
   /** Parses and resolves a Daylio CSV without writing. Counts are net
       additions, so they are the counts commit reports (PRD F28). */
@@ -146,6 +149,7 @@ export function makeArchiveArea(driver: SqliteDriver, files: PhotoFileStore): Ar
   };
 
   const area: ArchiveArea = {
+    ...makeBackupPasswordStore(driver),
     replace: (contents, onProgress) => restoreArchive(driver, files, 'replace', contents, onProgress),
     merge: (contents, onProgress) => restoreArchive(driver, files, 'merge', contents, onProgress),
 

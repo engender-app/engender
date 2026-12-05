@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only. CrashTrigger.java says why it asks for DUMP. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver
+            android:name="dev.engender.app.crash.CrashTrigger"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

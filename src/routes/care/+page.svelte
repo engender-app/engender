@@ -832,6 +832,7 @@
     keys={cycleShown ? ['cycle-events'] : []}
     ready={!episodesQuery.loading && (!cycleShown || !cycleEventsQuery.loading)}
     card
+    role={roleAt(activeFlag.roles, AREA_ROLE.readings)}
   >
     {#snippet after()}
       {#each recentCycleEvents as event (event.id)}
@@ -1094,7 +1095,6 @@
     border: 0;
     background: none;
     color: inherit;
-    font: inherit;
     text-align: left;
     cursor: pointer;
   }
@@ -1170,7 +1170,6 @@
     border-top: 1px solid var(--hairline);
     background: none;
     color: inherit;
-    font: inherit;
     text-align: left;
     cursor: pointer;
   }
@@ -1197,7 +1196,6 @@
   .care-mark-btn {
     border: 0;
     background: none;
-    font: inherit;
     cursor: pointer;
   }
 

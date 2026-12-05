@@ -80,19 +80,22 @@ function normalise(prop: string, value: string | undefined) {
 
 const sheets = SHEETS.map((path) => ({ path, css: stripComments(readFileSync(join(root, path), 'utf8')) }));
 
-/** Every .svelte file's path and full source, under src/. */
-function svelteFiles(): { path: string; source: string }[] {
+/** Every file under src/ whose name ends in `extension`, with its path and full source. */
+function filesUnder(extension: string): { path: string; source: string }[] {
   const out: { path: string; source: string }[] = [];
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const full = join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (entry.name.endsWith('.svelte')) out.push({ path: full.slice(root.length), source: readFileSync(full, 'utf8') });
+      else if (entry.name.endsWith(extension)) out.push({ path: full.slice(root.length), source: readFileSync(full, 'utf8') });
     }
   };
   walk(join(root, 'src'));
   return out;
 }
+
+/** Every .svelte file's path and full source, under src/. */
+const svelteFiles = () => filesUnder('.svelte');
 
 /** Every `<style>` block in the app's components and routes, comments
     stripped, for the one check that has to hold outside the shared sheets. */
@@ -650,6 +653,35 @@ describe('tier 1, response', () => {
   it('is loaded by the app shell', () => {
     expect(readFileSync(join(root, 'src/routes/+layout.svelte'), 'utf8')).toContain("import '$lib/motion/press.css'");
   });
+
+  /* A hover tint is feedback for a pointer that hovers, and only for one. On a touch
+     screen Chromium keeps :hover on the last control tapped, so an unguarded tint stays
+     on that control until the next tap lands somewhere else. Every stylesheet under src/
+     (all of them, not SHEETS: clinician-print, fonts and palettes are read here too) and
+     every component <style> block: a :hover rule sits inside @media (hover: hover). No
+     exemption for rules that only switch pointer-events or the cursor, because a sticky
+     hover that turns pointer-events on leaves an invisible control tappable. */
+  it('paints a hover only where the pointer can hover', () => {
+    const guarded = (rule: Rule) =>
+      rule.context.some((at) => /^@media\s+(?!not\b)/.test(at) && /\(\s*hover\s*:\s*hover\s*\)/.test(at));
+    /* The :hover pseudo-classes in some CSS text, leaving out the `hover:hover`
+       inside a media query's own condition. */
+    const hovers = (css: string) => css.replace(/@media[^{]*/g, '').split(':hover').length - 1;
+    const stylesheets = filesUnder('.css').map(({ path, source }) => ({ path, css: stripComments(source) }));
+
+    const unguarded: string[] = [];
+    let seen = 0;
+    for (const { path, css } of [...stylesheets, ...svelteStyleBlocks()]) {
+      const found = rules(css).filter((rule) => rule.prelude.includes(':hover'));
+      /* Every :hover in the text has to be a rule this parser saw. A nested `&:hover`
+         would sit inside its parent's body, out of reach, and pass unread. */
+      expect(found.reduce((n, rule) => n + hovers(rule.prelude), 0), `${path}: every :hover is a rule's selector`).toBe(hovers(css));
+      seen += found.length;
+      for (const rule of found) if (!guarded(rule)) unguarded.push(`${path}: ${rule.prelude.replace(/\s+/g, ' ')}`);
+    }
+    expect(seen, 'the sweep found the hover rules it is about').toBeGreaterThan(20);
+    expect(unguarded, 'a :hover outside @media (hover: hover) sticks on the last control a finger tapped').toEqual([]);
+  });
 });
 
 describe('tier 2, the withdrawal', () => {
@@ -729,6 +761,85 @@ describe('the cap that spans every material', () => {
     }
 
     expect(offenders, 'a blur radius may be present or absent, never interpolated').toEqual([]);
+  });
+});
+
+describe('no glass over a picture', () => {
+  /* Rule 10 bans a translucent bar over a picture. The photo surfaces are
+     every rule in a file named for a photo or the camera, plus every rule
+     anywhere whose selector names a photo or the onion skin. Keyframes are
+     motion, not a ground, and stay out. Inline style: values are not read:
+     the one on a photo surface is PhotoThumb's placeholder hue, which is
+     the picture itself. */
+  const photoRules = allRules.filter(
+    (rule) =>
+      !rule.prelude.startsWith('@keyframes') &&
+      (/photo|camera/i.test(rule.path) || /photo|onion/i.test(rule.prelude))
+  );
+  const declared = (rule: Rule) => Object.entries(declarations(rule.body));
+
+  /* A custom property is translucent where any palette, the theme or a photo
+     surface's own rule defines it so; a var() that reaches one is as much
+     glass as the literal would be. */
+  const definitions = [
+    ...['src/lib/theme/base.css', 'src/lib/theme/palettes.css'].map((path) =>
+      stripComments(readFileSync(join(root, path), 'utf8'))
+    ),
+    ...photoRules.map((rule) => rule.body)
+  ].join('\n');
+  const SEE_THROUGH = /\b(rgba|hsla)\(|\/\s*(0?\.\d+|\d{1,2}(\.\d+)?%)\s*\)|color-mix\([^;]*\btransparent\b|#([0-9a-f]{4}|[0-9a-f]{8})\b/i;
+  const translucentTokens = new Set<string>();
+  const isTranslucent = (value: string) =>
+    SEE_THROUGH.test(value) || [...value.matchAll(/var\((--[a-z0-9-]+)/g)].some(([, token]) => translucentTokens.has(token));
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const [, name, value] of definitions.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;}]+)/gi)) {
+      if (!translucentTokens.has(name) && isTranslucent(value)) {
+        translucentTokens.add(name);
+        grew = true;
+      }
+    }
+  }
+
+  it('walks the photo surfaces, and the theme has translucent tokens to catch', () => {
+    expect(photoRules.some((rule) => rule.prelude.includes('.photo-label')), 'the walk lost .photo-label').toBe(true);
+    expect(photoRules.some((rule) => rule.path.endsWith('PhotoWipe.svelte')), 'the walk lost the wipe').toBe(true);
+    expect(translucentTokens.has('--scrim'), 'the token walk lost --scrim').toBe(true);
+  });
+
+  it('fills nothing on a photo surface with a translucent colour or a backdrop filter', () => {
+    const offenders: string[] = [];
+    for (const rule of photoRules) {
+      for (const [prop, value] of declared(rule)) {
+        const filtered = /(^|-)backdrop-filter$/.test(prop) && value !== 'none';
+        if (filtered || (prop.startsWith('background') && isTranslucent(value))) {
+          offenders.push(`${rule.path}: ${rule.prelude} { ${prop}: ${value} }`);
+        }
+      }
+    }
+    expect(offenders, 'a label or control over a photograph sits on a solid ground').toEqual([]);
+  });
+
+  it('paints the photo surfaces with tokens, never a colour literal', () => {
+    const PAINT = /^(color|background(-color|-image)?|border(-[a-z]+)?(-color)?|outline(-color)?|fill|stroke)$/;
+    const LITERAL = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|(?<![\w-])(white|black)(?![\w-])/i;
+    const offenders: string[] = [];
+    for (const rule of photoRules) {
+      for (const [prop, value] of declared(rule)) {
+        if (PAINT.test(prop) && LITERAL.test(value.replace(/url\([^)]*\)/g, ''))) {
+          offenders.push(`${rule.path}: ${rule.prelude} { ${prop}: ${value} }`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("gives a photograph's label one rule: the text colour on a solid strip of the card", () => {
+    const labels = allRules.filter((rule) => /\.photo-label(?![\w-])/.test(rule.prelude));
+    expect(labels.map((rule) => `${rule.path}: ${rule.prelude}`)).toEqual(['src/lib/styles/components.css: .photo-label']);
+    const paint = declarations(labels[0].body);
+    expect(paint.background).toBe('var(--surface)');
+    expect(paint.color).toBe('var(--text)');
   });
 });
 

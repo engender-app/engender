@@ -22,6 +22,7 @@
   import { dateInputValueFromEpochDay, epochDayFromDateInputValueOrToday, todayEpochDay } from '$lib/data/epochDay';
   import type { NormalizedPhoto } from '$lib/data/journal/photos';
   import { claimPendingPhotos, pickPhotos } from '$lib/stores/photoPicking';
+  import { whenHeld } from '$lib/stores/pendingPick';
   import {
     chipsFor,
     deleteFromOwner,
@@ -331,11 +332,20 @@
   });
 
   /* A pick that came back while the app was locked is asked for its day once the journal
-     is open again, the same as one that returned to an open screen. */
+     is open again, the same as one that returned to an open screen. Photos shared from
+     another app wait the same way, and can arrive while this screen is already open. */
   let active = true;
+  const claim = () => void claimPendingPhotos('photos', () => active && !adding).then(askDay);
   onMount(() => {
-    void claimPendingPhotos('photos', () => active && !adding).then(askDay);
-    return () => (active = false);
+    const stop = whenHeld(claim);
+    return () => {
+      active = false;
+      stop();
+    };
+  });
+  // Also each time the Add sheet closes: a share that arrived over it waits for that.
+  $effect(() => {
+    if (adding === null) untrack(claim);
   });
 
   const cellDate = (photo: LibraryPhoto) =>
@@ -367,7 +377,7 @@
             {#key shown.length}<span in:countIn out:crossfade>{m.ph_count({ count: shown.length })}</span>{/key}
           </p>
           <button
-            class="select-start press"
+            class="btn-ghost select-start press"
             data-hold-select-start
             aria-label={m.photos_select_start_aria()}
             inert={held.active}
@@ -587,10 +597,15 @@
   /* Still in the tab order at rest (opacity, never visibility), so focus
      reaching a year is what brings the rail back for a keyboard. */
   .photo-years.is-awake .photo-years-inner,
-  .photo-years-inner:hover,
   .photo-years-inner:focus-within {
     opacity: 1;
     pointer-events: auto;
+  }
+  @media (hover: hover) {
+    .photo-years-inner:hover {
+      opacity: 1;
+      pointer-events: auto;
+    }
   }
   /* A year stands on a photograph, so it carries its own surface the way
      every other control that does already has to (.photo-edit-day above,
@@ -602,7 +617,7 @@
     padding: var(--space-2) 0;
     border: 1px solid var(--outline); border-radius: var(--radius-pill);
     background: var(--surface); cursor: pointer;
-    font: inherit; font-size: var(--text-xs); font-variant-numeric: tabular-nums;
+    font-size: var(--text-xs); font-variant-numeric: tabular-nums;
     line-height: 1;
     writing-mode: vertical-rl;
     color: var(--text-2);
@@ -614,7 +629,9 @@
      right one takes the border in and the left one starts 17px in: measured from the
      border's outside edge they left a 47px target. */
   .photo-year::after { content: ''; position: absolute; inset: -2px -1px -2px calc(17px - var(--touch-target)); }
-  .photo-year:hover { color: var(--text); border-color: var(--accent-border); }
+  @media (hover: hover) {
+    .photo-year:hover { color: var(--text); border-color: var(--accent-border); }
+  }
 
   /* A video note's tile. Flat rather than the hue a photograph's
      placeholder takes (PhotoThumb.svelte), because this one is not a
@@ -625,14 +642,6 @@
     width: 100%;
     aspect-ratio: 1;
   }
-  /* The label in the text colour on a solid strip of the card. The shared .photo-label is a
-     35% black scrim made for a photograph, and over this flat tile it left "Video note" at
-     1.9:1. */
-  .photo-video-thumb .photo-label {
-    background: var(--surface);
-    color: var(--text);
-  }
-
   .photo-count {
     font-size: var(--text-sm);
     color: var(--text);

@@ -21,7 +21,6 @@
     "deep-link-consumption-check": "Provisional 30-second estimate pending hosted measurement; mounted Chromium proof on 2026-10-15",
     "entry-source-return-check": "Provisional 120-second estimate pending hosted measurement; local Chromium source-return proof",
     "segmented-chosen-clear": "Local Fedora run on 2026-10-15, dev server; tests/guards/segmented-chosen-clear.mjs",
-    "milestone-era-label-clear": "Local Fedora run on 2026-10-15, dev server; tests/guards/milestone-era-label-clear.mjs",
     "plane-date-labels-clear": "Local Fedora run on 2026-10-15, dev server; tests/guards/plane-date-labels-clear.mjs",
     "toast-stack-check": "Local Fedora run on 2026-10-15, dev server; tests/guards/toast-stack-check.mjs",
     "update-notice-check": "Local Fedora run on 2026-10-16, dev server; tests/guards/update-notice-check.mjs",
@@ -33,12 +32,14 @@
     "pin-credential-contention": "Local measurement 2026-11-17, one passing run, pending hosted measurement",
     "restore-preferences-check": "Local measurement 2026-11-17, one passing run, pending hosted measurement",
     "search-return-privacy": "Local measurement 2026-11-17, one passing run, pending hosted measurement",
-    "reset-restart-check": "Local measurement 2026-11-17, one passing run, pending hosted measurement"
+    "reset-restart-check": "Local measurement 2026-11-17, one passing run, pending hosted measurement",
+    "public-demo-check": "Provisional 60-second estimate pending hosted measurement; build estimated from the demo build"
   },
   "method": "Sum observed attempts, excluding builds; retain retry costs. Build estimates round the largest observed build cost up to whole seconds. demo-worker-startup uses a provisional 10-second estimate pending hosted measurement. pending-unlock-lock-check uses a provisional 60-second estimate pending hosted measurement. bfcache-journal-check uses a provisional 60-second estimate pending hosted measurement.",
   "builds": {
     "demo": 73,
-    "production": 66
+    "production": 66,
+    "public-demo": 75
   },
   "setupSeconds": {
     "dev 1/3": 39.0,
@@ -135,6 +136,7 @@
     "demo-worker-startup": 10,
     "boot-error-alone": 15.04,
     "restore-previous-journal": 41.98,
+    "public-demo-check": 60,
     "device-recovery-check": 19.76,
     "settings-erase-check": 81.24,
     "save-and-failure-check": 30,
@@ -148,7 +150,6 @@
     "deep-link-consumption-check": 30,
     "entry-source-return-check": 120,
     "segmented-chosen-clear": 46.1,
-    "milestone-era-label-clear": 24.6,
     "plane-date-labels-clear": 34.5,
     "toast-stack-check": 12.2,
     "update-notice-check": 9.9,
@@ -383,6 +384,9 @@
     "restore-previous-journal": [
       41.98
     ],
+    "public-demo-check": [
+      60
+    ],
     "device-recovery-check": [
       19.76
     ],
@@ -405,9 +409,6 @@
     ],
     "segmented-chosen-clear": [
       46.1
-    ],
-    "milestone-era-label-clear": [
-      24.6
     ],
     "plane-date-labels-clear": [
       34.5

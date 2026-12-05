@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { strToU8, zipSync } from 'fflate';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { androidOcrAssetProblems, androidPermissionSetProblems, androidSignatureProblems, apkSignerFingerprints, RELEASE_SIGNERS, expectedArtifactNames, releaseArtifactProblems } from '../../../scripts/check-release-artifacts.mjs';
+import { androidOcrAssetProblems, androidPermissionSetProblems, androidSignatureProblems, apkSignerFingerprints, RELEASE_SIGNERS, androidMappingProblems, expectedArtifactNames, releaseArtifactProblems, sourceMapProblems, upstreamSignatureProblems } from '../../../scripts/check-release-artifacts.mjs';
 
 // ZIP fixtures have no binary manifest. Supply the platform tool's receipt;
 // candidate verification invokes real aapt2 against the actual APK.
@@ -52,6 +52,17 @@ function ocrApk(root: string, apk: string, packaged = OCR_FILES) {
   return webBuildDir;
 }
 
+/** A real gzip tarball holding `files`, so `tar -tzf` can list it. */
+function webTarball(path: string, files: string[]) {
+  const dir = mkdtempSync(join(tmpdir(), 'gd-web-bundle-'));
+  for (const name of files) {
+    mkdirSync(join(dir, name, '..'), { recursive: true });
+    writeFileSync(join(dir, name), 'x');
+  }
+  execFileSync('tar', ['-czf', path, '-C', dir, '.']);
+  rmSync(dir, { recursive: true, force: true });
+}
+
 describe('releaseArtifactProblems', () => {
   const roots: string[] = [];
   afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
@@ -69,6 +80,8 @@ describe('releaseArtifactProblems', () => {
     const names = expectedArtifactNames(version);
     for (const name of names) writeFileSync(join(releaseDir, name), `payload for ${name}\n`);
     const webBuildDir = ocrApk(root, join(releaseDir, `engender-android-release-${version}.apk`));
+    webTarball(join(releaseDir, `engender-web-${version}.tar.gz`), ['index.html', '_app/immutable/chunks/a.js']);
+    writeFileSync(join(releaseDir, `engender-android-mapping-${version}.txt`), R8_MAPPING);
 
     const lines = names.map((name) => `${sha256(join(releaseDir, name))}  ${name}`);
     writeFileSync(join(releaseDir, 'SHA256SUMS'), `${lines.join('\n')}\n`);
@@ -140,7 +153,7 @@ describe('releaseArtifactProblems', () => {
     expect(androidOcrAssetProblems(apk, webBuildDir)).toContain(problem);
   });
 
-  it('asks the APK only for the current OCR generation, not the web-only root copies', () => {
+  it('asks the APK for the current OCR generation and its manifest', () => {
     const root = mkdtempSync(join(tmpdir(), 'gd-release-artifacts-'));
     roots.push(root);
     const apk = join(root, 'fixture.apk');
@@ -376,5 +389,109 @@ describe('pinned Android signing certificates with platform tools', () => {
     expect(execFileSync('jarsigner', ['-J-Duser.language=en', '-verify', aab], { encoding: 'utf8' })).toContain('jar verified.');
     expect(androidSignatureProblems({ apk, aab }, { apk: apkPin, aab: aabPin }))
       .toEqual([expect.stringContaining('AAB signer SHA-256 mismatch:')]);
+  });
+});
+
+/** The true/false switches release.yml's sign job gives apksigner, so a fixture
+    signed with them is signed the way a release APK is. */
+function releaseApksignerSwitches() {
+  const workflow = readFileSync('.github/workflows/release.yml', 'utf8');
+  const command = /"\$build_tools\/apksigner" sign([\s\S]*?)--out /.exec(workflow)?.[1];
+  if (!command) throw new Error('release.yml has no apksigner sign command');
+  return [...command.matchAll(/(--[a-z0-9-]+) (true|false)\b/g)].flatMap(match => [match[1], match[2]]);
+}
+
+describe('F-Droid carries the release APK signature over to its rebuild', () => {
+  let root: string;
+  let unsigned: string;
+  let keystore: string;
+
+  beforeAll(() => {
+    root = mkdtempSync(join(tmpdir(), 'gd-upstream-signature-'));
+    const sdk = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
+    if (!sdk) throw new Error('Android SDK is required for signed APK fixtures (ANDROID_HOME).');
+    const versions = readdirSync(join(sdk, 'build-tools')).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    const buildTools = versions.map(version => join(sdk, 'build-tools', version))
+      .find(path => ['apksigner', 'aapt2', 'zipalign'].every(tool => existsSync(join(path, tool))));
+    if (!buildTools) throw new Error('Android build-tools with apksigner, aapt2 and zipalign are required.');
+    vi.stubEnv('PATH', `${buildTools}${delimiter}${process.env.PATH}`);
+    const platforms = readdirSync(join(sdk, 'platforms')).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    const androidJar = platforms.map(platform => join(sdk, 'platforms', platform, 'android.jar')).find(existsSync);
+    if (!androidJar) throw new Error('Android SDK platform android.jar is required.');
+    // Stored, aligned entries, as in Gradle's unsigned release APK: the ones
+    // a realigning signer rewrites. apksigcopier reads the last 64 KiB of an
+    // APK for its central directory, so the asset also gives it the length.
+    const manifest = join(root, 'AndroidManifest.xml');
+    writeFileSync(manifest, `<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.engender.signerfixture">
+      <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/><application/></manifest>`);
+    mkdirSync(join(root, 'assets'));
+    writeFileSync(join(root, 'assets', 'payload.bin'), createHash('sha512').update('payload').digest().toString('hex').repeat(768));
+    unsigned = join(root, 'unsigned.apk');
+    execFileSync('aapt2', ['link', '-o', unsigned, '-I', androidJar, '--manifest', manifest,
+      '-A', join(root, 'assets'), '-0', 'bin'], { stdio: 'pipe' });
+    keystore = join(root, 'release.p12');
+    execFileSync('keytool', ['-genkeypair', '-keystore', keystore, '-storetype', 'PKCS12',
+      '-alias', 'release', '-storepass', 'test-password', '-keyalg', 'RSA', '-validity', '2',
+      '-dname', 'CN=Disposable release fixture'], { stdio: 'pipe' });
+  }, 60000);
+
+  afterAll(() => {
+    vi.unstubAllEnvs();
+    if (root) rmSync(root, { recursive: true, force: true });
+  });
+
+  /** zipalign then apksigner, as the sign job runs them. */
+  function sign(name: string, switches: string[]) {
+    const aligned = join(root, `${name}-aligned.apk`);
+    const signed = join(root, `${name}.apk`);
+    execFileSync('zipalign', ['-P', '16', '-f', '4', unsigned, aligned], { stdio: 'pipe' });
+    execFileSync('apksigner', ['sign', '--ks', keystore, '--ks-key-alias', 'release',
+      '--ks-pass', 'pass:test-password', ...switches, '--out', signed, aligned], { stdio: 'pipe' });
+    return signed;
+  }
+
+  it('signs release APKs so that the signature transplants onto an unsigned rebuild', () => {
+    const switches = releaseApksignerSwitches();
+    expect(switches).toEqual(expect.arrayContaining(['--alignment-preserved', 'true', '--v1-signing-enabled', 'false']));
+    expect(upstreamSignatureProblems({ apk: sign('release', switches), unsignedApk: unsigned })).toEqual([]);
+  });
+
+  it('reports a signer that realigned entries, which no rebuild can match', () => {
+    const problems = upstreamSignatureProblems({ apk: sign('realigned', ['--v4-signing-enabled', 'false']), unsignedApk: unsigned });
+    expect(problems).toEqual([expect.stringContaining('does not carry over to the unsigned build')]);
+  });
+});
+
+const R8_MAPPING = '# compiler: R8\n# compiler_version: 8.7.18\ndev.engender.app.crash.NativeCrash -> a.b:\n';
+
+describe('androidMappingProblems', () => {
+  it('asks for the R8 mapping file the release attaches', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mapping-'));
+    const mapping = join(dir, 'engender-android-mapping-1.2.3.txt');
+    expect(expectedArtifactNames('1.2.3')).toContain('engender-android-mapping-1.2.3.txt');
+    writeFileSync(mapping, R8_MAPPING);
+    expect(androidMappingProblems(mapping)).toEqual([]);
+    writeFileSync(mapping, '');
+    expect(androidMappingProblems(mapping)).toEqual(['engender-android-mapping-1.2.3.txt is not an R8 mapping file']);
+    rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe('sourceMapProblems', () => {
+  it('names a map inside the APK or the web bundle, and passes when neither has one', () => {
+    const root = mkdtempSync(join(tmpdir(), 'gd-release-maps-'));
+    const apk = join(root, 'app.apk');
+    const web = join(root, 'web.tar.gz');
+    writeFileSync(apk, zipSync({ 'assets/public/_app/immutable/chunks/a.js': strToU8('a()') }));
+    webTarball(web, ['index.html', '_app/immutable/chunks/a.js']);
+    expect(sourceMapProblems(apk, web)).toEqual([]);
+
+    writeFileSync(apk, zipSync({ 'assets/public/_app/immutable/chunks/a.js.map': strToU8('{}') }));
+    webTarball(web, ['_app/immutable/chunks/a.js.map']);
+    expect(sourceMapProblems(apk, web)).toEqual([
+      'Source map inside app.apk: assets/public/_app/immutable/chunks/a.js.map',
+      'Source map inside web.tar.gz: ./_app/immutable/chunks/a.js.map'
+    ]);
+    rmSync(root, { recursive: true, force: true });
   });
 });

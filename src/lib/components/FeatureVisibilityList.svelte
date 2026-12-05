@@ -25,7 +25,7 @@
   {#each groups as group (group.key)}
     <section class="feature-group" data-feature-group={group.key}>
       <h4>{hubGroupHeading(group.key)}</h4>
-      <ListCard>
+      <ListCard role="chrome">
         {#each group.rows as row (row.key)}
           <ListRow
             key={`feature-${row.key}`}
