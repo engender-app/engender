@@ -816,17 +816,6 @@ generations. Generation B changes only a library comment, so this proves
 asset isolation rather than compatibility with an arbitrary future Tesseract
 upgrade. The owned Android equivalent is `tests/android-tier/ocr-offline.mjs`.
 
-For historical retained-scanner proof, build the dispatch baseline separately
-and run `OCR_LEGACY_BUILD=/path/to/baseline node
-tests/browser-tier/ocr-legacy-offline.mjs`. The directory must contain `build/`
-and the exact pre-generation runtime recorded in `legacy-ocr-assets.json`.
-The probe opens the genuine production scanner without initializing its
-library, completes the old worker's asset download, reloads to obtain a
-controller, then checks interrupted update and first offline English/Polish
-scans after activation. The asset recipe ships the frozen runtime under
-`scripts/vendor/legacy-ocr/`. Node regressions check cache retention, staged
-fallback, release-copy identity and missing/changed-byte refusal.
-
 `restore-preferences-check` (`node tests/guards/restore-preferences-check.mjs`) uses
 production Archive encryption and Replace against isolated persistent Chromium
 profiles. At seed 3204 it kills the recorded browser process before preference

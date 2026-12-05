@@ -118,6 +118,9 @@ colour Skip and Cancel already had. That includes the small actions beside a
 section heading, Select over photos, Add a second scale, and the website links
 on Support resources, which keep their arrow.
 
+The web app no longer keeps the lab slip scanner of 1.0.0-rc.1. A browser tab
+still open on that release has to be reloaded before it can scan a slip.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.

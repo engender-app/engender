@@ -92,17 +92,17 @@ describe('retained shell lifetime', () => {
     expect(await (await f.caches.open(B)).match(origin + '/_app/immutable/chunks/b.js')).toBeDefined();
   });
 
-  test('retains OCR compatibility bytes after reclaiming an obsolete shell', async () => {
+  test('retains an old OCR generation after reclaiming an obsolete shell', async () => {
     const f = fixture();
     await f.put(A, asset, 'A');
-    await f.put(A, '/tesseract/generation/worker.js', 'old OCR');
+    await f.put(A, `/tesseract/${'a'.repeat(64)}/worker.js`, 'old OCR');
     await f.owner(A).activate();
     await f.put(B, '/', 'B');
     await f.owner(B).activate();
     f.setClients([]);
     await f.owner(B).collect();
     const paths = (await (await f.caches.open(A)).keys()).map(request => new URL(request.url).pathname);
-    expect(paths).toEqual(['/tesseract/generation/worker.js']);
+    expect(paths).toEqual([`/tesseract/${'a'.repeat(64)}/worker.js`]);
     expect(await (await f.caches.open(A)).match(origin + SHELL_CLIENTS)).toBeUndefined();
   });
 

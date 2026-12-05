@@ -143,7 +143,6 @@ jobs:
       - name: Build unsigned Android release artifacts
         env:
           ANDROID_REQUIRE_RELEASE_VERSION: 'true'
-          ENGENDER_TARGET: android
         run: |
           npm run build
           npx cap sync android

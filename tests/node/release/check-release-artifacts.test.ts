@@ -153,7 +153,7 @@ describe('releaseArtifactProblems', () => {
     expect(androidOcrAssetProblems(apk, webBuildDir)).toContain(problem);
   });
 
-  it('asks the APK only for the current OCR generation, not the web-only root copies', () => {
+  it('asks the APK for the current OCR generation and its manifest', () => {
     const root = mkdtempSync(join(tmpdir(), 'gd-release-artifacts-'));
     roots.push(root);
     const apk = join(root, 'fixture.apk');

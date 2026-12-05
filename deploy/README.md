@@ -530,13 +530,7 @@ Archive and verify restoration on a separate disposable installation before
 uninstalling. Uninstalling removes the local journal; a signing decision does
 not authorize that operation.
 
-OCR generations live under `/tesseract/<sha256>/`. Release preparation retains
-previous OCR directories and freezes historical root URLs before switching
-`current`. Keep these directories when copying releases outside this helper.
-The nginx snippet serves legacy `.traineddata.gz` requests from canonical
-`.traineddata` files; do not add `.gz` duplicates to APK assets.
-
-The upload carries the frozen pre-generation Tesseract library at its original
-immutable URL. Release preparation checks the receipt against both a retained
-copy and any staged fallback. Missing or changed required bytes refuse the
-switch; a verified staged copy also supports first deployment.
+OCR generations live under `/tesseract/<sha256>/`, the only place OCR files
+are served from. Release preparation retains previous OCR directories before
+switching `current`. Keep these directories when copying releases outside this
+helper.

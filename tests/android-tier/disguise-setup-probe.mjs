@@ -5,7 +5,7 @@
    node tests/android-tier/disguise-setup-probe.mjs emulator-5554 [apk]
 
    Build the debug APK with JDK 21 and copied web assets:
-     ENGENDER_TARGET=android npm run build
+     npm run build
      npx cap copy android
      JAVA_HOME=~/.sdkman/candidates/java/21.0.12-tem \
        android/gradlew -p android :app:assembleDebug
