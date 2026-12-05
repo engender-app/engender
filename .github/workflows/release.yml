@@ -132,7 +132,9 @@ jobs:
       - name: Derive Android version values from the same release version
         run: |
           mkdir -p dist
-          node scripts/android-version.mjs "$ENGENDER_VERSION" > dist/android-version.env
+          # --check-file stops a tag whose tree records another versionCode:
+          # F-Droid's update check reads that file to build the tag.
+          node scripts/android-version.mjs "$ENGENDER_VERSION" --check-file android/version-code.txt > dist/android-version.env
           cat dist/android-version.env
           # android-version.mjs prints ANDROID_VERSION_CODE; build.gradle reads
           # ENGENDER_VERSION_CODE (ENGENDER_VERSION is already set from the

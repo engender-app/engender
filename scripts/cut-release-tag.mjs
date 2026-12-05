@@ -15,6 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { extractReleaseNotes } from './release-notes.mjs';
+import { versionCodeFileProblem } from './android-version.mjs';
 
 import { RELEASE_VERSION_RE } from './progressive-release-gate-contract.mjs';
 
@@ -151,6 +152,14 @@ function assertChangelogSection(version) {
 }
 
 /**
+ * @param {string} version
+ */
+function assertVersionCodeFile(version) {
+  const problem = versionCodeFileProblem(version);
+  if (problem) throw new Error(problem);
+}
+
+/**
  * @param {string} tag
  */
 function assertTagMissing(tag) {
@@ -205,6 +214,7 @@ function run(argv = process.argv.slice(2)) {
   assertCleanTree();
   assertMainTip();
   assertChangelogSection(version);
+  assertVersionCodeFile(version);
   assertTagMissing(tag);
 
   if (parsed.dryRun) {
