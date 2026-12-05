@@ -9,8 +9,8 @@
    way: a pl-PL browser picks EN on the welcome, leaves setup through the
    access-mode step, and Settings must still say English.
 
-   The switch is Segmented on the field (DIRECTION.md Rule 5: the pill is a
-   tag's alone), and its pill has to reach the chosen code before the reload
+   The switch is Segmented on the field (rule 5: the round pill is a tag's
+   alone), and its pill has to reach the chosen code before the reload
    takes the page away, or the choice would land in one frame on the next
    page instead of travelling there on this one.
 

@@ -55,9 +55,9 @@
         width travels too. Off everywhere else, where the set is fixed and nothing about
         this is wanted. */
     grows?: boolean;
-    /** Drawn on the field rather than the page: the same track and pill in the field's own
-        ink, on an opaque `--field` ground (DIRECTION.md Rule 5). The welcome's PL / EN switch,
-        which was a pill, and Rule 5 keeps the pill for a tag alone. */
+    /** For a control that sits on the field rather than on the page: the same track and pill
+        in the field's own ink, on an opaque `--field` ground inside a `--field-ink` edge
+        (rule 5). */
     field?: boolean;
   } = $props();
 
@@ -70,6 +70,17 @@
      it stretched with the growing track (72 to 101px) or sat at the
      width a renamed segment had in its first frame (0px). So for the
      length of the change it is re-pinned each frame, instantly. */
+  /** Resolves once the pill and the labels have landed on the current value, for a choice
+      whose consequence must wait until it is seen, such as a language reload. A frame first,
+      so a value set in the same task has started its transitions. Only transitions count, so
+      a looping animation inside the control cannot hold it forever, and one cut short by a
+      newer choice resolves rather than rejects. */
+  export async function settled(): Promise<void> {
+    await new Promise(requestAnimationFrame);
+    const moving = track?.getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition) ?? [];
+    await Promise.all(moving.map((a) => a.finished.catch(() => undefined)));
+  }
+
   function followChosen() {
     const target = track?.querySelector<HTMLElement>(`.segment[data-segment="${CSS.escape(value)}"]:not([data-leaving])`);
     if (!track || !target || !pill.shown) return;
@@ -437,10 +448,11 @@
   /* On the field (the `field` prop), which is the welcome's PL / EN switch: the same 8px
      track and 6px pill in the field's own ink. The ground is an opaque --field, so a sun ring
      passing behind it never shows through, and the edge is 2px of --field-ink, the boundary
-     Rule 11 asks of a control on the field. The edge is a border that takes 2px of the
+     rule 11 asks of a control on the field. The edge is a border that takes 2px of the
      track's 3px inset, so the track stays 54px tall and the pill still sits 3px inside it.
-     The two segments touch and keep the switch's bold, tracked codes at the 48px floor,
-     which is how Alicja saw it on the 06 page (DIRECTION.md Rule 5). */
+     The two segments touch and keep bold, tracked two-letter codes at the 48px floor.
+     These rules outrank the sheet's hover and press colours on purpose: those turn a label
+     --text, which is the page's ink and not measured against the field. */
   .segmented.is-field {
     gap: 0;
     padding: 1px;

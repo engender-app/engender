@@ -362,12 +362,13 @@ export async function directionContracts(): Promise<Result[]> {
       const chosen = node(track, '.segment.is-active');
       /* The gallery publishes --field after it mounts, so the label is still
          crossing to it from the inherited text colour. Read where it lands. */
-      await Promise.all(track.getAnimations({ subtree: true }).map((a) => a.finished));
+      await Promise.all(track.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => undefined)));
       const field = resolved(track, 'var(--field)', 'background-color');
       const ink = resolved(track, 'var(--field-ink)');
       const t = getComputedStyle(track);
+      /* Opaque: rgb() rather than rgba(), so no sun ring shows through the ground. */
       return (
-        field !== 'rgba(0, 0, 0, 0)' &&
+        /^rgb\(/.test(field) &&
         t.backgroundColor === field &&
         t.borderRadius === '8px' &&
         t.borderTopWidth === '2px' &&

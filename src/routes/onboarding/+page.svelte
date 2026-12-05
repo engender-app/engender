@@ -247,18 +247,18 @@
     ['en', 'English']
   ] as const;
   const locale = getLocale();
-  let language = $state<string>(locale);
-  let languageSwitch: HTMLElement | undefined = $state();
+  let language = $state<AppLanguage>(locale);
+  let languageSwitch: Segmented | undefined = $state();
   /* The pill crosses to the chosen code before the reload takes the page.
      Reloading on the click left it under the old code to the last frame,
      so the choice was never seen to land. A second pick while it travels
-     takes over; one back to the language already showing reloads nothing.
-     Reduced motion shortens the travel to a millisecond. */
+     takes over; one back to the language already showing reloads nothing,
+     and a tap on the code already chosen does nothing at all. Reduced
+     motion shortens the travel to a millisecond. */
   async function pickLanguage(code: AppLanguage) {
+    if (code === language) return;
     language = code;
-    await new Promise(requestAnimationFrame);
-    const travel = languageSwitch?.querySelector('[role="radiogroup"]')?.getAnimations({ subtree: true }) ?? [];
-    await Promise.all(travel.map((animation) => animation.finished.catch(() => undefined)));
+    await languageSwitch?.settled();
     if (language === code && code !== locale) void chooseLanguage(code);
   }
 
@@ -805,8 +805,9 @@
            in one cell as the field collapses into the first step. -->
       <div class="setup-head">
         {#if hero}
-          <div data-opening="sign" bind:this={languageSwitch} in:fieldPart out:fieldPart>
+          <div data-opening="sign" in:fieldPart out:fieldPart>
             <Segmented
+              bind:this={languageSwitch}
               name={m.language()}
               key="setup-language"
               field
