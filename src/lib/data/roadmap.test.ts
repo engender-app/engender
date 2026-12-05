@@ -267,7 +267,7 @@ test('the roadmap screen draws the institutions under the same switch, from the 
   expect(screen).toContain('shown={polishShown}');
   expect(panel).toContain('institutionList(shown, own, hiddenGoals)');
   expect(panel).toContain('journal.roadmap.addInstitutionChange(');
-  expect(panel).toContain('<LinkedDocuments kind="goal" {id} />');
+  expect(panel).toContain('<LinkedDocuments kind="goal" {id} role={roleAt(activeFlag.roles, 1)} />');
 });
 
 /* Pre-release human a built-in social and presentation group beside the Polish legal one.

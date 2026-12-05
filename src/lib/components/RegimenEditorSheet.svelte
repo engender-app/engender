@@ -923,7 +923,7 @@ that shape always renders the main span as a
         <!-- The target's own screen lists the documents pointing at it
              (ADR-0065); the episode stores nothing about the
              link. -->
-        <LinkedDocuments kind="episode" id={editor.id} />
+        <LinkedDocuments kind="episode" id={editor.id} role={roleAt(activeFlag.roles, EDITOR_ROLE)} />
       {/if}
 
     </fieldset>

@@ -675,7 +675,7 @@
       <!-- Outside the phase chain on purpose (ADR-0065): a
            document filed against a procedure stays visible whichever phase
            the procedure is in now. -->
-      <LinkedDocuments kind="procedure" id={stored.id} />
+      <LinkedDocuments kind="procedure" id={stored.id} role={roleAt(activeFlag.roles, SECTION_ROLE.procedure)} />
 
       <!-- The procedure's own facts, edited where they stand. They used to
            live in a sheet behind a pencil on the index card. Last, because
@@ -686,6 +686,7 @@
       </div>
       <fieldset class="procedure-details" disabled={detailsWrite.busy} aria-busy={detailsWrite.busy}>
         <ProcedureFields
+          role={roleAt(activeFlag.roles, SECTION_ROLE.procedure)}
           bind:name={draft.name}
           bind:kind={draft.kind}
           bind:date={draft.date}

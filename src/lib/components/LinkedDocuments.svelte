@@ -15,8 +15,18 @@
   import ListCard from './kit/ListCard.svelte';
   import ListRow from './kit/ListRow.svelte';
   import SectionHeading from './kit/SectionHeading.svelte';
+  import type { Role } from '$lib/theme/roles';
 
-  let { kind, id }: { kind: DocumentTargetKind; id: string } = $props();
+  let {
+    kind,
+    id,
+    role
+  }: {
+    kind: DocumentTargetKind;
+    id: string;
+    /** The stripe of the area the host shows this in (Rule 3). */
+    role: Role | undefined;
+  } = $props();
 
   let query = liveList((j) => j.documents.getDocumentsLinkedTo(kind, id));
   let documents = $derived(query.rows);
@@ -26,7 +36,7 @@
 
 {#if documents.length > 0}
   <SectionHeading text={m.document_linked_here_title()} />
-  <ListCard>
+  <ListCard {role}>
     {#each documents as document (document.id)}
       <ListRow
         key={document.id}

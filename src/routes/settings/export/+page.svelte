@@ -1133,7 +1133,7 @@ The rows stand from the first frame and only their
           is the list card's own, and the separator
          between two rows is `.kit-row + .kit-row`'s rather than an `.hr`
          written out per row. -->
-    <ListCard>
+    <ListCard role="chrome">
       {#each importLog as record (record.id)}
         <ListRow
           static
@@ -1366,7 +1366,7 @@ The rows stand from the first frame and only their
   <Field label={m.imp_how_label()} legend>
     {#snippet children(id)}
       <div role="radiogroup" tabindex="-1" aria-labelledby={id} use:rovingRadio data-import-modes>
-        <ListCard>
+        <ListCard role="chrome">
           {#each IMPORT_MODES as mode (mode.value)}
             <ListRow
               key={`import-${mode.value}`}
@@ -1417,7 +1417,7 @@ The rows stand from the first frame and only their
   <!-- One row for both of Daylio's files, in a list card: its hairlines say where the row
        begins and ends, which the `.hr` that used to sit above it was doing. -->
   <div data-import-rows>
-    <ListCard>
+    <ListCard role="chrome">
       <ListRow
         icon="book"
         title={m.daylio_row_title()}
@@ -1530,7 +1530,7 @@ The rows stand from the first frame and only their
         {m.imp_replace_note()}
       </div>
     </div>
-    <ListCard>
+    <ListCard role="chrome">
       <ListRow
         key="replace-backup"
         icon="download"

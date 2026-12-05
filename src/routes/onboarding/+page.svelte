@@ -1027,7 +1027,7 @@
                   onModuleChange={chooseModule}
                 />
                 <h2 class="setup-feature-heading">{m.feature_filters_title()}</h2>
-                <ListCard>
+                <ListCard role="chrome">
                   <ListRow
                     key="feature-genital-effects"
                     title={m.feature_genital_effects()}
@@ -1104,7 +1104,7 @@
               {:else if step === 'disguise'}
                 <!-- Keep the disguise choice local until complete(). Only the preview shows
                      the choice during setup. Tell Android users the app briefly closes. -->
-                <ListCard>
+                <ListCard role="chrome">
                   <ListRow
                     static
                     key="disguise"

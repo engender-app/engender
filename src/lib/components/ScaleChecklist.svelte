@@ -51,7 +51,7 @@
   let isTicked = $derived((key: string) => ticked.includes(key));
 </script>
 
-<ListCard>
+<ListCard role="chrome">
   {#each scales as scale (scale.key)}
     <ListRow
       key={`scale-${scale.key}`}

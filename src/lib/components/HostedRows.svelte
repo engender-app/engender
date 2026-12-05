@@ -17,11 +17,13 @@
   import { hubRowLine, hubRowTitle } from '$lib/data/vocabulary/hubLabels';
   import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
   import { readReserve, rememberReserve } from '$lib/data/homeReserve';
+  import type { Role } from '$lib/theme/roles';
 
   let {
     host,
     keys,
     card = false,
+    role,
     ready = true,
     after
   }: {
@@ -38,6 +40,8 @@
         block, which is also what makes the block disappear along with its
         last row. */
     card?: boolean;
+    /** The stripe of the card's area on the host screen (Rule 3). */
+    role: Role | undefined;
     /** The host's own reads, when `keys` waits on them. */
     ready?: boolean;
     /** Static rows drawn under the card's links, inside the same reserve, so
@@ -108,7 +112,7 @@
        rows in over it; a card whose height changed travels. -->
   <ReadReserve ready={!statesQuery.loading && !proceduresQuery?.loading && ready} {estimate} onrest={remember} data-hosted-reserve={host}>
     {#if rows.length}
-      <ListCard>
+      <ListCard {role}>
         {@render hostedRows()}
         {@render after?.()}
       </ListCard>

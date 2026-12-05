@@ -557,7 +557,7 @@
            split shape). Unlinked, the row has nowhere to go, so it acts. -->
       <Field label={m.document_link_label()} legend>
         {#snippet children()}
-          <ListCard>
+          <ListCard role={roleAt(activeFlag.roles, 0)}>
             {#if resolved?.state === 'found'}
               <ListRow
                 key="document-target"
@@ -652,6 +652,7 @@
 
   <DocumentTargetPicker
     {targets}
+    role={roleAt(activeFlag.roles, 0)}
     open={pickingTarget}
     current={target}
     onPick={(next) => pickTarget(next)}

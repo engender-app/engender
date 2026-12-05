@@ -92,7 +92,7 @@
            size in one frame. -->
       <div transition:collapse>
         <p class="muted small" style="margin-bottom:var(--space-3)">{m.trash_intro()}</p>
-        <ListCard>
+        <ListCard role="chrome">
           {#each trashed as entry (entry.id)}
             <!-- Wrapped so a restored row gives its height back and the rows
                  under it close up with it, rather than leaving in

@@ -28,7 +28,7 @@
 </script>
 
 <div role="radiogroup" data-lock-after use:rovingRadio {...rest}>
-  <ListCard>
+  <ListCard role="chrome">
     {#each LOCK_AFTER_CHOICES as choice (choice)}
       <ListRow
         key={`lock-after-${choice}`}

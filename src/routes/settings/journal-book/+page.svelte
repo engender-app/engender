@@ -289,7 +289,7 @@
   <div class="no-print">
     <SectionHeading text={m.journal_book_include_title()} />
     <div data-book-inclusion style="margin-bottom:var(--space-4)">
-      <ListCard>
+      <ListCard role="chrome">
         {#each JOURNAL_BOOK_INCLUSION_KEYS as key (key)}
           <ListRow static key={key} data-inclusion={key} title={journalBookPartName(key)}>
             {#snippet trailing()}
@@ -399,7 +399,7 @@
       {#if book.milestones.length}
         <SectionHeading text={journalBookPartName('milestones')} />
         <div class="section-block">
-          <ListCard>
+          <ListCard role="chrome">
             {#each book.milestones as milestone (milestone.id)}
               <ListRow static title={milestone.name} subtitle={dayLong(milestone.epochDay)} />
             {/each}
@@ -410,7 +410,7 @@
       {#if book.sideEffects.length}
         <SectionHeading text={journalBookPartName('sideEffects')} />
         <div class="section-block">
-          <ListCard>
+          <ListCard role="chrome">
             {#each book.sideEffects as effect (effect.id)}
               {@const severity = severityName(effect.severity)}
               <ListRow

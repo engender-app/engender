@@ -851,7 +851,7 @@
     {/each}
 
     <div class="roadmap-new-category">
-      <ListCard>
+      <ListCard role={roleAt(activeFlag.roles, 2)}>
         <button
           class="kit-row"
           data-add-category
@@ -990,7 +990,7 @@
     </div>
 
     {#if selectedMilestone}
-      <ListCard>
+      <ListCard role={roleAt(activeFlag.roles, 0)}>
         <ListRow
           key="goal-milestone"
           icon="summit"
@@ -1001,7 +1001,7 @@
       </ListCard>
     {/if}
 
-    <LinkedDocuments kind="goal" id={selectedGoal.key} />
+    <LinkedDocuments kind="goal" id={selectedGoal.key} role={roleAt(activeFlag.roles, 0)} />
 
     <!-- A custom goal is the person's own words, so it can be reworded and
          it can be removed (ADR-0068). Both sit under the documents rather
@@ -1048,7 +1048,7 @@
 <Sheet open={hiddenGoalsOpen} title={m.roadmap_hidden_goals()} onClose={() => (hiddenGoalsOpen = false)}>
   <h3>{m.roadmap_hidden_goals()}</h3>
   <p class="small">{m.roadmap_hidden_goals_hint()}</p>
-  <ListCard>
+  <ListCard role={roleAt(activeFlag.roles, 0)}>
     {#each hiddenBuiltIns as goal (goal.key)}
       <ListRow
         key={goal.key}

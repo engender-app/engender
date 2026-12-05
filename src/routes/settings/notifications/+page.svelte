@@ -137,7 +137,7 @@
   {#if !isWeb}
     <SectionHeading text={m.notif_section_home()} />
   {/if}
-  <ListCard>
+  <ListCard role="chrome">
     {#each homeRows as row (row.key)}
       <RegistryRow
         key={row.key}
@@ -156,7 +156,7 @@
 
   {#if notifyRows.length > 0}
     <SectionHeading text={m.notif_section_notify()} />
-    <ListCard>
+    <ListCard role="chrome">
       {#each notifyRows as row (row.key)}
         {#if row.key === 'check-in'}
           <ListRow key="check-in" title={row.title()} subtitle={checkInState} href="/settings/reminders" />
@@ -183,7 +183,7 @@
        for them: the row itself does nothing when tapped, the switch inside
        it does, and a row that acted too would make the switch a button
        inside a button. -->
-  <ListCard>
+  <ListCard role="chrome">
     {#each PROMPTS as prompt (prompt.key)}
       <div class="kit-row" data-prompt={prompt.key}>
         <span class="kit-row-text">
@@ -222,7 +222,7 @@
       />
     {/if}
 
-    <ListCard>
+    <ListCard role="chrome">
       <div class="kit-row" data-quiet-hours>
         <span class="kit-row-text">
           <span class="kit-row-title"><Icon name="moon" size={16} /> {m.notif_quiet_title()}</span>

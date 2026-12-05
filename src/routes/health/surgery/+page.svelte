@@ -136,7 +136,7 @@
        Vulvoplasty is deliberately not in this OR - there is no canal to keep. Directly
        under the cards. -->
   {#if procedures.some(dilationEligible)}
-    <HostedRows host="surgery" keys={['dilation']} card />
+    <HostedRows host="surgery" keys={['dilation']} card role={roleAt(activeFlag.roles, SECTION_ROLE.procedures)} />
   {/if}
 
   <RecordSheet
@@ -148,6 +148,7 @@
   >
     {#snippet fields(editor)}
       <ProcedureFields
+        role={roleAt(activeFlag.roles, SECTION_ROLE.procedures)}
         bind:name={editor.name}
         bind:kind={editor.kind}
         bind:date={editor.date}
