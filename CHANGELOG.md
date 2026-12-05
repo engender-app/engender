@@ -105,6 +105,9 @@ a text field. The first three had a faint line that was hard to see against the
 page, and the chart picker had a thick dark one. Buttons keep their thin
 outline.
 
+The web app no longer keeps the lab slip scanner of 1.0.0-rc.1. A browser tab
+still open on that release has to be reloaded before it can scan a slip.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.

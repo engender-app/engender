@@ -415,8 +415,7 @@ try {
      go on answering for the release that was live when it was cached.
 
      Current OCR assets are checked against the complete generated manifest
-     above. Root legacy copies stay on the server for older pages and are
-     excluded from a new install. */
+     above. */
   const outsideShell = new Set(['/index.html', '/_app/version.json', '/service-worker.js', '/release.json']);
   const release = releasePaths().filter(
     (path) =>
