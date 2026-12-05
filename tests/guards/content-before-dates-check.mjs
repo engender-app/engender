@@ -292,10 +292,7 @@ try {
         }, { palette, theme });
         await capture(`${locale}-${flow.handle}-${palette}-${theme}`, 1, flow);
       }
-      if (flow.handle === 'milestone') {
-        await close();
-        await page.getByRole('button', { name: copy.ms_delete_aria.replace('{name}', flow.values['ms-name']), exact: true }).click();
-      } else await page.locator(`[data-delete-${flow.handle}]`).click();
+      await page.locator(`[data-delete-${flow.handle}]`).click();
       await page.locator(`[data-confirm-delete-${flow.handle}]`).waitFor();
       await sheet().getByRole('button', { name: copy.keep_it, exact: true }).click();
       await page.waitForSelector('[data-sheet]', { state: 'detached' });
