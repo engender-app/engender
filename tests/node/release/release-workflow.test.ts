@@ -342,13 +342,16 @@ describe('pinned actions', () => {
 describe('one Node version for every build', () => {
   // F-Droid's recipe installs the Node in .nvmrc, so its rebuild of a tag
   // runs the same Node the release workflow ran for that tag.
-  it('takes Node from .nvmrc in every workflow, as one exact version', () => {
+  it('takes Node from .nvmrc in every workflow, as one exact version of Node 24', () => {
     const directory = new URL('../../../.github/workflows/', import.meta.url);
-    const setups = readdirSync(directory).filter(name => name.endsWith('.yml')).flatMap(name =>
-      readFileSync(new URL(name, directory), 'utf8').split('uses: actions/setup-node@').slice(1)
-        .map(step => `${name}: ${step.split('\n      - ')[0].match(/node-version(?:-file)?: \S+/)?.[0]}`));
-    expect(setups.length).toBeGreaterThan(0);
-    expect(setups.filter(setup => !setup.endsWith('node-version-file: .nvmrc'))).toEqual([]);
-    expect(readFileSync(new URL('../../../.nvmrc', import.meta.url), 'utf8')).toMatch(/^\d+\.\d+\.\d+\n$/);
+    for (const name of readdirSync(directory).filter(file => /\.ya?ml$/.test(file))) {
+      const text = readFileSync(new URL(name, directory), 'utf8');
+      const setups = text.match(/actions\/setup-node@/g)?.length ?? 0;
+      const pinned = text.match(/^\s+node-version-file: \.nvmrc$/gm)?.length ?? 0;
+      expect({ name, setups, pinned, floating: /^\s+node-version:/m.test(text) })
+        .toEqual({ name, setups, pinned: setups, floating: false });
+    }
+    // README.md asks for Node.js 24; a new major changes both.
+    expect(readFileSync(new URL('../../../.nvmrc', import.meta.url), 'utf8')).toMatch(/^24\.\d+\.\d+\n$/);
   });
 });
