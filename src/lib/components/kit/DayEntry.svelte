@@ -128,8 +128,8 @@
 <style>
   /* The hour and the presentation on one line, level with the face. The hour
      is a quiet figure (kit.css's .kit-entry-time); the presentation keeps its
-     own colour. The 2px pull and the 18px line put the hour's capitals on the
-     face's top line, which kit.css's .kit-entry-mark sets 2.5px down. A column too
+     own colour. The 2px pull and the 18px line set the hour's baseline, which
+     kit.css's .kit-entry-mark reads to put the face's top level with the digits. A column too
      narrow for both, as at 200% zoom on a phone, puts the presentation under the hour
      rather than pushing the page sideways. */
   .kit-entry-head {

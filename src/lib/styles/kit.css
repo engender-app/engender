@@ -595,14 +595,17 @@ a.kit-entry:active {
 .kit-entry-row:first-child > .kit-entry .kit-entry-mark::before { top: 13px; }
 .kit-entry-row:last-child > .kit-entry .kit-entry-mark::before { bottom: calc(100% - 13px); }
 
-/* The face's top is level with the hour's capitals, one top line across the
-   row, and level by eye rather than by ruler: at 2.5px down its outline met the
-   digits' tops exactly and the solid square still read as sitting higher than
-   the thin small figures beside it, so it sits 1px lower. Sampled from the
-   render rather than worked out from font metrics. */
+/* The face's square tops out level with the hour's digits, one top line across
+   the row. The hour's baseline sits 11px below the row's top (DayEntry's 18px
+   line pulled up 2px) whatever the text size, and its digits rise one cap height
+   from it, so the face sits 1cap of the hour's size above 11px. The 28px face
+   overflows its 26px track by 1px at the top and its square starts 1px inside its
+   box, which cancel. In cap rather than px so the text-size boost, which grows the
+   hour and not the face, keeps the two level. */
 .kit-entry-mark > * {
   position: relative;
-  top: 3.5px;
+  font-size: var(--text-xs);
+  top: calc(11px - 1cap);
   grid-row: 1;
   align-self: center;
 }
