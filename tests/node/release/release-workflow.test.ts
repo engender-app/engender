@@ -1,4 +1,4 @@
-import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -336,5 +336,22 @@ describe('pinned actions', () => {
     const called = [...workflow.matchAll(/uses: \.\/\.github\/workflows\/(\S+)/g)].map((m) => m[1]);
     expect(called.length).toBeGreaterThan(0);
     for (const name of called) expect(files).toContain(name);
+  });
+});
+
+describe('one Node version for every build', () => {
+  // F-Droid's recipe installs the Node in .nvmrc, so its rebuild of a tag
+  // runs the same Node the release workflow ran for that tag.
+  it('takes Node from .nvmrc in every workflow, as one exact version of Node 24', () => {
+    const directory = new URL('../../../.github/workflows/', import.meta.url);
+    for (const name of readdirSync(directory).filter(file => /\.ya?ml$/.test(file))) {
+      const text = readFileSync(new URL(name, directory), 'utf8');
+      const setups = text.match(/actions\/setup-node@/g)?.length ?? 0;
+      const pinned = text.match(/^\s+node-version-file: \.nvmrc$/gm)?.length ?? 0;
+      expect({ name, setups, pinned, floating: /^\s+node-version:/m.test(text) })
+        .toEqual({ name, setups, pinned: setups, floating: false });
+    }
+    // README.md asks for Node.js 24; a new major changes both.
+    expect(readFileSync(new URL('../../../.nvmrc', import.meta.url), 'utf8')).toMatch(/^24\.\d+\.\d+\n$/);
   });
 });

@@ -94,9 +94,6 @@ export function androidOcrAssetProblems(apk, webBuildDir = 'build') {
     required = ['tesseract.esm.min.js', 'worker.min.js', 'tesseract-core.wasm.js',
       'lang-data/eng.traineddata', 'lang-data/pol.traineddata']
       .map(name => `tesseract/${generation}/${name}`).concat('tesseract/assets.json');
-    // The root copies serve web pages cached before generations existed. The
-    // Android build leaves them out (ENGENDER_TARGET=android), so only the
-    // current generation has to be in the APK.
     packagedOcrDir = `tesseract/${generation}`;
   }
   const problems = required.filter((path) => !existsSync(join(webBuildDir, path)))

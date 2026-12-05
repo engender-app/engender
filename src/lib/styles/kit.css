@@ -137,18 +137,13 @@
   min-height: var(--touch-target);
   min-width: var(--touch-target);
   padding-inline: var(--space-3);
-  /* Underlined ink rather than the accent: on a page whose colour
-     is spent as blocks, an accent-coloured word is a fourth voice. */
-  color: var(--text);
+  /* The look is .btn-ghost's, which the markup carries beside this class: accent ink, bold,
+     no underline, the one look every text action has, so a heading's action reads as the
+     same thing as Skip or Select. This class keeps only size and place. */
   font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-thickness: 2px;
   /* A `<button>` carries this class too now ("manage" links, which raise a sheet in place
      rather than navigating): harmless resets for the `<a>` uses above, which already had
      none of these from the user-agent sheet worth cancelling. */
-  background: none;
   border: none;
   cursor: pointer;
 }

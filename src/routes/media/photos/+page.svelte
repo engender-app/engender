@@ -377,7 +377,7 @@
             {#key shown.length}<span in:countIn out:crossfade>{m.ph_count({ count: shown.length })}</span>{/key}
           </p>
           <button
-            class="select-start press"
+            class="btn-ghost select-start press"
             data-hold-select-start
             aria-label={m.photos_select_start_aria()}
             inert={held.active}

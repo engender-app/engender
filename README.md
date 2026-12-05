@@ -79,7 +79,7 @@ share them with can read them.
 
 ## Run from source
 
-You need Node.js 24 and npm. From the repository root:
+You need Node.js 24 (the exact version is in `.nvmrc`) and npm. From the repository root:
 
 ```sh
 npm ci

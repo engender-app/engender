@@ -1,7 +1,6 @@
 /* OCR is installed before offline readiness, but initialized only on a scan.
-   Versioned sets are produced by prepare-vendor-assets.mjs. Root OCR paths
-   serve retained pre-generation pages and are not part of a new install.
-   PDF fonts and worker load on demand (ADR-0065). */
+   Versioned sets are produced by prepare-vendor-assets.mjs. PDF fonts and
+   worker load on demand (ADR-0065). */
 export const OCR_ROOT = '/tesseract/';
 
 /** The PDF renderer's worker, which is emitted with a hashed name. */
@@ -18,8 +17,8 @@ const UNUSED_WORKER_PATTERN = /\/_app\/immutable\/workers\/sqlite3-worker1-bundl
     that predates this ticket left a worker behind. */
 export const SHELL_CACHE_PREFIX = 'engender-shell-';
 
-/** Classify the current immutable OCR set with the shell. Legacy OCR URLs
-    and the unused SQLite promiser worker are not part of this install. */
+/** Classify the current immutable OCR set with the shell. Other OCR
+    generations and the unused SQLite promiser worker are not part of this install. */
 export function splitShellAssets(
   paths: string[],
   base: string,

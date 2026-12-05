@@ -290,7 +290,7 @@
            grid under it never moves when it comes and goes. -->
       <div class="select-row">
         <button
-          class="select-start press"
+          class="btn-ghost select-start press"
           data-hold-select-start
           aria-label={m.photos_select_start_aria()}
           inert={held.active || selecting || shots.length === 0}
