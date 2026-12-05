@@ -88,6 +88,10 @@ On a phone, a button no longer stays shaded after you tap it. The shade that
 answers a mouse pointer resting on a control now shows only where there is a
 mouse.
 
+The flag names in setup and in Settings are all the same size. A long name
+used to shrink to fit under its flag. Now it breaks over two lines, with a
+hyphen where the word splits.
+
 The Journal's search box has the same clear button as the search on Transition,
 in place of the browser's small blue cross. Clearing empties the results and
 leaves the cursor in the box.
@@ -110,6 +114,18 @@ squares with the icon in the colour of the text. They were filled with a colour
 that is not one of your flag's. A few lists elsewhere that also used that
 colour, such as the body map's region row, the dilation row under Surgery and a
 document's link, now take the flag colour of the screen they are on.
+
+The PL / EN switch on the first screen of setup has the same shape as the other
+switches in the app, in the colours of the band it sits on. Picking a language
+moves the selection to it before the app reloads in that language.
+
+Actions written as words now all look alike: bold, never underlined, in the
+colour Skip and Cancel already had. That includes the small actions beside a
+section heading, Select over photos, Add a second scale, and the website links
+on Support resources, which keep their arrow.
+
+The web app no longer keeps the lab slip scanner of 1.0.0-rc.1. A browser tab
+still open on that release has to be reloaded before it can scan a slip.
 
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.

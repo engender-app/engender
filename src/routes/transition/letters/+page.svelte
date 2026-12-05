@@ -191,7 +191,7 @@
           {#snippet action()}
             {#if opened.length}
               <a
-                class="kit-heading-action"
+                class="btn-ghost kit-heading-action"
                 href="#opened"
                 data-letters-ready-jump
                 onclick={onJump}

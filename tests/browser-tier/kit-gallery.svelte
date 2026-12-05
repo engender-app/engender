@@ -303,7 +303,7 @@
 
   <SectionHeading text="Charts">
     {#snippet action()}
-      <a class="kit-heading-action" href="#all">See all</a>
+      <a class="btn-ghost kit-heading-action" href="#all">See all</a>
     {/snippet}
   </SectionHeading>
 

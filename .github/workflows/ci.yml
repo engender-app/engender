@@ -54,11 +54,17 @@ jobs:
           fetch-tags: true
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
       # From the lockfile, so this installs what was committed rather than
       # whatever the registry offers today.
       - run: npm ci
+      # The release-artifact tests sign fixtures and hand them to the tool
+      # F-Droid copies upstream signatures with.
+      - name: apksigcopier
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends apksigcopier
 
       - name: Collect every Node check
         id: node-checks
@@ -118,7 +124,7 @@ jobs:
           fetch-tags: true
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
         with:
@@ -221,7 +227,7 @@ jobs:
           fetch-tags: true
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
 
@@ -310,7 +316,7 @@ jobs:
           fetch-tags: true
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
 
@@ -379,7 +385,7 @@ jobs:
           ref: ${{ inputs.ref }}
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
 

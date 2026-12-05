@@ -1,8 +1,10 @@
 import { flushSync } from 'svelte';
+import { setLocale } from '$lib/paraglide/runtime';
 import { mountInto } from './mount';
 import { mountScreen, until } from './mount-screen';
 import { fixture, today, assertions, node, style, type Result } from './screen-contracts/fixture';
 import { nativeSearchCancelHidden } from '../native-search-cancel.mjs';
+import { flagNamesHold } from './screen-contracts/flag-names';
 import KitGallery from './kit-gallery.svelte';
 import ControlsGallery from './controls-gallery.svelte';
 import TileBlockGallery from './tile-block-gallery.svelte';
@@ -45,6 +47,16 @@ function drawsControlEdge(n: Element) {
     control.style === 'solid' &&
     !sameEdge(control, edgeLike(n, '1px solid var(--outline)')) &&
     sameEdge(edgeOf(n), control)
+  );
+}
+
+/** DIRECTION Components, "A text action is accent ink": --accent-ink, bold, no underline. */
+function textAction(n: HTMLElement) {
+  const s = getComputedStyle(n);
+  return (
+    s.color === resolved(n, 'var(--accent-ink)') &&
+    s.fontWeight === resolved(n, 'var(--weight-bold)', 'font-weight') &&
+    s.textDecorationLine === 'none'
   );
 }
 
@@ -159,6 +171,9 @@ export async function directionContracts(): Promise<Result[]> {
       css('.kit-heading').marginBottom === '12px' &&
       css('.kit-heading').borderTopWidth === '3px' &&
       css('.kit-heading').paddingTop === '12px'
+  );
+  await check('A heading action is a text action: accent ink, bold, no underline', () =>
+    textAction(node(target, '.kit-heading-action'))
   );
   await check(
     'Section heading uses 28px display type with 800 weight',
@@ -397,6 +412,32 @@ export async function directionContracts(): Promise<Result[]> {
       css('.segment-pill').backgroundColor ===
         resolved(node(target, '.segment-pill'), 'var(--text)')
   );
+  await check(
+    'Segmented on the field keeps the track shape on an opaque field ground in a 2px field-ink edge',
+    async () => {
+      const track = node(target, '.segmented.is-field');
+      const pill = node(track, '.segment-pill');
+      const chosen = node(track, '.segment.is-active');
+      /* The gallery publishes --field after it mounts, so the label is still
+         crossing to it from the inherited text colour. Read where it lands. */
+      await Promise.all(track.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => undefined)));
+      const field = resolved(track, 'var(--field)', 'background-color');
+      const ink = resolved(track, 'var(--field-ink)');
+      const t = getComputedStyle(track);
+      /* Opaque: rgb() rather than rgba(), so no sun ring shows through the ground. */
+      return (
+        /^rgb\(/.test(field) &&
+        t.backgroundColor === field &&
+        t.borderRadius === '8px' &&
+        t.borderTopWidth === '2px' &&
+        t.borderTopColor === ink &&
+        getComputedStyle(pill).borderRadius === '6px' &&
+        getComputedStyle(pill).backgroundColor === ink &&
+        getComputedStyle(chosen).color === field &&
+        [track, ...track.querySelectorAll('*')].every((n) => getComputedStyle(n).borderTopLeftRadius !== '999px')
+      );
+    }
+  );
   await check('Button variants use ink or transparent page grounds', () =>
     ['.btn-primary', '.btn-soft', '.btn-ghost', '.btn-danger'].every((selector) => {
       const n = node(target, selector);
@@ -420,6 +461,9 @@ export async function directionContracts(): Promise<Result[]> {
     const button = node(target, '.btn-soft');
     return sameEdge(edgeOf(button), edgeLike(button, '1px solid var(--outline)'));
   });
+  await check('A ghost button is a text action: accent ink, bold, no underline', () =>
+    textAction(node(target, '.btn-ghost'))
+  );
   await controls.remove();
   const f = await fixture('direction', 6);
   let screen = await mountScreen('/', f);
@@ -503,6 +547,29 @@ export async function directionContracts(): Promise<Result[]> {
     return node(screen.target, '[data-screen-field]').getBoundingClientRect().top >= 0;
   });
   await screen.remove();
+  /* The narrowest phone, where 3 English and 7 Polish names used to shrink. */
+  try {
+    for (const locale of ['en', 'pl'] as const) {
+      await setLocale(locale, { reload: false });
+      await check(`Flag names in ${locale} stay at --text-xs at 320px and break only at a space or soft hyphen`, async () => {
+        for (const boost of [false, true]) {
+          document.documentElement.dataset.a11yTextSize = boost ? 'boost' : 'normal';
+          screen = await mountScreen('/settings', { ...f, width: 320 });
+          try {
+            await until(() => screen.target.querySelectorAll('[data-palette-pick]').length === 16, 'Settings flags');
+            await document.fonts.ready;
+            flagNamesHold(screen.target, `${locale} 320px${boost ? ' boosted' : ''}`);
+          } finally {
+            await screen.remove();
+          }
+        }
+        return true;
+      });
+    }
+  } finally {
+    document.documentElement.dataset.a11yTextSize = 'normal';
+    await setLocale('en', { reload: false });
+  }
   screen = await mountScreen('/more', f);
   await until(() => screen.target.querySelector('.search-input'), 'More search');
   await check('Transition search sits in field on page ground with page ink', () => {

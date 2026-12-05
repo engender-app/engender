@@ -1,7 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
 import { describe, expect, test } from 'vitest';
-import legacy from './legacy-ocr-assets.json';
 import { retainedOcr, retainPreviousOcr } from './retained-ocr';
 
 function store(entries: Record<string, Record<string, string | Uint8Array>>) {
@@ -23,33 +20,35 @@ function store(entries: Record<string, Record<string, string | Uint8Array>>) {
   } as unknown as CacheStorage;
 }
 
-const library = new Uint8Array(gunzipSync(readFileSync('scripts/vendor/legacy-ocr/pre21-tesseract.js.gz')));
+const OLD = 'a'.repeat(64), CURRENT = 'b'.repeat(64);
 
 describe('retained OCR', () => {
-  test('keeps the exact legacy library and models while dropping unrelated old shell bytes', async () => {
-    const caches = store({ 'engender-shell-old': { [legacy[0].path]: library,
-      '/tesseract/lang-data/eng.traineddata.gz': 'old model', '/_app/immutable/chunks/other.js': 'other' },
+  test('keeps an old generation while dropping unrelated old shell bytes', async () => {
+    const caches = store({ 'engender-shell-old': { [`/tesseract/${OLD}/worker.js`]: 'old OCR',
+      '/_app/immutable/chunks/other.js': 'other' },
       'engender-shell-current': { '/': 'current' }, foreign: { '/unrelated': 'foreign' } });
     await retainPreviousOcr(caches, 'engender-shell-current', '');
     expect((await (await caches.open('engender-shell-old')).keys()).map(request => new URL(request.url).pathname))
-      .toEqual([legacy[0].path, '/tesseract/lang-data/eng.traineddata.gz']);
+      .toEqual([`/tesseract/${OLD}/worker.js`]);
     expect(await caches.keys()).toEqual(['engender-shell-old', 'engender-shell-current', 'foreign']);
-    const response = await retainedOcr(caches, 'engender-shell-current', new Request('https://journal.example' + legacy[0].path), '');
-    expect(new Uint8Array(await response!.arrayBuffer())).toEqual(library);
+    const response = await retainedOcr(caches, 'engender-shell-current', new Request(`https://journal.example/tesseract/${OLD}/worker.js`), '');
+    expect(await response!.text()).toBe('old OCR');
     expect(await retainedOcr(caches, 'engender-shell-current', new Request('https://journal.example/unrelated'), '')).toBeUndefined();
   });
 
-  test('reclaims a shell whose compatibility URLs already belong to the current shell', async () => {
+  test('reclaims a shell whose OCR already belongs to the current shell', async () => {
     const caches = store({ 'engender-shell-old': {
-      [legacy[0].path]: library, '/tesseract/generation/worker.js': 'immutable OCR', '/_app/immutable/chunks/other.js': 'old'
-    }, 'engender-shell-current': { [legacy[0].path]: library, '/tesseract/generation/worker.js': 'immutable OCR' } });
+      [`/tesseract/${CURRENT}/worker.js`]: 'immutable OCR', '/_app/immutable/chunks/other.js': 'old'
+    }, 'engender-shell-current': { [`/tesseract/${CURRENT}/worker.js`]: 'immutable OCR' } });
     await retainPreviousOcr(caches, 'engender-shell-current', '');
     expect(await caches.keys()).toEqual(['engender-shell-current']);
   });
 
-  test('does not keep changed bytes under the legacy URL', async () => {
-    const caches = store({ 'engender-shell-old': { [legacy[0].path]: 'different library' } });
-    await retainPreviousOcr(caches, 'engender-shell-current', '');
-    expect(await caches.keys()).toEqual([]);
-  });
+  test.each(['/_app/immutable/chunks/C6xHUsg2.js', '/tesseract/worker.min.js', '/tesseract/lang-data/eng.traineddata.gz'])(
+    'keeps no pre-generation OCR file such as %s', async (path) => {
+      const caches = store({ 'engender-shell-old': { [path]: 'pre-generation OCR' } });
+      await retainPreviousOcr(caches, 'engender-shell-current', '');
+      expect(await caches.keys()).toEqual([]);
+      expect(await retainedOcr(caches, 'engender-shell-current', new Request('https://journal.example' + path), '')).toBeUndefined();
+    });
 });

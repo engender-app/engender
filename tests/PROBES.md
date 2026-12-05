@@ -789,7 +789,7 @@ available for the surface or device it measures.
 
 | Probe | Purpose |
 | --- | --- |
-| `palette-name-wrap` | every flag name in the palette picker wraps only between words and stays over its own flag, English and Polish, at 320, 360, 390 and 430px; dev server, run with `node tests/tools/palette-name-wrap.mjs` |
+| `palette-name-wrap` | every flag name in the palette picker stays at `--text-xs`, wraps only between words or at its soft hyphen, stays over its own flag and has room for two lines, in setup and Settings, English and Polish, at 320, 360, 390, 430 and 1280px with and without the text-size boost; also reads each name from the accessibility tree without the soft hyphen. The CI half, Settings at 320px, is in `tests/browser-tier/screen-contracts/flag-names.ts`; dev server, run with `node tests/tools/palette-name-wrap.mjs` |
 | `quick-add-mood-withdrawal` | check scrim withdrawal before mood navigation, chosen mood and heading focus for tap, keyboard and slide in both themes and motion preferences; requires a demo build, run with `node tests/tools/quick-add-mood-withdrawal.mjs` |
 | `android-tab-status-strip` | sample tab and system-icon backgrounds in an Android WebView; requires a demo build and attached device |
 | `yank-sweep-strip-check` | read a sweep's saved casts and check the status strip (`.app-strip`, inset minus 9 CSS px) against `--bg` in every frame, naming the first frame and millisecond that leaves it; a band a sheet's scrim dims evenly is not counted. Run `node tests/tools/yank-sweep-strip-check.mjs <sweep out dir>` over a device sweep or a desktop `yank-sweep --force-inset 58` run; exits 1 when any cast moves. Seen failing on a demo build copy with `.app::before` transparent (11 of 14 door and mood casts) before passing on the real build (`mood-pick` only, where the screen and editor field cover the band on both builds) |
@@ -815,17 +815,6 @@ lab extraction, interrupted installation/retry and two compatible immutable
 generations. Generation B changes only a library comment, so this proves
 asset isolation rather than compatibility with an arbitrary future Tesseract
 upgrade. The owned Android equivalent is `tests/android-tier/ocr-offline.mjs`.
-
-For historical retained-scanner proof, build the dispatch baseline separately
-and run `OCR_LEGACY_BUILD=/path/to/baseline node
-tests/browser-tier/ocr-legacy-offline.mjs`. The directory must contain `build/`
-and the exact pre-generation runtime recorded in `legacy-ocr-assets.json`.
-The probe opens the genuine production scanner without initializing its
-library, completes the old worker's asset download, reloads to obtain a
-controller, then checks interrupted update and first offline English/Polish
-scans after activation. The asset recipe ships the frozen runtime under
-`scripts/vendor/legacy-ocr/`. Node regressions check cache retention, staged
-fallback, release-copy identity and missing/changed-byte refusal.
 
 `restore-preferences-check` (`node tests/guards/restore-preferences-check.mjs`) uses
 production Archive encryption and Replace against isolated persistent Chromium

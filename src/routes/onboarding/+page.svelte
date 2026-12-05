@@ -1,6 +1,5 @@
 <script lang="ts">
   import { rovingRadio } from '$lib/components/rovingRadio';
-  import { paletteNameFit } from '$lib/components/paletteNameFit';
   /* onboarding/steps.ts owns the order and skip rules. Each setting can be
      skipped without writing over its stored default. Every step offers direct
      entry to the app. The permissions step mentions daily check-in
@@ -67,6 +66,7 @@
   import { nextSeenVersion } from '$lib/whatChanged/readRecord';
   import Icon from '$lib/components/Icon.svelte';
   import Switch from '$lib/components/Switch.svelte';
+  import Segmented from '$lib/components/Segmented.svelte';
   import DisguisePreview from '$lib/components/DisguisePreview.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
   import ListRow from '$lib/components/kit/ListRow.svelte';
@@ -75,7 +75,7 @@
   import type { LockAfter } from '$lib/data/prefs/catalogue';
   import PermissionList from '$lib/components/PermissionList.svelte';
 
-  import { PALETTES } from '$lib/theme/paletteChoices';
+  import { PALETTES, spokenPaletteName } from '$lib/theme/paletteChoices';
   import { changePalette, isAppearancePending } from '$lib/motion/paletteChange';
 
   const restoreOnEntry = untrack(() => page.url.searchParams.get('restore') === '1');
@@ -246,8 +246,19 @@
     ['en', 'English']
   ] as const;
   const locale = getLocale();
-  function pickLanguage(code: AppLanguage) {
-    if (code !== locale) void chooseLanguage(code);
+  let language = $state<AppLanguage>(locale);
+  let languageSwitch: Segmented | undefined = $state();
+  /* The pill crosses to the chosen code before the reload takes the page.
+     Reloading on the click left it under the old code to the last frame,
+     so the choice was never seen to land. A second pick while it travels
+     takes over; one back to the language already showing reloads nothing,
+     and a tap on the code already chosen does nothing at all. Reduced
+     motion shortens the travel to a millisecond. */
+  async function pickLanguage(code: AppLanguage) {
+    if (code === language) return;
+    language = code;
+    await languageSwitch?.settled();
+    if (language === code && code !== locale) void chooseLanguage(code);
   }
 
   /* The opening ($lib/onboarding/opening.ts) plays on a cold load of the
@@ -793,27 +804,17 @@
            in one cell as the field collapses into the first step. -->
       <div class="setup-head">
         {#if hero}
-          <div
-            class="setup-lang"
-            role="radiogroup"
-            aria-label={m.language()}
-            data-opening="sign"
-            use:rovingRadio={{ selectOnArrow: false }}
-            in:fieldPart
-            out:fieldPart
-          >
-            {#each LANGUAGES as [code, name] (code)}
-              <button
-                role="radio"
-                aria-checked={code === locale}
-                aria-label={name}
-                lang={code}
-                data-language-pick={code}
-                onclick={() => pickLanguage(code)}
-              >
-                {code.toUpperCase()}
-              </button>
-            {/each}
+          <div data-opening="sign" in:fieldPart out:fieldPart>
+            <Segmented
+              bind:this={languageSwitch}
+              name={m.language()}
+              key="setup-language"
+              field
+              options={LANGUAGES.map(([code, name]) => ({ value: code, label: code.toUpperCase(), aria: name, lang: code }))}
+              value={language}
+              selectOnArrow={false}
+              onChange={(code) => pickLanguage(code as AppLanguage)}
+            />
           </div>
         {:else if !awaitingAccessMode}
           <!-- NAV-006: onboarding had no way back between steps at all, so
@@ -994,12 +995,13 @@
                      by screens.css's .palette-grid the same way Settings
                      draws it: four across, the name under it on the page,
                      the chosen one framed in the section rule's 3px. -->
-                <div class="palette-grid setup-flags" role="radiogroup" use:rovingRadio use:paletteNameFit aria-label={m.colour_palette()}>
+                <div class="palette-grid setup-flags" role="radiogroup" use:rovingRadio aria-label={m.colour_palette()}>
                   {#each PALETTES as [key, label] (key)}
                     <button
                       class="palette-swatch"
                       class:is-active={prefs.palette === key}
                       role="radio"
+                      aria-label={spokenPaletteName(label())}
                       aria-checked={prefs.palette === key}
                       data-palette-pick={key}
                       onclick={() => pickPalette(key)}
@@ -1557,33 +1559,6 @@
     font-weight: var(--weight-medium);
     /* "istnienia." alone on the second line at 412px otherwise. */
     text-wrap: pretty;
-  }
-
-  /* Use a 2px inset stroke in field ink for the first step's
-     language pill. The ink clears the 3:1 boundary floor and
-     measured 9.59:1 on trans in both themes. A border would
-     reduce the two controls' height to 44px. The inset stroke
-     preserves each half's minimum 48px square. */
-  .setup-lang {
-    display: flex;
-    border-radius: 999px;
-    box-shadow: inset 0 0 0 2px currentColor;
-  }
-  .setup-lang button {
-    min-width: var(--touch-target);
-    min-height: var(--touch-target);
-    padding: 0 var(--space-3);
-    border: 0;
-    border-radius: 999px;
-    background: none;
-    color: inherit;
-    font-size: var(--text-sm);
-    font-weight: var(--weight-bold);
-    letter-spacing: 0.06em;
-  }
-  .setup-lang button[aria-checked='true'] {
-    background: var(--field-ink);
-    color: var(--field);
   }
 
   /* The first sun's CSS entrance gives way to the opening's own, which

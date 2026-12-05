@@ -30,7 +30,7 @@ import {
   writeFileSync
 } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { isReleaseVersion } from './app-version.mjs';
 
 const DEFAULT_ROOT = '/home/journal/releases';
@@ -246,29 +246,8 @@ function switchRelease(current, target, root, pdfNamespace) {
   }
 }
 
-/** Keep exact OCR generations reachable after the release symlink switches.
-    Root URLs belong to pre-generation pages and keep their original bytes. */
+/** Keep exact OCR generations reachable after the release symlink switches. */
 function retainOcrAssets(previous, staging) {
-  const manifest = join(staging, 'tesseract/assets.json');
-  const legacy = existsSync(manifest) ? JSON.parse(readFileSync(manifest, 'utf8')).legacyRuntime ?? [] : [];
-  for (const asset of legacy) {
-    if (!/^\/_app\/immutable\/chunks\/[A-Za-z0-9_-]+\.js$/.test(asset.path) || !/^[a-f0-9]{64}$/.test(asset.sha256)) {
-      throw new Error('Invalid legacy OCR identity');
-    }
-    const target = join(staging, asset.path);
-    const prior = previous ? join(previous, asset.path) : undefined;
-    const source = prior && existsSync(prior) ? prior : target;
-    if (!existsSync(source)) throw new Error(`Missing legacy OCR runtime: ${asset.path}`);
-    for (const path of new Set([source, ...(existsSync(target) ? [target] : [])])) {
-      if (createHash('sha256').update(readFileSync(path)).digest('hex') !== asset.sha256) {
-        throw new Error(`Legacy OCR identity mismatch: ${asset.path}`);
-      }
-    }
-    if (source !== target) {
-      mkdirSync(dirname(target), { recursive: true });
-      cpSync(source, target);
-    }
-  }
   if (!previous) return;
   const oldRoot = join(previous, 'tesseract');
   if (!existsSync(oldRoot)) return;
@@ -288,15 +267,6 @@ function retainOcrAssets(previous, staging) {
         }
       }
     } else cpSync(source, target, { recursive: true });
-  }
-  for (const name of ['worker.min.js', 'tesseract-core.wasm.js', 'tesseract-core.wasm',
-    'lang-data/eng.traineddata', 'lang-data/pol.traineddata']) {
-    const plain = join(oldRoot, name);
-    const source = existsSync(plain) ? plain : plain + '.gz';
-    if (!existsSync(source)) continue;
-    const target = join(nextRoot, name);
-    mkdirSync(dirname(target), { recursive: true });
-    cpSync(source, target);
   }
 }
 
