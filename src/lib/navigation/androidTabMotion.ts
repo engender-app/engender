@@ -11,9 +11,21 @@ import { beginTabArrival, endTabArrival, playAfterPaint } from '$lib/motion/scre
 const FIELD = `:is([data-screen-field], [data-home-field])${ACTIVE_DOOR_CONTENT}`;
 const SCREEN = `[data-app-scroll-region] .screen${ACTIVE_DOOR_CONTENT}`;
 let finishCurrent: (complete?: Promise<void>) => () => void = () => () => {};
+let holdCurrent: (successor: Promise<void>) => void = () => {};
 
 export function finishAndroidTab(complete?: Promise<void>): () => void {
   return finishCurrent(complete);
+}
+
+/* A navigation that starts while a tab is leaving reaches onNavigate, and so
+   finishAndroidTab, only once its route has loaded. A tab is preloaded and
+   lands within a frame or two, but a deep link such as Home's gear took
+   ~240ms on a CI runner, long enough for the fade to end and release the
+   superseded route, which then painted for five frames before the deep
+   link replaced it. So the faded route waits for the newer navigation's
+   onNavigate, or for that navigation to end without one. */
+export function holdAndroidTab(navigation: { to: unknown; complete: Promise<void> }): void {
+  if (navigation.to) holdCurrent(navigation.complete);
 }
 
 function bodyOf(screen: HTMLElement, field: HTMLElement | null): HTMLElement[] {
@@ -114,10 +126,18 @@ export function animateAndroidTab(
       endTabArrival();
       ui.tabMoving = false;
       finishCurrent = () => () => {};
+      holdCurrent = () => {};
     }
     return releaseNavigation;
   };
   finishCurrent = finish;
+  let held = false;
+  let faded: Promise<unknown> = Promise.resolve();
+  holdCurrent = (successor) => {
+    held = true;
+    const resume = () => faded.then(() => { if (finishCurrent === finish) releaseNavigation(); });
+    void successor.then(resume, resume);
+  };
   const fromField = document.querySelector<HTMLElement>(FIELD);
   const fromHeight = fromField
     ? fromField.getBoundingClientRect().height + parseFloat(getComputedStyle(fromField).translate.split(' ')[1] ?? '0')
@@ -147,7 +167,8 @@ export function animateAndroidTab(
   }
   return new Promise((resolve) => {
     releaseNavigation = () => { releasePrevious(); resolve(); };
-    void Promise.all(outgoing.map((animation) => animation.finished.catch(() => {}))).then(releaseNavigation);
+    faded = Promise.all(outgoing.map((animation) => animation.finished.catch(() => {})));
+    void faded.then(() => { if (!held) releaseNavigation(); });
     void navigation.complete.then(() => {
       for (const animation of outgoing) animation.cancel();
       if (finishCurrent === finish && navigation.to) return animateIn(fromHeight, navigation.to.url, navigation.type);

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { OnNavigate } from '@sveltejs/kit';
-import { animateAndroidTab, finishAndroidTab } from './androidTabMotion';
+import { animateAndroidTab, finishAndroidTab, holdAndroidTab } from './androidTabMotion';
 import { ui } from '$lib/stores/ui.svelte';
 
 vi.mock('$lib/motion/blindSettle', () => import('../motion/blindSettle'));
@@ -214,6 +214,42 @@ it('holds partially faded ink until the superseding navigation completes', async
   complete();
   await Promise.resolve();
   expect(exit.cancel).toHaveBeenCalledOnce();
+});
+
+it('holds a faded route while a navigation that started during the fade is still loading', async () => {
+  let released = false;
+  const departing = animateAndroidTab({
+    to: { url: new URL('https://localhost/calendar') },
+    complete: new Promise<void>(() => {})
+  } as OnNavigate).then(() => { released = true; });
+  // A deep link tapped mid-fade: its onNavigate waits for the route to load.
+  holdAndroidTab({ to: {}, complete: new Promise<void>(() => {}) });
+  animations().forEach((animation) => animation.finish());
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  expect(released).toBe(false);
+  // Its onNavigate takes the superseded route over and releases both together.
+  const release = finishAndroidTab(new Promise<void>(() => {}));
+  expect(released).toBe(false);
+  release();
+  await departing;
+  expect(released).toBe(true);
+});
+
+it('releases a held route when the navigation that held it never arrives', async () => {
+  let released = false;
+  const departing = animateAndroidTab({
+    to: { url: new URL('https://localhost/calendar') },
+    complete: new Promise<void>(() => {})
+  } as OnNavigate).then(() => { released = true; });
+  let cancel!: () => void;
+  holdAndroidTab({ to: {}, complete: new Promise<void>((_, reject) => { cancel = () => reject(new Error('cancelled')); }) });
+  animations().forEach((animation) => animation.finish());
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  expect(released).toBe(false);
+  cancel();
+  await departing;
+  expect(released).toBe(true);
+  finishAndroidTab();
 });
 
 it('closes sun rings in order before releasing the route', async () => {
