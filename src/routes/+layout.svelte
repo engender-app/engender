@@ -59,6 +59,7 @@
   import { currentDay } from '$lib/stores/today.svelte';
   import { routeGate } from '$lib/navigation/routeGates';
   import { navigateWithTransition } from '$lib/navigation/navigationTransition';
+  import { holdAndroidTab } from '$lib/navigation/androidTabMotion';
   import { startBackgroundSchedulers } from '$lib/data/backgroundSchedulers';
   import { markScreenArrival } from '$lib/motion/screenArrival';
 
@@ -352,7 +353,11 @@
     return { destroy: () => observer.disconnect() };
   }
 
-  /* Tier 2, one screen becoming another (navigationTransition.ts). */
+  /* Tier 2, one screen becoming another (navigationTransition.ts). From the
+     tap, not the load: a tab still leaving waits for the navigation that
+     started after it. navigating, not beforeNavigate, which SvelteKit skips
+     while another navigation is in flight. */
+  $effect(() => { if (navigating.complete) holdAndroidTab({ to: navigating.to, complete: navigating.complete }); });
   onNavigate((navigation) => {
     /* Before the page changes, so the nav lights the borrowed tab from the
        first frame: a page reached through history gets back the tab it was
