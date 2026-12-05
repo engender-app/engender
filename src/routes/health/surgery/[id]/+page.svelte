@@ -866,7 +866,7 @@
   }
 
   .sj-box {
-    border: 2px solid var(--outline);
+    border: var(--edge-control);
     border-radius: var(--r-block);
     width: 28px;
     height: 28px;

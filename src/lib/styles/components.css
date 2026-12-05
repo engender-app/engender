@@ -576,7 +576,7 @@
    ring. */
 :root[data-input='pointer'] :is(input, textarea):focus-visible { outline: none; }
 :root[data-input='pointer'] :is(input, textarea).input:focus { border-color: var(--input-edge); }
-:root[data-input='pointer'] .search-box:focus-within { border-color: var(--outline); outline: none; }
+:root[data-input='pointer'] .search-box:focus-within { border-color: var(--input-edge); outline: none; }
 :root[data-input='pointer'] .screen-field .search-box:focus-within { border-color: var(--field-ink); }
 
 /* ---------- switch ---------- */
@@ -877,7 +877,7 @@ a.segment {
 .input, textarea.input, select.input {
   color: var(--text);
   background: var(--surface);
-  border: 1.5px solid var(--input-edge);
+  border: var(--edge-control);
   border-radius: var(--r-block);
   padding: 12px var(--space-4);
   min-height: var(--touch-target);
@@ -1478,7 +1478,7 @@ html[data-a11y-motion='reduce'] .mood-face.is-alive .mood-face-look { animation:
   padding: var(--space-2) 14px; min-height: 36px;
   /* A tag is the one capsule left. */
   border-radius: var(--radius-pill);
-  border: 1.5px solid var(--outline);
+  border: var(--edge-control);
   background: var(--surface);
   color: var(--text);
   font-size: var(--text-sm); font-weight: var(--weight-medium);
@@ -1503,7 +1503,7 @@ html[data-a11y-motion='reduce'] .mood-face.is-alive .mood-face-look { animation:
    its own - two chip pickers reaching for a presentation's colour is not
    two chips, it is one modifier two pills opt into. */
 /* The ring takes the presentation's colour and keeps the pill's own
-   1.5px, which is the kit's chip weight. It used to take --role-hairline
+   1.5px, which is the control edge's weight. It used to take --role-hairline
    whole, width and all, and a 1px ring beside every other 1.5px control
    on the Journal read as a lighter kind of chip. */
 .presentation-chip[data-kit-role] {

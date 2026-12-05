@@ -95,7 +95,7 @@ try {
 
   const getters = [
     // border-color as an [r,g,b] channel sum, cheap and monotonic enough
-    // for this: the box crosses from --outline to --role-mark once.
+    // for this: the box crosses from --input-edge to --role-mark once.
     `() => { const s = getComputedStyle(document.querySelector('${rowSel} .roadmap-box')); const m = s.borderColor.match(/[\\d.]+/g) || [0,0,0]; return (+m[0]) + (+m[1]) + (+m[2]); }`,
     `() => +getComputedStyle(document.querySelector('${rowSel} .roadmap-tick')).opacity`,
     `() => { const m = getComputedStyle(document.querySelector('${rowSel} .roadmap-tick')).transform.match(/[\\d.-]+/g) || [1]; return +m[0]; }`, // scale, matrix(a,...)
