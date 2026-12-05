@@ -49,6 +49,11 @@ describe('the tracked versionCode', () => {
       .toMatch(/1003000999.*1004000999/));
   });
 
+  it('asks nothing of a prerelease, whose tags F-Droid never reads', () => {
+    withFile('1003000999\n', path => expect(versionCodeFileProblem('1.4.0-alpha.1', path)).toBeNull());
+    withFile(null, path => expect(versionCodeFileProblem('1.4.0-rc.2', path)).toBeNull());
+  });
+
   it('refuses a missing file or one with more than the number', () => {
     withFile(null, path => expect(versionCodeFileProblem('1.3.0', path)).toMatch(/1003000999/));
     withFile('versionCode=1003000999\n', path => expect(versionCodeFileProblem('1.3.0', path)).toMatch(/1003000999/));

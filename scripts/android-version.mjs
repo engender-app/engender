@@ -78,7 +78,9 @@ export function androidVersion(version) {
 /** Where the source tree records the versionCode of the release it is
     about to become. F-Droid's update check finds a new tag's versionCode by
     reading one number out of a file in that tag, and has no way to work it
-    out from the version, so each release commits it here. */
+    out from the version, so each release commits it here. Only stable
+    releases: F-Droid's update check matches stable tags alone, and the
+    committed number stays a stable release's between them. */
 export const VERSION_CODE_FILE = 'android/version-code.txt';
 
 /**
@@ -88,6 +90,7 @@ export const VERSION_CODE_FILE = 'android/version-code.txt';
  * @param {string} [path]
  */
 export function versionCodeFileProblem(version, path = VERSION_CODE_FILE) {
+  if (parseVersion(version).prerelease) return null;
   const expected = androidVersionCode(version);
   let recorded;
   try {
