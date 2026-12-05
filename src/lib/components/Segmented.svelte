@@ -28,14 +28,15 @@
     compact = false,
     selectOnArrow = true,
     key,
-    grows = false
+    grows = false,
+    field = false
   }: {
     name: string;
     /** A `href` makes the segment a link and the group a nav: each choice is its own screen
         at its own URL, so switching is navigation and belongs in history. Wrapped's four
         cadences are that, and they had a hand-written copy of this control with no pill on
         it, so the same gesture looked like two different controls one tab apart. */
-    options: { value: string; label: string; href?: string; aria?: string }[];
+    options: { value: string; label: string; href?: string; aria?: string; lang?: string }[];
     value: string;
     onChange?: (v: string) => void;
     /** For a set of short labels - a range in days, a number of steps. The buttons keep
@@ -54,6 +55,10 @@
         width travels too. Off everywhere else, where the set is fixed and nothing about
         this is wanted. */
     grows?: boolean;
+    /** For a control that sits on the field rather than on the page: the same track and pill
+        in the field's own ink, on an opaque `--field` ground inside a `--field-ink` edge
+        (rule 5). */
+    field?: boolean;
   } = $props();
 
   /* The segment's width, its side padding and its share of the gap all
@@ -65,6 +70,17 @@
      it stretched with the growing track (72 to 101px) or sat at the
      width a renamed segment had in its first frame (0px). So for the
      length of the change it is re-pinned each frame, instantly. */
+  /** Resolves once the pill and the labels have landed on the current value, for a choice
+      whose consequence must wait until it is seen, such as a language reload. A frame first,
+      so a value set in the same task has started its transitions. Only transitions count, so
+      a looping animation inside the control cannot hold it forever, and one cut short by a
+      newer choice resolves rather than rejects. */
+  export async function settled(): Promise<void> {
+    await new Promise(requestAnimationFrame);
+    const moving = track?.getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition) ?? [];
+    await Promise.all(moving.map((a) => a.finished.catch(() => undefined)));
+  }
+
   function followChosen() {
     const target = track?.querySelector<HTMLElement>(`.segment[data-segment="${CSS.escape(value)}"]:not([data-leaving])`);
     if (!track || !target || !pill.shown) return;
@@ -374,6 +390,7 @@
       bind:this={track}
       class="segmented"
       class:is-compact={compact}
+      class:is-field={field}
       class:can-scroll={canScroll}
       data-segmented={key}
       role="radiogroup"
@@ -405,6 +422,7 @@
           role="radio"
           aria-checked={o.value === value}
           aria-label={o.aria}
+          lang={o.lang}
           data-segment={o.value}
           data-no-press
           in:segmentWidth
@@ -425,3 +443,28 @@
     ><Icon name="chevronRight" size={14} /></span
   >
 </div>
+
+<style>
+  /* On the field (the `field` prop), which is the welcome's PL / EN switch: the same 8px
+     track and 6px pill in the field's own ink. The ground is an opaque --field, so a sun ring
+     passing behind it never shows through, and the edge is 2px of --field-ink, the boundary
+     rule 11 asks of a control on the field. The edge is a border that takes 2px of the
+     track's 3px inset, so the track stays 54px tall and the pill still sits 3px inside it.
+     The two segments touch and keep bold, tracked two-letter codes at the 48px floor.
+     These rules outrank the sheet's hover and press colours on purpose: those turn a label
+     --text, which is the page's ink and not measured against the field. */
+  .segmented.is-field {
+    gap: 0;
+    padding: 1px;
+    border: 2px solid var(--field-ink);
+    background: var(--field);
+  }
+  .segmented.is-field .segment {
+    padding-inline: var(--space-3);
+    color: var(--field-ink);
+    font-weight: var(--weight-bold);
+    letter-spacing: 0.06em;
+  }
+  .segmented.is-field .segment.is-active { color: var(--field); }
+  .segmented.is-field .segment-pill { top: 1px; bottom: 1px; background: var(--field-ink); }
+</style>

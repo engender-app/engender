@@ -105,6 +105,10 @@ a text field. The first three had a faint line that was hard to see against the
 page, and the chart picker had a thick dark one. Buttons keep their thin
 outline.
 
+The PL / EN switch on the first screen of setup has the same shape as the other
+switches in the app, in the colours of the band it sits on. Picking a language
+moves the selection to it before the app reloads in that language.
+
 - Schema changes: none. This release uses schema 125, the same as 1.2.0.
 - Archive format changes: none.
 - Security migrations: none.
