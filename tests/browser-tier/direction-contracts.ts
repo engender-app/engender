@@ -195,6 +195,18 @@ export async function directionContracts(): Promise<Result[]> {
       css('.kit-row').paddingRight === '0px'
     );
   });
+  /* Rule 3: chrome takes no colour. The square is the page behind a 1px --outline edge
+     and its glyph is --text, where a card with no role used to paint the accent. */
+  await check('Chrome row icon is a block of the page with a --text glyph', () => {
+    const icon = node(target, '[data-kit-chrome] .kit-row-ico');
+    const s = getComputedStyle(icon);
+    return (
+      s.backgroundColor === 'rgba(0, 0, 0, 0)' &&
+      s.color === resolved(icon, 'var(--text)') &&
+      s.borderTopWidth === '1px' &&
+      s.borderTopColor === resolved(icon, 'var(--outline)')
+    );
+  });
   await check('A day in the gutter: no fill, its full date as the heading, quiet tags', () => {
     const card = node(target, '.kit-day.is-gutter');
     const bar = node(card, '.kit-day-bar');
