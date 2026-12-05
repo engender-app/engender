@@ -106,7 +106,7 @@ Versions are the ones the lockfile installs ([package-lock.json](package-lock.js
 | `tesseract.js` (+ eng, pol data) | 7.0.0 | Lab-result OCR. Installed with the PWA and bundled in the APK; initialized on a scan |
 | `pdfjs-dist` | 4.10.38 | Renders stored documents in a worker ([src/lib/data/documents/pdf-worker.ts](src/lib/data/documents/pdf-worker.ts)) |
 | Vitest | 4.1.11 | Node tier |
-| `playwright-core` | 1.63.0 | Drives Chromium for the browser tier, guards and walkthrough |
+| `playwright-core` | 1.65.2 | Drives Chromium for the browser tier, guards and walkthrough |
 | Android Gradle Plugin / Gradle | 8.13.0 / 8.14.3 | Android build; the wrapper is checksum-pinned |
 | Android SDK | min 26, compile and target 36 | [android/variables.gradle](android/variables.gradle) |
 | `androidx.biometric`, `androidx.webkit` | 1.1.0, 1.14.0 | Keystore prompt; WebMessage listeners for the photo channels |

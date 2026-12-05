@@ -4,9 +4,9 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-// This digest contains the browser revisions shipped by playwright-core 1.63.0.
-const image = 'mcr.microsoft.com/playwright:v1.63.0-noble@sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7';
-const pinnedVersion = '1.63.0';
+// This digest contains the browser revisions shipped by playwright-core 1.65.2.
+const image = 'mcr.microsoft.com/playwright:v1.65.2-noble@sha256:3f936b2fe433744e8e63bb238a2659b9eb1fdd201d7aa65e4c43f2a84726f97c';
+const pinnedVersion = '1.65.2';
 const version = JSON.parse(await readFile('node_modules/playwright-core/package.json', 'utf8')).version;
 if (version !== pinnedVersion) throw new Error(`Playwright ${version} does not match matrix image ${pinnedVersion}; update both pins before running.`);
 const selection = process.argv[2] ?? 'all';
