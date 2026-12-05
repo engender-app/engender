@@ -65,10 +65,13 @@
 <style>
   /* The gutter's two lines. Here rather than in kit.css: this component is
      their one reader (check-screens-classes). */
+  /* The weekday sits on the row's line and pull (kit.css, .kit-day), so its capitals
+     share a top with the first entry's face and hour. */
   .kit-day-weekday {
+    margin-top: var(--row-pull);
     font-size: var(--text-xs);
     font-weight: var(--weight-bold);
-    line-height: 1.3;
+    line-height: var(--row-line);
     color: var(--text-2);
     text-transform: uppercase;
     letter-spacing: 0.06em;

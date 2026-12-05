@@ -520,6 +520,20 @@ html[data-a11y-motion='reduce'] .kit-check-mark {
   padding: var(--space-3) var(--space-1);
 }
 
+/* One top line across a day's row: the weekday's capitals in the gutter, the face's
+   square and the hour's digits. The weekday and the hour are both --text-xs on a
+   --row-line line pulled up by --row-pull, so they share a baseline by construction
+   (DayCard.svelte and DayEntry.svelte read these rather than numbers of their own).
+   --row-baseline is where that baseline lands below the row's top, 11px at both text
+   sizes in Chromium, and the face is placed from it. The direction contracts measure
+   all three tops at both sizes. */
+.kit-day,
+.kit-entry {
+  --row-line: 18px;
+  --row-pull: -2px;
+  --row-baseline: 11px;
+}
+
 /* An entry: the face, then its words. The room under an entry is its own
    (the body's foot) rather than a gap between entries, so the line through
    the faces runs on through it. */
@@ -595,17 +609,17 @@ a.kit-entry:active {
 .kit-entry-row:first-child > .kit-entry .kit-entry-mark::before { top: 13px; }
 .kit-entry-row:last-child > .kit-entry .kit-entry-mark::before { bottom: calc(100% - 13px); }
 
-/* The face's square tops out level with the hour's digits, one top line across
-   the row. The hour's baseline sits 11px below the row's top (DayEntry's 18px
-   line pulled up 2px) whatever the text size, and its digits rise one cap height
-   from it, so the face sits 1cap of the hour's size above 11px. The 28px face
-   overflows its 26px track by 1px at the top and its square starts 1px inside its
-   box, which cancel. In cap rather than px so the text-size boost, which grows the
-   hour and not the face, keeps the two level. */
+/* The face's square tops out on the row's top line (see .kit-day, .kit-entry above):
+   0.72em of the hour's size above the shared baseline, which is where Nunito's
+   capitals and figures reach. Not 1cap: the cap unit reads 0.705em from the font's
+   table, and that difference left the face 0.2px low. In em of the hour's size so
+   the text-size boost, which grows the words and not the face, keeps it level. The
+   28px face overflows its 26px track by 1px at the top and its square starts 1px
+   inside its box, which cancel. */
 .kit-entry-mark > * {
   position: relative;
   font-size: var(--text-xs);
-  top: calc(11px - 1cap);
+  top: calc(var(--row-baseline) - 0.72em);
   grid-row: 1;
   align-self: center;
 }

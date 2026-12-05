@@ -225,43 +225,62 @@ export async function directionContracts(): Promise<Result[]> {
       );
     });
   });
-  await check("An entry's face square tops out level with its hour's digits, at both text sizes", async () => {
-    await document.fonts.load(`${css('.kit-entry-time').fontSize} Nunito`);
+  await check("A day row's weekday, face and hour top out on one line, at both text sizes", async () => {
+    /* The three tops may differ by 0.25px, half a device pixel at 2x, so they land on
+       the same pixel row. A line of text's ink starts at its baseline less the ascent of
+       `sample` in the element's own font. Canvas rounds a measured ascent to whole
+       pixels, so it is read at a hundred times the size and scaled back. */
+    const inkTop = (element: HTMLElement, sample: string) => {
+      const strut = document.createElement('span');
+      strut.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+      element.append(strut);
+      const baseline = strut.getBoundingClientRect().bottom;
+      strut.remove();
+      const pen = document.createElement('canvas').getContext('2d')!;
+      const s = getComputedStyle(element);
+      pen.font = `${s.fontWeight} ${parseFloat(s.fontSize) * 100}px ${s.fontFamily}`;
+      return baseline - pen.measureText(sample).actualBoundingBoxAscent / 100;
+    };
     const root = document.documentElement;
     const before = root.dataset.a11yTextSize;
-    const gaps: string[] = [];
-    let measured = 0;
+    const spreads: string[] = [];
+    let rows = 0;
+    let weekdays = 0;
     try {
       for (const size of ['normal', 'boost']) {
         root.dataset.a11yTextSize = size;
         await document.fonts.load(`${css('.kit-entry-time').fontSize} Nunito`);
+        await document.fonts.load(`${css('.kit-day-weekday').fontWeight} ${css('.kit-day-weekday').fontSize} Nunito`);
         for (const entry of target.querySelectorAll<HTMLElement>('.kit-entry')) {
           const square = entry.querySelector('.mood-face-disc');
           const time = entry.querySelector<HTMLElement>('.kit-entry-time');
           if (!square || !time) continue;
-          /* The digits' ink top: the line's baseline less the figures' ascent in the font
-             the hour is set in. Canvas rounds a measured ascent to whole pixels, so it is
-             read at a hundred times the size and scaled back. */
-          const strut = document.createElement('span');
-          strut.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
-          time.append(strut);
-          const baseline = strut.getBoundingClientRect().bottom;
-          strut.remove();
-          const pen = document.createElement('canvas').getContext('2d')!;
-          const s = getComputedStyle(time);
-          pen.font = `${s.fontWeight} ${parseFloat(s.fontSize) * 100}px ${s.fontFamily}`;
-          const digits = baseline - pen.measureText(time.textContent!.trim()).actualBoundingBoxAscent / 100;
-          const gap = square.getBoundingClientRect().top - digits;
-          measured += 1;
-          if (Math.abs(gap) > 0.5) gaps.push(`${size} ${time.textContent!.trim()}: ${gap.toFixed(2)}px`);
+          const tops: Record<string, number> = {
+            face: square.getBoundingClientRect().top,
+            hour: inkTop(time, time.textContent!.trim())
+          };
+          /* The weekday stands beside its day's first entry only. Its capitals are read
+             from an H, so a Polish accent (ŚR) is not taken for their top. */
+          const card = entry.closest('.kit-day.is-gutter');
+          if (card && card.querySelector('.kit-entry') === entry) {
+            tops.weekday = inkTop(node(card as HTMLElement, '.kit-day-weekday'), 'H');
+            weekdays += 1;
+          }
+          rows += 1;
+          const values = Object.values(tops);
+          if (Math.max(...values) - Math.min(...values) > 0.25)
+            spreads.push(
+              `${size} ${time.textContent!.trim()}: ` +
+                Object.entries(tops).map(([k, v]) => `${k} ${(v - tops.hour).toFixed(2)}`).join(' ')
+            );
         }
       }
     } finally {
       if (before === undefined) delete root.dataset.a11yTextSize;
       else root.dataset.a11yTextSize = before;
     }
-    if (measured < 4) throw new Error(`faces measured: ${measured}`);
-    if (gaps.length) throw new Error(`face top below (+) or above (-) the digits: ${gaps.join(', ')}`);
+    if (rows < 4 || weekdays < 2) throw new Error(`rows measured: ${rows}, weekdays: ${weekdays}`);
+    if (spreads.length) throw new Error(`tops against the hour's, + is lower: ${spreads.join(', ')}`);
     return true;
   });
   await check('Day date bar uses page-on-ink with no edge', () => {
