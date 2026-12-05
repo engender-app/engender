@@ -91,7 +91,8 @@ async function capture(name) {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
     context.font = `${style.fontSize} ${style.fontFamily}`;
-    return context.measureText(input.value).width + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) <= input.clientWidth;
+    return context.measureText(input.value).width + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+      <= input.offsetWidth - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
   }));
   assert.ok(datesFit, `${name}: date and time remain readable`);
   if (gallery) {

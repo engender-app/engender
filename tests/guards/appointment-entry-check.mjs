@@ -97,7 +97,8 @@ async function capture(name, zoom) {
     const style = getComputedStyle(input);
     const context = document.createElement('canvas').getContext('2d');
     context.font = `${style.fontSize} ${style.fontFamily}`;
-    return context.measureText(input.value).width + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) <= input.clientWidth;
+    return context.measureText(input.value).width + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+      <= input.offsetWidth - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
   }), true, `${name}: readable day`);
   if (gallery) {
     await sheet.evaluate((el) => { el.scrollTop = 0; });
