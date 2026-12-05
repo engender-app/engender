@@ -135,7 +135,7 @@ describe('what Settings is built from', () => {
     expect(paletteKeys).toEqual(PALETTES);
     const onboarding = read('src/routes/onboarding/+page.svelte');
     for (const screen of [settings, onboarding]) {
-      expect(screen).toContain("import { PALETTES } from '$lib/theme/paletteChoices'");
+      expect(screen).toContain("import { PALETTES, spokenPaletteName } from '$lib/theme/paletteChoices'");
       expect(screen).toContain('{#each PALETTES as [key, label] (key)}');
     }
     const moodKeys = [...settings.matchAll(/\['(\w+)', m\.mood_preset_\w+\]/g)].map((mm) => mm[1]);

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { rovingRadio } from '$lib/components/rovingRadio';
-  import { paletteNameFit } from '$lib/components/paletteNameFit';
   /* onboarding/steps.ts owns the order and skip rules. Each setting can be
      skipped without writing over its stored default. Every step offers direct
      entry to the app. The permissions step mentions daily check-in
@@ -76,7 +75,7 @@
   import type { LockAfter } from '$lib/data/prefs/catalogue';
   import PermissionList from '$lib/components/PermissionList.svelte';
 
-  import { PALETTES } from '$lib/theme/paletteChoices';
+  import { PALETTES, spokenPaletteName } from '$lib/theme/paletteChoices';
   import { changePalette, isAppearancePending } from '$lib/motion/paletteChange';
 
   const restoreOnEntry = untrack(() => page.url.searchParams.get('restore') === '1');
@@ -996,12 +995,13 @@
                      by screens.css's .palette-grid the same way Settings
                      draws it: four across, the name under it on the page,
                      the chosen one framed in the section rule's 3px. -->
-                <div class="palette-grid setup-flags" role="radiogroup" use:rovingRadio use:paletteNameFit aria-label={m.colour_palette()}>
+                <div class="palette-grid setup-flags" role="radiogroup" use:rovingRadio aria-label={m.colour_palette()}>
                   {#each PALETTES as [key, label] (key)}
                     <button
                       class="palette-swatch"
                       class:is-active={prefs.palette === key}
                       role="radio"
+                      aria-label={spokenPaletteName(label())}
                       aria-checked={prefs.palette === key}
                       data-palette-pick={key}
                       onclick={() => pickPalette(key)}
