@@ -25,6 +25,7 @@
     "verify:capabilities:lifecycle": "node tests/browser-tier/capability-run.mjs lifecycle",
     "verify:build": "node scripts/prepare-vendor-assets.mjs && npm run build && node tests/browser-tier/verify-build.mjs && node tests/browser-tier/ocr-offline.mjs",
     "verify:hosting": "node tests/hosting/run.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
     "render:mark": "node scripts/render-mark.mjs",
     "render:splash": "node scripts/render-splash.mjs",
     "deploy:release": "node scripts/journal-release.mjs deploy",

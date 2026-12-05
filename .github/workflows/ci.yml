@@ -37,8 +37,26 @@ defaults:
     shell: bash
 
 jobs:
+  # Runs first and alone: stale screenshots fail the run in seconds, before
+  # the tiers below spend their hour on a branch that cannot merge anyway.
+  # `npm run screenshots` reshoots on the branch and rewrites the lock this
+  # compares; see scripts/screenshots.mjs.
+  screenshots:
+    name: Screenshots are fresh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/screenshots.mjs --check
+
   node:
     name: Checks, Node tier, catalogues and licences
+    needs: screenshots
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -114,6 +132,7 @@ jobs:
 
   android:
     name: Android debug artifact and F-Droid checks
+    needs: screenshots
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -170,6 +189,7 @@ jobs:
 
   browser:
     name: Browser verification (${{ matrix.name }})
+    needs: screenshots
     runs-on: ubuntu-24.04
     # Each tier owns its build and journal. A failed walkthrough cannot skip
     # installed-PWA or nginx verification.
@@ -282,6 +302,7 @@ jobs:
 
   guards:
     name: Regression guards (${{ matrix.tier }} ${{ matrix.shard }})
+    needs: screenshots
     runs-on: ubuntu-24.04
     # Separate hosted jobs isolate browser storage, fixtures and build outputs.
     # Duration estimates and build costs live in tests/guard-durations.json.
@@ -372,6 +393,7 @@ jobs:
 
   benchmark:
     name: Ten-year Journal, against the regression budget
+    needs: screenshots
     runs-on: ubuntu-24.04
     # Its own job rather than another step in the browser one. The run takes
     # 44 seconds and leaves 340MB in the origin's storage, and it gates on
@@ -423,7 +445,7 @@ jobs:
 
   results:
     name: All required checks
-    needs: [node, android, browser, guards, benchmark]
+    needs: [screenshots, node, android, browser, guards, benchmark]
     if: always()
     runs-on: ubuntu-24.04
     steps:

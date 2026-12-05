@@ -7,9 +7,9 @@ are copied over that repository's own paths when it builds. The landing
 repository keeps no copy; its build takes them from the latest stable
 release tag here.
 
-`.github/workflows/screenshots.yml` reshoots them, with the store listing,
-on every pull request into main and commits whatever changed to the pull
-request's branch. To reshoot by hand from this checkout, with Chromium,
+`npm run screenshots` reshoots them, with the store listing, and commits
+whatever changed. Run it before a pull request into main; CI fails while they
+are stale. To reshoot one set by hand from this checkout, with Chromium,
 `cwebp` and ImageMagick installed:
 
 ```sh

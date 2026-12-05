@@ -6,13 +6,20 @@ before integration. Use a merge commit to preserve each change's history.
 
 ## Integrating a change
 
+Before opening a PR into `main`, run `npm run screenshots` on its branch. It
+reshoots the store listing and the landing screenshots from the demo build and
+commits them with `screenshots.lock`. The first job of `Checks`, `Screenshots
+are fresh`, compares that lock with the branch and fails the run before any
+other tier starts when a file that shapes the shots changed after the reshoot.
+Updating the branch from a main that changed the app means reshooting again.
+
 Open a PR targeting `main`. Update its branch from current main and wait for
 the complete `Checks` workflow, including `All required checks`, to succeed
 on the updated candidate. If main advances, update the branch and rerun CI.
 A previous green revision does not establish that the new candidate passes.
 
 Merge the eligible PR with a merge commit. The
-[main ruleset](https://github.com/engender-app/engender/rules/24454303)
+[main ruleset](https://github.com/engender-app/engender/rules/28314361)
 requires no approval from a second reviewer and has no bypass actors. Missing,
 cancelled, failed or blocked checks do not permit integration. The aggregate
 runs even when an upstream tier fails or is skipped, and accepts only
