@@ -106,6 +106,12 @@ const ownRole = (attrs: string) => /(^|\s)role=|\{role\}/.test(attrs) || /\brole
 const sourceOf = new Map(files.map((file) => [file, readFileSync(root + file, 'utf8')]));
 const tagsOf = new Map(files.map((file) => [file, tags(sourceOf.get(file)!)]));
 
+/** Whether a tag in this file settles its role here: it hands one in, and not
+    by forwarding the file's own `role` prop where that prop is optional. A
+    forwarded optional role is only as good as every host that passes it. */
+const settles = (file: string, attrs: string) =>
+  ownRole(attrs) && !(/\{role\}|role=\{role\}/.test(attrs) && /\brole\?\s*:/.test(sourceOf.get(file)!));
+
 /** What each name a file renders resolves to, from its own imports. */
 function importsOf(file: string): Map<string, string> {
   const names = new Map<string, string>();
@@ -141,7 +147,7 @@ function inherits(file: string, seen = new Set<string>()): boolean {
   const hosts = hostsOf.get(file) ?? [];
   return (
     hosts.length > 0 &&
-    hosts.every(({ file: host, tag }) => tag.covered || ownRole(tag.attrs) || inherits(host, new Set(seen)))
+    hosts.every(({ file: host, tag }) => tag.covered || settles(host, tag.attrs) || inherits(host, new Set(seen)))
   );
 }
 
@@ -161,17 +167,30 @@ describe('a list card', () => {
 
   it('takes its area\'s stripe or says role="chrome", and never reaches the accent fallback', () => {
     const silent = cards
-      .filter(({ file, tag }) => !ownRole(tag.attrs) && !tag.covered && !inherits(file))
+      .filter(({ file, tag }) => !settles(file, tag.attrs) && !tag.covered && !inherits(file))
       .map(({ file, tag }) => `${file}:${tag.line}`);
     expect(silent).toEqual([]);
   });
 });
 
+const kit = readFileSync(root + 'src/lib/styles/kit.css', 'utf8');
+
+describe('a chrome card', () => {
+  /* Chrome takes no colour anywhere on it, the press wash included, and a
+     stripe handed in from around it stops at the card. */
+  it('derives its tokens from the text and drops an inherited role', () => {
+    const rule = /\n\[data-kit-role\]\[data-kit-chrome\]\s*\{([^}]*)\}/.exec(kit)?.[1] ?? '';
+    for (const input of ['--role', '--role-ink-in', '--role-mark-in', '--role-fill-ink-in', '--role-edge-in'])
+      expect(rule).toMatch(new RegExp(`${input}:\\s*initial`));
+    expect(rule).toMatch(/--role-c:\s*var\(--text\)/);
+    expect(sourceOf.get('src/lib/components/kit/ListCard.svelte')).toMatch(/data-kit-chrome=\{role === 'chrome'/);
+  });
+});
+
 describe("a row's icon square", () => {
-  const kit = readFileSync(root + 'src/lib/styles/kit.css', 'utf8');
   const rule = /\n\.kit-row-ico\s*\{([^}]*)\}/.exec(kit)![1].replace(/\/\*[\s\S]*?\*\//g, '');
 
-  /* The losing variant of B5 is gone from the stylesheet, not just unused:
+  /* The accent square is gone from the stylesheet, not just unused:
      the square reads the role a surface handed in, never --role-draw or
      --role-fill-ink, which fall back to the accent and its on-colour where
      none was. Without one it is a block of the page. */

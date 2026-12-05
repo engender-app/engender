@@ -42,6 +42,19 @@
   --role-edge: var(--role-edge-in, transparent);
 }
 
+/* Chrome (DIRECTION Rule 3) takes no colour, so its tokens start from the
+   text rather than the accent, and a stripe an ancestor handed in stops
+   here. A row pressed in Settings washes grey, not in the accent. */
+[data-kit-role][data-kit-chrome] {
+  --role: initial;
+  --role-ink-in: initial;
+  --role-mark-in: initial;
+  --role-fill-ink-in: initial;
+  --role-edge-in: initial;
+  --role-c: var(--text);
+  --role-fill-ink: var(--bg);
+}
+
 /* Route styles can read the five --role tokens from descendants of
    [data-kit-role]. Match inside that subtree. These properties
    inherit and have no unstamped fallback. */
