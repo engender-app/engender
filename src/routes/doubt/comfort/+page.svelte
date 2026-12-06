@@ -44,9 +44,12 @@
     const ordered = pendingOrder.map((id) => byId.get(id)).filter((item) => item !== undefined);
     return ordered.length === rows.length ? ordered : rows;
   });
+  /* Dropped once the read says the same, or once the read holds a
+     different set of rows: a row removed or put back by Undo leaves an
+     order that can no longer be the one on screen. */
   $effect(() => {
-    const read = comfortItemsQuery.rows.map((item) => item.id).join(' ');
-    if (pendingOrder && pendingOrder.join(' ') === read) pendingOrder = null;
+    const read = comfortItemsQuery.rows.map((item) => item.id);
+    if (pendingOrder && (pendingOrder.length !== read.length || pendingOrder.join(' ') === read.join(' '))) pendingOrder = null;
   });
 
   const comfortRecord = recordEditor<ComfortItem, { id?: string; text: string }>({
