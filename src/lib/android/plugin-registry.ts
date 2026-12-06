@@ -18,6 +18,7 @@ export const androidPluginOwners = {
   statusBar: 'android/status-bar-bridge',
   stepBack: 'android/step-back-bridge',
   nativeCrash: 'android/native-crash-bridge',
+  widgetLook: 'android/widget-look',
   // Official @capacitor/app plugin, not one of ours - imported directly
   // from that package rather than through registerAndroidPlugin() below,
   // but still asserted at startup like every other required plugin
@@ -50,6 +51,7 @@ const androidPluginRegistry = [
   { name: 'StatusBarAppearance', owner: androidPluginOwners.statusBar },
   { name: 'StepBack', owner: androidPluginOwners.stepBack },
   { name: 'NativeCrash', owner: androidPluginOwners.nativeCrash },
+  { name: 'WidgetLook', owner: androidPluginOwners.widgetLook },
   { name: 'App', owner: androidPluginOwners.backNavigation },
 ] as const satisfies readonly AndroidPluginRegistryEntry[];
 
