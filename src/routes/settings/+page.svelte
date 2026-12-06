@@ -439,7 +439,7 @@
 
   <!-- No heading: these rows are about the app rather than a setting. -->
   <ListCard role="chrome">
-    <ListRow key="support" icon="heart" title={m.support_row()} href="https://buymeacoffee.com/engender" target="_blank" rel="noreferrer" chevron={false}>
+    <ListRow key="support" icon="heart" title={m.support_row()} href="{SITE_URL}support" target="_blank" rel="noreferrer" chevron={false}>
       {#snippet trailing()}<Icon name="external" size={20} />{/snippet}
     </ListRow>
     <ListRow key="about" icon="info" title={m.about()} chevron={false} onclick={() => (aboutSheet = true)}>

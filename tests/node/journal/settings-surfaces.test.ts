@@ -103,9 +103,11 @@ describe('what Settings is built from', () => {
     expect(settings).toContain("resetApp('erased')");
   });
 
-  it('links to Buy Me a Coffee immediately above About', () => {
+  it('links to the landing\'s /support immediately above About', () => {
     const support = /<ListRow\s+key="support"[\s\S]*?<\/ListRow>/.exec(outsideSheets)?.[0] ?? '';
-    expect(support).toContain('href="https://buymeacoffee.com/engender"');
+    /* Never the tip page itself: the landing redirects /support there, so a
+       renamed tip page needs no release. */
+    expect(support).toContain('href="{SITE_URL}support"');
     expect(support).toContain('title={m.support_row()}');
     expect(support).toContain('target="_blank"');
     expect(support).toContain('rel="noreferrer"');
@@ -116,7 +118,8 @@ describe('what Settings is built from', () => {
     expect(settings).not.toMatch(/kofi|coming_soon/i);
     for (const locale of ['en', 'pl']) {
       const messages = JSON.parse(read(`messages/${locale}.json`));
-      expect(messages.support_row).toContain('Buy Me a Coffee');
+      /* The row names no tip platform, so moving to another one changes no copy. */
+      expect(messages.support_row).not.toMatch(/coffee/i);
       expect(messages).not.toHaveProperty('kofi_row');
       expect(messages).not.toHaveProperty('kofi_row_sub');
     }

@@ -3027,7 +3027,7 @@
   "su_device_key_gone_android": "This phone no longer holds the key your PIN was bound to, so the PIN cannot open the journal any more.",
   "su_pin_body": "Enter your PIN to open your journal.",
   "su_reopen_failed": "Your journal did not open. If it is open in another tab, close that tab and try again.",
-  "support_row": "Support on Buy Me a Coffee",
+  "support_row": "Support my work",
   "surgery_add": "Add a procedure",
   "surgery_archive_title": "Archived procedures",
   "surgery_archive_toggle_label": "Keep in archive",
