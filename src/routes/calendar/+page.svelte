@@ -118,14 +118,15 @@
     return year === today.getFullYear() && month === today.getMonth();
   });
   let monthDays = $derived({
-    from: epochDayFromCalendarDate(year, month + 1, 1) ?? 0,
-    to: (epochDayFromCalendarDate(month === 11 ? year + 1 : year, month === 11 ? 1 : month + 2, 1) ?? 1) - 1
+    from: epochDayFromCalendarDate(year, month + 1, 1)!,
+    to: epochDayFromCalendarDate(month === 11 ? year + 1 : year, month === 11 ? 1 : month + 2, 1)! - 1
   });
-  const askedKey = () => (onCurrentMonth ? 'recent' : `${year}-${month}`);
+  /** The list the field asks for: the recent days, or one month's. */
+  const asked = () => (onCurrentMonth ? { key: 'recent', month: null } : { key: `${year}-${month}`, month: { year, month } });
   let listRead = liveQuery((j) => {
-    const key = askedKey();
+    const list = asked();
     const rows = onCurrentMonth ? j.entries.recentDays(recentDaysLimit) : j.entries.entriesBetween(monthDays.from, monthDays.to);
-    return rows.then((rows) => ({ key, rows }));
+    return rows.then((rows) => ({ ...list, rows }));
   });
   let recent = liveListIn(listRead, (answer) => answer.rows);
   /* What the gate branches on. A month with nothing in it, in a journal that
@@ -140,7 +141,8 @@
      screen says rather than as the field asks, so a new list never first
      draws the last one's rows. It crossfades over the last in place, and the
      box travels between their heights. */
-  let listKey = $derived(listRead.value?.key ?? askedKey());
+  let shownList = $derived(listRead.value ?? asked());
+  let listKey = $derived(shownList.key);
   const listIn = (node: Element) => crossfade(node, undefined, { direction: 'in' });
   const listOut = (node: Element) => {
     const transition = crossfade(node);
@@ -626,8 +628,8 @@
          read answers, so the month fading in moves nothing under it. -->
     <SectionHeading
       crossfade
-      text={listKey === 'recent' ? m.recent_entries() : fmtMonthYear(...(listKey.split('-').map(Number) as [number, number]))}
-      sub={listKey === 'recent' && recentMonths.month ? fmtMonthYear(recentMonths.month.year, recentMonths.month.month) : ''}
+      text={shownList.month ? fmtMonthYear(shownList.month.year, shownList.month.month) : m.recent_entries()}
+      sub={!shownList.month && recentMonths.month ? fmtMonthYear(recentMonths.month.year, recentMonths.month.month) : ''}
     />
   {/if}
   <div class="cal-swap">
@@ -905,12 +907,12 @@
 
   /* ---------- The days ---------- */
 
-  /* The gate's two branches in one cell, so the skeleton fading out does not
-     push the days it was standing in for down the screen - Home's own
-     treatment of the same gate. */
   /* Holds a leaving list where it was while the next one fades in over it. */
   .cal-list { position: relative; }
 
+  /* The gate's two branches in one cell, so the skeleton fading out does not
+     push the days it was standing in for down the screen - Home's own
+     treatment of the same gate. */
   .cal-swap { display: grid; }
   .cal-swap > * { grid-area: 1 / 1; }
   /* No gap: the room between two days is inside the upper one, so the gutter's line runs
