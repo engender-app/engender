@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { epochDayFromLocalDate, epochDayMonthsAgo } from './epochDay.ts';
-import { hrtAnchor, hrtDirections, literatureWindowDays } from './personalEffectWindow.ts';
+import { hrtAnchor, hrtDirections, hrtStart, literatureWindowDays } from './personalEffectWindow.ts';
 import type { RegimenEpisode } from './types.ts';
 
 /* The effects timeline anchors on HRT, never on the first episode of any drug. Before it,
@@ -82,4 +82,17 @@ test('no direction is read off HRT that has not started, an antiandrogen alone, 
   assert.equal(hrtDirections([ssri], E_START), null);
   assert.equal(hrtDirections([spiro], E_START), null);
   assert.equal(hrtDirections([estradiol], E_START - 1), null);
+});
+
+test('HRT start is a date set by hand, else the earliest HRT start milestone, else the first HRT episode, and says which', () => {
+  const later = epochDayMonthsAgo(E_START, -2);
+  const milestones = [
+    { id: 'm-late', epochDay: later, templateKey: 'hrt_start' },
+    { id: 'm-early', epochDay: E_START - 10, templateKey: 'hrt_start' },
+    { id: 'other', epochDay: E_START - 400, templateKey: 'coming_out' }
+  ];
+  assert.deepEqual(hrtStart([estradiol], 123, milestones), { epochDay: 123, source: { kind: 'hand' } });
+  assert.deepEqual(hrtStart([estradiol], null, milestones), { epochDay: E_START - 10, source: { kind: 'milestone', id: 'm-early' } });
+  assert.deepEqual(hrtStart([ssri, estradiol], null, [milestones[2]]), { epochDay: E_START, source: { kind: 'episode', id: 'e' } });
+  assert.equal(hrtStart([ssri], null, [milestones[2]]), null);
 });

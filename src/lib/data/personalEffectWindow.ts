@@ -178,6 +178,31 @@ function afterAnchor(anchorEpochDay: number, months: number): number {
     episode still passes as one. */
 export type HrtAnchor = Pick<RegimenEpisode, 'drug' | 'startEpochDay' | 'endEpochDay'>;
 
+/** Where an HRT start day came from, so a screen can send the person to it. */
+export type HrtStartSource = { kind: 'hand' } | { kind: 'milestone'; id: string } | { kind: 'episode'; id: string };
+
+/**
+ * The day HRT began, and what says so: a date set by hand (the portable
+ * hrtStartEpochDay, kept for journals that set one), else the earliest
+ * "HRT start" milestone, else the first HRT episode. Null with none of the
+ * three. Changing the date means changing whichever of them it came from.
+ */
+export function hrtStart(
+  episodes: readonly RegimenEpisode[],
+  setByHand: number | null,
+  milestones: readonly { id: string; epochDay: number; templateKey: string | null }[]
+): { epochDay: number; source: HrtStartSource } | null {
+  if (setByHand !== null) return { epochDay: setByHand, source: { kind: 'hand' } };
+  const milestone = milestones
+    .filter((m) => m.templateKey === 'hrt_start')
+    .reduce<(typeof milestones)[number] | null>((first, m) => (first === null || m.epochDay < first.epochDay ? m : first), null);
+  if (milestone) return { epochDay: milestone.epochDay, source: { kind: 'milestone', id: milestone.id } };
+  const episode = episodes
+    .filter((e) => e.drugClass === 'hrt')
+    .reduce<RegimenEpisode | null>((first, e) => (first === null || e.startEpochDay < first.startEpochDay ? e : first), null);
+  return episode ? { epochDay: episode.startEpochDay, source: { kind: 'episode', id: episode.id } } : null;
+}
+
 /**
  * Anchor effect timelines to HRT episodes in start-day order.
  * Use the portable hrtStartEpochDay override, or the earliest HRT
