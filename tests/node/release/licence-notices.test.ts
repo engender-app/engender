@@ -149,7 +149,7 @@ describe('what the WASM builds carry inside', () => {
       const entry = entries.find((e) => e.name === name);
       return { entry, text: (entry?.texts ?? []).map((i) => notices.texts[i]).join('\n') };
     };
-    return { problems, entries, text };
+    return { problems, text };
   }
 
   it('credits the tessdata models to the Apache-2.0 repository they come from', async () => {
@@ -173,23 +173,33 @@ describe('what the WASM builds carry inside', () => {
   it('lists every library statically linked into the Tesseract and SQLite WASM builds', async () => {
     const { problems, text } = await appEntries();
     expect(problems).toEqual([]);
-    const linked: Record<string, string> = {
-      'Tesseract OCR (inside tesseract.js-core)': 'Apache License',
-      'Leptonica (inside tesseract.js-core)': 'Leptonica',
-      'libjpeg (inside tesseract.js-core)': 'Independent JPEG Group',
-      'libpng (inside tesseract.js-core)': 'PNG Reference Library',
-      'libtiff (inside tesseract.js-core)': 'Sam Leffler',
-      'libwebp (inside tesseract.js-core)': 'Google Inc.',
-      'giflib (inside tesseract.js-core)': 'Eric S. Raymond',
-      'zlib (inside tesseract.js-core)': 'Mark Adler',
-      'OpenLibm (inside tesseract.js-core)': 'Julia Project',
-      'Emscripten runtime (inside the WASM builds)': 'Emscripten authors',
-      'musl libc (inside the WASM builds)': 'Rich Felker'
+    const linked: Record<string, [licence: string, needle: string]> = {
+      'Tesseract OCR (inside tesseract.js-core)': ['Apache-2.0', 'Apache License'],
+      'Leptonica (inside tesseract.js-core)': ['BSD-2-Clause', 'Leptonica'],
+      'libjpeg (inside tesseract.js-core)': ['IJG', 'Independent JPEG Group'],
+      'libpng (inside tesseract.js-core)': ['libpng-2.0', 'PNG Reference Library'],
+      'libtiff (inside tesseract.js-core)': ['libtiff', 'Sam Leffler'],
+      'libwebp (inside tesseract.js-core)': ['BSD-3-Clause', 'Google Inc.'],
+      'giflib (inside tesseract.js-core)': ['MIT', 'Eric S. Raymond'],
+      'zlib (inside tesseract.js-core)': ['Zlib', 'Mark Adler'],
+      'OpenLibm (inside tesseract.js-core)': ['MIT', 'Julia Project'],
+      'Emscripten runtime (inside the WASM builds)': ['MIT or NCSA', 'Emscripten authors'],
+      'musl libc (inside the WASM builds)': ['MIT', 'Rich Felker']
     };
-    for (const [name, needle] of Object.entries(linked)) {
+    for (const [name, [licence, needle]] of Object.entries(linked)) {
       const got = text(name);
-      expect(got.entry, name).toBeDefined();
+      expect(got.entry?.licence, name).toBe(licence);
       expect(got.text, name).toContain(needle);
     }
+  });
+
+  // COMPILED_IN was read from these packages' upstream sources at these
+  // versions. A bump can change what the wasm links, so it fails here until
+  // the list is read again and the versions below move with it.
+  it('was read at the WASM package versions that ship', () => {
+    const root = new URL('../../..', import.meta.url).pathname;
+    const version = (pkg: string) => JSON.parse(readFileSync(`${root}node_modules/${pkg}/package.json`, 'utf8')).version;
+    expect(version('tesseract.js-core')).toBe('7.0.0');
+    expect(version('@evolu/sqlite-wasm')).toBe('2.2.4');
   });
 });

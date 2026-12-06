@@ -152,14 +152,17 @@ const COPIED = [{ name: 'Lucide', licence: 'ISC', files: ['scripts/licence-texts
     - tesseract.js-core 7.0.0 links the static libraries its build-scripts/
       build.sh makes, at the submodule commits of tag v7.0.0 in
       github.com/naptha/tesseract.js-core: Tesseract (the Balearica fork,
-      Apache-2.0), Leptonica, libjpeg (IJG release 9a), libpng, libtiff,
-      libwebp, giflib, zlib and OpenLibm (libopenlibm.a on the Tesseract
-      link line). The wasm carries their strings.
+      Apache-2.0), Leptonica, libjpeg (IJG release 9a, through the LuaDist
+      mirror the submodule points at), libpng, libtiff, libwebp, giflib,
+      zlib and OpenLibm (libopenlibm.a on the Tesseract link line). The wasm
+      carries the others' strings; OpenLibm's maths code leaves none, so its
+      entry rests on the link line alone.
     - Both builds are Emscripten output: its glue code and its libc, musl.
       libc++ (Apache-2.0 with the LLVM exception) needs no notice in a
       compiled binary.
 
-    Names follow "OpenSSL (inside SQLCipher)". */
+    Names take the "(inside ...)" form of the OpenSSL entry in
+    ANDROID_LIBRARIES. */
 const COMPILED_IN = [
   { name: 'SQLite3 Multiple Ciphers (inside SQLite WASM)', licence: 'MIT', files: ['scripts/licence-texts/sqlite3mc.txt'] },
   { name: 'libaegis (inside SQLite3 Multiple Ciphers)', licence: 'MIT', files: ['scripts/licence-texts/libaegis.txt'] },
