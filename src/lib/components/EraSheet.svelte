@@ -180,6 +180,7 @@
 
 {#snippet fromMilestone(editor: EraDraft, bound: 'start' | 'end')}
   {@const picked = pickedMilestone(milestones, epochDayFromDateInputValue(editor[bound]), tapped[bound])}
+  <div class="era-milestones-track">
   <div
     class="era-milestones"
     role="radiogroup"
@@ -197,9 +198,10 @@
         onclick={() => pick(editor, bound, milestone)}
       >
         <span class="era-milestone-name">{milestone.name}</span>
-        <span class="muted small">{fmtDay(milestone.epochDay, longDay)}</span>
+        <span class="era-milestone-day">{fmtDay(milestone.epochDay, longDay)}</span>
       </button>
     {/each}
+  </div>
   </div>
 {/snippet}
 
@@ -348,26 +350,78 @@
     max-height: calc(5.5 * var(--touch-target));
     overflow-y: auto;
     overscroll-behavior: contain;
-    border-block: 1px solid var(--outline);
+    scrollbar-width: none;
+  }
+
+  /* The rows run out under a 24px fade at whichever edge has more to
+     scroll to, rather than a row cut through its words. Driven by the
+     list's own scroll, so the fade shrinks as the end comes into view
+     instead of switching off in one frame. A list too short to scroll has
+     no scroll timeline, and the properties' 0px start leaves it unmasked. */
+  @property --era-fade-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
+  @property --era-fade-bottom { syntax: '<length>'; inherits: false; initial-value: 0px; }
+  @keyframes era-list-fade {
+    0% { --era-fade-top: 0px; --era-fade-bottom: 24px; }
+    10% { --era-fade-top: 24px; }
+    90% { --era-fade-bottom: 24px; }
+    100% { --era-fade-top: 24px; --era-fade-bottom: 0px; }
+  }
+  @supports (animation-timeline: scroll()) {
+    .era-milestones {
+      mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        #000 var(--era-fade-top),
+        #000 calc(100% - var(--era-fade-bottom)),
+        transparent
+      );
+      animation: era-list-fade linear both;
+      animation-timeline: scroll(self);
+    }
+  }
+
+  /* The Segmented control's track carried down into the list under it, so
+     the choice and its options read as one control: the pick is an ink pill
+     like the segment above, and a hairline parts the rows, faded out on
+     either side of the pill so no line runs along its edge. */
+  .era-milestones-track {
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--surface-2);
   }
 
   .era-milestone {
+    position: relative;
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-3);
+    flex-direction: column;
+    justify-content: center;
     min-height: var(--touch-target);
     padding: var(--space-2) var(--space-3);
     border: 0;
-    border-bottom: 1px solid var(--outline);
+    border-radius: 6px;
     background: none;
     color: var(--text);
     text-align: start;
     cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
   }
 
-  .era-milestone:last-child {
-    border-bottom: 0;
+  /* Drawn inset to the text, a pseudo-element rather than a border, so the
+     pill's rounded corners are never cut by a line under them. */
+  .era-milestone + .era-milestone::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--space-3);
+    right: var(--space-3);
+    border-top: 1px solid var(--hairline);
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .era-milestone[aria-checked='true']::before,
+  .era-milestone[aria-checked='true'] + .era-milestone::before {
+    opacity: 0;
   }
 
   .era-milestone[aria-checked='true'] {
@@ -375,11 +429,17 @@
     color: var(--bg);
   }
 
-  .era-milestone[aria-checked='true'] .muted {
-    color: inherit;
-  }
-
   .era-milestone-name {
     font-weight: 600;
+  }
+
+  .era-milestone-day {
+    color: var(--text-2);
+    font-size: var(--text-sm);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+
+  .era-milestone[aria-checked='true'] .era-milestone-day {
+    color: inherit;
   }
 </style>
