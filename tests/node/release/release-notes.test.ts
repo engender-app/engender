@@ -103,6 +103,8 @@ describe('the What changed notes every release owes', () => {
     'empty pl': JSON.stringify({ en: ['Gone.'], pl: [] }),
     'blank en': JSON.stringify({ en: [' '], pl: ['Nie ma.'] }),
     'unequal': JSON.stringify({ en: ['One.', 'Two.'], pl: ['Raz.'] }),
+    'announce true': JSON.stringify({ en: ['Gone.'], pl: ['Nie ma.'], announce: true }),
+    'announce as text': JSON.stringify({ en: ['Gone.'], pl: ['Nie ma.'], announce: 'false' }),
     'not JSON': '{ nope',
     'a bare list': '[]',
     'null': 'null'
@@ -115,6 +117,10 @@ describe('the What changed notes every release owes', () => {
 
   it('passes at tag time with notes in both languages, whatever the call-outs say', () => {
     expect(failure('1.4.0', true, files(both))).toBe('');
+  });
+
+  it('passes a release that asks Today not to announce it', () => {
+    expect(failure('1.4.0', true, () => JSON.stringify({ en: ['Gone.'], pl: ['Nie ma.'], announce: false }))).toBe('');
   });
 
   it('does not require the file in the plain run', () => {
