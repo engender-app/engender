@@ -155,7 +155,10 @@ test('a report over the demo persona carries none of its content or counts', () 
     }
   };
   for (const locale of ['en', 'pl'] as const) walk(persona(20000, locale));
-  walk(demoPreferences(20000));
+  // The seen version is the build's own version, which the report carries
+  // as a fact: on a tagged build it equals FACTS.appVersion (v1.3.0's CI).
+  const { whatChangedSeenVersion: _seen, ...preferences } = demoPreferences(20000);
+  walk(preferences);
   assert.ok(journalStrings.size > 100, `the persona should be a populated journal, got ${journalStrings.size} strings`);
 
   for (const locale of ['en', 'pl'] as const) {

@@ -64,13 +64,25 @@ function drawnFigure(frames: readonly PitchFrame[], report: QualityReport) {
 const NAME = 'voice-benchmark-probe';
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function take(kind: 'steady' | 'loud' | 'wobble', seconds: number, gate: QualityGate) {
+/** Holds the main thread, the way a garbage collection or a heavy render
+    does on a phone, so the gauge's next poll arrives late. */
+function stallMainThread(ms: number) {
+  const until = performance.now() + ms;
+  while (performance.now() < until);
+}
+
+async function take(kind: 'steady' | 'loud' | 'wobble', seconds: number, gate: QualityGate, stallMs = 0) {
   const microphone = installFakeMicrophone(kind);
   const session = await startTake(gate);
   if (typeof session === 'string') throw new Error(`the microphone refused: ${session}`);
   if (session === null) throw new Error('the take was cancelled with no signal passed');
 
-  await delay(seconds * 1000);
+  // Half-second steps, each ending in the stall when there is one, so the
+  // take keeps its length either way.
+  for (let step = 0; step < seconds * 2; step++) {
+    await delay(500 - stallMs);
+    stallMainThread(stallMs);
+  }
   const live = session.read();
   const frames = session.recentFrames(200);
   const finished = await session.finish();
@@ -138,7 +150,10 @@ async function run() {
      of voice and four seconds of tone answers it with room to spare, where
      a hundred words would ask for more than the take is long. */
   const PROBE_WORDS = 20;
-  const steady = await take('steady', 4, passageGate(PROBE_WORDS, 'en'));
+  /* Stalled every half second for longer than the gap between two polls:
+     the gauge has to pick up the audio that arrived meanwhile rather than
+     join the two sides of each gap, or it calls this clean tone noisy. */
+  const steady = await take('steady', 4, passageGate(PROBE_WORDS, 'en'), 200);
   const analysed = analysePassage(steady.samples, ANALYSIS_SAMPLE_RATE, PROBE_WORDS, 'en');
 
   const loud = await take('loud', 2, VOWEL_GATE);
