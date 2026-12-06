@@ -5,6 +5,10 @@
      Each bound offers an explicit open choice or a date. eraRange shows the resolved open
      bound using the first or last entry. The clamp is derived when read (ADR-0010).
 
+     A bound set to a day also offers the person's milestones: tapping one copies its date
+     into the bound (1.3.2, a tester wanted an era between two milestones). Copied, not
+     linked, so moving a milestone later never moves an era or makes two of them overlap.
+
      Run eraConflict while editing so a collision is visible before Save. journal/eras.ts
      checks the same invariant before writing. */
   import { journalTextAutocomplete } from '$lib/platform';
@@ -23,6 +27,7 @@
   import { currentDay } from '$lib/stores/today.svelte';
   import { eraConflict, eraRange, type EraSpan } from '$lib/data/eras';
   import type { Era } from '$lib/data/types';
+  import { disclose } from '$lib/motion/reveal';
 
   /** Every era, which a draft is checked against. */
   let { eras }: { eras: readonly Era[] } = $props();
@@ -48,6 +53,9 @@
   // and writes the same layer on-this-day and Wrapped honour.
   let mutedQuery = liveQuery((j) => j.eraMutes.getMutedEraUuids());
   let mutedEraUuids = $derived(mutedQuery.value ?? new Set<string>());
+
+  let milestonesQuery = liveQuery((j) => j.milestones.getMilestones());
+  let milestones = $derived([...(milestonesQuery.value ?? [])].sort((a, b) => a.epochDay - b.epochDay));
 
   /** The bounds `open` was handed for a new era, read by `blank` during that one call.
       Plain lets and not `$state`: each is an argument in flight for one call, and nothing
@@ -127,6 +135,28 @@
   }
 </script>
 
+{#snippet fromMilestone(editor: EraDraft, bound: 'start' | 'end')}
+  {#if milestones.length}
+    <div class="era-milestones" role="group" aria-labelledby="era-milestones-{bound}">
+      <span class="muted small" id="era-milestones-{bound}">{m.era_bound_milestone()}</span>
+      <div class="tag-row">
+        {#each milestones as milestone (milestone.id)}
+          {@const value = dateInputValueFromEpochDay(milestone.epochDay)}
+          <button
+            type="button"
+            class="tag-chip hit-floor press"
+            class:is-selected={editor[bound] === value}
+            aria-pressed={editor[bound] === value}
+            aria-label={m.era_bound_milestone_aria({ name: milestone.name, day: fmtDay(milestone.epochDay, longDay) })}
+            data-era-milestone={bound}
+            onclick={() => (editor[bound] = value)}
+          >{milestone.name}</button>
+        {/each}
+      </div>
+    </div>
+  {/if}
+{/snippet}
+
 <RecordSheet
   {record}
   handle="era"
@@ -170,7 +200,10 @@
             onChange={(v) => (editor.start = v === 'open' ? '' : dateInputValueFromEpochDay(today))}
           />
           {#if editor.start !== ''}
-            <DatePicker name="era-start" bind:value={editor.start} ariaLabel={m.era_start_label()} />
+            <div class="era-bound-day" transition:disclose>
+              <DatePicker name="era-start" bind:value={editor.start} ariaLabel={m.era_start_label()} />
+              {@render fromMilestone(editor, 'start')}
+            </div>
           {/if}
         </div>
       {/snippet}
@@ -191,7 +224,10 @@
             onChange={(v) => (editor.end = v === 'open' ? '' : dateInputValueFromEpochDay(today))}
           />
           {#if editor.end !== ''}
-            <DatePicker name="era-end" bind:value={editor.end} ariaLabel={m.era_end_label()} />
+            <div class="era-bound-day" transition:disclose>
+              <DatePicker name="era-end" bind:value={editor.end} ariaLabel={m.era_end_label()} />
+              {@render fromMilestone(editor, 'end')}
+            </div>
           {/if}
         </div>
       {/snippet}
@@ -242,7 +278,9 @@
   /* The bound's two rows: the choice, and the picker it opens. Stacked
      rather than side by side because a compact two-segment control and a
      long date already fill a 390px sheet on their own. */
-  .era-bound {
+  .era-bound,
+  .era-bound-day,
+  .era-milestones {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
