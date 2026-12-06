@@ -3762,7 +3762,7 @@
   "vb_take_heading": "Pitch across the take",
   "vb_take_marks": "The solid line is the median, {median}. The dashed pair is the 10th to 90th percentile, {low} to {high}.",
   "vb_take_no_track": "Recorded before the app kept pitch over time, so it has figures but no graph.",
-  "vb_tasks_lead": "Recordings are saved as audio in journal entries.",
+  "vb_tasks_lead": "Recordings are saved as journal entries.",
   "vb_title": "Voice benchmark",
   "vb_vowel_hint": "Say \"ah\" and hold it for three seconds, one steady note.",
   "vb_vowel_hint_i": "Say \"ee\" and hold it for three seconds, one steady note.",
