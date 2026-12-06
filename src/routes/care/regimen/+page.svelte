@@ -2,6 +2,7 @@
   import { page } from '$app/state';
   import SourceRecordHandoff from '$lib/components/SourceRecordHandoff.svelte';
   import HrtStartRow from '$lib/components/HrtStartRow.svelte';
+  import { hrtStart } from '$lib/data/personalEffectWindow';
   /* What you are taking, and since when, on the surface kit.
 
      The dose log used to sit above the regimen alongside two other links - the stock
@@ -40,6 +41,9 @@
 
   let episodesQuery = liveList((j) => j.regimen.getEpisodes());
   let episodes = $derived(episodesQuery.rows);
+  /* HRT start can come from an "HRT start" milestone (hrtStart); the row's
+     words crossfade if this lands after the episodes. */
+  let milestonesQuery = liveList((j) => j.milestones.getMilestones());
   /* Put away by mistake or as a duplicate: out of every read but this one, which is the way
      back. Newest first, like the list above it. */
   let hiddenQuery = liveList((j) => j.regimen.getHiddenEpisodes());
@@ -88,7 +92,7 @@
 {#snippet hrtStartCard()}
   <div class="regimen-elsewhere">
     <ListCard role={roleAt(activeFlag.roles, SECTION_ROLE.episodes)}>
-      <HrtStartRow {episodes} />
+      <HrtStartRow start={hrtStart(episodes, prefs.hrtStartEpochDay, milestonesQuery.rows)} />
     </ListCard>
   </div>
 {/snippet}

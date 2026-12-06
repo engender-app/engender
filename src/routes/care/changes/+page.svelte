@@ -19,6 +19,7 @@
     effectWindowShape,
     hrtAnchor,
     hrtDirections,
+    hrtStart,
     literatureWindow,
     literatureWindowDays,
     type LiteratureSourceKey
@@ -76,7 +77,9 @@
      now and not the first episode of any drug: the HRT start the person set, else the earliest HRT
      episode. Its drug decides which bands may be drawn at all,
      so the whole anchor is held rather than only its start day. */
-  let anchor = $derived(hrtAnchor(episodes, prefs.hrtStartEpochDay));
+  let milestonesQuery = liveList((j) => j.milestones.getMilestones());
+  let start = $derived(hrtStart(episodes, prefs.hrtStartEpochDay, milestonesQuery.rows));
+  let anchor = $derived(hrtAnchor(episodes, start?.epochDay ?? null));
   let anchorEpochDay = $derived(anchor?.startEpochDay ?? null);
 
   let markersQuery = liveList((j) => j.personalEffects.getMarkers());
@@ -216,7 +219,7 @@
   /* Latched: a reserve must not put its placeholder back over the body. */
   let bodyRevealed = $state(false);
   $effect.pre(() => {
-    if (bodyRevealed || episodesQuery.loading || markersQuery.loading || effectsQuery.loading) return;
+    if (bodyRevealed || episodesQuery.loading || markersQuery.loading || effectsQuery.loading || milestonesQuery.loading) return;
     bodyRevealed = true;
   });
   const bodyEstimate = readReserve('care-changes');
@@ -462,18 +465,12 @@
       />
     {/if}
 
-    <!-- Where the months above count from, set in place: the same row and
-         sheet Regimen carries, so the person is told where the date lives
-         and can change it without leaving. -->
+    <!-- Where the months above count from, and the way to the record that
+         says so: the same row Regimen carries. -->
     <div data-hrt-start-guide>
       <ListCard role={roleAt(activeFlag.roles, 0)}>
-        <HrtStartRow {episodes} />
+        <HrtStartRow {start} />
       </ListCard>
-      {#if anchorEpochDay != null}
-        <div transition:disclose>
-          <p class="muted small hrt-start-hint">{m.effects_hrt_start_hint()}</p>
-        </div>
-      {/if}
     </div>
 
     <!-- What the literature says, closed until asked for: no band is drawn and no timing
@@ -845,12 +842,6 @@
      wants the width, and the rows under it bring their own padding. */
   .effect-group-body {
     padding: var(--space-3) var(--space-3) 0;
-  }
-
-  /* Padding rather than margin, so the line's gap travels inside the box
-     that discloses it. */
-  .hrt-start-hint {
-    padding-top: var(--space-2);
   }
 
   .literature {
