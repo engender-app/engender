@@ -202,6 +202,26 @@ export function hrtAnchor(episodes: readonly RegimenEpisode[], hrtStartEpochDay:
 }
 
 /**
+ * The directions of the HRT started by `epochDay`, read off each started
+ * HRT episode's hormone the way DIRECTION_DRUG reads the tables: estradiol
+ * feminizing, testosterone masculinizing, both when both. An ended episode
+ * counts, since what it changed stays changed. Null when no started episode
+ * names either hormone (none logged, not begun yet, an antiandrogen alone),
+ * where the changes screen shows every direction rather than guess.
+ */
+export function hrtDirections(episodes: readonly RegimenEpisode[], epochDay: number): Set<EffectDirection> | null {
+  const directions = new Set<EffectDirection>();
+  for (const episode of episodes) {
+    if (episode.drugClass !== 'hrt' || episode.startEpochDay > epochDay) continue;
+    const hormone = resolveHormoneDrug(episode.drug);
+    for (const direction of ['feminizing', 'masculinizing'] as const) {
+      if (DIRECTION_DRUG[direction] === hormone) directions.add(direction);
+    }
+  }
+  return directions.size ? directions : null;
+}
+
+/**
  * Convert an effect's onset and completion to epoch days relative to
  * the anchor's start. Return null if the anchor drug does not match
  * the source table or the episode ended before onset.

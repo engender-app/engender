@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { epochDayFromLocalDate, epochDayMonthsAgo } from './epochDay.ts';
-import { hrtAnchor, literatureWindowDays } from './personalEffectWindow.ts';
+import { hrtAnchor, hrtDirections, literatureWindowDays } from './personalEffectWindow.ts';
 import type { RegimenEpisode } from './types.ts';
 
 /* The effects timeline anchors on HRT, never on the first episode of any drug. Before it,
@@ -64,4 +64,22 @@ test('the HRT span ends only once every HRT episode has ended', () => {
   assert.equal(hrtAnchor([oral, gel], null)?.endEpochDay, null);
   const end2 = epochDayMonthsAgo(E_START, -9);
   assert.equal(hrtAnchor([oral, { ...gel, endEpochDay: end2 }], null)?.endEpochDay, end2);
+});
+
+test('the directions of the HRT started by a day: estradiol feminizing, testosterone masculinizing, both when both', () => {
+  const testosterone = episode({ id: 't', drug: 'testosterone gel', drugClass: 'hrt', startEpochDay: E_START });
+  const day = epochDayMonthsAgo(E_START, -1);
+  assert.deepEqual([...(hrtDirections([ssri, estradiol], day) ?? [])], ['feminizing']);
+  assert.deepEqual([...(hrtDirections([testosterone], day) ?? [])], ['masculinizing']);
+  assert.deepEqual([...(hrtDirections([estradiol, testosterone], day) ?? [])].sort(), ['feminizing', 'masculinizing']);
+  // An ended episode still counts: what it changed stays changed.
+  assert.deepEqual([...(hrtDirections([{ ...estradiol, endEpochDay: E_START + 30 }], day + 90) ?? [])], ['feminizing']);
+});
+
+test('no direction is read off HRT that has not started, an antiandrogen alone, or a date with no episode', () => {
+  const spiro = episode({ id: 's', drug: 'spironolactone', drugClass: 'hrt' });
+  assert.equal(hrtDirections([], E_START), null);
+  assert.equal(hrtDirections([ssri], E_START), null);
+  assert.equal(hrtDirections([spiro], E_START), null);
+  assert.equal(hrtDirections([estradiol], E_START - 1), null);
 });
