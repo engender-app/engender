@@ -2552,7 +2552,7 @@
   "rem_drug_label": "Lek",
   "rem_edit_title": "Edytuj przypomnienie",
   "rem_enable_aria": "Włącz {title}",
-  "rem_hide_titles_sub": "Ukrywa nazwy i szczegóły przypomnień. Godziny i codzienne pytanie zostają widoczne, także na ekranie blokady. Gdy opcja jest wyłączona, historia powiadomień Androida, jeśli działa, trzyma je mniej więcej dobę.",
+  "rem_hide_titles_sub": "Ukrywa nazwy i szczegóły przypomnień.",
   "rem_hide_titles_title": "Ukryj wrażliwe tytuły",
   "rem_inexact_body": "Dokładne alarmy są wyłączone, więc Android może dostarczyć przypomnienie później, niż ustawiono. Ich wyłączenie kasuje też ustawione już przypomnienia, do następnego otwarcia aplikacji albo restartu telefonu.",
   "rem_inexact_title": "Przypomnienia mogą się spóźniać",
