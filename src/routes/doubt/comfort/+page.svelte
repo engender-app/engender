@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { undoable } from '$lib/stores/deleteUndo';
+  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
+  import type { UndoableDelete } from '$lib/data/journal/undoableDelete';
   import { journalTextAutocomplete } from '$lib/platform';
   /* The comfort list, lifted out of Safe space.
 
@@ -26,8 +27,7 @@
   import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
-  import { collapse, crossfade, disclose, discloseWidth } from '$lib/motion/reveal';
-  import { motionDuration } from '$lib/motion/tokens';
+  import { collapse } from '$lib/motion/reveal';
   import { ListDrag, measureTops, travelFrom } from '$lib/motion/reorder.svelte';
 
   let comfortItemsQuery = liveList((j) => j.comfortItems.getItems());
@@ -62,20 +62,12 @@
     findById: (id) => comfortItems.find((item) => item.id === id)
   });
 
-  /* **Arranging** (release). The list used to carry a "move up" control on every row: a
-     chevron turned on its side, which read as a row that folds open, and sat disabled but
-     visible on the first row. Now a row opens its editor (the chevron says so, as on every
-     other list that opens something) and the order is its own mode, with a handle per row -
-     the shape the Today editor already uses, and the shape the report's references
-     (Evernote, Beli) use. Pointer events on the handle rather than the whole row, so the
-     list still scrolls under a thumb; the arrow keys on the handle are the keyboard's whole
-     equivalent, one place per press. */
-  let arranging = $state(false);
-
-  /* The chevron closing and the handle opening, over --dur-med rather than
-     discloseWidth's --dur-fast: on 150ms of quint-out the first frame took
-     43% of the 48px handle at once (21px, sampled), on 240ms it takes 14. */
-  const trailWidth = (node: Element) => ({ ...discloseWidth(node), duration: motionDuration('--dur-med') });
+  /* Every row carries its own Remove and its own handle (1.3.2, from a
+     tester: the chevrons said nothing, and ordering was a mode behind a
+     button). Tapping the text still opens the editor. The handle is the
+     Today editor's shape: pointer events on the handle rather than the
+     whole row, so the list still scrolls under a thumb, and the arrow keys
+     on it move the row one place per press. */
 
   let listEl: HTMLElement | undefined = $state();
   const rowElements = () => [...(listEl?.querySelectorAll<HTMLElement>('[data-comfort-item]') ?? [])];
@@ -123,6 +115,20 @@
     void writeOrder(moved(drag.key, drag.overKey));
   }
 
+  /** Removed at once, with Undo in the toast, as deleting a record from
+      its sheet already is. The focus goes to the next row's Remove, so a
+      keyboard is not dropped to the top of the page. */
+  async function removeItem(id: string) {
+    const at = comfortItems.findIndex((item) => item.id === id);
+    const next = comfortItems[at + 1] ?? comfortItems[at - 1];
+    let deletion: UndoableDelete | undefined;
+    if (!(await attempt(async () => { deletion = await undoable((j) => j.comfortItems.deleteItem(id)); }, m.write_failed()))) return;
+    offerUndo(deletion!, m.record_deleted());
+    await tick();
+    const target = next ? listEl?.querySelector<HTMLElement>(`[data-comfort-remove="${next.id}"]`) : null;
+    (target ?? document.querySelector<HTMLElement>('[data-add-comfort-item]'))?.focus();
+  }
+
   async function moveWithKeys(event: KeyboardEvent, id: string) {
     const by = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
     if (!by) return;
@@ -142,16 +148,11 @@
 
   <ReadGate read={comfortItemsQuery} variant="line" count={3}>
     {#snippet rows()}
-      {#if arranging}
-        <p class="comfort-hint" id="comfort-arrange-hint" transition:disclose>{m.comfort_list_arrange_hint()}</p>
-      {/if}
-      <div class="comfort-list" class:is-arranging={arranging} class:is-dragging={reorder.drag !== null} bind:this={listEl}>
+      <div class="comfort-list" class:is-dragging={reorder.drag !== null} bind:this={listEl}>
         <ListCard role={roleAt(activeFlag.roles, 0)}>
           {#each comfortItems as item (item.id)}
-            <!-- The kit's split row written out, because the two modes are
-                 one row: the main half and its text never change, and only
-                 the trailing end does - the chevron closes as the handle
-                 opens beside it, so nothing is redrawn and nothing cuts. -->
+            <!-- The kit's split row written out: the text opens the
+                 editor, and Remove and the handle sit at the trailing end. -->
             <div transition:collapse
               class="kit-row is-split"
               data-list-row={item.id}
@@ -164,32 +165,34 @@
                 class="kit-row-main"
                 data-row-main={item.id}
                 data-no-press
-                disabled={arranging}
                 onclick={() => comfortRecord.openEditor(item)}
               >
                 <span class="kit-row-text"><span class="kit-row-title" data-row-title>{item.text}</span></span>
-                {#if !arranging}
-                  <span class="kit-row-trail" transition:trailWidth><Icon name="chevronRight" size={22} /></span>
-                {/if}
               </button>
-              {#if arranging}
-                <button
-                  type="button"
-                  class="kit-row-act comfort-grip"
-                  data-comfort-grip={item.id}
-                  data-no-press
-                  aria-label={m.comfort_list_move({ text: item.text })}
-                  aria-describedby="comfort-arrange-hint"
-                  transition:trailWidth
-                  onpointerdown={(event) => reorder.grab(event, item.id)}
-                  onpointermove={reorder.travel}
-                  onpointerup={drop}
-                  onpointercancel={drop}
-                  onkeydown={(event) => moveWithKeys(event, item.id)}
-                >
-                  <Icon name="grip" size={22} />
-                </button>
-              {/if}
+              <button
+                type="button"
+                class="kit-row-act"
+                data-comfort-remove={item.id}
+                aria-label={m.comfort_list_remove({ text: item.text })}
+                onclick={() => removeItem(item.id)}
+              >
+                <Icon name="trash" size={18} />
+              </button>
+              <button
+                type="button"
+                class="kit-row-act comfort-grip"
+                data-comfort-grip={item.id}
+                data-no-press
+                aria-label={m.comfort_list_move({ text: item.text })}
+                aria-keyshortcuts="ArrowUp ArrowDown"
+                onpointerdown={(event) => reorder.grab(event, item.id)}
+                onpointermove={reorder.travel}
+                onpointerup={drop}
+                onpointercancel={drop}
+                onkeydown={(event) => moveWithKeys(event, item.id)}
+              >
+                <Icon name="grip" size={22} />
+              </button>
             </div>
           {/each}
         </ListCard>
@@ -202,21 +205,6 @@
       >
         <Icon name="plus" size={18} /> <span>{m.comfort_list_add()}</span>
       </button>
-      {#if comfortItems.length > 1}
-        <!-- One button, two words: the label crossfades in place, so the
-             control a person just pressed is still under their finger. -->
-        <button
-          type="button"
-          class="btn btn-ghost btn-block comfort-arrange"
-          data-comfort-arrange
-          aria-pressed={arranging}
-          onclick={() => (arranging = !arranging)}
-        >
-          {#key arranging}
-            <span transition:crossfade>{arranging ? m.done() : m.comfort_list_arrange()}</span>
-          {/key}
-        </button>
-      {/if}
     {/snippet}
     {#snippet empty()}
       <Notice
@@ -263,12 +251,6 @@
 </div>
 
 <style>
-  .comfort-hint {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--text-2);
-  }
-
   /* A row stands aside, or travels to a new place, on its translate; the
      row under the pointer has none, so it sits exactly where the finger
      is. */
@@ -284,17 +266,7 @@
     outline: 1px solid var(--outline);
   }
 
-  /* Arranging, the main half is not a way into the editor: the handle is
-     the one thing on the row that does anything. Its text keeps its ink. */
-  .comfort-list.is-arranging :global(.kit-row-main:disabled) {
-    cursor: default;
-    color: inherit;
-    opacity: 1;
-  }
-
   .comfort-grip {
-    /* No button padding: its 12px stayed behind when the handle closed
-       its width, and went in the last frame, moving the chevron 12px. */
     padding: 0;
     /* The gesture is vertical, so the browser keeps the horizontal axis. */
     touch-action: none;
@@ -303,9 +275,5 @@
 
   .comfort-grip:active {
     cursor: grabbing;
-  }
-
-  .comfort-arrange {
-    position: relative;
   }
 </style>
