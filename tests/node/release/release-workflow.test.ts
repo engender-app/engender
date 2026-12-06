@@ -254,7 +254,7 @@ describe('walkthrough CI coverage', () => {
     expect(browser).toContain('fail-fast: false');
     expect(browser).toContain("startsWith(matrix.name, 'walkthrough-') && '1'");
     expect(browser).toContain("startsWith(matrix.name, 'walkthrough-') && '9.9.9-walkthrough'");
-    expect(checks).toMatch(/needs: \[screenshots, wasm, verified, node, android, browser, guards, benchmark\]/);
+    expect(checks).toMatch(/needs: \[screenshots, wasm, verified, node, android, browser, guards, benchmark, webkit\]/);
     expect(checks).toContain("if (!passed(job)) failed = true");
     expect(workflow).toContain('uses: ./.github/workflows/ci.yml');
   });

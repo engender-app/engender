@@ -561,9 +561,81 @@ jobs:
           path: ci-logs/
           retention-days: 7
 
+  # The iOS app is this web layer inside WKWebView, so WebKit gets the
+  # capability matrix and the engine-aware scripts on every change. Not the
+  # browser tier, the walkthroughs or the guards: those call Chromium directly.
+  # WebKit comes from the pinned playwright-core, as Chromium does above, on the
+  # same Ubuntu userland as the container `npm run verify:capabilities` uses
+  # locally. Every command runs even after an earlier one fails, so one red run
+  # lists everything that broke.
+  webkit:
+    name: WebKit capability matrix and engine-aware checks
+    needs: [screenshots, wasm, verified]
+    if: needs.verified.outputs.reuse != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: ./.github/actions/wasm
+      - run: npm ci
+      # The audio and video cases synthesise speech and transcode with these.
+      - name: Media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg
+      - name: WebKit
+        run: npx playwright-core install --with-deps webkit
+      - name: Build the verification bundle
+        run: npm run build
+      - name: Verify WebKit
+        id: webkit-check
+        env:
+          BROWSER_ENGINE: webkit
+          CAPABILITY_ENGINES: webkit
+        run: |
+          mkdir -p ci-logs
+          failed=0
+          run() {
+            echo "::group::$*"
+            "$@" 2>&1 | tee -a ci-logs/webkit.log || failed=1
+            echo "::endgroup::"
+          }
+          CAPABILITY_OUTPUT="$RUNNER_TEMP/capabilities/production" run node tests/browser-tier/capability-matrix.mjs production
+          CAPABILITY_OUTPUT="$RUNNER_TEMP/capabilities/lifecycle" run node tests/browser-tier/capability-matrix.mjs lifecycle
+          run node tests/credential-change-check.mjs
+          run node tests/stalled-reopen-check.mjs
+          run node tests/language-confirm-check.mjs
+          run node tests/onboarding-language-check.mjs
+          run node tests/browser-tier/ocr-offline.mjs
+          exit $failed
+      - name: Report verification blocked by setup
+        if: ${{ always() && steps.webkit-check.outcome == 'skipped' }}
+        run: |
+          echo 'BLOCKED webkit: prerequisite setup or build failed'
+          echo 'BLOCKED webkit: prerequisite setup or build failed' >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - name: Keep WebKit output
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: webkit-logs-${{ github.run_id }}
+          path: |
+            ci-logs/
+            ${{ runner.temp }}/capabilities/
+          retention-days: 7
+
   results:
     name: All required checks
-    needs: [screenshots, wasm, verified, node, android, browser, guards, benchmark]
+    needs: [screenshots, wasm, verified, node, android, browser, guards, benchmark, webkit]
     if: always()
     runs-on: ubuntu-24.04
     steps:
