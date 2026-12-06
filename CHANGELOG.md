@@ -8,6 +8,18 @@ update, and "none" is a perfectly good answer to any of them. From 1.3.0, every
 release also needs What changed notes in English and Polish in
 `src/lib/whatChanged/notes/<version>.json`, and the tag cannot be cut without them.
 
+## 1.3.2
+
+The Support row at the end of Settings opened an error page, because the
+tip page it linked to had moved. It now links to engender.app/support,
+which sends you to the tip page wherever it lives, and reads "Support my
+work".
+
+- Schema changes: none. This release uses schema 125, the same as 1.3.1.
+- Archive format changes: none.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.3.1
 
 Settings > Licences now covers the code compiled into the app's two
