@@ -191,6 +191,10 @@ export interface EntriesArea {
       group with how many entries it holds - a row limit would cut a group
       in half and make the count a lie (PRD F1). */
   recentDays(dayCount: number): Promise<Entry[]>;
+  /** Every entry from `fromEpochDay` to `toEpochDay`, both included,
+      newest first in recentDays' order: the Journal door's list for a
+      month other than the current one. */
+  entriesBetween(fromEpochDay: number, toEpochDay: number): Promise<Entry[]>;
   /** The entries carrying a tag in `[fromEpochDay, toEpochDay]`, newest
       first, at most `limit` of them. The id is a tag's domain id: a
       built-in's key or a custom's uuid (ADR-0002). An unknown id yields
@@ -892,6 +896,16 @@ export function makeEntriesArea(
            )
          ORDER BY epoch_day DESC, timestamp DESC, id DESC`,
         [dayCount]
+      );
+      return hydrate(rows);
+    },
+
+    async entriesBetween(fromEpochDay, toEpochDay) {
+      const rows = await driver.query<EntryRow>(
+        `SELECT id, epoch_day, timestamp, mood, note, starred, presentation_uuid FROM entry
+         WHERE trashed_at IS NULL AND epoch_day BETWEEN ? AND ?
+         ORDER BY epoch_day DESC, timestamp DESC, id DESC`,
+        [fromEpochDay, toEpochDay]
       );
       return hydrate(rows);
     },
