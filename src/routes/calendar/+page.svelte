@@ -18,6 +18,7 @@
   import { m } from '$lib/paraglide/messages';
   import { fmtDayBar, fmtMonthYear, fmtTime } from '$lib/data/dates';
   import { currentDay } from '$lib/stores/today.svelte';
+  import { epochDayFromCalendarDate, localDateFromEpochDay } from '$lib/data/epochDay';
   import Icon from '$lib/components/Icon.svelte';
   import HeatMap from '$lib/components/HeatMap.svelte';
   import MonthJump from '$lib/components/MonthJump.svelte';
@@ -30,7 +31,7 @@
   import Notice from '$lib/components/kit/Notice.svelte';
   import ReadGate from '$lib/components/kit/ReadGate.svelte';
   import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
+  import { liveList, liveListIn, liveQuery } from '$lib/data/live/journal.svelte';
   import { useDoorActivity } from '$lib/navigation/doorActivity.svelte';
   import { entryDayGroups, entryMarks, recentDayMonths } from '$lib/data/recentEntries';
   import type { Era } from '$lib/data/types';
@@ -48,7 +49,7 @@
     scrollBehavior
   } from '$lib/motion/tokens';
   import { fly } from 'svelte/transition';
-  import { maskHeight } from '$lib/motion/reveal';
+  import { crossfade, maskHeight, resize } from '$lib/motion/reveal';
   import { regroupSteps, type CellBox, type CellStep } from '$lib/motion/regroup';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { HOME_AREA_ROLE, roleAt, type Role } from '$lib/theme/roles';
@@ -106,8 +107,49 @@
      for twice (this is still one bounded read per render). */
   const RECENT_DAYS_STEP = 5;
   let recentDaysLimit = $state(restored?.recentDaysLimit ?? RECENT_DAYS_STEP);
-  let recent = liveList((j) => j.entries.recentDays(recentDaysLimit));
-  let dayGroups = $derived(entryDayGroups(recent.rows).slice(0, recentDaysLimit));
+  /* The list follows the month field. On the current month it is the recent
+     days, newest first and growing as the person scrolls; on any other month
+     it is that month's days and nothing else, under the month's name. One
+     read either way, so a move between months keeps the last answer up until
+     the next one lands rather than dropping back to the skeleton. The list
+     swaps where it stands: nothing scrolls to it. */
+  let onCurrentMonth = $derived.by(() => {
+    const today = localDateFromEpochDay(currentDay());
+    return year === today.getFullYear() && month === today.getMonth();
+  });
+  let monthDays = $derived({
+    from: epochDayFromCalendarDate(year, month + 1, 1) ?? 0,
+    to: (epochDayFromCalendarDate(month === 11 ? year + 1 : year, month === 11 ? 1 : month + 2, 1) ?? 1) - 1
+  });
+  const askedKey = () => (onCurrentMonth ? 'recent' : `${year}-${month}`);
+  let listRead = liveQuery((j) => {
+    const key = askedKey();
+    const rows = onCurrentMonth ? j.entries.recentDays(recentDaysLimit) : j.entries.entriesBetween(monthDays.from, monthDays.to);
+    return rows.then((rows) => ({ key, rows }));
+  });
+  let recent = liveListIn(listRead, (answer) => answer.rows);
+  /* What the gate branches on. A month with nothing in it, in a journal that
+     has entries, is still a list to show (one line saying so) rather than
+     the gate's empty branch, which is the first-run notice: and a list, so
+     the month crossfade below carries it, where the gate's two branches
+     would swap in one frame. */
+  let gateRead = liveListIn(listRead, (answer): unknown[] =>
+    answer.key !== 'recent' && answer.rows.length === 0 && hasEntries ? [null] : answer.rows
+  );
+  /* Which list is up: the recent days, or one month's, as the answer on
+     screen says rather than as the field asks, so a new list never first
+     draws the last one's rows. It crossfades over the last in place, and the
+     box travels between their heights. */
+  let listKey = $derived(listRead.value?.key ?? askedKey());
+  const listIn = (node: Element) => crossfade(node, undefined, { direction: 'in' });
+  const listOut = (node: Element) => {
+    const transition = crossfade(node);
+    const style = (node as HTMLElement).style;
+    style.top = '0';
+    style.left = '0';
+    return transition;
+  };
+  let dayGroups = $derived(listKey === 'recent' ? entryDayGroups(recent.rows).slice(0, recentDaysLimit) : entryDayGroups(recent.rows));
   let recentMonths = $derived(recentDayMonths(dayGroups));
 
   /* How many more days exist to grow into, read off the journal's own
@@ -128,7 +170,7 @@
   let listDays: HTMLElement | undefined = $state();
   let askingForDays = false;
   const growIfWithin = (reach: number) => {
-    if (askingForDays || moreDaysRemaining === 0 || !listDays || !doorActive()) return;
+    if (askingForDays || !onCurrentMonth || moreDaysRemaining === 0 || !listDays || !doorActive()) return;
     const box = listDays.getBoundingClientRect();
     if (box.height === 0 || box.bottom > reach) return;
     askingForDays = true;
@@ -153,7 +195,7 @@
      again only when the end is still on screen, where there is nothing to scroll that
      would ask; a kept door that comes back checks the same. */
   $effect(() => {
-    if (!listDays || recent.loading || !doorActive()) return;
+    if (!listDays || recent.loading || !doorActive() || !onCurrentMonth) return;
     if (dayGroups.length < recentDaysLimit && moreDaysRemaining > 0) return;
     void tick().then(() => {
       askingForDays = false;
@@ -583,44 +625,53 @@
     <!-- The sub-line's room is held from the first frame, empty until the
          read answers, so the month fading in moves nothing under it. -->
     <SectionHeading
-      text={m.recent_entries()}
-      sub={recentMonths.month ? fmtMonthYear(recentMonths.month.year, recentMonths.month.month) : ''}
+      crossfade
+      text={listKey === 'recent' ? m.recent_entries() : fmtMonthYear(...(listKey.split('-').map(Number) as [number, number]))}
+      sub={listKey === 'recent' && recentMonths.month ? fmtMonthYear(recentMonths.month.year, recentMonths.month.month) : ''}
     />
   {/if}
   <div class="cal-swap">
-    <ReadGate read={recent} variant="card" count={3}>
+    <ReadGate read={gateRead} variant="card" count={3}>
       {#snippet rows()}
-        <div class="cal-days" bind:this={listDays}>
-          {#each recentMonths.groups as group (group.epochDay)}
-            {#if group.monthDivider}
-              <!-- Falls out of the dates themselves (recentDayMonths), not
-                   inserted per screen: reads "August 2026" the first time an
-                   August day appears scrolling down from today. -->
-              <h3 class="kit-month-divider" data-cal-month-divider>
-                {fmtMonthYear(group.monthDivider.year, group.monthDivider.month)}
-              </h3>
+        <div class="cal-list" use:resize>
+          {#key listKey}
+          <div class="cal-days" bind:this={listDays} in:listIn out:listOut>
+            {#if listKey !== 'recent' && dayGroups.length === 0}
+              <!-- The heading already names the month. -->
+              <p class="muted" data-cal-month-empty>{m.calendar_month_empty()}</p>
             {/if}
-            <DayCard
-              key={String(group.epochDay)}
-              role={roleAt(activeFlag.roles, HOME_AREA_ROLE.days)}
-              day={group.epochDay}
-              heading={fmtDayBar(group.epochDay, currentDay())}
-            >
-              {#each group.entries as entry (entry.id)}
-                {@const presentation = entryPresentation(entry)}
-                <DayEntry
-                  key={String(entry.id)}
-                  href={`/entry/${entry.id}`}
-                  time={fmtTime(entry.timestamp)}
-                  mood={entry.mood}
-                  note={entry.note ?? undefined}
-                  tags={entryTags(entry)}
-                  marks={entryMarks(entry)}
-                  {presentation}
-                />
-              {/each}
-            </DayCard>
-          {/each}
+            {#each recentMonths.groups as group (group.epochDay)}
+              {#if group.monthDivider}
+                <!-- Falls out of the dates themselves (recentDayMonths), not
+                     inserted per screen: reads "August 2026" the first time an
+                     August day appears scrolling down from today. -->
+                <h3 class="kit-month-divider" data-cal-month-divider>
+                  {fmtMonthYear(group.monthDivider.year, group.monthDivider.month)}
+                </h3>
+              {/if}
+              <DayCard
+                key={String(group.epochDay)}
+                role={roleAt(activeFlag.roles, HOME_AREA_ROLE.days)}
+                day={group.epochDay}
+                heading={fmtDayBar(group.epochDay, currentDay())}
+              >
+                {#each group.entries as entry (entry.id)}
+                  {@const presentation = entryPresentation(entry)}
+                  <DayEntry
+                    key={String(entry.id)}
+                    href={`/entry/${entry.id}`}
+                    time={fmtTime(entry.timestamp)}
+                    mood={entry.mood}
+                    note={entry.note ?? undefined}
+                    tags={entryTags(entry)}
+                    marks={entryMarks(entry)}
+                    {presentation}
+                  />
+                {/each}
+              </DayCard>
+            {/each}
+          </div>
+          {/key}
         </div>
       {/snippet}
       {#snippet empty()}
@@ -857,6 +908,9 @@
   /* The gate's two branches in one cell, so the skeleton fading out does not
      push the days it was standing in for down the screen - Home's own
      treatment of the same gate. */
+  /* Holds a leaving list where it was while the next one fades in over it. */
+  .cal-list { position: relative; }
+
   .cal-swap { display: grid; }
   .cal-swap > * { grid-area: 1 / 1; }
   /* No gap: the room between two days is inside the upper one, so the gutter's line runs

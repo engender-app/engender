@@ -269,6 +269,7 @@
   "calendar_handoff_time_label": "Time (optional)",
   "calendar_handoff_title_label": "Title",
   "calendar_handoff_when": "{day}, {time}",
+  "calendar_month_empty": "Nothing written this month.",
   "cancel": "Cancel",
   "care_group_labs_stock": "Labs and stock",
   "care_lane_mark_aria": "{what}, {when}, {drug}",
