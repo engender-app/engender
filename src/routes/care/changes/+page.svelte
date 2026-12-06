@@ -94,10 +94,10 @@
      for estradiol, testosterone's for testosterone, both for both, and both
      while nothing started names either hormone. A change already marked
      stays whatever the regimen says now, as does one with no direction. */
-  let directions = $derived(hrtDirections(episodes, today));
+  let startedDirections = $derived(hrtDirections(episodes, today));
   let visibleEffects = $derived(
     offeredEffectTypes(vocabulary.visiblePersonalEffectTypes, new Set(markers.map((marker) => marker.effect))).filter(
-      (e) => !directions || !e.direction || directions.has(e.direction) || markerFor(e.key) !== null
+      (e) => !startedDirections || !e.direction || startedDirections.has(e.direction) || markerFor(e.key) !== null
     )
   );
 

@@ -35,7 +35,7 @@
      episode, or an empty field, into one "set by you". */
   let openedOn = $state('');
 
-  export function open() {
+  function open() {
     openedOn = hrt ? dateInputValueFromEpochDay(hrt.startEpochDay) : '';
     editor = openedOn;
   }
