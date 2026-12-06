@@ -5,6 +5,11 @@
      Each bound offers an explicit open choice or a date. eraRange shows the resolved open
      bound using the first or last entry. The clamp is derived when read (ADR-0010).
 
+     A bound can also be one of the person's milestones, picked from a list that scrolls
+     past five or so: picking one copies its date into the bound (1.3.2, a tester wanted an
+     era between two milestones). Copied, not linked, so moving a milestone later never
+     moves an era or makes two of them overlap.
+
      Run eraConflict while editing so a collision is visible before Save. journal/eras.ts
      checks the same invariant before writing. */
   import { journalTextAutocomplete } from '$lib/platform';
@@ -22,7 +27,10 @@
   import { epochDayFromDateInputValue, dateInputValueFromEpochDay } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import { eraConflict, eraRange, type EraSpan } from '$lib/data/eras';
-  import type { Era } from '$lib/data/types';
+  import type { Era, Milestone } from '$lib/data/types';
+  import { boundMode, nearestMilestone, pickedMilestone, type BoundMode } from './eraBound';
+  import { rovingRadio } from './rovingRadio';
+  import { disclose } from '$lib/motion/reveal';
 
   /** Every era, which a draft is checked against. */
   let { eras }: { eras: readonly Era[] } = $props();
@@ -48,6 +56,47 @@
   // and writes the same layer on-this-day and Wrapped honour.
   let mutedQuery = liveQuery((j) => j.eraMutes.getMutedEraUuids());
   let mutedEraUuids = $derived(mutedQuery.value ?? new Set<string>());
+
+  let milestonesQuery = liveQuery((j) => j.milestones.getMilestones());
+  /* Newest first, as the milestones screen lists them. */
+  let milestones = $derived([...(milestonesQuery.value ?? [])].sort((a, b) => b.epochDay - a.epochDay));
+
+  /* How each bound is being set. The draft holds only a date or the empty
+     string, so until the person moves the control the choice is read off the
+     draft (eraBound.ts): a day that is a milestone's reads as Milestone. Read
+     rather than stored on open, so an era opened before the milestones have
+     loaded still shows Milestone once they land. `tapped` is the row the
+     person picked, which tells two milestones on one day apart. */
+  let chosen = $state<{ start: BoundMode | null; end: BoundMode | null }>({ start: null, end: null });
+  let tapped = $state<{ start: string | null; end: string | null }>({ start: null, end: null });
+
+  function shownMode(editor: EraDraft, bound: 'start' | 'end'): BoundMode {
+    const mode = chosen[bound] ?? boundMode(milestones, epochDayFromDateInputValue(editor[bound]));
+    // The last milestone deleted under an open sheet leaves the day it held.
+    return mode === 'milestone' && milestones.length === 0 ? 'day' : mode;
+  }
+
+  function choose(editor: EraDraft, bound: 'start' | 'end', mode: BoundMode) {
+    chosen[bound] = mode;
+    if (mode === 'open') editor[bound] = '';
+    else if (mode === 'day') editor[bound] ||= dateInputValueFromEpochDay(today);
+    else {
+      const day = epochDayFromDateInputValue(editor[bound]);
+      if (boundMode(milestones, day) !== 'milestone') pick(editor, bound, nearestMilestone(milestones, day)!);
+    }
+  }
+
+  function pick(editor: EraDraft, bound: 'start' | 'end', milestone: Milestone) {
+    tapped[bound] = milestone.id;
+    editor[bound] = dateInputValueFromEpochDay(milestone.epochDay);
+  }
+
+  /** Brings the picked row into the list's own scroll when the list appears, so an era
+      reopened on its twentieth milestone does not show five unpicked rows. */
+  function showPicked(list: HTMLElement) {
+    const row = list.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (row) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+  }
 
   /** The bounds `open` was handed for a new era, read by `blank` during that one call.
       Plain lets and not `$state`: each is an argument in flight for one call, and nothing
@@ -121,11 +170,40 @@
   export function open(era: Era | null, seed: { start?: string; end?: string } = {}) {
     arrivingStart = seed.start ?? '';
     arrivingEnd = seed.end ?? '';
+    chosen = { start: null, end: null };
+    tapped = { start: null, end: null };
     record.openEditor(era);
     arrivingStart = '';
     arrivingEnd = '';
   }
 </script>
+
+{#snippet fromMilestone(editor: EraDraft, bound: 'start' | 'end')}
+  {@const picked = pickedMilestone(milestones, epochDayFromDateInputValue(editor[bound]), tapped[bound])}
+  <div class="era-milestones-track">
+  <div
+    class="era-milestones"
+    role="radiogroup"
+    aria-label={bound === 'start' ? m.era_start_label() : m.era_end_label()}
+    use:rovingRadio
+    use:showPicked
+  >
+    {#each milestones as milestone (milestone.id)}
+      <button
+        type="button"
+        role="radio"
+        class="era-milestone press"
+        aria-checked={milestone === picked}
+        data-era-milestone={bound}
+        onclick={() => pick(editor, bound, milestone)}
+      >
+        <span class="era-milestone-name">{milestone.name}</span>
+        <span class="era-milestone-day">{fmtDay(milestone.epochDay, longDay)}</span>
+      </button>
+    {/each}
+  </div>
+  </div>
+{/snippet}
 
 <RecordSheet
   {record}
@@ -164,13 +242,20 @@
             compact
             options={[
               { value: 'day', label: m.era_bound_day() },
+              ...(milestones.length ? [{ value: 'milestone', label: m.era_bound_milestone() }] : []),
               { value: 'open', label: m.era_bound_no_start() }
             ]}
-            value={editor.start === '' ? 'open' : 'day'}
-            onChange={(v) => (editor.start = v === 'open' ? '' : dateInputValueFromEpochDay(today))}
+            value={shownMode(editor, 'start')}
+            onChange={(v) => choose(editor, 'start', v as BoundMode)}
           />
-          {#if editor.start !== ''}
-            <DatePicker name="era-start" bind:value={editor.start} ariaLabel={m.era_start_label()} />
+          {#if shownMode(editor, 'start') === 'day'}
+            <div class="era-bound-day" transition:disclose>
+              <DatePicker name="era-start" bind:value={editor.start} ariaLabel={m.era_start_label()} />
+            </div>
+          {:else if shownMode(editor, 'start') === 'milestone'}
+            <div class="era-bound-day" transition:disclose>
+              {@render fromMilestone(editor, 'start')}
+            </div>
           {/if}
         </div>
       {/snippet}
@@ -185,13 +270,20 @@
             compact
             options={[
               { value: 'day', label: m.era_bound_day() },
+              ...(milestones.length ? [{ value: 'milestone', label: m.era_bound_milestone() }] : []),
               { value: 'open', label: m.era_bound_open_end() }
             ]}
-            value={editor.end === '' ? 'open' : 'day'}
-            onChange={(v) => (editor.end = v === 'open' ? '' : dateInputValueFromEpochDay(today))}
+            value={shownMode(editor, 'end')}
+            onChange={(v) => choose(editor, 'end', v as BoundMode)}
           />
-          {#if editor.end !== ''}
-            <DatePicker name="era-end" bind:value={editor.end} ariaLabel={m.era_end_label()} />
+          {#if shownMode(editor, 'end') === 'day'}
+            <div class="era-bound-day" transition:disclose>
+              <DatePicker name="era-end" bind:value={editor.end} ariaLabel={m.era_end_label()} />
+            </div>
+          {:else if shownMode(editor, 'end') === 'milestone'}
+            <div class="era-bound-day" transition:disclose>
+              {@render fromMilestone(editor, 'end')}
+            </div>
           {/if}
         </div>
       {/snippet}
@@ -242,9 +334,112 @@
   /* The bound's two rows: the choice, and the picker it opens. Stacked
      rather than side by side because a compact two-segment control and a
      long date already fill a 390px sheet on their own. */
-  .era-bound {
+  .era-bound,
+  .era-bound-day {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+  }
+
+  /* About five rows tall, then it scrolls, so thirty milestones cost the
+     sheet no more room than five. */
+  .era-milestones {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(5.5 * var(--touch-target));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  /* The rows run out under a 24px fade at whichever edge has more to
+     scroll to, rather than a row cut through its words. Driven by the
+     list's own scroll, so the fade shrinks as the end comes into view
+     instead of switching off in one frame. A list too short to scroll has
+     no scroll timeline, and the properties' 0px start leaves it unmasked. */
+  @property --era-fade-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
+  @property --era-fade-bottom { syntax: '<length>'; inherits: false; initial-value: 0px; }
+  @keyframes era-list-fade {
+    0% { --era-fade-top: 0px; --era-fade-bottom: 24px; }
+    10% { --era-fade-top: 24px; }
+    90% { --era-fade-bottom: 24px; }
+    100% { --era-fade-top: 24px; --era-fade-bottom: 0px; }
+  }
+  @supports (animation-timeline: scroll()) {
+    .era-milestones {
+      mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        #000 var(--era-fade-top),
+        #000 calc(100% - var(--era-fade-bottom)),
+        transparent
+      );
+      animation: era-list-fade linear both;
+      animation-timeline: scroll(self);
+    }
+  }
+
+  /* The Segmented control's track carried down into the list under it, so
+     the choice and its options read as one control: the pick is an ink pill
+     like the segment above, and a hairline parts the rows, faded out on
+     either side of the pill so no line runs along its edge. */
+  .era-milestones-track {
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--surface-2);
+  }
+
+  .era-milestone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: var(--touch-target);
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--text);
+    text-align: start;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  /* Drawn inset to the text, a pseudo-element rather than a border, so the
+     pill's rounded corners are never cut by a line under them. */
+  .era-milestone + .era-milestone::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--space-3);
+    right: var(--space-3);
+    border-top: 1px solid var(--hairline);
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .era-milestone[aria-checked='true']::before,
+  .era-milestone[aria-checked='true'] + .era-milestone::before {
+    opacity: 0;
+  }
+
+  .era-milestone[aria-checked='true'] {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  .era-milestone-name {
+    font-weight: 600;
+  }
+
+  .era-milestone-day {
+    color: var(--text-2);
+    font-size: var(--text-sm);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+
+  .era-milestone[aria-checked='true'] .era-milestone-day {
+    color: inherit;
   }
 </style>
