@@ -239,6 +239,8 @@
   "boot_details_copy_failed": "Nie udało się ich skopiować. Zaznacz tekst poniżej i skopiuj go ręcznie.",
   "boot_failed_below_baseline": "Ten dziennik pochodzi z wczesnej wersji {appName} i ta wersja nie może go otworzyć. Wyeksportuj go w wersji, w której powstał, albo zacznij od nowa.",
   "boot_failed_engine": "Dziennik nie uruchomił się na tym urządzeniu. Nic się w nim nie zmieniło.",
+  "boot_failed_engine_too_old_android": "Android System WebView na tym urządzeniu jest za stary, żeby otworzyć dziennik. Zaktualizuj go w Google Play albo przez aktualizację systemu i otwórz aplikację ponownie.",
+  "boot_failed_engine_too_old_web": "Ta przeglądarka jest za stara, żeby prowadzić w niej dziennik. Zaktualizuj ją i otwórz tę stronę ponownie.",
   "boot_failed_open_elsewhere": "Dziennik jest otwarty w innej karcie. Zamknij tamtą kartę i spróbuj ponownie.",
   "boot_failed_storage_full": "Brakuje miejsca, żeby otworzyć dziennik. Zwolnij trochę i spróbuj ponownie.",
   "boot_failed_unknown": "Jeśli ponowna próba nie pomoże, skopiuj szczegóły do zgłoszenia błędu.",

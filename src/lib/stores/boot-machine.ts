@@ -388,6 +388,9 @@ function classifyFailure(error: unknown): BootFailure {
   if (/older than this build's baseline|between two steps of this build's migrations/i.test(text)) return 'below-baseline';
   if (/not a database|SQLITE_NOTADB/i.test(text)) return 'unreadable';
   if (/database worker stopped|FTS5 is not available/i.test(text)) return 'engine';
+  // No private file storage (OPFS) at all: a WebView or browser from before
+  // it shipped. Trying again cannot help; only updating the engine does.
+  if (/getDirectory is not a function|reading 'getDirectory'/.test(text)) return 'engine-too-old';
   if (spaceShortage(error) === 'device') return 'storage-full';
   // Another tab holds the journal's storage: its exclusive file handles. The
   // browsers word the message differently but agree on the exception's name.
