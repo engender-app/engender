@@ -5,9 +5,10 @@
      Each bound offers an explicit open choice or a date. eraRange shows the resolved open
      bound using the first or last entry. The clamp is derived when read (ADR-0010).
 
-     A bound set to a day also offers the person's milestones: tapping one copies its date
-     into the bound (1.3.2, a tester wanted an era between two milestones). Copied, not
-     linked, so moving a milestone later never moves an era or makes two of them overlap.
+     A bound can also be one of the person's milestones, picked from a list that scrolls
+     past five or so: picking one copies its date into the bound (1.3.2, a tester wanted an
+     era between two milestones). Copied, not linked, so moving a milestone later never
+     moves an era or makes two of them overlap.
 
      Run eraConflict while editing so a collision is visible before Save. journal/eras.ts
      checks the same invariant before writing. */
@@ -55,7 +56,30 @@
   let mutedEraUuids = $derived(mutedQuery.value ?? new Set<string>());
 
   let milestonesQuery = liveQuery((j) => j.milestones.getMilestones());
-  let milestones = $derived([...(milestonesQuery.value ?? [])].sort((a, b) => a.epochDay - b.epochDay));
+  /* Newest first, as the milestones screen lists them. */
+  let milestones = $derived([...(milestonesQuery.value ?? [])].sort((a, b) => b.epochDay - a.epochDay));
+
+  /* How each bound is being set. The draft holds only a date or the empty
+     string, which cannot tell a day typed in from a milestone's day, so the
+     choice is the sheet's own: read off the draft when the sheet opens (a
+     day that is a milestone's reads as that milestone) and moved by the
+     control after. */
+  type BoundMode = 'day' | 'milestone' | 'open';
+  let modes = $state<{ start: BoundMode; end: BoundMode }>({ start: 'day', end: 'day' });
+  const modeOf = (value: string): BoundMode =>
+    value === '' ? 'open' : milestones.some((ms) => dateInputValueFromEpochDay(ms.epochDay) === value) ? 'milestone' : 'day';
+
+  function choose(editor: EraDraft, bound: 'start' | 'end', mode: BoundMode) {
+    modes[bound] = mode;
+    if (mode === 'open') editor[bound] = '';
+    else if (mode === 'day') editor[bound] ||= dateInputValueFromEpochDay(today);
+    else if (modeOf(editor[bound]) !== 'milestone') {
+      // The milestone nearest the day already there, else the newest.
+      const near = epochDayFromDateInputValue(editor[bound]);
+      const pick = near === null ? milestones[0] : milestones.reduce((a, b) => (Math.abs(b.epochDay - near) < Math.abs(a.epochDay - near) ? b : a));
+      editor[bound] = dateInputValueFromEpochDay(pick.epochDay);
+    }
+  }
 
   /** The bounds `open` was handed for a new era, read by `blank` during that one call.
       Plain lets and not `$state`: each is an argument in flight for one call, and nothing
@@ -130,31 +154,32 @@
     arrivingStart = seed.start ?? '';
     arrivingEnd = seed.end ?? '';
     record.openEditor(era);
+    modes = {
+      start: modeOf(era ? (era.startEpochDay === null ? '' : dateInputValueFromEpochDay(era.startEpochDay)) : arrivingStart),
+      end: modeOf(era ? (era.endEpochDay === null ? '' : dateInputValueFromEpochDay(era.endEpochDay)) : arrivingEnd)
+    };
     arrivingStart = '';
     arrivingEnd = '';
   }
 </script>
 
 {#snippet fromMilestone(editor: EraDraft, bound: 'start' | 'end')}
-  {#if milestones.length}
-    <div class="era-milestones" role="group" aria-labelledby="era-milestones-{bound}">
-      <span class="muted small" id="era-milestones-{bound}">{m.era_bound_milestone()}</span>
-      <div class="tag-row">
-        {#each milestones as milestone (milestone.id)}
-          {@const value = dateInputValueFromEpochDay(milestone.epochDay)}
-          <button
-            type="button"
-            class="tag-chip hit-floor press"
-            class:is-selected={editor[bound] === value}
-            aria-pressed={editor[bound] === value}
-            aria-label={m.era_bound_milestone_aria({ name: milestone.name, day: fmtDay(milestone.epochDay, longDay) })}
-            data-era-milestone={bound}
-            onclick={() => (editor[bound] = value)}
-          >{milestone.name}</button>
-        {/each}
-      </div>
-    </div>
-  {/if}
+  <div class="era-milestones" role="radiogroup" aria-label={bound === 'start' ? m.era_start_label() : m.era_end_label()}>
+    {#each milestones as milestone (milestone.id)}
+      {@const value = dateInputValueFromEpochDay(milestone.epochDay)}
+      <button
+        type="button"
+        role="radio"
+        class="era-milestone press"
+        aria-checked={editor[bound] === value}
+        data-era-milestone={bound}
+        onclick={() => (editor[bound] = value)}
+      >
+        <span class="era-milestone-name">{milestone.name}</span>
+        <span class="muted small">{fmtDay(milestone.epochDay, longDay)}</span>
+      </button>
+    {/each}
+  </div>
 {/snippet}
 
 <RecordSheet
@@ -194,14 +219,18 @@
             compact
             options={[
               { value: 'day', label: m.era_bound_day() },
+              ...(milestones.length ? [{ value: 'milestone', label: m.era_bound_milestone() }] : []),
               { value: 'open', label: m.era_bound_no_start() }
             ]}
-            value={editor.start === '' ? 'open' : 'day'}
-            onChange={(v) => (editor.start = v === 'open' ? '' : dateInputValueFromEpochDay(today))}
+            value={modes.start}
+            onChange={(v) => choose(editor, 'start', v as BoundMode)}
           />
-          {#if editor.start !== ''}
+          {#if modes.start === 'day'}
             <div class="era-bound-day" transition:disclose>
               <DatePicker name="era-start" bind:value={editor.start} ariaLabel={m.era_start_label()} />
+            </div>
+          {:else if modes.start === 'milestone'}
+            <div class="era-bound-day" transition:disclose>
               {@render fromMilestone(editor, 'start')}
             </div>
           {/if}
@@ -218,14 +247,18 @@
             compact
             options={[
               { value: 'day', label: m.era_bound_day() },
+              ...(milestones.length ? [{ value: 'milestone', label: m.era_bound_milestone() }] : []),
               { value: 'open', label: m.era_bound_open_end() }
             ]}
-            value={editor.end === '' ? 'open' : 'day'}
-            onChange={(v) => (editor.end = v === 'open' ? '' : dateInputValueFromEpochDay(today))}
+            value={modes.end}
+            onChange={(v) => choose(editor, 'end', v as BoundMode)}
           />
-          {#if editor.end !== ''}
+          {#if modes.end === 'day'}
             <div class="era-bound-day" transition:disclose>
               <DatePicker name="era-end" bind:value={editor.end} ariaLabel={m.era_end_label()} />
+            </div>
+          {:else if modes.end === 'milestone'}
+            <div class="era-bound-day" transition:disclose>
               {@render fromMilestone(editor, 'end')}
             </div>
           {/if}
@@ -279,10 +312,52 @@
      rather than side by side because a compact two-segment control and a
      long date already fill a 390px sheet on their own. */
   .era-bound,
-  .era-bound-day,
-  .era-milestones {
+  .era-bound-day {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+  }
+
+  /* About five rows tall, then it scrolls, so thirty milestones cost the
+     sheet no more room than five. */
+  .era-milestones {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(5.5 * var(--touch-target));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-block: 1px solid var(--outline);
+  }
+
+  .era-milestone {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--touch-target);
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-bottom: 1px solid var(--outline);
+    background: none;
+    color: var(--text);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .era-milestone:last-child {
+    border-bottom: 0;
+  }
+
+  .era-milestone[aria-checked='true'] {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  .era-milestone[aria-checked='true'] .muted {
+    color: inherit;
+  }
+
+  .era-milestone-name {
+    font-weight: 600;
   }
 </style>
