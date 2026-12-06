@@ -61,6 +61,7 @@
     'boot-failure-unreadable',
     'boot-failure-below-baseline',
     'boot-failure-engine',
+    'boot-failure-engine-too-old',
     'boot-failure-storage-full',
     'boot-failure-open-elsewhere',
     'boot-failure-unknown',
@@ -76,6 +77,7 @@
       raw: "Database schema version 50 is older than this build's baseline (78). It comes from a development build and cannot be migrated."
     },
     'boot-failure-engine': { kind: 'engine', raw: 'the database worker stopped: no message' },
+    'boot-failure-engine-too-old': { kind: 'engine-too-old', raw: 'navigator.storage.getDirectory is not a function' },
     'boot-failure-storage-full': { kind: 'storage-full', raw: 'database or disk is full' },
     'boot-failure-open-elsewhere': { kind: 'open-elsewhere', raw: 'NoModificationAllowedError: File already in use' },
     'boot-failure-unknown': { kind: 'unknown', raw: 'table entry already exists' },

@@ -46,6 +46,7 @@ export async function verifyGatesSayWhatHappened(report = (line) => console.log(
       'boot-failure-unreadable': { retry: true, wayOut: true },
       'boot-failure-below-baseline': { retry: false, wayOut: true },
       'boot-failure-engine': { retry: true, wayOut: false },
+      'boot-failure-engine-too-old': { retry: false, wayOut: false },
       'boot-failure-storage-full': { retry: true, wayOut: false },
       'boot-failure-unknown': { retry: true, wayOut: false }
     };
@@ -64,6 +65,13 @@ export async function verifyGatesSayWhatHappened(report = (line) => console.log(
       assert.equal(retry, want.retry ? 1 : 0, `${name}: retry offered ${retry}`);
       assert.equal(wayOut, want.wayOut ? 1 : 0, `${name}: way out offered ${wayOut}`);
       report(`${name}: "${sentence.slice(0, 60)}...", no raw text, retry ${retry}, way out ${wayOut}`);
+    }
+    // An engine too old says which engine to update: the WebView in the app, the browser on the web.
+    for (const [platform, want] of [['web', en.boot_failed_engine_too_old_web], ['android', en.boot_failed_engine_too_old_android]]) {
+      await scene(page, 'boot-failure-engine-too-old', platform);
+      const sentence = page.locator('[data-boot-failure="engine-too-old"] [data-boot-failure-sentence]');
+      await page.waitForFunction(([el, text]) => document.querySelector(el)?.textContent?.trim() === text, ['[data-boot-failure="engine-too-old"] [data-boot-failure-sentence]', want]);
+      report(`boot-failure-engine-too-old on ${platform}: "${(await sentence.innerText()).slice(0, 40)}..."`);
     }
 
     /* The bug-report control, on the clipboard's refusal: the same text then

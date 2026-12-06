@@ -10,11 +10,13 @@
      text sits behind one control for a bug report.
 
      The doors follow from the failure rather than being offered everywhere:
-     a retry is pointless for a development build's journal, and putting the
+     a retry is pointless for a development build's journal or for an engine
+     too old to have private file storage, and putting the
      previous copy back would reopen that same journal, so that failure gets
      the start-over way out instead, like a journal the key cannot read. */
   import { appWordmark } from '$lib/disguise/identity';
   import { prefs } from '$lib/data/prefs/store.svelte';
+  import { isAndroid } from '$lib/platform';
   import { m } from '$lib/paraglide/messages';
   import { bootState, restorePreviousJournal, retryBoot } from '$lib/stores/boot.svelte';
   import type { BootFailure } from '$lib/stores/boot-state';
@@ -30,6 +32,7 @@
     'below-baseline': () => m.boot_failed_below_baseline({ appName: appWordmark(prefs.disguise, m.app_name(), m.disguise_name()) }),
     'android-plaintext': m.ak_plaintext_journal,
     engine: m.boot_failed_engine,
+    'engine-too-old': () => (isAndroid() ? m.boot_failed_engine_too_old_android() : m.boot_failed_engine_too_old_web()),
     'storage-full': m.boot_failed_storage_full,
     'open-elsewhere': m.boot_failed_open_elsewhere,
     unknown: m.boot_failed_unknown
@@ -124,7 +127,7 @@
         {/if}
       </div>
     {/if}
-    {#if failure !== 'below-baseline'}
+    {#if failure !== 'below-baseline' && failure !== 'engine-too-old'}
       <div style="margin-top:var(--space-2)">
         <button class="btn btn-soft" data-retry-boot disabled={retrying} onclick={retry}>
           <span>{m.boot_retry_action()}</span>

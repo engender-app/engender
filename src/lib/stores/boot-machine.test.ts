@@ -420,6 +420,16 @@ test('a journal another tab holds open is named, in either browser’s wording',
   }
 });
 
+test('a browser engine without private file storage is named, not filed as unknown', () => {
+  for (const message of [
+    // Android 10 tablet, app 1.1.0: a WebView from before OPFS.
+    'navigator.storage.getDirectory is not a function',
+    "Cannot read properties of undefined (reading 'getDirectory')"
+  ]) {
+    expect(walk(started('web'), { type: 'boot-failed', message }).machine.boot.failure).toBe('engine-too-old');
+  }
+});
+
 test('a failure nobody has named yet is unknown, and still keeps its text for the bug report', () => {
   const failed = failedOpen(new Error('no such table: entry'));
   expect(failed.machine.boot).toMatchObject({ failure: 'unknown', error: 'no such table: entry' });
