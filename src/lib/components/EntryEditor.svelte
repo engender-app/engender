@@ -762,6 +762,11 @@
       }
       activeVideo = started;
       videoSecondsLeft = VIDEO_MAX_SECONDS;
+      /* The preview opens above the button that was just tapped, so on a
+         short screen it opened below the fold and the person had to scroll
+         to see themselves. */
+      await tick();
+      revealSection('video');
       /* The store enforces the cap; the editor collects it through the same
          owner as a tapped Stop. */
       started.capped.then(() => {
@@ -1390,16 +1395,16 @@
             </div>
           {/if}
           {#if activeVideo}
-            <div class="video-preview">
+            <div class="video-preview" in:mediaIn out:crossfade>
               <!-- Muted: routing the microphone back to the speaker would howl. -->
               <!-- svelte-ignore a11y_media_has_caption -->
               <video use:previewStream={activeVideo.stream} muted autoplay playsinline></video>
               <span class="video-countdown">0:{videoSecondsLeft.toString().padStart(2, '0')}</span>
             </div>
           {:else if compressingVideo}
-            <p class="video-hint">{m.video_compressing()}</p>
+            <p class="video-hint" in:mediaIn out:crossfade>{m.video_compressing()}</p>
           {:else}
-            <p class="video-hint">{m.video_recording_hint()}</p>
+            <p class="video-hint" in:mediaIn out:crossfade>{m.video_recording_hint()}</p>
           {/if}
           <div class="photo-row">
             <button
@@ -2330,6 +2335,11 @@
   .video-hint { margin: 0 0 var(--space-3); color: var(--text-2); font-size: 0.85rem; }
   .video-preview { position: relative; margin-bottom: var(--space-3); }
   .video-preview video {
+    /* A fixed height, not the shared rule's max-height alone: until the
+       stream reports its size the element is 150px tall, and the preview
+       grew under the person's eyes a moment after it appeared. The frame is
+       letterboxed inside the box instead. */
+    height: 40vh;
     /* Mirrored, because a preview of your own face that moves the wrong way
        when you do is disorienting. The recording itself is not flipped - only
        what the person sees while framing it. Sizing and background are
