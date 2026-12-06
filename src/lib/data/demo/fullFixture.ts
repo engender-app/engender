@@ -5,7 +5,8 @@
    states and keeps walkthrough expectations such as 150 entry days and five
    estradiol results. */
 
-import type { Journal } from '../journal/journal';
+import { openJournal, type Journal, type PhotoFileStore } from '../journal/journal';
+import type { SqliteDriver } from '../sqlite/driver';
 import { todayEpochDay, weekdayOfEpochDay } from '../epochDay';
 import { demoPhoto } from './journal-seed';
 import { PROGRESS_POSES, type ProgressPose } from '../journal/progressPhotos';
@@ -29,6 +30,22 @@ function rng(seed: number) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** The hosted demo's cold boot. One transaction rather than a commit per
+    write: the fixture is some 1500 writes, which took three seconds
+    committed one at a time. Journal writes join this transaction rather
+    than nesting, as in worker-seed.ts. */
+export async function seedFullFixtureInTransaction(
+  driver: SqliteDriver,
+  files: PhotoFileStore,
+  today: number,
+  locale: PersonaLocale
+): Promise<void> {
+  await driver.transaction(async (scope) => {
+    const joined: SqliteDriver = { ...scope, transaction: async (write) => write(joined) };
+    await seedFullFixture(openJournal(joined, files), today, locale);
+  });
 }
 
 export async function seedFullFixture(

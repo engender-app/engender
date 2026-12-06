@@ -1273,8 +1273,8 @@ async function prepareJournal(dataKey: Uint8Array<ArrayBuffer>, current: () => v
        (controls.ts). Before the preferences, so an interrupted seed is
        cleared and redone on the next boot. */
     if (__PUBLIC_DEMO__) {
-      const { seedFullFixture } = await import('../data/demo/fullFixture');
-      await seedFullFixture(journal!, todayEpochDay(), getLocale());
+      const { seedFullFixtureInTransaction } = await import('../data/demo/fullFixture');
+      await seedFullFixtureInTransaction(result.driver, photoFiles, todayEpochDay(), getLocale());
     }
     for (const [key, value] of Object.entries(demoPreferences()) as [PreferenceKey, never][]) {
       await preferences.set(key, value);
