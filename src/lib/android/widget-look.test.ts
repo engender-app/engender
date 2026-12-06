@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { argb, widgetLookSide, type WidgetTokens } from './widget-look';
+import { argb, composeWidgetLook, widgetLookSide, type WidgetTokens } from './widget-look';
 
 /* Trans light and teal light, as palettes.css writes them. */
 const trans: WidgetTokens = {
@@ -36,9 +36,35 @@ describe('widgetLookSide', () => {
 
   it('passes the page, ink and mood colours through untouched', () => {
     const side = widgetLookSide(trans, 'trans', false);
-    expect([side.bg, side.text, side.text2, side.outline]).toEqual([trans.bg, trans.text, trans.text2, trans.outline]);
+    expect([side.bg, side.text2, side.outline]).toEqual([trans.bg, trans.text2, trans.outline]);
     expect(side.mood).toEqual(trans.mood);
     expect(side.moodInk).toEqual(trans.moodInk);
+  });
+});
+
+describe('composeWidgetLook', () => {
+  const words = { title: 'How is today?', moods: ['awful', 'bad', 'meh', 'good', 'great'] };
+  const prefs = { palette: 'trans', moodPreset: 'teal', theme: 'system' as const };
+
+  it("sends the person's flag while disguise is off", () => {
+    const asked: string[] = [];
+    const look = composeWidgetLook({ ...prefs, disguise: false }, words, (palette, dark) => {
+      asked.push(palette);
+      return widgetLookSide(trans, palette, dark);
+    });
+    expect(asked).toContain('trans');
+    expect(look.flag.light.sun).not.toEqual([]);
+  });
+
+  it('never reads or sends the flag while disguise is on', () => {
+    const asked: string[] = [];
+    const look = composeWidgetLook({ ...prefs, disguise: true }, words, (palette, dark) => {
+      asked.push(palette);
+      return widgetLookSide(trans, palette, dark);
+    });
+    expect(asked).not.toContain('trans');
+    expect(look.flag).toEqual(look.notes);
+    expect(JSON.stringify(look)).not.toContain('#FF5BCEFA');
   });
 });
 

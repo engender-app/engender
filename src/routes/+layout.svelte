@@ -441,16 +441,17 @@
     syncLeaveCover(cover, getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
   });
 
-  /* The home-screen mood widget's colours and words (android/widget-look.ts). After the
-     stamp above, like the cover, and only once the journal is open: before that the
-     preferences are still the defaults, and the widget would show a flag that isn't the
-     person's. */
+  /* The home-screen mood widget's colours and words (android/widget-look.ts), only once
+     the journal is open: before that the preferences are still the defaults, and the
+     widget would show a flag that isn't the person's. documentChrome is called for the
+     root stamp the look reads its outline alpha from (19%, or 53% with more contrast),
+     so a contrast change sends a new look too. */
   $effect(() => {
     if (!isAndroid() || !journalShown) return;
     documentChrome(prefs, { prefersDark: systemDark.current, prefersReducedMotion: systemReducedMotion.current }, journalShown);
     syncWidgetLook(
       document,
-      { palette: prefs.palette, moodPreset: prefs.moodPreset, theme: prefs.theme },
+      { palette: prefs.palette, moodPreset: prefs.moodPreset, theme: prefs.theme, disguise: prefs.disguise },
       { title: m.home_log_heading(), moods: [1, 2, 3, 4, 5].map((step) => moodName(step)) }
     );
   });

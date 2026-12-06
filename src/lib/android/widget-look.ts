@@ -33,7 +33,6 @@ export interface WidgetSunRing {
 
 export interface WidgetLookSide {
   bg: string;
-  text: string;
   text2: string;
   outline: string;
   field: string;
@@ -74,7 +73,6 @@ export interface WidgetLook {
 export function widgetLookSide(tokens: WidgetTokens, palette: string, dark: boolean): WidgetLookSide {
   const base = {
     bg: tokens.bg,
-    text: tokens.text,
     text2: tokens.text2,
     outline: tokens.outline,
     mood: tokens.mood,
@@ -159,6 +157,32 @@ interface AndroidWidgetLookBridge {
 
 const bridge = registerAndroidPlugin<AndroidWidgetLookBridge>(androidPluginOwners.widgetLook);
 
+export interface WidgetLookPrefs {
+  palette: string;
+  moodPreset: string;
+  theme: 'system' | 'light' | 'dark';
+  disguise: boolean;
+}
+
+/** The whole look. While disguise is on the flag sides are the notes ones too: native
+    stores the look in plain app preferences, and the person's palette should not sit there
+    while the launcher, the widget and the rest of the outside show none of it. */
+export function composeWidgetLook(
+  prefs: WidgetLookPrefs,
+  words: { title: string; moods: string[] },
+  side: (palette: string, dark: boolean) => WidgetLookSide
+): WidgetLook {
+  const notes = { light: side('notes', false), dark: side('notes', true) };
+  return {
+    theme: prefs.theme,
+    title: words.title,
+    moods: words.moods,
+    faces: WIDGET_FACES,
+    flag: prefs.disguise ? notes : { light: side(prefs.palette, false), dark: side(prefs.palette, true) },
+    notes
+  };
+}
+
 let lastSent = '';
 
 /** Hands the widget its look, once per actual change: the effect that calls this runs on
@@ -166,21 +190,14 @@ let lastSent = '';
     placed widget. */
 export function syncWidgetLook(
   doc: Document,
-  prefs: { palette: string; moodPreset: string; theme: 'system' | 'light' | 'dark' },
+  prefs: WidgetLookPrefs,
   words: { title: string; moods: string[] },
   android = isAndroid()
 ): void {
   if (!android) return;
-  const side = (palette: string, dark: boolean) =>
-    widgetLookSide(readWidgetTokens(doc, palette, dark ? 'dark' : 'light', prefs.moodPreset), palette, dark);
-  const look: WidgetLook = {
-    theme: prefs.theme,
-    title: words.title,
-    moods: words.moods,
-    faces: WIDGET_FACES,
-    flag: { light: side(prefs.palette, false), dark: side(prefs.palette, true) },
-    notes: { light: side('notes', false), dark: side('notes', true) }
-  };
+  const look = composeWidgetLook(prefs, words, (palette, dark) =>
+    widgetLookSide(readWidgetTokens(doc, palette, dark ? 'dark' : 'light', prefs.moodPreset), palette, dark)
+  );
   const serialized = JSON.stringify(look);
   if (serialized === lastSent) return;
   lastSent = serialized;

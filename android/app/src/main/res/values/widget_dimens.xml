@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The mood widget's measures, from the comp it was signed off on: Today's field as an
-     84dp band, its sun at 0.42 of Today's size, faces at 44dp. -->
+<!-- The mood widget's measures: Today's field as an 84dp band, its sun at 0.42 of
+     Today's size, faces at 44dp. -->
 <resources>
     <!-- Before Android 12 the launcher does not round a widget, so it rounds itself. -->
     <dimen name="widget_radius">24dp</dimen>

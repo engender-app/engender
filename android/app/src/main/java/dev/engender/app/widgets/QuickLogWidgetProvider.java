@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.function.Function;
 
 import org.json.JSONException;
 
@@ -134,21 +135,20 @@ public class QuickLogWidgetProvider extends AppWidgetProvider {
         boolean systemNight = (res.getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
             == Configuration.UI_MODE_NIGHT_YES;
         boolean night = WidgetLook.night(look.theme, systemNight);
-        WidgetLook.Side day = look.side(disguised, pair ? false : night);
+        WidgetLook.Side day = look.side(disguised, !pair && night);
         WidgetLook.Side dark = look.side(disguised, pair || night);
 
         String title = look.title != null ? look.title : res.getString(R.string.widget_quick_log_title);
         String[] moods = look.moods != null ? look.moods : lowerCase(res.getStringArray(R.array.widget_mood_names));
 
-        color(views, R.id.widget_ground, "setColorFilter", day.bg, dark.bg, pair);
-        color(views, R.id.widget_band_ground, "setColorFilter", day.field, dark.field, pair);
+        setTint(views, R.id.widget_ground, day.bg, pair ? dark.bg : null);
+        setTint(views, R.id.widget_band_ground, day.field, pair ? dark.field : null);
         Typeface display = res.getFont(R.font.outfit_800);
         Typeface body = res.getFont(R.font.nunito_700);
         float titleSize = res.getDimension(R.dimen.widget_title_size);
         int titleHeight = res.getDimensionPixelSize(R.dimen.widget_title_height);
-        image(views, R.id.widget_header,
-            WidgetArt.text(title, display, titleSize, TITLE_SPACING, day.fieldInk, titleHeight),
-            pair ? WidgetArt.text(title, display, titleSize, TITLE_SPACING, dark.fieldInk, titleHeight) : null);
+        setImage(views, R.id.widget_header, day, pair ? dark : null,
+            side -> WidgetArt.text(title, display, titleSize, TITLE_SPACING, side.fieldInk, titleHeight));
         views.setContentDescription(R.id.widget_header, title);
 
         if (day.sunColors.length == 0) {
@@ -160,25 +160,24 @@ public class QuickLogWidgetProvider extends AppWidgetProvider {
             float top = res.getDimension(R.dimen.widget_radius);
             float bottom = res.getDimension(R.dimen.widget_band_radius);
             float line = res.getDimension(R.dimen.widget_sun_line);
-            image(views, R.id.widget_sun,
-                WidgetArt.sun(day.sunColors, day.sunRadii, radius, height, top, bottom, line),
-                pair ? WidgetArt.sun(dark.sunColors, dark.sunRadii, radius, height, top, bottom, line) : null);
+            setImage(views, R.id.widget_sun, day, pair ? dark : null,
+                side -> WidgetArt.sun(side.sunColors, side.sunRadii, radius, height, top, bottom, line));
         }
 
         int facePx = res.getDimensionPixelSize(R.dimen.widget_face);
         float labelSize = res.getDimension(R.dimen.widget_label_size);
         for (int i = 0; i < BUTTONS.length; i++) {
             int step = i + 1;
-            image(views, FACES[i],
-                WidgetArt.face(look.faces, step, day.mood[i], day.moodInk[i], day.outline, facePx),
-                pair ? WidgetArt.face(look.faces, step, dark.mood[i], dark.moodInk[i], dark.outline, facePx) : null);
+            int index = i;
+            setImage(views, FACES[i], day, pair ? dark : null,
+                side -> WidgetArt.face(look.faces, step, side.mood[index], side.moodInk[index], side.outline, facePx));
             if (disguised) {
                 views.setViewVisibility(LABELS[i], View.GONE);
             } else {
                 views.setViewVisibility(LABELS[i], View.VISIBLE);
-                image(views, LABELS[i],
-                    WidgetArt.text(moods[i], body, labelSize, 0f, day.text2, 0),
-                    pair ? WidgetArt.text(moods[i], body, labelSize, 0f, dark.text2, 0) : null);
+                String mood = moods[i];
+                setImage(views, LABELS[i], day, pair ? dark : null,
+                    side -> WidgetArt.text(mood, body, labelSize, 0f, side.text2, 0));
             }
             views.setContentDescription(BUTTONS[i], buttonLabel(disguised, moods[i]));
             views.setOnClickPendingIntent(BUTTONS[i],
@@ -187,16 +186,19 @@ public class QuickLogWidgetProvider extends AppWidgetProvider {
         return views;
     }
 
-    private static void color(RemoteViews views, int id, String method, int day, int night, boolean pair) {
-        if (pair && Build.VERSION.SDK_INT >= 31) views.setColorInt(id, method, day, night);
-        else views.setInt(id, method, day);
+    /** Tints a view's drawable; with a night colour, the launcher picks by night mode. */
+    private static void setTint(RemoteViews views, int id, int day, Integer night) {
+        if (night != null && Build.VERSION.SDK_INT >= 31) views.setColorInt(id, "setColorFilter", day, night);
+        else views.setInt(id, "setColorFilter", day);
     }
 
-    private static void image(RemoteViews views, int id, Bitmap day, Bitmap night) {
+    /** Draws a view's image from one side, or from both for the launcher to pick between. */
+    private static void setImage(RemoteViews views, int id, WidgetLook.Side day, WidgetLook.Side night,
+                                 Function<WidgetLook.Side, Bitmap> draw) {
         if (night != null && Build.VERSION.SDK_INT >= 31) {
-            views.setIcon(id, "setImageIcon", Icon.createWithBitmap(day), Icon.createWithBitmap(night));
+            views.setIcon(id, "setImageIcon", Icon.createWithBitmap(draw.apply(day)), Icon.createWithBitmap(draw.apply(night)));
         } else {
-            views.setImageViewBitmap(id, day);
+            views.setImageViewBitmap(id, draw.apply(day));
         }
     }
 

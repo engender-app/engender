@@ -41,7 +41,6 @@
   "flag": {
     "light": {
       "bg": "#FFF4F8FB",
-      "text": "#FF1B2B36",
       "text2": "#FF55707F",
       "outline": "#301B2B36",
       "mood": [
@@ -85,7 +84,6 @@
     },
     "dark": {
       "bg": "#FF0D141A",
-      "text": "#FFE8F1F7",
       "text2": "#FF9DB4C3",
       "outline": "#30E8F1F7",
       "mood": [
@@ -131,7 +129,6 @@
   "notes": {
     "light": {
       "bg": "#FFF3F4F6",
-      "text": "#FF1F2329",
       "text2": "#FF5B6370",
       "outline": "#301F2329",
       "mood": [
@@ -154,7 +151,6 @@
     },
     "dark": {
       "bg": "#FF121417",
-      "text": "#FFE8EAED",
       "text2": "#FFA0A7B1",
       "outline": "#30E8EAED",
       "mood": [
