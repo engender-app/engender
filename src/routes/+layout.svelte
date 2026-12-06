@@ -34,7 +34,7 @@
   import { documentChrome } from '$lib/data/prefs/documentChrome';
   import { applyStatusBarAppearance } from '$lib/native/status-bar-bridge';
   import { leaveCovers, syncLeaveCover } from '$lib/lock/leave-cover';
-  import { syncWidgetLook } from '$lib/android/widget-look';
+  import { syncWidgetLook } from '$lib/native/widget-look';
   import { accessModeHasSecret } from '$lib/data/journal-access-mode';
   import { outsideDisguise, tabIdentity } from '$lib/disguise/identity';
   import { saveBar, ui } from '$lib/stores/ui.svelte';
@@ -441,13 +441,13 @@
     syncLeaveCover(cover, getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
   });
 
-  /* The home-screen mood widget's colours and words (android/widget-look.ts), only once
+  /* The home-screen mood widget's colours and words (native/widget-look.ts), only once
      the journal is open: before that the preferences are still the defaults, and the
      widget would show a flag that isn't the person's. documentChrome is called for the
      root stamp the look reads its outline alpha from (19%, or 53% with more contrast),
      so a contrast change sends a new look too. */
   $effect(() => {
-    if (!isAndroid() || !journalShown) return;
+    if (!isNative() || !journalShown) return;
     documentChrome(prefs, { prefersDark: systemDark.current, prefersReducedMotion: systemReducedMotion.current }, journalShown);
     syncWidgetLook(
       document,

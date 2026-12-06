@@ -5,7 +5,7 @@
    app is closed. The neutral notes palette goes across too: native shows it while disguise
    is on, and the person's flag never reaches the home screen then. */
 
-import { isAndroid } from '../platform';
+import { isNative } from '../platform';
 import { parseMotifStripes, sunRings } from '../motion/flagSun';
 import { flagField } from '../theme/roles';
 import { MOOD_BLOCK, MOOD_EYE_RADIUS, MOOD_EYES, MOOD_FACES } from '../components/moodFace';
@@ -192,9 +192,9 @@ export function syncWidgetLook(
   doc: Document,
   prefs: WidgetLookPrefs,
   words: { title: string; moods: string[] },
-  android = isAndroid()
+  native = isNative()
 ): void {
-  if (!android) return;
+  if (!native) return;
   const look = composeWidgetLook(prefs, words, (palette, dark) =>
     widgetLookSide(readWidgetTokens(doc, palette, dark ? 'dark' : 'light', prefs.moodPreset), palette, dark)
   );

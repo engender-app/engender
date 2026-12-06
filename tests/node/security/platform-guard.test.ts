@@ -18,7 +18,8 @@ const ANDROID_ONLY: Record<string, string> = {
   'src/lib/navigation/navigationTransition.ts': 'tab transition holds are Android WebView workarounds',
   'src/lib/support/lastCrash.svelte.ts': 'native crash reports are Android only for now',
   'src/routes/+layout.svelte': 'retained-door preload is an Android WebView workaround',
-  'src/routes/settings/+page.svelte': 'the launcher icon shape row exists only on Android'
+  'src/routes/settings/+page.svelte': 'the launcher icon shape row exists only on Android',
+  'src/routes/settings/licences/+page.svelte': 'the Android libraries section lists what only the Android app ships'
 };
 
 function sources(): string[] {
