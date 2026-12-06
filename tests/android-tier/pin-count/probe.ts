@@ -9,7 +9,7 @@ import { androidPinBinding } from '../../../src/lib/data/pin-binding-bridge';
 import { localStorageAttempts } from '../../../src/lib/lock/attempt-store';
 import { androidLockTiming, androidPinAttempts, readAndroidPinAccounting } from '../../../src/lib/lock/lock-timing-bridge';
 import { readKeystoreFile } from '../../../src/lib/data/keystore-file';
-import { createNativeSqlite } from '../../../src/lib/data/sqlite/android-driver';
+import { createNativeSqlite } from '../../../src/lib/data/sqlite/native-driver';
 
 const store = localStorageAttempts();
 const binding = keystoreDeviceBinding(androidPinBinding);

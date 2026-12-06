@@ -6,7 +6,7 @@
 
 import { Capacitor } from '@capacitor/core';
 import type { PhotoFileStore } from '../journal/journal';
-import { androidPhotos } from './android-bridge';
+import { nativePhotos } from './native-bridge';
 import { PhotoChannelTimeoutError } from './channel-timeout';
 import { writeOverChannel } from './android-write-channel';
 
@@ -30,7 +30,7 @@ export function appPrivatePhotoFiles(directory = 'photos'): PhotoFileStore {
     /* A failure is not memoised. The plugin creates the directory on demand,
        and that can fail for reasons that pass - no space, or storage still
        locked before first unlock - so a later read gets to ask again. */
-    directoryUrl ??= androidPhotos
+    directoryUrl ??= nativePhotos
       .directoryPath({ directory })
       .then(({ path }) => Capacitor.convertFileSrc(path))
       .catch((error: unknown) => {
@@ -60,7 +60,7 @@ export function appPrivatePhotoFiles(directory = 'photos'): PhotoFileStore {
           if (!(error instanceof PhotoChannelTimeoutError)) throw error;
         }
       }
-      await androidPhotos.writeFile({ name, base64: toBase64(bytes), directory });
+      await nativePhotos.writeFile({ name, base64: toBase64(bytes), directory });
     },
     async read(name) {
       return fetchOne(name);
@@ -73,19 +73,19 @@ export function appPrivatePhotoFiles(directory = 'photos'): PhotoFileStore {
       return Promise.all(names.map(fetchOne));
     },
     async size(name) {
-      const { size } = await androidPhotos.sizeFile({ name, directory });
+      const { size } = await nativePhotos.sizeFile({ name, directory });
       return size;
     },
     async sizeMany(names) {
       if (names.length === 0) return [];
-      const { sizes } = await androidPhotos.sizeFiles({ names, directory });
+      const { sizes } = await nativePhotos.sizeFiles({ names, directory });
       return sizes;
     },
     async remove(name) {
-      await androidPhotos.removeFile({ name, directory });
+      await nativePhotos.removeFile({ name, directory });
     },
     async list() {
-      const { names } = await androidPhotos.listFiles({ directory });
+      const { names } = await nativePhotos.listFiles({ directory });
       return names;
     }
   };

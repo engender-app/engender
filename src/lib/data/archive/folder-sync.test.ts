@@ -18,14 +18,14 @@ import type { SqliteDriver } from '../sqlite/driver.ts';
 import { collect } from './container.ts';
 import { packArchive, type KeyDerivation } from './pack.ts';
 import { portablePreferences } from './payload.ts';
-import type { AutoExportStatus } from './android-auto-export-bridge.ts';
-import { androidAutoExport } from './android-auto-export-bridge.ts';
+import type { AutoExportStatus } from './native-auto-export-bridge.ts';
+import { nativeAutoExport } from './native-auto-export-bridge.ts';
 import { runFolderSync } from './folder-sync.ts';
 
 let android = true;
 vi.mock('../../platform', () => ({ platform: () => (android ? 'android' : 'web') }));
-vi.mock('./android-auto-export-bridge.ts', () => ({
-  androidAutoExport: {
+vi.mock('./native-auto-export-bridge.ts', () => ({
+  nativeAutoExport: {
     deriveKey: vi.fn(),
     stageFolderArchive: vi.fn(),
     finishFolderArchive: vi.fn()
@@ -84,7 +84,7 @@ const firstEntry = async (driver: SqliteDriver) =>
 
 /** Stages `bytes` as the folder's archive, modified at `at`. */
 function folderHolds(bytes: Uint8Array, at: number) {
-  vi.mocked(androidAutoExport.stageFolderArchive).mockResolvedValue({ path: '/cache/folder-sync.ttbackup', modifiedAt: at });
+  vi.mocked(nativeAutoExport.stageFolderArchive).mockResolvedValue({ path: '/cache/folder-sync.ttbackup', modifiedAt: at });
   return (path: string) => {
     assert.equal(path, '/cache/folder-sync.ttbackup');
     return (async function* () { yield bytes; })();
@@ -95,8 +95,8 @@ describe('runFolderSync', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     android = true;
-    vi.mocked(androidAutoExport.deriveKey).mockResolvedValue({ key: base64(SAVED_KEY) });
-    vi.mocked(androidAutoExport.finishFolderArchive).mockResolvedValue(ready);
+    vi.mocked(nativeAutoExport.deriveKey).mockResolvedValue({ key: base64(SAVED_KEY) });
+    vi.mocked(nativeAutoExport.finishFolderArchive).mockResolvedValue(ready);
   });
 
   test('a newer archive from the other device is merged, and its outcome recorded', async () => {
@@ -109,7 +109,7 @@ describe('runFolderSync', () => {
 
     assert.deepEqual(result, { outcome: 'merged', modifiedAt: 5000 });
     assert.equal((await firstEntry(b.driver)).note, 'written on the other phone');
-    assert.deepEqual(vi.mocked(androidAutoExport.finishFolderArchive).mock.calls, [[{ modifiedAt: 5000, outcome: 'merged' }]]);
+    assert.deepEqual(vi.mocked(nativeAutoExport.finishFolderArchive).mock.calls, [[{ modifiedAt: 5000, outcome: 'merged' }]]);
   });
 
   test("a muted era the other device stamped later is merged, so sync does not stop on it", async () => {
@@ -136,7 +136,7 @@ describe('runFolderSync', () => {
 
     assert.deepEqual(result, { outcome: 'wrong-password', modifiedAt: 6000 });
     assert.equal((await firstEntry(b.driver)).note, before.note);
-    assert.deepEqual(vi.mocked(androidAutoExport.finishFolderArchive).mock.calls, [[{ modifiedAt: 6000, outcome: 'wrong-password' }]]);
+    assert.deepEqual(vi.mocked(nativeAutoExport.finishFolderArchive).mock.calls, [[{ modifiedAt: 6000, outcome: 'wrong-password' }]]);
   });
 
   /* finding 1: a Merge that filled the device was recorded as "could not be read", and the
@@ -149,34 +149,34 @@ describe('runFolderSync', () => {
     const result = await runFolderSync(ready, { merge, read });
 
     assert.deepEqual(result, { outcome: 'no-space', modifiedAt: 6500 });
-    assert.deepEqual(vi.mocked(androidAutoExport.finishFolderArchive).mock.calls, [[{ modifiedAt: 6500, outcome: 'no-space' }]]);
+    assert.deepEqual(vi.mocked(nativeAutoExport.finishFolderArchive).mock.calls, [[{ modifiedAt: 6500, outcome: 'no-space' }]]);
   });
 
   /* Finding 2: copying the archive out of the folder filled the device, and
      the rejection only reached the console. */
   test('a copy out of the folder that runs out of space is reported, with nothing staged to move past', async () => {
-    vi.mocked(androidAutoExport.stageFolderArchive).mockRejectedValue(new Error('write failed: ENOSPC (No space left on device)'));
+    vi.mocked(nativeAutoExport.stageFolderArchive).mockRejectedValue(new Error('write failed: ENOSPC (No space left on device)'));
     const merge = vi.fn();
 
     const result = await runFolderSync(ready, { merge, read: vi.fn() });
 
     assert.deepEqual(result, { outcome: 'no-space', modifiedAt: 0 });
     assert.equal(merge.mock.calls.length, 0);
-    assert.deepEqual(vi.mocked(androidAutoExport.finishFolderArchive).mock.calls, [[{ modifiedAt: 0, outcome: 'no-space' }]]);
+    assert.deepEqual(vi.mocked(nativeAutoExport.finishFolderArchive).mock.calls, [[{ modifiedAt: 0, outcome: 'no-space' }]]);
   });
 
   test('a copy out of the folder that fails some other way still throws', async () => {
-    vi.mocked(androidAutoExport.stageFolderArchive).mockRejectedValue(new Error('destination-unavailable'));
+    vi.mocked(nativeAutoExport.stageFolderArchive).mockRejectedValue(new Error('destination-unavailable'));
     await assert.rejects(runFolderSync(ready, { merge: vi.fn(), read: vi.fn() }), /destination-unavailable/);
-    assert.equal(vi.mocked(androidAutoExport.finishFolderArchive).mock.calls.length, 0);
+    assert.equal(vi.mocked(nativeAutoExport.finishFolderArchive).mock.calls.length, 0);
   });
 
   test('nothing new in the folder merges nothing', async () => {
-    vi.mocked(androidAutoExport.stageFolderArchive).mockResolvedValue({ path: null });
+    vi.mocked(nativeAutoExport.stageFolderArchive).mockResolvedValue({ path: null });
     const merge = vi.fn();
     assert.deepEqual(await runFolderSync(ready, { merge, read: vi.fn() }), { outcome: 'none' });
     assert.equal(merge.mock.calls.length, 0);
-    assert.equal(vi.mocked(androidAutoExport.finishFolderArchive).mock.calls.length, 0);
+    assert.equal(vi.mocked(nativeAutoExport.finishFolderArchive).mock.calls.length, 0);
   });
 
   test('switched off, or with no folder or password, the folder is not looked at', async () => {
@@ -187,13 +187,13 @@ describe('runFolderSync', () => {
     ]) {
       assert.deepEqual(await runFolderSync(status, { merge: vi.fn(), read: vi.fn() }), { outcome: 'none' });
     }
-    assert.equal(vi.mocked(androidAutoExport.stageFolderArchive).mock.calls.length, 0);
+    assert.equal(vi.mocked(nativeAutoExport.stageFolderArchive).mock.calls.length, 0);
   });
 
   test("off Android this path makes no bridge call (the web's own is web-folder-sync.ts)", async () => {
     android = false;
     assert.deepEqual(await runFolderSync(ready, { merge: vi.fn(), read: vi.fn() }), { outcome: 'none' });
-    assert.equal(vi.mocked(androidAutoExport.stageFolderArchive).mock.calls.length, 0);
+    assert.equal(vi.mocked(nativeAutoExport.stageFolderArchive).mock.calls.length, 0);
   });
 
   test('a lock before Merge begins leaves the archive to be tried again', async () => {
@@ -201,26 +201,26 @@ describe('runFolderSync', () => {
     const read = folderHolds(await autoExport(a, SAVED_KEY), 7000);
     const stop = new AbortController();
     const merge = vi.fn();
-    vi.mocked(androidAutoExport.deriveKey).mockImplementation(async () => {
+    vi.mocked(nativeAutoExport.deriveKey).mockImplementation(async () => {
       stop.abort();
       return { key: base64(SAVED_KEY) };
     });
 
     await assert.rejects(runFolderSync(ready, { merge, read, signal: stop.signal }), { name: 'AbortError' });
     assert.equal(merge.mock.calls.length, 0);
-    assert.deepEqual(vi.mocked(androidAutoExport.finishFolderArchive).mock.calls, [[{ modifiedAt: 7000, outcome: 'cancelled' }]]);
+    assert.deepEqual(vi.mocked(nativeAutoExport.finishFolderArchive).mock.calls, [[{ modifiedAt: 7000, outcome: 'cancelled' }]]);
   });
 
   test('a lock while the archive is being opened leaves it to be tried again, even when opening then fails', async () => {
     const { a } = await twoDevices();
     const read = folderHolds(await autoExport(a, OTHER_KEY), 8000);
     const stop = new AbortController();
-    vi.mocked(androidAutoExport.deriveKey).mockImplementation(async () => {
+    vi.mocked(nativeAutoExport.deriveKey).mockImplementation(async () => {
       stop.abort();
       return { key: base64(SAVED_KEY) };
     });
 
     await assert.rejects(runFolderSync(ready, { merge: vi.fn(), read, signal: stop.signal }));
-    assert.deepEqual(vi.mocked(androidAutoExport.finishFolderArchive).mock.calls, [[{ modifiedAt: 8000, outcome: 'cancelled' }]]);
+    assert.deepEqual(vi.mocked(nativeAutoExport.finishFolderArchive).mock.calls, [[{ modifiedAt: 8000, outcome: 'cancelled' }]]);
   });
 });

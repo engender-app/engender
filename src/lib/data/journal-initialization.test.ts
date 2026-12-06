@@ -4,7 +4,7 @@ import { initializeJournal, journalAccessExists, JournalAlreadyExistsError } fro
 
 const native = vi.hoisted(() => ({ readCredential: vi.fn(), storage: vi.fn() }));
 vi.mock('../native/plugin-registry', () => ({ nativePluginOwners: { keystore: 'keystore' }, registerNativePlugin: () => native }));
-vi.mock('./sqlite/android-driver', () => ({ inspectAndroidJournal: native.storage }));
+vi.mock('./sqlite/native-driver', () => ({ inspectNativeJournal: native.storage }));
 beforeEach(() => { native.readCredential.mockResolvedValue({ initialized: false }); native.storage.mockResolvedValue({ exists: false, plaintext: false }); });
 
 vi.mock('../lock/keystore-bridge', () => ({ nativeKeystore: { status: vi.fn() } }));

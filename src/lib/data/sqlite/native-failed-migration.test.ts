@@ -18,14 +18,14 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createFakeSqlitePlugin, type FakeSqlitePlugin } from './test-support/fake-sqlite-plugin.ts';
 
-/* registerPlugin runs once, when android-driver.ts loads, so the mock hands
+/* registerPlugin runs once, when native-driver.ts loads, so the mock hands
    back a stand-in that forwards to whichever fake the test made last. */
 const plugin = vi.hoisted(() => ({ current: null as unknown as Record<string, (options: unknown) => unknown> }));
 vi.mock('@capacitor/core', () => ({
   registerPlugin: () => new Proxy({}, { get: (_target, method: string) => (options: unknown) => plugin.current[method](options) })
 }));
 
-const { createNativeSqlite } = await import('./android-driver.ts');
+const { createNativeSqlite } = await import('./native-driver.ts');
 const { boot } = await import('./boot.ts');
 const { runMigrations } = await import('./migration-runner.ts');
 

@@ -19,7 +19,7 @@
   import RegistryRow from '$lib/unprompted/RegistryRow.svelte';
   import { isNative } from '$lib/platform';
   import { notificationsTitle } from '$lib/notificationsTitle';
-  import { androidReminders, type AndroidReminderStatus } from '$lib/reminders/android-bridge';
+  import { nativeReminders, type NativeReminderStatus } from '$lib/reminders/native-bridge';
   import { disclose } from '$lib/motion/reveal';
   import { watchStatus } from '$lib/permissions/watchStatus';
   import {
@@ -48,16 +48,16 @@
 
   /* Every producer here posts through the same POST_NOTIFICATIONS
      permission, so one status/request pair covers the whole list. */
-  let notifyStatus = $state<AndroidReminderStatus | 'unreadable'>({ notifications: 'not-required', exactAlarms: 'not-required' });
+  let notifyStatus = $state<NativeReminderStatus | 'unreadable'>({ notifications: 'not-required', exactAlarms: 'not-required' });
 
   /* Re-read whenever the screen comes back to the front, because the way out of a refusal
      is Android's settings screen. A read the bridge refuses says it could not check, rather
      than calling notifications either on or off. */
-  let statusWatch: ReturnType<typeof watchStatus<AndroidReminderStatus | 'unreadable'>> | null = null;
+  let statusWatch: ReturnType<typeof watchStatus<NativeReminderStatus | 'unreadable'>> | null = null;
 
   async function requestNotifications() {
     try {
-      await androidReminders.requestNotificationPermission();
+      await nativeReminders.requestNotificationPermission();
     } catch (error) {
       console.error('Could not request notification permission', error);
     }
@@ -66,8 +66,8 @@
 
   $effect(() => {
     if (isWeb) return;
-    const watch = watchStatus<AndroidReminderStatus | 'unreadable'>({
-      read: () => androidReminders.getStatus(),
+    const watch = watchStatus<NativeReminderStatus | 'unreadable'>({
+      read: () => nativeReminders.getStatus(),
       unreadable: 'unreadable',
       apply: (next) => {
         notifyStatus = next;

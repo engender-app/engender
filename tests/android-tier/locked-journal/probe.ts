@@ -1,7 +1,7 @@
-import { appPrivatePhotoFiles } from '../../../src/lib/data/photos/android-file-store';
+import { appPrivatePhotoFiles } from '../../../src/lib/data/photos/native-file-store';
 import { encryptedFileStore } from '../../../src/lib/data/photos/encrypted-file-store';
 import { setupJournalPin } from '../../../src/lib/data/journal-pin';
-import { createNativeSqlite } from '../../../src/lib/data/sqlite/android-driver';
+import { createNativeSqlite } from '../../../src/lib/data/sqlite/native-driver';
 import { boot } from '../../../src/lib/data/sqlite/boot';
 import { openJournal } from '../../../src/lib/data/journal/journal';
 import { openPreferences } from '../../../src/lib/data/prefs/preferences';

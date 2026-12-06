@@ -70,7 +70,7 @@ filled journal through its normal migration. The current app adopts credential
 wraps into native durable storage and removes the old OPFS record, so the released
 rc.1 binary cannot unlock that adopted credential. The stage does not downgrade
 credentials or claim that reinstalling the old binary is supported.
-The command reuses `android-failed-migration.test.ts` for the closed-session Node
+The command reuses `native-failed-migration.test.ts` for the closed-session Node
 regression rather than adding another fake failure scenario.
 
 Runs retain logs, baseline ciphertext, screenshots and before/after tables under

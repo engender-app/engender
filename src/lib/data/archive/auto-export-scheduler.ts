@@ -8,7 +8,7 @@ import { m } from '$lib/paraglide/messages';
    what the notice actually says. */
 import { notificationText } from '../../unprompted/notificationText';
 import { quietHoursOf } from '../../unprompted/quietHours';
-import { androidAutoExport, type AutoExportStatus } from './android-auto-export-bridge';
+import { nativeAutoExport, type AutoExportStatus } from './native-auto-export-bridge';
 import type { FolderSyncResult } from './folder-sync';
 import { exportFailureNoticeStep } from './failureNotice';
 import { periodicCheck } from '../backgroundSchedulers';
@@ -38,7 +38,7 @@ async function reportFailure(failedNow: boolean, at: number, failureAt?: number)
   if (step.post) {
     const channelName = m.notif_export_failure_channel();
     try {
-      await androidAutoExport.notifyFailure({
+      await nativeAutoExport.notifyFailure({
         ...notificationText(
           { title: m.notif_export_failure_notice_title(), body: m.notif_export_failure_notice_body() },
           channelName,
@@ -102,7 +102,7 @@ function maybeRun() {
 
 async function run(owner: AbortController, now: number) {
   try {
-    const status = await androidAutoExport.status();
+    const status = await nativeAutoExport.status();
     owner.signal.throwIfAborted();
     // A held notice waits for quiet hours to end, not for another backup.
     await reportFailure(status.lastFailureAt != null, now, status.lastFailureAt ?? undefined);
@@ -147,7 +147,7 @@ async function run(owner: AbortController, now: number) {
     if (result.outcome === 'needs-destination') toast(m.exp_auto_reselect_needed());
     // Native delivery records its own timestamp. Use that same identity here
     // and on the next tick; packing failures have no native receipt.
-    const failure = await androidAutoExport.status();
+    const failure = await nativeAutoExport.status();
     await reportFailure(true, now,
       failure.lastFailureAt !== status.lastFailureAt ? failure.lastFailureAt ?? undefined : undefined);
   } catch (error) {

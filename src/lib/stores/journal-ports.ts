@@ -2,11 +2,11 @@
    Decoupled so photo file store creation never instantiates an unmanaged SQLite connection. */
 
 import { JOURNAL_DATABASE } from '../data/legacy-journal';
-import { createNativeSqlite } from '../data/sqlite/android-driver';
+import { createNativeSqlite } from '../data/sqlite/native-driver';
 import { createEncryptedWebSqlite } from '../data/sqlite/mc-driver';
 import type { WebSqlite } from '../data/sqlite/driver';
 import type { SqliteDriver } from '../data/sqlite/driver';
-import { appPrivatePhotoFiles } from '../data/photos/android-file-store';
+import { appPrivatePhotoFiles } from '../data/photos/native-file-store';
 import { opfsPhotoFiles } from '../data/photos/opfs-file-store';
 import { encryptedFileStore } from '../data/photos/encrypted-file-store';
 import type { PhotoFileStore } from '../data/journal/journal';

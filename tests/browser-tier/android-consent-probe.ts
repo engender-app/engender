@@ -2,7 +2,7 @@
    device has no screen lock or its key is invalid, and once the screen
    lock is back the prompt fires then, once.
 
-   AndroidKeyGate itself, mounted per case, with bootState moved through the same
+   NativeKeyGate itself, mounted per case, with bootState moved through the same
    transitions boot uses and Android Keystore stubbed at the Capacitor boundary
    (android-consent.html sets that stub up before this module loads). No case ever leaves
    the gate states: the journal field stays null and the status stays needs-authentication. */
@@ -10,7 +10,7 @@
 import { bootState } from '../../src/lib/stores/boot.svelte';
 import { bootStates, bootTransitions } from '../../src/lib/stores/boot-state';
 import { revokeRecoveryKey } from '../../src/lib/data/recovery-key';
-import AndroidKeyGate from '../../src/lib/components/AndroidKeyGate.svelte';
+import NativeKeyGate from '../../src/lib/components/NativeKeyGate.svelte';
 import { mountInto, publishFixture } from './mount.ts';
 import { publish } from '../probe-handshake.mjs';
 import '$lib/theme/fonts.css';
@@ -90,7 +90,7 @@ async function stateCell(state: GateState) {
   fake.unlockOutcome = 'cancelled';
   const target = document.createElement('div');
   document.getElementById('gate')!.append(target);
-  const mounted = mountInto(AndroidKeyGate, {}, target);
+  const mounted = mountInto(NativeKeyGate, {}, target);
   await frame(600);
 
   const read = {
@@ -124,7 +124,7 @@ async function repairSequence() {
   fake.unlockOutcome = 'cancelled';
   const target = document.createElement('div');
   document.getElementById('gate')!.append(target);
-  const mounted = mountInto(AndroidKeyGate, {}, target);
+  const mounted = mountInto(NativeKeyGate, {}, target);
 
   await frame(300);
   const firedBeforeRepair = unlockCalls();

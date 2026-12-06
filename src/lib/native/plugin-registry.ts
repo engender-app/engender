@@ -1,20 +1,20 @@
 import { registerPlugin } from '@capacitor/core';
 
 export const nativePluginOwners = {
-  sqlite: 'data/sqlite/android-driver',
+  sqlite: 'data/sqlite/native-driver',
   keystore: 'lock/keystore-bridge',
   pinBinding: 'data/pin-binding-bridge',
-  photos: 'data/photos/android-bridge',
-  reminders: 'reminders/android-bridge',
-  autoExport: 'data/archive/android-auto-export-bridge',
-  fileDelivery: 'data/archive/android-file-delivery-bridge',
-  disguise: 'disguise/android-bridge',
+  photos: 'data/photos/native-bridge',
+  reminders: 'reminders/native-bridge',
+  autoExport: 'data/archive/native-auto-export-bridge',
+  fileDelivery: 'data/archive/native-file-delivery-bridge',
+  disguise: 'disguise/native-bridge',
   lockTiming: 'lock/lock-timing-bridge',
   screenCapture: 'lock/screen-capture-bridge',
-  deviceReset: 'data/android-device-reset-bridge',
-  print: 'print/android-bridge',
+  deviceReset: 'data/native-device-reset-bridge',
+  print: 'print/native-bridge',
   sensitiveClipboard: 'data/recovery-key-clipboard-bridge',
-  permissions: 'permissions/android-bridge',
+  permissions: 'permissions/native-bridge',
   statusBar: 'native/status-bar-bridge',
   stepBack: 'native/step-back-bridge',
   nativeCrash: 'native/native-crash-bridge',
@@ -84,7 +84,7 @@ export function assertRequiredNativePluginsRegistered(
   );
 }
 
-export function assertAndroidRuntimePluginRegistry(): void {
+export function assertNativeRuntimePluginRegistry(): void {
   if (typeof window === 'undefined') return;
   const capacitor = (window as { Capacitor?: { Plugins?: Record<string, unknown> } }).Capacitor;
   assertRequiredNativePluginsRegistered(capacitor?.Plugins);

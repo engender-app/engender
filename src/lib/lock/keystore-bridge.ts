@@ -1,11 +1,11 @@
 /* The Capacitor end of the Keystore plugin.
 
-   Kept apart from android-key.ts so that the flow which decides whether the
+   Kept apart from native-key.ts so that the flow which decides whether the
    Journal opens is a pure function of the bridge's answers, testable on the
    Node tier against a fake, with no @capacitor/core anywhere near it. This
    file is the one line that cannot be. */
 
 import { nativePluginOwners, registerNativePlugin } from '../native/plugin-registry';
-import type { KeystoreBridge } from './android-key.ts';
+import type { KeystoreBridge } from './native-key.ts';
 
 export const nativeKeystore = registerNativePlugin<KeystoreBridge>(nativePluginOwners.keystore);

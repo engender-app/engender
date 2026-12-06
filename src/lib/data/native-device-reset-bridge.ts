@@ -8,10 +8,10 @@
 
 import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
 
-interface AndroidDeviceResetBridge {
+interface NativeDeviceResetBridge {
   wipe(): Promise<void>;
 }
 
-export const androidDeviceReset = registerNativePlugin<AndroidDeviceResetBridge>(
+export const nativeDeviceReset = registerNativePlugin<NativeDeviceResetBridge>(
   nativePluginOwners.deviceReset
 );

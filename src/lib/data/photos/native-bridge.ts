@@ -1,6 +1,6 @@
 import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
 
-interface AndroidPhotosBridge {
+interface NativePhotosBridge {
   /* A pick hands back tokens, not bytes: the bytes come afterwards over
      android-pick-channel.ts, or through readPickedChunk below on a WebView
      that cannot carry a structured clone. */
@@ -30,4 +30,4 @@ picker.ts owns the loop. */
   directoryPath(options?: { directory?: string }): Promise<{ path: string }>;
 }
 
-export const androidPhotos = registerNativePlugin<AndroidPhotosBridge>(nativePluginOwners.photos);
+export const nativePhotos = registerNativePlugin<NativePhotosBridge>(nativePluginOwners.photos);

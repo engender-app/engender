@@ -8,8 +8,8 @@ vi.mock('../../platform.ts', () => ({
   isNative: vi.fn()
 }));
 
-vi.mock('./android-bridge.ts', () => ({
-  androidPhotos: {
+vi.mock('./native-bridge.ts', () => ({
+  nativePhotos: {
     pickImages: vi.fn(),
     captureImage: vi.fn(),
     pickDocument: vi.fn(),
@@ -25,7 +25,7 @@ vi.mock('./android-pick-channel.ts', () => ({
 
 import { chooseFiles } from '../fileDialog.ts';
 import { isNative } from '../../platform.ts';
-import { androidPhotos } from './android-bridge.ts';
+import { nativePhotos } from './native-bridge.ts';
 import { PhotoChannelTimeoutError } from './channel-timeout';
 import { readPickedOverChannel } from './android-pick-channel.ts';
 import {
@@ -68,7 +68,7 @@ const noChannel = (): void => {
 const bridgeAnswers = (chunks: number[][]): void => {
   noChannel();
   let next = 0;
-  vi.mocked(androidPhotos.readPickedChunk).mockImplementation(async () => {
+  vi.mocked(nativePhotos.readPickedChunk).mockImplementation(async () => {
     const chunk = chunks[next];
     next += 1;
     return { base64: btoa(String.fromCharCode(...chunk)), done: next === chunks.length };
@@ -92,7 +92,7 @@ describe('androidPickedBytes', () => {
 
     expect(await androidPickedBytes('a-token')).toEqual(new Uint8Array([1, 2, 3]));
     expect(vi.mocked(readPickedOverChannel)).toHaveBeenCalledWith('a-token');
-    expect(vi.mocked(androidPhotos.readPickedChunk)).not.toHaveBeenCalled();
+    expect(vi.mocked(nativePhotos.readPickedChunk)).not.toHaveBeenCalled();
   });
 
   /* The floor: below the WebView versions that carry a structured clone the
@@ -101,7 +101,7 @@ describe('androidPickedBytes', () => {
     bridgeAnswers([[4, 5, 6]]);
 
     expect(await androidPickedBytes('a-token')).toEqual(new Uint8Array([4, 5, 6]));
-    expect(vi.mocked(androidPhotos.readPickedChunk)).toHaveBeenCalledWith({ token: 'a-token' });
+    expect(vi.mocked(nativePhotos.readPickedChunk)).toHaveBeenCalledWith({ token: 'a-token' });
   });
 
   /* The fallback's whole point after a 25 MB scan crosses as several bounded strings rather
@@ -123,7 +123,7 @@ describe('androidPickedBytes', () => {
     bridgeAnswers([[1, 2], [3], []]);
 
     expect(await androidPickedBytes('a-token')).toEqual(new Uint8Array([1, 2, 3]));
-    expect(vi.mocked(androidPhotos.readPickedChunk)).toHaveBeenCalledTimes(3);
+    expect(vi.mocked(nativePhotos.readPickedChunk)).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -134,7 +134,7 @@ describe('filePhotoPicker', () => {
 
   test('uses Android picker bytes on Android', async () => {
     vi.mocked(isNative).mockReturnValue(true);
-    vi.mocked(androidPhotos.pickImages).mockResolvedValue({ tokens: ['t1'] });
+    vi.mocked(nativePhotos.pickImages).mockResolvedValue({ tokens: ['t1'] });
     channelAnswers([1, 2, 3]);
 
     const picked = await readAll(await filePhotoPicker().pick());
@@ -147,18 +147,18 @@ describe('filePhotoPicker', () => {
      is asked for more than one. */
   test('asks the Android picker for several photos, as the web does', async () => {
     vi.mocked(isNative).mockReturnValue(true);
-    vi.mocked(androidPhotos.pickImages).mockResolvedValue({ tokens: [] });
+    vi.mocked(nativePhotos.pickImages).mockResolvedValue({ tokens: [] });
 
     await filePhotoPicker().pick();
 
-    expect(vi.mocked(androidPhotos.pickImages)).toHaveBeenCalledWith({ multiple: true });
+    expect(vi.mocked(nativePhotos.pickImages)).toHaveBeenCalledWith({ multiple: true });
   });
 
   /* Several photos at the ceiling is the shape this guards: fetched one at
      a time, so the heap holds one file rather than the whole multi-pick. */
   test('fetches a multi-pick one file at a time', async () => {
     vi.mocked(isNative).mockReturnValue(true);
-    vi.mocked(androidPhotos.pickImages).mockResolvedValue({ tokens: ['t1', 't2'] });
+    vi.mocked(nativePhotos.pickImages).mockResolvedValue({ tokens: ['t1', 't2'] });
     let inFlight = 0;
     vi.mocked(readPickedOverChannel).mockImplementation(async (token) => {
       expect(inFlight).toBe(0);
@@ -182,7 +182,7 @@ describe('filePhotoPicker', () => {
     const picked = await readAll(await filePhotoPicker().pick());
 
     expect(picked).toEqual([new Uint8Array([9, 8])]);
-    expect(vi.mocked(androidPhotos.pickImages)).not.toHaveBeenCalled();
+    expect(vi.mocked(nativePhotos.pickImages)).not.toHaveBeenCalled();
   });
 
   test('refuses a file over the ceiling without reading it', async () => {
@@ -221,13 +221,13 @@ describe('filePhotoPicker', () => {
      no token is ever handed out to fetch bytes with. */
   test('turns the Android too-large refusal into the same error the web ceiling throws', async () => {
     vi.mocked(isNative).mockReturnValue(true);
-    vi.mocked(androidPhotos.pickImages).mockRejectedValue(new Error('too-large'));
+    vi.mocked(nativePhotos.pickImages).mockRejectedValue(new Error('too-large'));
 
     await expect(filePhotoPicker().pick()).rejects.toMatchObject({
       constructor: PhotoTooLargeError,
     });
     expect(vi.mocked(readPickedOverChannel)).not.toHaveBeenCalled();
-    expect(vi.mocked(androidPhotos.readPickedChunk)).not.toHaveBeenCalled();
+    expect(vi.mocked(nativePhotos.readPickedChunk)).not.toHaveBeenCalled();
   });
 });
 
@@ -259,7 +259,7 @@ describe('filePhotoPicker selection budget', () => {
 
   test('refuses an Android selection over the count budget before any token is read', async () => {
     vi.mocked(isNative).mockReturnValue(true);
-    vi.mocked(androidPhotos.pickImages).mockResolvedValue({
+    vi.mocked(nativePhotos.pickImages).mockResolvedValue({
       tokens: Array.from({ length: MAX_PICK_COUNT + 1 }, (_, i) => `t${i}`)
     });
     channelAnswers([1]);
@@ -301,11 +301,11 @@ describe('filePhotoPicker selection budget', () => {
 
   test('asks the Android picker for one photo when single selection is asked for', async () => {
     vi.mocked(isNative).mockReturnValue(true);
-    vi.mocked(androidPhotos.pickImages).mockResolvedValue({ tokens: [] });
+    vi.mocked(nativePhotos.pickImages).mockResolvedValue({ tokens: [] });
 
     await filePhotoPicker().pick({ multiple: false });
 
-    expect(vi.mocked(androidPhotos.pickImages)).toHaveBeenCalledWith({ multiple: false });
+    expect(vi.mocked(nativePhotos.pickImages)).toHaveBeenCalledWith({ multiple: false });
   });
 });
 
@@ -321,7 +321,7 @@ test('a 45 MiB photo passes the raw photo ceiling before normalization', async (
 test('an unknown-size Android photo refused during reading keeps photo wording', async () => {
   vi.resetAllMocks();
   vi.mocked(isNative).mockReturnValue(true);
-  vi.mocked(androidPhotos.pickImages).mockResolvedValue({ tokens: ['unknown-size'] });
+  vi.mocked(nativePhotos.pickImages).mockResolvedValue({ tokens: ['unknown-size'] });
   vi.mocked(readPickedOverChannel).mockRejectedValue(new Error('too-large'));
   const [read] = await filePhotoPicker().pick();
   await expect(read()).rejects.toThrow(PhotoTooLargeError);
@@ -330,7 +330,7 @@ test('an unknown-size Android photo refused during reading keeps photo wording',
 test('an unknown-size Android document refused during reading keeps document wording', async () => {
   vi.resetAllMocks();
   vi.mocked(isNative).mockReturnValue(true);
-  vi.mocked(androidPhotos.pickDocument).mockResolvedValue({ token: 'unknown-size' });
+  vi.mocked(nativePhotos.pickDocument).mockResolvedValue({ token: 'unknown-size' });
   vi.mocked(readPickedOverChannel).mockRejectedValue(new Error('too-large'));
   await expect(documentPicker().pick()).rejects.toMatchObject({ constructor: DocumentRefusedError, kind: 'too-large' });
 });
@@ -342,7 +342,7 @@ describe('cameraPhotoPicker', () => {
 
   test('uses the Android camera capture bytes on Android', async () => {
     vi.mocked(isNative).mockReturnValue(true);
-    vi.mocked(androidPhotos.captureImage).mockResolvedValue({ token: 'shot' });
+    vi.mocked(nativePhotos.captureImage).mockResolvedValue({ token: 'shot' });
     channelAnswers([4, 5, 6]);
 
     const picked = await cameraPhotoPicker().pick();
@@ -353,7 +353,7 @@ describe('cameraPhotoPicker', () => {
 
   test('returns nothing if the Android camera is backed out of', async () => {
     vi.mocked(isNative).mockReturnValue(true);
-    vi.mocked(androidPhotos.captureImage).mockResolvedValue({ token: null });
+    vi.mocked(nativePhotos.captureImage).mockResolvedValue({ token: null });
 
     const picked = await cameraPhotoPicker().pick();
 
@@ -373,7 +373,7 @@ describe('cameraPhotoPicker', () => {
 
     expect(picked).toEqual([new Uint8Array([7])]);
     expect(vi.mocked(chooseFiles)).toHaveBeenCalledWith('image/*', { capture: 'environment' });
-    expect(vi.mocked(androidPhotos.captureImage)).not.toHaveBeenCalled();
+    expect(vi.mocked(nativePhotos.captureImage)).not.toHaveBeenCalled();
   });
 
   test('returns nothing if the web file dialog is dismissed', async () => {
@@ -404,7 +404,7 @@ describe('documentPicker', () => {
 
   test('uses the Android document pick on Android', async () => {
     vi.mocked(isNative).mockReturnValue(true);
-    vi.mocked(androidPhotos.pickDocument).mockResolvedValue({ token: 'doc' });
+    vi.mocked(nativePhotos.pickDocument).mockResolvedValue({ token: 'doc' });
     channelAnswers([1, 2, 3]);
 
     const picked = await documentPicker().pick();
@@ -418,7 +418,7 @@ describe('documentPicker', () => {
      bridge, exactly as it did before this ticket. */
   test('falls back to base64 for a document on a WebView without the channel', async () => {
     vi.mocked(isNative).mockReturnValue(true);
-    vi.mocked(androidPhotos.pickDocument).mockResolvedValue({ token: 'doc' });
+    vi.mocked(nativePhotos.pickDocument).mockResolvedValue({ token: 'doc' });
     bridgeAnswers([[7], [7]]);
 
     expect(await documentPicker().pick()).toEqual([new Uint8Array([7, 7])]);
@@ -426,7 +426,7 @@ describe('documentPicker', () => {
 
   test('returns nothing if the Android picker is backed out of', async () => {
     vi.mocked(isNative).mockReturnValue(true);
-    vi.mocked(androidPhotos.pickDocument).mockResolvedValue({ token: null });
+    vi.mocked(nativePhotos.pickDocument).mockResolvedValue({ token: null });
 
     const picked = await documentPicker().pick();
 
@@ -446,7 +446,7 @@ describe('documentPicker', () => {
 
     expect(picked).toEqual([new Uint8Array([9])]);
     expect(vi.mocked(chooseFiles)).toHaveBeenCalledWith('application/pdf,image/*');
-    expect(vi.mocked(androidPhotos.pickDocument)).not.toHaveBeenCalled();
+    expect(vi.mocked(nativePhotos.pickDocument)).not.toHaveBeenCalled();
   });
 
   test('returns nothing if the web file dialog is dismissed', async () => {
@@ -481,7 +481,7 @@ describe('documentPicker', () => {
 
   test('turns the Android too-large refusal into the same error the web ceiling throws', async () => {
     vi.mocked(isNative).mockReturnValue(true);
-    vi.mocked(androidPhotos.pickDocument).mockRejectedValue(new Error('too-large'));
+    vi.mocked(nativePhotos.pickDocument).mockRejectedValue(new Error('too-large'));
 
     await expect(documentPicker().pick()).rejects.toMatchObject({
       constructor: DocumentRefusedError,
@@ -495,14 +495,14 @@ test('a stalled pick channel falls back to chunked reads of the same token', asy
   bridgeAnswers([[4, 5, 6]]);
   vi.mocked(readPickedOverChannel).mockReturnValue(Promise.reject(new PhotoChannelTimeoutError('pick')));
   expect(await androidPickedBytes('stalled')).toEqual(new Uint8Array([4, 5, 6]));
-  expect(androidPhotos.readPickedChunk).toHaveBeenCalledWith({ token: 'stalled' });
+  expect(nativePhotos.readPickedChunk).toHaveBeenCalledWith({ token: 'stalled' });
 });
 
 test('a native pick failure propagates without trying the fallback', async () => {
-  vi.mocked(androidPhotos.readPickedChunk).mockClear();
+  vi.mocked(nativePhotos.readPickedChunk).mockClear();
   vi.mocked(readPickedOverChannel).mockReturnValue(Promise.reject(new Error('read failed')));
   await expect(androidPickedBytes('broken')).rejects.toThrow('read failed');
-  expect(androidPhotos.readPickedChunk).not.toHaveBeenCalled();
+  expect(nativePhotos.readPickedChunk).not.toHaveBeenCalled();
 });
 
 /* A pick that comes back while the app is locked must not be read into the
@@ -516,9 +516,9 @@ describe('a pick that returns while the app is locked', () => {
   });
 
   test.each([
-    ['photos', () => filePhotoPicker({ deferIf: () => true }), () => vi.mocked(androidPhotos.pickImages).mockResolvedValue({ tokens: ['a', 'b'] }), ['a', 'b']],
-    ['the camera', () => cameraPhotoPicker({ deferIf: () => true }), () => vi.mocked(androidPhotos.captureImage).mockResolvedValue({ token: 'c' }), ['c']],
-    ['a document', () => documentPicker({ deferIf: () => true }), () => vi.mocked(androidPhotos.pickDocument).mockResolvedValue({ token: 'd' }), ['d']]
+    ['photos', () => filePhotoPicker({ deferIf: () => true }), () => vi.mocked(nativePhotos.pickImages).mockResolvedValue({ tokens: ['a', 'b'] }), ['a', 'b']],
+    ['the camera', () => cameraPhotoPicker({ deferIf: () => true }), () => vi.mocked(nativePhotos.captureImage).mockResolvedValue({ token: 'c' }), ['c']],
+    ['a document', () => documentPicker({ deferIf: () => true }), () => vi.mocked(nativePhotos.pickDocument).mockResolvedValue({ token: 'd' }), ['d']]
   ] as const)('keeps only the tokens of %s', async (_name, make, answer, tokens) => {
     answer();
 
@@ -527,17 +527,17 @@ describe('a pick that returns while the app is locked', () => {
     expect(error).toBeInstanceOf(PickDeferredError);
     expect((error as PickDeferredError).tokens).toEqual(tokens);
     expect(vi.mocked(readPickedOverChannel)).not.toHaveBeenCalled();
-    expect(vi.mocked(androidPhotos.readPickedChunk)).not.toHaveBeenCalled();
+    expect(vi.mocked(nativePhotos.readPickedChunk)).not.toHaveBeenCalled();
   });
 
   test('reads as before while unlocked', async () => {
-    vi.mocked(androidPhotos.captureImage).mockResolvedValue({ token: 'c' });
+    vi.mocked(nativePhotos.captureImage).mockResolvedValue({ token: 'c' });
 
     expect(await cameraPhotoPicker({ deferIf: () => false }).pick()).toEqual([new Uint8Array([1, 2, 3])]);
   });
 
   test('a backed-out pick has nothing to keep', async () => {
-    vi.mocked(androidPhotos.captureImage).mockResolvedValue({ token: null });
+    vi.mocked(nativePhotos.captureImage).mockResolvedValue({ token: null });
 
     expect(await cameraPhotoPicker({ deferIf: () => true }).pick()).toEqual([]);
   });
@@ -552,7 +552,7 @@ describe('a lock that lands while the picked file is being read', () => {
     vi.resetAllMocks();
     vi.mocked(isNative).mockReturnValue(true);
     channelAnswers([1, 2, 3]);
-    vi.mocked(androidPhotos.reopenPicked).mockResolvedValue({ reopened: true });
+    vi.mocked(nativePhotos.reopenPicked).mockResolvedValue({ reopened: true });
   });
 
   const flipsAfterTheAnswer = () => {
@@ -573,9 +573,9 @@ describe('a lock that lands while the picked file is being read', () => {
   };
 
   test.each([
-    ['photos', (deferIf: () => boolean) => filePhotoPicker({ deferIf }), () => vi.mocked(androidPhotos.pickImages).mockResolvedValue({ tokens: ['a', 'b'] }), ['a', 'b'], ['a']],
-    ['the camera', (deferIf: () => boolean) => cameraPhotoPicker({ deferIf }), () => vi.mocked(androidPhotos.captureImage).mockResolvedValue({ token: 'c' }), ['c'], ['c']],
-    ['a document', (deferIf: () => boolean) => documentPicker({ deferIf }), () => vi.mocked(androidPhotos.pickDocument).mockResolvedValue({ token: 'd' }), ['d'], ['d']]
+    ['photos', (deferIf: () => boolean) => filePhotoPicker({ deferIf }), () => vi.mocked(nativePhotos.pickImages).mockResolvedValue({ tokens: ['a', 'b'] }), ['a', 'b'], ['a']],
+    ['the camera', (deferIf: () => boolean) => cameraPhotoPicker({ deferIf }), () => vi.mocked(nativePhotos.captureImage).mockResolvedValue({ token: 'c' }), ['c'], ['c']],
+    ['a document', (deferIf: () => boolean) => documentPicker({ deferIf }), () => vi.mocked(nativePhotos.pickDocument).mockResolvedValue({ token: 'd' }), ['d'], ['d']]
   ] as const)('hands %s back to native and keeps only the tokens', async (_name, make, answer, tokens, read) => {
     answer();
 
@@ -583,12 +583,12 @@ describe('a lock that lands while the picked file is being read', () => {
 
     expect(error).toBeInstanceOf(PickDeferredError);
     expect((error as PickDeferredError).tokens).toEqual(tokens);
-    for (const token of read) expect(vi.mocked(androidPhotos.reopenPicked)).toHaveBeenCalledWith({ token });
-    expect(vi.mocked(androidPhotos.reopenPicked)).toHaveBeenCalledTimes(read.length);
+    for (const token of read) expect(vi.mocked(nativePhotos.reopenPicked)).toHaveBeenCalledWith({ token });
+    expect(vi.mocked(nativePhotos.reopenPicked)).toHaveBeenCalledTimes(read.length);
   });
 
   test('a lock that lands after the first of several files stops the reading and defers them all', async () => {
-    vi.mocked(androidPhotos.pickImages).mockResolvedValue({ tokens: ['a', 'b', 'c'] });
+    vi.mocked(nativePhotos.pickImages).mockResolvedValue({ tokens: ['a', 'b', 'c'] });
     let asked = 0;
 
     const error = await outcome(() => filePhotoPicker({ deferIf: () => ++asked > 2 }).pick());
@@ -596,12 +596,12 @@ describe('a lock that lands while the picked file is being read', () => {
     expect(error).toBeInstanceOf(PickDeferredError);
     expect((error as PickDeferredError).tokens).toEqual(['a', 'b', 'c']);
     expect(vi.mocked(readPickedOverChannel)).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(androidPhotos.reopenPicked)).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(nativePhotos.reopenPicked)).toHaveBeenCalledTimes(2);
   });
 
   test('a token native can no longer redeem is reported lost, not deferred', async () => {
-    vi.mocked(androidPhotos.captureImage).mockResolvedValue({ token: 'c' });
-    vi.mocked(androidPhotos.reopenPicked).mockResolvedValue({ reopened: false });
+    vi.mocked(nativePhotos.captureImage).mockResolvedValue({ token: 'c' });
+    vi.mocked(nativePhotos.reopenPicked).mockResolvedValue({ reopened: false });
     let asked = 0;
 
     const error = await cameraPhotoPicker({ deferIf: () => ++asked > 1 }).pick().catch((caught: unknown) => caught);
@@ -611,10 +611,10 @@ describe('a lock that lands while the picked file is being read', () => {
   });
 
   test('a lock that never lands hands the bytes over as before', async () => {
-    vi.mocked(androidPhotos.captureImage).mockResolvedValue({ token: 'c' });
+    vi.mocked(nativePhotos.captureImage).mockResolvedValue({ token: 'c' });
 
     expect(await cameraPhotoPicker({ deferIf: () => false }).pick()).toEqual([new Uint8Array([1, 2, 3])]);
-    expect(vi.mocked(androidPhotos.reopenPicked)).not.toHaveBeenCalled();
+    expect(vi.mocked(nativePhotos.reopenPicked)).not.toHaveBeenCalled();
   });
 });
 
@@ -626,11 +626,11 @@ describe('a lock that lands while the picked photo is being normalized', () => {
     vi.resetAllMocks();
     vi.mocked(isNative).mockReturnValue(true);
     channelAnswers([1, 2, 3]);
-    vi.mocked(androidPhotos.reopenPicked).mockResolvedValue({ reopened: true });
+    vi.mocked(nativePhotos.reopenPicked).mockResolvedValue({ reopened: true });
   });
 
   test('recheck hands the files of the last pick back and defers it', async () => {
-    vi.mocked(androidPhotos.captureImage).mockResolvedValue({ token: 'c' });
+    vi.mocked(nativePhotos.captureImage).mockResolvedValue({ token: 'c' });
     let locked = false;
     const camera = cameraPhotoPicker({ deferIf: () => locked });
     expect(await camera.pick()).toEqual([new Uint8Array([1, 2, 3])]);
@@ -640,34 +640,34 @@ describe('a lock that lands while the picked photo is being normalized', () => {
 
     expect(error).toBeInstanceOf(PickDeferredError);
     expect((error as PickDeferredError).tokens).toEqual(['c']);
-    expect(vi.mocked(androidPhotos.reopenPicked)).toHaveBeenCalledWith({ token: 'c' });
+    expect(vi.mocked(nativePhotos.reopenPicked)).toHaveBeenCalledWith({ token: 'c' });
   });
 
   test('recheck does nothing while unlocked, and only once per pick', async () => {
-    vi.mocked(androidPhotos.captureImage).mockResolvedValue({ token: 'c' });
+    vi.mocked(nativePhotos.captureImage).mockResolvedValue({ token: 'c' });
     const camera = cameraPhotoPicker({ deferIf: () => false });
     await camera.pick();
 
     await camera.recheck!();
-    expect(vi.mocked(androidPhotos.reopenPicked)).not.toHaveBeenCalled();
+    expect(vi.mocked(nativePhotos.reopenPicked)).not.toHaveBeenCalled();
   });
 });
 
 describe('sharedPhotoTokens', () => {
   test('hands back the tokens native holds for a share', async () => {
-    vi.mocked(androidPhotos.takeShared).mockResolvedValue({ tokens: ['s1', 's2'] });
+    vi.mocked(nativePhotos.takeShared).mockResolvedValue({ tokens: ['s1', 's2'] });
     await expect(sharedPhotoTokens()).resolves.toEqual(['s1', 's2']);
   });
 
   test('refuses a shared photo over the ceiling the way the picker does', async () => {
-    vi.mocked(androidPhotos.takeShared).mockRejectedValue(new Error('too-large'));
+    vi.mocked(nativePhotos.takeShared).mockRejectedValue(new Error('too-large'));
     await expect(sharedPhotoTokens()).rejects.toBeInstanceOf(PhotoTooLargeError);
   });
 
   test('refuses a share bigger than a pick may be', async () => {
-    vi.mocked(androidPhotos.takeShared).mockRejectedValue(new Error('selection-too-large'));
+    vi.mocked(nativePhotos.takeShared).mockRejectedValue(new Error('selection-too-large'));
     await expect(sharedPhotoTokens()).rejects.toBeInstanceOf(MediaBudgetError);
-    vi.mocked(androidPhotos.takeShared).mockResolvedValue({ tokens: Array.from({ length: MAX_PICK_COUNT + 1 }, (_, i) => `t${i}`) });
+    vi.mocked(nativePhotos.takeShared).mockResolvedValue({ tokens: Array.from({ length: MAX_PICK_COUNT + 1 }, (_, i) => `t${i}`) });
     await expect(sharedPhotoTokens()).rejects.toBeInstanceOf(MediaBudgetError);
   });
 });

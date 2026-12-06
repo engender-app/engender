@@ -14,7 +14,7 @@
    (journal/backupPassword.ts) rather than a Keystore entry: each platform is a door. */
 
 import { archivePasswordProblem } from './password';
-import { androidAutoExport } from './android-auto-export-bridge';
+import { nativeAutoExport } from './native-auto-export-bridge';
 import type { BackupPasswordStore } from '../journal/backupPassword';
 
 /** Where the saved backup password lives. None of the three hands it back. */
@@ -25,9 +25,9 @@ interface BackupPasswordDoor {
 }
 
 const androidDoor: BackupPasswordDoor = {
-  has: async () => (await androidAutoExport.status()).hasPassword,
-  matches: async (password) => (await androidAutoExport.checkPassword({ password })).matches,
-  save: (password) => androidAutoExport.setPassword({ password })
+  has: async () => (await nativeAutoExport.status()).hasPassword,
+  matches: async (password) => (await nativeAutoExport.checkPassword({ password })).matches,
+  save: (password) => nativeAutoExport.setPassword({ password })
 };
 
 /** The web build's door, over the journal's archive area. */

@@ -22,7 +22,7 @@ vi.mock('@capacitor/core', () => ({
     )
 }));
 
-const { createNativeSqlite } = await import('./android-driver.ts');
+const { createNativeSqlite } = await import('./native-driver.ts');
 
 beforeEach(() => {
   sent.length = 0;
@@ -113,9 +113,9 @@ test('a statement that fails on its own reports its own error', async () => {
 });
 
 test('the two calls made with no driver open carry no number', async () => {
-  const { deleteAndroidDatabase, inspectAndroidJournal } = await import('./android-driver.ts');
-  void deleteAndroidDatabase('journal');
-  void inspectAndroidJournal('journal');
+  const { deleteNativeDatabase, inspectNativeJournal } = await import('./native-driver.ts');
+  void deleteNativeDatabase('journal');
+  void inspectNativeJournal('journal');
   await flush();
 
   expect(sent.map((call) => [call.method, call.options.seq])).toEqual([
@@ -127,8 +127,8 @@ test('the two calls made with no driver open carry no number', async () => {
 /* The start-over wipe runs from a locked gate, in a process where nothing has opened the
    journal, so the plugin has no open of its own to learn the file from. It has to be told. */
 test('the start-over wipe names the database it deletes', async () => {
-  const { deleteAndroidDatabase } = await import('./android-driver.ts');
-  void deleteAndroidDatabase('engender.sqlite3');
+  const { deleteNativeDatabase } = await import('./native-driver.ts');
+  void deleteNativeDatabase('engender.sqlite3');
   await flush();
 
   expect(sent.find((call) => call.method === 'deleteDatabase')?.options).toEqual({ name: 'engender.sqlite3' });
@@ -163,8 +163,8 @@ test('a file operation made after the close waits for it, then goes on a session
 });
 
 test('storage survey reports retained ciphertext without opening a connection', async () => {
-  const { inspectAndroidJournal } = await import('./android-driver');
-  const result = inspectAndroidJournal('journal');
+  const { inspectNativeJournal } = await import('./native-driver');
+  const result = inspectNativeJournal('journal');
   expect(sent.map(call => call.method)).toEqual(['isPlaintextDatabase']);
   sent[0].answer({ exists: true, plaintext: false });
   await expect(result).resolves.toEqual({ exists: true, plaintext: false });

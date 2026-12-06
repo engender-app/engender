@@ -1,4 +1,4 @@
-import { androidAutoExport } from '../../../src/lib/data/archive/android-auto-export-bridge';
+import { nativeAutoExport } from '../../../src/lib/data/archive/native-auto-export-bridge';
 import { runNativeAutoExport } from '../../../src/lib/data/archive/native-auto-export';
 import { openArchive } from '../../../src/lib/data/archive/pack';
 import { emptyArchiveJournal } from '../../../src/lib/data/journal/archiveSections';
@@ -42,8 +42,8 @@ const probe = {
   result: null as unknown,
   ready: false,
   async pickPowerCutDestination() {
-    const picked = await androidAutoExport.pickDestination();
-    await androidAutoExport.configure({ enabled: true, schedule: 'weekly' });
+    const picked = await nativeAutoExport.pickDestination();
+    await nativeAutoExport.configure({ enabled: true, schedule: 'weekly' });
     return picked;
   },
   async run(count: number, scheduled = false) {
@@ -99,10 +99,10 @@ const probe = {
     probe.ready = false;
     try {
       const { setupJournalPassphrase } = await import('../../../src/lib/data/journal-passphrase');
-      const { createNativeSqlite } = await import('../../../src/lib/data/sqlite/android-driver');
+      const { createNativeSqlite } = await import('../../../src/lib/data/sqlite/native-driver');
       const { boot } = await import('../../../src/lib/data/sqlite/boot');
       const { openJournal } = await import('../../../src/lib/data/journal/journal');
-      const { appPrivatePhotoFiles } = await import('../../../src/lib/data/photos/android-file-store');
+      const { appPrivatePhotoFiles } = await import('../../../src/lib/data/photos/native-file-store');
       const { encryptedFileStore } = await import('../../../src/lib/data/photos/encrypted-file-store');
       const key = await setupJournalPassphrase('synthetic current journal credential');
       const sqlite = createNativeSqlite('native-backup-protected.sqlite3', key);
@@ -131,9 +131,9 @@ const probe = {
       try { await unlockJournalPassphrase('wrong synthetic credential'); } catch { rejectedWrongSecret = true; }
       if (!rejectedWrongSecret) throw new Error('wrong journal credential accepted');
       const key = await unlockJournalPassphrase('synthetic current journal credential');
-      const { createNativeSqlite } = await import('../../../src/lib/data/sqlite/android-driver');
+      const { createNativeSqlite } = await import('../../../src/lib/data/sqlite/native-driver');
       const { openJournal } = await import('../../../src/lib/data/journal/journal');
-      const { appPrivatePhotoFiles } = await import('../../../src/lib/data/photos/android-file-store');
+      const { appPrivatePhotoFiles } = await import('../../../src/lib/data/photos/native-file-store');
       const { encryptedFileStore } = await import('../../../src/lib/data/photos/encrypted-file-store');
       const { attachJournal, journalIsOpen, journalIsClosing } = await import('../../../src/lib/data/live/journal.svelte');
       const { openPreferences } = await import('../../../src/lib/data/prefs/preferences');
@@ -144,14 +144,14 @@ const probe = {
       await live.entries.upsertEntry({ epochDay: 20001, mood: 4, note: 'After authenticated unlock', dims: {}, tags: [] });
       await attachPreferences(await openPreferences(sqlite.driver));
       attachJournal(live);journalIsOpen();
-      await androidAutoExport.setPassword({ password });
+      await nativeAutoExport.setPassword({ password });
       const began = Date.now();
       startAutoExportScheduler();
       const deadline = began + 60000;
-      let status = await androidAutoExport.status();
+      let status = await nativeAutoExport.status();
       while ((status.lastSnapshotAt ?? 0) < began && Date.now() < deadline) {
         await new Promise(resolve => setTimeout(resolve, 100));
-        status = await androidAutoExport.status();
+        status = await nativeAutoExport.status();
       }
       stopAutoExportScheduler();
       if ((status.lastSnapshotAt ?? 0) < began || status.deferredAt != null) throw new Error('production unlock scheduler did not catch up');
@@ -176,10 +176,10 @@ const probe = {
       }
       if(attachments!==2)throw new Error('protected attachment count differs');
       const reopened = await openArchive((async function*(){yield bytes;})(), password);
-      const { createNativeSqlite } = await import('../../../src/lib/data/sqlite/android-driver');
+      const { createNativeSqlite } = await import('../../../src/lib/data/sqlite/native-driver');
       const { boot } = await import('../../../src/lib/data/sqlite/boot');
       const { openJournal } = await import('../../../src/lib/data/journal/journal');
-      const { appPrivatePhotoFiles } = await import('../../../src/lib/data/photos/android-file-store');
+      const { appPrivatePhotoFiles } = await import('../../../src/lib/data/photos/native-file-store');
       const { encryptedFileStore } = await import('../../../src/lib/data/photos/encrypted-file-store');
       const key = crypto.getRandomValues(new Uint8Array(32));
       const sqlite = createNativeSqlite('native-backup-restored.sqlite3', key);
@@ -208,11 +208,11 @@ const probe = {
     probe.newJournalStep = 'loading setup';
     try {
       const { setupJournalPassphrase } = await import('../../../src/lib/data/journal-passphrase');
-      const { createNativeSqlite } = await import('../../../src/lib/data/sqlite/android-driver');
+      const { createNativeSqlite } = await import('../../../src/lib/data/sqlite/native-driver');
       const { JOURNAL_DATABASE } = await import('../../../src/lib/data/legacy-journal');
       const { boot } = await import('../../../src/lib/data/sqlite/boot');
       const { openJournal } = await import('../../../src/lib/data/journal/journal');
-      const { appPrivatePhotoFiles } = await import('../../../src/lib/data/photos/android-file-store');
+      const { appPrivatePhotoFiles } = await import('../../../src/lib/data/photos/native-file-store');
       const { encryptedFileStore } = await import('../../../src/lib/data/photos/encrypted-file-store');
       probe.newJournalStep = 'creating credentials';
       const key = await setupJournalPassphrase('synthetic new journal credential');
@@ -307,7 +307,7 @@ const probe = {
   async hold() {
     probe.ready = false;
     try {
-      probe.heldTransfer = (await androidAutoExport.beginBackup({ fileName: 'auto-held.ttbackup', snapshotAt: Date.now() })).transferId;
+      probe.heldTransfer = (await nativeAutoExport.beginBackup({ fileName: 'auto-held.ttbackup', snapshotAt: Date.now() })).transferId;
       probe.result = { held: true };
     } catch (error) { probe.result = { error: String(error) }; }
     probe.ready = true;
@@ -315,21 +315,21 @@ const probe = {
   async appendHeld() {
     probe.ready = false;
     try {
-      await androidAutoExport.appendBackup({ transferId: probe.heldTransfer!, offset: 0, base64: btoa('GDIARY') });
+      await nativeAutoExport.appendBackup({ transferId: probe.heldTransfer!, offset: 0, base64: btoa('GDIARY') });
       probe.result = { appended: true };
     } catch (error) { probe.result = { rejected: String(error) }; }
     probe.ready = true;
   },
   async abortHeld() {
     probe.ready = false;
-    await androidAutoExport.abortBackup({ transferId: probe.heldTransfer! });
+    await nativeAutoExport.abortBackup({ transferId: probe.heldTransfer! });
     probe.heldTransfer = null;
     probe.result = { aborted: true };
     probe.ready = true;
   },
   async disable() {
     probe.ready = false;
-    try { probe.result = await androidAutoExport.configure({ enabled: false, schedule: 'weekly' }); }
+    try { probe.result = await nativeAutoExport.configure({ enabled: false, schedule: 'weekly' }); }
     catch (error) { probe.result = { rejected: String(error) }; }
     probe.ready = true;
   },
@@ -342,24 +342,24 @@ const probe = {
   },
   async invalid(kind: string) {
     probe.ready = false;
-    const { transferId } = await androidAutoExport.beginBackup({ fileName: 'incomplete.ttbackup' });
+    const { transferId } = await nativeAutoExport.beginBackup({ fileName: 'incomplete.ttbackup' });
     try {
       if (kind === 'interrupted') {
-        await androidAutoExport.appendBackup({ transferId, offset: 0, base64: btoa('GDIARY') });
-        await androidAutoExport.abortBackup({ transferId });
+        await nativeAutoExport.appendBackup({ transferId, offset: 0, base64: btoa('GDIARY') });
+        await nativeAutoExport.abortBackup({ transferId });
       } else if (kind === 'empty-piece') {
-        await androidAutoExport.appendBackup({ transferId, offset: 0, base64: '' });
+        await nativeAutoExport.appendBackup({ transferId, offset: 0, base64: '' });
       }
-      await androidAutoExport.finishBackup({ transferId, byteLength: 0, sha256: '0'.repeat(64) });
+      await nativeAutoExport.finishBackup({ transferId, byteLength: 0, sha256: '0'.repeat(64) });
       probe.result = { error: 'invalid delivery accepted' };
     } catch (error) { probe.result = { rejected: String(error) }; }
-    finally { await androidAutoExport.abortBackup({ transferId }); }
+    finally { await nativeAutoExport.abortBackup({ transferId }); }
     probe.ready = true;
   }
 };
 
 Object.assign(window, { backupProbe: probe });
-androidAutoExport.setPassword({ password }).then(() => { probe.ready = true; }).catch((error) => {
+nativeAutoExport.setPassword({ password }).then(() => { probe.ready = true; }).catch((error) => {
   probe.result = { error: String(error) };
   probe.ready = true;
 });

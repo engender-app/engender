@@ -1,6 +1,6 @@
 import type { Reminder } from '$lib/data/types';
 import type { QuietHours } from '$lib/unprompted/quietHours';
-import type { AndroidReminderSyncPayload, AndroidReminderTexts } from './android-bridge';
+import type { NativeReminderSyncPayload, NativeReminderTexts } from './native-bridge';
 
 export function buildAndroidReminderPayload(input: {
   reminders: Reminder[];
@@ -10,8 +10,8 @@ export function buildAndroidReminderPayload(input: {
   latestEntryEpochDay: number | null;
   hideNotificationTitles: boolean;
   quietHours: QuietHours;
-  texts: AndroidReminderTexts;
-}): AndroidReminderSyncPayload {
+  texts: NativeReminderTexts;
+}): NativeReminderSyncPayload {
   return {
     reminders: input.reminders.map((reminder) => ({ ...reminder })),
     checkInEnabled: input.checkInEnabled,

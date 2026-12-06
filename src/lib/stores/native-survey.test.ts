@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { surveyAndroid } from './android-survey.ts';
+import { surveyNative } from './native-survey.ts';
 
 /** Three questions that answer only when told to, recording the order they
     were asked in. */
@@ -25,7 +25,7 @@ function held() {
 
 test('all three questions are asked before any of them answers', async () => {
   const { asked, answers, ports } = held();
-  const survey = surveyAndroid(ports);
+  const survey = surveyNative(ports);
   await Promise.resolve();
 
   /* Asked one after another, only the first would have gone out by now, and
@@ -46,7 +46,7 @@ test('all three questions are asked before any of them answers', async () => {
 });
 
 test('a key whose authentication requirement is unknown reads as requiring it', async () => {
-  const survey = await surveyAndroid({
+  const survey = await surveyNative({
     readKeystoreSource: async () => null,
     keystoreStatus: async () => ({ hasKey: true }),
     inspectJournal: async () => ({ exists: false, plaintext: false })

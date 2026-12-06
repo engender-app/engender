@@ -82,7 +82,7 @@ public class AutoExportPlugin extends Plugin {
     private static final String KEY_FOLDER_LAST_AT = "folderLastAt";
     /** The copy of another device's archive a folder sync reads, in the
         cache rather than read through the bridge: the WebView fetches it
-        from the local server as bytes (android-file-store.ts). */
+        from the local server as bytes (native-file-store.ts). */
     static final String FOLDER_STAGE = "folder-sync.ttbackup";
 
     private static final String KEYSTORE = "AndroidKeyStore";

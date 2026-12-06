@@ -23,7 +23,7 @@ import {
   SchemaTooNewError
 } from '../data/sqlite/migration-runner.ts';
 import { spaceShortage } from '../data/spaceShortage.ts';
-import type { AndroidKeyResult } from '../lock/android-key.ts';
+import type { NativeKeyResult } from '../lock/native-key.ts';
 import { bootStates, bootTransitions, type BootFailure, type BootState } from './boot-state.ts';
 
 type BootPlatform = Platform;
@@ -60,7 +60,7 @@ export type BootEvent =
   | { type: 'device-key-unavailable' }
   /** What Android Keystore answered, whole. Which of the two destinations it
       means is decided here, not by the caller reading `kind`. */
-  | { type: 'android-key-answered'; result: AndroidKeyResult }
+  | { type: 'android-key-answered'; result: NativeKeyResult }
   /** `unlocked` is whether somebody authenticated to get this key. A typed
       passphrase and an Android prompt both satisfy the casual-access gate;
       a key the platform handed over unasked does not. `secretAuthenticated`
@@ -407,7 +407,7 @@ export type DeviceBoundSetupResult = 'ok' | 'needs-device-lock' | 'device-bound-
 
     Named for the mode rather than for a "skip": device-bound is
     one of the module's equal choices now, not the way past a wall. */
-export function deviceBoundSetupOutcome(result: AndroidKeyResult): DeviceBoundSetupResult {
+export function deviceBoundSetupOutcome(result: NativeKeyResult): DeviceBoundSetupResult {
   if (result.kind === 'key') return 'ok';
   return result.kind === 'refused' && result.authentication.wayForward === 'setDeviceLock'
     ? 'needs-device-lock'

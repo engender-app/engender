@@ -10,18 +10,18 @@
    same contract both drivers satisfy. */
 
 import { Capacitor } from '@capacitor/core';
-import { androidAutoExport } from '../../../src/lib/data/archive/android-auto-export-bridge';
+import { nativeAutoExport } from '../../../src/lib/data/archive/native-auto-export-bridge';
 import { runNativeAutoExport } from '../../../src/lib/data/archive/native-auto-export';
 import { openArchive } from '../../../src/lib/data/archive/pack';
 import { portablePreferences } from '../../../src/lib/data/archive/payload';
 import { PREFERENCE_DEFAULTS } from '../../../src/lib/data/prefs/catalogue';
 import type { ArchiveSnapshot } from '../../../src/lib/data/journal/archive';
 import { boot } from '../../../src/lib/data/sqlite/boot.ts';
-import { createNativeSqlite } from '../../../src/lib/data/sqlite/android-driver.ts';
+import { createNativeSqlite } from '../../../src/lib/data/sqlite/native-driver.ts';
 import { openJournal } from '../../../src/lib/data/journal/journal.ts';
 import { recordingDriver } from '../../../src/lib/data/sqlite/test-support/recording-driver.ts';
 import { encryptedFileStore } from '../../../src/lib/data/photos/encrypted-file-store.ts';
-import { appPrivatePhotoFiles } from '../../../src/lib/data/photos/android-file-store.ts';
+import { appPrivatePhotoFiles } from '../../../src/lib/data/photos/native-file-store.ts';
 import { thumbFileName } from '../../../src/lib/data/photos/names.ts';
 import { addJournalPassphrase, unlockJournalPassphrase } from '../../../src/lib/data/journal-passphrase.ts';
 import { sweepOrphanPhotos } from '../../../src/lib/data/journal/photos.ts';
@@ -115,7 +115,7 @@ const waitFor = async (condition: () => boolean, timeoutMs = 180_000) => {
 async function measureAutomaticBackup(snapshot: ArchiveSnapshot, days: number) {
   window.__backupBenchmarkRequest = { days, phase: 'configure' };
   await waitFor(() => window.__backupBenchmarkConfigured === days);
-  await androidAutoExport.setPassword({ password: BACKUP_PASSWORD });
+  await nativeAutoExport.setPassword({ password: BACKUP_PASSWORD });
   const preferences = { ...PREFERENCE_DEFAULTS, name: 'Long journal' };
   const crossings = { calls: 0, bytes: 0, base64Characters: 0, maxPieceBytes: 0, maxBase64Characters: 0, maxInFlight: 0 };
   const bridge = Capacitor as typeof Capacitor & {
@@ -150,7 +150,7 @@ async function measureAutomaticBackup(snapshot: ArchiveSnapshot, days: number) {
   if (!crossings.calls || crossings.maxPieceBytes > 1024 * 1024 + 28 || crossings.maxInFlight !== 1) {
     throw new Error(`automatic backup transfer is not bounded: ${JSON.stringify(crossings)}`);
   }
-  const status = await androidAutoExport.status();
+  const status = await nativeAutoExport.status();
   const remainingDueMs = Math.max(0, (status.nextDueAt ?? 0) - Date.now());
   window.__backupBenchmarkRequest = { days, phase: 'deliver' };
   // Natural due delay, three minutes for worker delivery, then copy/poll margin.

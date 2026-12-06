@@ -4,11 +4,11 @@ import type { ArchiveSnapshot } from '../journal/archive.ts';
 import { emptyArchiveJournal } from '../journal/archiveSections.ts';
 import { isDue, runNativeAutoExport } from './native-auto-export.ts';
 import { nextDueAt } from './backup-schedule.ts';
-import { androidAutoExport } from './android-auto-export-bridge.ts';
+import { nativeAutoExport } from './native-auto-export-bridge.ts';
 
 vi.mock('$lib/platform', () => ({ isNative: () => true }));
-vi.mock('./android-auto-export-bridge.ts', () => ({
-  androidAutoExport: {
+vi.mock('./native-auto-export-bridge.ts', () => ({
+  nativeAutoExport: {
     status: vi.fn(),
     pickDestination: vi.fn(),
     configure: vi.fn(),
@@ -34,7 +34,7 @@ const snapshot: ArchiveSnapshot = {
 describe('runNativeAutoExport', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(androidAutoExport.status).mockResolvedValue({
+    vi.mocked(nativeAutoExport.status).mockResolvedValue({
       enabled: true,
       schedule: 'weekly',
       destinationUri: 'content://tree/backup',
@@ -45,14 +45,14 @@ describe('runNativeAutoExport', () => {
       hasPassword: true,
       nextDueAt: null
     });
-    vi.mocked(androidAutoExport.deriveKey).mockResolvedValue({
+    vi.mocked(nativeAutoExport.deriveKey).mockResolvedValue({
       key: btoa('01234567890123456789012345678901')
     });
-    vi.mocked(androidAutoExport.beginBackup).mockResolvedValue({ transferId: 'transfer-1' });
-    vi.mocked(androidAutoExport.appendBackup).mockResolvedValue();
-    vi.mocked(androidAutoExport.abortBackup).mockResolvedValue();
-    vi.mocked(androidAutoExport.finishBackup).mockResolvedValue({ writtenAt: 12345 });
-    vi.mocked(androidAutoExport.configure).mockResolvedValue({
+    vi.mocked(nativeAutoExport.beginBackup).mockResolvedValue({ transferId: 'transfer-1' });
+    vi.mocked(nativeAutoExport.appendBackup).mockResolvedValue();
+    vi.mocked(nativeAutoExport.abortBackup).mockResolvedValue();
+    vi.mocked(nativeAutoExport.finishBackup).mockResolvedValue({ writtenAt: 12345 });
+    vi.mocked(nativeAutoExport.configure).mockResolvedValue({
       enabled: false,
       schedule: 'weekly',
       destinationUri: null,
@@ -79,8 +79,8 @@ describe('runNativeAutoExport', () => {
     await started;
     stop.abort();
     expect(await pending).toEqual({ outcome: 'cancelled' });
-    expect(androidAutoExport.abortBackup).toHaveBeenCalledWith({ transferId: 'transfer-1' });
-    expect(androidAutoExport.finishBackup).not.toHaveBeenCalled();
+    expect(nativeAutoExport.abortBackup).toHaveBeenCalledWith({ transferId: 'transfer-1' });
+    expect(nativeAutoExport.finishBackup).not.toHaveBeenCalled();
   });
 
   test('streams bounded pieces before recording a verified backup', async () => {
@@ -101,28 +101,28 @@ describe('runNativeAutoExport', () => {
 
     expect(result).toEqual({ outcome: 'ok', writtenAt: 12345 });
     expect(recorded).toBe(17);
-    expect(androidAutoExport.finishBackup).toHaveBeenCalledTimes(1);
-    expect(androidAutoExport.appendBackup).toHaveBeenCalled();
-    const pieces = vi.mocked(androidAutoExport.appendBackup).mock.calls.map(([piece]) => atob(piece.base64));
+    expect(nativeAutoExport.finishBackup).toHaveBeenCalledTimes(1);
+    expect(nativeAutoExport.appendBackup).toHaveBeenCalled();
+    const pieces = vi.mocked(nativeAutoExport.appendBackup).mock.calls.map(([piece]) => atob(piece.base64));
     expect(pieces.every((piece) => piece.length > 0 && piece.length <= 1024 * 1024 + 28)).toBe(true);
-    expect(androidAutoExport.finishBackup).toHaveBeenCalledWith({
+    expect(nativeAutoExport.finishBackup).toHaveBeenCalledWith({
       transferId: 'transfer-1',
       byteLength: pieces.reduce((size, piece) => size + piece.length, 0),
       sha256: expect.stringMatching(/^[a-f0-9]{64}$/)
     });
-    expect(androidAutoExport.configure).not.toHaveBeenCalled();
-    expect(androidAutoExport.notifyFailure).not.toHaveBeenCalled();
+    expect(nativeAutoExport.configure).not.toHaveBeenCalled();
+    expect(nativeAutoExport.notifyFailure).not.toHaveBeenCalled();
   });
 
   test('staging is not reported as a verified delivered backup', async () => {
-    vi.mocked(androidAutoExport.finishBackup).mockResolvedValue({ writtenAt: null, staged: true });
+    vi.mocked(nativeAutoExport.finishBackup).mockResolvedValue({ writtenAt: null, staged: true });
     const recordBackup = vi.fn();
     expect(await runNativeAutoExport(
       { snapshot, snapshotAt: 11, preferences: PREFERENCE_DEFAULTS },
       { now: () => 17, scheduled: true, recordBackup }
     )).toEqual({ outcome: 'staged' });
     expect(recordBackup).not.toHaveBeenCalled();
-    expect(androidAutoExport.beginBackup).toHaveBeenCalledWith(expect.objectContaining({ snapshotAt: 11, scheduled: true }));
+    expect(nativeAutoExport.beginBackup).toHaveBeenCalledWith(expect.objectContaining({ snapshotAt: 11, scheduled: true }));
   });
 
   test('backup age uses snapshot capture while result uses verified delivery', async () => {
@@ -135,7 +135,7 @@ describe('runNativeAutoExport', () => {
   });
 
   test('a missing verification receipt never stamps backup success', async () => {
-    vi.mocked(androidAutoExport.finishBackup).mockResolvedValue({ writtenAt: null });
+    vi.mocked(nativeAutoExport.finishBackup).mockResolvedValue({ writtenAt: null });
     const recordBackup = vi.fn();
     expect(await runNativeAutoExport(
       { snapshot, preferences: PREFERENCE_DEFAULTS }, { recordBackup }
@@ -144,12 +144,12 @@ describe('runNativeAutoExport', () => {
   });
 
   test('native scheduled delivery owns bounded retry', async () => {
-    vi.mocked(androidAutoExport.finishBackup).mockRejectedValue(new Error('destination-full'));
+    vi.mocked(nativeAutoExport.finishBackup).mockRejectedValue(new Error('destination-full'));
     expect(await runNativeAutoExport(
       { snapshot, preferences: PREFERENCE_DEFAULTS },
       { scheduled: true, recordBackup: vi.fn() }
     )).toEqual({ outcome: 'failed', reason: 'destination-full' });
-    expect(androidAutoExport.finishBackup).toHaveBeenCalledTimes(1);
+    expect(nativeAutoExport.finishBackup).toHaveBeenCalledTimes(1);
   });
 
   test('scheduled backups use a neutral file name while disguised', async () => {
@@ -157,7 +157,7 @@ describe('runNativeAutoExport', () => {
       { snapshot, preferences: { ...PREFERENCE_DEFAULTS, name: 'Alicja', disguise: true } },
       { now: () => 17, recordBackup: () => {} }
     );
-    expect(androidAutoExport.beginBackup).toHaveBeenCalledWith({
+    expect(nativeAutoExport.beginBackup).toHaveBeenCalledWith({
       snapshotAt: 17,
       scheduled: false,
       fileName: expect.stringMatching(/^auto-backup-\d{4}-\d{2}-\d{2}-19700101T000000Z\.gnd$/)
@@ -165,7 +165,7 @@ describe('runNativeAutoExport', () => {
   });
 
   test('asks for a new destination and disables schedule when destination access is revoked', async () => {
-    vi.mocked(androidAutoExport.finishBackup).mockRejectedValue(new Error('destination-revoked'));
+    vi.mocked(nativeAutoExport.finishBackup).mockRejectedValue(new Error('destination-revoked'));
 
     const result = await runNativeAutoExport(
       {
@@ -181,11 +181,11 @@ describe('runNativeAutoExport', () => {
     );
 
     expect(result).toEqual({ outcome: 'needs-destination' });
-    expect(androidAutoExport.configure).toHaveBeenCalledWith({ enabled: false, schedule: 'weekly' });
+    expect(nativeAutoExport.configure).toHaveBeenCalledWith({ enabled: false, schedule: 'weekly' });
   });
 
   test('returns needs-destination immediately when no destination exists', async () => {
-    vi.mocked(androidAutoExport.status).mockResolvedValue({
+    vi.mocked(nativeAutoExport.status).mockResolvedValue({
       enabled: true,
       schedule: 'monthly',
       destinationUri: null,
@@ -206,12 +206,12 @@ describe('runNativeAutoExport', () => {
     );
 
     expect(result).toEqual({ outcome: 'needs-destination' });
-    expect(androidAutoExport.finishBackup).not.toHaveBeenCalled();
-    expect(androidAutoExport.configure).toHaveBeenCalledWith({ enabled: false, schedule: 'monthly' });
+    expect(nativeAutoExport.finishBackup).not.toHaveBeenCalled();
+    expect(nativeAutoExport.configure).toHaveBeenCalledWith({ enabled: false, schedule: 'monthly' });
   });
 
   test('retries once for transient verification failure', async () => {
-    vi.mocked(androidAutoExport.finishBackup)
+    vi.mocked(nativeAutoExport.finishBackup)
       .mockRejectedValueOnce(new Error('verification-failed'))
       .mockResolvedValueOnce({ writtenAt: 12345 });
     let recorded: number | null = null;
@@ -231,14 +231,14 @@ describe('runNativeAutoExport', () => {
 
     expect(result).toEqual({ outcome: 'ok', writtenAt: 12345 });
     expect(recorded).toBe(17);
-    expect(androidAutoExport.finishBackup).toHaveBeenCalledTimes(2);
+    expect(nativeAutoExport.finishBackup).toHaveBeenCalledTimes(2);
   });
 
   test('leaves the failure notice to the scheduler, whatever the outcome', async () => {
     /* This used to take a `trigger` argument whose only job was to gate notifyFailure. The
        notice answers to the unprompted registry now - a preference, quiet hours and the
        disguise - which is auto-export-scheduler.ts's business and failureNotice.test.ts's. */
-    vi.mocked(androidAutoExport.finishBackup).mockRejectedValue(new Error('destination-revoked'));
+    vi.mocked(nativeAutoExport.finishBackup).mockRejectedValue(new Error('destination-revoked'));
 
     const result = await runNativeAutoExport(
       {
@@ -254,11 +254,11 @@ describe('runNativeAutoExport', () => {
     );
 
     expect(result).toEqual({ outcome: 'needs-destination' });
-    expect(androidAutoExport.notifyFailure).not.toHaveBeenCalled();
+    expect(nativeAutoExport.notifyFailure).not.toHaveBeenCalled();
   });
 
   test('temporarily unavailable destination keeps the schedule for another check', async () => {
-    vi.mocked(androidAutoExport.finishBackup).mockRejectedValue(new Error('destination-unavailable'));
+    vi.mocked(nativeAutoExport.finishBackup).mockRejectedValue(new Error('destination-unavailable'));
 
     const result = await runNativeAutoExport(
       {
@@ -269,11 +269,11 @@ describe('runNativeAutoExport', () => {
     );
 
     expect(result).toEqual({ outcome: 'failed', reason: 'destination-unavailable' });
-    expect(androidAutoExport.configure).not.toHaveBeenCalled();
+    expect(nativeAutoExport.configure).not.toHaveBeenCalled();
   });
 
   test('destination-full returns failed and does not disable schedule', async () => {
-    vi.mocked(androidAutoExport.finishBackup).mockRejectedValue(new Error('destination-full'));
+    vi.mocked(nativeAutoExport.finishBackup).mockRejectedValue(new Error('destination-full'));
 
     const result = await runNativeAutoExport(
       {
@@ -284,11 +284,11 @@ describe('runNativeAutoExport', () => {
     );
 
     expect(result).toEqual({ outcome: 'failed', reason: 'destination-full' });
-    expect(androidAutoExport.configure).not.toHaveBeenCalled();
+    expect(nativeAutoExport.configure).not.toHaveBeenCalled();
   });
 
   test('partial-write retries once and then fails if both attempts fail', async () => {
-    vi.mocked(androidAutoExport.finishBackup)
+    vi.mocked(nativeAutoExport.finishBackup)
       .mockRejectedValueOnce(new Error('partial-write'))
       .mockRejectedValueOnce(new Error('partial-write'));
 
@@ -301,18 +301,18 @@ describe('runNativeAutoExport', () => {
     );
 
     expect(result).toEqual({ outcome: 'failed', reason: 'partial-write' });
-    expect(androidAutoExport.finishBackup).toHaveBeenCalledTimes(2);
+    expect(nativeAutoExport.finishBackup).toHaveBeenCalledTimes(2);
   });
 
   test('interrupted delivery aborts staging and never stamps success', async () => {
-    vi.mocked(androidAutoExport.appendBackup).mockRejectedValueOnce(new Error('bridge interrupted'));
+    vi.mocked(nativeAutoExport.appendBackup).mockRejectedValueOnce(new Error('bridge interrupted'));
     const recordBackup = vi.fn();
     const result = await runNativeAutoExport(
       { snapshot, preferences: PREFERENCE_DEFAULTS }, { recordBackup }
     );
     expect(result).toEqual({ outcome: 'failed', reason: 'bridge interrupted' });
-    expect(androidAutoExport.finishBackup).not.toHaveBeenCalled();
-    expect(androidAutoExport.abortBackup).toHaveBeenCalledWith({ transferId: 'transfer-1' });
+    expect(nativeAutoExport.finishBackup).not.toHaveBeenCalled();
+    expect(nativeAutoExport.abortBackup).toHaveBeenCalledWith({ transferId: 'transfer-1' });
     expect(recordBackup).not.toHaveBeenCalled();
   });
 
@@ -324,8 +324,8 @@ describe('runNativeAutoExport', () => {
         { snapshot, preferences: PREFERENCE_DEFAULTS }, { recordBackup }
       );
       expect(result).toEqual({ outcome: 'failed', reason: 'encoding failed' });
-      expect(androidAutoExport.finishBackup).not.toHaveBeenCalled();
-      expect(androidAutoExport.abortBackup).toHaveBeenCalledWith({ transferId: 'transfer-1' });
+      expect(nativeAutoExport.finishBackup).not.toHaveBeenCalled();
+      expect(nativeAutoExport.abortBackup).toHaveBeenCalledWith({ transferId: 'transfer-1' });
       expect(recordBackup).not.toHaveBeenCalled();
     } finally { encoder.mockRestore(); }
   });
@@ -339,8 +339,8 @@ describe('runNativeAutoExport', () => {
       { recordBackup: () => {} }
     );
 
-    expect(androidAutoExport.deriveKey).toHaveBeenCalledTimes(1);
-    const firstCall = vi.mocked(androidAutoExport.deriveKey).mock.calls[0][0];
+    expect(nativeAutoExport.deriveKey).toHaveBeenCalledTimes(1);
+    const firstCall = vi.mocked(nativeAutoExport.deriveKey).mock.calls[0][0];
     expect(typeof firstCall.salt).toBe('string');
     expect(firstCall.salt.length).toBeGreaterThan(0);
     expect(firstCall.kdf).toBeDefined();
@@ -354,13 +354,13 @@ describe('runNativeAutoExport', () => {
       { recordBackup: () => {} }
     );
 
-    expect(androidAutoExport.deriveKey).toHaveBeenCalledTimes(2);
-    const secondCall = vi.mocked(androidAutoExport.deriveKey).mock.calls[1][0];
+    expect(nativeAutoExport.deriveKey).toHaveBeenCalledTimes(2);
+    const secondCall = vi.mocked(nativeAutoExport.deriveKey).mock.calls[1][0];
     expect(secondCall.salt).not.toBe(firstCall.salt);
   });
 
   test('fails when bridge returns no derived key (no password saved)', async () => {
-    vi.mocked(androidAutoExport.deriveKey).mockResolvedValue({ key: null });
+    vi.mocked(nativeAutoExport.deriveKey).mockResolvedValue({ key: null });
 
     const result = await runNativeAutoExport(
       {
@@ -398,7 +398,7 @@ test('next due time and due checks use schedule windows and required prerequisit
 describe('runNativeAutoExport progress and cancellation', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(androidAutoExport.status).mockResolvedValue({
+    vi.mocked(nativeAutoExport.status).mockResolvedValue({
       enabled: true,
       schedule: 'weekly',
       destinationUri: 'content://tree/backup',
@@ -409,13 +409,13 @@ describe('runNativeAutoExport progress and cancellation', () => {
       hasPassword: true,
       nextDueAt: null
     });
-    vi.mocked(androidAutoExport.deriveKey).mockResolvedValue({
+    vi.mocked(nativeAutoExport.deriveKey).mockResolvedValue({
       key: btoa('01234567890123456789012345678901')
     });
-    vi.mocked(androidAutoExport.beginBackup).mockResolvedValue({ transferId: 'transfer-1' });
-    vi.mocked(androidAutoExport.appendBackup).mockResolvedValue();
-    vi.mocked(androidAutoExport.abortBackup).mockResolvedValue();
-    vi.mocked(androidAutoExport.finishBackup).mockResolvedValue({ writtenAt: 12345 });
+    vi.mocked(nativeAutoExport.beginBackup).mockResolvedValue({ transferId: 'transfer-1' });
+    vi.mocked(nativeAutoExport.appendBackup).mockResolvedValue();
+    vi.mocked(nativeAutoExport.abortBackup).mockResolvedValue();
+    vi.mocked(nativeAutoExport.finishBackup).mockResolvedValue({ writtenAt: 12345 });
   });
 
   test('reports how much of the archive has been packed', async () => {
@@ -447,20 +447,20 @@ describe('runNativeAutoExport progress and cancellation', () => {
        'failed', so the screen can stay quiet about it instead of saying
        the backup broke. */
     expect(result.outcome).toBe('cancelled');
-    expect(androidAutoExport.finishBackup).not.toHaveBeenCalled();
+    expect(nativeAutoExport.finishBackup).not.toHaveBeenCalled();
     expect(recorded).toBe(null);
   });
   test('cancelling after delivery starts discards staging and stamps nothing', async () => {
     const stop = new AbortController();
     const recordBackup = vi.fn();
-    vi.mocked(androidAutoExport.appendBackup).mockImplementationOnce(async () => { stop.abort(); });
+    vi.mocked(nativeAutoExport.appendBackup).mockImplementationOnce(async () => { stop.abort(); });
     const result = await runNativeAutoExport(
       { snapshot, preferences: PREFERENCE_DEFAULTS },
       { recordBackup, watch: { signal: stop.signal } }
     );
     expect(result.outcome).toBe('cancelled');
-    expect(androidAutoExport.abortBackup).toHaveBeenCalledWith({ transferId: 'transfer-1' });
-    expect(androidAutoExport.finishBackup).not.toHaveBeenCalled();
+    expect(nativeAutoExport.abortBackup).toHaveBeenCalledWith({ transferId: 'transfer-1' });
+    expect(nativeAutoExport.finishBackup).not.toHaveBeenCalled();
     expect(recordBackup).not.toHaveBeenCalled();
   });
 

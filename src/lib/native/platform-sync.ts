@@ -19,7 +19,7 @@ import type { AreaStates } from '../data/areaState';
 import { unpromptedQuiet } from '../unprompted/registry';
 import { quietHoursOf, type QuietHours } from '../unprompted/quietHours';
 import { buildAndroidReminderPayload } from '$lib/reminders/payload';
-import type { AndroidReminderSyncPayload, AndroidReminderTexts } from '$lib/reminders/android-bridge';
+import type { NativeReminderSyncPayload, NativeReminderTexts } from '$lib/reminders/native-bridge';
 import type { DoseActionOutcome, PendingDoseAction } from '$lib/reminders/doseActions';
 import { dismissActiveOverlay, hasActiveOverlay } from '../components/overlayLock';
 import { setupBack } from '../onboarding/back';
@@ -81,8 +81,8 @@ export interface PlatformSyncDeps {
     areaStates: { getAreaStates(): Promise<AreaStates> };
   };
   onTablesWritten: (listener: (tables: string[]) => void) => void;
-  androidReminders: {
-    sync(payload: AndroidReminderSyncPayload): Promise<void>;
+  nativeReminders: {
+    sync(payload: NativeReminderSyncPayload): Promise<void>;
     consumeLaunchRoute(): Promise<{ route: string | null }>;
     pendingDoseActions(): Promise<{ actions: PendingDoseAction[] }>;
     clearDoseActions(options: { ids: string[] }): Promise<void>;
@@ -97,7 +97,7 @@ export interface PlatformSyncDeps {
     confirm(outcome: DoseActionOutcome): void;
     resolveLaunchRoute(route: string): Promise<string>;
   };
-  androidDisguise: { setLauncherIdentity(options: { disguised: boolean; palette: string; shape: 'current' | 'round' }): Promise<void> };
+  nativeDisguiseBridge: { setLauncherIdentity(options: { disguised: boolean; palette: string; shape: 'current' | 'round' }): Promise<void> };
   androidLockTiming: { setTiming(options: { timing: LockAfter }): Promise<void> };
   androidScreenCapture: { setAllowed(options: { allowed: boolean }): Promise<void> };
   androidBackButton: {
@@ -107,7 +107,7 @@ export interface PlatformSyncDeps {
   /** The predictive step back (./step-preview.ts). Absent, Back works as it
       always has and nothing is drawn under the gesture. */
   androidStepBack?: StepBackBridge;
-  reminderTexts: () => AndroidReminderTexts;
+  reminderTexts: () => NativeReminderTexts;
   /** A reminder notification's title and text (doseReminderLabel.ts),
       injected because it speaks paraglide. */
   reminderNotification: (reminder: Reminder, context: ReminderWordsContext) => { title: string; text: string };
@@ -196,11 +196,11 @@ export function assembleReminderSyncPayload(input: {
   areaStates: AreaStates;
   todayEpochDay: number;
   quietHours: QuietHours;
-  texts: AndroidReminderTexts;
+  texts: NativeReminderTexts;
   /** What each reminder's notification says. Without it a notification shows the stored
       title over the time, as it did. */
   notificationWords?: (reminder: Reminder) => { title: string; text: string };
-}): AndroidReminderSyncPayload {
+}): NativeReminderSyncPayload {
   const words = input.notificationWords;
   return buildAndroidReminderPayload({
     reminders: schedulableReminders(input.reminders, input).map((reminder) => (words ? { ...reminder, ...words(reminder) } : reminder)),
@@ -217,7 +217,7 @@ export function assembleReminderSyncPayload(input: {
 let currentDeps: PlatformSyncDeps | null = null;
 
 function activeDeps(): PlatformSyncDeps {
-  if (!currentDeps) throw new Error('platform-sync: called before startAndroidPlatformSync');
+  if (!currentDeps) throw new Error('platform-sync: called before startNativePlatformSync');
   return currentDeps;
 }
 
@@ -235,7 +235,7 @@ const syncReminderSchedules = coalescing(
     ]);
     const context: ReminderWordsContext = { reminders, episodes, schedules, todayEpochDay: deps.todayEpochDay() };
     if (!active || currentDeps !== deps || !deps.isReady()) return;
-    await deps.androidReminders.sync(
+    await deps.nativeReminders.sync(
       assembleReminderSyncPayload({
         reminders,
         recentEntries,
@@ -291,7 +291,7 @@ const applyPendingDoseActions = coalescing(
     if (!active) return;
     const deps = activeDeps();
     if (!deps.isNative() || !deps.isReady()) return;
-    const { actions } = await deps.androidReminders.pendingDoseActions();
+    const { actions } = await deps.nativeReminders.pendingDoseActions();
     const outcomes: DoseActionOutcome[] = [];
     for (const action of actions) {
       if (!active || currentDeps !== deps || !deps.isReady()) break;
@@ -302,7 +302,7 @@ const applyPendingDoseActions = coalescing(
       }
     }
     if (outcomes.length === 0) return;
-    await deps.androidReminders.clearDoseActions({ ids: outcomes.map((outcome) => outcome.id) });
+    await deps.nativeReminders.clearDoseActions({ ids: outcomes.map((outcome) => outcome.id) });
     for (const outcome of outcomes) deps.doseActions.confirm(outcome);
   },
   (error) => console.error('Could not apply dose reminder actions', error)
@@ -312,7 +312,7 @@ async function consumeReminderLaunchRoute() {
   const deps = activeDeps();
   if (!deps.isNative() || !deps.isReady() || deps.prefs.settingUp) return;
   try {
-    const { route: raw } = await deps.androidReminders.consumeLaunchRoute();
+    const { route: raw } = await deps.nativeReminders.consumeLaunchRoute();
     if (!raw || !deps.isValidLaunchRoute(raw)) return;
     const route = await deps.doseActions.resolveLaunchRoute(raw);
     if (route === deps.currentPathname()) return;
@@ -348,8 +348,8 @@ let stopCurrent: (() => void) | null = null;
     started outlives a stop. The two `onTablesWritten` subscriptions are the one
     exception: made once for the module's whole lifetime, never repeated, because
     the write announcer they register with has no way to unsubscribe them. */
-export function startAndroidPlatformSync(deps: PlatformSyncDeps): () => void {
-  if (active) stopAndroidPlatformSync();
+export function startNativePlatformSync(deps: PlatformSyncDeps): () => void {
+  if (active) stopNativePlatformSync();
   active = true;
   currentDeps = deps;
 
@@ -439,7 +439,7 @@ export function startAndroidPlatformSync(deps: PlatformSyncDeps): () => void {
     });
 
   if (deps.isReady()) {
-    void deps.androidDisguise.setLauncherIdentity({
+    void deps.nativeDisguiseBridge.setLauncherIdentity({
       disguised: deps.prefs.disguise,
       palette: deps.prefs.palette,
       shape: deps.prefs.launcherIconShape
@@ -463,14 +463,14 @@ export function startAndroidPlatformSync(deps: PlatformSyncDeps): () => void {
     removeBackButtonListener?.();
     removeBackButtonListener = null;
   };
-  return stopAndroidPlatformSync;
+  return stopNativePlatformSync;
 }
 
-/** Tears down everything the matching `startAndroidPlatformSync` started, other
+/** Tears down everything the matching `startNativePlatformSync` started, other
     than the two permanent `onTablesWritten` subscriptions (see above - nothing
     can tear those down). A no-op when nothing is active, so it is safe to call
     from a stale reference or twice in a row. */
-/* stopAndroidPlatformSync stays exported only for its own test. */
-export function stopAndroidPlatformSync(): void {
+/* stopNativePlatformSync stays exported only for its own test. */
+export function stopNativePlatformSync(): void {
   stopCurrent?.();
 }

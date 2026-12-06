@@ -22,7 +22,7 @@ Each surface reads the disguise, with the code that does it:
   and Recents take the new name at once (`DisguisePlugin.setLauncherIdentity`).
 - **The lock screen and every gate before unlock.** They draw the neutral
   name on a neutral field (`GateScreen.svelte`, `JournalGate.svelte`,
-  `SessionUnlock.svelte`, `AndroidKeyGate.svelte`, `DeviceBoundRecovery.svelte`,
+  `SessionUnlock.svelte`, `NativeKeyGate.svelte`, `DeviceBoundRecovery.svelte`,
   `BootFailureNotice.svelte`). On Android the first frame asks the shell for the
   live alias (`DisguiseState.java`, read in `src/app.html` and
   `src/lib/data/prefs/boot-cache.ts`), because the restart can land before the

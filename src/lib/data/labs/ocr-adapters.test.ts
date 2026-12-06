@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('../../platform', () => ({ isNative: vi.fn() }));
-vi.mock('../photos/android-bridge', () => ({
-  androidPhotos: { pickImages: vi.fn(), captureImage: vi.fn() }
+vi.mock('../photos/native-bridge', () => ({
+  nativePhotos: { pickImages: vi.fn(), captureImage: vi.fn() }
 }));
 vi.mock('../photos/picker', () => ({ androidPickedBytes: vi.fn() }));
 vi.mock('../fileDialog', () => ({ chooseFiles: vi.fn() }));
 vi.mock('./ocr-engine', () => ({ tesseractLabOcrEngine: vi.fn() }));
 
 import { isNative } from '../../platform';
-import { androidPhotos } from '../photos/android-bridge';
+import { nativePhotos } from '../photos/native-bridge';
 import { chooseFiles } from '../fileDialog';
 import { PHOTO_SIZE_CEILING, PhotoTooLargeError } from '../photos/limits';
 import { platformImageSource } from './ocr-adapters';
@@ -40,17 +40,17 @@ describe('platformImageSource', () => {
 
   test('says too-large for the native refusal the same way', async () => {
     vi.mocked(isNative).mockReturnValue(true);
-    vi.mocked(androidPhotos.pickImages).mockRejectedValue(new Error('too-large'));
+    vi.mocked(nativePhotos.pickImages).mockRejectedValue(new Error('too-large'));
 
     await expect(platformImageSource().pickImage('gallery')).rejects.toBeInstanceOf(PhotoTooLargeError);
   });
 
   test('asks the Android picker for one image', async () => {
     vi.mocked(isNative).mockReturnValue(true);
-    vi.mocked(androidPhotos.pickImages).mockResolvedValue({ tokens: [] });
+    vi.mocked(nativePhotos.pickImages).mockResolvedValue({ tokens: [] });
 
     await platformImageSource().pickImage('gallery');
 
-    expect(androidPhotos.pickImages).toHaveBeenCalledWith({ multiple: false });
+    expect(nativePhotos.pickImages).toHaveBeenCalledWith({ multiple: false });
   });
 });

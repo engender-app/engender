@@ -58,7 +58,7 @@ describe('the reminders list on Android', () => {
        stays "denied" after the grant. watchStatus owns the visibility listener, its
        teardown and the refused-read rule (src/lib/permissions/watchStatus.test.ts). */
     expect(list).toContain("from '$lib/permissions/watchStatus'");
-    expect(list).toMatch(/watchStatus<AndroidReminderStatus \| 'unreadable'>\(\{[\s\S]*?read: \(\) => androidReminders\.getStatus\(\)/);
+    expect(list).toMatch(/watchStatus<NativeReminderStatus \| 'unreadable'>\(\{[\s\S]*?read: \(\) => nativeReminders\.getStatus\(\)/);
     expect(list).toContain("unreadable: 'unreadable'");
     expect(list).not.toContain("addEventListener('visibilitychange'");
   });
@@ -139,7 +139,7 @@ describe('the old reminder copy the phone could not lock', () => {
   /* A reminders payload written by an older build is rewrapped on first read.
      When that fails the native side stops scheduling from it, and this screen
      is the only place that says so and offers the two ways out. */
-  const bridge = read('src/lib/reminders/android-bridge.ts');
+  const bridge = read('src/lib/reminders/native-bridge.ts');
   const plugin = read('android/app/src/main/java/dev/engender/app/reminders/RemindersPlugin.java');
 
   it('shows a notice with a retry and a separate erase while the copy is unprotected', () => {
@@ -151,8 +151,8 @@ describe('the old reminder copy the phone could not lock', () => {
   });
 
   it('asks the native side to retry and to erase, then syncs again', () => {
-    expect(list).toContain('androidReminders.retryStoredCopy()');
-    expect(list).toContain('androidReminders.eraseStoredCopy()');
+    expect(list).toContain('nativeReminders.retryStoredCopy()');
+    expect(list).toContain('nativeReminders.eraseStoredCopy()');
     expect(list.match(/resyncReminderSchedules\(\)/g)?.length).toBe(2);
   });
 

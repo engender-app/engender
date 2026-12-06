@@ -180,7 +180,7 @@ describe('the notifications permission notice', () => {
        notice up until the screen was left and opened again. watchStatus owns the listener,
        its teardown and the refused-read rule (watchStatus.test.ts). */
     expect(screen).toContain("from '$lib/permissions/watchStatus'");
-    expect(screen).toMatch(/watchStatus<AndroidReminderStatus \| 'unreadable'>\(\{[\s\S]*?read: \(\) => androidReminders\.getStatus\(\)/);
+    expect(screen).toMatch(/watchStatus<NativeReminderStatus \| 'unreadable'>\(\{[\s\S]*?read: \(\) => nativeReminders\.getStatus\(\)/);
     expect(screen).toContain("unreadable: 'unreadable'");
     // A refused read says it could not check, not that notifications are off.
     const unknown = screenMarkup.slice(screenMarkup.indexOf("{#if notifyStatus === 'unreadable' && anyNotifyOn}"), screenMarkup.indexOf('key="notify-denied"'));

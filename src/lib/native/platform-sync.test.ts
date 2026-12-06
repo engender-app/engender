@@ -350,7 +350,7 @@ function makeDeps(overrides: Partial<PlatformSyncDeps> = {}): PlatformSyncDeps {
       areaStates: { getAreaStates: vi.fn().mockResolvedValue({}) }
     },
     onTablesWritten: vi.fn(),
-    androidReminders: {
+    nativeReminders: {
       sync: vi.fn().mockResolvedValue(undefined),
       consumeLaunchRoute: vi.fn().mockResolvedValue({ route: null }),
       pendingDoseActions: vi.fn().mockResolvedValue({ actions: [] }),
@@ -361,7 +361,7 @@ function makeDeps(overrides: Partial<PlatformSyncDeps> = {}): PlatformSyncDeps {
       confirm: vi.fn(),
       resolveLaunchRoute: vi.fn(async (route: string) => route)
     },
-    androidDisguise: { setLauncherIdentity: vi.fn().mockResolvedValue(undefined) },
+    nativeDisguiseBridge: { setLauncherIdentity: vi.fn().mockResolvedValue(undefined) },
     androidLockTiming: { setTiming: vi.fn().mockResolvedValue(undefined) },
     androidScreenCapture: { setAllowed: vi.fn().mockResolvedValue(undefined) },
     androidBackButton: {
@@ -384,7 +384,7 @@ const flush = async () => {
   for (let i = 0; i < 6; i++) await Promise.resolve();
 };
 
-describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
+describe('startNativePlatformSync / stopNativePlatformSync', () => {
   let windowListeners: Record<string, Array<() => void>>;
   let documentListeners: Record<string, Array<() => void>>;
   // Module state (`subscribedToTableWrites`) is deliberately permanent for the
@@ -420,7 +420,7 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
   });
 
   afterEach(() => {
-    platformSync.stopAndroidPlatformSync();
+    platformSync.stopNativePlatformSync();
     vi.unstubAllGlobals();
   });
 
@@ -428,7 +428,7 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
     let gated = true;
     const deps = makeDeps({ isReady: () => ready, isGateActive: () => gated, navigationDepth: () => 2 });
     window.location.pathname = '/health/appointments';
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     const back = vi.mocked(deps.androidBackButton.addListener).mock.calls[0][1];
     back();
     expect(deps.androidBackButton.minimizeApp).toHaveBeenCalledTimes(1);
@@ -442,7 +442,7 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
   test('a gate takes priority over an overlay and reads the current lock state', async () => {
     let gated = false;
     const deps = makeDeps({ isGateActive: () => gated });
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     const back = vi.mocked(deps.androidBackButton.addListener).mock.calls[0][1];
     const { registerOverlay } = await import('../components/overlayLock');
     const dismiss = vi.fn();
@@ -459,7 +459,7 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
   test('the release of a drawn step back commits it through the owner', async () => {
     const deps = makeDeps({ navigationDepth: () => 1 });
     window.location.pathname = '/entry/new';
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     const back = vi.mocked(deps.androidBackButton.addListener).mock.calls[0][1];
     const { registerStepBack } = await import('../navigation/stepBack');
     const preview = { begin: vi.fn(() => true), progress: vi.fn(), cancel: vi.fn() };
@@ -476,7 +476,7 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
     let gated = false;
     const deps = makeDeps({ navigationDepth: () => 1, isGateActive: () => gated });
     window.location.pathname = '/entry/new';
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     const back = vi.mocked(deps.androidBackButton.addListener).mock.calls[0][1];
     const { registerStepBack } = await import('../navigation/stepBack');
     const { registerOverlay } = await import('../components/overlayLock');
@@ -500,32 +500,32 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
     const setArmed = vi.fn().mockResolvedValue(undefined);
     const addListener = vi.fn().mockResolvedValue({ remove: vi.fn().mockResolvedValue(undefined) });
     const deps = makeDeps({ androidStepBack: { setArmed, addListener } as unknown as PlatformSyncDeps['androidStepBack'] });
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     expect(setArmed).toHaveBeenLastCalledWith({ armed: false });
     expect(addListener.mock.calls.map((c) => c[0]).sort()).toEqual(['backCancelled', 'backProgress', 'backStarted']);
-    platformSync.stopAndroidPlatformSync();
+    platformSync.stopNativePlatformSync();
     expect(setArmed).toHaveBeenCalledTimes(2);
   });
 
   test('does not mirror unhydrated preferences or read the journal before it opens', async () => {
     const deps = makeDeps({ isReady: () => false, isGateActive: () => true });
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
     expect(deps.androidBackButton.addListener).toHaveBeenCalledTimes(1);
-    expect(deps.androidDisguise.setLauncherIdentity).not.toHaveBeenCalled();
+    expect(deps.nativeDisguiseBridge.setLauncherIdentity).not.toHaveBeenCalled();
     expect(deps.androidLockTiming.setTiming).not.toHaveBeenCalled();
     expect(deps.androidScreenCapture.setAllowed).not.toHaveBeenCalled();
     expect(deps.journal.reminders.getReminders).not.toHaveBeenCalled();
     expect(deps.journal.stock.reconcileRunOutReminders).not.toHaveBeenCalled();
     expect(deps.journal.doses.reconcileDoseReminders).not.toHaveBeenCalled();
-    expect(deps.androidReminders.consumeLaunchRoute).not.toHaveBeenCalled();
+    expect(deps.nativeReminders.consumeLaunchRoute).not.toHaveBeenCalled();
     expect(deps.takeSharedPhotos).not.toHaveBeenCalled();
   });
 
   test('Back closes the nested calendar and sheet before navigating', async () => {
     const deps = makeDeps({ navigationDepth: () => 1 });
     window.location.pathname = '/health/appointments';
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     const back = vi.mocked(deps.androidBackButton.addListener).mock.calls[0][1];
     const { registerOverlay, registerOverlayRegion } = await import('../components/overlayLock');
     const container = { contains: () => true } as unknown as HTMLElement;
@@ -549,7 +549,7 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
 
   test('Back closes a calendar outside a sheet before minimizing at home', async () => {
     const deps = makeDeps();
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     const back = vi.mocked(deps.androidBackButton.addListener).mock.calls[0][1];
     const { registerOverlayRegion } = await import('../components/overlayLock');
     const container = {} as HTMLElement;
@@ -564,7 +564,7 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
 
   test('Back stays with a non-dismissible surface and ignores a torn-down listener', async () => {
     const deps = makeDeps();
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     const back = vi.mocked(deps.androidBackButton.addListener).mock.calls[0][1];
     const { registerOverlay } = await import('../components/overlayLock');
     const release = registerOverlay({} as HTMLElement);
@@ -572,7 +572,7 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
     back();
     expect(deps.androidBackButton.minimizeApp).not.toHaveBeenCalled();
     release();
-    platformSync.stopAndroidPlatformSync();
+    platformSync.stopNativePlatformSync();
     back();
     expect(deps.androidBackButton.minimizeApp).not.toHaveBeenCalled();
   });
@@ -581,7 +581,7 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
     const { registerSetupBack } = await import('../onboarding/back');
     const deps = makeDeps();
     window.location.pathname = '/onboarding';
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     const back = vi.mocked(deps.androidBackButton.addListener).mock.calls[0][1];
     const previous = vi.fn().mockReturnValue(true);
     const unregister = registerSetupBack(previous);
@@ -602,7 +602,7 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
     const { registerStepBack } = await import('../navigation/stepBack');
     const deps = makeDeps();
     window.location.pathname = '/entry/new/today';
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     const back = vi.mocked(deps.androidBackButton.addListener).mock.calls[0][1];
     const stepped = vi.fn().mockReturnValue(true);
     const unregister = registerStepBack(stepped);
@@ -623,7 +623,7 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
   test('Back replaces a deep link with home when no surface or history remains', () => {
     const deps = makeDeps();
     window.location.pathname = '/health/appointments';
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     const back = vi.mocked(deps.androidBackButton.addListener).mock.calls[0][1];
     back();
     expect(deps.replaceRoute).toHaveBeenCalledExactlyOnceWith('/');
@@ -633,14 +633,14 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
 
   test('runs the initial reminder sync, stock and dose reminder reconciliation, disguise, lock-timing and screen-capture sync on start', async () => {
     const deps = makeDeps();
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
 
-    expect(deps.androidReminders.sync).toHaveBeenCalledTimes(1);
+    expect(deps.nativeReminders.sync).toHaveBeenCalledTimes(1);
     expect(deps.journal.stock.reconcileRunOutReminders).toHaveBeenCalledWith(20313);
     // An episode whose end day came while the app was closed.
     expect(deps.journal.doses.reconcileDoseReminders).toHaveBeenCalledWith(20313);
-    expect(deps.androidDisguise.setLauncherIdentity).toHaveBeenCalledWith({ disguised: false, palette: 'trans', shape: 'current' });
+    expect(deps.nativeDisguiseBridge.setLauncherIdentity).toHaveBeenCalledWith({ disguised: false, palette: 'trans', shape: 'current' });
     expect(deps.androidLockTiming.setTiming).toHaveBeenCalledWith({ timing: 'restart' });
     expect(deps.androidScreenCapture.setAllowed).toHaveBeenCalledWith({ allowed: false });
   });
@@ -651,10 +651,10 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
        because the native side has to decide between them - a flag cannot quietly outrank a
        disguise by arriving second. */
     const deps = makeDeps({ prefs: { ...makeDeps().prefs, palette: 'nonbinary' } });
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
 
-    expect(deps.androidDisguise.setLauncherIdentity).toHaveBeenCalledWith({
+    expect(deps.nativeDisguiseBridge.setLauncherIdentity).toHaveBeenCalledWith({
       disguised: false,
       palette: 'nonbinary',
       shape: 'current'
@@ -663,9 +663,9 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
 
   test('sends round shape with the selected palette', async () => {
     const deps = makeDeps({ prefs: { ...makeDeps().prefs, palette: 'nonbinary', launcherIconShape: 'round' } });
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
-    expect(deps.androidDisguise.setLauncherIdentity).toHaveBeenCalledWith({
+    expect(deps.nativeDisguiseBridge.setLauncherIdentity).toHaveBeenCalledWith({
       disguised: false,
       palette: 'nonbinary',
       shape: 'round'
@@ -674,7 +674,7 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
 
   test('re-syncs screen-capture when the preference changes', async () => {
     const deps = makeDeps({ prefs: { ...makeDeps().prefs, allowScreenCapture: true } });
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
 
     expect(deps.androidScreenCapture.setAllowed).toHaveBeenCalledWith({ allowed: true });
@@ -683,16 +683,16 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
   test('subscribes to reminder/entry/pause/area-state and dose/stock writes exactly once, ever', async () => {
     const onTablesWritten = vi.fn();
     const firstDeps = makeDeps({ onTablesWritten });
-    platformSync.startAndroidPlatformSync(firstDeps);
+    platformSync.startNativePlatformSync(firstDeps);
     await flush();
     expect(onTablesWritten).toHaveBeenCalledTimes(2);
 
     // A restart - as every preference change in +layout.svelte's effect
     // triggers - must not add another subscription: onTablesWritten has no
     // unsubscribe, so a second one would leak for the rest of the session.
-    platformSync.stopAndroidPlatformSync();
+    platformSync.stopNativePlatformSync();
     const secondDeps = makeDeps({ onTablesWritten });
-    platformSync.startAndroidPlatformSync(secondDeps);
+    platformSync.startNativePlatformSync(secondDeps);
     await flush();
     expect(onTablesWritten).toHaveBeenCalledTimes(2);
   });
@@ -700,14 +700,14 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
   test('resyncs reminder schedules when a reminder or entry write is announced', async () => {
     const onTablesWritten = vi.fn();
     const deps = makeDeps({ onTablesWritten });
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
     const notifyReminderWrites = onTablesWritten.mock.calls[0][0] as (tables: string[]) => void;
 
     notifyReminderWrites(['entry']);
     await flush();
 
-    expect(deps.androidReminders.sync).toHaveBeenCalledTimes(2);
+    expect(deps.nativeReminders.sync).toHaveBeenCalledTimes(2);
   });
 
   test('words each notification from the journal\'s regimens and schedules as they are now', async () => {
@@ -717,7 +717,7 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
     const deps = makeDeps({ reminderNotification: reminderNotification as unknown as PlatformSyncDeps['reminderNotification'] });
     vi.mocked(deps.journal.regimen.getEpisodes).mockResolvedValue([episode] as never);
     vi.mocked(deps.journal.doses.getSchedules).mockResolvedValue([schedule] as never);
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
     expect(reminderNotification).toHaveBeenCalledWith(REMINDER, {
       reminders: [REMINDER],
@@ -725,15 +725,15 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
       schedules: [schedule],
       todayEpochDay: 20313
     });
-    expect(vi.mocked(deps.androidReminders.sync).mock.calls[0][0].reminders[0]).toMatchObject({ title: 'Estradiol patch 50 mg, oral', text: '20:00' });
+    expect(vi.mocked(deps.nativeReminders.sync).mock.calls[0][0].reminders[0]).toMatchObject({ title: 'Estradiol patch 50 mg, oral', text: '20:00' });
   });
 
   test('hands the native side the check-in pause from the preference', async () => {
     const deps = makeDeps();
     deps.prefs.checkInPausedThrough = 20316;
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
-    expect(vi.mocked(deps.androidReminders.sync).mock.calls[0][0].checkInPausedThrough).toBe(20316);
+    expect(vi.mocked(deps.nativeReminders.sync).mock.calls[0][0].checkInPausedThrough).toBe(20316);
   });
 
   test('area-state writes cancel finished wear reminders and restore them when tracking resumes', async () => {
@@ -741,9 +741,9 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
     const wear = { ...REMINDER, id: 'wear-1', autoSource: 'wear:session-1' };
     const deps = makeDeps({ onTablesWritten });
     vi.mocked(deps.journal.reminders.getReminders).mockResolvedValue([REMINDER, wear]);
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
-    expect(vi.mocked(deps.androidReminders.sync).mock.calls[0][0].reminders).toMatchObject([REMINDER, wear]);
+    expect(vi.mocked(deps.nativeReminders.sync).mock.calls[0][0].reminders).toMatchObject([REMINDER, wear]);
 
     const notifyReminderWrites = onTablesWritten.mock.calls[0][0] as (tables: string[]) => void;
     vi.mocked(deps.journal.areaStates.getAreaStates).mockResolvedValue({
@@ -751,20 +751,20 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
     });
     notifyReminderWrites(['areaState']);
     await flush();
-    expect(deps.androidReminders.sync).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(deps.androidReminders.sync).mock.calls[1][0].reminders).toMatchObject([REMINDER]);
+    expect(deps.nativeReminders.sync).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(deps.nativeReminders.sync).mock.calls[1][0].reminders).toMatchObject([REMINDER]);
 
     vi.mocked(deps.journal.areaStates.getAreaStates).mockResolvedValue({});
     notifyReminderWrites(['areaState']);
     await flush();
-    expect(deps.androidReminders.sync).toHaveBeenCalledTimes(3);
-    expect(vi.mocked(deps.androidReminders.sync).mock.calls[2][0].reminders).toMatchObject([REMINDER, wear]);
+    expect(deps.nativeReminders.sync).toHaveBeenCalledTimes(3);
+    expect(vi.mocked(deps.nativeReminders.sync).mock.calls[2][0].reminders).toMatchObject([REMINDER, wear]);
   });
 
   test('reconciles stock run-out reminders when a dose or stock write is announced', async () => {
     const onTablesWritten = vi.fn();
     const deps = makeDeps({ onTablesWritten });
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
     const notifyStockWrites = onTablesWritten.mock.calls[1][0] as (tables: string[]) => void;
 
@@ -776,19 +776,19 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
 
   test('resyncs on visibility change and consumes a pending launch route', async () => {
     const deps = makeDeps({ isValidLaunchRoute: (route) => route === '/entry/new/today' });
-    (deps.androidReminders.consumeLaunchRoute as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (deps.nativeReminders.consumeLaunchRoute as ReturnType<typeof vi.fn>).mockResolvedValue({
       route: '/entry/new/today'
     });
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
     expect(deps.goto).toHaveBeenCalledWith('/entry/new/today');
 
     (deps.goto as ReturnType<typeof vi.fn>).mockClear();
-    (deps.androidReminders.sync as ReturnType<typeof vi.fn>).mockClear();
+    (deps.nativeReminders.sync as ReturnType<typeof vi.fn>).mockClear();
     documentListeners.visibilitychange[0]();
     await flush();
 
-    expect(deps.androidReminders.sync).toHaveBeenCalledTimes(1);
+    expect(deps.nativeReminders.sync).toHaveBeenCalledTimes(1);
     expect(deps.goto).toHaveBeenCalledWith('/entry/new/today');
   });
 
@@ -798,13 +798,13 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
   test('takes no share and opens no launch route while setup is running', async () => {
     const deps = makeDeps({ takeSharedPhotos: vi.fn().mockResolvedValue(true) });
     deps.prefs.settingUp = true;
-    (deps.androidReminders.consumeLaunchRoute as ReturnType<typeof vi.fn>).mockResolvedValue({ route: '/entry/new/today' });
-    platformSync.startAndroidPlatformSync(deps);
+    (deps.nativeReminders.consumeLaunchRoute as ReturnType<typeof vi.fn>).mockResolvedValue({ route: '/entry/new/today' });
+    platformSync.startNativePlatformSync(deps);
     await flush();
     documentListeners.visibilitychange[0]();
     await flush();
     expect(deps.takeSharedPhotos).not.toHaveBeenCalled();
-    expect(deps.androidReminders.consumeLaunchRoute).not.toHaveBeenCalled();
+    expect(deps.nativeReminders.consumeLaunchRoute).not.toHaveBeenCalled();
     expect(deps.goto).not.toHaveBeenCalled();
   });
 
@@ -812,7 +812,7 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
      so not even a refusal shows over it; the layout restarts this module on unlock. */
   test('takes no share while the gate is up', async () => {
     const deps = makeDeps({ takeSharedPhotos: vi.fn().mockResolvedValue(true), isGateActive: () => true });
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
     documentListeners.visibilitychange[0]();
     await flush();
@@ -825,13 +825,13 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
      without a navigation (pendingPick.whenHeld). */
   test('takes a share after unlock and opens Photos for it', async () => {
     const deps = makeDeps({ takeSharedPhotos: vi.fn().mockResolvedValue(true) });
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
     expect(deps.goto).toHaveBeenCalledWith('/media/photos');
 
     (deps.goto as ReturnType<typeof vi.fn>).mockClear();
     const onPhotos = makeDeps({ takeSharedPhotos: vi.fn().mockResolvedValue(true), currentPathname: () => '/media/photos' });
-    platformSync.startAndroidPlatformSync(onPhotos);
+    platformSync.startNativePlatformSync(onPhotos);
     await flush();
     expect(onPhotos.takeSharedPhotos).toHaveBeenCalled();
     expect(onPhotos.goto).not.toHaveBeenCalled();
@@ -839,7 +839,7 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
 
   test('takes a share the moment native reports it, with the app in front', async () => {
     const deps = makeDeps();
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
     expect(deps.goto).not.toHaveBeenCalled();
     (deps.takeSharedPhotos as ReturnType<typeof vi.fn>).mockResolvedValue(true);
@@ -853,18 +853,18 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
      for the next one. MainActivity.onNewIntent calls this hook instead. */
   test('opens a launch route the moment native reports a new one, with no focus event', async () => {
     const deps = makeDeps({ isValidLaunchRoute: (route) => route === '/entry/new/today?seedMood=3' });
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
     expect(deps.goto).not.toHaveBeenCalled();
 
-    (deps.androidReminders.consumeLaunchRoute as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (deps.nativeReminders.consumeLaunchRoute as ReturnType<typeof vi.fn>).mockResolvedValue({
       route: '/entry/new/today?seedMood=3'
     });
     (window as unknown as { __launchRouteFromNative: () => void }).__launchRouteFromNative();
     await flush();
     expect(deps.goto).toHaveBeenCalledWith('/entry/new/today?seedMood=3');
 
-    platformSync.stopAndroidPlatformSync();
+    platformSync.stopNativePlatformSync();
     expect((window as unknown as { __launchRouteFromNative?: () => void }).__launchRouteFromNative).toBeUndefined();
   });
 
@@ -876,24 +876,24 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
 
   test('applies kept dose taps once the journal is open, clears them and confirms each', async () => {
     const deps = makeDeps();
-    (deps.androidReminders.pendingDoseActions as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (deps.nativeReminders.pendingDoseActions as ReturnType<typeof vi.fn>).mockResolvedValue({
       actions: [tap('a1', 'taken'), tap('a2', 'skipped')]
     });
     (deps.doseActions.apply as ReturnType<typeof vi.fn>).mockImplementation(async (action: { id: string }) => ({
       id: action.id, result: 'logged', doseId: `d-${action.id}`
     }));
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
     await flush();
 
     expect((deps.doseActions.apply as ReturnType<typeof vi.fn>).mock.calls.map(([a]) => a.id)).toEqual(['a1', 'a2']);
-    expect(deps.androidReminders.clearDoseActions).toHaveBeenCalledWith({ ids: ['a1', 'a2'] });
+    expect(deps.nativeReminders.clearDoseActions).toHaveBeenCalledWith({ ids: ['a1', 'a2'] });
     expect((deps.doseActions.confirm as ReturnType<typeof vi.fn>).mock.calls.map(([o]) => o.id)).toEqual(['a1', 'a2']);
   });
 
   test('keeps a dose tap whose write failed, for the next time the app comes back', async () => {
     const deps = makeDeps();
-    (deps.androidReminders.pendingDoseActions as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (deps.nativeReminders.pendingDoseActions as ReturnType<typeof vi.fn>).mockResolvedValue({
       actions: [tap('a1', 'taken'), tap('a2', 'skipped')]
     });
     (deps.doseActions.apply as ReturnType<typeof vi.fn>).mockImplementation(async (action: { id: string }) => {
@@ -901,22 +901,22 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
       return { id: action.id, result: 'logged', doseId: 'd' };
     });
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
     await flush();
     error.mockRestore();
 
-    expect(deps.androidReminders.clearDoseActions).toHaveBeenCalledWith({ ids: ['a2'] });
+    expect(deps.nativeReminders.clearDoseActions).toHaveBeenCalledWith({ ids: ['a2'] });
     expect((deps.doseActions.confirm as ReturnType<typeof vi.fn>).mock.calls.map(([o]) => o.id)).toEqual(['a2']);
   });
 
   test('a dose reminder route is resolved to its drug before the app navigates', async () => {
     const deps = makeDeps({ isValidLaunchRoute: () => true });
-    (deps.androidReminders.consumeLaunchRoute as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (deps.nativeReminders.consumeLaunchRoute as ReturnType<typeof vi.fn>).mockResolvedValue({
       route: '/care/doses?add=1&reminder=r-1'
     });
     (deps.doseActions.resolveLaunchRoute as ReturnType<typeof vi.fn>).mockResolvedValue('/care/doses?add=1&episode=e-1');
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
     await flush();
     expect(deps.goto).toHaveBeenCalledWith('/care/doses?add=1&episode=e-1');
@@ -927,12 +927,12 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
     const removeBackButtonHandle = vi.fn().mockResolvedValue(undefined);
     deps.androidBackButton.addListener = vi.fn().mockResolvedValue({ remove: removeBackButtonHandle });
 
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     await flush();
     expect(windowListeners.focus).toHaveLength(1);
     expect(documentListeners.visibilitychange).toHaveLength(1);
 
-    platformSync.stopAndroidPlatformSync();
+    platformSync.stopNativePlatformSync();
     await flush();
 
     expect(windowListeners.focus ?? []).toHaveLength(0);
@@ -941,22 +941,22 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
   });
 
   test('stopping is a no-op when nothing is active', () => {
-    expect(() => platformSync.stopAndroidPlatformSync()).not.toThrow();
+    expect(() => platformSync.stopNativePlatformSync()).not.toThrow();
   });
 
   test('starting again while active stops the previous run first, so nothing doubles up', async () => {
     const firstDeps = makeDeps();
-    platformSync.startAndroidPlatformSync(firstDeps);
+    platformSync.startNativePlatformSync(firstDeps);
     await flush();
 
     const secondDeps = makeDeps();
-    platformSync.startAndroidPlatformSync(secondDeps);
+    platformSync.startNativePlatformSync(secondDeps);
     await flush();
 
     expect(windowListeners.focus).toHaveLength(1);
     expect(documentListeners.visibilitychange).toHaveLength(1);
 
-    platformSync.stopAndroidPlatformSync();
+    platformSync.stopNativePlatformSync();
     await flush();
     expect(windowListeners.focus ?? []).toHaveLength(0);
     expect(documentListeners.visibilitychange ?? []).toHaveLength(0);
@@ -966,16 +966,16 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
     const deps = makeDeps({ onTablesWritten: (listener) => listeners.push(listener) });
     let finishRead: (value: typeof REMINDER[]) => void;
     vi.mocked(deps.journal.reminders.getReminders).mockReturnValue(new Promise((resolve) => { finishRead = resolve; }));
-    platformSync.startAndroidPlatformSync(deps);
+    platformSync.startNativePlatformSync(deps);
     listeners.forEach((listener) => listener(['areaState', 'stock']));
     await flush();
-    platformSync.stopAndroidPlatformSync();
+    platformSync.stopNativePlatformSync();
     const reconciles = vi.mocked(deps.journal.stock.reconcileRunOutReminders).mock.calls.length;
     finishRead!([REMINDER]);
     await flush();
     listeners.forEach((listener) => listener(['areaState', 'stock']));
     await flush();
-    expect(deps.androidReminders.sync).not.toHaveBeenCalled();
+    expect(deps.nativeReminders.sync).not.toHaveBeenCalled();
     expect(deps.journal.reminders.getReminders).toHaveBeenCalledTimes(1);
     expect(deps.journal.stock.reconcileRunOutReminders).toHaveBeenCalledTimes(reconciles);
   });
@@ -983,12 +983,12 @@ describe('startAndroidPlatformSync / stopAndroidPlatformSync', () => {
   test('preference bridge failures are caught and reported', async () => {
     const error = new Error('bridge failed');
     const deps = makeDeps();
-    vi.mocked(deps.androidDisguise.setLauncherIdentity).mockRejectedValue(error);
+    vi.mocked(deps.nativeDisguiseBridge.setLauncherIdentity).mockRejectedValue(error);
     vi.mocked(deps.androidLockTiming.setTiming).mockRejectedValue(error);
     vi.mocked(deps.androidScreenCapture.setAllowed).mockRejectedValue(error);
     const report = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
-      platformSync.startAndroidPlatformSync(deps);
+      platformSync.startNativePlatformSync(deps);
       await flush();
       expect(report).toHaveBeenCalledTimes(3);
       expect(report).toHaveBeenCalledWith(error);

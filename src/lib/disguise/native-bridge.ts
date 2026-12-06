@@ -6,8 +6,8 @@ import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-reg
     same preferences the tab title, the tab icon and the web manifest do.
 The disguised alias outranks every flag, and only the
     disguise half restarts the app. */
-interface AndroidDisguiseBridge {
+interface NativeDisguiseBridge {
   setLauncherIdentity(options: { disguised: boolean; palette: string; shape: 'current' | 'round' }): Promise<void>;
 }
 
-export const androidDisguise = registerNativePlugin<AndroidDisguiseBridge>(nativePluginOwners.disguise);
+export const nativeDisguiseBridge = registerNativePlugin<NativeDisguiseBridge>(nativePluginOwners.disguise);

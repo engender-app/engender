@@ -17,7 +17,7 @@
   import { DeviceBindingUnavailableError } from '$lib/data/device-secret';
   import { markUnlocked, beginSessionUnlock } from '$lib/stores/lock.svelte';
   import { reopenJournalAfterUnlock, resetApp } from '$lib/stores/boot.svelte';
-  import { confirmWithBiometrics } from '$lib/lock/android-key';
+  import { confirmWithBiometrics } from '$lib/lock/native-key';
   import { lockAfterNote } from '$lib/lock/lock-after-words';
   import { nativeKeystore } from '$lib/lock/keystore-bridge';
   import { isNative } from '$lib/platform';
@@ -223,7 +223,7 @@
   /** Which sentence the way out gets. Only passphrase and PIN can be
       forgotten; the two prompt-driven modes have a device that will not
       answer instead. Device-bound reuses the Keystore gate's own wording
-      (AndroidKeyGate.svelte) rather than a fresh pair of keys - same
+      (NativeKeyGate.svelte) rather than a fresh pair of keys - same
       device, same secret, same question. */
   let wayOut = $derived(
     mode === 'pin' ? m.pin_forgot()

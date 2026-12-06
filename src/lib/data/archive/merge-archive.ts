@@ -7,7 +7,7 @@ import { archiveFailureKind } from './failure';
 import { spaceShortage } from '../spaceShortage';
 import { openArchive, type KeyDerivation } from './pack';
 import type { RestoreContents } from '../journal/restore';
-import type { FolderSyncOutcome } from './android-auto-export-bridge';
+import type { FolderSyncOutcome } from './native-auto-export-bridge';
 
 interface MergeDeps {
   /** Archive Merge, the import screen's own (journal.archive.merge). */

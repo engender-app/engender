@@ -13,12 +13,12 @@
    throws into a failed boot, which is what the four sequences this replaced
    each ended in. */
 
-import { inspectAndroidJournal } from '../data/sqlite/android-driver';
+import { inspectNativeJournal } from '../data/sqlite/native-driver';
 import { setupJournalPassphrase, unlockJournalPassphrase } from '../data/journal-passphrase';
 import { readKeystoreSource, readKeystoreSourceForBoot } from '../data/keystore-file';
 import { authenticateCredentials } from '../data/credential-ownership';
 import { webJournalPresent } from '../data/journal-presence';
-import { surveyAndroid } from './android-survey';
+import { surveyNative } from './native-survey';
 import {
   deviceBoundJournalExists,
   DeviceBoundKeyUnavailableError,
@@ -26,7 +26,7 @@ import {
   unlockDeviceBoundJournal
 } from '../data/device-bound-journal';
 import { JOURNAL_DATABASE, legacyStoragePresent } from '../data/legacy-journal';
-import { openAndroidDataKey } from '../lock/android-key';
+import { openNativeDataKey } from '../lock/native-key';
 import { nativeKeystore } from '../lock/keystore-bridge';
 import type { BootEffect, BootEvent } from './boot-machine';
 
@@ -81,11 +81,11 @@ export async function performPlatformEffect(effect: PlatformEffect, dispatch: Bo
        conversion marker are about a web install that predated the keystore,
        and a phone has neither - this is the first build that runs on one. */
     case 'survey-android': {
-      /* All three at once (android-survey.ts says why). */
-      const survey = await surveyAndroid({
+      /* All three at once (native-survey.ts says why). */
+      const survey = await surveyNative({
         readKeystoreSource: readKeystoreSourceForBoot,
         keystoreStatus: () => nativeKeystore.status(),
-        inspectJournal: () => inspectAndroidJournal(JOURNAL_DATABASE)
+        inspectJournal: () => inspectNativeJournal(JOURNAL_DATABASE)
       });
       dispatch({ type: 'android-surveyed', ...survey });
       return;
@@ -114,7 +114,7 @@ export async function performPlatformEffect(effect: PlatformEffect, dispatch: Bo
     case 'auto-unlock-android': {
       /* Only planned when the survey found a device key
          (describeAndroidBootPlan), so the bridge is not asked again. */
-      const result = await openAndroidDataKey(
+      const result = await openNativeDataKey(
         nativeKeystore,
         { title: '', subtitle: '', cancel: '', deviceCredential: false },
         { hasKey: true }

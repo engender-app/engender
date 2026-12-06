@@ -3,7 +3,7 @@
   import { m } from '$lib/paraglide/messages';
   import { runExport, type ExportPath } from '$lib/data/archive/backup';
   import { runNativeAutoExport } from '$lib/data/archive/native-auto-export';
-  import { androidAutoExport, type AutoExportStatus, type FolderSyncOutcome } from '$lib/data/archive/android-auto-export-bridge';
+  import { nativeAutoExport, type AutoExportStatus, type FolderSyncOutcome } from '$lib/data/archive/native-auto-export-bridge';
   import { backupAgeDays, backupStanding } from '$lib/data/backupHealth';
   import { preferencesAttached, prefs } from '$lib/data/prefs/store.svelte';
   import { disclose, resize } from '$lib/motion/reveal';
@@ -260,7 +260,7 @@
   async function refreshAutoStatus() {
     if (!native) return;
     try {
-      applyAutoStatus(await androidAutoExport.status());
+      applyAutoStatus(await nativeAutoExport.status());
     } catch (error) {
       console.error('could not read auto-export status', error);
       toast(m.exp_auto_config_failed());
@@ -271,7 +271,7 @@
     if (!native) return;
     autoBusy = true;
     try {
-      const status = await androidAutoExport.configure({ enabled, schedule });
+      const status = await nativeAutoExport.configure({ enabled, schedule });
       applyAutoStatus(status);
       if (enabled && !status.enabled && !status.destinationUri) toast(m.exp_auto_pick_destination_first());
     } catch (error) {
@@ -363,7 +363,7 @@
     if (!native) return;
     autoFolderSync = enabled;
     try {
-      applyAutoStatus(await androidAutoExport.configureFolderSync({ enabled }));
+      applyAutoStatus(await nativeAutoExport.configureFolderSync({ enabled }));
     } catch (error) {
       console.error('could not configure folder sync', error);
       autoFolderSync = !enabled;
@@ -381,7 +381,7 @@
     if (!native || autoBusy) return;
     autoBusy = true;
     try {
-      const result = await androidAutoExport.pickDestination();
+      const result = await nativeAutoExport.pickDestination();
       if (!result.picked) return;
       await refreshAutoStatus();
       toast(m.exp_auto_destination_saved());

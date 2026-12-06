@@ -5,7 +5,7 @@ vi.mock('$lib/native/plugin-registry', () => ({
   nativePluginOwners: () => ({})
 }));
 
-import * as androidDriver from '../data/sqlite/android-driver';
+import * as androidDriver from '../data/sqlite/native-driver';
 
 import * as mcDriver from '../data/sqlite/mc-driver';
 import {

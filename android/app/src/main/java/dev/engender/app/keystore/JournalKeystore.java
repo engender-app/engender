@@ -40,7 +40,7 @@ import javax.crypto.spec.PSource;
  *
  * <p>Removing the device lock invalidates its key. The app reports
  * {@code BiometricOutcomes.KEY_INVALIDATED}. If the person saved a recovery
- * key, AndroidKeyGate can open the separate recovery wrap. Keep a screen
+ * key, NativeKeyGate can open the separate recovery wrap. Keep a screen
  * lock and export Archives to preserve recovery options.
  */
 public final class JournalKeystore {

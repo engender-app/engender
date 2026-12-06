@@ -12,7 +12,7 @@
   import { refreshActiveFlag } from '$lib/theme/activeFlag.svelte';
   import { bootStates, bootTransitions, type BootFailure } from '$lib/stores/boot-state';
   import BootFailureNotice from '$lib/components/BootFailureNotice.svelte';
-  import AndroidKeyGate from '$lib/components/AndroidKeyGate.svelte';
+  import NativeKeyGate from '$lib/components/NativeKeyGate.svelte';
   import DeviceBoundRecovery from '$lib/components/DeviceBoundRecovery.svelte';
   import RecoveryKeyEntry from '$lib/components/RecoveryKeyEntry.svelte';
   import PostRecoveryAccessMode from '$lib/components/PostRecoveryAccessMode.svelte';
@@ -267,7 +267,7 @@
         {:else if scene === 'device-recovery-with-key'}
           <DeviceBoundRecovery />
         {:else if scene === 'android-key-invalidated-with-key'}
-          <AndroidKeyGate />
+          <NativeKeyGate />
         {:else if scene === 'access-change'}
           <!-- Settings' framing rather than a gate's: the same module, on a
                screen that has a journal open behind it. -->
@@ -293,7 +293,7 @@
         {:else if scene.startsWith('unlock-') || scene === 'legacy-refused'}
           <JournalGate />
         {:else if scene.startsWith('android-key')}
-          <AndroidKeyGate />
+          <NativeKeyGate />
         {:else if scene === 'device-recovery'}
           <DeviceBoundRecovery />
         {:else if scene === 'schema-too-new'}

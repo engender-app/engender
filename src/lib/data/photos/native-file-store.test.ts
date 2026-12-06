@@ -1,9 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
-import { appPrivatePhotoFiles } from './android-file-store.ts';
-import { androidPhotos } from './android-bridge.ts';
+import { appPrivatePhotoFiles } from './native-file-store.ts';
+import { nativePhotos } from './native-bridge.ts';
 
-vi.mock('./android-bridge.ts', () => ({
-  androidPhotos: {
+vi.mock('./native-bridge.ts', () => ({
+  nativePhotos: {
     writeFile: vi.fn(),
     sizeFile: vi.fn(),
     sizeFiles: vi.fn(),
@@ -22,7 +22,7 @@ vi.mock('@capacitor/core', () => ({
     fetched, in order. */
 function servedFiles(files: Record<string, Uint8Array>): string[] {
   vi.clearAllMocks();
-  vi.mocked(androidPhotos.directoryPath).mockResolvedValue({ path: '/data/user/0/app/files/probe-dir' });
+  vi.mocked(nativePhotos.directoryPath).mockResolvedValue({ path: '/data/user/0/app/files/probe-dir' });
   const fetched: string[] = [];
   vi.stubGlobal(
     'fetch',
@@ -40,13 +40,13 @@ describe('appPrivatePhotoFiles', () => {
   test('implements the file-store contract over the bridge, with directory forwarding', async () => {
     const bytes = new Uint8Array([1, 2, 3]);
     servedFiles({ 'a.jpg': bytes });
-    vi.mocked(androidPhotos.sizeFile).mockResolvedValue({ size: 3 });
-    vi.mocked(androidPhotos.listFiles).mockResolvedValue({ names: ['a.jpg', 'b.jpg'] });
+    vi.mocked(nativePhotos.sizeFile).mockResolvedValue({ size: 3 });
+    vi.mocked(nativePhotos.listFiles).mockResolvedValue({ names: ['a.jpg', 'b.jpg'] });
 
     const files = appPrivatePhotoFiles('probe-dir');
     await files.write('a.jpg', bytes);
 
-    expect(vi.mocked(androidPhotos.writeFile)).toHaveBeenCalledWith({
+    expect(vi.mocked(nativePhotos.writeFile)).toHaveBeenCalledWith({
       name: 'a.jpg',
       base64: btoa(String.fromCharCode(...bytes)),
       directory: 'probe-dir'
@@ -55,18 +55,18 @@ describe('appPrivatePhotoFiles', () => {
     expect(await files.read('a.jpg')).toEqual(bytes);
 
     expect(await files.size('a.jpg')).toBe(3);
-    expect(vi.mocked(androidPhotos.sizeFile)).toHaveBeenCalledWith({ name: 'a.jpg', directory: 'probe-dir' });
+    expect(vi.mocked(nativePhotos.sizeFile)).toHaveBeenCalledWith({ name: 'a.jpg', directory: 'probe-dir' });
 
     await files.remove('a.jpg');
-    expect(vi.mocked(androidPhotos.removeFile)).toHaveBeenCalledWith({ name: 'a.jpg', directory: 'probe-dir' });
+    expect(vi.mocked(nativePhotos.removeFile)).toHaveBeenCalledWith({ name: 'a.jpg', directory: 'probe-dir' });
 
     expect(await files.list()).toEqual(['a.jpg', 'b.jpg']);
-    expect(vi.mocked(androidPhotos.listFiles)).toHaveBeenCalledWith({ directory: 'probe-dir' });
+    expect(vi.mocked(nativePhotos.listFiles)).toHaveBeenCalledWith({ directory: 'probe-dir' });
   });
 
   test('maps missing files to null', async () => {
     servedFiles({});
-    vi.mocked(androidPhotos.sizeFile).mockResolvedValue({ size: null });
+    vi.mocked(nativePhotos.sizeFile).mockResolvedValue({ size: null });
 
     const files = appPrivatePhotoFiles();
     expect(await files.read('missing.jpg')).toBeNull();
@@ -105,7 +105,7 @@ describe('appPrivatePhotoFiles', () => {
     const files = appPrivatePhotoFiles('probe-dir');
     await files.write('a.jpg', new Uint8Array([1, 2, 3]));
 
-    expect(vi.mocked(androidPhotos.writeFile)).not.toHaveBeenCalled();
+    expect(vi.mocked(nativePhotos.writeFile)).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
 
@@ -118,7 +118,7 @@ describe('appPrivatePhotoFiles', () => {
     await Promise.all([files.read('a.jpg'), files.read('b.jpg')]);
     await files.read('a.jpg');
 
-    expect(vi.mocked(androidPhotos.directoryPath)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(nativePhotos.directoryPath)).toHaveBeenCalledTimes(1);
   });
 
   /* The plugin makes the directory on demand, so asking can fail while storage
@@ -126,7 +126,7 @@ describe('appPrivatePhotoFiles', () => {
      unable to read for the rest of the run. */
   test('asks again after the directory failed', async () => {
     servedFiles({ 'a.jpg': new Uint8Array([1]) });
-    vi.mocked(androidPhotos.directoryPath).mockRejectedValueOnce(new Error('could not create photo directory'));
+    vi.mocked(nativePhotos.directoryPath).mockRejectedValueOnce(new Error('could not create photo directory'));
 
     const files = appPrivatePhotoFiles('probe-dir');
     await expect(files.read('a.jpg')).rejects.toThrow('could not create photo directory');
@@ -144,18 +144,18 @@ test('a stalled write channel retries identical bytes and path over the ordered 
     port2 = { close };
   });
   vi.stubGlobal('androidPhotoWriteChannel', { postMessage() {} });
-  vi.mocked(androidPhotos.writeFile).mockClear();
+  vi.mocked(nativePhotos.writeFile).mockClear();
   try {
     const writing = appPrivatePhotoFiles('probe-dir').write('a.jpg', new Uint8Array([1, 2, 3]));
     await vi.advanceTimersByTimeAsync(30_000);
     await writing;
-    expect(androidPhotos.writeFile).toHaveBeenCalledWith({ name: 'a.jpg', directory: 'probe-dir', base64: 'AQID' });
+    expect(nativePhotos.writeFile).toHaveBeenCalledWith({ name: 'a.jpg', directory: 'probe-dir', base64: 'AQID' });
     expect(close).toHaveBeenCalledTimes(2);
   } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
 });
 
 test('native write failures propagate without a second write', async () => {
-  vi.mocked(androidPhotos.writeFile).mockClear();
+  vi.mocked(nativePhotos.writeFile).mockClear();
   vi.stubGlobal('androidPhotoWriteChannel', {
     postMessage(_data: string, transfer: Transferable[]) {
       const port = transfer[0] as MessagePort;
@@ -164,6 +164,6 @@ test('native write failures propagate without a second write', async () => {
   });
   try {
     await expect(appPrivatePhotoFiles('probe-dir').write('a.jpg', new Uint8Array([1]))).rejects.toThrow('disk full');
-    expect(androidPhotos.writeFile).not.toHaveBeenCalled();
+    expect(nativePhotos.writeFile).not.toHaveBeenCalled();
   } finally { vi.unstubAllGlobals(); }
 });

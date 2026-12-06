@@ -4,7 +4,7 @@
  * testable in isolation.
  */
 import { isNative } from '../../platform';
-import { androidPhotos } from '../photos/android-bridge';
+import { nativePhotos } from '../photos/native-bridge';
 import { androidPickedBytes } from '../photos/picker';
 import { chooseFiles } from '../fileDialog';
 import { refuseLargePhoto, PhotoTooLargeError } from '../photos/limits';
@@ -23,11 +23,11 @@ export function platformImageSource(): OcrImageSource {
            its own. */
         try {
           if (source === 'camera') {
-            const { token } = await androidPhotos.captureImage();
+            const { token } = await nativePhotos.captureImage();
             return token ? await androidPickedBytes(token) : null;
           }
           // One image: the lab reads one page, so ask the picker for one.
-          const { tokens } = await androidPhotos.pickImages({ multiple: false });
+          const { tokens } = await nativePhotos.pickImages({ multiple: false });
           return tokens.length ? await androidPickedBytes(tokens[0]) : null;
         } catch (error) {
           // The native side refuses a file over the photo ceiling before it

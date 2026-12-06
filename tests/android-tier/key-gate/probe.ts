@@ -1,5 +1,5 @@
 import { mount, tick } from 'svelte';
-import AndroidKeyGate from '../../../src/lib/components/AndroidKeyGate.svelte';
+import NativeKeyGate from '../../../src/lib/components/NativeKeyGate.svelte';
 import { bootState, startBoot, submitAccessModeSetup } from '../../../src/lib/stores/boot.svelte';
 import { setPreferenceDurably } from '../../../src/lib/data/prefs/store.svelte';
 import { refreshActiveFlag } from '../../../src/lib/theme/activeFlag.svelte';
@@ -39,7 +39,7 @@ const probe = {
       await waitForStatus('needs-authentication');
       if (mounted) throw new Error('gate already mounted');
       mounted = true;
-      mount(AndroidKeyGate, { target: document.getElementById('gate')! });
+      mount(NativeKeyGate, { target: document.getElementById('gate')! });
       await tick();
     } catch (error) { probe.error = String(error); }
   },

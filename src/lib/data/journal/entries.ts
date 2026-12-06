@@ -498,7 +498,7 @@ export function makeEntriesArea(
 
   /* A page of entries in a fixed number of queries rather than three per
      row. Every driver call is one serialized crossing of the Android bridge
-     (android-driver.ts) costing tens of milliseconds whatever SQL sits
+     (native-driver.ts) costing tens of milliseconds whatever SQL sits
      behind it, so a thirty-hit search hydrated row by row spent about
      ninety crossings on work that four answer. Promise.all did not save it:
      the driver queues, so those were ninety in a row.

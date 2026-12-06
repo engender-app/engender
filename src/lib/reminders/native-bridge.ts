@@ -3,7 +3,7 @@ import type { Reminder } from '$lib/data/types';
 import type { QuietHours } from '$lib/unprompted/quietHours';
 import type { PendingDoseAction } from './doseActions';
 
-export interface AndroidReminderTexts {
+export interface NativeReminderTexts {
   channelReminders: string;
   channelCheckIn: string;
   checkInTitle: string;
@@ -22,7 +22,7 @@ export interface AndroidReminderTexts {
   doseNoted: string;
 }
 
-export interface AndroidReminderSyncPayload {
+export interface NativeReminderSyncPayload {
   /** `title` is what the notification shows (for a medication reminder,
       what it reminds about) and `text` the line under it, time included.
 Absent `text`, the time stands alone. */
@@ -40,10 +40,10 @@ Absent `text`, the time stands alone. */
       instead - held, never dropped - which QuietHours.java does, because the
       fire times themselves are computed natively before any WebView exists. */
   quietHours: QuietHours;
-  texts: AndroidReminderTexts;
+  texts: NativeReminderTexts;
 }
 
-export interface AndroidReminderStatus {
+export interface NativeReminderStatus {
   notifications: 'granted' | 'denied' | 'not-required';
   exactAlarms: 'granted' | 'denied' | 'not-required';
   /** 'unprotected' while a copy of the reminders written by an older version
@@ -53,10 +53,10 @@ export interface AndroidReminderStatus {
   storedCopy?: 'ok' | 'unprotected';
 }
 
-interface AndroidRemindersBridge {
-  sync(payload: AndroidReminderSyncPayload): Promise<void>;
-  getStatus(): Promise<AndroidReminderStatus>;
-  requestNotificationPermission(): Promise<AndroidReminderStatus>;
+interface NativeRemindersBridge {
+  sync(payload: NativeReminderSyncPayload): Promise<void>;
+  getStatus(): Promise<NativeReminderStatus>;
+  requestNotificationPermission(): Promise<NativeReminderStatus>;
   requestExactAlarmPermission(): Promise<void>;
   /** The app's notification settings screen, opened unconditionally - the
       way back from a refusal the OS has stopped offering a dialog for.
@@ -76,4 +76,4 @@ interface AndroidRemindersBridge {
   clearDoseActions(options: { ids: string[] }): Promise<void>;
 }
 
-export const androidReminders = registerNativePlugin<AndroidRemindersBridge>(nativePluginOwners.reminders);
+export const nativeReminders = registerNativePlugin<NativeRemindersBridge>(nativePluginOwners.reminders);

@@ -14,7 +14,7 @@ import { prewarmArgon2 } from '../crypto/argon2id';
 import { forgetLastResults } from '../data/live/lastResults';
 import type { SqliteDriver } from '../data/sqlite/driver';
 import type { WebSqlite } from '../data/sqlite/driver';
-import { deleteAndroidDatabase } from '../data/sqlite/android-driver';
+import { deleteNativeDatabase } from '../data/sqlite/native-driver';
 import { JOURNAL_DATABASE } from '../data/legacy-journal';
 import { isNative, platform } from '../platform';
 import { whenIdle } from '../idle';
@@ -63,15 +63,15 @@ import { accessModeHasSecret, type JournalAccessMode } from '../data/journal-acc
 import { setPhotoFiles } from './photoFiles';
 import { localStorageCache, readCachedAccessMode, writeCachedAccessMode } from '../data/prefs/boot-cache';
 import { androidResetTargets, clearBrowserMirrors, wipeLocalData } from '../data/reset';
-import { androidPhotos } from '../data/photos/android-bridge';
-import { androidDeviceReset } from '../data/android-device-reset-bridge';
+import { nativePhotos } from '../data/photos/native-bridge';
+import { nativeDeviceReset } from '../data/native-device-reset-bridge';
 import { openPreferences, type Preferences } from '../data/prefs/preferences';
 import { migrateLegacyAcknowledgements } from '../data/acknowledgements';
 import { foldLegacyReserves } from '../data/homeReserve';
 import { activateLanguagePreference, applyCachedBootPreferences, attachPreferences, detachPreferences } from '../data/prefs/store.svelte';
 import { beginSessionUnlock, isLocked, markUnlocked } from './lock.svelte';
 import { UnlockCancelledError } from '../lock/unlock-attempt';
-import { openAndroidDataKey, type UnlockRequest } from '../lock/android-key';
+import { openNativeDataKey, type UnlockRequest } from '../lock/native-key';
 import { nativeKeystore } from '../lock/keystore-bridge';
 import { demoPreferences, persona } from '../data/demo/persona';
 import { getLocale } from '$lib/paraglide/runtime';
@@ -489,10 +489,10 @@ async function stopJournalTransfers(): Promise<void> {
   const { stopScheduledBackups } = await import('../data/archive/scheduled-backups');
   await stopScheduledBackups();
   if (!isNative()) return;
-  const { androidAutoExport } = await import('../data/archive/android-auto-export-bridge');
-  const { androidFileDelivery } = await import('../data/archive/android-file-delivery-bridge');
-  await androidAutoExport.abortPendingTransfers();
-  await androidFileDelivery.abortPendingTransfers();
+  const { nativeAutoExport } = await import('../data/archive/native-auto-export-bridge');
+  const { nativeFileDelivery } = await import('../data/archive/native-file-delivery-bridge');
+  await nativeAutoExport.abortPendingTransfers();
+  await nativeFileDelivery.abortPendingTransfers();
 }
 
 async function resetAppOwned(next: keyof typeof RESET_DESTINATION = 'welcome'): Promise<void> {
@@ -517,10 +517,10 @@ async function resetAppOwned(next: keyof typeof RESET_DESTINATION = 'welcome'): 
        through the device-reset plugin. The web keeps none of it. */
     ...(isNative()
       ? androidResetTargets({
-          deleteDatabase: () => deleteAndroidDatabase(JOURNAL_DATABASE),
-          deletePhotos: () => androidPhotos.removeDirectory({ directory: 'photos' }),
+          deleteDatabase: () => deleteNativeDatabase(JOURNAL_DATABASE),
+          deletePhotos: () => nativePhotos.removeDirectory({ directory: 'photos' }),
           eraseKey: () => nativeKeystore.erase(),
-          wipeDeviceState: () => androidDeviceReset.wipe()
+          wipeDeviceState: () => nativeDeviceReset.wipe()
         })
       : {}),
     /* And the tab's session storage, where Search holds the query and filters it was
@@ -773,7 +773,7 @@ export async function submitRecoveryKeyUnlock(typed: string): Promise<void> {
 async function submitDeviceBoundSetup(options?: { authRequired?: boolean }): Promise<DeviceBoundSetupResult> {
   if (isNative()) {
     const authRequired = options?.authRequired ?? true;
-    const result = await initializeJournal(() => openAndroidDataKey(
+    const result = await initializeJournal(() => openNativeDataKey(
       nativeKeystore,
       {
         title: '',
@@ -1027,7 +1027,7 @@ export async function openAndroidJournal(request: UnlockRequest): Promise<void> 
   const current = beginSessionUnlock();
   let result;
   try {
-    result = await openAndroidDataKey(nativeKeystore, request);
+    result = await openNativeDataKey(nativeKeystore, request);
   } catch (error) {
     current();
     /* The bridge itself failed - no plugin, no keystore, a platform that

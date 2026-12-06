@@ -11,7 +11,7 @@
 
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { confirmWithBiometrics, openAndroidDataKey, type KeystoreBridge } from './android-key.ts';
+import { confirmWithBiometrics, openNativeDataKey, type KeystoreBridge } from './native-key.ts';
 
 const HEX = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f';
 const COPY = { title: 'Unlock', subtitle: 'Your Journal', cancel: 'Use PIN', deviceCredential: false };
@@ -31,7 +31,7 @@ function bridge(answers: Partial<KeystoreBridge>): KeystoreBridge {
 }
 
 test('a first run mints a key without asking anyone to authenticate', async () => {
-  const result = await openAndroidDataKey(
+  const result = await openNativeDataKey(
     bridge({
       status: async () => ({ hasKey: false }),
       create: async () => ({ outcome: 'created', hexKey: HEX })
@@ -52,7 +52,7 @@ test('a boot that already asked whether there is a key does not ask the bridge a
      was a second bridge round trip on a cold launch, and bridge results
      reach JS through the Android UI thread, which is busy for ~300ms with
      the WebView's first frame right then. */
-  const result = await openAndroidDataKey(
+  const result = await openNativeDataKey(
     bridge({ unlock: async () => ({ outcome: 'authenticated', hexKey: HEX }) }),
     COPY,
     { hasKey: true }
@@ -62,7 +62,7 @@ test('a boot that already asked whether there is a key does not ask the bridge a
 
 test('a later run unwraps behind the prompt, and the request goes to the prompt', async () => {
   let shown: unknown = null;
-  const result = await openAndroidDataKey(
+  const result = await openNativeDataKey(
     bridge({
       status: async () => ({ hasKey: true }),
       unlock: async (request) => {
@@ -85,7 +85,7 @@ test('the device-credential way forward reaches the prompt as itself', async () 
   // this flag were dropped the app would ask for a finger again, on a device
   // that has already said it has none, for ever.
   let asked: unknown = null;
-  await openAndroidDataKey(
+  await openNativeDataKey(
     bridge({
       status: async () => ({ hasKey: true }),
       unlock: async (request) => {
@@ -101,7 +101,7 @@ test('the device-credential way forward reaches the prompt as itself', async () 
 
 test('every biometric refusal comes back as a refusal with something to do', async () => {
   for (const outcome of ['unavailable', 'unenrolled', 'cancelled', 'failed', 'lockedOut', 'noDeviceCredential']) {
-    const result = await openAndroidDataKey(
+    const result = await openNativeDataKey(
       bridge({ status: async () => ({ hasKey: true }), unlock: async () => ({ outcome }) }),
       COPY
     );
@@ -119,7 +119,7 @@ test('a success with no key is a refusal, not an unlocked journal', async () => 
   // did not, and the plugin answered with only half of it. Reading
   // `outcome` alone here would open the journal with no key.
   for (const half of [{ outcome: 'authenticated' }, { outcome: 'authenticated', hexKey: '' }]) {
-    const result = await openAndroidDataKey(
+    const result = await openNativeDataKey(
       bridge({ status: async () => ({ hasKey: true }), unlock: async () => half }),
       COPY
     );
@@ -132,7 +132,7 @@ test('a key that is not 32 bytes is refused rather than handed to SQLCipher', as
   // bytes). A short or mistyped key would otherwise reach the driver and come
   // back as "file is not a database", which reads like a corrupt Journal.
   for (const hex of ['00', HEX + '00', 'zz'.repeat(32), HEX.slice(0, 63) + 'g']) {
-    const result = await openAndroidDataKey(
+    const result = await openNativeDataKey(
       bridge({
         status: async () => ({ hasKey: true }),
         unlock: async () => ({ outcome: 'authenticated', hexKey: hex })
@@ -144,7 +144,7 @@ test('a key that is not 32 bytes is refused rather than handed to SQLCipher', as
 });
 
 test('an unrecognised outcome refuses, the way the interpreter does', async () => {
-  const result = await openAndroidDataKey(
+  const result = await openNativeDataKey(
     bridge({ status: async () => ({ hasKey: true }), unlock: async () => ({ outcome: 'ERROR_NONE', hexKey: HEX }) }),
     COPY
   );
@@ -158,7 +158,7 @@ test('a key the platform threw away is its own state, not a failed finger', asyn
      amount of retrying brings it back. Reported as a biometric failure it
      would send someone round the prompt for ever - the trap the ticket's
      third box names. */
-  const result = await openAndroidDataKey(
+  const result = await openNativeDataKey(
     bridge({ status: async () => ({ hasKey: true }), unlock: async () => ({ outcome: 'keyInvalidated' }) }),
     COPY
   );
@@ -184,7 +184,7 @@ test('the app-lock prompt asks for no key, and only a success unlocks', async ()
 });
 
 test('a device with no lock screen cannot be given a key, and is told so', async () => {
-  const result = await openAndroidDataKey(
+  const result = await openNativeDataKey(
     bridge({ status: async () => ({ hasKey: false }), create: async () => ({ outcome: 'noDeviceCredential' }) }),
     COPY,
     { create: true }
@@ -196,7 +196,7 @@ test('a device with no lock screen cannot be given a key, and is told so', async
 
 test('first run passes the requested authRequired option to create', async () => {
   let passedOptions: { authRequired?: boolean } | undefined;
-  const result = await openAndroidDataKey(
+  const result = await openNativeDataKey(
     bridge({
       status: async () => ({ hasKey: false }),
       create: async (options) => {
@@ -213,6 +213,6 @@ test('first run passes the requested authRequired option to create', async () =>
 });
 
 test('an ordinary unlock never creates a replacement for a missing key', async () => {
-  const result = await openAndroidDataKey(bridge({ status: async () => ({ hasKey: false }) }), COPY);
+  const result = await openNativeDataKey(bridge({ status: async () => ({ hasKey: false }) }), COPY);
   assert.deepEqual(result, { kind: 'invalidated' });
 });

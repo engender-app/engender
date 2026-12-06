@@ -5,7 +5,7 @@ import { backupFileName } from './deliver';
 import { packArchive, type KeyDerivation, type PackWatch } from './pack';
 import { portablePreferences } from './payload';
 import { nextDueAt } from './backup-schedule';
-import { androidAutoExport, type AutoExportStatus } from './android-auto-export-bridge';
+import { nativeAutoExport, type AutoExportStatus } from './native-auto-export-bridge';
 
 // Large archives can overflow argument limits if one giant spread is used.
 const BASE64_CHUNK = 0x8000;
@@ -62,7 +62,7 @@ export function isDue(status: Pick<AutoExportStatus, 'enabled' | 'destinationUri
 
 async function disable(status: AutoExportStatus) {
   if (!status.enabled) return;
-  await androidAutoExport.configure({ enabled: false, schedule: status.schedule });
+  await nativeAutoExport.configure({ enabled: false, schedule: status.schedule });
 }
 
 async function nextArchivePiece(body: AsyncGenerator<Uint8Array>, signal?: AbortSignal) {
@@ -89,7 +89,7 @@ export async function runNativeAutoExport(
 ): Promise<AndroidAutoExportResult> {
   if (!isNative()) return { outcome: 'failed', reason: 'not-native' };
 
-  const status = await androidAutoExport.status();
+  const status = await nativeAutoExport.status();
   if (!status.destinationUri) {
     await disable(status);
     return { outcome: 'needs-destination' };
@@ -98,7 +98,7 @@ export async function runNativeAutoExport(
   const writtenAt = deps.now?.() ?? Date.now();
   const fileName = backupFileName(source.preferences.name, writtenAt, source.preferences.disguise);
   const derivation: KeyDerivation = async (salt, kdf) => {
-    const { key } = await androidAutoExport.deriveKey({
+    const { key } = await nativeAutoExport.deriveKey({
       salt: toBase64(salt),
       kdf
     });
@@ -123,7 +123,7 @@ export async function runNativeAutoExport(
     deps.watch?.signal?.throwIfAborted();
     const { createSHA256 } = await import('hash-wasm');
     const digest = await createSHA256();
-    ({ transferId } = await androidAutoExport.beginBackup({ fileName, snapshotAt: source.snapshotAt ?? writtenAt, scheduled: deps.scheduled ?? false }));
+    ({ transferId } = await nativeAutoExport.beginBackup({ fileName, snapshotAt: source.snapshotAt ?? writtenAt, scheduled: deps.scheduled ?? false }));
     let byteLength = 0;
     while (true) {
       const next = await nextArchivePiece(body, deps.watch?.signal);
@@ -131,18 +131,18 @@ export async function runNativeAutoExport(
       const piece = next.value;
       deps.watch?.signal?.throwIfAborted();
       digest.update(piece);
-      await androidAutoExport.appendBackup({ transferId, offset: byteLength, base64: toBase64(piece) });
+      await nativeAutoExport.appendBackup({ transferId, offset: byteLength, base64: toBase64(piece) });
       byteLength += piece.length;
     }
     deps.watch?.signal?.throwIfAborted();
     const payload = { transferId, byteLength, sha256: digest.digest('hex') };
     let finished;
     try {
-      finished = await androidAutoExport.finishBackup(payload);
+      finished = await nativeAutoExport.finishBackup(payload);
     } catch (error) {
       const first = reasonText(error);
       if (deps.scheduled || !isTransientFailure(first)) throw error;
-      finished = await androidAutoExport.finishBackup(payload);
+      finished = await nativeAutoExport.finishBackup(payload);
     }
     if (finished.staged) return { outcome: 'staged' };
     if (finished.writtenAt == null) throw new Error('verification-failed');
@@ -165,6 +165,6 @@ export async function runNativeAutoExport(
   } finally {
     // A pending read can finish later; it no longer owns native delivery.
     void body.return(undefined).catch(() => {});
-    if (transferId) await androidAutoExport.abortBackup({ transferId }).catch(() => {});
+    if (transferId) await nativeAutoExport.abortBackup({ transferId }).catch(() => {});
   }
 }

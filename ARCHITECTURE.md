@@ -249,7 +249,7 @@ Reads and archive handling leave existing records unchanged.
 Ordinary `SELECT` calls with identical SQL and scalar bindings share an answer within a driver read generation. The connection keeps at most 128 answers and returns separate row objects to each caller. Writes and transaction or snapshot boundaries discard those answers; scoped reads always reach SQLite, and rejected reads can retry. This saves repeated worker and Android bridge calls when several Home readers ask for the same rows.
 
 
-**Android bridge.** On Android, [android-driver.ts](src/lib/data/sqlite/android-driver.ts) talks to `SqlitePlugin` over the Capacitor bridge. Calls are pipelined (ADR-0089): each crosses as soon as it is made, carrying a session and a sequence number, and [CallSequencer.java](android/app/src/main/java/dev/engender/app/sqlite/CallSequencer.java) runs them strictly in order on one thread. Bulk photo bytes skip the JSON bridge and go through two WebMessage channels (`PhotoPickChannel`, `PhotoWriteChannel`), registered with `WebViewCompat.addWebMessageListener` and limited to the `https://localhost` origin.
+**Android bridge.** On Android, [native-driver.ts](src/lib/data/sqlite/native-driver.ts) talks to `SqlitePlugin` over the Capacitor bridge. Calls are pipelined (ADR-0089): each crosses as soon as it is made, carrying a session and a sequence number, and [CallSequencer.java](android/app/src/main/java/dev/engender/app/sqlite/CallSequencer.java) runs them strictly in order on one thread. Bulk photo bytes skip the JSON bridge and go through two WebMessage channels (`PhotoPickChannel`, `PhotoWriteChannel`), registered with `WebViewCompat.addWebMessageListener` and limited to the `https://localhost` origin.
 
 If Android kills the WebView renderer, `MainActivity` handles
 `onRenderProcessGone`, destroys the dead WebView and recreates the activity
@@ -931,7 +931,7 @@ memory. Returning from an entry consumes the snapshot; lock or reload drops
 it. They never go to Web Storage, whose disk logs can retain removed text.
 Lock cleanup also removes the legacy search key written by older builds.
 
-[src/routes/+layout.svelte](src/routes/+layout.svelte) is the composition root. It imports the global CSS, starts boot, and renders one of the gates in a single `{#if}` chain: `JournalGate`, `AndroidKeyGate`, `DeviceBoundRecovery`, `SessionUnlock`, `PostRecoveryAccessMode`, `SchemaTooNew`, or the route. It also passes ports into the policy modules:
+[src/routes/+layout.svelte](src/routes/+layout.svelte) is the composition root. It imports the global CSS, starts boot, and renders one of the gates in a single `{#if}` chain: `JournalGate`, `NativeKeyGate`, `DeviceBoundRecovery`, `SessionUnlock`, `PostRecoveryAccessMode`, `SchemaTooNew`, or the route. It also passes ports into the policy modules:
 
 | Module | Decides |
 |---|---|
@@ -1250,7 +1250,7 @@ flowchart LR
 | Registries checked by tests or types | When something must be listed somewhere, it's one array and a compile-time or test check catches anything left out | [journal/archiveSections.ts](src/lib/data/journal/archiveSections.ts), [archive/sources.ts](src/lib/data/archive/sources.ts), [unprompted/registry.ts](src/lib/unprompted/registry.ts), [native/plugin-registry.ts](src/lib/native/plugin-registry.ts), [tests/guards.json](tests/guards.json) |
 | Declarations checked against SQL | Reactive invalidation rests on declared tables, and the declarations are proven against recorded SQL | [data/live/writes.ts](src/lib/data/live/writes.ts) + [writes.sql.test.ts](src/lib/data/live/writes.sql.test.ts); composing reads in [live/test-support/composing-reads.ts](src/lib/data/live/test-support/composing-reads.ts) |
 | Pure machine, effect interpreter | Ordering-heavy flows are reducers returning effects, and a thin rune-bearing adapter performs them | [stores/boot-machine.ts](src/lib/stores/boot-machine.ts), [data/labs/ocr-machine.ts](src/lib/data/labs/ocr-machine.ts) |
-| Ports passed in | Policy modules take their dependencies as arguments so the Node tier can test them with fakes | [navigation/routeGates.ts](src/lib/navigation/routeGates.ts), [native/platform-sync.ts](src/lib/native/platform-sync.ts), [stores/android-survey.ts](src/lib/stores/android-survey.ts), [data/recovery-key.ts](src/lib/data/recovery-key.ts) |
+| Ports passed in | Policy modules take their dependencies as arguments so the Node tier can test them with fakes | [navigation/routeGates.ts](src/lib/navigation/routeGates.ts), [native/platform-sync.ts](src/lib/native/platform-sync.ts), [stores/native-survey.ts](src/lib/stores/native-survey.ts), [data/recovery-key.ts](src/lib/data/recovery-key.ts) |
 | Deferred areas | Heavy areas load on first call behind a static type | [journal/deferredArea.ts](src/lib/data/journal/deferredArea.ts) |
 | One owner per invariant | A rule lives in one module and everyone asks it | [disguise/identity.ts](src/lib/disguise/identity.ts) (the name), [theme/activeFlag.svelte.ts](src/lib/theme/activeFlag.svelte.ts) (the flag), [pwa/update.ts](src/lib/pwa/update.ts) (when to update), [data/journal-busy.ts](src/lib/data/journal-busy.ts) |
 | Rune-free core | Anything with a rule is plain TypeScript, and runes sit only at the edge | [readState.ts](src/lib/data/live/readState.ts) vs [journal.svelte.ts](src/lib/data/live/journal.svelte.ts) |

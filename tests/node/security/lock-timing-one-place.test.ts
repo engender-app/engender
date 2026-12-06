@@ -50,5 +50,5 @@ it('nothing offers a choice about the Android start prompt: it always fires', ()
      switch are gone. */
   const offenders = screens.filter((file) => /bioOptIn|bio_ask_boot|bio_row_/.test(file.source)).map((file) => file.path);
   expect(offenders).toEqual([]);
-  expect(read('src/lib/components/AndroidKeyGate.svelte')).toMatch(/if \(fired\) return;[\s\S]*?void authenticate\(false\);/);
+  expect(read('src/lib/components/NativeKeyGate.svelte')).toMatch(/if \(fired\) return;[\s\S]*?void authenticate\(false\);/);
 });

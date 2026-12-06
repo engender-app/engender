@@ -7965,7 +7965,7 @@ try {
      platform prompt behind it, so the toggle must not exist here at all
      rather than sit there doing nothing. This is also as much of the
      consent-flow gating as this suite can reach: the ask itself lives
-     behind AndroidKeyGate and SessionUnlock's `android` checks, which nothing
+     behind NativeKeyGate and SessionUnlock's `android` checks, which nothing
      in this browser tier can become true for. */
   if (await page.getByRole('switch', { name: 'Biometrics' }).count()) {
     throw new Error('a biometrics toggle rendered on a build with no Android platform behind it');

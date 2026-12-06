@@ -3,7 +3,7 @@ import { nativeKeystore } from '../lock/keystore-bridge';
 import { keystoreFileExists } from './keystore-file';
 import { webJournalPresent } from './journal-presence';
 import { JOURNAL_DATABASE, legacyStoragePresent } from './legacy-journal';
-import { inspectAndroidJournal } from './sqlite/android-driver';
+import { inspectNativeJournal } from './sqlite/native-driver';
 import { initializeCredentials } from './credential-ownership';
 
 export const DEVICE_BOUND_FILE = 'device-key.json';
@@ -21,7 +21,7 @@ export async function journalAccessExists(): Promise<boolean> {
   if (await keystoreFileExists()) return true;
   if (isNative()) {
     if ((await nativeKeystore.status()).hasKey) return true;
-    return (await inspectAndroidJournal(JOURNAL_DATABASE)).exists;
+    return (await inspectNativeJournal(JOURNAL_DATABASE)).exists;
   }
   const root = await navigator.storage.getDirectory();
   try {

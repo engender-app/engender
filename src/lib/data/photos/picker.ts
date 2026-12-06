@@ -14,7 +14,7 @@
 
 import { chooseFiles } from '../fileDialog';
 import { isNative } from '../../platform';
-import { androidPhotos } from './android-bridge';
+import { nativePhotos } from './native-bridge';
 import { PhotoChannelTimeoutError } from './channel-timeout';
 import { readPickedOverChannel } from './android-pick-channel';
 import { refuseLargePhoto, PhotoTooLargeError } from './limits';
@@ -65,7 +65,7 @@ async function pickedBytesInChunks(token: string): Promise<Uint8Array> {
   let length = 0;
 
   for (;;) {
-    const { base64, done } = await androidPhotos.readPickedChunk({ token });
+    const { base64, done } = await nativePhotos.readPickedChunk({ token });
     const chunk = base64ToBytes(base64);
     chunks.push(chunk);
     length += chunk.length;
@@ -84,7 +84,7 @@ async function pickedBytesInChunks(token: string): Promise<Uint8Array> {
 
 /** The bytes of one file an Android pick handed back a token for.
 
-    Two transports, chosen the same way android-file-store.ts chooses one
+    Two transports, chosen the same way native-file-store.ts chooses one
     for a write: the message channel when the WebView can carry a
     structured clone, the chunked base64 bridge call when it cannot
     (android-pick-channel.ts returns null to say so). The fast path is the
@@ -174,7 +174,7 @@ async function readTokens(options: PickerOptions | undefined, tokens: string[], 
 
 /** Gives the first `read` files back to native and defers the whole pick. */
 async function deferTokens(tokens: string[], read: number): Promise<never> {
-  const back = await Promise.all(tokens.slice(0, read).map((token) => androidPhotos.reopenPicked({ token })));
+  const back = await Promise.all(tokens.slice(0, read).map((token) => nativePhotos.reopenPicked({ token })));
   // A newer pick can have replaced what native retained; a token that cannot be redeemed is lost.
   if (back.some((answer) => !answer.reopened)) throw new Error('picked-file-lost');
   throw new PickDeferredError(tokens);
@@ -201,7 +201,7 @@ function deferWhileLocked(options: PickerOptions | undefined, tokens: string[]):
     total, as a gallery pick is. Empty when nothing was shared. */
 export async function sharedPhotoTokens(): Promise<string[]> {
   return pickOnAndroid(async () => {
-    const { tokens } = await androidPhotos.takeShared();
+    const { tokens } = await nativePhotos.takeShared();
     if (tokens.length > MAX_PICK_COUNT) {
       throw new MediaBudgetError('pick-selection', `Shared ${tokens.length} files; the limit is ${MAX_PICK_COUNT}`);
     }
@@ -216,7 +216,7 @@ export function filePhotoPicker(options?: PickerOptions): PhotoSelectionPicker {
     async pick({ multiple = true } = {}) {
       if (isNative()) {
         return pickOnAndroid(async () => {
-          const { tokens } = await androidPhotos.pickImages({ multiple });
+          const { tokens } = await nativePhotos.pickImages({ multiple });
           // The native side refuses an oversized selection too (PhotosPlugin
           // pickedImages); this is the same count held on this side of the
           // bridge, so an older shell cannot hand over more.
@@ -279,7 +279,7 @@ export function documentPicker(options?: PickerOptions): PhotoPicker {
     async pick() {
       if (isNative()) {
         return pickOnAndroid(async () => {
-          const { token } = await androidPhotos.pickDocument();
+          const { token } = await nativePhotos.pickDocument();
           deferWhileLocked(options, token ? [token] : []);
           return readTokens(options, token ? [token] : [], last);
         });
@@ -307,7 +307,7 @@ export function cameraPhotoPicker(options?: PickerOptions): PhotoPicker {
     async pick() {
       if (isNative()) {
         return pickOnAndroid(async () => {
-          const { token } = await androidPhotos.captureImage();
+          const { token } = await nativePhotos.captureImage();
           deferWhileLocked(options, token ? [token] : []);
           return readTokens(options, token ? [token] : [], last);
         }, true);

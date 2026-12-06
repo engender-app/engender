@@ -10,7 +10,7 @@
 
 import { ARCHIVE_FILE_EXTENSION, LEGACY_ARCHIVE_FILE_EXTENSION } from './container';
 import { mergeArchive } from './merge-archive';
-import type { FolderSyncOutcome } from './android-auto-export-bridge';
+import type { FolderSyncOutcome } from './native-auto-export-bridge';
 import type { RestoreContents } from '../journal/restore';
 import { blobBytes } from './pick';
 import { folderAccess, type BackupFolder } from './web-folder-backup';

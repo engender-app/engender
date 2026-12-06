@@ -18,7 +18,7 @@ const source = join(process.env.FA42_SOURCE_ROOT ?? process.cwd(), 'src');
 const outsideOwners = new Set([
   'src/app.html',
   'src/lib/native/platform-sync.ts',
-  'src/lib/components/AndroidKeyGate.svelte',
+  'src/lib/components/NativeKeyGate.svelte',
   'src/lib/components/BootFailureNotice.svelte',
   'src/lib/components/DeviceBoundRecovery.svelte',
   'src/lib/components/DisguisePreview.svelte',
@@ -41,7 +41,7 @@ const outsideOwners = new Set([
 ]);
 const nonPreferenceDisguiseReads = new Map([
   ['src/lib/native/plugin-registry.ts', 'nativePluginOwners.disguise'],
-  ['src/lib/disguise/android-bridge.ts', 'nativePluginOwners.disguise'],
+  ['src/lib/disguise/native-bridge.ts', 'nativePluginOwners.disguise'],
   ['src/lib/onboarding/complete.ts', 'completion.disguise']
 ]);
 

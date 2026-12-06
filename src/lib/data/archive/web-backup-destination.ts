@@ -9,7 +9,7 @@
 
 import type { BackupFolder } from './web-folder-backup';
 import type { SyncPosition } from './web-folder-sync';
-import type { FolderSyncOutcome } from './android-auto-export-bridge';
+import type { FolderSyncOutcome } from './native-auto-export-bridge';
 
 const DATABASE = 'engender-backup-destination';
 const STORE = 'destination';

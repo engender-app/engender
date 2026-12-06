@@ -29,7 +29,7 @@ export interface AutoExportStatus {
     it was, so the same archive is tried again once space is freed. */
 export type FolderSyncOutcome = 'merged' | 'wrong-password' | 'newer-version' | 'not-an-archive' | 'corrupt' | 'failed' | 'no-space';
 
-interface AndroidAutoExportBridge {
+interface NativeAutoExportBridge {
   status(): Promise<AutoExportStatus>;
   pickDestination(): Promise<{ picked: boolean; destinationUri: string | null; destinationLabel: string | null }>;
   configure(options: { enabled: boolean; schedule: AutoExportSchedule }): Promise<AutoExportStatus>;
@@ -59,4 +59,4 @@ interface AndroidAutoExportBridge {
   notifyFailure(options: { title: string; body: string; channelName: string }): Promise<void>;
 }
 
-export const androidAutoExport = registerNativePlugin<AndroidAutoExportBridge>(nativePluginOwners.autoExport);
+export const nativeAutoExport = registerNativePlugin<NativeAutoExportBridge>(nativePluginOwners.autoExport);

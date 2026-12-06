@@ -49,12 +49,12 @@ const Sqlite = registerPlugin<SqliteBridge>('Sqlite');
     Named, because a reset from a locked gate runs in a process where no open has happened
     to tell the plugin which file is the journal. Without the name it deleted nothing there
     and the key went anyway, so the next setup met the old ciphertext under a new key. */
-export async function deleteAndroidDatabase(databaseName: string): Promise<void> {
+export async function deleteNativeDatabase(databaseName: string): Promise<void> {
   await Sqlite.deleteDatabase({ name: databaseName });
 }
 
 /** Read-only file facts for boot and the setup key-creation boundary. */
-export async function inspectAndroidJournal(databaseName: string): Promise<{ exists: boolean; plaintext: boolean }> {
+export async function inspectNativeJournal(databaseName: string): Promise<{ exists: boolean; plaintext: boolean }> {
   const result = await Sqlite.isPlaintextDatabase({ name: databaseName });
   if (typeof result.exists !== 'boolean' || typeof result.plaintext !== 'boolean') {
     throw new Error('the native journal survey did not report file presence');

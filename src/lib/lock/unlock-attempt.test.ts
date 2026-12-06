@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { unlockAttempts, UnlockCancelledError } from './unlock-attempt';
 import { watchLeave } from './leave-lock';
-import { confirmWithBiometrics, type KeystoreBridge } from './android-key';
+import { confirmWithBiometrics, type KeystoreBridge } from './native-key';
 
 for (const outcome of ['authenticated', 'cancelled', 'failed']) {
   test(`a delayed device confirmation ${outcome} cannot override a later lock`, async () => {

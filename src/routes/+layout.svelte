@@ -79,7 +79,7 @@
   import AppNav from '$lib/components/AppNav.svelte';
   import QuickAdd from '$lib/components/QuickAdd.svelte';
   import { isNative, platform } from '$lib/platform';
-  import AndroidKeyGate from '$lib/components/AndroidKeyGate.svelte';
+  import NativeKeyGate from '$lib/components/NativeKeyGate.svelte';
   import BootFailureNotice from '$lib/components/BootFailureNotice.svelte';
   import SessionUnlock from '$lib/components/SessionUnlock.svelte';
   import JournalGate from '$lib/components/JournalGate.svelte';
@@ -106,8 +106,8 @@
   onMount(() => trackPointerFocus());
 
   if (isNative()) {
-    void import('$lib/native/plugin-registry').then(({ assertAndroidRuntimePluginRegistry }) => {
-      assertAndroidRuntimePluginRegistry();
+    void import('$lib/native/plugin-registry').then(({ assertNativeRuntimePluginRegistry }) => {
+      assertNativeRuntimePluginRegistry();
     });
   }
 
@@ -229,11 +229,11 @@
     let removeListener: (() => Promise<void>) | undefined;
     void Promise.all([
       import('@capacitor/app'),
-      import('$lib/data/archive/android-file-delivery-bridge'),
+      import('$lib/data/archive/native-file-delivery-bridge'),
       import('$lib/data/archive/restored-file-delivery')
-    ]).then(async ([{ App }, { androidFileDelivery }, { restoredFileDelivery }]) => {
+    ]).then(async ([{ App }, { nativeFileDelivery }, { restoredFileDelivery }]) => {
       if (stopped) return;
-      const reporter = restoredFileDelivery(androidFileDelivery,
+      const reporter = restoredFileDelivery(nativeFileDelivery,
         () => isReadyState(bootState) && !replacesApp,
         (result) => {
           if (result.backupAt !== undefined) {
@@ -597,8 +597,8 @@
     void Promise.all([
       import('$lib/native/platform-sync'),
       import('@capacitor/app'),
-      import('$lib/reminders/android-bridge'),
-      import('$lib/disguise/android-bridge'),
+      import('$lib/reminders/native-bridge'),
+      import('$lib/disguise/native-bridge'),
       import('$lib/lock/lock-timing-bridge'),
       import('$lib/lock/screen-capture-bridge'),
       import('$lib/native/step-back-bridge'),
@@ -608,10 +608,10 @@
       import('$lib/data/vocabulary/doseReminderLabel'),
     ]).then(
       ([
-        { startAndroidPlatformSync },
+        { startNativePlatformSync },
         { App: androidBackButton },
-        { androidReminders },
-        { androidDisguise },
+        { nativeReminders },
+        { nativeDisguiseBridge },
         { androidLockTiming },
         { androidScreenCapture },
         { androidStepBack },
@@ -621,7 +621,7 @@
         { reminderNotification }
       ]) => {
         if (unmounted) return;
-        cleanup = startAndroidPlatformSync({
+        cleanup = startNativePlatformSync({
           isNative,
           isReady: () => isReadyState(bootState),
           // Loaded at the first ask, after the journal opens: the photo pipeline is no part of boot.
@@ -653,8 +653,8 @@
             areaStates: journal.areaStates
           },
           onTablesWritten,
-          androidReminders,
-          androidDisguise,
+          nativeReminders,
+          nativeDisguiseBridge,
           androidLockTiming,
           androidScreenCapture,
           doseActions: {
@@ -768,7 +768,7 @@
         {:else if needsPassphrase}
           <JournalGate />
         {:else if needsAuthentication}
-          <AndroidKeyGate />
+          <NativeKeyGate />
         {:else if needsDeviceRecovery}
           {#await import('$lib/components/DeviceBoundRecovery.svelte') then { default: DeviceBoundRecovery }}
             <DeviceBoundRecovery missingAccess={bootState.status === 'needs-device-recovery' && bootState.recoveryReason === 'missing-access'} />

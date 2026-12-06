@@ -9,4 +9,4 @@ interface FileDeliveryBridge {
   abortFile(options: { transferId: string }): Promise<void>;
 }
 
-export const androidFileDelivery = registerNativePlugin<FileDeliveryBridge>(nativePluginOwners.fileDelivery);
+export const nativeFileDelivery = registerNativePlugin<FileDeliveryBridge>(nativePluginOwners.fileDelivery);

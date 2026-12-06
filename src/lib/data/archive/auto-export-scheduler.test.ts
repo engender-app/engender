@@ -59,8 +59,8 @@ vi.mock('./folder-sync', () => ({
     !!status.folderSync && !!status.destinationUri && !!status.hasPassword,
   localFileBytes: vi.fn()
 }));
-vi.mock('./android-auto-export-bridge', () => ({
-  androidAutoExport: {
+vi.mock('./native-auto-export-bridge', () => ({
+  nativeAutoExport: {
     status,
     notifyFailure
   }

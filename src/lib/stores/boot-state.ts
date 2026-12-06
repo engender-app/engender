@@ -1,6 +1,6 @@
 import type { JournalAccessMode } from '../data/journal-access-mode.ts';
 import type { Journal } from '../data/journal/journal.ts';
-import type { AndroidKeyRefusal } from '../lock/android-key.ts';
+import type { NativeKeyRefusal } from '../lock/native-key.ts';
 
 type BootStatus =
   | 'booting'
@@ -28,7 +28,7 @@ interface BootShape {
   persistDenied: boolean;
   recoverable: boolean;
   journal: Journal | null;
-  androidKey: AndroidKeyRefusal | null;
+  androidKey: NativeKeyRefusal | null;
 }
 
 type BootingState = BootShape & {
@@ -188,7 +188,7 @@ function needsUnlock(state: BootState, options: SetupUnlockOptions = {}): NeedsU
   };
 }
 
-function needsAuthentication(state: BootState, androidKey: AndroidKeyRefusal | null = null): NeedsAuthenticationState {
+function needsAuthentication(state: BootState, androidKey: NativeKeyRefusal | null = null): NeedsAuthenticationState {
   if (state.status !== 'booting' && state.status !== 'needs-unlock' && state.status !== 'needs-authentication') {
     invalidTransition(state, 'needs-authentication');
   }

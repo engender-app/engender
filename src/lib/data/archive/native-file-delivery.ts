@@ -1,9 +1,9 @@
 import type { Delivery } from './deliver';
-import { androidFileDelivery } from './android-file-delivery-bridge';
+import { nativeFileDelivery } from './native-file-delivery-bridge';
 
 const PIECE_BYTES = 1024 * 1024;
 
-export async function deliverAndroidFile(file: {
+export async function deliverNativeFile(file: {
   fileName: string;
   type: string;
   recordBackup?: boolean;
@@ -11,7 +11,7 @@ export async function deliverAndroidFile(file: {
 }): Promise<Delivery> {
   const { createSHA256 } = await import('hash-wasm');
   const digest = await createSHA256();
-  const { transferId } = await androidFileDelivery.beginFile({ fileName: file.fileName, type: file.type, recordBackup: file.recordBackup });
+  const { transferId } = await nativeFileDelivery.beginFile({ fileName: file.fileName, type: file.type, recordBackup: file.recordBackup });
   try {
     let byteLength = 0;
     for await (const piece of file.body) {
@@ -20,13 +20,13 @@ export async function deliverAndroidFile(file: {
         const bytes = piece.subarray(at, at + PIECE_BYTES);
         let binary = '';
         for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-        await androidFileDelivery.appendFile({ transferId, offset: byteLength, base64: btoa(binary) });
+        await nativeFileDelivery.appendFile({ transferId, offset: byteLength, base64: btoa(binary) });
         byteLength += bytes.length;
       }
     }
-    const { saved } = await androidFileDelivery.finishFile({ transferId, byteLength, sha256: digest.digest('hex') });
+    const { saved } = await nativeFileDelivery.finishFile({ transferId, byteLength, sha256: digest.digest('hex') });
     return saved ? 'downloaded' : 'cancelled';
   } finally {
-    await androidFileDelivery.abortFile({ transferId }).catch(() => {});
+    await nativeFileDelivery.abortFile({ transferId }).catch(() => {});
   }
 }

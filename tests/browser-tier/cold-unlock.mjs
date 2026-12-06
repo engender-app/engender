@@ -102,7 +102,7 @@ export async function coldUnlock(browser, origin) {
       await page.evaluate(async ({ source, mode }) => {
         if (mode === 'native') coldPrefs.prefs.lockAfter = 'immediately';
         const { mountInto } = await import('/mount.ts');
-        const component = mode === 'native' ? 'AndroidKeyGate' : mode === 'recovery' ? 'RecoveryKeyEntry' : 'JournalGate';
+        const component = mode === 'native' ? 'NativeKeyGate' : mode === 'recovery' ? 'RecoveryKeyEntry' : 'JournalGate';
         const { default: Gate } = await import(`${source}/components/${component}.svelte`);
         mountInto(Gate, mode === 'recovery' ? { onBack() {} } : {}, document.getElementById('gate'));
       }, { source, mode });

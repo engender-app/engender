@@ -5,7 +5,7 @@ import { changeJournalPin, unlockJournalPin } from '../../../src/lib/data/journa
 import { combinePinWithDevice, keystoreDeviceBinding } from '../../../src/lib/data/device-secret';
 import { nativeKeystore } from '../../../src/lib/lock/keystore-bridge';
 import { androidPinBinding } from '../../../src/lib/data/pin-binding-bridge';
-import { createNativeSqlite } from '../../../src/lib/data/sqlite/android-driver';
+import { createNativeSqlite } from '../../../src/lib/data/sqlite/native-driver';
 
 type Credential = 'passphrase' | 'pin';
 const secrets = { passphrase: ['durability old passphrase', 'durability new passphrase'], pin: ['1234', '5678'] };

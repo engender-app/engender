@@ -44,7 +44,7 @@ export async function deliverFile(file: {
   recordBackup?: boolean;
   body: AsyncIterable<Uint8Array>;
 }): Promise<Delivery> {
-  if (isNative()) return (await import('./android-file-delivery')).deliverAndroidFile(file);
+  if (isNative()) return (await import('./native-file-delivery')).deliverNativeFile(file);
   const parts: BlobPart[] = [];
   for await (const piece of file.body) parts.push(piece as BlobPart);
   return deliverBlob(file.fileName, new Blob(parts, { type: file.type }));
@@ -55,7 +55,7 @@ export async function deliverFile(file: {
     growing a second one. */
 export async function deliverBlob(fileName: string, blob: Blob): Promise<Delivery> {
   if (isNative()) {
-    return (await import('./android-file-delivery')).deliverAndroidFile({
+    return (await import('./native-file-delivery')).deliverNativeFile({
       fileName,
       type: blob.type,
       body: (async function* () {

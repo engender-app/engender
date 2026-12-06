@@ -3,8 +3,8 @@
    sessions and use real node:sqlite files for copies, restores and reopens.
 
    Mock registerPlugin with a forwarding object before importing
-   android-driver.ts, which registers once. Route calls to the current
-   fake as android-failed-migration.test.ts does.
+   native-driver.ts, which registers once. Route calls to the current
+   fake as native-failed-migration.test.ts does.
 
    The fake ignores the hex key because Node has no SQLCipher, always
    reopens, and keeps more than 64 closed sessions. These differences leave

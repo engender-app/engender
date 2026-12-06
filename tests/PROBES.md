@@ -82,7 +82,7 @@ emulator. It compares a filled rc.1 journal before and after the candidate,
 rejects a measurement-deleting control, and restores the saved copy after the
 retained milestone-deleting migration fails. The kit command rebuilds all APKs
 and a released-format synthetic Archive. `installed-upgrade-state.test.ts` checks
-the comparison's refusal cases; `android-failed-migration.test.ts` remains the
+the comparison's refusal cases; `native-failed-migration.test.ts` remains the
 single closed-session fake-plugin recovery regression. The shared Android record
 lists only stages and checks that actually completed.
 
@@ -1062,7 +1062,7 @@ boot notice. `WORDMARK_SHOTS` saves crops after fonts and animations settle;
 `--before` captures the baseline without asserting the repaired wording.
 
 `tests/disguise-wordmark-native/wordmark.vite.config.ts` bundles the real
-AndroidKeyGate and SessionUnlock for a test APK at `/ui03/index.html`.
+NativeKeyGate and SessionUnlock for a test APK at `/ui03/index.html`.
 Build the app and run `cap sync android` first, then build this fixture.
 The fixture injects unavailable authentication outcomes, without changing
 phone enrollment or testing the native authentication mechanism. Its
