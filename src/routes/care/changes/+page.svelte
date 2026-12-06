@@ -18,6 +18,7 @@
     effectTier,
     effectWindowShape,
     hrtAnchor,
+    hrtDirections,
     literatureWindow,
     literatureWindowDays,
     type LiteratureSourceKey
@@ -65,6 +66,7 @@
     type EffectDirectionGroup
   } from '$lib/data/effectDirections';
   import AreaFinish from '$lib/components/AreaFinish.svelte';
+  import HrtStartRow from '$lib/components/HrtStartRow.svelte';
 
   const SEVERITIES = [1, 2, 3, 4, 5];
 
@@ -88,8 +90,15 @@
      the "mark a change" list offer. A retired built-in is left
      out too unless it is already marked, which keeps its row and its mark.
      The fuller list lives only in the manage sheet below. */
+  /* And only the directions of the HRT started so far: estradiol's changes
+     for estradiol, testosterone's for testosterone, both for both, and both
+     while nothing started names either hormone. A change already marked
+     stays whatever the regimen says now, as does one with no direction. */
+  let directions = $derived(hrtDirections(episodes, today));
   let visibleEffects = $derived(
-    offeredEffectTypes(vocabulary.visiblePersonalEffectTypes, new Set(markers.map((marker) => marker.effect)))
+    offeredEffectTypes(vocabulary.visiblePersonalEffectTypes, new Set(markers.map((marker) => marker.effect))).filter(
+      (e) => !directions || !e.direction || directions.has(e.direction) || markerFor(e.key) !== null
+    )
   );
 
   /* Whether an effect has a band at all is decided once, here, and read by
@@ -449,9 +458,23 @@
         role={roleAt(activeFlag.roles, 0)}
         title={m.effects_no_regimen_title()}
         text={m.effects_no_regimen_body()}
-        action={{ label: m.effects_no_regimen_action(), primary: true, href: '/care/regimen' }}
+        action={{ label: m.effects_no_regimen_action(), href: '/care/regimen' }}
       />
     {/if}
+
+    <!-- Where the months above count from, set in place: the same row and
+         sheet Regimen carries, so the person is told where the date lives
+         and can change it without leaving. -->
+    <div data-hrt-start-guide>
+      <ListCard role={roleAt(activeFlag.roles, 0)}>
+        <HrtStartRow {episodes} />
+      </ListCard>
+      {#if anchorEpochDay != null}
+        <div transition:disclose>
+          <p class="muted small hrt-start-hint">{m.effects_hrt_start_hint()}</p>
+        </div>
+      {/if}
+    </div>
 
     <!-- What the literature says, closed until asked for: no band is drawn and no timing
          sentence is shown before this opens, so what the person marked comes first. It
@@ -822,6 +845,12 @@
      wants the width, and the rows under it bring their own padding. */
   .effect-group-body {
     padding: var(--space-3) var(--space-3) 0;
+  }
+
+  /* Padding rather than margin, so the line's gap travels inside the box
+     that discloses it. */
+  .hrt-start-hint {
+    padding-top: var(--space-2);
   }
 
   .literature {
