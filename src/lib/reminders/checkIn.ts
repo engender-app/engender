@@ -5,7 +5,7 @@
    What schedules the alarm is ReminderPlanner.nextCheckIn in Java, which runs before any
    WebView exists and cannot import this file. This side answers the same question for the
    reminders screen, which says when a paused check-in comes back. The two are held to the
-   same answers by src/lib/android/fixtures/check-in-rule.json, which both suites iterate
+   same answers by src/lib/native/fixtures/check-in-rule.json, which both suites iterate
    (the one reminderRule.ts follows). Quiet hours are not applied here: QuietHours.java
    holds the delivery, and the screen names the day, not the minute it lands. */
 

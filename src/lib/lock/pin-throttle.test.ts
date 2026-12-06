@@ -4,7 +4,7 @@ import type { AttemptStore } from './throttle';
 const native = vi.hoisted(() => ({
   getPinWait: vi.fn(), setPinWait: vi.fn(), resetPinWait: vi.fn()
 }));
-vi.mock('../android/plugin-registry', () => ({ androidPluginOwners: { lockTiming: 'LockTiming' }, registerAndroidPlugin: () => native }));
+vi.mock('../native/plugin-registry', () => ({ androidPluginOwners: { lockTiming: 'LockTiming' }, registerAndroidPlugin: () => native }));
 const platform = vi.hoisted(() => ({ isAndroid: vi.fn(() => true) }));
 vi.mock('$lib/platform', () => platform);
 

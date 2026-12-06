@@ -184,7 +184,7 @@ Naming conventions you'll meet everywhere:
 | [theme/](src/lib/theme) | Fonts, base tokens, palettes, flag roles, active flag |
 | [styles/](src/lib/styles) | [app.css](src/lib/styles/app.css), [components.css](src/lib/styles/components.css), [kit.css](src/lib/styles/kit.css), [screens.css](src/lib/styles/screens.css), print CSS, class baselines |
 | [navigation/](src/lib/navigation) | Route policy ([routeGates.ts](src/lib/navigation/routeGates.ts)), screen transitions, smart back, tab mapping, return context |
-| [android/](src/lib/android) | Plugin registry, launch routes, [platform-sync.ts](src/lib/android/platform-sync.ts), back button, status bar |
+| [native/](src/lib/native) | Plugin registry, launch routes, [platform-sync.ts](src/lib/native/platform-sync.ts), back button, status bar |
 | [pwa/](src/lib/pwa) | Service-worker registration, update rule, shell asset split, SW messages |
 | [audio/](src/lib/audio), [charts/](src/lib/charts) | Voice analysis (pitch, resonance, bands) and chart geometry |
 | [disguise/](src/lib/disguise), [unprompted/](src/lib/unprompted), [reminders/](src/lib/reminders), [onboarding/](src/lib/onboarding), [permissions/](src/lib/permissions), [print/](src/lib/print), [media/](src/lib/media), [a11y/](src/lib/a11y), [resources/](src/lib/resources), [document/](src/lib/document) | One concern each |
@@ -261,7 +261,7 @@ stored key reference and stopping its worker. Late calls to that bridge
 are refused. Ordinary driver close keeps its migration recovery context;
 bridge disposal discards it.
 
-**Native plugins** are listed once in [src/lib/android/plugin-registry.ts](src/lib/android/plugin-registry.ts), each with the JS module that owns it: `Sqlite`, `Keystore`, `PinBinding`, `Photos`, `Reminders`, `AutoExport`, `FileDelivery`, `Disguise`, `LockTiming`, `ScreenCapture`, `DeviceReset`, `Print`, `SensitiveClipboard`, `Permissions` and `StatusBarAppearance`, plus `@capacitor/app` for the back button. Every required plugin is checked at startup. The Java side registers them in [AndroidPluginRegistry.java](android/app/src/main/java/dev/engender/app/AndroidPluginRegistry.java).
+**Native plugins** are listed once in [src/lib/native/plugin-registry.ts](src/lib/native/plugin-registry.ts), each with the JS module that owns it: `Sqlite`, `Keystore`, `PinBinding`, `Photos`, `Reminders`, `AutoExport`, `FileDelivery`, `Disguise`, `LockTiming`, `ScreenCapture`, `DeviceReset`, `Print`, `SensitiveClipboard`, `Permissions` and `StatusBarAppearance`, plus `@capacitor/app` for the back button. Every required plugin is checked at startup. The Java side registers them in [AndroidPluginRegistry.java](android/app/src/main/java/dev/engender/app/AndroidPluginRegistry.java).
 
 **Write notifications.** The journal wrapper announces a successful write's declared tables. Known no-op results skip the announcement (section 6.4).
 
@@ -940,7 +940,7 @@ Lock cleanup also removes the legacy search key written by older builds.
 | [data/backgroundSchedulers.ts](src/lib/data/backgroundSchedulers.ts) | When the scheduled-backup check runs, Android's or the web build's: on start after unlock, every 15 minutes and on return to the foreground |
 | [data/archive/web-backup-scheduler.ts](src/lib/data/archive/web-backup-scheduler.ts) | The web build's scheduled backups: due weekly or monthly, never asks for the folder, records a failure or a blocked backup with its time, keeps the five newest it wrote; runs folder sync first on the same check |
 | [data/archive/web-folder-sync.ts](src/lib/data/archive/web-folder-sync.ts) | Folder sync on the web: the newest archive in the picked folder that this installation did not write, merged through merge-archive.ts (ADR-0099) |
-| [android/platform-sync.ts](src/lib/android/platform-sync.ts) | Everything that runs only on Android while the journal is open: reminder sync, stock run-out, launch routes, the back button, the disguise alias, the lock-timing mirror |
+| [native/platform-sync.ts](src/lib/native/platform-sync.ts) | Everything that runs only on Android while the journal is open: reminder sync, stock run-out, launch routes, the back button, the disguise alias, the lock-timing mirror |
 
 The return gap uses the median interval between distinct entry and dose writing days in the last year. One bounded query supplies those days; future records do not count.
 
@@ -1063,7 +1063,7 @@ sequenceDiagram
   PS->>L: goto(route)
 ```
 
-Launcher aliases are exported, so a route extra by itself proves nothing about who sent it. The nonce in [AppLaunch.java](android/app/src/main/java/dev/engender/app/launch/AppLaunch.java) proves the app made the intent. The allowed route shapes are pinned on both sides by [src/lib/android/fixtures/launch-routes.json](src/lib/android/fixtures/launch-routes.json), and navigation waits until the app lock has cleared.
+Launcher aliases are exported, so a route extra by itself proves nothing about who sent it. The nonce in [AppLaunch.java](android/app/src/main/java/dev/engender/app/launch/AppLaunch.java) proves the app made the intent. The allowed route shapes are pinned on both sides by [src/lib/native/fixtures/launch-routes.json](src/lib/native/fixtures/launch-routes.json), and navigation waits until the app lock has cleared.
 
 A widget or notification tap names the action `dev.engender.app.action.OPEN_ROUTE` within this package, not MainActivity's class. Only the launcher aliases declare that action and one of them is enabled at a time, so the tap starts the alias the launcher would start, resolved when the tap lands. Recents and the window title TalkBack reads take their label and icon from that alias: Notes and the neutral icon under disguise, the chosen flag otherwise.
 
@@ -1245,10 +1245,10 @@ flowchart LR
 
 | Paradigm | What it means here | Example |
 |---|---|---|
-| Registries checked by tests or types | When something must be listed somewhere, it's one array and a compile-time or test check catches anything left out | [journal/archiveSections.ts](src/lib/data/journal/archiveSections.ts), [archive/sources.ts](src/lib/data/archive/sources.ts), [unprompted/registry.ts](src/lib/unprompted/registry.ts), [android/plugin-registry.ts](src/lib/android/plugin-registry.ts), [tests/guards.json](tests/guards.json) |
+| Registries checked by tests or types | When something must be listed somewhere, it's one array and a compile-time or test check catches anything left out | [journal/archiveSections.ts](src/lib/data/journal/archiveSections.ts), [archive/sources.ts](src/lib/data/archive/sources.ts), [unprompted/registry.ts](src/lib/unprompted/registry.ts), [android/plugin-registry.ts](src/lib/native/plugin-registry.ts), [tests/guards.json](tests/guards.json) |
 | Declarations checked against SQL | Reactive invalidation rests on declared tables, and the declarations are proven against recorded SQL | [data/live/writes.ts](src/lib/data/live/writes.ts) + [writes.sql.test.ts](src/lib/data/live/writes.sql.test.ts); composing reads in [live/test-support/composing-reads.ts](src/lib/data/live/test-support/composing-reads.ts) |
 | Pure machine, effect interpreter | Ordering-heavy flows are reducers returning effects, and a thin rune-bearing adapter performs them | [stores/boot-machine.ts](src/lib/stores/boot-machine.ts), [data/labs/ocr-machine.ts](src/lib/data/labs/ocr-machine.ts) |
-| Ports passed in | Policy modules take their dependencies as arguments so the Node tier can test them with fakes | [navigation/routeGates.ts](src/lib/navigation/routeGates.ts), [android/platform-sync.ts](src/lib/android/platform-sync.ts), [stores/android-survey.ts](src/lib/stores/android-survey.ts), [data/recovery-key.ts](src/lib/data/recovery-key.ts) |
+| Ports passed in | Policy modules take their dependencies as arguments so the Node tier can test them with fakes | [navigation/routeGates.ts](src/lib/navigation/routeGates.ts), [native/platform-sync.ts](src/lib/native/platform-sync.ts), [stores/android-survey.ts](src/lib/stores/android-survey.ts), [data/recovery-key.ts](src/lib/data/recovery-key.ts) |
 | Deferred areas | Heavy areas load on first call behind a static type | [journal/deferredArea.ts](src/lib/data/journal/deferredArea.ts) |
 | One owner per invariant | A rule lives in one module and everyone asks it | [disguise/identity.ts](src/lib/disguise/identity.ts) (the name), [theme/activeFlag.svelte.ts](src/lib/theme/activeFlag.svelte.ts) (the flag), [pwa/update.ts](src/lib/pwa/update.ts) (when to update), [data/journal-busy.ts](src/lib/data/journal-busy.ts) |
 | Rune-free core | Anything with a rule is plain TypeScript, and runes sit only at the edge | [readState.ts](src/lib/data/live/readState.ts) vs [journal.svelte.ts](src/lib/data/live/journal.svelte.ts) |
@@ -1290,7 +1290,7 @@ The optional nginx snippets [journal-page-count.conf](deploy/nginx/journal-page-
 **Add a native plugin**
 
 1. Write the Java plugin under `android/app/src/main/java/dev/engender/app/<concern>/` and register it in [AndroidPluginRegistry.java](android/app/src/main/java/dev/engender/app/AndroidPluginRegistry.java).
-2. Add a `*-bridge.ts` on the JS side and list it in [src/lib/android/plugin-registry.ts](src/lib/android/plugin-registry.ts).
+2. Add a `*-bridge.ts` on the JS side and list it in [src/lib/native/plugin-registry.ts](src/lib/native/plugin-registry.ts).
 3. Keep `INTERNET` out of the manifest. Run [scripts/check-android-dependencies.mjs](scripts/check-android-dependencies.mjs).
 4. Cover it with JVM or instrumentation tests in the Android tier.
 

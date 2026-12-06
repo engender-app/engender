@@ -23,7 +23,7 @@
   import { collapse, disclose } from '$lib/motion/reveal';
   import { androidReminders, type AndroidReminderStatus } from '$lib/reminders/android-bridge';
   import { watchStatus } from '$lib/permissions/watchStatus';
-  import { resyncReminderSchedules } from '$lib/android/platform-sync';
+  import { resyncReminderSchedules } from '$lib/native/platform-sync';
 
   let reminders = liveList((j) => j.reminders.getReminders());
   /* What a medication reminder reminds about comes from its regimen and

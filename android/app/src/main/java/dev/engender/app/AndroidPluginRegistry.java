@@ -57,7 +57,7 @@ public final class AndroidPluginRegistry {
         new PluginEntry("WidgetLook", WidgetLookPlugin.class),
         // NAV-001/NAV-002: the official @capacitor/app plugin, registered
         // the same way as our own plugins so the Android back gesture
-        // (src/lib/android/back-navigation.ts) has something real to call.
+        // (src/lib/native/back-navigation.ts) has something real to call.
         new PluginEntry("App", AppPlugin.class)
     );
 

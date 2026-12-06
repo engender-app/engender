@@ -15,7 +15,7 @@ import org.json.JSONObject;
 import org.junit.Test;
 
 /**
- * Reads quiet-hours.json - src/lib/android/fixtures/quiet-hours.json, put on
+ * Reads quiet-hours.json - src/lib/native/fixtures/quiet-hours.json, put on
  * this module's test classpath by build.gradle's sourceSets.test addition -
  * the same file quietHours.test.ts reads on the TypeScript side.
  *

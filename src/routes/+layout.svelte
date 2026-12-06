@@ -32,7 +32,7 @@
   import { journal, onTablesWritten } from '$lib/data/live/journal.svelte';
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { documentChrome } from '$lib/data/prefs/documentChrome';
-  import { applyStatusBarAppearance } from '$lib/android/status-bar-bridge';
+  import { applyStatusBarAppearance } from '$lib/native/status-bar-bridge';
   import { leaveCovers, syncLeaveCover } from '$lib/lock/leave-cover';
   import { syncWidgetLook } from '$lib/android/widget-look';
   import { accessModeHasSecret } from '$lib/data/journal-access-mode';
@@ -52,7 +52,7 @@
   import { takeInstallRequest } from '$lib/pwa/installRequest';
   import { answerSplash, splashMayLeave } from '$lib/splash';
   import { isLocked, watchLock } from '$lib/stores/lock.svelte';
-  import { isValidAndroidLaunchRoute } from '$lib/android/launch-routes';
+  import { isValidAndroidLaunchRoute } from '$lib/native/launch-routes';
   import { moodName } from '$lib/data/vocabulary/labels';
   import { hoverHints } from '$lib/a11y/hoverHint';
   import { trackPointerFocus } from '$lib/a11y/pointerFocus';
@@ -106,7 +106,7 @@
   onMount(() => trackPointerFocus());
 
   if (isAndroid()) {
-    void import('$lib/android/plugin-registry').then(({ assertAndroidRuntimePluginRegistry }) => {
+    void import('$lib/native/plugin-registry').then(({ assertAndroidRuntimePluginRegistry }) => {
       assertAndroidRuntimePluginRegistry();
     });
   }
@@ -595,13 +595,13 @@
     let cleanup: (() => void) | undefined;
     let unmounted = false;
     void Promise.all([
-      import('$lib/android/platform-sync'),
+      import('$lib/native/platform-sync'),
       import('@capacitor/app'),
       import('$lib/reminders/android-bridge'),
       import('$lib/disguise/android-bridge'),
       import('$lib/lock/lock-timing-bridge'),
       import('$lib/lock/screen-capture-bridge'),
-      import('$lib/android/step-back-bridge'),
+      import('$lib/native/step-back-bridge'),
       import('$lib/reminders/doseActions'),
       import('$lib/reminders/doseActionToast'),
       import('$lib/data/vocabulary/doseLabels'),

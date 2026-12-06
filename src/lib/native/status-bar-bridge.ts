@@ -11,7 +11,7 @@
    so the two disagree whenever someone runs the app dark on a light phone
    or the other way round. The resolved theme is what this hands down. */
 
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/android/plugin-registry';
+import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
 import { isAndroid } from '$lib/platform';
 
 interface StatusBarAppearanceBridge {

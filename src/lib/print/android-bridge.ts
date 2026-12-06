@@ -1,4 +1,4 @@
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/android/plugin-registry';
+import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
 
 interface AndroidPrintJob {
   /** What the print dialog and the resulting file are named. */

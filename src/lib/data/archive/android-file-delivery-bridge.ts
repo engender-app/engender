@@ -1,4 +1,4 @@
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/android/plugin-registry';
+import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
 
 interface FileDeliveryBridge {
   beginFile(options: { fileName: string; type: string; recordBackup?: boolean }): Promise<{ transferId: string }>;

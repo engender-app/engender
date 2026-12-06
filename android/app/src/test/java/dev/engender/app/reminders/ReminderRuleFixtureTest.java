@@ -15,7 +15,7 @@ import org.json.JSONObject;
 import org.junit.Test;
 
 /**
- * Reads reminder-rule.json - src/lib/android/fixtures/reminder-rule.json, put
+ * Reads reminder-rule.json - src/lib/native/fixtures/reminder-rule.json, put
  * on this module's test classpath by build.gradle's sourceSets.test addition
  * - the same file reminderRule.test.ts reads on the TypeScript side. A rule
  * that fires at one moment in the editor's preview and another in the alarm

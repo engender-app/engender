@@ -7,7 +7,7 @@
    right now, not after restarting it. The Security row's switch is the
    blocker, so `allowed` is false while it is on (screenshot-block.ts). */
 
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/android/plugin-registry';
+import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
 
 interface ScreenCaptureBridge {
   setAllowed(options: { allowed: boolean }): Promise<void>;

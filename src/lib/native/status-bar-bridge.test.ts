@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const setLightIcons = vi.fn(() => Promise.resolve());
 const isAndroid = vi.fn(() => true);
 
-vi.mock('$lib/android/plugin-registry', () => ({
-  androidPluginOwners: { statusBar: 'android/status-bar-bridge' },
+vi.mock('$lib/native/plugin-registry', () => ({
+  androidPluginOwners: { statusBar: 'native/status-bar-bridge' },
   registerAndroidPlugin: () => ({ setLightIcons })
 }));
 vi.mock('$lib/platform', () => ({ isAndroid: () => isAndroid() }));

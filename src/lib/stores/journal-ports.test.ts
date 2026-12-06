@@ -1,6 +1,6 @@
 import { test, expect, vi } from 'vitest';
 
-vi.mock('$lib/android/plugin-registry', () => ({
+vi.mock('$lib/native/plugin-registry', () => ({
   registerAndroidPlugin: () => ({}),
   androidPluginOwners: () => ({})
 }));

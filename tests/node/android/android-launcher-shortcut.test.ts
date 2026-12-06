@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { isValidAndroidLaunchRoute } from '../../../src/lib/android/launch-routes';
+import { isValidAndroidLaunchRoute } from '../../../src/lib/native/launch-routes';
 
 /* The long-press New entry shortcut. Its label shows on
    the home screen while the app is locked, so exactly one shortcut exists, and the

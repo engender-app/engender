@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
 const source = join(process.env.FA42_SOURCE_ROOT ?? process.cwd(), 'src');
 const outsideOwners = new Set([
   'src/app.html',
-  'src/lib/android/platform-sync.ts',
+  'src/lib/native/platform-sync.ts',
   'src/lib/components/AndroidKeyGate.svelte',
   'src/lib/components/BootFailureNotice.svelte',
   'src/lib/components/DeviceBoundRecovery.svelte',
@@ -40,7 +40,7 @@ const outsideOwners = new Set([
   'src/routes/onboarding/+page.svelte'
 ]);
 const nonPreferenceDisguiseReads = new Map([
-  ['src/lib/android/plugin-registry.ts', 'androidPluginOwners.disguise'],
+  ['src/lib/native/plugin-registry.ts', 'androidPluginOwners.disguise'],
   ['src/lib/disguise/android-bridge.ts', 'androidPluginOwners.disguise'],
   ['src/lib/onboarding/complete.ts', 'completion.disguise']
 ]);

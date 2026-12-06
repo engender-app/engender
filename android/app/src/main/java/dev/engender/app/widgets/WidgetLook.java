@@ -6,7 +6,7 @@ import org.json.JSONObject;
 
 /**
  * The colours, words and face drawing the mood widget draws with, as the page resolved them
- * (src/lib/android/widget-look.ts). The widget cannot read the stylesheet, so the page sends
+ * (src/lib/native/widget-look.ts). The widget cannot read the stylesheet, so the page sends
  * this whenever the palette, theme, mood preset or language changes, and the widget keeps the
  * last one. Before the first, res/raw/widget_look_default.json stands in, with words from the
  * string resources.

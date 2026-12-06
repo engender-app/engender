@@ -1,4 +1,4 @@
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/android/plugin-registry';
+import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
 
 /** Native mirror of the three preferences that decide what the launcher
     shows: flips which launcher activity-alias is

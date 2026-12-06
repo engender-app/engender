@@ -1,4 +1,4 @@
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/android/plugin-registry';
+import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
 import type { Argon2Params } from '$lib/crypto/params';
 
 type AutoExportSchedule = 'weekly' | 'monthly';

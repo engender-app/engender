@@ -5,7 +5,7 @@ import { createKeystore, serializeKeystore } from '../crypto/keystore.ts';
 const native = vi.hoisted(() => ({
   readCredential: vi.fn(), adoptCredential: vi.fn(), writeCredential: vi.fn(), removeCredential: vi.fn()
 }));
-vi.mock('../android/plugin-registry', () => ({
+vi.mock('../native/plugin-registry', () => ({
   androidPluginOwners: { keystore: 'keystore' }, registerAndroidPlugin: () => native
 }));
 afterEach(() => { vi.unstubAllGlobals(); vi.resetAllMocks(); });

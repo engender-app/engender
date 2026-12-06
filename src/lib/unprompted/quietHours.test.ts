@@ -4,7 +4,7 @@
    one reminder-rule.json already holds for `nextOccurrence`). */
 
 import { describe, expect, it } from 'vitest';
-import fixture from '../android/fixtures/quiet-hours.json';
+import fixture from '../native/fixtures/quiet-hours.json';
 import { isQuiet, minuteOfDay, type QuietHours } from './quietHours.ts';
 
 interface Case {

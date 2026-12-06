@@ -1,4 +1,4 @@
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/android/plugin-registry';
+import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
 
 interface AndroidPhotosBridge {
   /* A pick hands back tokens, not bytes: the bytes come afterwards over

@@ -1,4 +1,4 @@
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/android/plugin-registry';
+import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
 import type { Reminder } from '$lib/data/types';
 import type { QuietHours } from '$lib/unprompted/quietHours';
 import type { PendingDoseAction } from './doseActions';

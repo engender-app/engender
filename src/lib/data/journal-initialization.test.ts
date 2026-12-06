@@ -3,7 +3,7 @@ import { androidKeystore } from '../lock/keystore-bridge';
 import { initializeJournal, journalAccessExists, JournalAlreadyExistsError } from './journal-initialization';
 
 const native = vi.hoisted(() => ({ readCredential: vi.fn(), storage: vi.fn() }));
-vi.mock('../android/plugin-registry', () => ({ androidPluginOwners: { keystore: 'keystore' }, registerAndroidPlugin: () => native }));
+vi.mock('../native/plugin-registry', () => ({ androidPluginOwners: { keystore: 'keystore' }, registerAndroidPlugin: () => native }));
 vi.mock('./sqlite/android-driver', () => ({ inspectAndroidJournal: native.storage }));
 beforeEach(() => { native.readCredential.mockResolvedValue({ initialized: false }); native.storage.mockResolvedValue({ exists: false, plaintext: false }); });
 

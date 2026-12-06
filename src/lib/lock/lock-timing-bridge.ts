@@ -1,6 +1,6 @@
 /* Native PIN admission owns the count; the gate only displays its wait. */
 
-import { androidPluginOwners, registerAndroidPlugin } from '../android/plugin-registry';
+import { androidPluginOwners, registerAndroidPlugin } from '../native/plugin-registry';
 import type { LockAfter } from '../data/prefs/catalogue';
 import { mintUuid } from '../data/journal/support';
 import { CredentialsBusyError } from '../data/credential-ownership';

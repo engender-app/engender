@@ -15,15 +15,15 @@ export const androidPluginOwners = {
   print: 'print/android-bridge',
   sensitiveClipboard: 'data/recovery-key-clipboard-bridge',
   permissions: 'permissions/android-bridge',
-  statusBar: 'android/status-bar-bridge',
-  stepBack: 'android/step-back-bridge',
-  nativeCrash: 'android/native-crash-bridge',
-  widgetLook: 'android/widget-look',
+  statusBar: 'native/status-bar-bridge',
+  stepBack: 'native/step-back-bridge',
+  nativeCrash: 'native/native-crash-bridge',
+  widgetLook: 'native/widget-look',
   // Official @capacitor/app plugin, not one of ours - imported directly
   // from that package rather than through registerAndroidPlugin() below,
   // but still asserted at startup like every other required plugin
   // (NAV-002).
-  backNavigation: 'android/back-navigation',
+  backNavigation: 'native/back-navigation',
 } as const;
 
 type AndroidPluginOwner = (typeof androidPluginOwners)[keyof typeof androidPluginOwners];

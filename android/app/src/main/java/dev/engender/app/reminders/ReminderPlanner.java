@@ -15,7 +15,7 @@ import java.time.ZonedDateTime;
  * import path into TypeScript.
  *
  * What holds the two to the same answers is
- * src/lib/android/fixtures/reminder-rule.json, read by
+ * src/lib/native/fixtures/reminder-rule.json, read by
  * ReminderRuleFixtureTest on this side. Change the rule here and add the
  * case there; reminderRule.ts's header says why.
  */

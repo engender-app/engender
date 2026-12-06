@@ -8,7 +8,7 @@
 /* Relative rather than `$lib/...` like the other bridges: journal-pin.ts
    imports this file for its default ports, and the Node tier has no $lib
    alias - the whole test file fails to load on one. */
-import { androidPluginOwners, registerAndroidPlugin } from '../android/plugin-registry';
+import { androidPluginOwners, registerAndroidPlugin } from '../native/plugin-registry';
 import type { PinBindingBridge } from './device-secret.ts';
 
 export const androidPinBinding = registerAndroidPlugin<PinBindingBridge>(androidPluginOwners.pinBinding);

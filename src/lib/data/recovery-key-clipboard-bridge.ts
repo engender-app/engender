@@ -1,4 +1,4 @@
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/android/plugin-registry';
+import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
 
 interface SensitiveClipboardCopy {
   /** What goes on the clipboard. Never logged: see the plugin's header and

@@ -27,7 +27,7 @@ android {
     // launch-routes.json the TypeScript test does, rather than a copy of it.
     sourceSets {
         test {
-            resources.srcDirs += ['../../src/lib/android/fixtures']
+            resources.srcDirs += ['../../src/lib/native/fixtures']
             // The golden archive, so the backup read-back opens a file the
             // TypeScript packer wrote rather than one Java framed itself.
             resources.srcDirs += ['../../src/lib/data/journal/fixtures']
@@ -37,7 +37,7 @@ android {
         }
         androidTest {
             java.srcDirs += ['src/sharedTest/java']
-            assets.srcDirs += ['../../src/lib/android/fixtures']
+            assets.srcDirs += ['../../src/lib/native/fixtures']
         }
     }
     defaultConfig {

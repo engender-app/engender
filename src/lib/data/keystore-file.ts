@@ -4,7 +4,7 @@
 
 import { KeystoreUnreadableError, parseKeystore, serializeKeystore, type JournalSecretSource, type KeystoreMetadata } from '../crypto/keystore';
 import { isAndroid } from '../platform';
-import { androidPluginOwners, registerAndroidPlugin } from '../android/plugin-registry';
+import { androidPluginOwners, registerAndroidPlugin } from '../native/plugin-registry';
 
 interface CredentialWrapBridge {
   readCredential(): Promise<{ initialized: boolean; serialized?: string }>;

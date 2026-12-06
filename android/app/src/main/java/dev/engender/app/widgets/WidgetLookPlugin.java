@@ -8,7 +8,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 import org.json.JSONException;
 
-/** Where the page hands the mood widget its colours and words (src/lib/android/widget-look.ts). */
+/** Where the page hands the mood widget its colours and words (src/lib/native/widget-look.ts). */
 @CapacitorPlugin(name = "WidgetLook")
 public class WidgetLookPlugin extends Plugin {
 
