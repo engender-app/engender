@@ -1,0 +1,1 @@
+Settings > Licences now lists every library built into the app, each with the right licence. In Polish, Tryouts are now called „Próby genderowe”.
