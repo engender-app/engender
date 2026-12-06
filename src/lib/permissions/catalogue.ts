@@ -28,7 +28,8 @@ export const AMBIENT_KEYS = [
 ] as const;
 export type AmbientKey = (typeof AMBIENT_KEYS)[number];
 
-export type Platform = 'android' | 'web';
+import type { Platform } from '$lib/platform';
+export type { Platform };
 
 /** What the OS says, plus the one thing the OS cannot say: that this
     platform has no such capability to grant at all. */

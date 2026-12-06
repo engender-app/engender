@@ -10,7 +10,7 @@ const { android, startAndroid, stopAndroid, startWeb, stopWeb } = vi.hoisted(() 
   stopWeb: vi.fn(async () => {})
 }));
 
-vi.mock('../../platform', () => ({ isAndroid: () => android.value }));
+vi.mock('../../platform', () => ({ isNative: () => android.value }));
 vi.mock('./auto-export-scheduler', () => ({ startAutoExportScheduler: startAndroid, stopAutoExportScheduler: stopAndroid }));
 vi.mock('./web-backup-scheduler', () => ({ startWebBackupScheduler: startWeb, stopWebBackupScheduler: stopWeb }));
 

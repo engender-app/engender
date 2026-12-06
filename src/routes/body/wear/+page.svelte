@@ -59,11 +59,11 @@
   import { crossfadeDuration, fadeOnly } from '$lib/motion/tokens';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
-  import { isAndroid, journalTextAutocomplete } from '$lib/platform';
+  import { isNative, journalTextAutocomplete } from '$lib/platform';
 
   /* ADR-0063 / the elapsed reminder can only ever fire through the Android bridge, so web
      offers no toggle and no hours field. */
-  let isWeb = $derived(!isAndroid());
+  let isWeb = $derived(!isNative());
 
   /* Colour that carries a value takes role 0: index 0 is the
      only role guaranteed chromatic on every palette, and a two-line chart

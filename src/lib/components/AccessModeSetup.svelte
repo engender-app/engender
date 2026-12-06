@@ -4,7 +4,7 @@
      has already answered it. Reads the platform itself, because device-bound
      is the one whose name differs. */
   import { m as messages } from '$lib/paraglide/messages';
-  import { isAndroid as onAndroid } from '$lib/platform';
+  import { isNative } from '$lib/platform';
   import { PIN_LENGTH as PIN_DIGITS } from '$lib/crypto/params';
   import type { AccessModeSetupResult } from '$lib/stores/boot.svelte';
   import type { AccessSetupMode } from './accessModeSetup.ts';
@@ -18,7 +18,7 @@
     /* The web's device-bound mode is named for what it is to the person:
        the key sits in the browser and nothing is asked, which is Android's
        unlocked mode by another mechanism, so it carries that name. */
-    if (mode === 'unlocked' || !onAndroid()) return messages.am_mode_unlocked();
+    if (mode === 'unlocked' || !isNative()) return messages.am_mode_unlocked();
     return messages.am_mode_device_android();
   }
 
@@ -52,7 +52,6 @@
   import { onMount } from 'svelte';
   import { focusNamedTarget } from '$lib/navigation/arrivalFocus';
   import { m } from '$lib/paraglide/messages';
-  import { isAndroid } from '$lib/platform';
   import { PIN_LENGTH } from '$lib/crypto/params';
   import { prfAvailable } from '$lib/data/webauthn-prf';
   import { fieldPart } from '$lib/motion/navigation';
@@ -104,7 +103,7 @@
     chosen?: Mode | null;
   } = $props();
 
-  let android = $derived(isAndroid());
+  let native = $derived(isNative());
 
   let passphrase = $state('');
   let confirmation = $state('');
@@ -144,7 +143,7 @@
      to answer yes. */
   let biometricOffered = $state(false);
   onMount(async () => {
-    biometricOffered = !isAndroid() && (await prfAvailable());
+    biometricOffered = !isNative() && (await prfAvailable());
   });
 
   /* On Android, the native Keystore bridge wraps an existing data key for
@@ -153,7 +152,7 @@
      re-encrypting the journal. On the web, 'device-bound' is
      the ungated mode. */
   let candidateModes: Mode[] = $derived(
-    android
+    native
       ? ['device-bound', 'unlocked', 'pin', 'passphrase']
       : ['device-bound', 'biometric', 'pin', 'passphrase']
   );
@@ -172,7 +171,7 @@
     if (mode === 'passphrase') return m.am_mode_passphrase_sub();
     if (mode === 'pin') return m.am_mode_pin_sub();
     if (mode === 'biometric') return m.am_mode_biometric_sub();
-    if (mode === 'unlocked' || !android) return m.am_mode_unlocked_sub();
+    if (mode === 'unlocked' || !native) return m.am_mode_unlocked_sub();
     return m.am_mode_device_sub_android();
   }
 
@@ -189,7 +188,7 @@
        platform: device-bound on Android, biometric on the web. */
     if (mode === 'biometric') return 'fingerprint';
     if (mode === 'unlocked') return 'unlock';
-    return android ? 'fingerprint' : 'key';
+    return native ? 'fingerprint' : 'key';
   }
 
   /** The whole consequence, stated before the mode is chosen. */
@@ -200,10 +199,10 @@
        does, so on the web a copy of the whole browser profile takes the
        device half as well - a far cheaper act than taking a phone apart, and
        the first draft of this copy did not say so. */
-    if (mode === 'pin') return android ? m.am_pin_detail_android() : m.am_pin_detail_web();
+    if (mode === 'pin') return native ? m.am_pin_detail_android() : m.am_pin_detail_web();
     if (mode === 'biometric') return m.am_biometric_detail();
     if (mode === 'unlocked') return m.am_unlocked_detail();
-    return android ? m.am_device_detail_android() : m.am_device_detail_web();
+    return native ? m.am_device_detail_android() : m.am_device_detail_web();
   }
 
   /** True where losing this device loses the journal, which is what makes the
@@ -389,7 +388,7 @@
     {:else}
       <div class="gate-actions">
         <button class="btn btn-primary" data-access-submit disabled={busy} onclick={() => submit('device-bound', '')}>
-          <span>{busy ? m.encrypting() : android ? m.am_confirm_device() : m.am_confirm_unlocked()}</span>
+          <span>{busy ? m.encrypting() : native ? m.am_confirm_device() : m.am_confirm_unlocked()}</span>
         </button>
       </div>
       <p class="pin-status small" role="alert" data-access-status>{shownError}</p>

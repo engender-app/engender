@@ -13,7 +13,7 @@
    a token is an Android type as much as a content:// URI is. */
 
 import { chooseFiles } from '../fileDialog';
-import { isAndroid } from '../../platform';
+import { isNative } from '../../platform';
 import { androidPhotos } from './android-bridge';
 import { PhotoChannelTimeoutError } from './channel-timeout';
 import { readPickedOverChannel } from './android-pick-channel';
@@ -214,7 +214,7 @@ export function filePhotoPicker(options?: PickerOptions): PhotoSelectionPicker {
   return {
     recheck: recheckFor(options, last),
     async pick({ multiple = true } = {}) {
-      if (isAndroid()) {
+      if (isNative()) {
         return pickOnAndroid(async () => {
           const { tokens } = await androidPhotos.pickImages({ multiple });
           // The native side refuses an oversized selection too (PhotosPlugin
@@ -277,7 +277,7 @@ export function documentPicker(options?: PickerOptions): PhotoPicker {
   return {
     recheck: recheckFor(options, last),
     async pick() {
-      if (isAndroid()) {
+      if (isNative()) {
         return pickOnAndroid(async () => {
           const { token } = await androidPhotos.pickDocument();
           deferWhileLocked(options, token ? [token] : []);
@@ -305,7 +305,7 @@ export function cameraPhotoPicker(options?: PickerOptions): PhotoPicker {
   return {
     recheck: recheckFor(options, last),
     async pick() {
-      if (isAndroid()) {
+      if (isNative()) {
         return pickOnAndroid(async () => {
           const { token } = await androidPhotos.captureImage();
           deferWhileLocked(options, token ? [token] : []);

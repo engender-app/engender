@@ -12,7 +12,7 @@
   import notices from 'virtual:licence-notices';
   import type { NoticeEntry, NoticeSection } from '$lib/licences/notices';
   import { m } from '$lib/paraglide/messages';
-  import { isAndroid } from '$lib/platform';
+  import { platform } from '$lib/platform';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
@@ -28,7 +28,7 @@
   /* The Android libraries only ship inside the APK, so a browser shows the
      two sections it actually received. */
   let sections = $derived(
-    notices.sections.filter((section) => section.entries.length && (section.id !== 'android' || isAndroid()))
+    notices.sections.filter((section) => section.entries.length && (section.id !== 'android' || platform() === 'android'))
   );
 
   let open = $state(false);

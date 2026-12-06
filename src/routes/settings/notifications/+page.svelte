@@ -17,7 +17,7 @@
   import Icon from '$lib/components/Icon.svelte';
   import Switch from '$lib/components/Switch.svelte';
   import RegistryRow from '$lib/unprompted/RegistryRow.svelte';
-  import { isAndroid } from '$lib/platform';
+  import { isNative } from '$lib/platform';
   import { notificationsTitle } from '$lib/notificationsTitle';
   import { androidReminders, type AndroidReminderStatus } from '$lib/reminders/android-bridge';
   import { disclose } from '$lib/motion/reveal';
@@ -39,7 +39,7 @@
   /** Every kind Today's editor does not arrange. */
   const ROWS = UNPROMPTED_ROWS.filter((row) => !isLiveTileKind(row.key));
 
-  let isWeb = $derived(!isAndroid());
+  let isWeb = $derived(!isNative());
   let visibleRows = $derived(isWeb ? ROWS.filter((row) => row.surface) : ROWS);
   // No row carries both switches since, so Home switches and
   // notification switches get a card each rather than a column each.

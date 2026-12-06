@@ -12,7 +12,7 @@
    or the other way round. The resolved theme is what this hands down. */
 
 import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
-import { isAndroid } from '$lib/platform';
+import { isNative } from '$lib/platform';
 
 interface StatusBarAppearanceBridge {
   setLightIcons(options: { light: boolean }): Promise<void>;
@@ -26,6 +26,6 @@ const bridge = registerNativePlugin<StatusBarAppearanceBridge>(nativePluginOwner
     effect does, and an unhandled rejection there would take the palette,
     the tab icon and the flag's stripes with it. */
 export function applyStatusBarAppearance(theme: 'light' | 'dark'): void {
-  if (!isAndroid()) return;
+  if (!isNative()) return;
   void bridge.setLightIcons({ light: theme === 'light' }).catch(() => {});
 }

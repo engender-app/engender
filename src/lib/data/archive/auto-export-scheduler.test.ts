@@ -30,7 +30,7 @@ const {
   }
 }));
 
-vi.mock('$lib/platform', () => ({ isAndroid: () => true }));
+vi.mock('$lib/platform', () => ({ isNative: () => true }));
 vi.mock('$lib/paraglide/messages', () => ({
   m: {
     exp_auto_reselect_needed: () => 'reselect',

@@ -3,7 +3,7 @@
    OPFS record is removed; a native tombstone prevents adopting it again. */
 
 import { KeystoreUnreadableError, parseKeystore, serializeKeystore, type JournalSecretSource, type KeystoreMetadata } from '../crypto/keystore';
-import { isAndroid } from '../platform';
+import { isNative } from '../platform';
 import { nativePluginOwners, registerNativePlugin } from '../native/plugin-registry';
 
 interface CredentialWrapBridge {
@@ -23,7 +23,7 @@ const isNotFound = (error: unknown): boolean => (error as DOMException)?.name ==
 /** Presence is a setup refusal, including malformed metadata. Native
     tombstones stay authoritative; stale OPFS must not resurrect a wrap. */
 export async function keystoreFileExists(): Promise<boolean> {
-  if (isAndroid()) {
+  if (isNative()) {
     const native = await androidWraps.readCredential();
     if (native.initialized) return native.serialized !== undefined;
   }
@@ -40,7 +40,7 @@ export async function keystoreFileExists(): Promise<boolean> {
 /** The stored metadata, or null on a first run - which is what tells boot
     to offer setup rather than unlock. */
 export async function readKeystoreFile(): Promise<KeystoreMetadata | null> {
-  if (isAndroid()) {
+  if (isNative()) {
     const native = await androidWraps.readCredential();
     if (native.initialized) return native.serialized === undefined ? null : parseKeystore(native.serialized);
     const legacy = await readOpfsKeystore();
@@ -56,7 +56,7 @@ export async function readKeystoreFile(): Promise<KeystoreMetadata | null> {
 /** Approval identity includes unreadable access wraps so recovery can repair
     them. Reading identity never adopts a legacy wrap or revives a tombstone. */
 export async function readKeystoreText(): Promise<string | null> {
-  if (isAndroid()) {
+  if (isNative()) {
     const native = await androidWraps.readCredential();
     if (native.initialized) return native.serialized ?? null;
   }
@@ -86,7 +86,7 @@ export async function writeKeystoreFile(metadata: KeystoreMetadata, current: () 
      keystore where it was rather than emptying it. */
   const serialized = serializeKeystore(metadata);
   current();
-  if (isAndroid()) {
+  if (isNative()) {
     // A native persistence failure must never fall back to the WebView store.
     await androidWraps.writeCredential({ serialized });
     return;
@@ -137,7 +137,7 @@ export async function readKeystoreSourceForBoot(): Promise<KeystoreBootSource> {
     secret to wrap under any more. Tolerates an absent file: the caller's
     goal is that it is gone. */
 export async function removeKeystoreFile(): Promise<void> {
-  if (isAndroid()) await androidWraps.removeCredential();
+  if (isNative()) await androidWraps.removeCredential();
   await removeOpfsKeystore();
 }
 

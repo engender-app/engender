@@ -3,7 +3,7 @@
  * Separated from ocr-machine.ts so the machine stays platform-free and
  * testable in isolation.
  */
-import { isAndroid } from '../../platform';
+import { isNative } from '../../platform';
 import { androidPhotos } from '../photos/android-bridge';
 import { androidPickedBytes } from '../photos/picker';
 import { chooseFiles } from '../fileDialog';
@@ -14,7 +14,7 @@ import type { OcrImageSource, OcrRecognizer } from './ocr-machine';
 export function platformImageSource(): OcrImageSource {
   return {
     async pickImage(source) {
-      if (isAndroid()) {
+      if (isNative()) {
         /* The pickers in photos/picker.ts are not reused wholesale here -
            they return an array and apply the document ceiling, and this
            lab wants one image and reports its own failures - but the step

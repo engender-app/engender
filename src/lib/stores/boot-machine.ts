@@ -12,6 +12,7 @@ import {
   describeWebBootPlan,
   type JournalAccessMode
 } from '../data/journal-access-mode.ts';
+import type { Platform } from '../platform.ts';
 import type { CachedAccessMode } from '../data/prefs/boot-cache.ts';
 import type { KeystoreBootSource } from '../data/keystore-file';
 import type { Journal } from '../data/journal/journal.ts';
@@ -25,7 +26,7 @@ import { spaceShortage } from '../data/spaceShortage.ts';
 import type { AndroidKeyResult } from '../lock/android-key.ts';
 import { bootStates, bootTransitions, type BootFailure, type BootState } from './boot-state.ts';
 
-type BootPlatform = 'web' | 'android';
+type BootPlatform = Platform;
 
 /** The data key never lands in `BootState` - it travels through the machine
     from the platform that unwrapped it to the effect that opens the journal

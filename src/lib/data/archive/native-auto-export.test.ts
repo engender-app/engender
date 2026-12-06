@@ -6,7 +6,7 @@ import { isDue, runNativeAutoExport } from './native-auto-export.ts';
 import { nextDueAt } from './backup-schedule.ts';
 import { androidAutoExport } from './android-auto-export-bridge.ts';
 
-vi.mock('$lib/platform', () => ({ isAndroid: () => true }));
+vi.mock('$lib/platform', () => ({ isNative: () => true }));
 vi.mock('./android-auto-export-bridge.ts', () => ({
   androidAutoExport: {
     status: vi.fn(),

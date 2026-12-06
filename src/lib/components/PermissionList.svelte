@@ -6,7 +6,7 @@
   import { m } from '$lib/paraglide/messages';
   import { attempt } from '$lib/stores/attempt.svelte';
   import { toast } from '$lib/stores/toasts.svelte';
-  import { isAndroid } from '$lib/platform';
+  import { isNative, platform as currentPlatform } from '$lib/platform';
   import { roleAt } from '$lib/theme/roles';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
@@ -30,7 +30,7 @@
      explanation, and goes. */
   let { asksOnly = false }: { asksOnly?: boolean } = $props();
 
-  let platform = $derived(isAndroid() ? ('android' as const) : ('web' as const));
+  let platform = $derived(currentPlatform());
 
   let states = $state<GrantStates>({ ...NOTHING_GRANTED });
 
@@ -111,7 +111,7 @@
        web clipboard has neither. */
     clipboard: {
       title: m.perm_clipboard,
-      why: () => (isAndroid() ? m.perm_clipboard_why() : m.perm_clipboard_why_web())
+      why: () => (isNative() ? m.perm_clipboard_why() : m.perm_clipboard_why_web())
     },
     batteryOptimisation: { title: m.perm_battery, why: m.perm_battery_why },
     biometric: {
@@ -157,7 +157,7 @@
        the same on both platforms: Android holds no internet permission at all, while the
        web app is itself something the browser downloads. One key per platform, like the
        clipboard row above, because the protection differs. -->
-  {#if isAndroid()}
+  {#if isNative()}
     <p class="perm-closer" data-no-internet>{m.perms_no_internet()}</p>
   {:else if !asksOnly}
     <p class="perm-closer" data-no-internet>{m.perms_no_internet_web()}</p>

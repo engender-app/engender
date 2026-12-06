@@ -317,7 +317,7 @@ describe('coalescing', () => {
 
 function makeDeps(overrides: Partial<PlatformSyncDeps> = {}): PlatformSyncDeps {
   return {
-    isAndroid: () => true,
+    isNative: () => true,
     isReady: () => true,
     isGateActive: () => false,
     todayEpochDay: () => 20313,

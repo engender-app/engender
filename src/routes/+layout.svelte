@@ -78,7 +78,7 @@
   import { refreshActiveFlag } from '$lib/theme/activeFlag.svelte';
   import AppNav from '$lib/components/AppNav.svelte';
   import QuickAdd from '$lib/components/QuickAdd.svelte';
-  import { isAndroid } from '$lib/platform';
+  import { isNative, platform } from '$lib/platform';
   import AndroidKeyGate from '$lib/components/AndroidKeyGate.svelte';
   import BootFailureNotice from '$lib/components/BootFailureNotice.svelte';
   import SessionUnlock from '$lib/components/SessionUnlock.svelte';
@@ -105,7 +105,7 @@
   onMount(countPageLoad);
   onMount(() => trackPointerFocus());
 
-  if (isAndroid()) {
+  if (isNative()) {
     void import('$lib/native/plugin-registry').then(({ assertAndroidRuntimePluginRegistry }) => {
       assertAndroidRuntimePluginRegistry();
     });
@@ -224,7 +224,7 @@
      them - which now includes a step the app does navigate to. */
   let restoredDeliveryReporter = $state<ReturnType<typeof import('$lib/data/archive/restored-file-delivery').restoredFileDelivery> | null>(null);
   onMount(() => {
-    if (!isAndroid()) return;
+    if (!isNative()) return;
     let stopped = false;
     let removeListener: (() => Promise<void>) | undefined;
     void Promise.all([
@@ -435,7 +435,7 @@
      cover with the page's own ground. After the effect above, which stamps
      the theme and palette that ground is read from. */
   $effect(() => {
-    if (!isAndroid()) return;
+    if (!isNative()) return;
     documentChrome(prefs, { prefersDark: systemDark.current, prefersReducedMotion: systemReducedMotion.current }, journalShown);
     const cover = leaveCovers(accessModeHasSecret(bootState.accessMode, true));
     syncLeaveCover(cover, getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
@@ -526,13 +526,13 @@
      build's where the browser has the folder picker. The picker test is spelled out here
      rather than imported, so the folder store's module stays out of the first load. */
   $effect(() => {
-    if (isReadyState(bootState) && !locked && (isAndroid() || 'showDirectoryPicker' in window))
+    if (isReadyState(bootState) && !locked && (isNative() || 'showDirectoryPicker' in window))
       return startBackgroundSchedulers();
   });
 
   $effect(() => {
     if (!isReadyState(bootState) || chromeless || ui.appOpening ||
-        ui.tabMoving || navigating.to || !isAndroid()) return;
+        ui.tabMoving || navigating.to || platform() !== 'android') return;
     const controller = new AbortController();
     void import('$lib/navigation/preloadDoors').then(async ({ preloadDoors, loadRetainedDoors }) => {
       await preloadDoors(controller.signal);
@@ -566,7 +566,7 @@
      and for why its two table-write subscriptions are the one thing this
      does not restart. */
   $effect(() => {
-    if (!isAndroid()) return;
+    if (!isNative()) return;
     // Track readiness even though Back is registered before the key arrives.
     isReadyState(bootState);
     const checkInEnabled = prefs.checkInEnabled;
@@ -622,7 +622,7 @@
       ]) => {
         if (unmounted) return;
         cleanup = startAndroidPlatformSync({
-          isAndroid,
+          isNative,
           isReady: () => isReadyState(bootState),
           // Loaded at the first ask, after the journal opens: the photo pipeline is no part of boot.
           takeSharedPhotos: () => import('$lib/stores/photoPicking').then((photos) => photos.takeSharedPhotos()),

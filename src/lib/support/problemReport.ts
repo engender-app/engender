@@ -6,6 +6,7 @@
    import list). The app sends nothing itself. The person's own mail app does, from a
    mailto draft, or they copy the text. */
 import { m } from '$lib/paraglide/messages';
+import type { Platform } from '$lib/platform';
 import type { CrashRecord } from './crashRecord';
 
 export const SUPPORT_ADDRESS = 'help@engender.app';
@@ -14,7 +15,7 @@ type Locale = 'en' | 'pl';
 
 export interface ReportFacts {
   appVersion: string;
-  platform: 'web' | 'android';
+  platform: Platform;
   /** "Firefox 133.0" on the web; on Android the system WebView's version alone. */
   browser: string;
   os: string;
@@ -27,6 +28,7 @@ export interface ReportFacts {
   locale: Locale;
 }
 
+const PLATFORM_NAMES: Record<Platform, string> = { android: 'Android', ios: 'iOS', web: 'Web' };
 const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', pl: 'Polski' };
 
 /** The report exactly as the sheet shows it and the mail carries it. A `lastError`
@@ -37,10 +39,10 @@ export function problemReportText(facts: ReportFacts, lastError?: CrashRecord | 
   const line = (label: string, value: string) => `${label}: ${value}`;
   return [
     line(m.problem_report_line_version({}, locale), facts.appVersion),
-    line(m.problem_report_line_platform({}, locale), facts.platform === 'android' ? 'Android' : 'Web'),
+    line(m.problem_report_line_platform({}, locale), PLATFORM_NAMES[facts.platform]),
     ...(facts.device ? [line(m.problem_report_line_device({}, locale), facts.device)] : []),
     // On Android the page runs in the system WebView, which is what support needs the version of.
-    line(facts.platform === 'android' ? 'WebView' : m.problem_report_line_browser({}, locale), facts.browser),
+    line(facts.platform !== 'web' ? 'WebView' : m.problem_report_line_browser({}, locale), facts.browser),
     line(m.problem_report_line_system({}, locale), facts.os),
     line(m.problem_report_line_schema({}, locale), String(facts.schema)),
     line(m.problem_report_line_access({}, locale), facts.accessMode),

@@ -14,7 +14,7 @@
   import { goto } from '$app/navigation';
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { accessModeHasSecret } from '$lib/data/journal-access-mode';
-  import { isAndroid } from '$lib/platform';
+  import { isNative } from '$lib/platform';
   import { disclose, resize } from '$lib/motion/reveal';
   import { m } from '$lib/paraglide/messages';
   import { bootState, prepareAccessModeChange } from '$lib/stores/boot.svelte';
@@ -52,8 +52,8 @@
   let current = $derived(bootState.accessMode);
   /** The mode row open inside the module, if any. */
   let chosen = $state<Mode | null>(null);
-  let android = isAndroid();
-  let hasSecret = $derived(accessModeHasSecret(current, android));
+  let native = isNative();
+  let hasSecret = $derived(accessModeHasSecret(current, native));
   const reserve = readReserve('access-mode');
   const rememberHeight = (px: number) => rememberReserve('access-mode', px);
 
@@ -248,7 +248,7 @@
             />
             <!-- What a lock does on the web, and what it cannot do. Android's lock path is
                  its own. -->
-            {#if !isAndroid()}
+            {#if !isNative()}
               <p class="ob-text" data-lock-after-web>{m.lock_after_web_note()}</p>
             {/if}
           {:else}

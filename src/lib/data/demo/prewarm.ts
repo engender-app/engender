@@ -1,8 +1,8 @@
-import { isAndroid } from '../../platform';
+import { isNative } from '../../platform';
 
 // Fetch once in the page, then hand the bytes to the existing worker. A
 // preload in the page cannot serve a worker's fetch while still in flight.
-if (!isAndroid()) {
+if (!isNative()) {
   const wasmUrl = document.querySelector<HTMLScriptElement>('script[data-demo-prewarm]')!.dataset.wasm!;
   const binary = fetch(wasmUrl, { credentials: 'same-origin', priority: 'high' })
     .then((response) => {

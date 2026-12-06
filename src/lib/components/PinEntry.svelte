@@ -5,7 +5,7 @@
      when choosing a new PIN. */
 
   import { m } from '$lib/paraglide/messages';
-  import { isAndroid } from '$lib/platform';
+  import { isNative } from '$lib/platform';
   import { localStorageAttempts } from '$lib/lock/attempt-store';
   import { createPinThrottle } from '$lib/lock/pin-throttle';
   import { pinWaitSpeech } from '$lib/lock/pin-wait-speech';
@@ -188,7 +188,7 @@
         /* Two sentences for one state, because the key is in two different places: the
            browser's own store on the web, and Android Keystore on a phone. "This browser"
            on a phone would be telling somebody about a store their PIN was never bound to. */
-        fail(isAndroid() ? m.su_device_key_gone_android() : m.su_device_key_gone());
+        fail(isNative() ? m.su_device_key_gone_app() : m.su_device_key_gone());
         return;
       }
       await throttle.recordWrong(Date.now());

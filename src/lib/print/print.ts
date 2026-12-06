@@ -12,7 +12,7 @@
    print job's outcome is not something either platform reports back, and nothing here needs
    it. */
 
-import { isAndroid } from '$lib/platform';
+import { isNative } from '$lib/platform';
 import { androidPrint } from './android-bridge';
 
 /** Opens the platform's print dialog for the page as it stands.
@@ -20,7 +20,7 @@ import { androidPrint } from './android-bridge';
     produces; the web ignores it, since a browser names the job after the
     document title. */
 export async function printCurrentPage(jobName: string): Promise<void> {
-  if (!isAndroid()) {
+  if (!isNative()) {
     window.print();
     return;
   }

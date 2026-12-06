@@ -2,12 +2,12 @@
 
 import { afterEach, expect, test, vi } from 'vitest';
 
-const isAndroid = vi.fn<() => boolean>();
+const isNative = vi.fn<() => boolean>();
 const sensitiveClipboard = {
   copy: vi.fn<(request: { value: string; clearAfterMs: number }) => Promise<void>>(),
 };
 
-vi.mock('$lib/platform', () => ({ isAndroid: () => isAndroid() }));
+vi.mock('$lib/platform', () => ({ isNative: () => isNative() }));
 vi.mock('./recovery-key-clipboard-bridge', () => ({ sensitiveClipboard }));
 
 const { copyRecoveryKey, RECOVERY_KEY_CLIPBOARD_CLEAR_MS } = await import(
@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 test('the web writes the key with the browser clipboard API and never reaches for the plugin', async () => {
-  isAndroid.mockReturnValue(false);
+  isNative.mockReturnValue(false);
   const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue();
   vi.stubGlobal('navigator', { clipboard: { writeText } });
 
@@ -33,7 +33,7 @@ test('the web writes the key with the browser clipboard API and never reaches fo
 });
 
 test('Android goes through the plugin, with the interval the copy beside the button names', async () => {
-  isAndroid.mockReturnValue(true);
+  isNative.mockReturnValue(true);
   const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue();
   vi.stubGlobal('navigator', { clipboard: { writeText } });
   sensitiveClipboard.copy.mockResolvedValue();
@@ -48,7 +48,7 @@ test('Android goes through the plugin, with the interval the copy beside the but
 });
 
 test('a failing copy is not swallowed, since the screen tells the person it did not work', async () => {
-  isAndroid.mockReturnValue(true);
+  isNative.mockReturnValue(true);
   sensitiveClipboard.copy.mockRejectedValue(new Error('no clipboard service'));
 
   await expect(copyRecoveryKey('AAAA-BBBB-CCCC-DDDD-EEEE')).rejects.toThrow(
@@ -65,14 +65,14 @@ test('the interval is the minute both catalogues promise', async () => {
   const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
 
   expect(RECOVERY_KEY_CLIPBOARD_CLEAR_MS).toBe(60_000);
-  expect(JSON.parse(read('messages/en.json')).rk_copy_clears_android).toContain('a minute');
-  expect(JSON.parse(read('messages/pl.json')).rk_copy_clears_android).toContain('po minucie');
+  expect(JSON.parse(read('messages/en.json')).rk_copy_clears_app).toContain('a minute');
+  expect(JSON.parse(read('messages/pl.json')).rk_copy_clears_app).toContain('po minucie');
 });
 
 
 test('the web clears an unchanged recovery key after a minute', async () => {
   vi.useFakeTimers();
-  isAndroid.mockReturnValue(false);
+  isNative.mockReturnValue(false);
   let text = '';
   const writeText = vi.fn(async (value: string) => { text = value; });
   const readText = vi.fn(async () => text);
@@ -87,7 +87,7 @@ test('the web clears an unchanged recovery key after a minute', async () => {
 
 test('web cleanup leaves a later clipboard value alone', async () => {
   vi.useFakeTimers();
-  isAndroid.mockReturnValue(false);
+  isNative.mockReturnValue(false);
   let text = '';
   const writeText = vi.fn(async (value: string) => { text = value; });
   vi.stubGlobal('navigator', { clipboard: { writeText, readText: async () => text } });
@@ -100,7 +100,7 @@ test('web cleanup leaves a later clipboard value alone', async () => {
 
 test('web cleanup tolerates refused background clipboard access', async () => {
   vi.useFakeTimers();
-  isAndroid.mockReturnValue(false);
+  isNative.mockReturnValue(false);
   const writeText = vi.fn().mockResolvedValue(undefined);
   const readText = vi.fn().mockRejectedValue(new Error('permission denied'));
   vi.stubGlobal('navigator', { clipboard: { writeText, readText } });
@@ -123,7 +123,7 @@ test('both web explanations name the system clipboard and best-effort clearing',
 
 test('an old pending cleanup cannot erase a newer successful copy', async () => {
   vi.useFakeTimers();
-  isAndroid.mockReturnValue(false);
+  isNative.mockReturnValue(false);
   let text = '';
   let finishRead!: (value: string) => void;
   const readText = vi.fn(() => new Promise<string>((resolve) => { finishRead = resolve; }));
@@ -142,7 +142,7 @@ test('an old pending cleanup cannot erase a newer successful copy', async () => 
 
 test('a failed recopy preserves the first successful copy\'s cleanup deadline', async () => {
   vi.useFakeTimers();
-  isAndroid.mockReturnValue(false);
+  isNative.mockReturnValue(false);
   let text = '';
   const writeText = vi.fn(async (value: string) => { text = value; });
   vi.stubGlobal('navigator', { clipboard: { writeText, readText: async () => text } });
@@ -158,7 +158,7 @@ test('a failed recopy preserves the first successful copy\'s cleanup deadline', 
 
 test('a newer copy waits for an already pending clear so its key is not erased', async () => {
   vi.useFakeTimers();
-  isAndroid.mockReturnValue(false);
+  isNative.mockReturnValue(false);
   let text = '';
   let finishClear!: () => void;
   const writeText = vi.fn((value: string) => {
@@ -181,7 +181,7 @@ test('a newer copy waits for an already pending clear so its key is not erased',
 
 test('recopying the same key starts a fresh minute and keeps only one cleanup timer', async () => {
   vi.useFakeTimers();
-  isAndroid.mockReturnValue(false);
+  isNative.mockReturnValue(false);
   let text = '';
   vi.stubGlobal('navigator', { clipboard: {
     writeText: async (value: string) => { text = value; }, readText: async () => text
@@ -198,7 +198,7 @@ test('recopying the same key starts a fresh minute and keeps only one cleanup ti
 
 test('overlapping requested copies write in request order and clean up the final key', async () => {
   vi.useFakeTimers();
-  isAndroid.mockReturnValue(false);
+  isNative.mockReturnValue(false);
   let text = '';
   let finishFirst!: () => void;
   const writeText = vi.fn((value: string) => {

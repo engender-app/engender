@@ -23,7 +23,7 @@ import { androidAutoExport } from './android-auto-export-bridge.ts';
 import { runFolderSync } from './folder-sync.ts';
 
 let android = true;
-vi.mock('../../platform', () => ({ isAndroid: () => android }));
+vi.mock('../../platform', () => ({ platform: () => (android ? 'android' : 'web') }));
 vi.mock('./android-auto-export-bridge.ts', () => ({
   androidAutoExport: {
     deriveKey: vi.fn(),

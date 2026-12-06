@@ -55,14 +55,14 @@
   import ListCard from '$lib/components/kit/ListCard.svelte';
   import ListRow from '$lib/components/kit/ListRow.svelte';
   import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { isAndroid } from '$lib/platform';
+  import { isNative } from '$lib/platform';
   import { onMount } from 'svelte';
   import { periodicCheck } from '$lib/data/backgroundSchedulers';
 
-  let android = $derived(isAndroid());
+  let native = $derived(isNative());
   /* The web build's folder block: Chrome and Edge, which have the folder picker. Elsewhere
      the block is absent and the manual export above is the backup (ADR-0063). */
-  const webFolder = !isAndroid() && folderPickerAvailable();
+  const webFolder = !isNative() && folderPickerAvailable();
   const webPasswordDoor = journalBackupPasswordDoor(journal.archive);
   let backupAge = $derived(backupAgeDays(prefs.lastBackupAt));
   let standing = $derived(backupStanding(prefs.lastBackupAt));
@@ -258,7 +258,7 @@
   }
 
   async function refreshAutoStatus() {
-    if (!android) return;
+    if (!native) return;
     try {
       applyAutoStatus(await androidAutoExport.status());
     } catch (error) {
@@ -268,7 +268,7 @@
   }
 
   async function configureAutoExport(enabled: boolean, schedule: 'weekly' | 'monthly') {
-    if (!android) return;
+    if (!native) return;
     autoBusy = true;
     try {
       const status = await androidAutoExport.configure({ enabled, schedule });
@@ -360,7 +360,7 @@
 
   async function setFolderSync(enabled: boolean) {
     if (webFolder) return setWebFolderSync(enabled);
-    if (!android) return;
+    if (!native) return;
     autoFolderSync = enabled;
     try {
       applyAutoStatus(await androidAutoExport.configureFolderSync({ enabled }));
@@ -378,7 +378,7 @@
   }
 
   async function pickAutoDestination() {
-    if (!android || autoBusy) return;
+    if (!native || autoBusy) return;
     autoBusy = true;
     try {
       const result = await androidAutoExport.pickDestination();
@@ -398,7 +398,7 @@
   let checkingPassword = false;
 
   async function backupNowToDestination() {
-    if (!android || autoBusy || checkingPassword) return;
+    if (!native || autoBusy || checkingPassword) return;
     checkingPassword = true;
     try {
       /* The saved password is what the backup is sealed with. A password in the export
@@ -643,7 +643,7 @@
 
   onMount(() => {
     const statusCheck = periodicCheck(() => void (webFolder ? refreshWebFolder() : refreshAutoStatus()));
-    if (android || webFolder) statusCheck.start();
+    if (native || webFolder) statusCheck.start();
     // A scheduled backup that lands, fails or waits while this screen is open shows at once.
     const unsubscribe = webFolder ? onWebBackupChange(() => void refreshWebFolder()) : () => {};
     void refreshImportLog();
@@ -1156,8 +1156,8 @@ The rows stand from the first frame and only their
     {/snippet}
   </Field>
   <button class="btn btn-primary" data-export onclick={openExportWarning} disabled={running !== null}>
-    <Icon name={android ? 'share' : 'download'} size={20} />
-    <span>{running === 'encrypted' ? m.encrypting() : android ? m.exp_run_share() : m.exp_run_download()}</span>
+    <Icon name={native ? 'share' : 'download'} size={20} />
+    <span>{running === 'encrypted' ? m.encrypting() : native ? m.exp_run_share() : m.exp_run_download()}</span>
   </button>
   <!-- The encrypted path only. journalCsv and journalJson build their
        whole string synchronously before the body is ever pulled, so
@@ -1170,7 +1170,7 @@ The rows stand from the first frame and only their
     <Progress run={exportProgress} label={exportLabel} handle="export" />
   {/if}
 
-  {#if android}
+  {#if native}
     <!-- The card had been the only thing saying where this area began, and
          it follows another area rather than the screen's own header, so
          unboxed it needs the heading (rule 4, and the entry editor's

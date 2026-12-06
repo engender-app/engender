@@ -1,20 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const setLightIcons = vi.fn(() => Promise.resolve());
-const isAndroid = vi.fn(() => true);
+const isNative = vi.fn(() => true);
 
 vi.mock('$lib/native/plugin-registry', () => ({
   nativePluginOwners: { statusBar: 'native/status-bar-bridge' },
   registerNativePlugin: () => ({ setLightIcons })
 }));
-vi.mock('$lib/platform', () => ({ isAndroid: () => isAndroid() }));
+vi.mock('$lib/platform', () => ({ isNative: () => isNative() }));
 
 const { applyStatusBarAppearance } = await import('./status-bar-bridge');
 
 describe('the status bar tint follows the resolved theme', () => {
   beforeEach(() => {
     setLightIcons.mockClear();
-    isAndroid.mockReturnValue(true);
+    isNative.mockReturnValue(true);
   });
 
   /* `light` is the background the bar sits on, not the glyphs: the light
@@ -35,7 +35,7 @@ describe('the status bar tint follows the resolved theme', () => {
   /* The web has no bar to tint, and an installed PWA gets its colour from
      the theme-color meta the same effect writes a line earlier. */
   it('says nothing off Android', () => {
-    isAndroid.mockReturnValue(false);
+    isNative.mockReturnValue(false);
     applyStatusBarAppearance('light');
     expect(setLightIcons).not.toHaveBeenCalled();
   });

@@ -48,6 +48,6 @@ describe('a query can wait for a condition before it runs', () => {
 
 describe('the arrival hold', () => {
   it('holds a view transition on Android, at ready, unless motion is reduced', () => {
-    expect(transition).toMatch(/transition\.ready\.then\(\(\) => \{[\s\S]{0,400}?if \(isAndroid\(\) && !isReducedMotion\(\)\) holdUntilPainted\(document\);/);
+    expect(transition).toMatch(/transition\.ready\.then\(\(\) => \{[\s\S]{0,400}?if \(platform\(\) === 'android' && !isReducedMotion\(\)\) holdUntilPainted\(document\);/);
   });
 });

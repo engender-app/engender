@@ -312,7 +312,7 @@ const scenes = [
   {
     name: 'reminder',
     /* `/new` rather than an existing reminder's id: it is the same route
-       and the same foot, and the list's own rows are `isAndroid()`-gated,
+       and the same foot, and the list's own rows are `isNative()`-gated,
        so a web demo journal has none to click. */
     note: '/settings/reminders/new - a foot on a settings screen',
     go: async () => {

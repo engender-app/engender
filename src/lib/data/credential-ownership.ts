@@ -1,4 +1,4 @@
-import { isAndroid } from '../platform';
+import { isNative } from '../platform';
 import { UnlockCancelledError } from '../lock/unlock-attempt';
 
 // Keep the setup lock name so existing setup clients share this boundary.
@@ -23,7 +23,7 @@ export class CredentialsBusyError extends Error {
 }
 
 async function ownCredentials<T>(work: () => Promise<T>, wait: boolean): Promise<T> {
-  if (isAndroid()) {
+  if (isNative()) {
     if (!wait && nativePending > 0) return Promise.reject(new CredentialsBusyError());
     nativePending++;
     const pending = nativeTurn.then(work).finally(() => { nativePending--; });

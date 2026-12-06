@@ -20,7 +20,7 @@ import {
   type PinBinding
 } from '../crypto/keystore';
 import { PIN_LENGTH } from '../crypto/params';
-import { isAndroid } from '../platform';
+import { isNative } from '../platform';
 import { initializeJournal, journalAccessExists } from './journal-initialization';
 import { readKeystoreFile, writeKeystoreFile } from './keystore-file';
 import { browserKeySlot } from './device-bound-journal';
@@ -70,7 +70,7 @@ const keystoreFile = {
 };
 
 const platformPorts = (): PinPorts =>
-  isAndroid()
+  isNative()
     ? {
         binding: keystoreDeviceBinding(androidPinBinding),
         bindingKind: 'keystore',

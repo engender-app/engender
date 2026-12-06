@@ -3,7 +3,7 @@
    Android marks the clip sensitive through its native plugin. Web cleanup is
    best effort: reading or writing may be refused without a user gesture. */
 
-import { isAndroid } from '$lib/platform';
+import { isNative } from '$lib/platform';
 import { sensitiveClipboard } from './recovery-key-clipboard-bridge';
 
 /** How long to wait before clearing the copied key. Named in the copy
@@ -47,7 +47,7 @@ function armCleanup() {
 /** Puts the key on the clipboard. Rejects if the platform refuses, which is
     what the screen's "that did not work" toast is for. */
 export async function copyRecoveryKey(key: string): Promise<void> {
-  if (!isAndroid()) {
+  if (!isNative()) {
     const clipboard = navigator.clipboard;
     const generation = ++copyGeneration;
     clearTimeout(cleanupTimer);

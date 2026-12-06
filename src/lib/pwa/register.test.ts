@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-const policy = vi.hoisted(() => ({ dev: false, android: false }));
+const policy = vi.hoisted(() => ({ dev: false, platform: 'web' as 'web' | 'android' | 'ios' }));
 const whenIdle = vi.fn();
 /* Replace browser policy and idle scheduling; registration and update
    ownership remain the production modules. */
 vi.mock('$app/environment', () => ({ get dev() { return policy.dev; }, version: 'test-release' }));
 vi.mock('$app/paths', () => ({ base: '' }));
-vi.mock('$lib/platform', () => ({ isAndroid: () => policy.android }));
+vi.mock('$lib/platform', () => ({
+  platform: () => policy.platform,
+  isNative: () => policy.platform !== 'web'
+}));
 vi.mock('$lib/idle', () => ({ whenIdle: (run: () => void) => whenIdle(run) }));
 
 describe('registerServiceWorkerAfterBoot', () => {
@@ -50,7 +53,7 @@ describe('registerServiceWorkerAfterBoot', () => {
 describe('explicit recovery registration', () => {
   beforeEach(() => {
     policy.dev = false;
-    policy.android = false;
+    policy.platform = 'web';
     whenIdle.mockClear();
     vi.unstubAllGlobals();
     vi.resetModules();
@@ -139,19 +142,19 @@ describe('explicit recovery registration', () => {
     expect(register).toHaveBeenCalledTimes(1);
   });
 
-  test.each(['development', 'unavailable', 'android'])('%s never acquires a web update', async (mode) => {
+  test.each(['development', 'unavailable', 'android', 'ios'])('%s never acquires a web update', async (mode) => {
     const { register } = browser();
     const unregister = vi.fn(async () => true);
     const getRegistrations = vi.fn(async () => [{ unregister }]);
     if (mode === 'development') policy.dev = true;
     if (mode === 'unavailable') vi.stubGlobal('navigator', {});
-    if (mode === 'android') {
-      policy.android = true;
+    if (mode === 'android' || mode === 'ios') {
+      policy.platform = mode;
       vi.stubGlobal('navigator', { serviceWorker: { register, getRegistrations } });
     }
     const { checkForNewerRelease } = await import('./register');
     expect(await checkForNewerRelease()).toBe(false);
     expect(register).not.toHaveBeenCalled();
-    if (mode === 'android') expect(unregister).toHaveBeenCalledTimes(1);
+    if (mode === 'android' || mode === 'ios') expect(unregister).toHaveBeenCalledTimes(1);
   });
 });

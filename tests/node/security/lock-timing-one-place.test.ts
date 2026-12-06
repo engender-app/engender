@@ -42,7 +42,7 @@ it('both places ask it only under a mode with a secret', () => {
   expect(ACCESS_MODE).toMatch(/\{#if hasSecret\}(?:(?!\{:else\})[\s\S])*<LockAfterChoice/);
   expect(ACCESS_MODE).toContain('let hasSecret = $derived(accessModeHasSecret(current, android));');
   expect(ONBOARDING).toMatch(/\{:else if lockAsks\}(\s*<!--[\s\S]*?-->)?\s*<LockAfterChoice/);
-  expect(ONBOARDING).toContain('let lockAsks = $derived(accessModeHasSecret(bootState.accessMode, isAndroid()));');
+  expect(ONBOARDING).toContain('let lockAsks = $derived(accessModeHasSecret(bootState.accessMode, isNative()));');
 });
 
 it('nothing offers a choice about the Android start prompt: it always fires', () => {

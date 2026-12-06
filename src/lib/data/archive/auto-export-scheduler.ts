@@ -1,7 +1,7 @@
 import { journal } from '$lib/data/live/journal.svelte';
 import { prefs, setPreferenceDurably } from '$lib/data/prefs/store.svelte';
 import { toast } from '$lib/stores/toasts.svelte';
-import { isAndroid } from '$lib/platform';
+import { isNative } from '$lib/platform';
 import { m } from '$lib/paraglide/messages';
 /* Relative, not `$lib`: auto-export-scheduler.test.ts runs on the Node tier, where the
    alias does not resolve, and this rule is pure enough that mocking it out would only hide
@@ -89,7 +89,7 @@ async function syncFromFolder(status: AutoExportStatus, signal: AbortSignal) {
 }
 
 function maybeRun() {
-  if (running || !isAndroid()) return;
+  if (running || !isNative()) return;
 
   const now = Date.now();
   if (now - lastAttemptAt < MIN_GAP_MS) return;
@@ -162,7 +162,7 @@ async function run(owner: AbortController, now: number) {
 const check = periodicCheck(() => void maybeRun());
 
 export function startAutoExportScheduler() {
-  if (isAndroid()) {
+  if (isNative()) {
     lastAttemptAt = 0;
     check.start();
   }

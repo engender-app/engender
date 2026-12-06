@@ -16,7 +16,7 @@ import type { SqliteDriver } from '../data/sqlite/driver';
 import type { WebSqlite } from '../data/sqlite/driver';
 import { deleteAndroidDatabase } from '../data/sqlite/android-driver';
 import { JOURNAL_DATABASE } from '../data/legacy-journal';
-import { isAndroid } from '../platform';
+import { isNative, platform } from '../platform';
 import { whenIdle } from '../idle';
 import { markJournalBusy } from '../data/journal-busy';
 import type { MigrationFileOps } from '../data/sqlite/migration-runner';
@@ -266,16 +266,16 @@ export function journalDataKey(): Promise<Uint8Array<ArrayBuffer>> {
     whose lock path is its own - and before the journal is open, it does
     nothing. */
 export function closeJournalForLock(): Promise<void> {
-  const android = isAndroid();
+  const native = isNative();
   // A view transition can delay the screen's ready state after the session
   // has opened. Lock the machine's session, regardless of that publication.
-  if (!isReadyState(machine.boot) || !accessModeHasSecret(machine.boot.accessMode, android)) return Promise.resolve();
+  if (!isReadyState(machine.boot) || !accessModeHasSecret(machine.boot.accessMode, native)) return Promise.resolve();
   /* Every lock that draws the gate takes the content copied out of the
      journal at once, Android's included: its database stays open, but the
      held search, the room answers and the waveforms are still not the
      locked screen's to keep. */
   forgetJournalContent();
-  if (android) return Promise.resolve();
+  if (native) return Promise.resolve();
   /* Before anything waits: a change made from here on was made at the
      locked screen and is refused, not queued for the next unlock. */
   journalSessionEnded();
@@ -293,7 +293,7 @@ export const browserSession = $state({ recovering: false });
 /** Registered after the leave-lock watcher, so pageshow applies its policy
     before deciding whether the retained key may reopen the journal. */
 export function watchBrowserSession(): () => void {
-  if (isAndroid()) return () => {};
+  if (isNative()) return () => {};
   let generation = 0;
   let suspended: Promise<void> | null = null;
   let incompleteBoot = false;
@@ -488,7 +488,7 @@ export async function resetApp(next: keyof typeof RESET_DESTINATION = 'welcome')
 async function stopJournalTransfers(): Promise<void> {
   const { stopScheduledBackups } = await import('../data/archive/scheduled-backups');
   await stopScheduledBackups();
-  if (!isAndroid()) return;
+  if (!isNative()) return;
   const { androidAutoExport } = await import('../data/archive/android-auto-export-bridge');
   const { androidFileDelivery } = await import('../data/archive/android-file-delivery-bridge');
   await androidAutoExport.abortPendingTransfers();
@@ -515,7 +515,7 @@ async function resetAppOwned(next: keyof typeof RESET_DESTINATION = 'welcome'): 
        three preference files, the alarms scheduled off the reminder one,
        and the Keystore alias the backup password is wrapped under - goes
        through the device-reset plugin. The web keeps none of it. */
-    ...(isAndroid()
+    ...(isNative()
       ? androidResetTargets({
           deleteDatabase: () => deleteAndroidDatabase(JOURNAL_DATABASE),
           deletePhotos: () => androidPhotos.removeDirectory({ directory: 'photos' }),
@@ -620,7 +620,7 @@ export async function retryBoot(): Promise<void> {
       unlocked: true
     });
   } else {
-    dispatch({ type: 'started', platform: isAndroid() ? 'android' : 'web', demo: __DEMO__ });
+    dispatch({ type: 'started', platform: platform(), demo: __DEMO__ });
   }
 }
 
@@ -632,9 +632,9 @@ export function startBoot() {
      wasm, which the Journal's driver takes over once the key
      exists, and - where the unlock will derive one - the argon2id worker
      with hash-wasm compiled. Neither is given a secret here. */
-  if (!isAndroid()) prewarmJournalWorker(JOURNAL_DATABASE).catch(() => {});
+  if (!isNative()) prewarmJournalWorker(JOURNAL_DATABASE).catch(() => {});
   if (__DEMO__ || readCachedAccessMode() !== null) prewarmArgon2();
-  dispatch({ type: 'started', platform: isAndroid() ? 'android' : 'web', demo: __DEMO__ });
+  dispatch({ type: 'started', platform: platform(), demo: __DEMO__ });
 }
 
 /** The setup screen's submit (first run). The passphrase the person just
@@ -646,7 +646,7 @@ export async function submitPassphraseSetup(passphrase: string): Promise<void> {
 }
 
 function surveyExistingJournal(): void {
-  dispatch({ type: 'setup-stale', platform: isAndroid() ? 'android' : 'web' });
+  dispatch({ type: 'setup-stale', platform: platform() });
 }
 
 async function finishSetup(create: () => Promise<Uint8Array<ArrayBuffer>>, accessMode: JournalAccessMode): Promise<void> {
@@ -771,7 +771,7 @@ export async function submitRecoveryKeyUnlock(typed: string): Promise<void> {
     This was `submitSkipSetup`. Device-bound is one of the module's equal choices now rather
     than the way past a wall, and the name was the last place the old framing survived. */
 async function submitDeviceBoundSetup(options?: { authRequired?: boolean }): Promise<DeviceBoundSetupResult> {
-  if (isAndroid()) {
+  if (isNative()) {
     const authRequired = options?.authRequired ?? true;
     const result = await initializeJournal(() => openAndroidDataKey(
       nativeKeystore,
@@ -816,7 +816,7 @@ export async function submitAccessModeSetup(
 ): Promise<AccessModeSetupResult> {
   try {
     if (chosen === 'device-bound') return await submitDeviceBoundSetup({ authRequired: true });
-    if (chosen === 'unlocked') return await submitDeviceBoundSetup({ authRequired: !isAndroid() });
+    if (chosen === 'unlocked') return await submitDeviceBoundSetup({ authRequired: !isNative() });
     if (chosen === 'pin') await submitPinSetup(secret);
     else if (chosen === 'biometric') await submitBiometricSetup();
     else await submitPassphraseSetup(secret);
@@ -858,7 +858,7 @@ function prepareProtectionChange<T>(
       if (secretMode ? metadata?.secretSource !== mode : metadata !== null) throw new UnlockCancelledError();
       return protectionIdentity();
     },
-    authenticate: (secret, check) => verifyCurrentProtection(mode, isAndroid(), key!, secret, check, {
+    authenticate: (secret, check) => verifyCurrentProtection(mode, isNative(), key!, secret, check, {
       pin: (pin, check) => verifyJournalPin(pin, check),
       passphrase: unlockJournalPassphrase,
       biometric: unlockJournalBiometric,
@@ -942,7 +942,7 @@ async function changeAccessModeWithoutPending(
   if (sessionDataKey === null) throw new Error('there is no open journal key to wrap');
 
   if (target === 'device-bound' || target === 'unlocked') {
-    if (isAndroid()) {
+    if (isNative()) {
       const authRequired = target === 'device-bound';
       const hexKey = Array.from(sessionDataKey)
         .map((b) => b.toString(16).padStart(2, '0'))
@@ -994,7 +994,7 @@ async function changeAccessModeWithoutPending(
   // cleanup fails. A retry must authenticate that protection, not reuse
   // the former web device-bound exception. Failure still reports incomplete.
   try {
-    if (isAndroid()) await nativeKeystore.erase();
+    if (isNative()) await nativeKeystore.erase();
     else await removeDeviceBoundJournal();
   } catch (error) {
     dispatch({ type: 'access-mode-changed', accessMode: target });
@@ -1130,7 +1130,7 @@ async function perform(effect: BootEffect): Promise<void> {
     back to the reducer as an event. */
 async function openAndBoot(dataKey: Uint8Array<ArrayBuffer>, sweepDeviceBound = false): Promise<void> {
   // Effects start synchronously at dispatch, before another leave can run.
-  const current = !isAndroid() && accessModeHasSecret(machine.boot.accessMode, false)
+  const current = !isNative() && accessModeHasSecret(machine.boot.accessMode, false)
     ? beginSessionUnlock() : () => {};
   try {
     if (sweepDeviceBound) {

@@ -16,7 +16,7 @@
      the start-over way out instead, like a journal the key cannot read. */
   import { appWordmark } from '$lib/disguise/identity';
   import { prefs } from '$lib/data/prefs/store.svelte';
-  import { isAndroid } from '$lib/platform';
+  import { platform } from '$lib/platform';
   import { m } from '$lib/paraglide/messages';
   import { bootState, restorePreviousJournal, retryBoot } from '$lib/stores/boot.svelte';
   import type { BootFailure } from '$lib/stores/boot-state';
@@ -32,7 +32,7 @@
     'below-baseline': () => m.boot_failed_below_baseline({ appName: appWordmark(prefs.disguise, m.app_name(), m.disguise_name()) }),
     'android-plaintext': m.ak_plaintext_journal,
     engine: m.boot_failed_engine,
-    'engine-too-old': () => (isAndroid() ? m.boot_failed_engine_too_old_android() : m.boot_failed_engine_too_old_web()),
+    'engine-too-old': () => (platform() === 'android' ? m.boot_failed_engine_too_old_android() : m.boot_failed_engine_too_old_web()),
     'storage-full': m.boot_failed_storage_full,
     'open-elsewhere': m.boot_failed_open_elsewhere,
     unknown: m.boot_failed_unknown

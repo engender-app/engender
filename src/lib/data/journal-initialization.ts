@@ -1,4 +1,4 @@
-import { isAndroid } from '../platform';
+import { isNative } from '../platform';
 import { nativeKeystore } from '../lock/keystore-bridge';
 import { keystoreFileExists } from './keystore-file';
 import { webJournalPresent } from './journal-presence';
@@ -19,7 +19,7 @@ export class JournalAlreadyExistsError extends Error {
     An unreadable record fails closed: it is not an empty installation. */
 export async function journalAccessExists(): Promise<boolean> {
   if (await keystoreFileExists()) return true;
-  if (isAndroid()) {
+  if (isNative()) {
     if ((await nativeKeystore.status()).hasKey) return true;
     return (await inspectAndroidJournal(JOURNAL_DATABASE)).exists;
   }

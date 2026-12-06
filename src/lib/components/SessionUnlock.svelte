@@ -4,7 +4,7 @@
      derivation and reopening. Android retains its key. The PIN profile
      accounts for one Argon2id derivation per re-entry.
 
-     Web device-bound has no unlock prompt. Keep the isAndroid() guard
+     Web device-bound has no unlock prompt. Keep the isNative() guard
      before calling the Keystore bridge even though isLocked() already
      excludes web device-bound. */
 
@@ -20,7 +20,7 @@
   import { confirmWithBiometrics } from '$lib/lock/android-key';
   import { lockAfterNote } from '$lib/lock/lock-after-words';
   import { nativeKeystore } from '$lib/lock/keystore-bridge';
-  import { isAndroid } from '$lib/platform';
+  import { isNative } from '$lib/platform';
   import { appWordmark } from '$lib/disguise/identity';
   import { openApp } from '$lib/motion/appOpening';
   import { ui } from '$lib/stores/ui.svelte';
@@ -131,7 +131,7 @@
       await opened(current);
     } catch (e) {
       if (e instanceof UnlockCancelledError) return;
-      const deviceGone = isAndroid() ? m.su_device_key_gone_android() : m.su_device_key_gone();
+      const deviceGone = isNative() ? m.su_device_key_gone_app() : m.su_device_key_gone();
       error = e instanceof DeviceBindingUnavailableError ? deviceGone : m.pp_wrong();
     } finally {
       settle();
@@ -272,7 +272,7 @@
         <span>{busy ? m.pp_decrypting() : m.bm_unlock_action()}</span>
       </button>
     </div>
-  {:else if mode === 'device-bound' && isAndroid()}
+  {:else if mode === 'device-bound' && isNative()}
     <div class="gate-actions">
       <button class="btn btn-primary" data-session-device-lock disabled={busy} onclick={() => useDeviceLock(false)}>
         <span>{busy ? m.ak_unlocking() : m.ak_unlock_action()}</span>

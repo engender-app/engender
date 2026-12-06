@@ -5,10 +5,10 @@
 
 import { afterEach, expect, test, vi } from 'vitest';
 
-const isAndroid = vi.fn<() => boolean>();
+const isNative = vi.fn<() => boolean>();
 const androidPrint = { print: vi.fn<(job: { jobName: string }) => Promise<void>>() };
 
-vi.mock('$lib/platform', () => ({ isAndroid: () => isAndroid() }));
+vi.mock('$lib/platform', () => ({ isNative: () => isNative() }));
 vi.mock('./android-bridge', () => ({ androidPrint }));
 
 const { printCurrentPage } = await import('./print.ts');
@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 test('the web prints through the browser, and never reaches for the Android plugin', async () => {
-  isAndroid.mockReturnValue(false);
+  isNative.mockReturnValue(false);
   const print = vi.fn();
   vi.stubGlobal('window', { print });
 
@@ -31,7 +31,7 @@ test('the web prints through the browser, and never reaches for the Android plug
 });
 
 test('Android goes through the plugin instead, which is the only path that prints there', async () => {
-  isAndroid.mockReturnValue(true);
+  isNative.mockReturnValue(true);
   const print = vi.fn();
   vi.stubGlobal('window', { print });
   androidPrint.print.mockResolvedValue();

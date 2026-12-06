@@ -3,7 +3,7 @@
    backup was not delivered. Browser packing streams into one Blob because
    both a share File and a download URL require the finished archive. */
 
-import { isAndroid } from '../../platform';
+import { isNative } from '../../platform';
 import { nameSlug } from '../fold';
 import { dateInputValueFromEpochDay, todayEpochDay } from '../epochDay';
 import { ARCHIVE_FILE_EXTENSION } from './container';
@@ -44,7 +44,7 @@ export async function deliverFile(file: {
   recordBackup?: boolean;
   body: AsyncIterable<Uint8Array>;
 }): Promise<Delivery> {
-  if (isAndroid()) return (await import('./android-file-delivery')).deliverAndroidFile(file);
+  if (isNative()) return (await import('./android-file-delivery')).deliverAndroidFile(file);
   const parts: BlobPart[] = [];
   for await (const piece of file.body) parts.push(piece as BlobPart);
   return deliverBlob(file.fileName, new Blob(parts, { type: file.type }));
@@ -54,7 +54,7 @@ export async function deliverFile(file: {
     a canvas as a Blob, and this is what keeps them on the one share path rather than
     growing a second one. */
 export async function deliverBlob(fileName: string, blob: Blob): Promise<Delivery> {
-  if (isAndroid()) {
+  if (isNative()) {
     return (await import('./android-file-delivery')).deliverAndroidFile({
       fileName,
       type: blob.type,

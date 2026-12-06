@@ -4,6 +4,6 @@
    paraglide. */
 import type { SearchHit } from './textSearch';
 
-export function hitsForPlatform(hits: readonly SearchHit[], android: boolean): SearchHit[] {
-  return android ? [...hits] : hits.filter((hit) => hit.area !== 'reminders');
+export function hitsForPlatform(hits: readonly SearchHit[], native: boolean): SearchHit[] {
+  return native ? [...hits] : hits.filter((hit) => hit.area !== 'reminders');
 }

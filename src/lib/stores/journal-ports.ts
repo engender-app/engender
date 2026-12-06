@@ -10,11 +10,11 @@ import { appPrivatePhotoFiles } from '../data/photos/android-file-store';
 import { opfsPhotoFiles } from '../data/photos/opfs-file-store';
 import { encryptedFileStore } from '../data/photos/encrypted-file-store';
 import type { PhotoFileStore } from '../data/journal/journal';
-import { isAndroid } from '../platform';
+import { isNative } from '../platform';
 
 /** Photo file store for the current platform. Decoupled from SQLite driver creation. */
 export function journalPhotoFiles(dataKey: Uint8Array<ArrayBuffer>): PhotoFileStore {
-  if (isAndroid()) {
+  if (isNative()) {
     return encryptedFileStore(appPrivatePhotoFiles(), dataKey);
   }
   return encryptedFileStore(opfsPhotoFiles(), dataKey);
@@ -22,7 +22,7 @@ export function journalPhotoFiles(dataKey: Uint8Array<ArrayBuffer>): PhotoFileSt
 
 /** SQLite driver and migration file ops for the current platform. */
 export function createJournalSqlite(dataKey: Uint8Array<ArrayBuffer>): WebSqlite {
-  if (isAndroid()) {
+  if (isNative()) {
     return createNativeSqlite(JOURNAL_DATABASE, dataKey);
   }
   return createEncryptedWebSqlite(JOURNAL_DATABASE, dataKey);

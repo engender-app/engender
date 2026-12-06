@@ -5,7 +5,7 @@ vi.mock('../fileDialog.ts', () => ({
 }));
 
 vi.mock('../../platform.ts', () => ({
-  isAndroid: vi.fn()
+  isNative: vi.fn()
 }));
 
 vi.mock('./android-bridge.ts', () => ({
@@ -24,7 +24,7 @@ vi.mock('./android-pick-channel.ts', () => ({
 }));
 
 import { chooseFiles } from '../fileDialog.ts';
-import { isAndroid } from '../../platform.ts';
+import { isNative } from '../../platform.ts';
 import { androidPhotos } from './android-bridge.ts';
 import { PhotoChannelTimeoutError } from './channel-timeout';
 import { readPickedOverChannel } from './android-pick-channel.ts';
@@ -133,7 +133,7 @@ describe('filePhotoPicker', () => {
   });
 
   test('uses Android picker bytes on Android', async () => {
-    vi.mocked(isAndroid).mockReturnValue(true);
+    vi.mocked(isNative).mockReturnValue(true);
     vi.mocked(androidPhotos.pickImages).mockResolvedValue({ tokens: ['t1'] });
     channelAnswers([1, 2, 3]);
 
@@ -146,7 +146,7 @@ describe('filePhotoPicker', () => {
   /* The web picks several photos in one trip, and Android now does too: the system picker
      is asked for more than one. */
   test('asks the Android picker for several photos, as the web does', async () => {
-    vi.mocked(isAndroid).mockReturnValue(true);
+    vi.mocked(isNative).mockReturnValue(true);
     vi.mocked(androidPhotos.pickImages).mockResolvedValue({ tokens: [] });
 
     await filePhotoPicker().pick();
@@ -157,7 +157,7 @@ describe('filePhotoPicker', () => {
   /* Several photos at the ceiling is the shape this guards: fetched one at
      a time, so the heap holds one file rather than the whole multi-pick. */
   test('fetches a multi-pick one file at a time', async () => {
-    vi.mocked(isAndroid).mockReturnValue(true);
+    vi.mocked(isNative).mockReturnValue(true);
     vi.mocked(androidPhotos.pickImages).mockResolvedValue({ tokens: ['t1', 't2'] });
     let inFlight = 0;
     vi.mocked(readPickedOverChannel).mockImplementation(async (token) => {
@@ -172,7 +172,7 @@ describe('filePhotoPicker', () => {
   });
 
   test('uses file input picker on web', async () => {
-    vi.mocked(isAndroid).mockReturnValue(false);
+    vi.mocked(isNative).mockReturnValue(false);
     vi.mocked(chooseFiles).mockResolvedValue([
       {
         arrayBuffer: async () => new Uint8Array([9, 8]).buffer
@@ -186,7 +186,7 @@ describe('filePhotoPicker', () => {
   });
 
   test('refuses a file over the ceiling without reading it', async () => {
-    vi.mocked(isAndroid).mockReturnValue(false);
+    vi.mocked(isNative).mockReturnValue(false);
     const oversized = fakeFile(PHOTO_SIZE_CEILING + 1);
     vi.mocked(chooseFiles).mockResolvedValue([oversized]);
 
@@ -197,7 +197,7 @@ describe('filePhotoPicker', () => {
   });
 
   test('refuses the whole batch, none read, if any one of several is over the ceiling', async () => {
-    vi.mocked(isAndroid).mockReturnValue(false);
+    vi.mocked(isNative).mockReturnValue(false);
     const fine = fakeFile(1024);
     const oversized = fakeFile(PHOTO_SIZE_CEILING + 1);
     vi.mocked(chooseFiles).mockResolvedValue([fine, oversized]);
@@ -208,7 +208,7 @@ describe('filePhotoPicker', () => {
   });
 
   test('accepts a file at exactly the ceiling', async () => {
-    vi.mocked(isAndroid).mockReturnValue(false);
+    vi.mocked(isNative).mockReturnValue(false);
     vi.mocked(chooseFiles).mockResolvedValue([fakeFile(PHOTO_SIZE_CEILING, [1])]);
 
     const picked = await readAll(await filePhotoPicker().pick());
@@ -220,7 +220,7 @@ describe('filePhotoPicker', () => {
      that is literally true: the refusal comes back from the pick call, so
      no token is ever handed out to fetch bytes with. */
   test('turns the Android too-large refusal into the same error the web ceiling throws', async () => {
-    vi.mocked(isAndroid).mockReturnValue(true);
+    vi.mocked(isNative).mockReturnValue(true);
     vi.mocked(androidPhotos.pickImages).mockRejectedValue(new Error('too-large'));
 
     await expect(filePhotoPicker().pick()).rejects.toMatchObject({
@@ -239,7 +239,7 @@ describe('filePhotoPicker selection budget', () => {
   });
 
   test('refuses a selection over the count budget before any file is read', async () => {
-    vi.mocked(isAndroid).mockReturnValue(false);
+    vi.mocked(isNative).mockReturnValue(false);
     const files = Array.from({ length: MAX_PICK_COUNT + 1 }, () => fakeFile(1024));
     vi.mocked(chooseFiles).mockResolvedValue(files);
 
@@ -248,7 +248,7 @@ describe('filePhotoPicker selection budget', () => {
   });
 
   test('refuses a selection over the total-bytes budget before any file is read', async () => {
-    vi.mocked(isAndroid).mockReturnValue(false);
+    vi.mocked(isNative).mockReturnValue(false);
     const each = PHOTO_SIZE_CEILING;
     const files = Array.from({ length: Math.floor(MAX_PICK_BYTES / each) + 1 }, () => fakeFile(each));
     vi.mocked(chooseFiles).mockResolvedValue(files);
@@ -258,7 +258,7 @@ describe('filePhotoPicker selection budget', () => {
   });
 
   test('refuses an Android selection over the count budget before any token is read', async () => {
-    vi.mocked(isAndroid).mockReturnValue(true);
+    vi.mocked(isNative).mockReturnValue(true);
     vi.mocked(androidPhotos.pickImages).mockResolvedValue({
       tokens: Array.from({ length: MAX_PICK_COUNT + 1 }, (_, i) => `t${i}`)
     });
@@ -269,7 +269,7 @@ describe('filePhotoPicker selection budget', () => {
   });
 
   test('a selection of exactly the count budget is accepted', async () => {
-    vi.mocked(isAndroid).mockReturnValue(false);
+    vi.mocked(isNative).mockReturnValue(false);
     vi.mocked(chooseFiles).mockResolvedValue(Array.from({ length: MAX_PICK_COUNT }, () => fakeFile(1024)));
 
     const picked = await filePhotoPicker().pick();
@@ -278,7 +278,7 @@ describe('filePhotoPicker selection budget', () => {
   });
 
   test('reads nothing until a file is asked for, and one at a time', async () => {
-    vi.mocked(isAndroid).mockReturnValue(false);
+    vi.mocked(isNative).mockReturnValue(false);
     const [a, b] = [fakeFile(10, [1]), fakeFile(10, [2])];
     vi.mocked(chooseFiles).mockResolvedValue([a, b]);
 
@@ -291,7 +291,7 @@ describe('filePhotoPicker selection budget', () => {
   });
 
   test('asks the web file input for one photo when single selection is asked for', async () => {
-    vi.mocked(isAndroid).mockReturnValue(false);
+    vi.mocked(isNative).mockReturnValue(false);
     vi.mocked(chooseFiles).mockResolvedValue([]);
 
     await filePhotoPicker().pick({ multiple: false });
@@ -300,7 +300,7 @@ describe('filePhotoPicker selection budget', () => {
   });
 
   test('asks the Android picker for one photo when single selection is asked for', async () => {
-    vi.mocked(isAndroid).mockReturnValue(true);
+    vi.mocked(isNative).mockReturnValue(true);
     vi.mocked(androidPhotos.pickImages).mockResolvedValue({ tokens: [] });
 
     await filePhotoPicker().pick({ multiple: false });
@@ -311,7 +311,7 @@ describe('filePhotoPicker selection budget', () => {
 
 test('a 45 MiB photo passes the raw photo ceiling before normalization', async () => {
   vi.resetAllMocks();
-  vi.mocked(isAndroid).mockReturnValue(false);
+  vi.mocked(isNative).mockReturnValue(false);
   const file = fakeFile(45 * 1024 * 1024, [137, 80, 78, 71]);
   vi.mocked(chooseFiles).mockResolvedValue([file]);
   expect(await readAll(await filePhotoPicker().pick())).toEqual([new Uint8Array([137, 80, 78, 71])]);
@@ -320,7 +320,7 @@ test('a 45 MiB photo passes the raw photo ceiling before normalization', async (
 
 test('an unknown-size Android photo refused during reading keeps photo wording', async () => {
   vi.resetAllMocks();
-  vi.mocked(isAndroid).mockReturnValue(true);
+  vi.mocked(isNative).mockReturnValue(true);
   vi.mocked(androidPhotos.pickImages).mockResolvedValue({ tokens: ['unknown-size'] });
   vi.mocked(readPickedOverChannel).mockRejectedValue(new Error('too-large'));
   const [read] = await filePhotoPicker().pick();
@@ -329,7 +329,7 @@ test('an unknown-size Android photo refused during reading keeps photo wording',
 
 test('an unknown-size Android document refused during reading keeps document wording', async () => {
   vi.resetAllMocks();
-  vi.mocked(isAndroid).mockReturnValue(true);
+  vi.mocked(isNative).mockReturnValue(true);
   vi.mocked(androidPhotos.pickDocument).mockResolvedValue({ token: 'unknown-size' });
   vi.mocked(readPickedOverChannel).mockRejectedValue(new Error('too-large'));
   await expect(documentPicker().pick()).rejects.toMatchObject({ constructor: DocumentRefusedError, kind: 'too-large' });
@@ -341,7 +341,7 @@ describe('cameraPhotoPicker', () => {
   });
 
   test('uses the Android camera capture bytes on Android', async () => {
-    vi.mocked(isAndroid).mockReturnValue(true);
+    vi.mocked(isNative).mockReturnValue(true);
     vi.mocked(androidPhotos.captureImage).mockResolvedValue({ token: 'shot' });
     channelAnswers([4, 5, 6]);
 
@@ -352,7 +352,7 @@ describe('cameraPhotoPicker', () => {
   });
 
   test('returns nothing if the Android camera is backed out of', async () => {
-    vi.mocked(isAndroid).mockReturnValue(true);
+    vi.mocked(isNative).mockReturnValue(true);
     vi.mocked(androidPhotos.captureImage).mockResolvedValue({ token: null });
 
     const picked = await cameraPhotoPicker().pick();
@@ -362,7 +362,7 @@ describe('cameraPhotoPicker', () => {
   });
 
   test('opens the file input with a camera capture hint on the web', async () => {
-    vi.mocked(isAndroid).mockReturnValue(false);
+    vi.mocked(isNative).mockReturnValue(false);
     vi.mocked(chooseFiles).mockResolvedValue([
       {
         arrayBuffer: async () => new Uint8Array([7]).buffer
@@ -377,7 +377,7 @@ describe('cameraPhotoPicker', () => {
   });
 
   test('returns nothing if the web file dialog is dismissed', async () => {
-    vi.mocked(isAndroid).mockReturnValue(false);
+    vi.mocked(isNative).mockReturnValue(false);
     vi.mocked(chooseFiles).mockResolvedValue([]);
 
     const picked = await cameraPhotoPicker().pick();
@@ -386,7 +386,7 @@ describe('cameraPhotoPicker', () => {
   });
 
   test('refuses a shot over the ceiling without reading it', async () => {
-    vi.mocked(isAndroid).mockReturnValue(false);
+    vi.mocked(isNative).mockReturnValue(false);
     const oversized = fakeFile(PHOTO_SIZE_CEILING + 1);
     vi.mocked(chooseFiles).mockResolvedValue([oversized]);
 
@@ -403,7 +403,7 @@ describe('documentPicker', () => {
   });
 
   test('uses the Android document pick on Android', async () => {
-    vi.mocked(isAndroid).mockReturnValue(true);
+    vi.mocked(isNative).mockReturnValue(true);
     vi.mocked(androidPhotos.pickDocument).mockResolvedValue({ token: 'doc' });
     channelAnswers([1, 2, 3]);
 
@@ -417,7 +417,7 @@ describe('documentPicker', () => {
      that cannot carry a structured clone: a scan still arrives, over the
      bridge, exactly as it did before this ticket. */
   test('falls back to base64 for a document on a WebView without the channel', async () => {
-    vi.mocked(isAndroid).mockReturnValue(true);
+    vi.mocked(isNative).mockReturnValue(true);
     vi.mocked(androidPhotos.pickDocument).mockResolvedValue({ token: 'doc' });
     bridgeAnswers([[7], [7]]);
 
@@ -425,7 +425,7 @@ describe('documentPicker', () => {
   });
 
   test('returns nothing if the Android picker is backed out of', async () => {
-    vi.mocked(isAndroid).mockReturnValue(true);
+    vi.mocked(isNative).mockReturnValue(true);
     vi.mocked(androidPhotos.pickDocument).mockResolvedValue({ token: null });
 
     const picked = await documentPicker().pick();
@@ -435,7 +435,7 @@ describe('documentPicker', () => {
   });
 
   test('opens the file input for both PDFs and images on the web', async () => {
-    vi.mocked(isAndroid).mockReturnValue(false);
+    vi.mocked(isNative).mockReturnValue(false);
     vi.mocked(chooseFiles).mockResolvedValue([
       {
         arrayBuffer: async () => new Uint8Array([9]).buffer
@@ -450,7 +450,7 @@ describe('documentPicker', () => {
   });
 
   test('returns nothing if the web file dialog is dismissed', async () => {
-    vi.mocked(isAndroid).mockReturnValue(false);
+    vi.mocked(isNative).mockReturnValue(false);
     vi.mocked(chooseFiles).mockResolvedValue([]);
 
     const picked = await documentPicker().pick();
@@ -459,7 +459,7 @@ describe('documentPicker', () => {
   });
 
   test('refuses a file over the ceiling without reading it', async () => {
-    vi.mocked(isAndroid).mockReturnValue(false);
+    vi.mocked(isNative).mockReturnValue(false);
     const oversized = fakeFile(DOCUMENT_SIZE_CEILING + 1);
     vi.mocked(chooseFiles).mockResolvedValue([oversized]);
 
@@ -471,7 +471,7 @@ describe('documentPicker', () => {
   });
 
   test('accepts a file at exactly the ceiling', async () => {
-    vi.mocked(isAndroid).mockReturnValue(false);
+    vi.mocked(isNative).mockReturnValue(false);
     vi.mocked(chooseFiles).mockResolvedValue([fakeFile(DOCUMENT_SIZE_CEILING, [2])]);
 
     const picked = await documentPicker().pick();
@@ -480,7 +480,7 @@ describe('documentPicker', () => {
   });
 
   test('turns the Android too-large refusal into the same error the web ceiling throws', async () => {
-    vi.mocked(isAndroid).mockReturnValue(true);
+    vi.mocked(isNative).mockReturnValue(true);
     vi.mocked(androidPhotos.pickDocument).mockRejectedValue(new Error('too-large'));
 
     await expect(documentPicker().pick()).rejects.toMatchObject({
@@ -511,7 +511,7 @@ test('a native pick failure propagates without trying the fallback', async () =>
 describe('a pick that returns while the app is locked', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(isAndroid).mockReturnValue(true);
+    vi.mocked(isNative).mockReturnValue(true);
     channelAnswers([1, 2, 3]);
   });
 
@@ -550,7 +550,7 @@ describe('a pick that returns while the app is locked', () => {
 describe('a lock that lands while the picked file is being read', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(isAndroid).mockReturnValue(true);
+    vi.mocked(isNative).mockReturnValue(true);
     channelAnswers([1, 2, 3]);
     vi.mocked(androidPhotos.reopenPicked).mockResolvedValue({ reopened: true });
   });
@@ -624,7 +624,7 @@ describe('a lock that lands while the picked file is being read', () => {
 describe('a lock that lands while the picked photo is being normalized', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(isAndroid).mockReturnValue(true);
+    vi.mocked(isNative).mockReturnValue(true);
     channelAnswers([1, 2, 3]);
     vi.mocked(androidPhotos.reopenPicked).mockResolvedValue({ reopened: true });
   });

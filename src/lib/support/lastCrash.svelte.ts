@@ -11,7 +11,7 @@
    the bridge after the web one and is shown in its place, and it is forgotten on the same
    events. */
 import type { CrashRecord, Session } from "./crashRecord";
-import { isAndroid } from "$lib/platform";
+import { platform } from "$lib/platform";
 
 let session: Session | null = null;
 let record = $state<CrashRecord | null>(null);
@@ -62,7 +62,7 @@ export function beginStart(
       if (!cleared) record = session.record;
       if (cleared) session.forgetFound();
       if (arrived) session.arrive();
-      if (isAndroid()) void session.adoptNative((found) => (record = found));
+      if (platform() === 'android') void session.adoptNative((found) => (record = found));
     })
     .catch(() => {
       /* The chunk did not load (offline on a stale deploy): nothing is recorded or counted

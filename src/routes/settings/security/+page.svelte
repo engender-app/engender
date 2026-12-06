@@ -17,7 +17,7 @@
   import { accessModeHasSecret } from '$lib/data/journal-access-mode';
   import { lockAfterSub } from '$lib/lock/lock-after-words';
   import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
-  import { isAndroid } from '$lib/platform';
+  import { isNative } from '$lib/platform';
   import { screenshotsBlocked, setScreenshotsBlocked } from '$lib/lock/screenshot-block';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
@@ -26,11 +26,11 @@
   import { resize } from '$lib/motion/reveal';
   import { accessModeTitle } from '$lib/components/AccessModeSetup.svelte';
 
-  let android = $derived(isAndroid());
+  let native = $derived(isNative());
   /** Whether there is a secret to ask for again mid-session. False for
       device-bound mode on the web and unlocked mode on Android, where the
       row names the mode and nothing else. */
-  let hasSecret = $derived(accessModeHasSecret(bootState.accessMode, android));
+  let hasSecret = $derived(accessModeHasSecret(bootState.accessMode, native));
 
   let modeLine = $derived.by(() => {
     if (!bootState.accessMode) return '';
@@ -69,7 +69,7 @@
               : [m.rk_row_sub_none(), m.rk_row_sub_none_consequence()]}
         href="/settings/recovery-key"
       />
-      {#if android}
+      {#if native}
         <!-- Android only: FLAG_SECURE has no web equivalent, and a toggle
              that did nothing on this platform would be worse than none
              (screen-capture-guard/01). Replaces the isDebuggable() carve-out

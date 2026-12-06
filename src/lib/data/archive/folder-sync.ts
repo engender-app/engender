@@ -4,7 +4,7 @@
    in the plugin so the saved password stays there. The web build picks its file in
    web-folder-sync.ts and comes through the same mergeArchive, so both have one Merge path. */
 
-import { isAndroid } from '../../platform';
+import { platform } from '../../platform';
 import { spaceShortage } from '../spaceShortage';
 import type { KeyDerivation } from './pack';
 import type { RestoreContents } from '../journal/restore';
@@ -49,7 +49,7 @@ export function folderSyncReady(status: Pick<AutoExportStatus, 'folderSync' | 'd
 }
 
 export async function runFolderSync(status: AutoExportStatus, deps: FolderSyncDeps): Promise<FolderSyncResult> {
-  if (!isAndroid() || !folderSyncReady(status)) return { outcome: 'none' };
+  if (platform() !== 'android' || !folderSyncReady(status)) return { outcome: 'none' };
   deps.signal?.throwIfAborted();
   let staged: Awaited<ReturnType<typeof androidAutoExport.stageFolderArchive>>;
   try {

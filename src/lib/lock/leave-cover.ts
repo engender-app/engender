@@ -6,7 +6,7 @@
    Cover whenever the access mode has a secret. Delayed locks decide on
    return, so their task snapshots also need protection. */
 
-import { isAndroid } from '../platform';
+import { isNative } from '../platform';
 import { androidLockTiming as bridge } from './lock-timing-bridge';
 
 /** Whether a leave covers the window: whenever the access mode has a secret,
@@ -20,8 +20,8 @@ export function leaveCovers(hasSecret: boolean): boolean {
 
 /** Hands the activity what it needs before the next leave. `ground` is the
     page's own `--bg`, so the cover and the gate's page are one colour. */
-export function syncLeaveCover(cover: boolean, ground: string, android = isAndroid()): void {
-  if (!android) return;
+export function syncLeaveCover(cover: boolean, ground: string, native = isNative()): void {
+  if (!native) return;
   void bridge.setLeaveCover({ cover, ground }).catch(() => {});
 }
 

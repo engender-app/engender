@@ -1,4 +1,4 @@
-import { isAndroid } from '../platform';
+import { isNative } from '../platform';
 
 let attempted = false;
 
@@ -9,7 +9,7 @@ export function countPageLoad(): void {
   if (
     !import.meta.env.PROD || import.meta.env.VITE_DEMO === '1' ||
     location.origin !== 'https://journal.engender.app' ||
-    isAndroid() || !navigator.onLine
+    isNative() || !navigator.onLine
   ) return;
 
   void fetch('/_stats/app', {

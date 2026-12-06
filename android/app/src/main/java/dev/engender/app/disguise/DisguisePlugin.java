@@ -76,7 +76,7 @@ public class DisguisePlugin extends Plugin {
         if (wasDisguised != disguised) {
             // Killing the process is what makes the new alias the one the
             // launcher and recents show for this running app, not just for
-            // the next cold start - disguise_app_sub_android's "the app
+            // the next cold start - disguise_app_sub_app's "the app
             // closes briefly to switch". Only when the alias actually
             // flipped: prefs sync onto every boot, and a restart nobody
             // asked for is its own kind of leak. An already-placed quick-log

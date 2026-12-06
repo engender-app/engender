@@ -117,7 +117,7 @@
     refreshActiveFlag(document);
   });
 
-  /* Set synchronously on the way in, not from an $effect. `isAndroid()` is
+  /* Set synchronously on the way in, not from an $effect. `isNative()` is
      read during render, and an effect runs after it - so the keyed remount
      read the *previous* stub and every Android shot came out showing the web
      labels. Assigning the global before the state it depends on is what

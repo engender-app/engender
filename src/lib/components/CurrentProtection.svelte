@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { m } from '$lib/paraglide/messages';
-  import { isAndroid } from '$lib/platform';
+  import { isNative } from '$lib/platform';
   import type { JournalAccessMode } from '$lib/data/journal-access-mode';
   import { RecoveryKeyMistypedError } from '$lib/crypto/recoveryKey';
   import { RecoveryKeyAbsentError } from '$lib/data/recovery-key';
@@ -60,7 +60,7 @@
       {:else if mode === 'passphrase'}
         <label class="field-label" for="current-protection-secret">{m.pp_current_label()}</label>
         <input class="rule-input" id="current-protection-secret" type="password" autocomplete="off" data-private-input bind:value={secret} disabled={busy} required />
-      {:else if mode === 'device-bound' && !isAndroid()}
+      {:else if mode === 'device-bound' && !isNative()}
         <p class="ob-text" data-protection-web-exception>{m.protection_web_exception()}</p>
       {:else}
         <p class="ob-text">{m.protection_biometric_body()}</p>
@@ -68,7 +68,7 @@
       <button class="btn btn-primary" type="submit" disabled={busy} data-confirm-current-protection>{m.protection_confirm()}</button>
     </form>
   {/if}
-  {#if mode === 'unlocked' && isAndroid() && !recoveryOnly}
+  {#if mode === 'unlocked' && isNative() && !recoveryOnly}
     <p class="ob-text">{m.protection_android_unlocked()}</p>
     {#if allowRecovery}
       <button class="btn btn-soft" type="button" disabled={busy} data-protection-use-recovery onclick={() => { usingRecovery = !usingRecovery; secret = ''; error = ''; }}>

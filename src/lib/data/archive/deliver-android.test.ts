@@ -7,7 +7,7 @@ const bridge = vi.hoisted(() => ({
   abortFile: vi.fn(async () => {})
 }));
 vi.mock('./android-file-delivery-bridge', () => ({ androidFileDelivery: bridge }));
-vi.mock('../../platform', () => ({ isAndroid: () => true }));
+vi.mock('../../platform', () => ({ isNative: () => true }));
 import { deliverBlob, deliverFile } from './deliver';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });

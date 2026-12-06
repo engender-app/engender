@@ -1,4 +1,4 @@
-import { isAndroid } from '$lib/platform';
+import { isNative } from '$lib/platform';
 import type { PreferenceValues } from '../prefs/catalogue';
 import type { ArchiveSnapshot } from '../journal/archive';
 import { backupFileName } from './deliver';
@@ -87,7 +87,7 @@ export async function runNativeAutoExport(
   source: AndroidAutoExportSource,
   deps: AndroidAutoExportDeps
 ): Promise<AndroidAutoExportResult> {
-  if (!isAndroid()) return { outcome: 'failed', reason: 'android-only' };
+  if (!isNative()) return { outcome: 'failed', reason: 'android-only' };
 
   const status = await androidAutoExport.status();
   if (!status.destinationUri) {

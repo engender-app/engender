@@ -13,7 +13,7 @@ import { cutsInsteadOfMoving } from './chromeless';
 import { leavesHomeForEntry, screenTransition } from './screen-transition';
 import { claimScrollHold, rememberScroll, restoreScroll, savedScroll } from './scroll-region';
 import { animateAndroidTab, finishAndroidTab } from './androidTabMotion';
-import { isAndroid } from '$lib/platform';
+import { platform } from '$lib/platform';
 import { isReducedMotion } from '$lib/motion/tokens';
 import { holdUntilPainted } from '$lib/motion/paintHold';
 
@@ -91,7 +91,7 @@ export function navigateWithTransition(navigation: OnNavigate, replacesApp: bool
      says whether this navigation is the transform. */
   if (pattern !== 'container') closeEntryContainer();
   if (
-    isAndroid() &&
+    platform() === 'android' &&
     !isReducedMotion() &&
     pattern === 'fade-through' &&
     TAB_ROOTS.has(navigation.from?.url.pathname ?? '') &&
@@ -172,7 +172,7 @@ export function navigateWithTransition(navigation: OnNavigate, replacesApp: bool
       /* Reduced motion's crossfade waits out --dur-crossfade before it
          starts, which already draws the incoming screen at the nil opacity
          while nothing moves; a hold would only add to the wait. */
-      if (isAndroid() && !isReducedMotion()) holdUntilPainted(document);
+      if (platform() === 'android' && !isReducedMotion()) holdUntilPainted(document);
     }, () => {});
     void transition.finished
       .catch(() => {})

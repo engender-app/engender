@@ -11,7 +11,7 @@
 
 import { androidPermissions } from './android-bridge';
 import { androidReminders } from '$lib/reminders/android-bridge';
-import { isAndroid } from '$lib/platform';
+import { isNative } from '$lib/platform';
 import { NOTHING_GRANTED } from './catalogue';
 import type { GrantKey, GrantState, GrantStates, SettingsTarget } from './catalogue';
 
@@ -71,7 +71,7 @@ async function webMediaState(name: 'microphone' | 'camera'): Promise<GrantState>
     Android's settings and swipes back has changed the answer without the app
     hearing about it. */
 export async function readGrantStates(): Promise<GrantStates> {
-  if (!isAndroid()) {
+  if (!isNative()) {
     const [microphone, camera] = await Promise.all([
       webMediaState('microphone'),
       webMediaState('camera')

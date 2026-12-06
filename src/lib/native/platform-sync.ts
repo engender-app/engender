@@ -29,7 +29,7 @@ import { resolveAndroidBackAction } from './back-navigation';
 
 /* PlatformSyncDeps stays exported only for its own test. */
 export interface PlatformSyncDeps {
-  isAndroid: () => boolean;
+  isNative: () => boolean;
   isReady: () => boolean;
   /** Holds photos another app shared for Photos; true when there were any (photoPicking.ts). */
   takeSharedPhotos: () => Promise<boolean>;
@@ -225,7 +225,7 @@ const syncReminderSchedules = coalescing(
   async () => {
     if (!active) return;
     const deps = activeDeps();
-    if (!deps.isAndroid() || !deps.isReady()) return;
+    if (!deps.isNative() || !deps.isReady()) return;
     const [reminders, recentEntries, areaStates, episodes, schedules] = await Promise.all([
       deps.journal.reminders.getReminders(),
       deps.journal.entries.recentDays(1),
@@ -266,7 +266,7 @@ const reconcileStockRunOutReminders = coalescing(
   async () => {
     if (!active) return;
     const deps = activeDeps();
-    if (!deps.isAndroid() || !deps.isReady()) return;
+    if (!deps.isNative() || !deps.isReady()) return;
     await deps.journal.stock.reconcileRunOutReminders(deps.todayEpochDay());
   },
   (error) => console.error('Could not reconcile the medication stock run-out reminder', error)
@@ -276,7 +276,7 @@ const reconcileDoseReminders = coalescing(
   async () => {
     if (!active) return;
     const deps = activeDeps();
-    if (!deps.isAndroid() || !deps.isReady()) return;
+    if (!deps.isNative() || !deps.isReady()) return;
     await deps.journal.doses.reconcileDoseReminders(deps.todayEpochDay());
   },
   (error) => console.error('Could not reconcile the dose schedule reminders', error)
@@ -290,7 +290,7 @@ const applyPendingDoseActions = coalescing(
   async () => {
     if (!active) return;
     const deps = activeDeps();
-    if (!deps.isAndroid() || !deps.isReady()) return;
+    if (!deps.isNative() || !deps.isReady()) return;
     const { actions } = await deps.androidReminders.pendingDoseActions();
     const outcomes: DoseActionOutcome[] = [];
     for (const action of actions) {
@@ -310,7 +310,7 @@ const applyPendingDoseActions = coalescing(
 
 async function consumeReminderLaunchRoute() {
   const deps = activeDeps();
-  if (!deps.isAndroid() || !deps.isReady() || deps.prefs.settingUp) return;
+  if (!deps.isNative() || !deps.isReady() || deps.prefs.settingUp) return;
   try {
     const { route: raw } = await deps.androidReminders.consumeLaunchRoute();
     if (!raw || !deps.isValidLaunchRoute(raw)) return;
@@ -330,7 +330,7 @@ async function consumeReminderLaunchRoute() {
    editor's leave question. */
 async function consumeSharedPhotos() {
   const deps = activeDeps();
-  if (!deps.isAndroid() || !deps.isReady() || deps.prefs.settingUp || deps.isGateActive()) return;
+  if (!deps.isNative() || !deps.isReady() || deps.prefs.settingUp || deps.isGateActive()) return;
   try {
     if (!(await deps.takeSharedPhotos())) return;
     if (deps.currentPathname() !== '/media/photos') await deps.goto('/media/photos');
