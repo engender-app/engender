@@ -82,11 +82,18 @@
 
 -keep,allowobfuscation,includedescriptorclasses class dev.engender.app.R$id {
     int widget_header;
+    int widget_sun;
     int widget_mood_1;
     int widget_mood_2;
     int widget_mood_3;
     int widget_mood_4;
     int widget_mood_5;
+    int widget_mood_1_face;
+    int widget_mood_1_label;
+    int widget_mood_2_label;
+    int widget_mood_3_label;
+    int widget_mood_4_label;
+    int widget_mood_5_label;
 }
 
 -keep,allowobfuscation,includedescriptorclasses class dev.engender.app.backup.BackupWork {

@@ -1,51 +1,114 @@
 package dev.engender.app.widgets;
 
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
 import android.content.Context;
+import android.content.res.Configuration;
+import android.content.res.Resources;
+import android.graphics.Bitmap;
+import android.graphics.drawable.Icon;
+import android.os.Build;
+import android.util.Log;
+import android.view.View;
+import android.widget.RemoteViews;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+
+import org.json.JSONException;
 
 import dev.engender.app.R;
+import dev.engender.app.disguise.DisguiseAlias;
+import dev.engender.app.launch.AppLaunch;
 
 /**
- * A home-screen widget offering one-tap mood logging. Each of
- * the five buttons deep-links (AppLaunch.openAppIntent) into the same
- * mood-seeded entry composer the in-app quick log on Home already uses -
- * app lock's own gate (+layout.svelte's {#if locked}) is what stands
- * between that landing and anything actually rendering, exactly as it does
- * for a reminder notification tap, so this widget never bypasses it.
+ * The home-screen mood widget: Today's field as a band, with the flag's sun in its corner
+ * and the question in it, and the five mood faces under it. Each face opens the same
+ * mood-seeded entry the in-app quick log on Home opens (AppLaunch.openAppIntent); the app
+ * lock's own gate stands between that landing and anything rendering, as it does for a
+ * reminder tap, so the widget never bypasses it.
  *
- * <p>Nothing here reads or shows journal data (today's mood, a streak) -
- * the buttons are a static input control, not a display of what has
- * already been logged. The one thing that does vary at render time is
- * disguise mode, handled once by {@link DisguisableWidgetProvider}.
+ * <p>It shows no journal data, only an input. Its colours and words are the page's
+ * (WidgetLook). While disguise is on it wears the notes palette, without the sun, the mood
+ * names or their spoken labels; the question stays, since "How is today?" names nothing.
  */
-public class QuickLogWidgetProvider extends DisguisableWidgetProvider {
+public class QuickLogWidgetProvider extends AppWidgetProvider {
 
-    private static final int[] MOODS = {1, 2, 3, 4, 5};
-    private static final int[] BUTTON_IDS = {
+    private static final String TAG = "QuickLogWidget";
+    /** The reset test names the file this widget owns. */
+    public static final String PREFS = "engender-widget-look";
+    private static final String KEY = "look";
+
+    private static final int[] BUTTONS = {
         R.id.widget_mood_1, R.id.widget_mood_2, R.id.widget_mood_3, R.id.widget_mood_4, R.id.widget_mood_5
+    };
+    private static final int[] FACES = {
+        R.id.widget_mood_1_face, R.id.widget_mood_2_face, R.id.widget_mood_3_face,
+        R.id.widget_mood_4_face, R.id.widget_mood_5_face
+    };
+    private static final int[] LABELS = {
+        R.id.widget_mood_1_label, R.id.widget_mood_2_label, R.id.widget_mood_3_label,
+        R.id.widget_mood_4_label, R.id.widget_mood_5_label
     };
 
     @Override
-    int layoutId() {
-        return R.layout.widget_quick_log;
+    public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
+        RemoteViews views = buildViews(context);
+        for (int id : appWidgetIds) appWidgetManager.updateAppWidget(id, views);
     }
 
-    @Override
-    int headerViewId() {
-        return R.id.widget_header;
+    /** Redraws every placed widget now: after the page sends a new look, and right after the
+        launcher alias flips, so a placed widget goes neutral at once rather than at the
+        next system-scheduled update. */
+    public void updateAll(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        int[] ids = manager.getAppWidgetIds(new ComponentName(context, getClass()));
+        if (ids.length == 0) return;
+        RemoteViews views = buildViews(context);
+        for (int id : ids) manager.updateAppWidget(id, views);
     }
 
-    @Override
-    List<ButtonSpec> buttons(Context context) {
-        String[] moodNames = context.getResources().getStringArray(R.array.widget_mood_names);
-        List<ButtonSpec> specs = new ArrayList<>(MOODS.length);
-        for (int i = 0; i < MOODS.length; i++) {
-            int mood = MOODS[i];
-            specs.add(new ButtonSpec(BUTTON_IDS[i], moodNames[i], moodRoute(mood), "widget-mood-" + mood, 100 + mood));
+    /** Keeps the look the page sent. Parsed first, so a look the widget could not draw never
+        replaces one it can. */
+    static void storeLook(Context context, String json) throws JSONException {
+        WidgetLook.parse(json);
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json).apply();
+    }
+
+    /** A reset takes the look with it, since it carries the person's palette, and redraws
+        any placed widget in the default one. */
+    public static void wipe(Context context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+        new QuickLogWidgetProvider().updateAll(context);
+    }
+
+    static WidgetLook loadLook(Context context) {
+        String stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null);
+        if (stored != null) {
+            try {
+                return WidgetLook.parse(stored);
+            } catch (JSONException e) {
+                Log.w(TAG, "Stored widget look unreadable; drawing the default", e);
+            }
         }
-        return specs;
+        try (InputStream in = context.getResources().openRawResource(R.raw.widget_look_default)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
+            return WidgetLook.parse(new String(out.toByteArray(), StandardCharsets.UTF_8));
+        } catch (IOException | JSONException e) {
+            throw new IllegalStateException("res/raw/widget_look_default.json is unreadable", e);
+        }
+    }
+
+    /** What a mood's spoken label reads as: its name, or nothing while disguise is on,
+        when the name is not printed either. */
+    static String buttonLabel(boolean disguised, String label) {
+        return disguised ? null : label;
     }
 
     /** The route a mood button's PendingIntent deep-links to - "today" rather than a
@@ -56,5 +119,75 @@ public class QuickLogWidgetProvider extends DisguisableWidgetProvider {
         src/lib/android/fixtures/launch-routes.json. */
     static String moodRoute(int mood) {
         return "/entry/new/today?seedMood=" + mood;
+    }
+
+    RemoteViews buildViews(Context context) {
+        Resources res = context.getResources();
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_quick_log);
+        boolean disguised = DisguiseAlias.isDisguised(context);
+        WidgetLook look = loadLook(context);
+
+        boolean pair = WidgetLook.pairsDayAndNight(look.theme, Build.VERSION.SDK_INT);
+        boolean systemNight = (res.getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+            == Configuration.UI_MODE_NIGHT_YES;
+        boolean night = WidgetLook.night(look.theme, systemNight);
+        WidgetLook.Side day = look.side(disguised, pair ? false : night);
+        WidgetLook.Side dark = look.side(disguised, pair || night);
+
+        String title = look.title != null ? look.title : res.getString(R.string.widget_quick_log_title);
+        String[] moods = look.moods != null ? look.moods : lowerCase(res.getStringArray(R.array.widget_mood_names));
+
+        color(views, R.id.widget_ground, "setColorFilter", day.bg, dark.bg, pair);
+        color(views, R.id.widget_band_ground, "setColorFilter", day.field, dark.field, pair);
+        views.setTextViewText(R.id.widget_header, title);
+        color(views, R.id.widget_header, "setTextColor", day.fieldInk, dark.fieldInk, pair);
+
+        if (day.sunColors.length == 0) {
+            views.setViewVisibility(R.id.widget_sun, View.GONE);
+        } else {
+            views.setViewVisibility(R.id.widget_sun, View.VISIBLE);
+            int radius = res.getDimensionPixelSize(R.dimen.widget_sun_radius);
+            int height = res.getDimensionPixelSize(R.dimen.widget_band_height);
+            float top = res.getDimension(R.dimen.widget_radius);
+            float bottom = res.getDimension(R.dimen.widget_band_radius);
+            float line = res.getDimension(R.dimen.widget_sun_line);
+            image(views, R.id.widget_sun,
+                WidgetArt.sun(day.sunColors, day.sunRadii, radius, height, top, bottom, line),
+                pair ? WidgetArt.sun(dark.sunColors, dark.sunRadii, radius, height, top, bottom, line) : null);
+        }
+
+        int facePx = res.getDimensionPixelSize(R.dimen.widget_face);
+        for (int i = 0; i < BUTTONS.length; i++) {
+            int step = i + 1;
+            image(views, FACES[i],
+                WidgetArt.face(look.faces, step, day.mood[i], day.moodInk[i], day.outline, facePx),
+                pair ? WidgetArt.face(look.faces, step, dark.mood[i], dark.moodInk[i], dark.outline, facePx) : null);
+            views.setTextViewText(LABELS[i], moods[i]);
+            color(views, LABELS[i], "setTextColor", day.text2, dark.text2, pair);
+            views.setViewVisibility(LABELS[i], disguised ? View.GONE : View.VISIBLE);
+            views.setContentDescription(BUTTONS[i], buttonLabel(disguised, moods[i]));
+            views.setOnClickPendingIntent(BUTTONS[i],
+                AppLaunch.openAppIntent(context, moodRoute(step), "widget-mood-" + step, 100 + step));
+        }
+        return views;
+    }
+
+    private static void color(RemoteViews views, int id, String method, int day, int night, boolean pair) {
+        if (pair && Build.VERSION.SDK_INT >= 31) views.setColorInt(id, method, day, night);
+        else views.setInt(id, method, day);
+    }
+
+    private static void image(RemoteViews views, int id, Bitmap day, Bitmap night) {
+        if (night != null && Build.VERSION.SDK_INT >= 31) {
+            views.setIcon(id, "setImageIcon", Icon.createWithBitmap(day), Icon.createWithBitmap(night));
+        } else {
+            views.setImageViewBitmap(id, day);
+        }
+    }
+
+    private static String[] lowerCase(String[] names) {
+        String[] out = new String[names.length];
+        for (int i = 0; i < names.length; i++) out[i] = names[i].toLowerCase(Locale.getDefault());
+        return out;
     }
 }

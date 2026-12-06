@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The visible face of every widget button. The buttons' backgrounds
-     inset it inside their 48dp touch targets. -->
+<!-- The widget's page ground. White here; QuickLogWidgetProvider tints it to the palette's
+     page ground. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="#FFFFFF" />
-    <corners android:radius="12dp" />
+    <corners android:radius="@dimen/widget_radius" />
 </shape>

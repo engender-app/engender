@@ -8,12 +8,10 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import dev.engender.app.screencapture.ScreenCapturePlugin;
-import dev.engender.app.widgets.DisguisableWidgetProvider;
 import dev.engender.app.widgets.QuickLogWidgetProvider;
 
 /**
@@ -25,15 +23,6 @@ import dev.engender.app.widgets.QuickLogWidgetProvider;
  */
 @CapacitorPlugin(name = "Disguise")
 public class DisguisePlugin extends Plugin {
-
-    /** Every at-rest widget surface that must go
-        neutral the moment disguise flips - adding a widget here is all
-        DisguisePlugin needs to pick it up. These instances are only ever
-        used to call updateAll; the system creates its own separate
-        instances to deliver the real onUpdate broadcasts. */
-    private static final List<DisguisableWidgetProvider> WIDGET_PROVIDERS = List.of(
-        new QuickLogWidgetProvider()
-    );
 
     /** A palette change that arrived while running, queued rather than
         applied - see the comment in {@link #setLauncherIdentity}. Null
@@ -98,7 +87,7 @@ public class DisguisePlugin extends Plugin {
             boolean changed = DisguiseAlias.apply(getContext(), disguised, palette, shape);
             clearPendingPalette();
             if (changed) {
-                for (DisguisableWidgetProvider provider : WIDGET_PROVIDERS) provider.updateAll(getContext());
+                new QuickLogWidgetProvider().updateAll(getContext());
                 Process.killProcess(Process.myPid());
             }
             return;

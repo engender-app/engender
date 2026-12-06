@@ -1,0 +1,179 @@
+{
+  "theme": "system",
+  "faces": {
+    "block": {
+      "x": 0.9,
+      "y": 0.9,
+      "size": 22.2,
+      "radius": 6.4
+    },
+    "eyes": [
+      {
+        "cx": 7.9,
+        "cy": 9.3
+      },
+      {
+        "cx": 16.1,
+        "cy": 9.3
+      }
+    ],
+    "eyeRadius": 1.45,
+    "steps": [
+      {
+        "mouth": "M7.3 17.1A4.95 4.95 0 0 1 16.7 17.1",
+        "lids": "M6.2 8.85A2.06 2.06 0 0 0 9.6 8.85M14.4 8.85A2.06 2.06 0 0 0 17.8 8.85"
+      },
+      {
+        "mouth": "M7.3 16.05A9.15 9.15 0 0 1 16.7 16.05"
+      },
+      {
+        "mouth": "M7.3 15.4H16.7"
+      },
+      {
+        "mouth": "M7.3 14.75A9.15 9.15 0 0 0 16.7 14.75"
+      },
+      {
+        "mouth": "M7.3 13.7A4.95 4.95 0 0 0 16.7 13.7",
+        "lids": "M6.2 9.75A2.06 2.06 0 0 1 9.6 9.75M14.4 9.75A2.06 2.06 0 0 1 17.8 9.75"
+      }
+    ]
+  },
+  "flag": {
+    "light": {
+      "bg": "#FFF4F8FB",
+      "text": "#FF1B2B36",
+      "text2": "#FF55707F",
+      "outline": "#301B2B36",
+      "mood": [
+        "#FFDBD3F9",
+        "#FFAABCF3",
+        "#FF60A5DF",
+        "#FF1C8EAB",
+        "#FF157475"
+      ],
+      "moodInk": [
+        "#FF1B2B36",
+        "#FF1B2B36",
+        "#FF1B2B36",
+        "#FF000000",
+        "#FFFFFFFF"
+      ],
+      "field": "#FFF5A9B8",
+      "fieldInk": "#FF101820",
+      "sun": [
+        {
+          "color": "#FF5BCEFA",
+          "radius": 1
+        },
+        {
+          "color": "#FFF5A9B8",
+          "radius": 0.8
+        },
+        {
+          "color": "#FFFFFFFF",
+          "radius": 0.6
+        },
+        {
+          "color": "#FFF5A9B8",
+          "radius": 0.4
+        },
+        {
+          "color": "#FF5BCEFA",
+          "radius": 0.2
+        }
+      ]
+    },
+    "dark": {
+      "bg": "#FF0D141A",
+      "text": "#FFE8F1F7",
+      "text2": "#FF9DB4C3",
+      "outline": "#30E8F1F7",
+      "mood": [
+        "#FF665B87",
+        "#FF6A7DB9",
+        "#FF55A2E1",
+        "#FF2CC7EE",
+        "#FF33E5E5"
+      ],
+      "moodInk": [
+        "#FFE8F1F7",
+        "#FF000000",
+        "#FF000000",
+        "#FF000000",
+        "#FF000000"
+      ],
+      "field": "#FFF5A9B8",
+      "fieldInk": "#FF101820",
+      "sun": [
+        {
+          "color": "#FF5BCEFA",
+          "radius": 1
+        },
+        {
+          "color": "#FFF5A9B8",
+          "radius": 0.8
+        },
+        {
+          "color": "#FFFFFFFF",
+          "radius": 0.6
+        },
+        {
+          "color": "#FFF5A9B8",
+          "radius": 0.4
+        },
+        {
+          "color": "#FF5BCEFA",
+          "radius": 0.2
+        }
+      ]
+    }
+  },
+  "notes": {
+    "light": {
+      "bg": "#FFF3F4F6",
+      "text": "#FF1F2329",
+      "text2": "#FF5B6370",
+      "outline": "#301F2329",
+      "mood": [
+        "#FFDBD3F9",
+        "#FFAABCF3",
+        "#FF60A5DF",
+        "#FF1C8EAB",
+        "#FF157475"
+      ],
+      "moodInk": [
+        "#FF1F2329",
+        "#FF1F2329",
+        "#FF1F2329",
+        "#FF000000",
+        "#FFFFFFFF"
+      ],
+      "field": "#FFE8EAEE",
+      "fieldInk": "#FF1F2329",
+      "sun": []
+    },
+    "dark": {
+      "bg": "#FF121417",
+      "text": "#FFE8EAED",
+      "text2": "#FFA0A7B1",
+      "outline": "#30E8EAED",
+      "mood": [
+        "#FF665B87",
+        "#FF6A7DB9",
+        "#FF55A2E1",
+        "#FF2CC7EE",
+        "#FF33E5E5"
+      ],
+      "moodInk": [
+        "#FFE8EAED",
+        "#FF000000",
+        "#FF000000",
+        "#FF000000",
+        "#FF000000"
+      ],
+      "field": "#FF23272C",
+      "fieldInk": "#FFE8EAED",
+      "sun": []
+    }
+  }
+}

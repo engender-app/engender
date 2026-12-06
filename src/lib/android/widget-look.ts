@@ -8,6 +8,7 @@
 import { isAndroid } from '../platform';
 import { parseMotifStripes, sunRings } from '../motion/flagSun';
 import { flagField } from '../theme/roles';
+import { MOOD_BLOCK, MOOD_EYE_RADIUS, MOOD_EYES, MOOD_FACES } from '../components/moodFace';
 import { androidPluginOwners, registerAndroidPlugin } from './plugin-registry';
 
 /** Colours as `#AARRGGBB`, which android.graphics.Color.parseColor reads on every API. */
@@ -42,17 +43,34 @@ export interface WidgetLookSide {
   moodInk: string[];
 }
 
+/** moodFace.ts's drawing, sent rather than copied, so the widget's faces are the app's. */
+export interface WidgetFaces {
+  block: { x: number; y: number; size: number; radius: number };
+  eyes: Array<{ cx: number; cy: number }>;
+  eyeRadius: number;
+  steps: Array<{ mouth: string; lids?: string }>;
+}
+
+export const WIDGET_FACES: WidgetFaces = {
+  block: { ...MOOD_BLOCK },
+  eyes: MOOD_EYES.map((eye) => ({ ...eye })),
+  eyeRadius: MOOD_EYE_RADIUS,
+  steps: [1, 2, 3, 4, 5].map((step) => ({ ...MOOD_FACES[step] }))
+};
+
 export interface WidgetLook {
   theme: 'system' | 'light' | 'dark';
   title: string;
   moods: string[];
+  faces: WidgetFaces;
   flag: { light: WidgetLookSide; dark: WidgetLookSide };
   notes: { light: WidgetLookSide; dark: WidgetLookSide };
 }
 
 /** One theme of one palette, composed the way Today composes its field: the flag's field
-    colour and ink, and the sun's rings. The notes palette has no flag, so its band is the
-    plain second surface with no sun. */
+    colour and ink, and the sun's rings. The notes palette is disguise's: its band is the
+    plain second surface with no sun. The faces keep the mood preset's ramp, which names
+    nobody. */
 export function widgetLookSide(tokens: WidgetTokens, palette: string, dark: boolean): WidgetLookSide {
   const base = {
     bg: tokens.bg,
@@ -154,6 +172,7 @@ export function syncWidgetLook(
     theme: prefs.theme,
     title: words.title,
     moods: words.moods,
+    faces: WIDGET_FACES,
     flag: { light: side(prefs.palette, false), dark: side(prefs.palette, true) },
     notes: { light: side('notes', false), dark: side('notes', true) }
   };

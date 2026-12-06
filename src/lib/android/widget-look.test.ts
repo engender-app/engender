@@ -27,7 +27,7 @@ describe('widgetLookSide', () => {
     for (let i = 1; i < sun.length; i++) expect(sun[i].radius).toBeLessThan(sun[i - 1].radius);
   });
 
-  it('draws no flag at all on the notes palette, the one disguise shows', () => {
+  it('draws no flag on the notes palette, the one disguise shows', () => {
     const side = widgetLookSide({ ...trans, stripes: [] }, 'notes', false);
     expect(side.sun).toEqual([]);
     expect(side.field).toBe(trans.surface2);
