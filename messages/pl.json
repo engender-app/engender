@@ -2367,6 +2367,7 @@
   "provider_private": "Zostaje w tym dzienniku i jego kopiach. Nigdy nie jest udostępniane.",
   "quick_add_failed": "Nie udało się tego zapisać.",
   "quick_add_title": "Szybki zapis",
+  "quick_add_yesterday": "Wczoraj",
   "range_days": "{days} dni",
   "range_days_aria": "{days} dni",
   "range_from_label": "Od",

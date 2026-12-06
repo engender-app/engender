@@ -165,22 +165,29 @@
      a mood picked here lands in the editor the same way it lands from
      either of those. launch-routes.json pins that shape and is untouched. */
   // Finish the live scrim fade before navigation photographs the screen.
-  // A departure or a reopened fan cancels the pending mood destination.
-  let moodAfterWithdrawal: number | null = null;
-  beforeNavigate(() => { moodAfterWithdrawal = null; });
+  // A departure or a reopened fan cancels the pending entry destination.
+  let entryAfterWithdrawal: string | null = null;
+  beforeNavigate(() => { entryAfterWithdrawal = null; });
   $effect(() => {
-    if (ui.chooserOpen) moodAfterWithdrawal = null;
+    if (ui.chooserOpen) entryAfterWithdrawal = null;
   });
 
   function pickMood(v: number) {
-    moodAfterWithdrawal = v;
+    entryAfterWithdrawal = `/entry/new/today?seedMood=${v}`;
+    close();
+  }
+
+  /* Yesterday is the backdate people reach for most, so it skips the date
+     sheet and leaves the way a mood does. */
+  function pickYesterday() {
+    entryAfterWithdrawal = `/entry/new/${todayEpochDay() - 1}`;
     close();
   }
 
   function finishWithdrawal() {
-    const mood = moodAfterWithdrawal;
-    moodAfterWithdrawal = null;
-    if (mood !== null) goto(`/entry/new/today?seedMood=${mood}`);
+    const entry = entryAfterWithdrawal;
+    entryAfterWithdrawal = null;
+    if (entry !== null) goto(entry);
   }
 
   /* The backdate, unchanged: the same parse, through the same route.
@@ -316,6 +323,7 @@
 
   const ACTIONS: Record<string, () => void> = {
     'another-day': openBackdate,
+    yesterday: pickYesterday,
     dose: logDose,
     wear: () => void toggleWear()
   };
@@ -562,6 +570,16 @@
       >
         <span class="fan-icon"><Icon name="calendar" size={22} /></span>
         <span class="fan-label">{m.another_day()}</span>
+      </button>
+      <button
+        class="fan-item"
+        class:is-armed={armed === 'yesterday'}
+        data-fan-target="yesterday"
+        data-choose="yesterday"
+        onclick={ACTIONS.yesterday}
+      >
+        <span class="fan-icon"><Icon name="clock" size={22} /></span>
+        <span class="fan-label">{m.quick_add_yesterday()}</span>
       </button>
       <div class="fan-moods" data-fan-moods {@attach holdFacesWhileStill}>
         {#each MOODS as value, i (value)}
