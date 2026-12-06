@@ -84,6 +84,9 @@ function checkWhatChangedNotes(release, readNotes, required) {
       throw new Error(`${notesPath(version)} needs at least one paragraph of text in "${language}".`);
     }
   }
+  if ('announce' in parsed && parsed.announce !== false) {
+    throw new Error(`${notesPath(version)} may only set "announce" to false, which keeps Today from announcing the release.`);
+  }
   if (parsed.en.length !== parsed.pl.length) {
     throw new Error(
       `${notesPath(version)} must hold the same number of paragraphs in both languages (en ${parsed.en.length}, pl ${parsed.pl.length}).`

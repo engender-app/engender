@@ -14,9 +14,12 @@
 export interface ReleaseNotes {
   en: string[];
   pl: string[];
+  /** false for a release too small to interrupt anyone with: About still lists its notes,
+      but Today raises no toast for it. */
+  announce?: false;
 }
 
-export type NotesLocale = keyof ReleaseNotes;
+export type NotesLocale = 'en' | 'pl';
 
 /** One release the sheet shows, already in the app's language. */
 export interface ListedNotes {

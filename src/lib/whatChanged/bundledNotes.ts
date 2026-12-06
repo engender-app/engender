@@ -11,11 +11,14 @@ import type { ListedNotes } from './releaseNotes';
 import { announcement, nextSeenVersion } from './readRecord';
 import { listed, notesByVersion } from './unread';
 
-/** "Updated to <version>" with a way into the sheet, once per version. */
-export function announceUpdate(): void {
+/** "Updated to <version>" with a way into the sheet, once per version, unless that
+    release's notes say `announce: false`. Only then is its notes chunk fetched. */
+export async function announceUpdate(): Promise<void> {
   const version = announcement(listed, prefs.whatChangedSeenVersion, prefs.whatChangedAnnouncedVersion, __APP_VERSION__);
   if (!version) return;
   prefs.whatChangedAnnouncedVersion = version;
+  const notes = await notesByVersion.get(version.split(/[-+]/, 1)[0])?.();
+  if (notes?.announce === false) return;
   toast(m.what_changed_updated({ version }), {
     actionLabel: m.what_changed(),
     onAction: () => (ui.whatChangedOpen = true),
