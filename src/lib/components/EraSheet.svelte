@@ -27,7 +27,9 @@
   import { epochDayFromDateInputValue, dateInputValueFromEpochDay } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import { eraConflict, eraRange, type EraSpan } from '$lib/data/eras';
-  import type { Era } from '$lib/data/types';
+  import type { Era, Milestone } from '$lib/data/types';
+  import { boundMode, nearestMilestone, pickedMilestone, type BoundMode } from './eraBound';
+  import { rovingRadio } from './rovingRadio';
   import { disclose } from '$lib/motion/reveal';
 
   /** Every era, which a draft is checked against. */
@@ -60,25 +62,40 @@
   let milestones = $derived([...(milestonesQuery.value ?? [])].sort((a, b) => b.epochDay - a.epochDay));
 
   /* How each bound is being set. The draft holds only a date or the empty
-     string, which cannot tell a day typed in from a milestone's day, so the
-     choice is the sheet's own: read off the draft when the sheet opens (a
-     day that is a milestone's reads as that milestone) and moved by the
-     control after. */
-  type BoundMode = 'day' | 'milestone' | 'open';
-  let modes = $state<{ start: BoundMode; end: BoundMode }>({ start: 'day', end: 'day' });
-  const modeOf = (value: string): BoundMode =>
-    value === '' ? 'open' : milestones.some((ms) => dateInputValueFromEpochDay(ms.epochDay) === value) ? 'milestone' : 'day';
+     string, so until the person moves the control the choice is read off the
+     draft (eraBound.ts): a day that is a milestone's reads as Milestone. Read
+     rather than stored on open, so an era opened before the milestones have
+     loaded still shows Milestone once they land. `tapped` is the row the
+     person picked, which tells two milestones on one day apart. */
+  let chosen = $state<{ start: BoundMode | null; end: BoundMode | null }>({ start: null, end: null });
+  let tapped = $state<{ start: string | null; end: string | null }>({ start: null, end: null });
+
+  function shownMode(editor: EraDraft, bound: 'start' | 'end'): BoundMode {
+    const mode = chosen[bound] ?? boundMode(milestones, epochDayFromDateInputValue(editor[bound]));
+    // The last milestone deleted under an open sheet leaves the day it held.
+    return mode === 'milestone' && milestones.length === 0 ? 'day' : mode;
+  }
 
   function choose(editor: EraDraft, bound: 'start' | 'end', mode: BoundMode) {
-    modes[bound] = mode;
+    chosen[bound] = mode;
     if (mode === 'open') editor[bound] = '';
     else if (mode === 'day') editor[bound] ||= dateInputValueFromEpochDay(today);
-    else if (modeOf(editor[bound]) !== 'milestone') {
-      // The milestone nearest the day already there, else the newest.
-      const near = epochDayFromDateInputValue(editor[bound]);
-      const pick = near === null ? milestones[0] : milestones.reduce((a, b) => (Math.abs(b.epochDay - near) < Math.abs(a.epochDay - near) ? b : a));
-      editor[bound] = dateInputValueFromEpochDay(pick.epochDay);
+    else {
+      const day = epochDayFromDateInputValue(editor[bound]);
+      if (boundMode(milestones, day) !== 'milestone') pick(editor, bound, nearestMilestone(milestones, day)!);
     }
+  }
+
+  function pick(editor: EraDraft, bound: 'start' | 'end', milestone: Milestone) {
+    tapped[bound] = milestone.id;
+    editor[bound] = dateInputValueFromEpochDay(milestone.epochDay);
+  }
+
+  /** Brings the picked row into the list's own scroll when the list appears, so an era
+      reopened on its twentieth milestone does not show five unpicked rows. */
+  function showPicked(list: HTMLElement) {
+    const row = list.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (row) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
   }
 
   /** The bounds `open` was handed for a new era, read by `blank` during that one call.
@@ -153,27 +170,31 @@
   export function open(era: Era | null, seed: { start?: string; end?: string } = {}) {
     arrivingStart = seed.start ?? '';
     arrivingEnd = seed.end ?? '';
+    chosen = { start: null, end: null };
+    tapped = { start: null, end: null };
     record.openEditor(era);
-    modes = {
-      start: modeOf(era ? (era.startEpochDay === null ? '' : dateInputValueFromEpochDay(era.startEpochDay)) : arrivingStart),
-      end: modeOf(era ? (era.endEpochDay === null ? '' : dateInputValueFromEpochDay(era.endEpochDay)) : arrivingEnd)
-    };
     arrivingStart = '';
     arrivingEnd = '';
   }
 </script>
 
 {#snippet fromMilestone(editor: EraDraft, bound: 'start' | 'end')}
-  <div class="era-milestones" role="radiogroup" aria-label={bound === 'start' ? m.era_start_label() : m.era_end_label()}>
+  {@const picked = pickedMilestone(milestones, epochDayFromDateInputValue(editor[bound]), tapped[bound])}
+  <div
+    class="era-milestones"
+    role="radiogroup"
+    aria-label={bound === 'start' ? m.era_start_label() : m.era_end_label()}
+    use:rovingRadio
+    use:showPicked
+  >
     {#each milestones as milestone (milestone.id)}
-      {@const value = dateInputValueFromEpochDay(milestone.epochDay)}
       <button
         type="button"
         role="radio"
         class="era-milestone press"
-        aria-checked={editor[bound] === value}
+        aria-checked={milestone === picked}
         data-era-milestone={bound}
-        onclick={() => (editor[bound] = value)}
+        onclick={() => pick(editor, bound, milestone)}
       >
         <span class="era-milestone-name">{milestone.name}</span>
         <span class="muted small">{fmtDay(milestone.epochDay, longDay)}</span>
@@ -222,14 +243,14 @@
               ...(milestones.length ? [{ value: 'milestone', label: m.era_bound_milestone() }] : []),
               { value: 'open', label: m.era_bound_no_start() }
             ]}
-            value={modes.start}
+            value={shownMode(editor, 'start')}
             onChange={(v) => choose(editor, 'start', v as BoundMode)}
           />
-          {#if modes.start === 'day'}
+          {#if shownMode(editor, 'start') === 'day'}
             <div class="era-bound-day" transition:disclose>
               <DatePicker name="era-start" bind:value={editor.start} ariaLabel={m.era_start_label()} />
             </div>
-          {:else if modes.start === 'milestone'}
+          {:else if shownMode(editor, 'start') === 'milestone'}
             <div class="era-bound-day" transition:disclose>
               {@render fromMilestone(editor, 'start')}
             </div>
@@ -250,14 +271,14 @@
               ...(milestones.length ? [{ value: 'milestone', label: m.era_bound_milestone() }] : []),
               { value: 'open', label: m.era_bound_open_end() }
             ]}
-            value={modes.end}
+            value={shownMode(editor, 'end')}
             onChange={(v) => choose(editor, 'end', v as BoundMode)}
           />
-          {#if modes.end === 'day'}
+          {#if shownMode(editor, 'end') === 'day'}
             <div class="era-bound-day" transition:disclose>
               <DatePicker name="era-end" bind:value={editor.end} ariaLabel={m.era_end_label()} />
             </div>
-          {:else if modes.end === 'milestone'}
+          {:else if shownMode(editor, 'end') === 'milestone'}
             <div class="era-bound-day" transition:disclose>
               {@render fromMilestone(editor, 'end')}
             </div>
@@ -321,6 +342,7 @@
   /* About five rows tall, then it scrolls, so thirty milestones cost the
      sheet no more room than five. */
   .era-milestones {
+    position: relative;
     display: flex;
     flex-direction: column;
     max-height: calc(5.5 * var(--touch-target));
