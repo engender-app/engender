@@ -57,7 +57,9 @@ async function reseed(seed: () => Promise<void>): Promise<void> {
 /** The journal a visitor opens on. The hosted demo fills every area, so
     someone vetting the app sees each screen in use; a development build keeps
     the persona alone, whose empty areas the walkthrough reviews. Boot seeds
-    the same way (boot.svelte.ts). */
+    the same journal (boot.svelte.ts), in one transaction; this goes through
+    the observed journal so open screens follow, and takes about three
+    seconds behind the bar's busy state. */
 async function seedDemoJournal(locale: PersonaLocale): Promise<void> {
   await seedPersonaJournal(journal, undefined, locale);
   if (__PUBLIC_DEMO__) {

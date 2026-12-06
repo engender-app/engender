@@ -1271,10 +1271,16 @@ async function prepareJournal(dataKey: Uint8Array<ArrayBuffer>, current: () => v
     }
     /* The hosted demo opens with every area filled, as its Start over does
        (controls.ts). Before the preferences, so an interrupted seed is
-       cleared and redone on the next boot. */
+       cleared and redone on the next boot. One transaction, because its
+       ~1500 writes took three seconds committed one at a time; outside the
+       observed journal, since no live query is attached yet. */
     if (__PUBLIC_DEMO__) {
-      const { seedFullFixtureInTransaction } = await import('../data/demo/fullFixture');
-      await seedFullFixtureInTransaction(result.driver, photoFiles, todayEpochDay(), getLocale());
+      const [{ inOneTransaction }, { seedFullFixture }] = await Promise.all([
+        import('../data/demo/journal-seed'),
+        import('../data/demo/fullFixture')
+      ]);
+      await inOneTransaction(result.driver, photoFiles, (seeding) =>
+        seedFullFixture(seeding, todayEpochDay(), getLocale()));
     }
     for (const [key, value] of Object.entries(demoPreferences()) as [PreferenceKey, never][]) {
       await preferences.set(key, value);

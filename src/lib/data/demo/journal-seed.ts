@@ -5,7 +5,8 @@
    Demo state jumps use journal transactions. Cold web boot batches
    the same writes in one worker transaction. */
 
-import type { Journal } from '../journal/journal';
+import { openJournal, type Journal, type PhotoFileStore } from '../journal/journal';
+import type { SqliteDriver } from '../sqlite/driver';
 import type { NormalizedPhoto } from '../journal/photos';
 import { persona, type PersonaLocale } from './persona';
 import { todayEpochDay } from '../epochDay';
@@ -20,6 +21,22 @@ import { todayEpochDay } from '../epochDay';
 export async function clearJournal(journal: Journal): Promise<void> {
   for (const photo of await journal.photos.inJournal()) await journal.photos.remove(photo.id);
   await journal.discardEverything();
+}
+
+/** Runs `write` on a journal inside one transaction, for a seed of
+    thousands of writes that would otherwise commit one at a time. Journal
+    writes that open a transaction of their own join this one rather than
+    nesting. The journal is not the observed one, so this is for a boot that
+    attaches its live queries afterwards. */
+export async function inOneTransaction(
+  driver: SqliteDriver,
+  files: PhotoFileStore,
+  write: (journal: Journal) => Promise<void>
+): Promise<void> {
+  await driver.transaction(async (scope) => {
+    const joined: SqliteDriver = { ...scope, transaction: async (work) => work(joined) };
+    await write(openJournal(joined, files));
+  });
 }
 
 export async function seedPersonaJournal(
