@@ -14,7 +14,6 @@ import java.util.concurrent.TimeUnit;
 
 import dev.engender.app.screencapture.ScreenCapturePlugin;
 import dev.engender.app.widgets.DisguisableWidgetProvider;
-import dev.engender.app.widgets.DoubtWidgetProvider;
 import dev.engender.app.widgets.QuickLogWidgetProvider;
 
 /**
@@ -33,7 +32,7 @@ public class DisguisePlugin extends Plugin {
         used to call updateAll; the system creates its own separate
         instances to deliver the real onUpdate broadcasts. */
     private static final List<DisguisableWidgetProvider> WIDGET_PROVIDERS = List.of(
-        new QuickLogWidgetProvider(), new DoubtWidgetProvider()
+        new QuickLogWidgetProvider()
     );
 
     /** A palette change that arrived while running, queued rather than
@@ -91,11 +90,10 @@ public class DisguisePlugin extends Plugin {
             // the next cold start - disguise_app_sub_android's "the app
             // closes briefly to switch". Only when the alias actually
             // flipped: prefs sync onto every boot, and a restart nobody
-            // asked for is its own kind of leak. Already-placed quick-log
-            // and doubt-entry widgets are the
-            // same category of exposure as the launcher icon, so they get
-            // the same immediate refresh rather than waiting on their own
-            // system-scheduled update.
+            // asked for is its own kind of leak. An already-placed quick-log
+            // widget is the same category of exposure as the launcher icon,
+            // so it gets the same immediate refresh rather than waiting on
+            // its own system-scheduled update.
             coverWindowForIdentityChange(disguised);
             boolean changed = DisguiseAlias.apply(getContext(), disguised, palette, shape);
             clearPendingPalette();

@@ -81,8 +81,6 @@
 }
 
 -keep,allowobfuscation,includedescriptorclasses class dev.engender.app.R$id {
-    int widget_doubt_button;
-    int widget_doubt_header;
     int widget_header;
     int widget_mood_1;
     int widget_mood_2;

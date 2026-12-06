@@ -14,8 +14,6 @@ export function isValidAndroidLaunchRoute(route: string): boolean {
     route === '/entry/new/today' ||
     // The quick-log widget's mood buttons.
     /^\/entry\/new\/today\?seedMood=[1-5]$/.test(route) ||
-    // The Safe Space widget's single tap target.
-    route === '/doubt' ||
     /^\/wrapped\/(?:week|month|year)$/.test(route) ||
     /^\/on-this-day(?:\?lookback=(?:month|sixMonths|year))?$/.test(route)
   );

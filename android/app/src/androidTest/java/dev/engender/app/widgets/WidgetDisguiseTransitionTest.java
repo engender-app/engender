@@ -45,11 +45,6 @@ public class WidgetDisguiseTransitionTest {
         assertTransitions(new QuickLogWidgetProvider());
     }
 
-    @Test
-    public void doubtClearsAndRestoresExistingLabels() {
-        assertTransitions(new DoubtWidgetProvider());
-    }
-
     private void assertTransitions(DisguisableWidgetProvider provider) {
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             for (String language : new String[] { "en", "pl" }) {
