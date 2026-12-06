@@ -261,6 +261,8 @@ stored key reference and stopping its worker. Late calls to that bridge
 are refused. Ordinary driver close keeps its migration recovery context;
 bridge disposal discards it.
 
+**Which platform.** [platform.ts](src/lib/platform.ts) is the only module that reads Capacitor's `getPlatform`. `platform()` answers `'android'`, `'ios'` or `'web'`, and `isNative()` is true on both installed apps. Shared code asks `isNative()` by default and compares `platform()` to `'android'` only where behaviour is truly Android-only, such as the WebView motion workarounds. [platform-guard.test.ts](tests/node/security/platform-guard.test.ts) fails on a `getPlatform` call elsewhere and on an `'android'` comparison in a file off its allowlist, where each entry carries its reason. Native ports keep one JS contract per plugin name, so JS does not branch on iOS.
+
 **Native plugins** are listed once in [src/lib/native/plugin-registry.ts](src/lib/native/plugin-registry.ts), each with the JS module that owns it: `Sqlite`, `Keystore`, `PinBinding`, `Photos`, `Reminders`, `AutoExport`, `FileDelivery`, `Disguise`, `LockTiming`, `ScreenCapture`, `DeviceReset`, `Print`, `SensitiveClipboard`, `Permissions` and `StatusBarAppearance`, plus `@capacitor/app` for the back button. Every required plugin is checked at startup. The Java side registers them in [AndroidPluginRegistry.java](android/app/src/main/java/dev/engender/app/AndroidPluginRegistry.java).
 
 **Write notifications.** The journal wrapper announces a successful write's declared tables. Known no-op results skip the announcement (section 6.4).
@@ -688,7 +690,7 @@ Web PIN binding prevents guessing from `keystore.json` alone. Copying the whole 
 
 Journal text inputs and textareas use `journalTextAutocomplete()` in
 [platform.ts](src/lib/platform.ts): web fields receive `autocomplete="off"`,
-while Android receives no autocomplete attribute so suggestions remain
+while the installed apps receive no autocomplete attribute so suggestions remain
 available. Existing explicit attributes, including password-manager hints, remain
 unchanged. [journal-field-policy.test.ts](tests/node/journal/journal-field-policy.test.ts)
 checks every editable text control through the Svelte AST; the retained

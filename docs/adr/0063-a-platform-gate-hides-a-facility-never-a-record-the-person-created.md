@@ -5,7 +5,7 @@ Decided: 2026-09-05
 Last reviewed: 2026-11-02
 Supersedes: none
 
-An `isAndroid()` gate decides what the web build shows. It may take away
+An `isNative()` gate decides what the web build shows. It may take away
 the native facility and nothing else. Rows the person created stay visible
 on both platforms, and a screen that mixes the two shows the records and
 drops the facility rather than hiding both behind one gate.

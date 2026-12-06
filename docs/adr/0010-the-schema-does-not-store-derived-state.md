@@ -17,7 +17,7 @@ A column that duplicates something computable from data already present does not
 
 Whether a milestone reads as a countdown or an anniversary follows from its date, and every past milestone resurfaces yearly. A per-milestone `celebrate` flag exists, but it is a choice about Home celebration, not a derived value.
 
-**The rule is written twice, on purpose.** `nextOccurrence()` in `src/lib/data/reminderRule.ts` serves the editor's preview. What fires a notification is `ReminderPlanner.nextOccurrence` in Java, which runs before any WebView exists and cannot import TypeScript. The two had drifted on an elapsed one-off. `src/lib/android/fixtures/reminder-rule.json` now holds them together: both suites iterate it, and an elapsed one-off has no next occurrence.
+**The rule is written twice, on purpose.** `nextOccurrence()` in `src/lib/data/reminderRule.ts` serves the editor's preview. What fires a notification is `ReminderPlanner.nextOccurrence` in Java, which runs before any WebView exists and cannot import TypeScript. The two had drifted on an elapsed one-off. `src/lib/native/fixtures/reminder-rule.json` now holds them together: both suites iterate it, and an elapsed one-off has no next occurrence.
 
 **Stored on purpose: three recorded observations.**
 - A regimen episode's `end_epoch_day`. "The next episode's start ends this one" stopped holding once episodes for different drugs overlap, so there is nothing left to derive an end from.

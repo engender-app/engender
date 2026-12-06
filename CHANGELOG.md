@@ -15,6 +15,10 @@ tip page it linked to had moved. It now links to engender.app/support,
 which sends you to the tip page wherever it lives, and reads "Support my
 work".
 
+Inside, the app now asks which platform it runs on (Android, iOS or the web)
+instead of whether it is Android, and the shared native code lost its Android
+names. Nothing changes for anyone using the Android or web app.
+
 - Schema changes: none. This release uses schema 125, the same as 1.3.1.
 - Archive format changes: none.
 - Security migrations: none.
