@@ -155,22 +155,18 @@ describe('what only Android carries', () => {
     expect(read('src/routes/settings/reminders/+page.svelte')).not.toContain('hideNotificationTitles');
   });
 
-  it('says what Android notification history keeps when titles are shown', () => {
+  it('says in one sentence what hiding covers, and never that it deletes anything', () => {
     /* Testing 07 found a dismissed reminder's title in the Pixel's
-       notification history with hiding off. History is an Android setting,
-       off unless turned on, and AOSP prunes it after one day
-       (NotificationHistoryDatabase.HISTORY_RETENTION_DAYS = 1), so the
-       sentence is conditional on history and names that period. The app
-       deletes nothing there, so it must not say it does. */
+       notification history with hiding off, and the hint grew a sentence
+       about history and one about the lock screen. Alicja cut it back to
+       the first sentence on 2026-12-06: the row's switch says the rest.
+       The app still deletes nothing from history, so it must not say so. */
     const hideRow = screenMarkup.slice(screenMarkup.indexOf('data-hide-titles'));
     expect(hideRow).toContain('m.rem_hide_titles_sub()');
     const en = (JSON.parse(read('messages/en.json')) as Record<string, string>).rem_hide_titles_sub;
     const pl = (JSON.parse(read('messages/pl.json')) as Record<string, string>).rem_hide_titles_sub;
-    // Titles reach history only while hiding is off, so the sentence says both.
-    expect(en).toMatch(/With this off, Android's notification history, if on,/);
-    expect(en).toContain('about a day');
-    expect(pl).toMatch(/Gdy opcja jest wyłączona, historia powiadomień Androida, jeśli działa,/);
-    expect(pl).toContain('mniej więcej dobę');
+    expect(en).toBe('Hides reminder names and details.');
+    expect(pl).toBe('Ukrywa nazwy i szczegóły przypomnień.');
     for (const text of [en, pl]) {
       expect(text).not.toMatch(/Hide sensitive titles|Ukryj wrażliwe tytuły/);
       expect(text).not.toMatch(/delet|clear|eras|remov|usuw|usun|kasuj|czyś|czyszcz/i);

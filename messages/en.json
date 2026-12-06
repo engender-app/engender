@@ -2501,7 +2501,7 @@
   "rem_drug_label": "Medication",
   "rem_edit_title": "Edit reminder",
   "rem_enable_aria": "Enable {title}",
-  "rem_hide_titles_sub": "Hides reminder names and details. Times and the check-in question stay visible, also on the lock screen. With this off, Android's notification history, if on, keeps names and details for about a day.",
+  "rem_hide_titles_sub": "Hides reminder names and details.",
   "rem_hide_titles_title": "Hide sensitive titles",
   "rem_inexact_body": "Exact alarms are off, so Android can deliver a reminder later than the time you set. Turning them off also cancels reminders already set, until the app next opens or the phone restarts.",
   "rem_inexact_title": "Reminders may be late",
