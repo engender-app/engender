@@ -32,6 +32,7 @@ import dev.engender.app.lock.LockTimingPlugin;
 import dev.engender.app.reminders.ReminderPayloadStore;
 import dev.engender.app.reminders.ReminderScheduler;
 import dev.engender.app.screencapture.ScreenCapturePlugin;
+import dev.engender.app.widgets.QuickLogWidgetProvider;
 
 /**
  * The Android half of "nothing outlives a reset" (F-01), on a device rather
@@ -58,6 +59,7 @@ public class DeviceStoresTest {
     private static final String LOCK_TIMING_PREFS = LockTimingPlugin.PREFS;
     private static final String SCREEN_CAPTURE_PREFS = ScreenCapturePlugin.PREFS;
     private static final String SENSITIVE_CLIPBOARD_PREFS = SensitiveClipboard.PREFS;
+    private static final String WIDGET_LOOK_PREFS = QuickLogWidgetProvider.PREFS;
     private static final String PASSWORD_ALIAS = AutoExportPlugin.PASSWORD_ALIAS;
     private static final String REMINDERS_ALIAS = ReminderPayloadStore.ALIAS;
 
@@ -92,6 +94,7 @@ public class DeviceStoresTest {
         write("engender-quick-exit", "enabled", "true");
         write(SCREEN_CAPTURE_PREFS, "allowed", "true");
         write(SENSITIVE_CLIPBOARD_PREFS, "digest", "bm90LXJlYWxseS1hLWRpZ2VzdA==");
+        write(WIDGET_LOOK_PREFS, "look", "{\"theme\":\"dark\"}");
 
         wipe();
 
@@ -101,6 +104,7 @@ public class DeviceStoresTest {
         assertEmpty("the retired Quick exit flag is still here", "engender-quick-exit");
         assertEmpty("the screen-capture preference is still here", SCREEN_CAPTURE_PREFS);
         assertEmpty("the pending clipboard clear is still here", SENSITIVE_CLIPBOARD_PREFS);
+        assertEmpty("the widget's palette is still here", WIDGET_LOOK_PREFS);
     }
 
     @Test

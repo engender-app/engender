@@ -29,9 +29,10 @@ Each surface reads the disguise, with the code that does it:
   WebView writes its boot mirror.
 - **Shortcut and share sheet** (1.3.0). The disguised alias declares neither;
   the share sheet prints the application's label, which no alias changes.
-- **Home-screen widgets.** The quick-log, tally and Safe Space widgets show a
-  neutral header and labels, redrawn when disguise changes
-  (`DisguisableWidgetProvider.java`).
+- **Home-screen widget.** The mood widget wears the notes palette without the
+  flag's sun, the mood names or their spoken labels, redrawn when disguise
+  changes. "How is today?" stays, since it names nothing. The picker preview is
+  this neutral look (`QuickLogWidgetProvider.java`).
 - **Notifications.** The small icon is the disguised launcher foreground, and a
   dose reminder's first action says "Done" rather than "Taken"
   (`ReminderAlarmReceiver.java`).
@@ -118,3 +119,5 @@ by someone who has not unlocked anything.
 History: decided 2026-11-02. Absorbed ADR-0079 (setup offers disguise last) 2026-11-02; it replaced the hidden Home flag band, ADR-0065's disguise argument for no page images in the document list, and ADR-0088's launcher rule. Amended 2026-11-12: see Recents and screenshots.
 
 Amended 2026-11-26: the tally widget is gone.
+
+Amended 2026-12-07: the Safe Space widget is gone, and the mood widget draws the app's look.

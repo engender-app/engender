@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mood widget's measures: Today's field as an 84dp band, its sun at 0.42 of
+     Today's size, faces at 44dp. -->
+<resources>
+    <!-- Before Android 12 the launcher does not round a widget, so it rounds itself. -->
+    <dimen name="widget_radius">24dp</dimen>
+    <dimen name="widget_band_height">84dp</dimen>
+    <dimen name="widget_band_radius">20dp</dimen>
+    <dimen name="widget_sun_radius">74dp</dimen>
+    <dimen name="widget_sun_line">2dp</dimen>
+    <dimen name="widget_face">44dp</dimen>
+    <!-- The question is a display line in a fixed band, so it keeps its size; a name grows
+         with the phone's font size. -->
+    <dimen name="widget_title_size">26dp</dimen>
+    <dimen name="widget_title_height">36dp</dimen>
+    <dimen name="widget_label_size">12sp</dimen>
+</resources>

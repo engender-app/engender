@@ -8,13 +8,10 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import dev.engender.app.screencapture.ScreenCapturePlugin;
-import dev.engender.app.widgets.DisguisableWidgetProvider;
-import dev.engender.app.widgets.DoubtWidgetProvider;
 import dev.engender.app.widgets.QuickLogWidgetProvider;
 
 /**
@@ -26,15 +23,6 @@ import dev.engender.app.widgets.QuickLogWidgetProvider;
  */
 @CapacitorPlugin(name = "Disguise")
 public class DisguisePlugin extends Plugin {
-
-    /** Every at-rest widget surface that must go
-        neutral the moment disguise flips - adding a widget here is all
-        DisguisePlugin needs to pick it up. These instances are only ever
-        used to call updateAll; the system creates its own separate
-        instances to deliver the real onUpdate broadcasts. */
-    private static final List<DisguisableWidgetProvider> WIDGET_PROVIDERS = List.of(
-        new QuickLogWidgetProvider(), new DoubtWidgetProvider()
-    );
 
     /** A palette change that arrived while running, queued rather than
         applied - see the comment in {@link #setLauncherIdentity}. Null
@@ -91,16 +79,15 @@ public class DisguisePlugin extends Plugin {
             // the next cold start - disguise_app_sub_android's "the app
             // closes briefly to switch". Only when the alias actually
             // flipped: prefs sync onto every boot, and a restart nobody
-            // asked for is its own kind of leak. Already-placed quick-log
-            // and doubt-entry widgets are the
-            // same category of exposure as the launcher icon, so they get
-            // the same immediate refresh rather than waiting on their own
-            // system-scheduled update.
+            // asked for is its own kind of leak. An already-placed quick-log
+            // widget is the same category of exposure as the launcher icon,
+            // so it gets the same immediate refresh rather than waiting on
+            // its own system-scheduled update.
             coverWindowForIdentityChange(disguised);
             boolean changed = DisguiseAlias.apply(getContext(), disguised, palette, shape);
             clearPendingPalette();
             if (changed) {
-                for (DisguisableWidgetProvider provider : WIDGET_PROVIDERS) provider.updateAll(getContext());
+                new QuickLogWidgetProvider().updateAll(getContext());
                 Process.killProcess(Process.myPid());
             }
             return;

@@ -51,7 +51,7 @@
   { "route": "/?tally=", "accepted": false },
   { "route": "/?tally=misgendered&extra=1", "accepted": false },
 
-  { "route": "/doubt", "accepted": true },
+  { "route": "/doubt", "accepted": false },
   { "route": "/doubts", "accepted": false },
   { "route": "/doubt/", "accepted": false },
   { "route": "/doubt?x=1", "accepted": false },
