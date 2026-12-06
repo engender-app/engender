@@ -139,3 +139,57 @@ describe('code copied rather than installed', () => {
     expect(text).toContain('Cole Bemis');
   });
 });
+
+describe('what the WASM builds carry inside', () => {
+  async function appEntries() {
+    const { noticesFromDisk } = await import('../../../scripts/licence-notices.mjs');
+    const { notices, problems } = noticesFromDisk(new URL('../../..', import.meta.url).pathname, []);
+    const entries = notices.sections.find((s) => s.id === 'app')!.entries;
+    const text = (name: string) => {
+      const entry = entries.find((e) => e.name === name);
+      return { entry, text: (entry?.texts ?? []).map((i) => notices.texts[i]).join('\n') };
+    };
+    return { problems, entries, text };
+  }
+
+  it('credits the tessdata models to the Apache-2.0 repository they come from', async () => {
+    const { text } = await appEntries();
+    for (const name of ['@tesseract.js-data/eng', '@tesseract.js-data/pol']) {
+      const got = text(name);
+      expect(got.entry?.licence, name).toBe('Apache-2.0');
+      expect(got.text, name).toContain('Apache License');
+    }
+  });
+
+  it('carries the SQLite3 Multiple Ciphers MIT notice and the third-party code it compiles in', async () => {
+    const { text } = await appEntries();
+    const mc = text('SQLite3 Multiple Ciphers (inside SQLite WASM)');
+    expect(mc.entry?.licence).toBe('MIT');
+    expect(mc.text).toContain('Ulrich Telle');
+    expect(text('libaegis (inside SQLite3 Multiple Ciphers)').text).toContain('Frank Denis');
+    expect(text('SHA-2 (inside SQLite3 Multiple Ciphers)').text).toContain('Olivier Gay');
+  });
+
+  it('lists every library statically linked into the Tesseract and SQLite WASM builds', async () => {
+    const { problems, text } = await appEntries();
+    expect(problems).toEqual([]);
+    const linked: Record<string, string> = {
+      'Tesseract OCR (inside tesseract.js-core)': 'Apache License',
+      'Leptonica (inside tesseract.js-core)': 'Leptonica',
+      'libjpeg (inside tesseract.js-core)': 'Independent JPEG Group',
+      'libpng (inside tesseract.js-core)': 'PNG Reference Library',
+      'libtiff (inside tesseract.js-core)': 'Sam Leffler',
+      'libwebp (inside tesseract.js-core)': 'Google Inc.',
+      'giflib (inside tesseract.js-core)': 'Eric S. Raymond',
+      'zlib (inside tesseract.js-core)': 'Mark Adler',
+      'OpenLibm (inside tesseract.js-core)': 'Julia Project',
+      'Emscripten runtime (inside the WASM builds)': 'Emscripten authors',
+      'musl libc (inside the WASM builds)': 'Rich Felker'
+    };
+    for (const [name, needle] of Object.entries(linked)) {
+      const got = text(name);
+      expect(got.entry, name).toBeDefined();
+      expect(got.text, name).toContain(needle);
+    }
+  });
+});

@@ -1,6 +1,6 @@
-@tesseract.js-data/eng and @tesseract.js-data/pol are published under the MIT
-licence by Balearica, as their package.json files state. Neither package
-ships a licence file, so the standard MIT terms are reproduced here:
+MIT License
+
+Copyright (c) 2019-2024 Ulrich Telle
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
