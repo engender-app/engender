@@ -1,0 +1,1 @@
+Ekran Licencje w Ustawieniach wymienia teraz wszystkie biblioteki wbudowane w aplikację, każdą z właściwą licencją. Próby nazywają się teraz „Próby genderowe”.

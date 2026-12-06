@@ -3,7 +3,7 @@ import type { SqliteDriver } from '../sqlite/driver';
 import type { MigrationFileOps } from '../sqlite/migration-runner';
 import { migrateJournal } from '../sqlite/boot';
 import { openPreferences } from '../prefs/preferences';
-import { clearJournal, demoPhoto, personaPhotoSeeds, writePersonaJournal } from './journal-seed';
+import { clearJournal, demoPhoto, inOneTransaction, personaPhotoSeeds, writePersonaJournal } from './journal-seed';
 import type { NormalizedPhoto } from '../journal/photos';
 
 /** Prepares photos together once the journal needs a persona. Each draw is
@@ -31,10 +31,7 @@ export async function seedPersonaInTransaction(
   source: Parameters<typeof writePersonaJournal>[1],
   makePhoto: typeof demoPhoto = demoPhoto
 ): Promise<void> {
-  await driver.transaction(async (scope) => {
-    const joined: SqliteDriver = { ...scope, transaction: async (write) => write(joined) };
-    await writePersonaJournal(openJournal(joined, files), source, makePhoto);
-  });
+  await inOneTransaction(driver, files, (journal) => writePersonaJournal(journal, source, makePhoto));
 }
 
 /** Same cold boot steps, over the worker's local connection. Preferences stay

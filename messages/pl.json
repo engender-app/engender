@@ -2026,7 +2026,7 @@
   "ph_chip_progress": "Postępy",
   "ph_chip_starred": "Ulubione",
   "ph_chip_surgery": "Operacja",
-  "ph_chip_tryouts": "Próby",
+  "ph_chip_tryouts": "Próby genderowe",
   "ph_chip_video": "Wideo",
   "ph_chips_label": "Pokaż",
   "ph_count": [
@@ -3706,7 +3706,7 @@
   "tryout_running_heading": "Trwa teraz",
   "tryout_saved_continue": "Otwórz zapisaną próbę",
   "tryout_saved_navigation_failed": "Próba jest zapisana, ale nie udało się jej otworzyć.",
-  "tryout_title": "Próby",
+  "tryout_title": "Próby genderowe",
   "unit_days": [
     {
       "declarations": [

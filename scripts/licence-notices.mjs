@@ -22,9 +22,11 @@ const LICENCE_FILE = /^(licen[cs]e|copying|notice)([.-].*)?$/i;
 
 /** Bundled packages that ship no licence file of their own, and the text
     that stands in for it. Read by hand, like READ_BY_HAND in
-    check-licences.mjs, with what was read written down.
+    check-licences.mjs, with what was read written down. A `licence` here
+    replaces the one the package declares, for a package whose own metadata
+    is wrong.
 
-    @type {Record<string, { file: string, read: string }>} */
+    @type {Record<string, { file: string, read: string, licence?: string }>} */
 const LICENCE_TEXT_BY_HAND = {
   '@fix-webm-duration/fix': {
     file: 'scripts/licence-texts/fix-webm-duration.txt',
@@ -36,15 +38,17 @@ const LICENCE_TEXT_BY_HAND = {
   },
   '@evolu/sqlite-wasm': {
     file: APACHE,
-    read: 'package.json says Apache-2.0 and the tarball has no LICENSE; the Apache text itself is what the licence asks to pass on.'
+    read: 'package.json says Apache-2.0 and the tarball has no LICENSE; the Apache text itself is what the licence asks to pass on. The SQLite3 Multiple Ciphers code and what it compiles in are in COMPILED_IN.'
   },
   '@tesseract.js-data/eng': {
-    file: 'scripts/licence-texts/tesseract-js-data.txt',
-    read: 'package.json says MIT, author Balearica; no LICENSE in the tarball or in github.com/naptha/tessdata.'
+    file: APACHE,
+    licence: 'Apache-2.0',
+    read: 'package.json says MIT, but the repository it names, github.com/naptha/tessdata, carries an Apache-2.0 LICENSE (the Apache text, no named holder) and says its 4.0.0 models are the upstream github.com/tesseract-ocr/tessdata, also Apache-2.0. The tarball has no LICENSE. The Apache text is what ships.'
   },
   '@tesseract.js-data/pol': {
-    file: 'scripts/licence-texts/tesseract-js-data.txt',
-    read: 'Same repository and author as @tesseract.js-data/eng.'
+    file: APACHE,
+    licence: 'Apache-2.0',
+    read: 'Same repository and models as @tesseract.js-data/eng.'
   }
 };
 
@@ -132,6 +136,49 @@ export const ANDROID_LIBRARIES = [
 /** Code copied into the app rather than installed: the tag icons'
     path data from Lucide 1.48.0 lives in src/lib/components/tagIcons.ts. */
 const COPIED = [{ name: 'Lucide', licence: 'ISC', files: ['scripts/licence-texts/lucide.txt'] }];
+
+/** Code compiled into the WebAssembly the app ships, which the lockfile
+    cannot name because it is not a package of its own. Read from the
+    projects' own sources at the versions that ship:
+
+    - @evolu/sqlite-wasm 2.2.4 is SQLite 3.50.4 with SQLite3 Multiple Ciphers
+      2.2.4 (the build header of sqlite3.mjs and the version string in
+      sqlite3.wasm). Its src/ at tag v2.2.4 in github.com/utelle/SQLite3MultipleCiphers
+      is MIT, Ulrich Telle, and compiles in libaegis (MIT, Frank Denis, SPDX
+      header in each file) and SHA-2 (BSD-3-Clause, Olivier Gay, header of
+      sha2.c). Everything else it compiles in is public domain or CC0 (SQLite,
+      ChaCha20, SHA-1, MD5, PBKDF2, Ascon, Argon2 and BLAKE2 taken under CC0)
+      or Ulrich Telle's own MIT code, and asks for nothing more.
+    - tesseract.js-core 7.0.0 links the static libraries its build-scripts/
+      build.sh makes, at the submodule commits of tag v7.0.0 in
+      github.com/naptha/tesseract.js-core: Tesseract (the Balearica fork,
+      Apache-2.0), Leptonica, libjpeg (IJG release 9a, through the LuaDist
+      mirror the submodule points at), libpng, libtiff, libwebp, giflib,
+      zlib and OpenLibm (libopenlibm.a on the Tesseract link line). The wasm
+      carries the others' strings; OpenLibm's maths code leaves none, so its
+      entry rests on the link line alone.
+    - Both builds are Emscripten output: its glue code and its libc, musl.
+      libc++ (Apache-2.0 with the LLVM exception) needs no notice in a
+      compiled binary.
+
+    Names take the "(inside ...)" form of the OpenSSL entry in
+    ANDROID_LIBRARIES. */
+const COMPILED_IN = [
+  { name: 'SQLite3 Multiple Ciphers (inside SQLite WASM)', licence: 'MIT', files: ['scripts/licence-texts/sqlite3mc.txt'] },
+  { name: 'libaegis (inside SQLite3 Multiple Ciphers)', licence: 'MIT', files: ['scripts/licence-texts/libaegis.txt'] },
+  { name: 'SHA-2 (inside SQLite3 Multiple Ciphers)', licence: 'BSD-3-Clause', files: ['scripts/licence-texts/sha2-gay.txt'] },
+  { name: 'Tesseract OCR (inside tesseract.js-core)', licence: 'Apache-2.0', files: [APACHE] },
+  { name: 'Leptonica (inside tesseract.js-core)', licence: 'BSD-2-Clause', files: ['scripts/licence-texts/leptonica.txt'] },
+  { name: 'libjpeg (inside tesseract.js-core)', licence: 'IJG', files: ['scripts/licence-texts/libjpeg.txt'] },
+  { name: 'libpng (inside tesseract.js-core)', licence: 'libpng-2.0', files: ['scripts/licence-texts/libpng.txt'] },
+  { name: 'libtiff (inside tesseract.js-core)', licence: 'libtiff', files: ['scripts/licence-texts/libtiff.txt'] },
+  { name: 'libwebp (inside tesseract.js-core)', licence: 'BSD-3-Clause', files: ['scripts/licence-texts/libwebp.txt'] },
+  { name: 'giflib (inside tesseract.js-core)', licence: 'MIT', files: ['scripts/licence-texts/giflib.txt'] },
+  { name: 'zlib (inside tesseract.js-core)', licence: 'Zlib', files: ['scripts/licence-texts/zlib.txt'] },
+  { name: 'OpenLibm (inside tesseract.js-core)', licence: 'MIT', files: ['scripts/licence-texts/openlibm.txt'] },
+  { name: 'Emscripten runtime (inside the WASM builds)', licence: 'MIT or NCSA', files: ['scripts/licence-texts/emscripten.txt'] },
+  { name: 'musl libc (inside the WASM builds)', licence: 'MIT', files: ['scripts/licence-texts/musl.txt'] }
+];
 
 /** The type the app draws with, and the faces pdf.js substitutes for the
     standard PDF fonts. */
@@ -225,7 +272,7 @@ export function buildNotices({ app, android = [], lock, files, read, androidLibr
         problems.push(`${path} is shipped but is not in package-lock.json, so its licence is unknown.`);
         continue;
       }
-      const licence = pkg.licence ?? READ_BY_HAND[pkg.name] ?? null;
+      const licence = LICENCE_TEXT_BY_HAND[pkg.name]?.licence ?? pkg.licence ?? READ_BY_HAND[pkg.name] ?? null;
       if (!licence) {
         problems.push(`${path} is shipped and declares no licence. Record it in scripts/check-licences.mjs.`);
         continue;
@@ -275,7 +322,7 @@ export function noticesFromDisk(root, shipped) {
     read: (path) => readFileSync(join(root, path), 'utf8'),
     androidLibraries: ANDROID_LIBRARIES,
     fonts: FONTS,
-    copied: COPIED
+    copied: [...COPIED, ...COMPILED_IN]
   });
 }
 

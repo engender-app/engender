@@ -8,6 +8,26 @@ update, and "none" is a perfectly good answer to any of them. From 1.3.0, every
 release also needs What changed notes in English and Polish in
 `src/lib/whatChanged/notes/<version>.json`, and the tag cannot be cut without them.
 
+## 1.3.1
+
+Settings > Licences now covers the code compiled into the app's two
+WebAssembly builds: SQLite with SQLite3 Multiple Ciphers and the libraries
+built into it, and the libraries linked into the text recognition engine. The
+text recognition language models are listed under Apache-2.0, the licence
+their source ships with, instead of MIT.
+
+In Polish, Tryouts is now called "Próby genderowe" in More, on its own
+screen, in search and in the photo library's filter.
+
+The demo at demo.engender.app opens on a journal with every part of the app
+filled in, not only the entries, so each screen can be tried. Start over and
+the language switch rebuild the same journal.
+
+- Schema changes: none. This release uses schema 125, the same as 1.3.0.
+- Archive format changes: none.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.3.0
 
 On Android, engender appears in the share sheet for images. Sharing one photo

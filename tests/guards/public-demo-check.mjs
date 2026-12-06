@@ -51,6 +51,19 @@ async function open(path) {
   await untilSplashLets(page);
 }
 
+/* Every More-hub row that can report a reading has one: the hosted demo opens
+   on the full fixture, not the persona alone, whose empty areas read "not yet". */
+async function everyAreaFilled(where) {
+  await open('/more');
+  const filled = await page.waitForFunction(() => {
+    const lines = [...document.querySelectorAll('[data-hub-line]')].map((row) => row.getAttribute('data-hub-line'));
+    return lines.length > 0 && !lines.includes('not-yet');
+  }, null, { timeout: 15000 }).then(() => true, () => false);
+  const empty = await page.evaluate(() => [...document.querySelectorAll('[data-hub-line="not-yet"]')].map((row) => row.textContent?.trim()));
+  if (filled) ok(`${where}: every More-hub area has data`);
+  else fail(`${where}: every More-hub area has data`, JSON.stringify(empty));
+}
+
 async function lineReads(locale, where) {
   const line = page.locator('[data-demo-invented]');
   const text = (await line.count()) ? await line.textContent() : '';
@@ -59,12 +72,14 @@ async function lineReads(locale, where) {
 }
 
 try {
-  await reporter.block('English', 9, async () => {
+  await reporter.block('English', 10, async () => {
     await open('/?install');
     await lineReads('en', 'Home');
     const hello = await page.locator('[data-home-hello]').textContent();
     if (hello?.includes('Nina')) ok('the journal is Nina\'s');
     else fail('the journal is Nina\'s', hello);
+    await everyAreaFilled('A first visit');
+    await open('/?install');
 
     const controls = await page.evaluate(() => ({
       language: document.querySelectorAll('[data-demo-language]').length,
@@ -111,7 +126,7 @@ try {
     else fail('the bar switches the theme', await page.getAttribute('html', 'data-theme'));
   });
 
-  await reporter.block('Polish', 3, async () => {
+  await reporter.block('Polish', 4, async () => {
     const reloaded = page.waitForEvent('load', { timeout: 60000 });
     await page.locator('[data-demo-language="pl"]').click();
     await reloaded;
@@ -128,6 +143,7 @@ try {
     await page.waitForURL(`${base}/`);
     await page.waitForFunction(() => document.querySelector('[data-home-hello]')?.textContent?.includes('Nina') && !document.querySelector('[data-demo-busy]'), null, { timeout: 60000 });
     ok('Start over returns to Home on Nina\'s journal');
+    await everyAreaFilled('Start over');
   });
 
   if (counts.length === 0) ok('no page-opening count was sent');

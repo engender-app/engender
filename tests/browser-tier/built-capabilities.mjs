@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
-import { newCapabilityContext, launchBrowser, browserEngine } from '../browser-harness.mjs';
+import { continueToTheRest, newCapabilityContext, launchBrowser, browserEngine } from '../browser-harness.mjs';
 import { serveBuild } from '../serve-build.mjs';
 import { tinyPhoto } from '../photo-fixture.mjs';
 import { mediaFixtures } from '../media-fixtures.mjs';
@@ -51,6 +51,7 @@ const note = `Capability journal ${engine}`;
 let entryPath;
 async function saveNote(text) {
   await clientRoute(page, '/entry/new/2026-10-05?seedMood=4');
+  await continueToTheRest(page);
   await page.locator('#ed-note').fill(text);
   await saveEntryAndReturn(page);
   await clientRoute(page, '/day/2026-10-05');
@@ -189,6 +190,7 @@ try {
   else results.push({ capability: 'biometric-negotiation-refusal', status: 'not-run', evidence: 'No engine authenticator automation. Actual advertisement tested separately.' });
   await check('quota-failure-preserves-data', async () => {
     await clientRoute(page, '/entry/new/2026-10-05?seedMood=4');
+    await continueToTheRest(page);
     await page.locator('#ed-note').fill('Failed quota write');
     await page.evaluate(() => {
       const post = Worker.prototype.postMessage;
@@ -247,6 +249,7 @@ try {
     }
     await check(capability, async () => {
       await clientRoute(page, '/entry/new/2026-10-06?seedMood=4');
+      await continueToTheRest(page);
       await page.locator('#ed-note').fill(capability);
       await openSection(page, section);
       const panel = page.locator(`[data-editor-section="${section}"]`);
@@ -320,6 +323,7 @@ try {
       await pending.addInitScript(() => { navigator.storage.persist = () => new Promise(() => {}); });
       await firstRun(pending, origin);
       await clientRoute(pending, '/entry/new/2026-10-05?seedMood=4');
+      await continueToTheRest(pending);
       await pending.locator('#ed-note').fill('Save while persistence waits');
       await saveEntryAndReturn(pending);
       await clientRoute(pending, '/day/2026-10-05');

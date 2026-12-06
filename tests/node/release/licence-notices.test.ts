@@ -139,3 +139,67 @@ describe('code copied rather than installed', () => {
     expect(text).toContain('Cole Bemis');
   });
 });
+
+describe('what the WASM builds carry inside', () => {
+  async function appEntries() {
+    const { noticesFromDisk } = await import('../../../scripts/licence-notices.mjs');
+    const { notices, problems } = noticesFromDisk(new URL('../../..', import.meta.url).pathname, []);
+    const entries = notices.sections.find((s) => s.id === 'app')!.entries;
+    const text = (name: string) => {
+      const entry = entries.find((e) => e.name === name);
+      return { entry, text: (entry?.texts ?? []).map((i) => notices.texts[i]).join('\n') };
+    };
+    return { problems, text };
+  }
+
+  it('credits the tessdata models to the Apache-2.0 repository they come from', async () => {
+    const { text } = await appEntries();
+    for (const name of ['@tesseract.js-data/eng', '@tesseract.js-data/pol']) {
+      const got = text(name);
+      expect(got.entry?.licence, name).toBe('Apache-2.0');
+      expect(got.text, name).toContain('Apache License');
+    }
+  });
+
+  it('carries the SQLite3 Multiple Ciphers MIT notice and the third-party code it compiles in', async () => {
+    const { text } = await appEntries();
+    const mc = text('SQLite3 Multiple Ciphers (inside SQLite WASM)');
+    expect(mc.entry?.licence).toBe('MIT');
+    expect(mc.text).toContain('Ulrich Telle');
+    expect(text('libaegis (inside SQLite3 Multiple Ciphers)').text).toContain('Frank Denis');
+    expect(text('SHA-2 (inside SQLite3 Multiple Ciphers)').text).toContain('Olivier Gay');
+  });
+
+  it('lists every library statically linked into the Tesseract and SQLite WASM builds', async () => {
+    const { problems, text } = await appEntries();
+    expect(problems).toEqual([]);
+    const linked: Record<string, [licence: string, needle: string]> = {
+      'Tesseract OCR (inside tesseract.js-core)': ['Apache-2.0', 'Apache License'],
+      'Leptonica (inside tesseract.js-core)': ['BSD-2-Clause', 'Leptonica'],
+      'libjpeg (inside tesseract.js-core)': ['IJG', 'Independent JPEG Group'],
+      'libpng (inside tesseract.js-core)': ['libpng-2.0', 'PNG Reference Library'],
+      'libtiff (inside tesseract.js-core)': ['libtiff', 'Sam Leffler'],
+      'libwebp (inside tesseract.js-core)': ['BSD-3-Clause', 'Google Inc.'],
+      'giflib (inside tesseract.js-core)': ['MIT', 'Eric S. Raymond'],
+      'zlib (inside tesseract.js-core)': ['Zlib', 'Mark Adler'],
+      'OpenLibm (inside tesseract.js-core)': ['MIT', 'Julia Project'],
+      'Emscripten runtime (inside the WASM builds)': ['MIT or NCSA', 'Emscripten authors'],
+      'musl libc (inside the WASM builds)': ['MIT', 'Rich Felker']
+    };
+    for (const [name, [licence, needle]] of Object.entries(linked)) {
+      const got = text(name);
+      expect(got.entry?.licence, name).toBe(licence);
+      expect(got.text, name).toContain(needle);
+    }
+  });
+
+  // COMPILED_IN was read from these packages' upstream sources at these
+  // versions. A bump can change what the wasm links, so it fails here until
+  // the list is read again and the versions below move with it.
+  it('was read at the WASM package versions that ship', () => {
+    const root = new URL('../../..', import.meta.url).pathname;
+    const version = (pkg: string) => JSON.parse(readFileSync(`${root}node_modules/${pkg}/package.json`, 'utf8')).version;
+    expect(version('tesseract.js-core')).toBe('7.0.0');
+    expect(version('@evolu/sqlite-wasm')).toBe('2.2.4');
+  });
+});
