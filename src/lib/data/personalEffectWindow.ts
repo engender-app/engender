@@ -178,6 +178,35 @@ function afterAnchor(anchorEpochDay: number, months: number): number {
     episode still passes as one. */
 export type HrtAnchor = Pick<RegimenEpisode, 'drug' | 'startEpochDay' | 'endEpochDay'>;
 
+/** Where an HRT start day came from, so a screen can send the person to it. */
+export type HrtStartSource = { kind: 'hand' } | { kind: 'milestone'; id: string } | { kind: 'episode'; id: string };
+export type HrtStart = { epochDay: number; source: HrtStartSource };
+
+/** HRT episodes, earliest start first, whatever order the read handed them in. */
+function hrtEpisodesByStart(episodes: readonly RegimenEpisode[]): RegimenEpisode[] {
+  return episodes.filter((episode) => episode.drugClass === 'hrt').sort((a, b) => a.startEpochDay - b.startEpochDay);
+}
+
+/**
+ * The day HRT began, and what says so: a date set by hand (the portable
+ * hrtStartEpochDay, kept for journals that set one), else the earliest
+ * "HRT start" milestone, else the first HRT episode. Null with none of the
+ * three. Changing the date means changing whichever of them it came from.
+ */
+export function hrtStart(
+  episodes: readonly RegimenEpisode[],
+  setByHand: number | null,
+  milestones: readonly { id: string; epochDay: number; templateKey: string | null }[]
+): HrtStart | null {
+  if (setByHand !== null) return { epochDay: setByHand, source: { kind: 'hand' } };
+  const milestone = milestones
+    .filter((m) => m.templateKey === 'hrt_start')
+    .reduce<(typeof milestones)[number] | null>((first, m) => (first === null || m.epochDay < first.epochDay ? m : first), null);
+  if (milestone) return { epochDay: milestone.epochDay, source: { kind: 'milestone', id: milestone.id } };
+  const [episode] = hrtEpisodesByStart(episodes);
+  return episode ? { epochDay: episode.startEpochDay, source: { kind: 'episode', id: episode.id } } : null;
+}
+
 /**
  * Anchor effect timelines to HRT episodes in start-day order.
  * Use the portable hrtStartEpochDay override, or the earliest HRT
@@ -190,7 +219,7 @@ export type HrtAnchor = Pick<RegimenEpisode, 'drug' | 'startEpochDay' | 'endEpoc
  * without a drug band. Return null when both are absent.
  */
 export function hrtAnchor(episodes: readonly RegimenEpisode[], hrtStartEpochDay: number | null): HrtAnchor | null {
-  const hrt = episodes.filter((episode) => episode.drugClass === 'hrt');
+  const hrt = hrtEpisodesByStart(episodes);
   if (hrt.length === 0 && hrtStartEpochDay === null) return null;
   const drug = (hrt.find((episode) => resolveHormoneDrug(episode.drug) !== null) ?? hrt[0])?.drug ?? '';
   const ends = hrt.map((episode) => episode.endEpochDay);
@@ -199,6 +228,26 @@ export function hrtAnchor(episodes: readonly RegimenEpisode[], hrtStartEpochDay:
     startEpochDay: hrtStartEpochDay ?? hrt[0].startEpochDay,
     endEpochDay: ends.length > 0 && ends.every((end) => end !== null) ? Math.max(...(ends as number[])) : null
   };
+}
+
+/**
+ * The directions of the HRT started by `epochDay`, read off each started
+ * HRT episode's hormone the way DIRECTION_DRUG reads the tables: estradiol
+ * feminizing, testosterone masculinizing, both when both. An ended episode
+ * counts, since what it changed stays changed. Null when no started episode
+ * names either hormone (none logged, not begun yet, an antiandrogen alone),
+ * where the changes screen shows every direction rather than guess.
+ */
+export function hrtDirections(episodes: readonly RegimenEpisode[], epochDay: number): Set<EffectDirection> | null {
+  const directions = new Set<EffectDirection>();
+  for (const episode of episodes) {
+    if (episode.drugClass !== 'hrt' || episode.startEpochDay > epochDay) continue;
+    const hormone = resolveHormoneDrug(episode.drug);
+    for (const direction of ['feminizing', 'masculinizing'] as const) {
+      if (DIRECTION_DRUG[direction] === hormone) directions.add(direction);
+    }
+  }
+  return directions.size ? directions : null;
 }
 
 /**
