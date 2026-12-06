@@ -575,7 +575,7 @@
   "documents_empty_title": {"owner":43,"sources":["src/routes/media/documents/+page.svelte"]},
   "documents_summary": {"owner":43,"sources":[]},
   "documents_title": {"owner":43,"sources":["src/lib/components/searchHitRows.ts","src/lib/data/vocabulary/hubLabels.ts","src/routes/media/documents/+page.svelte"]},
-  "done": {"owner":38,"sources":["src/lib/components/EffectPickerSheet.svelte","src/lib/components/TodayEditor.svelte","src/lib/components/readings/TagsReading.svelte","src/routes/+layout.svelte","src/routes/doubt/comfort/+page.svelte","src/routes/health/appointments/in-the-room/+page.svelte","src/routes/media/photos/export/+page.svelte"]},
+  "done": {"owner":38,"sources":["src/lib/components/EffectPickerSheet.svelte","src/lib/components/TodayEditor.svelte","src/lib/components/readings/TagsReading.svelte","src/routes/+layout.svelte","src/routes/health/appointments/in-the-room/+page.svelte","src/routes/media/photos/export/+page.svelte"]},
   "dose_amount_placeholder": {"owner":39,"sources":["src/lib/components/RegimenEditorSheet.svelte","src/routes/care/doses/+page.svelte"]},
   "dose_app_site_abdomen": {"owner":39,"sources":["src/lib/data/vocabulary/doseLabels.ts"]},
   "dose_app_site_back": {"owner":39,"sources":["src/lib/data/vocabulary/doseLabels.ts"]},
