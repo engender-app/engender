@@ -12,7 +12,6 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.RemoteViews;
-import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -60,13 +59,13 @@ public class QuickLogWidgetProviderRenderTest {
     public void undisguisedShowsTheQuestionTheSunAndTheMoodNames() {
         View widget = inflate();
 
-        assertEquals("How is today?", text(widget, R.id.widget_header));
+        assertEquals("How is today?", widget.findViewById(R.id.widget_header).getContentDescription());
         assertEquals(View.VISIBLE, widget.findViewById(R.id.widget_sun).getVisibility());
         String[] names = { "awful", "bad", "meh", "good", "great" };
         for (int i = 0; i < BUTTONS.length; i++) {
             assertEquals(names[i], widget.findViewById(BUTTONS[i]).getContentDescription());
             assertEquals(View.VISIBLE, widget.findViewById(LABELS[i]).getVisibility());
-            assertEquals(names[i], text(widget, LABELS[i]));
+            assertNotNull(((ImageView) widget.findViewById(LABELS[i])).getDrawable());
         }
     }
 
@@ -77,7 +76,7 @@ public class QuickLogWidgetProviderRenderTest {
         View widget = inflate();
 
         assertEquals(View.VISIBLE, widget.findViewById(R.id.widget_header).getVisibility());
-        assertEquals("How is today?", text(widget, R.id.widget_header));
+        assertEquals("How is today?", widget.findViewById(R.id.widget_header).getContentDescription());
         assertEquals(View.GONE, widget.findViewById(R.id.widget_sun).getVisibility());
         for (int i = 0; i < BUTTONS.length; i++) {
             assertNull(widget.findViewById(BUTTONS[i]).getContentDescription());
@@ -96,7 +95,7 @@ public class QuickLogWidgetProviderRenderTest {
 
         View widget = inflate();
 
-        assertEquals("Jak minął dzień?", text(widget, R.id.widget_header));
+        assertEquals("Jak minął dzień?", widget.findViewById(R.id.widget_header).getContentDescription());
         assertEquals("a", widget.findViewById(R.id.widget_mood_1).getContentDescription());
         Bitmap face = bitmap(widget, R.id.widget_mood_1_face);
         assertEquals(0xFF112233, face.getPixel(face.getWidth() / 2, (int) (face.getHeight() * 0.2f)));
@@ -115,10 +114,6 @@ public class QuickLogWidgetProviderRenderTest {
     private View inflate() {
         RemoteViews views = new QuickLogWidgetProvider().buildViews(context);
         return views.apply(context, new FrameLayout(context));
-    }
-
-    private static String text(View widget, int id) {
-        return ((TextView) widget.findViewById(id)).getText().toString();
     }
 
     private static Bitmap bitmap(View widget, int id) {

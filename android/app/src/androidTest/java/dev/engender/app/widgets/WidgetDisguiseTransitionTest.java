@@ -9,7 +9,6 @@ import android.content.res.Configuration;
 import android.os.LocaleList;
 import android.view.View;
 import android.widget.FrameLayout;
-import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -59,7 +58,7 @@ public class WidgetDisguiseTransitionTest {
                 configuration.setLocales(new LocaleList(Locale.forLanguageTag(language)));
                 Context localized = context.createConfigurationContext(configuration);
                 View widget = provider.buildViews(localized).apply(localized, new FrameLayout(localized));
-                String title = ((TextView) widget.findViewById(R.id.widget_header)).getText().toString();
+                CharSequence title = widget.findViewById(R.id.widget_header).getContentDescription();
                 String[] names = new String[BUTTONS.length];
                 for (int i = 0; i < BUTTONS.length; i++) names[i] = widget.findViewById(BUTTONS[i]).getContentDescription().toString();
 
@@ -67,7 +66,7 @@ public class WidgetDisguiseTransitionTest {
                     boolean disguised = toggle % 2 == 0;
                     DisguiseAlias.apply(context, disguised, DisguiseAlias.DEFAULT_PALETTE, "current");
                     provider.buildViews(localized).reapply(localized, widget);
-                    assertEquals(title, ((TextView) widget.findViewById(R.id.widget_header)).getText().toString());
+                    assertEquals(title, widget.findViewById(R.id.widget_header).getContentDescription());
                     assertEquals(disguised ? View.GONE : View.VISIBLE, widget.findViewById(R.id.widget_sun).getVisibility());
                     for (int i = 0; i < BUTTONS.length; i++) {
                         View button = widget.findViewById(BUTTONS[i]);

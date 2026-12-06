@@ -40,25 +40,18 @@
                 android:layout_gravity="top|end"
                 android:importantForAccessibility="no" />
 
-            <TextView
+            <!-- Drawn by QuickLogWidgetProvider in Outfit, and spoken from its description.
+                 fitStart only ever shrinks it: the bitmap is exactly the view's height. -->
+            <ImageView
                 android:id="@+id/widget_header"
                 android:layout_width="match_parent"
-                android:layout_height="36dp"
+                android:layout_height="@dimen/widget_title_height"
                 android:layout_gravity="bottom|start"
                 android:layout_marginStart="18dp"
                 android:layout_marginEnd="64dp"
                 android:layout_marginBottom="10dp"
-                android:gravity="bottom|start"
-                android:fontFamily="@font/outfit_800"
-                android:letterSpacing="-0.045"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="16sp"
-                android:autoSizeMaxTextSize="26sp"
-                android:textSize="26sp"
-                android:accessibilityHeading="true"
-                android:text="@string/widget_quick_log_title" />
+                android:scaleType="fitStart"
+                android:accessibilityHeading="true" />
         </FrameLayout>
 
         <LinearLayout
@@ -78,7 +71,7 @@
                 android:id="@+id/widget_mood_1_face"
                 style="@style/WidgetMoodFace" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_mood_1_label"
                 style="@style/WidgetMoodLabel" />
         </LinearLayout>
@@ -91,7 +84,7 @@
                 android:id="@+id/widget_mood_2_face"
                 style="@style/WidgetMoodFace" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_mood_2_label"
                 style="@style/WidgetMoodLabel" />
         </LinearLayout>
@@ -104,7 +97,7 @@
                 android:id="@+id/widget_mood_3_face"
                 style="@style/WidgetMoodFace" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_mood_3_label"
                 style="@style/WidgetMoodLabel" />
         </LinearLayout>
@@ -117,7 +110,7 @@
                 android:id="@+id/widget_mood_4_face"
                 style="@style/WidgetMoodFace" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_mood_4_label"
                 style="@style/WidgetMoodLabel" />
         </LinearLayout>
@@ -130,7 +123,7 @@
                 android:id="@+id/widget_mood_5_face"
                 style="@style/WidgetMoodFace" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_mood_5_label"
                 style="@style/WidgetMoodLabel" />
         </LinearLayout>

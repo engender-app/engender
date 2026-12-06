@@ -6,13 +6,15 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 
 import androidx.core.graphics.PathParser;
 
 /**
- * The widget's two drawings, as bitmaps: RemoteViews can show an image but cannot run the
- * page's SVG. A face is MoodFace.svelte's, from the same moodFace.ts table the page sent;
- * the sun is Today's FlagSun, one ring per stripe centred on the field's top right corner.
+ * What the widget draws, as bitmaps: RemoteViews can show an image but cannot run the page's
+ * SVG, and launchers ignore a TextView's font resource. A face is MoodFace.svelte's, from the
+ * same moodFace.ts table the page sent; the sun is Today's FlagSun, one ring per stripe
+ * centred on the field's top right corner; text is set in the app's own faces.
  */
 final class WidgetArt {
 
@@ -51,6 +53,22 @@ final class WidgetArt {
         paint.setStrokeCap(Paint.Cap.ROUND);
         if (lids != null) canvas.drawPath(PathParser.createPathFromPathData(lids), paint);
         canvas.drawPath(PathParser.createPathFromPathData(faces.mouths[step - 1]), paint);
+        return bitmap;
+    }
+
+    /** One line of text, its baseline on the bitmap's foot less the face's descent. A
+        {@code height} of 0 takes the line's own height. */
+    static Bitmap text(String text, Typeface typeface, float size, float letterSpacing, int color, int height) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+        paint.setTypeface(typeface);
+        paint.setTextSize(size);
+        paint.setLetterSpacing(letterSpacing);
+        paint.setColor(color);
+        Paint.FontMetrics metrics = paint.getFontMetrics();
+        int width = Math.max(1, (int) Math.ceil(paint.measureText(text)) + 2);
+        int h = height > 0 ? height : (int) Math.ceil(metrics.descent - metrics.ascent);
+        Bitmap bitmap = Bitmap.createBitmap(width, h, Bitmap.Config.ARGB_8888);
+        new Canvas(bitmap).drawText(text, 1, h - metrics.descent, paint);
         return bitmap;
     }
 

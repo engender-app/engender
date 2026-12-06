@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
+import android.graphics.Typeface;
 import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.util.Log;
@@ -42,6 +43,8 @@ public class QuickLogWidgetProvider extends AppWidgetProvider {
     /** The reset test names the file this widget owns. */
     public static final String PREFS = "engender-widget-look";
     private static final String KEY = "look";
+    /** Outfit's display tracking in the app, -0.045em. */
+    private static final float TITLE_SPACING = -0.045f;
 
     private static final int[] BUTTONS = {
         R.id.widget_mood_1, R.id.widget_mood_2, R.id.widget_mood_3, R.id.widget_mood_4, R.id.widget_mood_5
@@ -139,8 +142,14 @@ public class QuickLogWidgetProvider extends AppWidgetProvider {
 
         color(views, R.id.widget_ground, "setColorFilter", day.bg, dark.bg, pair);
         color(views, R.id.widget_band_ground, "setColorFilter", day.field, dark.field, pair);
-        views.setTextViewText(R.id.widget_header, title);
-        color(views, R.id.widget_header, "setTextColor", day.fieldInk, dark.fieldInk, pair);
+        Typeface display = res.getFont(R.font.outfit_800);
+        Typeface body = res.getFont(R.font.nunito_700);
+        float titleSize = res.getDimension(R.dimen.widget_title_size);
+        int titleHeight = res.getDimensionPixelSize(R.dimen.widget_title_height);
+        image(views, R.id.widget_header,
+            WidgetArt.text(title, display, titleSize, TITLE_SPACING, day.fieldInk, titleHeight),
+            pair ? WidgetArt.text(title, display, titleSize, TITLE_SPACING, dark.fieldInk, titleHeight) : null);
+        views.setContentDescription(R.id.widget_header, title);
 
         if (day.sunColors.length == 0) {
             views.setViewVisibility(R.id.widget_sun, View.GONE);
@@ -157,14 +166,20 @@ public class QuickLogWidgetProvider extends AppWidgetProvider {
         }
 
         int facePx = res.getDimensionPixelSize(R.dimen.widget_face);
+        float labelSize = res.getDimension(R.dimen.widget_label_size);
         for (int i = 0; i < BUTTONS.length; i++) {
             int step = i + 1;
             image(views, FACES[i],
                 WidgetArt.face(look.faces, step, day.mood[i], day.moodInk[i], day.outline, facePx),
                 pair ? WidgetArt.face(look.faces, step, dark.mood[i], dark.moodInk[i], dark.outline, facePx) : null);
-            views.setTextViewText(LABELS[i], moods[i]);
-            color(views, LABELS[i], "setTextColor", day.text2, dark.text2, pair);
-            views.setViewVisibility(LABELS[i], disguised ? View.GONE : View.VISIBLE);
+            if (disguised) {
+                views.setViewVisibility(LABELS[i], View.GONE);
+            } else {
+                views.setViewVisibility(LABELS[i], View.VISIBLE);
+                image(views, LABELS[i],
+                    WidgetArt.text(moods[i], body, labelSize, 0f, day.text2, 0),
+                    pair ? WidgetArt.text(moods[i], body, labelSize, 0f, dark.text2, 0) : null);
+            }
             views.setContentDescription(BUTTONS[i], buttonLabel(disguised, moods[i]));
             views.setOnClickPendingIntent(BUTTONS[i],
                 AppLaunch.openAppIntent(context, moodRoute(step), "widget-mood-" + step, 100 + step));

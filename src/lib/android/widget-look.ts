@@ -131,7 +131,12 @@ export function readWidgetTokens(doc: Document, palette: string, theme: 'light' 
     return argb(r, g, b, a);
   };
   try {
-    const [bg, text, text2, outline, surface2] = TOKENS.map((token) => resolve(`var(${token})`));
+    const [bg, text, text2, rootOutline, surface2] = TOKENS.map((token) => resolve(`var(${token})`));
+    /* --outline is declared on :root, so it resolves once, against the document's own
+       --text, and the probe only inherits that. It is always --text at some alpha (19%, or
+       53% with more contrast on), so keep the document's alpha and put it on this palette's
+       ink. */
+    const outline = `#${rootOutline.slice(1, 3)}${text.slice(3)}`;
     const steps = [1, 2, 3, 4, 5];
     return {
       bg,

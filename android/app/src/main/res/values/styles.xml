@@ -36,15 +36,13 @@
         <item name="android:layout_height">@dimen/widget_face</item>
         <item name="android:importantForAccessibility">no</item>
     </style>
-    <!-- Its name, which the column already speaks as its label. -->
+    <!-- Its name, drawn in Nunito, which the column already speaks as its label.
+         centerInside only ever shrinks it, when a long name is wider than its column. -->
     <style name="WidgetMoodLabel">
-        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">6dp</item>
-        <item name="android:fontFamily">@font/nunito_700</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:ellipsize">end</item>
+        <item name="android:scaleType">centerInside</item>
         <item name="android:importantForAccessibility">no</item>
     </style>
     <!-- The check-in notification's faces.
