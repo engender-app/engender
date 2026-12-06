@@ -23,9 +23,13 @@ export const ANALYSIS_SAMPLE_RATE = 16000;
     nobody can see change that fast. */
 const POLL_MS = 100;
 
-/** 128 ms of audio at the analysis rate, which is longer than one poll -
-    so a poll that arrives late still finds the samples it missed. */
-const ANALYSER_FFT_SIZE = 2048;
+/** About two seconds of audio at the analysis rate, the most an analyser
+    keeps. A poll held up by a busy main thread still finds every sample it
+    missed. At the old 128 ms, a 150 ms stall dropped samples and the gauge
+    joined the audio on either side of the gap: the frames over each join
+    read as unvoiced but loud, so a steady take was called noisy and its
+    held run broke in two. */
+const ANALYSER_FFT_SIZE = 32768;
 
 interface BenchmarkTake {
   /** The recorded file, as stored. */
