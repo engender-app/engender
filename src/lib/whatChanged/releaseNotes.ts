@@ -35,8 +35,12 @@ const BEFORE_THE_RECORD = '1.2.0';
 /** major.minor.patch as numbers. A pre-release or build suffix is ignored, so a release
     candidate shows the notes of the release it becomes and the release does not show them
     a second time. */
+export function releaseOf(version: string): string {
+  return version.split(/[-+]/, 1)[0];
+}
+
 function parts(version: string): number[] {
-  return version.split(/[-+]/, 1)[0].split('.').map((part) => Number(part) || 0);
+  return releaseOf(version).split('.').map((part) => Number(part) || 0);
 }
 
 export function compareVersions(a: string, b: string): number {

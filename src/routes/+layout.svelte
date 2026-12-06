@@ -483,7 +483,7 @@
     void offerComingBack().then((tookTheArrival) => {
       if (tookTheArrival || page.url.pathname !== '/' || !whatChangedUnread()) return;
       void import('$lib/whatChanged/bundledNotes').then(({ announceUpdate }) => {
-        if (page.url.pathname === '/') void announceUpdate();
+        if (page.url.pathname === '/') void announceUpdate(() => page.url.pathname === '/');
       });
     });
   }
