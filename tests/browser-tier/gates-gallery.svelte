@@ -124,7 +124,7 @@
      makes the next render see it. */
   function setPlatform(next: string) {
     (window as { Capacitor?: { getPlatform: () => string } }).Capacitor =
-      next === 'android' ? { getPlatform: () => 'android' } : undefined;
+      next === 'android' || next === 'ios' ? { getPlatform: () => next } : undefined;
     /* What data/webauthn-prf.ts asks before the module offers the row. The
        answers are the ones a browser with a platform authenticator gives;
        nothing here mints a credential, because these pictures are of the

@@ -13,7 +13,7 @@
 
    This is the only module that reads `getPlatform`. Code asks `isNative()`
    by default and `platform() === 'android'` only where behaviour is truly
-   Android-only; tests/node/platform-guard.test.ts holds that line. */
+   Android-only; tests/node/security/platform-guard.test.ts holds that line. */
 
 export type Platform = 'android' | 'ios' | 'web';
 

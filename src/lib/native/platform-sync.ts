@@ -1,6 +1,6 @@
 /* Run reminder sync, stock reconciliation, launch routes, visibility and
    focus resync, back, disguise alias and the lock-timing mirror while the
-   Android journal is open. Inject dependencies so Node tests can use fakes.
+   native app's journal is open. Inject dependencies so Node tests can use fakes.
 
    The reactive effect in +layout.svelte reads every relevant preference and
    stops the previous run before starting another. Unchanged bridge inputs
@@ -343,7 +343,7 @@ let subscribedToTableWrites = false;
 let active = false;
 let stopCurrent: (() => void) | null = null;
 
-/** Starts every Android-only sync and returns the matching stop. Safe to call
+/** Starts every native-app sync and returns the matching stop. Safe to call
     while already active - it stops the previous run first, so nothing it
     started outlives a stop. The two `onTablesWritten` subscriptions are the one
     exception: made once for the module's whole lifetime, never repeated, because

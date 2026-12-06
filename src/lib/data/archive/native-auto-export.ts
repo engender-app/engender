@@ -87,7 +87,7 @@ export async function runNativeAutoExport(
   source: AndroidAutoExportSource,
   deps: AndroidAutoExportDeps
 ): Promise<AndroidAutoExportResult> {
-  if (!isNative()) return { outcome: 'failed', reason: 'android-only' };
+  if (!isNative()) return { outcome: 'failed', reason: 'not-native' };
 
   const status = await androidAutoExport.status();
   if (!status.destinationUri) {
