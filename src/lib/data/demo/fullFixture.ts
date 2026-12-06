@@ -1,7 +1,9 @@
 /* Extend the standard persona with data for otherwise empty features.
-   The separate `resetDemoFull` control fills those screens for review.
-   Standard reset still shows their empty states and keeps walkthrough
-   expectations such as 150 entry days and five estradiol results. */
+   The hosted demo always seeds it (controls.ts, boot.svelte.ts); in a
+   development build the separate `resetDemoFull` control fills those screens
+   for review. A development build's standard reset still shows their empty
+   states and keeps walkthrough expectations such as 150 entry days and five
+   estradiol results. */
 
 import type { Journal } from '../journal/journal';
 import { todayEpochDay, weekdayOfEpochDay } from '../epochDay';
