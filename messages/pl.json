@@ -271,6 +271,7 @@
   "calendar_handoff_time_label": "Godzina (opcjonalnie)",
   "calendar_handoff_title_label": "Tytuł",
   "calendar_handoff_when": "{day}, godz. {time}",
+  "calendar_month_empty": "W tym miesiącu nic nie zapisano.",
   "cancel": "Anuluj",
   "care_group_labs_stock": "Badania i zapasy leków",
   "care_lane_mark_aria": "{what}, {when}, {drug}",
