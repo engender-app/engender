@@ -2317,6 +2317,7 @@
   "provider_private": "Kept in this journal and its backups. Never shared.",
   "quick_add_failed": "Couldn't save that.",
   "quick_add_title": "Quick add",
+  "quick_add_yesterday": "Yesterday",
   "range_days": "{days}d",
   "range_days_aria": "{days} days",
   "range_from_label": "From",
