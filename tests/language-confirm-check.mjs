@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { realpathSync } from 'node:fs';
 import { createServer } from 'vite';
-import { launchBrowser, untilSplashLets } from './browser-harness.mjs';
+import { launchBrowser, newCapabilityContext, untilSplashLets } from './browser-harness.mjs';
 
 const server = await createServer({
   server: { port: 0, watch: null, fs: { allow: [process.cwd(), realpathSync('node_modules')] } },
@@ -9,7 +9,7 @@ const server = await createServer({
 });
 await server.listen();
 const browser = await launchBrowser();
-const context = await browser.newContext({ locale: 'en-GB', hasTouch: true });
+const context = await newCapabilityContext(browser, { locale: 'en-GB', hasTouch: true });
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
