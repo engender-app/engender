@@ -1,4 +1,4 @@
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
 
 interface FileDeliveryBridge {
   beginFile(options: { fileName: string; type: string; recordBackup?: boolean }): Promise<{ transferId: string }>;
@@ -9,4 +9,4 @@ interface FileDeliveryBridge {
   abortFile(options: { transferId: string }): Promise<void>;
 }
 
-export const androidFileDelivery = registerAndroidPlugin<FileDeliveryBridge>(androidPluginOwners.fileDelivery);
+export const androidFileDelivery = registerNativePlugin<FileDeliveryBridge>(nativePluginOwners.fileDelivery);

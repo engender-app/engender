@@ -1,2 +1,2 @@
 // Only the authentication result is injected; SessionUnlock renders it itself.
-export const androidKeystore = { confirm: async () => ({ outcome: 'unavailable' }) };
+export const nativeKeystore = { confirm: async () => ({ outcome: 'unavailable' }) };

@@ -22,7 +22,7 @@ vi.mock('@capacitor/core', () => ({
     )
 }));
 
-const { createAndroidSqlite } = await import('./android-driver.ts');
+const { createNativeSqlite } = await import('./android-driver.ts');
 
 beforeEach(() => {
   sent.length = 0;
@@ -31,7 +31,7 @@ beforeEach(() => {
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test('ordinary calls pipeline, then outside calls wait through transaction commit', async () => {
-  const { driver } = createAndroidSqlite('journal');
+  const { driver } = createNativeSqlite('journal');
 
   const first = driver.query('SELECT a');
   const second = driver.run('INSERT b');
@@ -76,8 +76,8 @@ test('ordinary calls pipeline, then outside calls wait through transaction commi
 });
 
 test('a driver made after another counts from its own open, in a session of its own', async () => {
-  createAndroidSqlite('journal');
-  const { driver } = createAndroidSqlite('journal');
+  createNativeSqlite('journal');
+  const { driver } = createNativeSqlite('journal');
   void driver.query('SELECT 1');
   await flush();
 
@@ -90,7 +90,7 @@ test('a driver made after another counts from its own open, in a session of its 
 });
 
 test("a statement sent behind a failed open reports the open's failure, not its own", async () => {
-  const { driver } = createAndroidSqlite('journal', new Uint8Array(32));
+  const { driver } = createNativeSqlite('journal', new Uint8Array(32));
   const read = driver.query('SELECT 1');
   await flush();
 
@@ -103,7 +103,7 @@ test("a statement sent behind a failed open reports the open's failure, not its 
 });
 
 test('a statement that fails on its own reports its own error', async () => {
-  const { driver } = createAndroidSqlite('journal');
+  const { driver } = createNativeSqlite('journal');
   const read = driver.query('SELECT nope');
   await flush();
   sent[0].answer();
@@ -139,7 +139,7 @@ test('the start-over wipe names the database it deletes', async () => {
    session, sent only once the close has answered, since the plugin orders
    calls within a session and not across two. */
 test('a file operation made after the close waits for it, then goes on a session of its own', async () => {
-  const { driver, fileOps } = createAndroidSqlite('journal');
+  const { driver, fileOps } = createNativeSqlite('journal');
   const closed = driver.close();
   const check = fileOps.preMigrationCopyIsUsable();
   await flush();

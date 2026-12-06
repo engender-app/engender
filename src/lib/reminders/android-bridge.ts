@@ -1,4 +1,4 @@
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
 import type { Reminder } from '$lib/data/types';
 import type { QuietHours } from '$lib/unprompted/quietHours';
 import type { PendingDoseAction } from './doseActions';
@@ -76,4 +76,4 @@ interface AndroidRemindersBridge {
   clearDoseActions(options: { ids: string[] }): Promise<void>;
 }
 
-export const androidReminders = registerAndroidPlugin<AndroidRemindersBridge>(androidPluginOwners.reminders);
+export const androidReminders = registerNativePlugin<AndroidRemindersBridge>(nativePluginOwners.reminders);

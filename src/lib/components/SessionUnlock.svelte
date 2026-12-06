@@ -19,7 +19,7 @@
   import { reopenJournalAfterUnlock, resetApp } from '$lib/stores/boot.svelte';
   import { confirmWithBiometrics } from '$lib/lock/android-key';
   import { lockAfterNote } from '$lib/lock/lock-after-words';
-  import { androidKeystore } from '$lib/lock/keystore-bridge';
+  import { nativeKeystore } from '$lib/lock/keystore-bridge';
   import { isAndroid } from '$lib/platform';
   import { appWordmark } from '$lib/disguise/identity';
   import { openApp } from '$lib/motion/appOpening';
@@ -170,7 +170,7 @@
     error = '';
     const current = beginSessionUnlock();
     try {
-      const result = await confirmWithBiometrics(androidKeystore, {
+      const result = await confirmWithBiometrics(nativeKeystore, {
         title: m.ak_prompt_title(),
         cancel: m.ak_prompt_cancel(),
         deviceCredential

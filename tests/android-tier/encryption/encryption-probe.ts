@@ -5,7 +5,7 @@
    covers the real key's authentication requirement separately. */
 
 import { boot } from '../../../src/lib/data/sqlite/boot.ts';
-import { createAndroidSqlite } from '../../../src/lib/data/sqlite/android-driver.ts';
+import { createNativeSqlite } from '../../../src/lib/data/sqlite/android-driver.ts';
 import { openJournal } from '../../../src/lib/data/journal/journal.ts';
 import { appPrivatePhotoFiles } from '../../../src/lib/data/photos/android-file-store.ts';
 import { encryptedFileStore } from '../../../src/lib/data/photos/encrypted-file-store.ts';
@@ -71,7 +71,7 @@ async function sentinelJpeg(): Promise<Uint8Array<ArrayBuffer>> {
 async function run() {
   const result: Record<string, unknown> = {};
 
-  const { driver, fileOps, requestPersistentStorage } = createAndroidSqlite(PROBE_DATABASE, DATA_KEY);
+  const { driver, fileOps, requestPersistentStorage } = createNativeSqlite(PROBE_DATABASE, DATA_KEY);
   const booted = await boot({ createDriver: () => driver, fileOps, requestPersistentStorage });
   if (booted.phase === 'error') throw booted.error;
 

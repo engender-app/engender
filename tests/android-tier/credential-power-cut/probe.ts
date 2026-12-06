@@ -3,9 +3,9 @@ import { readKeystoreFile, writeKeystoreFile, KEYSTORE_FILE } from '../../../src
 import { changeJournalPassphrase, unlockJournalPassphrase } from '../../../src/lib/data/journal-passphrase';
 import { changeJournalPin, unlockJournalPin } from '../../../src/lib/data/journal-pin';
 import { combinePinWithDevice, keystoreDeviceBinding } from '../../../src/lib/data/device-secret';
-import { androidKeystore } from '../../../src/lib/lock/keystore-bridge';
+import { nativeKeystore } from '../../../src/lib/lock/keystore-bridge';
 import { androidPinBinding } from '../../../src/lib/data/pin-binding-bridge';
-import { createAndroidSqlite } from '../../../src/lib/data/sqlite/android-driver';
+import { createNativeSqlite } from '../../../src/lib/data/sqlite/android-driver';
 
 type Credential = 'passphrase' | 'pin';
 const secrets = { passphrase: ['durability old passphrase', 'durability new passphrase'], pin: ['1234', '5678'] };
@@ -16,7 +16,7 @@ const marker = 'synthetic credential durability record';
 const fast = { memorySize: 256, iterations: 1, parallelism: 1, hashLength: 32 };
 
 async function checkJournal(key: Uint8Array, seed = false): Promise<boolean> {
-  const { driver } = createAndroidSqlite(database, key);
+  const { driver } = createNativeSqlite(database, key);
   try {
     if (seed) {
       await driver.exec('CREATE TABLE IF NOT EXISTS durability (id INTEGER PRIMARY KEY, note TEXT)');
@@ -44,7 +44,7 @@ const probe = {
       if (adopted?.secretSource !== type) throw new Error('released OPFS adoption did not retain its credential type');
     } else await writeKeystoreFile(metadata);
     // Moving from a device mode to a secret erases only the old device wrap.
-    await androidKeystore.erase();
+    await nativeKeystore.erase();
     if ((await readKeystoreFile())?.secretSource !== type) throw new Error('device-binding cleanup erased the new credential');
     try { if (!await checkJournal(key, true)) throw new Error('fixture journal did not save'); }
     finally { key.fill(0); }

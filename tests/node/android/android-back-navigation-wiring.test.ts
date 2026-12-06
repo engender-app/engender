@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { resolveAndroidBackAction } from '../../../src/lib/native/back-navigation';
-import { requiredAndroidPluginNames } from '../../../src/lib/native/plugin-registry';
+import { requiredNativePluginNames } from '../../../src/lib/native/plugin-registry';
 
 /* NAV-002: the previous version of this test passed by grepping
    +layout.svelte's source text for `addListener('backButton'` and
@@ -61,6 +61,6 @@ describe('android predictive back', () => {
 
 describe('android back button plugin requirement', () => {
   it('requires the Capacitor App plugin at startup', () => {
-    expect(requiredAndroidPluginNames).toContain('App');
+    expect(requiredNativePluginNames).toContain('App');
   });
 });

@@ -72,7 +72,7 @@ import { activateLanguagePreference, applyCachedBootPreferences, attachPreferenc
 import { beginSessionUnlock, isLocked, markUnlocked } from './lock.svelte';
 import { UnlockCancelledError } from '../lock/unlock-attempt';
 import { openAndroidDataKey, type UnlockRequest } from '../lock/android-key';
-import { androidKeystore } from '../lock/keystore-bridge';
+import { nativeKeystore } from '../lock/keystore-bridge';
 import { demoPreferences, persona } from '../data/demo/persona';
 import { getLocale } from '$lib/paraglide/runtime';
 import { PREFERENCE_DEFAULTS, type PreferenceKey } from '../data/prefs/catalogue';
@@ -519,7 +519,7 @@ async function resetAppOwned(next: keyof typeof RESET_DESTINATION = 'welcome'): 
       ? androidResetTargets({
           deleteDatabase: () => deleteAndroidDatabase(JOURNAL_DATABASE),
           deletePhotos: () => androidPhotos.removeDirectory({ directory: 'photos' }),
-          eraseKey: () => androidKeystore.erase(),
+          eraseKey: () => nativeKeystore.erase(),
           wipeDeviceState: () => androidDeviceReset.wipe()
         })
       : {}),
@@ -774,7 +774,7 @@ async function submitDeviceBoundSetup(options?: { authRequired?: boolean }): Pro
   if (isAndroid()) {
     const authRequired = options?.authRequired ?? true;
     const result = await initializeJournal(() => openAndroidDataKey(
-      androidKeystore,
+      nativeKeystore,
       {
         title: '',
         subtitle: '',
@@ -863,7 +863,7 @@ function prepareProtectionChange<T>(
       passphrase: unlockJournalPassphrase,
       biometric: unlockJournalBiometric,
       recovery: secret => verifyRecoveryKey(secret, check),
-      androidBiometric: async () => (await androidKeystore.confirm({ ...prompt, deviceCredential: false })).outcome
+      androidBiometric: async () => (await nativeKeystore.confirm({ ...prompt, deviceCredential: false })).outcome
     }),
     mutate: check => mutate(key!, check)
   });
@@ -948,7 +948,7 @@ async function changeAccessModeWithoutPending(
         .map((b) => b.toString(16).padStart(2, '0'))
         .join('');
       current();
-      const wrapped = await androidKeystore.wrap({ hexKey, authRequired }).catch((error) => {
+      const wrapped = await nativeKeystore.wrap({ hexKey, authRequired }).catch((error) => {
         // Rejection can follow native publication. Only an explicit
         // noDeviceCredential outcome guarantees nothing changed.
         doNotRestorePending();
@@ -994,7 +994,7 @@ async function changeAccessModeWithoutPending(
   // cleanup fails. A retry must authenticate that protection, not reuse
   // the former web device-bound exception. Failure still reports incomplete.
   try {
-    if (isAndroid()) await androidKeystore.erase();
+    if (isAndroid()) await nativeKeystore.erase();
     else await removeDeviceBoundJournal();
   } catch (error) {
     dispatch({ type: 'access-mode-changed', accessMode: target });
@@ -1027,7 +1027,7 @@ export async function openAndroidJournal(request: UnlockRequest): Promise<void> 
   const current = beginSessionUnlock();
   let result;
   try {
-    result = await openAndroidDataKey(androidKeystore, request);
+    result = await openAndroidDataKey(nativeKeystore, request);
   } catch (error) {
     current();
     /* The bridge itself failed - no plugin, no keystore, a platform that

@@ -1,4 +1,4 @@
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
 
 interface AndroidPrintJob {
   /** What the print dialog and the resulting file are named. */
@@ -9,4 +9,4 @@ interface AndroidPrintBridge {
   print(job: AndroidPrintJob): Promise<void>;
 }
 
-export const androidPrint = registerAndroidPlugin<AndroidPrintBridge>(androidPluginOwners.print);
+export const androidPrint = registerNativePlugin<AndroidPrintBridge>(nativePluginOwners.print);

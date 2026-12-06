@@ -19,7 +19,7 @@ let lastAttemptAt = 0;
 
 const MIN_GAP_MS = 60 * 1000;
 
-/* The failure notice, under the unprompted registry's rules. It lives here rather than in runAndroidAutoExport because a
+/* The failure notice, under the unprompted registry's rules. It lives here rather than in runNativeAutoExport because a
    notification is only ever right for the scheduled path, and because
    holding one needs the next tick: a failure inside quiet hours sets
    `heldExportFailureNotice` and a later check outside the window posts it,
@@ -112,7 +112,7 @@ async function run(owner: AbortController, now: number) {
     await syncFromFolder(status, owner.signal);
     owner.signal.throwIfAborted();
     // Packing stays deferred until this Android-only check runs.
-    const { runAndroidAutoExport } = await import('./android-auto-export');
+    const { runNativeAutoExport } = await import('./native-auto-export');
     if (status.lastSnapshotAt != null && (prefs.lastBackupAt == null || status.lastSnapshotAt > prefs.lastBackupAt)) {
       prefs.lastBackupAt = status.lastSnapshotAt;
       prefs.backupNoticeDismissed = false;
@@ -125,7 +125,7 @@ async function run(owner: AbortController, now: number) {
     const snapshot = await journal.archive.snapshot();
     owner.signal.throwIfAborted();
     const snapshotAt = Date.now();
-    const result = await runAndroidAutoExport(
+    const result = await runNativeAutoExport(
       {
         snapshot,
         snapshotAt,

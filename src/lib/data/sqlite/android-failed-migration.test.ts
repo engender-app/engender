@@ -25,7 +25,7 @@ vi.mock('@capacitor/core', () => ({
   registerPlugin: () => new Proxy({}, { get: (_target, method: string) => (options: unknown) => plugin.current[method](options) })
 }));
 
-const { createAndroidSqlite } = await import('./android-driver.ts');
+const { createNativeSqlite } = await import('./android-driver.ts');
 const { boot } = await import('./boot.ts');
 const { runMigrations } = await import('./migration-runner.ts');
 
@@ -61,7 +61,7 @@ afterEach(() => {
 });
 
 async function failedBoot() {
-  const sqlite = createAndroidSqlite('journal');
+  const sqlite = createNativeSqlite('journal');
   const result = await boot({
     createDriver: () => sqlite.driver,
     fileOps: sqlite.fileOps,
@@ -105,7 +105,7 @@ test('restoring the copy after the failure brings back the journal the update st
 });
 
 test('the failure screen still hears "no copy" when there is none', async () => {
-  const sqlite = createAndroidSqlite('journal');
+  const sqlite = createNativeSqlite('journal');
   await sqlite.driver.getUserVersion();
   await sqlite.driver.close();
 
@@ -113,7 +113,7 @@ test('the failure screen still hears "no copy" when there is none', async () => 
 });
 
 test('a driver that is still open keeps its file operations in its own sequence', async () => {
-  const sqlite = createAndroidSqlite('journal');
+  const sqlite = createNativeSqlite('journal');
   await sqlite.fileOps.copyDatabaseFile();
   expect(await sqlite.fileOps.preMigrationCopyIsUsable()).toBe(true);
 

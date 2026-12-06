@@ -2,7 +2,7 @@
    Decoupled so photo file store creation never instantiates an unmanaged SQLite connection. */
 
 import { JOURNAL_DATABASE } from '../data/legacy-journal';
-import { createAndroidSqlite } from '../data/sqlite/android-driver';
+import { createNativeSqlite } from '../data/sqlite/android-driver';
 import { createEncryptedWebSqlite } from '../data/sqlite/mc-driver';
 import type { WebSqlite } from '../data/sqlite/driver';
 import type { SqliteDriver } from '../data/sqlite/driver';
@@ -23,7 +23,7 @@ export function journalPhotoFiles(dataKey: Uint8Array<ArrayBuffer>): PhotoFileSt
 /** SQLite driver and migration file ops for the current platform. */
 export function createJournalSqlite(dataKey: Uint8Array<ArrayBuffer>): WebSqlite {
   if (isAndroid()) {
-    return createAndroidSqlite(JOURNAL_DATABASE, dataKey);
+    return createNativeSqlite(JOURNAL_DATABASE, dataKey);
   }
   return createEncryptedWebSqlite(JOURNAL_DATABASE, dataKey);
 }

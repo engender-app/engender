@@ -1,8 +1,8 @@
 import { test, expect, vi } from 'vitest';
 
 vi.mock('$lib/native/plugin-registry', () => ({
-  registerAndroidPlugin: () => ({}),
-  androidPluginOwners: () => ({})
+  registerNativePlugin: () => ({}),
+  nativePluginOwners: () => ({})
 }));
 
 import * as androidDriver from '../data/sqlite/android-driver';
@@ -20,7 +20,7 @@ import type { WebSqlite } from '../data/sqlite/driver';
 
 
 test('photoFiles store creation is decoupled from SQLite driver creation', () => {
-  const androidSpy = vi.spyOn(androidDriver, 'createAndroidSqlite');
+  const androidSpy = vi.spyOn(androidDriver, 'createNativeSqlite');
   const mcSpy = vi.spyOn(mcDriver, 'createEncryptedWebSqlite');
 
   const key = new Uint8Array(32);

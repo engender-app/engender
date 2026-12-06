@@ -2,7 +2,7 @@
   import { intlLocale } from '$lib/data/dates';
   import { m } from '$lib/paraglide/messages';
   import { runExport, type ExportPath } from '$lib/data/archive/backup';
-  import { runAndroidAutoExport } from '$lib/data/archive/android-auto-export';
+  import { runNativeAutoExport } from '$lib/data/archive/native-auto-export';
   import { androidAutoExport, type AutoExportStatus, type FolderSyncOutcome } from '$lib/data/archive/android-auto-export-bridge';
   import { backupAgeDays, backupStanding } from '$lib/data/backupHealth';
   import { preferencesAttached, prefs } from '$lib/data/prefs/store.svelte';
@@ -427,7 +427,7 @@
     try {
       const snapshot = await journal.archive.snapshot();
       const snapshotAt = Date.now();
-      const result = await runAndroidAutoExport(
+      const result = await runNativeAutoExport(
         {
           snapshot,
           snapshotAt,

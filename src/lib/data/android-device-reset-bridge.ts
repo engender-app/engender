@@ -6,12 +6,12 @@
    files, the alarms scheduled off the first of them, and the Keystore alias the backup
    password is wrapped under. */
 
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
 
 interface AndroidDeviceResetBridge {
   wipe(): Promise<void>;
 }
 
-export const androidDeviceReset = registerAndroidPlugin<AndroidDeviceResetBridge>(
-  androidPluginOwners.deviceReset
+export const androidDeviceReset = registerNativePlugin<AndroidDeviceResetBridge>(
+  nativePluginOwners.deviceReset
 );

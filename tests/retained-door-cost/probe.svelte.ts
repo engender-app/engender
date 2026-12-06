@@ -10,7 +10,7 @@ import '../../src/lib/styles/kit.css';
 import '../../src/lib/motion/press.css';
 import '../../src/lib/motion/materials.css';
 import { boot } from '../../src/lib/data/sqlite/boot';
-import { createAndroidSqlite } from '../../src/lib/data/sqlite/android-driver';
+import { createNativeSqlite } from '../../src/lib/data/sqlite/android-driver';
 import { openJournal } from '../../src/lib/data/journal/journal';
 import { recordingDriver } from '../../src/lib/data/sqlite/test-support/recording-driver';
 import { encryptedFileStore } from '../../src/lib/data/photos/encrypted-file-store';
@@ -47,7 +47,7 @@ async function main() {
   window.__retainedDoorStage = 'fixture';
   document.documentElement.dataset.palette = 'rose';
   document.documentElement.dataset.theme = 'light';
-  const native = createAndroidSqlite('retained-door-cost.sqlite3', key);
+  const native = createNativeSqlite('retained-door-cost.sqlite3', key);
   const booted = await boot({ createDriver: () => native.driver, fileOps: native.fileOps });
   if (booted.phase === 'error') throw booted.error;
   const files = encryptedFileStore(appPrivatePhotoFiles('long-journal-photos'), key);
@@ -248,7 +248,7 @@ async function main() {
         target.remove();
       }
     }
-    return { build: __RETAINED64_BUILD__, summary, generatedInMs, driver: 'native SQLCipher createAndroidSqlite with recordingDriver',
+    return { build: __RETAINED64_BUILD__, summary, generatedInMs, driver: 'native SQLCipher createNativeSqlite with recordingDriver',
       userAgent: navigator.userAgent, samples };
   } finally {
     setReadRecording(false);

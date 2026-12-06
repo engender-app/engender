@@ -11,14 +11,14 @@
    so the two disagree whenever someone runs the app dark on a light phone
    or the other way round. The resolved theme is what this hands down. */
 
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
 import { isAndroid } from '$lib/platform';
 
 interface StatusBarAppearanceBridge {
   setLightIcons(options: { light: boolean }): Promise<void>;
 }
 
-const bridge = registerAndroidPlugin<StatusBarAppearanceBridge>(androidPluginOwners.statusBar);
+const bridge = registerNativePlugin<StatusBarAppearanceBridge>(nativePluginOwners.statusBar);
 
 /** `light` is the *background* the bar sits on, which is the theme's own
     sense of the word; the native side turns that into dark glyphs. A

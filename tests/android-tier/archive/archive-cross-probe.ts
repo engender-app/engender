@@ -11,7 +11,7 @@
    portable preferences, device-local preferences, and wrong-password wording parity. */
 
 import { boot } from '../../../src/lib/data/sqlite/boot.ts';
-import { createAndroidSqlite } from '../../../src/lib/data/sqlite/android-driver.ts';
+import { createNativeSqlite } from '../../../src/lib/data/sqlite/android-driver.ts';
 import { createEncryptedWebSqlite } from '../../../src/lib/data/sqlite/mc-driver.ts';
 import { openJournal, type Journal } from '../../../src/lib/data/journal/journal.ts';
 import { appPrivatePhotoFiles } from '../../../src/lib/data/photos/android-file-store.ts';
@@ -87,7 +87,7 @@ async function openHandle(
     return { driver: booted.driver, journal, files, close: () => booted.driver.close() };
   }
 
-  const sqlite = createAndroidSqlite(databaseName, encrypted ? ANDROID_KEY : undefined);
+  const sqlite = createNativeSqlite(databaseName, encrypted ? ANDROID_KEY : undefined);
   const files = encrypted ? encryptedFileStore(appPrivatePhotoFiles(photoRoot), ANDROID_KEY) : appPrivatePhotoFiles(photoRoot);
   const booted = await boot({ createDriver: () => sqlite.driver, fileOps: sqlite.fileOps, requestPersistentStorage: sqlite.requestPersistentStorage });
   if (booted.phase === 'error') throw booted.error;

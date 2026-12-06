@@ -78,7 +78,7 @@ function sequencer(): () => Stamp {
   return () => ({ session, seq: next++ });
 }
 
-export function createAndroidSqlite(databaseName: string, dataKey?: Uint8Array): WebSqlite {
+export function createNativeSqlite(databaseName: string, dataKey?: Uint8Array): WebSqlite {
   const stamp = sequencer();
 
   /* Sent here rather than awaited, so construction stays synchronous the

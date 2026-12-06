@@ -28,7 +28,7 @@ const outsideOwners = new Set([
   'src/lib/components/JournalGate.svelte',
   'src/lib/components/PrintLetterhead.svelte',
   'src/lib/components/SessionUnlock.svelte',
-  'src/lib/data/archive/android-auto-export.ts',
+  'src/lib/data/archive/native-auto-export.ts',
   'src/lib/data/archive/backup.ts',
   // Names the backup file in the picked folder, disguised as Android's are.
   'src/lib/data/archive/web-folder-backup.ts',
@@ -40,8 +40,8 @@ const outsideOwners = new Set([
   'src/routes/onboarding/+page.svelte'
 ]);
 const nonPreferenceDisguiseReads = new Map([
-  ['src/lib/native/plugin-registry.ts', 'androidPluginOwners.disguise'],
-  ['src/lib/disguise/android-bridge.ts', 'androidPluginOwners.disguise'],
+  ['src/lib/native/plugin-registry.ts', 'nativePluginOwners.disguise'],
+  ['src/lib/disguise/android-bridge.ts', 'nativePluginOwners.disguise'],
   ['src/lib/onboarding/complete.ts', 'completion.disguise']
 ]);
 

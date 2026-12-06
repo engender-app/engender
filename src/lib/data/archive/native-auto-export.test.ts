@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { PREFERENCE_DEFAULTS } from '../prefs/catalogue.ts';
 import type { ArchiveSnapshot } from '../journal/archive.ts';
 import { emptyArchiveJournal } from '../journal/archiveSections.ts';
-import { isDue, runAndroidAutoExport } from './android-auto-export.ts';
+import { isDue, runNativeAutoExport } from './native-auto-export.ts';
 import { nextDueAt } from './backup-schedule.ts';
 import { androidAutoExport } from './android-auto-export-bridge.ts';
 
@@ -31,7 +31,7 @@ const snapshot: ArchiveSnapshot = {
   }
 };
 
-describe('runAndroidAutoExport', () => {
+describe('runNativeAutoExport', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(androidAutoExport.status).mockResolvedValue({
@@ -74,7 +74,7 @@ describe('runAndroidAutoExport', () => {
       files: [{ name: 'held.jpg', length: 1 }],
       readFile: async () => { reading(); return new Promise<Uint8Array>(() => {}); }
     };
-    const pending = runAndroidAutoExport({ snapshot: source, preferences: PREFERENCE_DEFAULTS },
+    const pending = runNativeAutoExport({ snapshot: source, preferences: PREFERENCE_DEFAULTS },
       { watch: { signal: stop.signal }, recordBackup: vi.fn() });
     await started;
     stop.abort();
@@ -86,7 +86,7 @@ describe('runAndroidAutoExport', () => {
   test('streams bounded pieces before recording a verified backup', async () => {
     let recorded: number | null = null;
 
-    const result = await runAndroidAutoExport(
+    const result = await runNativeAutoExport(
       {
         snapshot,
         preferences: { ...PREFERENCE_DEFAULTS, name: 'Alicja' }
@@ -117,7 +117,7 @@ describe('runAndroidAutoExport', () => {
   test('staging is not reported as a verified delivered backup', async () => {
     vi.mocked(androidAutoExport.finishBackup).mockResolvedValue({ writtenAt: null, staged: true });
     const recordBackup = vi.fn();
-    expect(await runAndroidAutoExport(
+    expect(await runNativeAutoExport(
       { snapshot, snapshotAt: 11, preferences: PREFERENCE_DEFAULTS },
       { now: () => 17, scheduled: true, recordBackup }
     )).toEqual({ outcome: 'staged' });
@@ -127,7 +127,7 @@ describe('runAndroidAutoExport', () => {
 
   test('backup age uses snapshot capture while result uses verified delivery', async () => {
     const recordBackup = vi.fn();
-    expect(await runAndroidAutoExport(
+    expect(await runNativeAutoExport(
       { snapshot, snapshotAt: 11, preferences: PREFERENCE_DEFAULTS },
       { now: () => 17, recordBackup }
     )).toEqual({ outcome: 'ok', writtenAt: 12345 });
@@ -137,7 +137,7 @@ describe('runAndroidAutoExport', () => {
   test('a missing verification receipt never stamps backup success', async () => {
     vi.mocked(androidAutoExport.finishBackup).mockResolvedValue({ writtenAt: null });
     const recordBackup = vi.fn();
-    expect(await runAndroidAutoExport(
+    expect(await runNativeAutoExport(
       { snapshot, preferences: PREFERENCE_DEFAULTS }, { recordBackup }
     )).toEqual({ outcome: 'failed', reason: 'verification-failed' });
     expect(recordBackup).not.toHaveBeenCalled();
@@ -145,7 +145,7 @@ describe('runAndroidAutoExport', () => {
 
   test('native scheduled delivery owns bounded retry', async () => {
     vi.mocked(androidAutoExport.finishBackup).mockRejectedValue(new Error('destination-full'));
-    expect(await runAndroidAutoExport(
+    expect(await runNativeAutoExport(
       { snapshot, preferences: PREFERENCE_DEFAULTS },
       { scheduled: true, recordBackup: vi.fn() }
     )).toEqual({ outcome: 'failed', reason: 'destination-full' });
@@ -153,7 +153,7 @@ describe('runAndroidAutoExport', () => {
   });
 
   test('scheduled backups use a neutral file name while disguised', async () => {
-    await runAndroidAutoExport(
+    await runNativeAutoExport(
       { snapshot, preferences: { ...PREFERENCE_DEFAULTS, name: 'Alicja', disguise: true } },
       { now: () => 17, recordBackup: () => {} }
     );
@@ -167,7 +167,7 @@ describe('runAndroidAutoExport', () => {
   test('asks for a new destination and disables schedule when destination access is revoked', async () => {
     vi.mocked(androidAutoExport.finishBackup).mockRejectedValue(new Error('destination-revoked'));
 
-    const result = await runAndroidAutoExport(
+    const result = await runNativeAutoExport(
       {
         snapshot,
         preferences: { ...PREFERENCE_DEFAULTS, name: 'Alicja' }
@@ -197,7 +197,7 @@ describe('runAndroidAutoExport', () => {
       nextDueAt: null
     });
 
-    const result = await runAndroidAutoExport(
+    const result = await runNativeAutoExport(
       {
         snapshot,
         preferences: { ...PREFERENCE_DEFAULTS, name: 'Alicja' }
@@ -216,7 +216,7 @@ describe('runAndroidAutoExport', () => {
       .mockResolvedValueOnce({ writtenAt: 12345 });
     let recorded: number | null = null;
 
-    const result = await runAndroidAutoExport(
+    const result = await runNativeAutoExport(
       {
         snapshot,
         preferences: { ...PREFERENCE_DEFAULTS, name: 'Alicja' }
@@ -240,7 +240,7 @@ describe('runAndroidAutoExport', () => {
        disguise - which is auto-export-scheduler.ts's business and failureNotice.test.ts's. */
     vi.mocked(androidAutoExport.finishBackup).mockRejectedValue(new Error('destination-revoked'));
 
-    const result = await runAndroidAutoExport(
+    const result = await runNativeAutoExport(
       {
         snapshot,
         preferences: { ...PREFERENCE_DEFAULTS, name: 'Alicja' }
@@ -260,7 +260,7 @@ describe('runAndroidAutoExport', () => {
   test('temporarily unavailable destination keeps the schedule for another check', async () => {
     vi.mocked(androidAutoExport.finishBackup).mockRejectedValue(new Error('destination-unavailable'));
 
-    const result = await runAndroidAutoExport(
+    const result = await runNativeAutoExport(
       {
         snapshot,
         preferences: { ...PREFERENCE_DEFAULTS, name: 'Alicja' }
@@ -275,7 +275,7 @@ describe('runAndroidAutoExport', () => {
   test('destination-full returns failed and does not disable schedule', async () => {
     vi.mocked(androidAutoExport.finishBackup).mockRejectedValue(new Error('destination-full'));
 
-    const result = await runAndroidAutoExport(
+    const result = await runNativeAutoExport(
       {
         snapshot,
         preferences: { ...PREFERENCE_DEFAULTS, name: 'Alicja' }
@@ -292,7 +292,7 @@ describe('runAndroidAutoExport', () => {
       .mockRejectedValueOnce(new Error('partial-write'))
       .mockRejectedValueOnce(new Error('partial-write'));
 
-    const result = await runAndroidAutoExport(
+    const result = await runNativeAutoExport(
       {
         snapshot,
         preferences: { ...PREFERENCE_DEFAULTS, name: 'Alicja' }
@@ -307,7 +307,7 @@ describe('runAndroidAutoExport', () => {
   test('interrupted delivery aborts staging and never stamps success', async () => {
     vi.mocked(androidAutoExport.appendBackup).mockRejectedValueOnce(new Error('bridge interrupted'));
     const recordBackup = vi.fn();
-    const result = await runAndroidAutoExport(
+    const result = await runNativeAutoExport(
       { snapshot, preferences: PREFERENCE_DEFAULTS }, { recordBackup }
     );
     expect(result).toEqual({ outcome: 'failed', reason: 'bridge interrupted' });
@@ -320,7 +320,7 @@ describe('runAndroidAutoExport', () => {
     const encoder = vi.spyOn(globalThis, 'btoa').mockImplementation(() => { throw new Error('encoding failed'); });
     const recordBackup = vi.fn();
     try {
-      const result = await runAndroidAutoExport(
+      const result = await runNativeAutoExport(
         { snapshot, preferences: PREFERENCE_DEFAULTS }, { recordBackup }
       );
       expect(result).toEqual({ outcome: 'failed', reason: 'encoding failed' });
@@ -331,7 +331,7 @@ describe('runAndroidAutoExport', () => {
   });
 
   test('derives key through bridge with fresh salt per archive', async () => {
-    await runAndroidAutoExport(
+    await runNativeAutoExport(
       {
         snapshot,
         preferences: { ...PREFERENCE_DEFAULTS, name: 'Alicja' }
@@ -346,7 +346,7 @@ describe('runAndroidAutoExport', () => {
     expect(firstCall.kdf).toBeDefined();
     expect(firstCall.kdf?.memorySize).toBe(65536);
 
-    await runAndroidAutoExport(
+    await runNativeAutoExport(
       {
         snapshot,
         preferences: { ...PREFERENCE_DEFAULTS, name: 'Alicja' }
@@ -362,7 +362,7 @@ describe('runAndroidAutoExport', () => {
   test('fails when bridge returns no derived key (no password saved)', async () => {
     vi.mocked(androidAutoExport.deriveKey).mockResolvedValue({ key: null });
 
-    const result = await runAndroidAutoExport(
+    const result = await runNativeAutoExport(
       {
         snapshot,
         preferences: { ...PREFERENCE_DEFAULTS, name: 'Alicja' }
@@ -395,7 +395,7 @@ test('next due time and due checks use schedule windows and required prerequisit
 
 /* "Back up now" on the export screen runs this, and it used to swap one word on a disabled
    button for however long packing a decade of photos takes. */
-describe('runAndroidAutoExport progress and cancellation', () => {
+describe('runNativeAutoExport progress and cancellation', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(androidAutoExport.status).mockResolvedValue({
@@ -421,7 +421,7 @@ describe('runAndroidAutoExport progress and cancellation', () => {
   test('reports how much of the archive has been packed', async () => {
     const reports: { done: number; total: number }[] = [];
 
-    const result = await runAndroidAutoExport(
+    const result = await runNativeAutoExport(
       { snapshot, preferences: { ...PREFERENCE_DEFAULTS, name: 'Alicja' } },
       { recordBackup: () => {}, watch: { onProgress: (done, total) => reports.push({ done, total }) } }
     );
@@ -436,7 +436,7 @@ describe('runAndroidAutoExport progress and cancellation', () => {
     stop.abort();
     let recorded: number | null = null;
 
-    const result = await runAndroidAutoExport(
+    const result = await runNativeAutoExport(
       { snapshot, preferences: { ...PREFERENCE_DEFAULTS, name: 'Alicja' } },
       { recordBackup: (at) => (recorded = at), watch: { signal: stop.signal } }
     );
@@ -454,7 +454,7 @@ describe('runAndroidAutoExport progress and cancellation', () => {
     const stop = new AbortController();
     const recordBackup = vi.fn();
     vi.mocked(androidAutoExport.appendBackup).mockImplementationOnce(async () => { stop.abort(); });
-    const result = await runAndroidAutoExport(
+    const result = await runNativeAutoExport(
       { snapshot, preferences: PREFERENCE_DEFAULTS },
       { recordBackup, watch: { signal: stop.signal } }
     );

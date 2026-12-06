@@ -1,7 +1,7 @@
 import { appPrivatePhotoFiles } from '../../../src/lib/data/photos/android-file-store';
 import { encryptedFileStore } from '../../../src/lib/data/photos/encrypted-file-store';
 import { setupJournalPin } from '../../../src/lib/data/journal-pin';
-import { createAndroidSqlite } from '../../../src/lib/data/sqlite/android-driver';
+import { createNativeSqlite } from '../../../src/lib/data/sqlite/android-driver';
 import { boot } from '../../../src/lib/data/sqlite/boot';
 import { openJournal } from '../../../src/lib/data/journal/journal';
 import { openPreferences } from '../../../src/lib/data/prefs/preferences';
@@ -9,7 +9,7 @@ import { localStorageCache, writeCachedAccessMode } from '../../../src/lib/data/
 
 async function seed() {
   const key = await setupJournalPin('1234');
-  const { driver, fileOps } = createAndroidSqlite('engender.sqlite3', key);
+  const { driver, fileOps } = createNativeSqlite('engender.sqlite3', key);
   try {
     const result = await boot({ createDriver: () => driver, fileOps });
     if (result.phase === 'error') throw result.error;

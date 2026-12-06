@@ -9,7 +9,7 @@ import { androidPinBinding } from '../../../src/lib/data/pin-binding-bridge';
 import { localStorageAttempts } from '../../../src/lib/lock/attempt-store';
 import { androidLockTiming, androidPinAttempts, readAndroidPinAccounting } from '../../../src/lib/lock/lock-timing-bridge';
 import { readKeystoreFile } from '../../../src/lib/data/keystore-file';
-import { createAndroidSqlite } from '../../../src/lib/data/sqlite/android-driver';
+import { createNativeSqlite } from '../../../src/lib/data/sqlite/android-driver';
 
 const store = localStorageAttempts();
 const binding = keystoreDeviceBinding(androidPinBinding);
@@ -34,7 +34,7 @@ const probe = {
       { memorySize: 256, iterations: 1, parallelism: 1, hashLength: 32 }, 'pin');
     metadata.pinBinding = 'keystore';
     await writeKeystoreFile(metadata);
-    const { driver } = createAndroidSqlite(database, key);
+    const { driver } = createNativeSqlite(database, key);
     try {
       await driver.exec('CREATE TABLE IF NOT EXISTS accounting (id INTEGER PRIMARY KEY, note TEXT)');
       await driver.run('INSERT OR REPLACE INTO accounting VALUES (1, ?)', [marker]);
@@ -84,7 +84,7 @@ async function verify(pin: string, current: () => void): Promise<PinAttempt> {
         finish: androidPinAttempts.finish
       }
     }, current);
-    const { driver } = createAndroidSqlite(database, key);
+    const { driver } = createNativeSqlite(database, key);
     try {
       if ((await driver.query<{ note: string }>('SELECT note FROM accounting WHERE id = 1'))[0]?.note !== marker) {
         throw new Error('synthetic journal did not reopen');

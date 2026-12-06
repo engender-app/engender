@@ -1,5 +1,5 @@
 import { isAndroid } from '../platform';
-import { androidKeystore } from '../lock/keystore-bridge';
+import { nativeKeystore } from '../lock/keystore-bridge';
 import { keystoreFileExists } from './keystore-file';
 import { webJournalPresent } from './journal-presence';
 import { JOURNAL_DATABASE, legacyStoragePresent } from './legacy-journal';
@@ -20,7 +20,7 @@ export class JournalAlreadyExistsError extends Error {
 export async function journalAccessExists(): Promise<boolean> {
   if (await keystoreFileExists()) return true;
   if (isAndroid()) {
-    if ((await androidKeystore.status()).hasKey) return true;
+    if ((await nativeKeystore.status()).hasKey) return true;
     return (await inspectAndroidJournal(JOURNAL_DATABASE)).exists;
   }
   const root = await navigator.storage.getDirectory();

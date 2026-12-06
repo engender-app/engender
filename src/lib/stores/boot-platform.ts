@@ -27,7 +27,7 @@ import {
 } from '../data/device-bound-journal';
 import { JOURNAL_DATABASE, legacyStoragePresent } from '../data/legacy-journal';
 import { openAndroidDataKey } from '../lock/android-key';
-import { androidKeystore } from '../lock/keystore-bridge';
+import { nativeKeystore } from '../lock/keystore-bridge';
 import type { BootEffect, BootEvent } from './boot-machine';
 
 type BootDispatch = (event: BootEvent) => void;
@@ -84,7 +84,7 @@ export async function performPlatformEffect(effect: PlatformEffect, dispatch: Bo
       /* All three at once (android-survey.ts says why). */
       const survey = await surveyAndroid({
         readKeystoreSource: readKeystoreSourceForBoot,
-        keystoreStatus: () => androidKeystore.status(),
+        keystoreStatus: () => nativeKeystore.status(),
         inspectJournal: () => inspectAndroidJournal(JOURNAL_DATABASE)
       });
       dispatch({ type: 'android-surveyed', ...survey });
@@ -115,7 +115,7 @@ export async function performPlatformEffect(effect: PlatformEffect, dispatch: Bo
       /* Only planned when the survey found a device key
          (describeAndroidBootPlan), so the bridge is not asked again. */
       const result = await openAndroidDataKey(
-        androidKeystore,
+        nativeKeystore,
         { title: '', subtitle: '', cancel: '', deviceCredential: false },
         { hasKey: true }
       );

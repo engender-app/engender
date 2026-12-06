@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
 const native = vi.hoisted(() => ({ getPinWait: vi.fn(), beginPinAttempt: vi.fn(), finishPinAttempt: vi.fn() }));
-vi.mock('../native/plugin-registry', () => ({ androidPluginOwners: { lockTiming: 'LockTiming' }, registerAndroidPlugin: () => native }));
+vi.mock('../native/plugin-registry', () => ({ nativePluginOwners: { lockTiming: 'LockTiming' }, registerNativePlugin: () => native }));
 afterEach(() => { vi.clearAllMocks(); vi.resetModules(); });
 
 test('one document owner follows adoption, admission and token-bound settlement', async () => {

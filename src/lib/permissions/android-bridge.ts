@@ -1,4 +1,4 @@
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
 
 /** What checkSelfPermission says about the two permissions no other plugin
     reads. "not-required" is deliberately not one of them: both are runtime
@@ -16,6 +16,6 @@ interface AndroidPermissionsBridge {
   openAppInfo(): Promise<void>;
 }
 
-export const androidPermissions = registerAndroidPlugin<AndroidPermissionsBridge>(
-  androidPluginOwners.permissions
+export const androidPermissions = registerNativePlugin<AndroidPermissionsBridge>(
+  nativePluginOwners.permissions
 );

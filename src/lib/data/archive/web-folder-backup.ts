@@ -1,5 +1,5 @@
 /* "Back up now" into a folder the person picked, in a browser with the folder picker
-   (Chrome and Edge). The web half of android-auto-export.ts, with the same idea of done: the
+   (Chrome and Edge). The web half of native-auto-export.ts, with the same idea of done: the
    archive is written, read back byte for byte, and opened with the saved backup password
    before it counts as a backup. Android does the last two natively (DeliveredBackup.java);
    here both run in the page.

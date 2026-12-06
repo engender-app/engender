@@ -1,4 +1,4 @@
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
 import type { Argon2Params } from '$lib/crypto/params';
 
 type AutoExportSchedule = 'weekly' | 'monthly';
@@ -59,4 +59,4 @@ interface AndroidAutoExportBridge {
   notifyFailure(options: { title: string; body: string; channelName: string }): Promise<void>;
 }
 
-export const androidAutoExport = registerAndroidPlugin<AndroidAutoExportBridge>(androidPluginOwners.autoExport);
+export const androidAutoExport = registerNativePlugin<AndroidAutoExportBridge>(nativePluginOwners.autoExport);

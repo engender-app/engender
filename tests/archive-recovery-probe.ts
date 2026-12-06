@@ -1,7 +1,7 @@
 import { mount, unmount, flushSync } from 'svelte';
 import { boot } from '../src/lib/data/sqlite/boot';
 import { createEncryptedWebSqlite } from '../src/lib/data/sqlite/mc-driver';
-import { createAndroidSqlite } from '../src/lib/data/sqlite/android-driver';
+import { createNativeSqlite } from '../src/lib/data/sqlite/android-driver';
 import { setupJournalPassphrase, unlockJournalPassphrase } from '../src/lib/data/journal-passphrase';
 import { readKeystoreFile, readKeystoreSource } from '../src/lib/data/keystore-file';
 import { sweepOrphanPhotos } from '../src/lib/data/journal/photos';
@@ -25,7 +25,7 @@ import VoicePlayer from '../src/lib/components/VoicePlayer.svelte';
 import VideoNotePlayer from '../src/lib/components/VideoNotePlayer.svelte';
 import DocumentPage from '../src/routes/media/documents/[id]/+page.svelte';
 import { page } from './browser-tier/screen-router.svelte';
-import { runAndroidAutoExport } from '../src/lib/data/archive/android-auto-export';
+import { runNativeAutoExport } from '../src/lib/data/archive/native-auto-export';
 import { androidAutoExport } from '../src/lib/data/archive/android-auto-export-bridge';
 
 const encode = (bytes: Uint8Array) => {
@@ -42,7 +42,7 @@ export function installRecoveryProbe(kind: 'web' | 'android') {
   let key: Uint8Array<ArrayBuffer>;
   const identity = crypto.randomUUID();
   let files: import('../src/lib/data/journal/journal').PhotoFileStore;
-  const create = () => kind === 'web' ? createEncryptedWebSqlite('recovery.sqlite3', key) : createAndroidSqlite('recovery.sqlite3', key);
+  const create = () => kind === 'web' ? createEncryptedWebSqlite('recovery.sqlite3', key) : createNativeSqlite('recovery.sqlite3', key);
   let opened: Awaited<ReturnType<typeof open>>;
   async function open() {
     const sqlite = create();
@@ -82,7 +82,7 @@ export function installRecoveryProbe(kind: 'web' | 'android') {
       const snapshot = await opened.journal.archive.snapshot();
       if (name === 'automatic') {
         await androidAutoExport.setPassword({ password: RECOVERY_PASSWORD });
-        const result = await runAndroidAutoExport({ snapshot, snapshotAt: Date.now(), preferences: prefs }, { scheduled: true, recordBackup: () => {} });
+        const result = await runNativeAutoExport({ snapshot, snapshotAt: Date.now(), preferences: prefs }, { scheduled: true, recordBackup: () => {} });
         ensure(result.outcome === 'staged', `automatic producer did not stage: ${JSON.stringify(result)}`);
         return { identity, expected, portable, staged: true };
       }

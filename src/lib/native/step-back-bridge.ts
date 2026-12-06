@@ -1,6 +1,6 @@
 /* Capacitor bridge for StepBack. ./step-preview.ts owns the transition. */
 
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
 import type { StepBackBridge } from './step-preview';
 
-export const androidStepBack = registerAndroidPlugin<StepBackBridge>(androidPluginOwners.stepBack);
+export const androidStepBack = registerNativePlugin<StepBackBridge>(nativePluginOwners.stepBack);

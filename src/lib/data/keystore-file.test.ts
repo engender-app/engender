@@ -6,7 +6,7 @@ const native = vi.hoisted(() => ({
   readCredential: vi.fn(), adoptCredential: vi.fn(), writeCredential: vi.fn(), removeCredential: vi.fn()
 }));
 vi.mock('../native/plugin-registry', () => ({
-  androidPluginOwners: { keystore: 'keystore' }, registerAndroidPlugin: () => native
+  nativePluginOwners: { keystore: 'keystore' }, registerNativePlugin: () => native
 }));
 afterEach(() => { vi.unstubAllGlobals(); vi.resetAllMocks(); });
 

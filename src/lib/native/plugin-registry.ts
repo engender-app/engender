@@ -1,6 +1,6 @@
 import { registerPlugin } from '@capacitor/core';
 
-export const androidPluginOwners = {
+export const nativePluginOwners = {
   sqlite: 'data/sqlite/android-driver',
   keystore: 'lock/keystore-bridge',
   pinBinding: 'data/pin-binding-bridge',
@@ -20,71 +20,72 @@ export const androidPluginOwners = {
   nativeCrash: 'native/native-crash-bridge',
   widgetLook: 'native/widget-look',
   // Official @capacitor/app plugin, not one of ours - imported directly
-  // from that package rather than through registerAndroidPlugin() below,
+  // from that package rather than through registerNativePlugin() below,
   // but still asserted at startup like every other required plugin
   // (NAV-002).
   backNavigation: 'native/back-navigation',
 } as const;
 
-type AndroidPluginOwner = (typeof androidPluginOwners)[keyof typeof androidPluginOwners];
+type NativePluginOwner = (typeof nativePluginOwners)[keyof typeof nativePluginOwners];
 
-interface AndroidPluginRegistryEntry {
+interface NativePluginRegistryEntry {
   name: string;
-  owner: AndroidPluginOwner;
+  owner: NativePluginOwner;
 }
 
-const androidPluginRegistry = [
-  { name: 'Sqlite', owner: androidPluginOwners.sqlite },
-  { name: 'Keystore', owner: androidPluginOwners.keystore },
-  { name: 'PinBinding', owner: androidPluginOwners.pinBinding },
-  { name: 'Photos', owner: androidPluginOwners.photos },
-  { name: 'Reminders', owner: androidPluginOwners.reminders },
-  { name: 'AutoExport', owner: androidPluginOwners.autoExport },
-  { name: 'FileDelivery', owner: androidPluginOwners.fileDelivery },
-  { name: 'Disguise', owner: androidPluginOwners.disguise },
-  { name: 'LockTiming', owner: androidPluginOwners.lockTiming },
-  { name: 'ScreenCapture', owner: androidPluginOwners.screenCapture },
-  { name: 'DeviceReset', owner: androidPluginOwners.deviceReset },
-  { name: 'Print', owner: androidPluginOwners.print },
-  { name: 'SensitiveClipboard', owner: androidPluginOwners.sensitiveClipboard },
-  { name: 'Permissions', owner: androidPluginOwners.permissions },
-  { name: 'StatusBarAppearance', owner: androidPluginOwners.statusBar },
-  { name: 'StepBack', owner: androidPluginOwners.stepBack },
-  { name: 'NativeCrash', owner: androidPluginOwners.nativeCrash },
-  { name: 'WidgetLook', owner: androidPluginOwners.widgetLook },
-  { name: 'App', owner: androidPluginOwners.backNavigation },
-] as const satisfies readonly AndroidPluginRegistryEntry[];
 
-/* requiredAndroidPluginNames stays exported for its own test, and cross-checked in
+const nativePluginRegistry = [
+  { name: 'Sqlite', owner: nativePluginOwners.sqlite },
+  { name: 'Keystore', owner: nativePluginOwners.keystore },
+  { name: 'PinBinding', owner: nativePluginOwners.pinBinding },
+  { name: 'Photos', owner: nativePluginOwners.photos },
+  { name: 'Reminders', owner: nativePluginOwners.reminders },
+  { name: 'AutoExport', owner: nativePluginOwners.autoExport },
+  { name: 'FileDelivery', owner: nativePluginOwners.fileDelivery },
+  { name: 'Disguise', owner: nativePluginOwners.disguise },
+  { name: 'LockTiming', owner: nativePluginOwners.lockTiming },
+  { name: 'ScreenCapture', owner: nativePluginOwners.screenCapture },
+  { name: 'DeviceReset', owner: nativePluginOwners.deviceReset },
+  { name: 'Print', owner: nativePluginOwners.print },
+  { name: 'SensitiveClipboard', owner: nativePluginOwners.sensitiveClipboard },
+  { name: 'Permissions', owner: nativePluginOwners.permissions },
+  { name: 'StatusBarAppearance', owner: nativePluginOwners.statusBar },
+  { name: 'StepBack', owner: nativePluginOwners.stepBack },
+  { name: 'NativeCrash', owner: nativePluginOwners.nativeCrash },
+  { name: 'WidgetLook', owner: nativePluginOwners.widgetLook },
+  { name: 'App', owner: nativePluginOwners.backNavigation },
+] as const satisfies readonly NativePluginRegistryEntry[];
+
+/* requiredNativePluginNames stays exported for its own test, and cross-checked in
    android-back-navigation-wiring.test.ts. */
-export const requiredAndroidPluginNames = androidPluginRegistry.map((entry) => entry.name);
+export const requiredNativePluginNames = nativePluginRegistry.map((entry) => entry.name);
 
-const pluginNameByOwner = new Map<AndroidPluginOwner, string>(
-  androidPluginRegistry.map((entry) => [entry.owner, entry.name])
+const pluginNameByOwner = new Map<NativePluginOwner, string>(
+  nativePluginRegistry.map((entry) => [entry.owner, entry.name])
 );
 
-export function registerAndroidPlugin<Bridge>(owner: AndroidPluginOwner): Bridge {
+export function registerNativePlugin<Bridge>(owner: NativePluginOwner): Bridge {
   const pluginName = pluginNameByOwner.get(owner);
   if (!pluginName) {
-    throw new Error(`[android-plugins] Unknown plugin owner: ${owner}`);
+    throw new Error(`[native-plugins] Unknown plugin owner: ${owner}`);
   }
   return registerPlugin<Bridge>(pluginName);
 }
 
-/* assertRequiredAndroidPluginsRegistered stays exported only for its own test. */
-export function assertRequiredAndroidPluginsRegistered(
+/* assertRequiredNativePluginsRegistered stays exported only for its own test. */
+export function assertRequiredNativePluginsRegistered(
   plugins: Record<string, unknown> | null | undefined
 ): void {
   const pluginMap = plugins ?? {};
-  const missing = requiredAndroidPluginNames.filter((pluginName) => !pluginMap[pluginName]);
+  const missing = requiredNativePluginNames.filter((pluginName) => !pluginMap[pluginName]);
   if (!missing.length) return;
   throw new Error(
-    `[android-plugins] Missing required Capacitor plugins at startup: ${missing.join(', ')}.`
+    `[native-plugins] Missing required Capacitor plugins at startup: ${missing.join(', ')}.`
   );
 }
 
 export function assertAndroidRuntimePluginRegistry(): void {
   if (typeof window === 'undefined') return;
   const capacitor = (window as { Capacitor?: { Plugins?: Record<string, unknown> } }).Capacitor;
-  assertRequiredAndroidPluginsRegistered(capacitor?.Plugins);
+  assertRequiredNativePluginsRegistered(capacitor?.Plugins);
 }

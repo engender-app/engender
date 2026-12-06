@@ -5,7 +5,7 @@
    Node tier against a fake, with no @capacitor/core anywhere near it. This
    file is the one line that cannot be. */
 
-import { androidPluginOwners, registerAndroidPlugin } from '../native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '../native/plugin-registry';
 import type { KeystoreBridge } from './android-key.ts';
 
-export const androidKeystore = registerAndroidPlugin<KeystoreBridge>(androidPluginOwners.keystore);
+export const nativeKeystore = registerNativePlugin<KeystoreBridge>(nativePluginOwners.keystore);

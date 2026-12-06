@@ -4,8 +4,8 @@ const setLightIcons = vi.fn(() => Promise.resolve());
 const isAndroid = vi.fn(() => true);
 
 vi.mock('$lib/native/plugin-registry', () => ({
-  androidPluginOwners: { statusBar: 'native/status-bar-bridge' },
-  registerAndroidPlugin: () => ({ setLightIcons })
+  nativePluginOwners: { statusBar: 'native/status-bar-bridge' },
+  registerNativePlugin: () => ({ setLightIcons })
 }));
 vi.mock('$lib/platform', () => ({ isAndroid: () => isAndroid() }));
 

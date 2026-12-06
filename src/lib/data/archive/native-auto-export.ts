@@ -83,7 +83,7 @@ async function nextArchivePiece(body: AsyncGenerator<Uint8Array>, signal?: Abort
    notice now answers to the unprompted registry - a preference, quiet hours
    and the disguise - which is the auto-export scheduler's business, since the
    scheduler is the only caller a notification was ever right for. */
-export async function runAndroidAutoExport(
+export async function runNativeAutoExport(
   source: AndroidAutoExportSource,
   deps: AndroidAutoExportDeps
 ): Promise<AndroidAutoExportResult> {

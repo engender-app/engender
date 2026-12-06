@@ -9,7 +9,7 @@ import { isAndroid } from '../platform';
 import { parseMotifStripes, sunRings } from '../motion/flagSun';
 import { flagField } from '../theme/roles';
 import { MOOD_BLOCK, MOOD_EYE_RADIUS, MOOD_EYES, MOOD_FACES } from '../components/moodFace';
-import { androidPluginOwners, registerAndroidPlugin } from './plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from './plugin-registry';
 
 /** Colours as `#AARRGGBB`, which android.graphics.Color.parseColor reads on every API. */
 export interface WidgetTokens {
@@ -151,11 +151,11 @@ export function readWidgetTokens(doc: Document, palette: string, theme: 'light' 
   }
 }
 
-interface AndroidWidgetLookBridge {
+interface NativeWidgetLookBridge {
   setLook(options: { look: WidgetLook }): Promise<void>;
 }
 
-const bridge = registerAndroidPlugin<AndroidWidgetLookBridge>(androidPluginOwners.widgetLook);
+const bridge = registerNativePlugin<NativeWidgetLookBridge>(nativePluginOwners.widgetLook);
 
 export interface WidgetLookPrefs {
   palette: string;

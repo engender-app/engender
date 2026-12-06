@@ -4,7 +4,7 @@
 
 import { KeystoreUnreadableError, parseKeystore, serializeKeystore, type JournalSecretSource, type KeystoreMetadata } from '../crypto/keystore';
 import { isAndroid } from '../platform';
-import { androidPluginOwners, registerAndroidPlugin } from '../native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '../native/plugin-registry';
 
 interface CredentialWrapBridge {
   readCredential(): Promise<{ initialized: boolean; serialized?: string }>;
@@ -13,7 +13,7 @@ interface CredentialWrapBridge {
   removeCredential(): Promise<void>;
 }
 
-const androidWraps = registerAndroidPlugin<CredentialWrapBridge>(androidPluginOwners.keystore);
+const androidWraps = registerNativePlugin<CredentialWrapBridge>(nativePluginOwners.keystore);
 
 /* Reset also uses this name to keep credential deletion after data deletion. */
 export const KEYSTORE_FILE = 'keystore.json';
