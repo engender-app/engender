@@ -174,7 +174,7 @@
               </button>
               <button
                 type="button"
-                class="kit-row-act"
+                class="kit-row-act comfort-remove"
                 data-comfort-remove={item.id}
                 aria-label={m.comfort_list_remove({ text: item.text })}
                 onclick={() => removeItem(item.id)}
@@ -267,6 +267,12 @@
     z-index: 2;
     /* Picked up, said by an edge rather than the shadow the kit refuses. */
     outline: 1px solid var(--outline);
+  }
+
+  /* The one destructive control on the row, in the ink the kit keeps for
+     destruction (.btn-danger). */
+  .comfort-remove {
+    color: var(--danger);
   }
 
   .comfort-grip {
