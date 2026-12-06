@@ -23,6 +23,14 @@ export function revealTravel({ sectionBottom, regionTop, regionBottom, anchorTop
   return Math.max(0, Math.min(overflow, room));
 }
 
+/** The height `part` of `section` may take for the whole section to fit
+    inside `region` with the follow's margins: on a short screen the editor's
+    scroll pane can be shorter than a 40vh preview plus its Stop button. */
+export function fitHeight(section: HTMLElement, region: HTMLElement, part: HTMLElement): number {
+  const rest = section.getBoundingClientRect().height - part.getBoundingClientRect().height;
+  return region.clientHeight - KEEP - GAP - rest;
+}
+
 /** Follows `section` open inside `region` until its animations finish,
     keeping `anchor` on screen. */
 export function followReveal(section: HTMLElement, region: HTMLElement, anchor: HTMLElement): void {

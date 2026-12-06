@@ -48,7 +48,7 @@
   import { entryContainerName } from '$lib/motion/container.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import { followReveal } from '$lib/components/sectionReveal';
+  import { fitHeight, followReveal } from '$lib/components/sectionReveal';
   import Field from '$lib/components/kit/Field.svelte';
   import PhotoDayPromptSheet from '$lib/components/kit/PhotoDayPromptSheet.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
@@ -424,6 +424,24 @@
     followReveal(sectionEl, region, chipRow);
   }
 
+  /** The live preview opens above the Record button that was just tapped,
+      so on a short screen it opened below the fold and the person had to
+      scroll to see themselves. The preview and Stop are what must be on
+      screen now, not the chip row above them, so the follow is anchored on
+      the section; and where the editor's pane is shorter than a 40vh
+      preview plus Stop (248px against 347 at 360x640), the preview is
+      sized to the pane. Set before the first paint, while mediaIn still
+      holds it at nil, so it never shows at one height and then another. */
+  function revealVideo() {
+    const sectionEl = stepScreen?.querySelector<HTMLElement>('[data-editor-section="video"]');
+    const region = stepScreen?.closest<HTMLElement>('[data-app-scroll-region]');
+    const video = sectionEl?.querySelector<HTMLElement>('.video-preview video');
+    if (!sectionEl || !region || !video) return;
+    const fit = fitHeight(sectionEl, region, video);
+    if (fit < video.getBoundingClientRect().height) video.style.height = `${Math.max(VIDEO_MIN_HEIGHT, fit)}px`;
+    followReveal(sectionEl, region, sectionEl);
+  }
+
   /* Contextual Inline Cards */
   let tryoutsQuery = liveQuery((j) => j.tryouts.getTryouts());
   let activeTryout = $derived(
@@ -712,6 +730,8 @@
   let compressingVideo = $state(false);
 
   const VIDEO_MAX_SECONDS = Math.round(VIDEO_MAX_DURATION_MS / 1000);
+  /** Below this a preview is too small to see a face in; a pane that short scrolls instead. */
+  const VIDEO_MIN_HEIGHT = 120;
 
   async function finishVideo(active: ActiveVideoRecording, owner: AbortController) {
     activeVideo = null;
@@ -762,6 +782,8 @@
       }
       activeVideo = started;
       videoSecondsLeft = VIDEO_MAX_SECONDS;
+      await tick();
+      revealVideo();
       /* The store enforces the cap; the editor collects it through the same
          owner as a tapped Stop. */
       started.capped.then(() => {
@@ -1390,16 +1412,16 @@
             </div>
           {/if}
           {#if activeVideo}
-            <div class="video-preview">
+            <div class="video-preview" in:mediaIn out:crossfade>
               <!-- Muted: routing the microphone back to the speaker would howl. -->
               <!-- svelte-ignore a11y_media_has_caption -->
               <video use:previewStream={activeVideo.stream} muted autoplay playsinline></video>
               <span class="video-countdown">0:{videoSecondsLeft.toString().padStart(2, '0')}</span>
             </div>
           {:else if compressingVideo}
-            <p class="video-hint">{m.video_compressing()}</p>
+            <p class="video-hint" in:mediaIn out:crossfade>{m.video_compressing()}</p>
           {:else}
-            <p class="video-hint">{m.video_recording_hint()}</p>
+            <p class="video-hint" in:mediaIn out:crossfade>{m.video_recording_hint()}</p>
           {/if}
           <div class="photo-row">
             <button
@@ -2330,6 +2352,11 @@
   .video-hint { margin: 0 0 var(--space-3); color: var(--text-2); font-size: 0.85rem; }
   .video-preview { position: relative; margin-bottom: var(--space-3); }
   .video-preview video {
+    /* A fixed height, not the shared rule's max-height alone: until the
+       stream reports its size the element is 150px tall, and the preview
+       grew under the person's eyes a moment after it appeared. The frame is
+       letterboxed inside the box instead. */
+    height: 40vh;
     /* Mirrored, because a preview of your own face that moves the wrong way
        when you do is disorienting. The recording itself is not flipped - only
        what the person sees while framing it. Sizing and background are
