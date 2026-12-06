@@ -96,3 +96,9 @@ test('HRT start is a date set by hand, else the earliest HRT start milestone, el
   assert.deepEqual(hrtStart([ssri, estradiol], null, [milestones[2]]), { epochDay: E_START, source: { kind: 'episode', id: 'e' } });
   assert.equal(hrtStart([ssri], null, [milestones[2]]), null);
 });
+
+test('episodes handed over out of start order still anchor, and start, on the earliest HRT episode', () => {
+  const gel = episode({ id: 'g', drug: 'estradiol gel', drugClass: 'hrt', startEpochDay: epochDayMonthsAgo(E_START, -4) });
+  assert.equal(hrtAnchor([gel, estradiol], null)?.startEpochDay, E_START);
+  assert.deepEqual(hrtStart([gel, estradiol], null, []), { epochDay: E_START, source: { kind: 'episode', id: 'e' } });
+});

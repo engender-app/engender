@@ -92,7 +92,7 @@
 {#snippet hrtStartCard()}
   <div class="regimen-elsewhere">
     <ListCard role={roleAt(activeFlag.roles, SECTION_ROLE.episodes)}>
-      <HrtStartRow start={hrtStart(episodes, prefs.hrtStartEpochDay, milestonesQuery.rows)} />
+      <HrtStartRow start={hrtStart(episodes, prefs.hrtStartEpochDay, milestonesQuery.rows)} ready={!milestonesQuery.loading} />
     </ListCard>
   </div>
 {/snippet}

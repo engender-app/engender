@@ -180,6 +180,12 @@ export type HrtAnchor = Pick<RegimenEpisode, 'drug' | 'startEpochDay' | 'endEpoc
 
 /** Where an HRT start day came from, so a screen can send the person to it. */
 export type HrtStartSource = { kind: 'hand' } | { kind: 'milestone'; id: string } | { kind: 'episode'; id: string };
+export type HrtStart = { epochDay: number; source: HrtStartSource };
+
+/** HRT episodes, earliest start first, whatever order the read handed them in. */
+function hrtEpisodesByStart(episodes: readonly RegimenEpisode[]): RegimenEpisode[] {
+  return episodes.filter((episode) => episode.drugClass === 'hrt').sort((a, b) => a.startEpochDay - b.startEpochDay);
+}
 
 /**
  * The day HRT began, and what says so: a date set by hand (the portable
@@ -191,15 +197,13 @@ export function hrtStart(
   episodes: readonly RegimenEpisode[],
   setByHand: number | null,
   milestones: readonly { id: string; epochDay: number; templateKey: string | null }[]
-): { epochDay: number; source: HrtStartSource } | null {
+): HrtStart | null {
   if (setByHand !== null) return { epochDay: setByHand, source: { kind: 'hand' } };
   const milestone = milestones
     .filter((m) => m.templateKey === 'hrt_start')
     .reduce<(typeof milestones)[number] | null>((first, m) => (first === null || m.epochDay < first.epochDay ? m : first), null);
   if (milestone) return { epochDay: milestone.epochDay, source: { kind: 'milestone', id: milestone.id } };
-  const episode = episodes
-    .filter((e) => e.drugClass === 'hrt')
-    .reduce<RegimenEpisode | null>((first, e) => (first === null || e.startEpochDay < first.startEpochDay ? e : first), null);
+  const [episode] = hrtEpisodesByStart(episodes);
   return episode ? { epochDay: episode.startEpochDay, source: { kind: 'episode', id: episode.id } } : null;
 }
 
@@ -215,7 +219,7 @@ export function hrtStart(
  * without a drug band. Return null when both are absent.
  */
 export function hrtAnchor(episodes: readonly RegimenEpisode[], hrtStartEpochDay: number | null): HrtAnchor | null {
-  const hrt = episodes.filter((episode) => episode.drugClass === 'hrt');
+  const hrt = hrtEpisodesByStart(episodes);
   if (hrt.length === 0 && hrtStartEpochDay === null) return null;
   const drug = (hrt.find((episode) => resolveHormoneDrug(episode.drug) !== null) ?? hrt[0])?.drug ?? '';
   const ends = hrt.map((episode) => episode.endEpochDay);
