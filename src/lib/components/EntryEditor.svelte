@@ -48,7 +48,7 @@
   import { entryContainerName } from '$lib/motion/container.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import { followReveal } from '$lib/components/sectionReveal';
+  import { fitHeight, followReveal } from '$lib/components/sectionReveal';
   import Field from '$lib/components/kit/Field.svelte';
   import PhotoDayPromptSheet from '$lib/components/kit/PhotoDayPromptSheet.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
@@ -424,6 +424,24 @@
     followReveal(sectionEl, region, chipRow);
   }
 
+  /** The live preview opens above the Record button that was just tapped,
+      so on a short screen it opened below the fold and the person had to
+      scroll to see themselves. The preview and Stop are what must be on
+      screen now, not the chip row above them, so the follow is anchored on
+      the section; and where the editor's pane is shorter than a 40vh
+      preview plus Stop (248px against 347 at 360x640), the preview is
+      sized to the pane. Set before the first paint, while mediaIn still
+      holds it at nil, so it never shows at one height and then another. */
+  function revealVideo() {
+    const sectionEl = stepScreen?.querySelector<HTMLElement>('[data-editor-section="video"]');
+    const region = stepScreen?.closest<HTMLElement>('[data-app-scroll-region]');
+    const video = sectionEl?.querySelector<HTMLElement>('.video-preview video');
+    if (!sectionEl || !region || !video) return;
+    const fit = fitHeight(sectionEl, region, video);
+    if (fit < video.getBoundingClientRect().height) video.style.height = `${Math.max(VIDEO_MIN_HEIGHT, fit)}px`;
+    followReveal(sectionEl, region, sectionEl);
+  }
+
   /* Contextual Inline Cards */
   let tryoutsQuery = liveQuery((j) => j.tryouts.getTryouts());
   let activeTryout = $derived(
@@ -712,6 +730,8 @@
   let compressingVideo = $state(false);
 
   const VIDEO_MAX_SECONDS = Math.round(VIDEO_MAX_DURATION_MS / 1000);
+  /** Below this a preview is too small to see a face in; a pane that short scrolls instead. */
+  const VIDEO_MIN_HEIGHT = 120;
 
   async function finishVideo(active: ActiveVideoRecording, owner: AbortController) {
     activeVideo = null;
@@ -762,11 +782,8 @@
       }
       activeVideo = started;
       videoSecondsLeft = VIDEO_MAX_SECONDS;
-      /* The preview opens above the button that was just tapped, so on a
-         short screen it opened below the fold and the person had to scroll
-         to see themselves. */
       await tick();
-      revealSection('video');
+      revealVideo();
       /* The store enforces the cap; the editor collects it through the same
          owner as a tapped Stop. */
       started.capped.then(() => {
