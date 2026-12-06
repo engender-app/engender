@@ -15,7 +15,7 @@ import { chooseLanguage, flushPreferences, prefs, type AppLanguage } from '../pr
 import { PREFERENCE_DEFAULTS } from '../prefs/catalogue';
 import { withHasEntries } from '../acknowledgements';
 import { clearJournal, seedPersonaJournal } from './journal-seed';
-import { demoPreferences } from './persona';
+import { demoPreferences, type PersonaLocale } from './persona';
 import { getLocale } from '$lib/paraglide/runtime';
 
 /* The device sweep records which demo profile it prepared. Any journal
@@ -54,8 +54,22 @@ async function reseed(seed: () => Promise<void>): Promise<void> {
   });
 }
 
+/** The journal a visitor opens on. The hosted demo fills every area, so
+    someone vetting the app sees each screen in use; a development build keeps
+    the persona alone, whose empty areas the walkthrough reviews. Boot seeds
+    the same journal (boot.svelte.ts), in one transaction; this goes through
+    the observed journal so open screens follow, and takes about three
+    seconds behind the bar's busy state. */
+async function seedDemoJournal(locale: PersonaLocale): Promise<void> {
+  await seedPersonaJournal(journal, undefined, locale);
+  if (__PUBLIC_DEMO__) {
+    const { seedFullFixture } = await import('./fullFixture');
+    await seedFullFixture(journal, undefined, locale);
+  }
+}
+
 export async function resetDemo(): Promise<void> {
-  await reseed(() => seedPersonaJournal(journal, undefined, getLocale()));
+  await reseed(() => seedDemoJournal(getLocale()));
 }
 
 /** The public bar's language switch. The persona writes in the app's
@@ -63,7 +77,7 @@ export async function resetDemo(): Promise<void> {
     reloads the page. The theme a visitor picked survives it. */
 export async function switchDemoLanguage(language: AppLanguage): Promise<void> {
   const theme = prefs.theme;
-  await reseed(() => seedPersonaJournal(journal, undefined, language));
+  await reseed(() => seedDemoJournal(language));
   prefs.theme = theme;
   // The switch reloads the page, which would drop writes still in flight.
   await flushPreferences();
