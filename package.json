@@ -28,6 +28,7 @@
     "screenshots": "node scripts/screenshots.mjs",
     "render:mark": "node scripts/render-mark.mjs",
     "render:splash": "node scripts/render-splash.mjs",
+    "render:demo-thumbs": "node scripts/render-demo-thumbs.mjs",
     "deploy:release": "node scripts/journal-release.mjs deploy",
     "deploy:rollback": "node scripts/journal-release.mjs rollback",
     "deploy:list": "node scripts/journal-release.mjs list",

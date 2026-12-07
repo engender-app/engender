@@ -3,13 +3,9 @@
    Exclude framework entry points, test support, generated Paraglide code,
    declarations and standalone typecheck probes. */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import ts from 'typescript';
-import { parse } from 'svelte/compiler';
-
-const ROOT = resolve(__dirname, '../../..');
-const EXTS = ['.ts', '.svelte', '.js', '.svelte.ts', '.svelte.js'];
+import { ROOT, importSpecifiers, resolveSpecifier } from './import-graph';
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -23,72 +19,8 @@ function walk(dir: string, out: string[] = []): string[] {
 
 const isSource = (p: string) => /\.(ts|js|mjs|svelte)$/.test(p);
 
-function resolveSpecifier(from: string, spec: string): string | null {
-  let base: string;
-  if (spec.startsWith('$lib/')) base = join(ROOT, 'src/lib', spec.slice(5));
-  else if (spec.startsWith('.')) base = resolve(dirname(from), spec);
-  else return null;
-  base = base.replace(/\?.*$/, '');
-  const candidates = [base, ...EXTS.map((e) => base + e), ...EXTS.map((e) => join(base, 'index' + e))];
-  return candidates.find((c) => /\.\w+$/.test(c) && safeIsFile(c)) ?? null;
-}
-
-function safeIsFile(p: string): boolean {
-  try {
-    return statSync(p).isFile();
-  } catch {
-    return false;
-  }
-}
-
 /** Entry points the bundler reaches by path, not by import. */
 const ENTRY_POINTS = new Set(['src/lib/data/demo/prewarm.ts']); // vite.config.ts demo build input
-
-/** Read executable imports, including Svelte template expressions. */
-function importSpecifiers(text: string, file: string): string[] {
-  const specifiers: string[] = [];
-  if (file.endsWith('.svelte')) {
-    const literal = (value: unknown): string | null => {
-      if (!value || typeof value !== 'object') return null;
-      const node = value as Record<string, unknown>;
-      return typeof node.value === 'string' ? node.value : null;
-    };
-    const visit = (value: unknown) => {
-      if (Array.isArray(value)) {
-        value.forEach(visit);
-        return;
-      }
-      if (!value || typeof value !== 'object') return;
-      const node = value as Record<string, unknown>;
-      let source: unknown;
-      if (['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration', 'ImportExpression'].includes(String(node.type))) {
-        source = node.source;
-      } else if (node.type === 'NewExpression') {
-        const callee = node.callee as { type?: string; name?: string };
-        if (callee.type === 'Identifier' && callee.name === 'URL') source = (node.arguments as unknown[])[0];
-      }
-      const specifier = literal(source);
-      if (specifier !== null) specifiers.push(specifier);
-      Object.values(node).forEach(visit);
-    };
-    visit(parse(text, { modern: true }));
-  } else {
-    const visit = (node: ts.Node) => {
-      let source: ts.Node | undefined;
-      if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
-        source = node.moduleSpecifier;
-      } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-        source = node.arguments[0];
-      } else if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'URL') {
-        source = node.arguments?.[0];
-      }
-      if (source && ts.isStringLiteralLike(source)) specifiers.push(source.text);
-      ts.forEachChild(node, visit);
-    };
-    visit(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true));
-  }
-  return specifiers;
-}
 
 describe('module importers', () => {
   const all = [

@@ -3,27 +3,26 @@
    worker and a font, 684 KB gzip) that Home never uses. So the thumbnail is
    stored with the fixture instead: demoDocumentThumbs.ts holds the JPEG
    that documents/pdf.ts's renderPdfThumbnail produces for each locale's
-   file. Regenerate it with the same renderer whenever the text, the page
-   or THUMB_EDGE changes. */
+   file, with a hash of what it was rendered from. When the text below, the
+   PDF builder, THUMB_EDGE or THUMB_QUALITY change, tests/node/tooling/
+   demo-document.test.ts fails; run npm run render:demo-thumbs. */
 
 import type { DocumentFile } from '../documents/accept';
 import type { PersonaLocale } from './persona';
 import { DEMO_DOCUMENT_THUMBS } from './demoDocumentThumbs';
 
-const TEXT: Record<PersonaLocale, string> = {
+export const DEMO_DOCUMENT_TEXT: Record<PersonaLocale, string> = {
   en: 'Cleared for surgery.',
   pl: 'Zakwalifikowano do zabiegu.'
 };
 
+/** Anything but Polish is English, as the persona's own text choice is. */
 export function demoPreOpClearance(locale: PersonaLocale): DocumentFile {
-  const thumb = Uint8Array.from(atob(DEMO_DOCUMENT_THUMBS[locale]), (c) => c.charCodeAt(0));
-  return { pdfBytes: demoDocumentPdf(TEXT[locale]), thumb };
+  const key = locale === 'pl' ? 'pl' : 'en';
+  const thumb = Uint8Array.from(atob(DEMO_DOCUMENT_THUMBS[key].jpeg), (c) => c.charCodeAt(0));
+  return { pdfBytes: demoDocumentPdf(DEMO_DOCUMENT_TEXT[key]), thumb };
 }
 
-/** A minimal, valid one-page PDF, built the same way
-    tests/pdf-fixture.mjs is - independently, since src/ cannot import from
-    tests/: precise object offsets are what make this a file pdf.js will
-    actually open, not just a header with bytes after it. */
 export function demoDocumentPdf(text: string): Uint8Array {
   const objects: string[] = [];
   objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';

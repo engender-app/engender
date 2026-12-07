@@ -384,8 +384,7 @@ export async function seedFullFixture(
   // A document attached to the procedure, kind PDF - so documentGroups.ts
   // has a group to draw beside the persona's own unlinked referral, and the
   // PDF thumbnail path (rather than a photo document's) has something to
-  // show. The thumbnail ships already rendered (demoDocument.ts): drawing it
-  // here would hold boot for the 684 KB PDF renderer.
+  // show. The thumbnail ships already rendered (demoDocument.ts).
   const preOpClearanceId = await journal.documents.addDocument(
     { epochDay: today - 405, title: say('Pre-op clearance', 'Kwalifikacja do zabiegu') },
     demoPreOpClearance(locale)
