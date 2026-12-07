@@ -43,7 +43,7 @@
     "check:first-load-budget": "node scripts/check-first-load-budget.mjs",
     "check:progressive-release": "node scripts/check-progressive-release.mjs",
     "benchmark:argon2": "node scripts/benchmark-argon2.mjs",
-    "benchmark:long-journal": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide && svelte-kit sync && node tests/long-journal/run.mjs",
+    "benchmark:long-journal": "node scripts/paraglide.mjs && svelte-kit sync && node tests/long-journal/run.mjs",
     "test:android:disguise-setup": "node tests/android-tier/disguise-setup-probe.mjs",
     "test:android:backup-power-cut": "node tests/android-tier/backup-power-cut.mjs",
     "test:android:lock-gate-back": "node tests/android-tier/lock-gate-back.mjs",

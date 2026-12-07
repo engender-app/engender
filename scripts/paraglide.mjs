@@ -4,7 +4,7 @@
    message-format plugin from a CDN on every build. F-Droid builds from
    source and cannot use either, so the plugin is a pinned dependency and
    the messages go to the compiler as the loader would have handed them
-   over (tests/node/paraglide.test.ts compares the two outputs).
+   over (tests/node/tooling/paraglide.test.ts compares the two outputs).
 
    CLI: node scripts/paraglide.mjs [--outdir ./src/lib/paraglide] */
 import { readFile, mkdir } from 'node:fs/promises';

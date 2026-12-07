@@ -153,7 +153,7 @@ Generated files, and where they come from:
 
 | Generated | Produced by |
 |---|---|
-| `src/lib/paraglide/` | `paraglideVitePlugin` in [vite.config.ts](vite.config.ts), compiled from `messages/*.json` |
+| `src/lib/paraglide/` | `paraglide()` from [scripts/paraglide.mjs](scripts/paraglide.mjs) in [vite.config.ts](vite.config.ts), compiled from `messages/*.json` |
 | `src/lib/pwa/emitted-client-assets.generated.ts` | The `engender:emitted-client-assets` Vite plugin, on every build |
 | `static/tesseract/`, `static/pdf-fonts/` | [scripts/prepare-vendor-assets.mjs](scripts/prepare-vendor-assets.mjs) (runs on `postinstall` and `build`), copied from `node_modules` |
 | `android/app/src/main/assets/public` and Capacitor plugin glue | `npx cap sync android` |
