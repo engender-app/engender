@@ -249,6 +249,19 @@ describe('the handover', () => {
     vi.useRealTimers();
   });
 
+  it('still waits for another arrival while the sun opens', () => {
+    vi.useFakeTimers();
+    const screen = { reads: false, arriving: 280, sun: 1140 };
+    const { doc, classes, play } = handoverDoc(screen);
+    answerSplash(doc);
+    play(0, 16, 33, 50, 66);
+    expect(classes.has('is-leaving')).toBe(false);
+    screen.arriving = 0;
+    play(83, 100, 116, 133);
+    expect(classes.has('is-leaving')).toBe(true);
+    vi.useRealTimers();
+  });
+
   it('crosses at the cap when the screen never settles or no frames come', () => {
     vi.useFakeTimers();
     const { doc, classes } = handoverDoc({ reads: true, arriving: 0 });
