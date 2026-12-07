@@ -16,9 +16,6 @@ const REMOVE_AFTER_MS = 800;
     its reads answered (motion/quickFrames.ts says what counts as quick). */
 const QUICK_FRAMES = 3;
 const HOLD_CAP_MS = 2500;
-/** The flag sun opens ring by ring for over a second, behind the content.
-    The mark does not wait for it, so the rings finish in view. */
-const UNHELD_ARRIVAL = '[data-flag-sun]';
 const HELD_READS = '[data-app-root] [data-read-reserve-hold], [data-app-root] [data-gate-skeleton]';
 
 /** Whether the first frame may hand over: boot has answered, and the
@@ -54,18 +51,8 @@ function whenSettled(doc: Document, view: Window, go: () => void): void {
   afterQuickFrames(view, go, { count: QUICK_FRAMES, capMs: HOLD_CAP_MS, busy: () => stillArriving(doc) });
 }
 
-/** A held read, or a finite animation still running on the screen; loops
-    such as a skeleton's sweep never end, so they do not count, and neither
-    does the flag sun's entrance. */
+/** A read still held. The arrivals that answered reads start are not
+    waited for: they play as the screen fades in. */
 function stillArriving(doc: Document): boolean {
-  if (doc.querySelector(HELD_READS)) return true;
-  const root = doc.querySelector('[data-app-root]');
-  return !!root
-    ?.getAnimations({ subtree: true })
-    .some(
-      (animation) =>
-        animation.playState === 'running' &&
-        animation.effect?.getComputedTiming().endTime !== Infinity &&
-        !(animation.effect as KeyframeEffect | null)?.target?.closest(UNHELD_ARRIVAL)
-    );
+  return !!doc.querySelector(HELD_READS);
 }
