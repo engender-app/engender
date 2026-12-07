@@ -33,7 +33,7 @@ export function wasmDir() {
   return join(process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache'), 'engender', 'wasm', hash.digest('hex').slice(0, 16));
 }
 
-/** Checks every file of a finished build against its SHA256SUMS. */
+/** Checks every file of a finished build against its SHA256SUMS. @param {string} dir */
 function verified(dir) {
   const sums = join(dir, 'SHA256SUMS');
   if (!existsSync(sums)) return false;
@@ -46,6 +46,7 @@ function verified(dir) {
   return true;
 }
 
+/** @param {boolean} native */
 function build(native) {
   const dir = wasmDir();
   if (verified(dir)) return console.log(`WebAssembly build already in ${dir}`);
@@ -72,7 +73,8 @@ function build(native) {
 const OPENJPEG_START = 'var OpenJPEG = (() => {';
 const OPENJPEG_END = '/* harmony default export */ const openjpeg = (OpenJPEG);';
 
-/** Puts openjpeg.js in place of the copy pdf.js's worker bundle carries. */
+/** Puts openjpeg.js in place of the copy pdf.js's worker bundle carries.
+    @param {string} worker @param {string} openjpeg */
 export function spliceOpenJpeg(worker, openjpeg) {
   const start = worker.indexOf(OPENJPEG_START);
   const end = worker.indexOf(OPENJPEG_END, start);
