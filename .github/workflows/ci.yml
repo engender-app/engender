@@ -255,7 +255,7 @@ jobs:
       # the first request; the other tiers compile again as part of their build.
       - name: Compile message catalogues
         if: matrix.name == 'browser-tier'
-        run: npx paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
+        run: node scripts/paraglide.mjs
 
       - name: Sync browser fixtures
         if: matrix.name == 'browser-tier'
@@ -345,7 +345,7 @@ jobs:
       # server these checks start has to find the compiled runtime on disk.
       - name: Compile message catalogues
         if: matrix.tier == 'dev'
-        run: npx paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
+        run: node scripts/paraglide.mjs
 
       # tsconfig.json extends .svelte-kit/tsconfig.json, which only exists
       # after a sync; without it the dev server cannot resolve its config.
