@@ -156,10 +156,10 @@ describe('what only Android carries', () => {
   });
 
   it('says in one sentence what hiding covers, and never that it deletes anything', () => {
-    /* Testing 07 found a dismissed reminder's title in the Pixel's
+    /* A device test found a dismissed reminder's title in Android's
        notification history with hiding off, and the hint grew a sentence
-       about history and one about the lock screen. Alicja cut it back to
-       the first sentence on 2026-12-06: the row's switch says the rest.
+       about history and one about the lock screen. It was cut back to the
+       first sentence on 2026-12-06: the row's switch says the rest.
        The app still deletes nothing from history, so it must not say so. */
     const hideRow = screenMarkup.slice(screenMarkup.indexOf('data-hide-titles'));
     expect(hideRow).toContain('m.rem_hide_titles_sub()');
