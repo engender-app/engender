@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-const { filePick, cameraPick, normalizePhoto, toast, FakeUnsupportedImageError, FakeDocumentRefusedError } =
+const { filePick, cameraPick, normalizePhoto, toast, FakeUnsupportedImageError, FakeDocumentRefusedError, FakeCameraDeniedError } =
   vi.hoisted(() => {
+    class FakeCameraDeniedError extends Error {}
     class FakeUnsupportedImageError extends Error {
       readonly kind: 'heic' | 'unreadable' | 'too-many-pixels';
       constructor(kind: 'heic' | 'unreadable' | 'too-many-pixels') {
@@ -22,13 +23,15 @@ const { filePick, cameraPick, normalizePhoto, toast, FakeUnsupportedImageError, 
       normalizePhoto: vi.fn(),
       toast: vi.fn(),
       FakeUnsupportedImageError,
-      FakeDocumentRefusedError
+      FakeDocumentRefusedError,
+      FakeCameraDeniedError
     };
   });
 
 vi.mock('$lib/paraglide/messages', () => ({
   m: {
     photo_picker_failed: () => 'picker-failed',
+    photo_camera_denied: () => 'camera-denied',
     photo_heic: () => 'heic',
     photo_not_an_image: () => 'not-an-image',
     photo_unreadable: () => 'unreadable',
@@ -59,7 +62,8 @@ vi.mock('../data/photos/picker', () => ({
   filePhotoPicker: () => ({ pick: filePick }),
   cameraPhotoPicker: () => ({ pick: cameraPick }),
   androidPickedBytes: vi.fn(),
-  PickDeferredError: class extends Error {}
+  PickDeferredError: class extends Error {},
+  CameraDeniedError: FakeCameraDeniedError
 }));
 
 import { capturePhoto, pickPhotos } from './photoPicking';
@@ -101,6 +105,15 @@ describe('capturePhoto', () => {
 
     expect(photo).toBeNull();
     expect(toast).toHaveBeenCalledWith('picker-failed');
+  });
+
+  test('says the camera permission is off when it was refused', async () => {
+    cameraPick.mockRejectedValue(new FakeCameraDeniedError());
+
+    const photo = await capturePhoto();
+
+    expect(photo).toBeNull();
+    expect(toast).toHaveBeenCalledWith('camera-denied');
   });
 
   test('toasts the HEIC message and returns null for an unreadable HEIC shot', async () => {

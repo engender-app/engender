@@ -29,6 +29,7 @@ import { nativePhotos } from './native-bridge.ts';
 import { PhotoChannelTimeoutError } from './channel-timeout';
 import { readPickedOverChannel } from './android-pick-channel.ts';
 import {
+  CameraDeniedError,
   PickDeferredError,
   androidPickedBytes,
   cameraPhotoPicker,
@@ -359,6 +360,21 @@ describe('cameraPhotoPicker', () => {
 
     expect(picked).toEqual([]);
     expect(vi.mocked(readPickedOverChannel)).not.toHaveBeenCalled();
+  });
+
+  test('says so when the camera permission is refused on Android', async () => {
+    vi.mocked(isNative).mockReturnValue(true);
+    vi.mocked(nativePhotos.captureImage).mockRejectedValue(new Error('camera permission denied'));
+
+    await expect(cameraPhotoPicker().pick()).rejects.toBeInstanceOf(CameraDeniedError);
+  });
+
+  test('passes any other Android camera failure through unchanged', async () => {
+    vi.mocked(isNative).mockReturnValue(true);
+    const failure = new Error('camera unavailable');
+    vi.mocked(nativePhotos.captureImage).mockRejectedValue(failure);
+
+    await expect(cameraPhotoPicker().pick()).rejects.toBe(failure);
   });
 
   test('opens the file input with a camera capture hint on the web', async () => {

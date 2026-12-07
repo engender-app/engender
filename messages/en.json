@@ -2021,6 +2021,7 @@
   "ph_year_jump": "Jump to {year}",
   "ph_years_label": "Jump to a year",
   "photo_alt": "Photo",
+  "photo_camera_denied": "The camera is off for this app. Check Camera in this app's permissions.",
   "photo_day_edit_hint": "The photo stays on the same entry or milestone.",
   "photo_day_edit_title": "Photo day",
   "photo_day_prompt_hint_entry": "Skip to use the entry's date.",
