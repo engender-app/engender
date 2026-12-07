@@ -43,7 +43,7 @@
     "check:first-load-budget": "node scripts/check-first-load-budget.mjs",
     "check:progressive-release": "node scripts/check-progressive-release.mjs",
     "benchmark:argon2": "node scripts/benchmark-argon2.mjs",
-    "benchmark:long-journal": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide && svelte-kit sync && node tests/long-journal/run.mjs",
+    "benchmark:long-journal": "node scripts/paraglide.mjs && svelte-kit sync && node tests/long-journal/run.mjs",
     "test:android:disguise-setup": "node tests/android-tier/disguise-setup-probe.mjs",
     "test:android:backup-power-cut": "node tests/android-tier/backup-power-cut.mjs",
     "test:android:lock-gate-back": "node tests/android-tier/lock-gate-back.mjs",
@@ -52,6 +52,7 @@
   "devDependencies": {
     "@capacitor/cli": "^8.5.0",
     "@inlang/paraglide-js": "^2.25.0",
+    "@inlang/plugin-message-format": "4.6.3",
     "@sveltejs/adapter-static": "^3.0.0",
     "@sveltejs/kit": "^2.0.0",
     "@sveltejs/vite-plugin-svelte": "^5.0.0",
@@ -83,5 +84,10 @@
     "melt": "^0.30.0",
     "pdfjs-dist": "4.10.38",
     "tesseract.js": "^7.0.0"
+  },
+  "overrides": {
+    "@inlang/plugin-message-format": {
+      "@inlang/sdk": "3.0.3"
+    }
   }
 }

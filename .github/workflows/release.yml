@@ -119,7 +119,7 @@ jobs:
       # warnings land as annotations on this run.
       - name: Reviewed content within its limits
         run: |
-          npx --no-install paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
+          node scripts/paraglide.mjs
           npx --no-install svelte-kit sync
           node scripts/check-reviewed-content.mjs
 
