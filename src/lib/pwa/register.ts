@@ -9,13 +9,29 @@ import { checkForNewerRelease as checkWatchedRelease, watchForUpdates } from './
 let scheduled = false;
 let registrationRequest: Promise<void> | null = null;
 
-/** Register the service worker once, when boot is ready or needs-setup and the
-    browser is idle. Early precaching competes with SQLite WASM and first paint.
+/** Register the service worker once, when boot is ready or needs-setup, the
+    splash is gone and the browser is idle. Early precaching competes with SQLite WASM
+    and first paint. Idle time alone was not late enough: the main thread is idle while
+    the network is still busy, so the install began about a second before the splash left
+    and shared the connection with the route chunks the first screen waits for.
     An unlock registers after it reaches ready. One registration keeps one watcher. */
 export function registerServiceWorkerAfterBoot(status: string): void {
   if (scheduled || (status !== 'ready' && status !== 'needs-setup')) return;
   scheduled = true;
-  whenIdle(registerServiceWorker);
+  afterSplash(() => whenIdle(registerServiceWorker));
+}
+
+/** Runs now when no splash is up (no document, or already removed), otherwise
+    when app.html's first frame has left and lib/splash.ts has taken it out. */
+function afterSplash(run: () => void): void {
+  const root = typeof document === 'undefined' ? undefined : document.documentElement;
+  if (!root || root.dataset.splash === undefined) return run();
+  const watch = new MutationObserver(() => {
+    if (root.dataset.splash !== undefined) return;
+    watch.disconnect();
+    run();
+  });
+  watch.observe(root, { attributes: true, attributeFilter: ['data-splash'] });
 }
 
 /** Installs the offline shell, which is also what makes the app installable: without a
