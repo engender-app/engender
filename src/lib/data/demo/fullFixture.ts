@@ -18,7 +18,7 @@ import { POLISH_PACK, SOCIAL_PACK } from '../roadmap';
 import { expectedSessionDays } from '../taperSchedule';
 import { encodePitchTrack } from '../../audio/track';
 import { percentileOfSorted } from '../../audio/series';
-import { acceptDocumentFile } from '../documents/accept';
+import { demoPreOpClearance } from './demoDocument';
 import type { PersonaLocale } from './persona';
 
 function rng(seed: number) {
@@ -384,13 +384,11 @@ export async function seedFullFixture(
   // A document attached to the procedure, kind PDF - so documentGroups.ts
   // has a group to draw beside the persona's own unlinked referral, and the
   // PDF thumbnail path (rather than a photo document's) has something to
-  // render. acceptDocumentFile is the real picker path, not a hand-built
-  // StoredPdf, so this exercises exactly what a person importing a scan
-  // hits - a page pdf.js could fail to render only costs the thumbnail
-  // (renderPdfThumbnail swallows that itself), never the document.
+  // show. The thumbnail ships already rendered (demoDocument.ts): drawing it
+  // here would hold boot for the 684 KB PDF renderer.
   const preOpClearanceId = await journal.documents.addDocument(
     { epochDay: today - 405, title: say('Pre-op clearance', 'Kwalifikacja do zabiegu') },
-    await acceptDocumentFile(demoDocumentPdf(say('Cleared for surgery.', 'Zakwalifikowano do zabiegu.')))
+    demoPreOpClearance(locale)
   );
   await journal.documents.setDocumentTarget(preOpClearanceId, { kind: 'procedure', id: procedureId });
 
@@ -596,36 +594,6 @@ async function demoProgressPhoto(seed: number, pose: ProgressPose): Promise<Norm
     return new Uint8Array(await blob.arrayBuffer());
   };
   return { full: await draw(480), thumb: await draw(240) };
-}
-
-/** A minimal, valid one-page PDF, built the same way
-    tests/pdf-fixture.mjs is - independently, since src/ cannot import from
-    tests/: precise object offsets are what make this a file pdf.js will
-    actually open, not just a header with bytes after it. */
-function demoDocumentPdf(text: string): Uint8Array {
-  const objects: string[] = [];
-  objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
-  objects[2] = '<< /Type /Pages /Kids [4 0 R] /Count 1 >>';
-  objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';
-  const stream = `BT /F1 24 Tf 60 760 Td (${text}) Tj ET`;
-  objects[4] =
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>';
-  objects[5] = `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`;
-
-  let pdf = '%PDF-1.4\n';
-  const offsets: number[] = [];
-  for (let id = 1; id < objects.length; id++) {
-    offsets[id] = pdf.length;
-    pdf += `${id} 0 obj\n${objects[id]}\nendobj\n`;
-  }
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
-  for (let id = 1; id < objects.length; id++) pdf += `${String(offsets[id]).padStart(10, '0')} 00000 n \n`;
-  pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-
-  const bytes = new Uint8Array(pdf.length);
-  for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xff;
-  return bytes;
 }
 
 /** The six benchmarks above, as figures.
