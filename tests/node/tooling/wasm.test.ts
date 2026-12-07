@@ -103,3 +103,15 @@ test('an SQLite build without every file evolu ships stops the install', () => {
   expect(() => installWasm(modules)).toThrow(/same files/);
   expect(read('@evolu/sqlite-wasm/sqlite-wasm/jswasm/sqlite3.wasm')).toBe('npm sqlite');
 });
+
+test('every CI and release job installs npm dependencies over this run\'s build, and a release builds it fresh', () => {
+  const workflow = (name: string) => readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), 'utf8');
+  for (const name of ['ci.yml', 'release.yml']) {
+    const text = workflow(name);
+    const installs = text.match(/^ {6}- run: npm ci$/gm) ?? [];
+    expect(installs.length, name).toBeGreaterThan(0);
+    expect(text.match(/^ {6}- uses: \.\/\.github\/actions\/wasm\n {6}- run: npm ci$/gm)?.length, name).toBe(installs.length);
+  }
+  expect(workflow('release.yml')).toMatch(/uses: \.\/\.github\/workflows\/ci\.yml\n {4}with:\n(?: {6}.*\n)* {6}fresh-wasm: true\n/);
+  expect(workflow('ci.yml')).toContain("if: ${{ !inputs.fresh-wasm }}");
+});

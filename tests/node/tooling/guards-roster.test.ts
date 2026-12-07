@@ -41,7 +41,7 @@ describe('guard roster', () => {
     expect(probes.filter((probe) => !entries.includes(probe)),
       'Every test:browser probe must run in the CI browser matrix').toEqual([]);
     expect(browser).not.toContain('continue-on-error:');
-    expect(workflow).toContain('needs: [screenshots, node, android, browser, guards, benchmark]');
+    expect(workflow).toContain('needs: [screenshots, wasm, node, android, browser, guards, benchmark]');
   });
 
   it('assigns every guard exactly once across the hosted duration-balanced groups', () => {
@@ -59,7 +59,7 @@ describe('guard roster', () => {
       const production = selected.findIndex((guard) => guard.build === 'production');
       if (production >= 0) expect(selected.slice(production).every((guard) => guard.build === 'production')).toBe(true);
     }
-    expect(workflow).toContain('needs: [screenshots, node, android, browser, guards, benchmark]');
+    expect(workflow).toContain('needs: [screenshots, wasm, node, android, browser, guards, benchmark]');
     expect(workflow).toContain('fail-fast: false');
   });
 

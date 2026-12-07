@@ -17,6 +17,11 @@ on:
       ref:
         type: string
         default: ''
+      # release.yml sets this, so the WebAssembly a release ships is built
+      # during that release and never read from a cache.
+      fresh-wasm:
+        type: boolean
+        default: false
 
 # No job here is given a secret. Nothing in it needs one, and a pull request
 # from a fork must not be able to reach the signing credentials the release
@@ -54,9 +59,40 @@ jobs:
           node-version-file: .nvmrc
       - run: node scripts/screenshots.mjs --check
 
+  # SQLite, the Tesseract core and pdf.js's OpenJPEG decoder, built from
+  # source with Debian's Emscripten (wasm/build.sh) in place of npm's copies,
+  # so F-Droid can rebuild the same bytes. Every job that installs the npm
+  # dependencies takes this build through .github/actions/wasm.
+  wasm:
+    name: WebAssembly from source
+    needs: screenshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        if: ${{ !inputs.fresh-wasm }}
+        with:
+          path: ${{ runner.temp }}/wasm
+          key: wasm-${{ hashFiles('wasm/**') }}
+      # Skips the build when the cache restored one that matches its SHA256SUMS.
+      - run: node scripts/wasm.mjs build
+        env:
+          ENGENDER_WASM_DIR: ${{ runner.temp }}/wasm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wasm
+          path: ${{ runner.temp }}/wasm
+          if-no-files-found: error
+
   node:
     name: Checks, Node tier, catalogues and licences
-    needs: screenshots
+    needs: [screenshots, wasm]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -76,6 +112,7 @@ jobs:
           cache: npm
       # From the lockfile, so this installs what was committed rather than
       # whatever the registry offers today.
+      - uses: ./.github/actions/wasm
       - run: npm ci
       # The release-artifact tests sign fixtures and hand them to the tool
       # F-Droid copies upstream signatures with.
@@ -132,7 +169,7 @@ jobs:
 
   android:
     name: Android debug artifact and F-Droid checks
-    needs: screenshots
+    needs: [screenshots, wasm]
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -153,6 +190,7 @@ jobs:
           # which answered 429 three times on 2026-12-02. The release build
           # stays uncached: it signs what ships.
           cache: gradle
+      - uses: ./.github/actions/wasm
       - run: npm ci
 
       - name: Collect every Android build check
@@ -189,7 +227,7 @@ jobs:
 
   browser:
     name: Browser verification (${{ matrix.name }})
-    needs: screenshots
+    needs: [screenshots, wasm]
     runs-on: ubuntu-24.04
     # Each tier owns its build and journal. A failed walkthrough cannot skip
     # installed-PWA or nginx verification.
@@ -249,6 +287,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - uses: ./.github/actions/wasm
       - run: npm ci
 
       # Browser fixture pages have no Paraglide Vite plugin. Compile before
@@ -302,7 +341,7 @@ jobs:
 
   guards:
     name: Regression guards (${{ matrix.tier }} ${{ matrix.shard }})
-    needs: screenshots
+    needs: [screenshots, wasm]
     runs-on: ubuntu-24.04
     # Separate hosted jobs isolate browser storage, fixtures and build outputs.
     # Duration estimates and build costs live in tests/guard-durations.json.
@@ -339,6 +378,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - uses: ./.github/actions/wasm
       - run: npm ci
 
       # The same reason as the browser job's step of the same name: the dev
@@ -393,7 +433,7 @@ jobs:
 
   benchmark:
     name: Ten-year Journal, against the regression budget
-    needs: screenshots
+    needs: [screenshots, wasm]
     runs-on: ubuntu-24.04
     # Its own job rather than another step in the browser one. The run takes
     # 44 seconds and leaves 340MB in the origin's storage, and it gates on
@@ -409,6 +449,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - uses: ./.github/actions/wasm
       - run: npm ci
 
       - name: Chromium
@@ -445,7 +486,7 @@ jobs:
 
   results:
     name: All required checks
-    needs: [screenshots, node, android, browser, guards, benchmark]
+    needs: [screenshots, wasm, node, android, browser, guards, benchmark]
     if: always()
     runs-on: ubuntu-24.04
     steps:
