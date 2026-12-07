@@ -9,7 +9,10 @@ set -euo pipefail
 
 here=$(dirname "$(realpath "$0")")
 out=$(realpath -m "$1")
-work=$(mktemp -d)
+# Always under /tmp, whatever TMPDIR says: emscripten names its own system
+# library sources by a path relative to its cache, so the depth of this
+# directory ends up in the wasm.
+work=$(mktemp -d /tmp/engender-wasm.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 jobs=$(nproc)
 
@@ -23,6 +26,10 @@ touch "$work/emsdk/emsdk_env.sh"
 ln -s /usr/share/emscripten "$work/emsdk/upstream/emscripten"
 ln -s /usr/lib/llvm-19/bin "$work/emsdk/upstream/bin"
 export EMSDK=$work/emsdk
+# Assert messages carry their source file's path, and this directory's
+# name is random: map it to one fixed name so the bytes do not depend on
+# where or when the build ran.
+export EMCC_CFLAGS="-ffile-prefix-map=$work=/build"
 emcc --version | head -n 1
 
 fetch() { # url sha256 file
@@ -123,5 +130,9 @@ git -C openjpeg apply ../pdfjs-openjpeg/0001-Add-support-for-buffer-based-stream
 ) > "$work/openjpeg.log" 2>&1 || { tail -n 40 "$work/openjpeg.log"; exit 1; }
 
 cd "$out"
+if grep -rlF "$work" .; then
+  echo "build.sh: the files above still name the build directory" >&2
+  exit 1
+fi
 find . -type f ! -name SHA256SUMS -printf '%P\n' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS
 cat SHA256SUMS
