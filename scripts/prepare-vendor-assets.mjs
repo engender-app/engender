@@ -3,9 +3,10 @@
 import { mkdir, copyFile, readdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
-import './patch-sqlite-wasm.mjs';
+import { installWasm } from './wasm.mjs';
 
 const root = process.cwd();
+installWasm(resolve(root, 'node_modules'));
 const ocr = [
   ['tesseract.js/dist/tesseract.esm.min.js', 'tesseract.esm.min.js'],
   ['tesseract.js/dist/tesseract.min.js.LICENSE.txt', 'tesseract.min.js.LICENSE.txt'],

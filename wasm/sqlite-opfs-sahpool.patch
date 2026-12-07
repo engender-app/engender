@@ -1,0 +1,84 @@
+engender's changes to SQLite 3.50.4's OPFS SAH pool VFS. The app keeps one
+connection per database path, and the pool holds exclusive access handles.
+
+- xCheckReservedLock answers from the file's own lock instead of always 1,
+  so on reopen SQLite rolls back a hot journal an interrupted write left.
+- acquireAccessHandles lets every acquisition settle before it releases the
+  handles after a failure, so none is released while still being opened.
+- A failed initialization unregisters the VFS and keeps the pool's files,
+  where removeVfs() would delete them, journal included.
+
+--- a/ext/wasm/api/sqlite3-vfs-opfs-sahpool.c-pp.js
++++ b/ext/wasm/api/sqlite3-vfs-opfs-sahpool.c-pp.js
+@@ -181,7 +181,10 @@
+       const pool = getPoolForPFile(pFile);
+       pool.log('xCheckReservedLock');
+       pool.storeErr();
+-      wasm.poke32(pOut, 1);
++      // engender: exclusive pool handles exclude other workers, and the
++      // app opens one connection per database path.
++      const file = pool.getOFileForS3File(pFile);
++      wasm.poke32(pOut, file.lockType > capi.SQLITE_LOCK_SHARED ? 1 : 0);
+       return 0;
+     },
+     xClose: function(pFile){
+@@ -621,27 +624,29 @@
+           files.push([name,h]);
+         }
+       }
+-      return Promise.all(files.map(async([name,h])=>{
+-        try{
+-          const ah = await h.createSyncAccessHandle()
+-          this.#mapSAHToName.set(ah, name);
+-          if(clearFiles){
+-            ah.truncate(HEADER_OFFSET_DATA);
+-            this.setAssociatedPath(ah, '', 0);
++      // engender: let every pending acquisition finish before releasing
++      // the handles, so a failure cannot release one still being opened.
++      const results = await Promise.allSettled(files.map(async([name,h])=>{
++        const ah = await h.createSyncAccessHandle()
++        this.#mapSAHToName.set(ah, name);
++        if(clearFiles){
++          ah.truncate(HEADER_OFFSET_DATA);
++          this.setAssociatedPath(ah, '', 0);
++        }else{
++          const path = this.getAssociatedPath(ah);
++          if(path){
++            this.#mapFilenameToSAH.set(path, ah);
+           }else{
+-            const path = this.getAssociatedPath(ah);
+-            if(path){
+-              this.#mapFilenameToSAH.set(path, ah);
+-            }else{
+-              this.#availableSAH.add(ah);
+-            }
++            this.#availableSAH.add(ah);
+           }
+-        }catch(e){
+-          this.storeErr(e);
+-          this.releaseAccessHandles();
+-          throw e;
+         }
+       }));
++      const failed = results.find((r)=>'rejected'===r.status);
++      if(failed){
++        this.storeErr(failed.reason);
++        this.releaseAccessHandles();
++        throw failed.reason;
++      }
+     }
+ 
+     /**
+@@ -1445,7 +1450,11 @@
+         thePool.log("VFS initialized.");
+         return poolUtil;
+       }).catch(async (e)=>{
+-        await thePool.removeVfs().catch(()=>{});
++        // engender: a failed initialization must keep the pool's files.
++        thePool.releaseAccessHandles();
++        const vfs = thePool.getVfs();
++        capi.sqlite3_vfs_unregister(vfs.pointer);
++        vfs.dispose();
+         throw e;
+       });
+     }).catch((err)=>{
