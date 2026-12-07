@@ -100,8 +100,14 @@ test('an npm release the build was not made for stops the install', () => {
 
 test('an SQLite build without every file evolu ships stops the install', () => {
   write(join(modules, '@evolu/sqlite-wasm/sqlite-wasm/jswasm/sqlite3-extra.js'), 'npm only');
-  expect(() => installWasm(modules)).toThrow(/same files/);
+  expect(() => installWasm(modules)).toThrow(/no replacement for @evolu\/sqlite-wasm's sqlite3-extra\.js/);
   expect(read('@evolu/sqlite-wasm/sqlite-wasm/jswasm/sqlite3.wasm')).toBe('npm sqlite');
+});
+
+test('npm binaries a scanner already deleted are put back from the build', () => {
+  rmSync(join(modules, '@evolu/sqlite-wasm/sqlite-wasm/jswasm/sqlite3.wasm'));
+  installWasm(modules);
+  expect(read('@evolu/sqlite-wasm/sqlite-wasm/jswasm/sqlite3.wasm')).toBe('debian sqlite');
 });
 
 test('every CI and release job installs npm dependencies over this run\'s build, and a release builds it fresh', () => {

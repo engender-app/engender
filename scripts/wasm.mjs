@@ -95,10 +95,11 @@ export function installWasm(modules = join(root, 'node_modules')) {
     if (installed !== version) throw new Error(`wasm/build.sh builds for ${name} ${version}, but ${installed} is installed`);
   }
   const jswasm = join(modules, '@evolu/sqlite-wasm/sqlite-wasm/jswasm');
-  const ours = readdirSync(join(dir, 'sqlite3')).sort();
-  if (JSON.stringify(ours) !== JSON.stringify(readdirSync(jswasm).sort())) {
-    throw new Error('The SQLite build and @evolu/sqlite-wasm do not have the same files');
-  }
+  // F-Droid's scanner may already have deleted npm's binaries; what matters
+  // is that no file npm put here survives unreplaced.
+  const ours = readdirSync(join(dir, 'sqlite3'));
+  const left = readdirSync(jswasm).filter((name) => !ours.includes(name));
+  if (left.length) throw new Error(`The SQLite build has no replacement for @evolu/sqlite-wasm's ${left.join(', ')}`);
   for (const name of ours) copyFileSync(join(dir, 'sqlite3', name), join(jswasm, name));
   copyFileSync(join(dir, 'tesseract-core.wasm.js'), join(modules, 'tesseract.js-core/tesseract-core.wasm.js'));
   const worker = join(modules, 'pdfjs-dist/legacy/build/pdf.worker.mjs');
