@@ -89,8 +89,9 @@ describe('the Checks workflow', () => {
 
   it('checks the lock before anything else', () => {
     expect(jobs.screenshots).toContain('node scripts/screenshots.mjs --check');
+    expect(jobs.wasm).toMatch(/^    needs: screenshots$/m);
     for (const name of ['node', 'android', 'browser', 'guards', 'benchmark']) {
-      expect(jobs[name], name).toMatch(/^    needs: screenshots$/m);
+      expect(jobs[name], name).toMatch(/^    needs: \[screenshots, wasm\]$/m);
     }
     expect(jobs.results).toMatch(/^    needs: \[screenshots, /m);
   });

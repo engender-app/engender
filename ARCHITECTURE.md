@@ -76,9 +76,10 @@ The hosted origin serves only static files: the app shell, chunks, fonts, icons,
 | Minimum runtime | Secure context with OPFS | WebView 104 (`minWebViewVersion`, ADR-0023), `minSdk` 26 |
 
 The browser's SAHPool holds exclusive access handles, and the production driver
-opens one connection per database path. `scripts/patch-sqlite-wasm.mjs` pins two
-corrections to the installed 2.2.4 bundle: failed initialization preserves pool
-files, and the reserved-lock answer follows the file's current SQLite lock.
+opens one connection per database path. `wasm/sqlite-opfs-sahpool.patch` makes
+two corrections to SQLite's source before `wasm/build.sh` builds it: failed
+initialization preserves pool files, and the reserved-lock answer follows the
+file's current SQLite lock.
 On reopen, SQLite can then roll back a hot journal left by an interrupted write. Retained pagehide delegates live worker release to the wrapped driver close, which waits for admitted transactions. The session still bounds stalled drains through synchronous disposal; ordinary reload releases handles directly. New connections wait for that release to settle before acquiring the pool.
 The browser tier checks recovery after cache spill and contention with another
 worker. This does not prove durability through a power cut.
@@ -95,7 +96,7 @@ Versions are the ones the lockfile installs ([package-lock.json](package-lock.js
 | Vite | 6.4.3 | Bundler. Custom plugins in [vite.config.ts](vite.config.ts) list emitted assets for the service worker and split the demo worker bootstrap |
 | TypeScript | 5.9.3 | `strict: true`. `svelte-check --fail-on-warnings` treats Svelte warnings as errors |
 | Capacitor core / android / app / cli | 8.5.1 / 8.5.2 / 8.1.1 / 8.5.2 | Android shell and bridge. `@capacitor/app` is the only official plugin; the other 16 are local |
-| `@evolu/sqlite-wasm` | 2.2.4 | SQLite3MultipleCiphers WASM build used by the encrypted web driver (ADR-0020) |
+| `@evolu/sqlite-wasm` | 2.2.4 | SQLite3MultipleCiphers driver for the encrypted web database (ADR-0020). Its WASM and glue are replaced by our own build of the same release ([wasm/build.sh](wasm/build.sh)) |
 | SQLCipher for Android | 4.9.0 | Android database. Chosen over the framework SQLite for FTS5, window functions and encryption (ADR-0020) |
 | `hash-wasm` | 4.12.0 | Argon2id on the web, run in [src/lib/crypto/argon2id.worker.ts](src/lib/crypto/argon2id.worker.ts) |
 | Bouncy Castle | 1.80 | Argon2id on the native side, for scheduled archives made behind the bridge (ADR-0042) |
