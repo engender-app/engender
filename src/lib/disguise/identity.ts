@@ -7,7 +7,7 @@ export function appWordmark(disguised: boolean, appName: string, decoyName: stri
   return disguised ? decoyName : appName;
 }
 
-/** Launcher, browser tab and install icon consume the outside identity. */
+/** Launcher, browser tab, install icon and home-screen widget consume the outside identity. */
 export function outsideDisguise(prefs: { disguise: boolean }): boolean {
   return prefs.disguise;
 }

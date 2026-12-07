@@ -48,7 +48,7 @@ describe('composeWidgetLook', () => {
 
   it("sends the person's flag while disguise is off", () => {
     const asked: string[] = [];
-    const look = composeWidgetLook({ ...prefs, disguise: false }, words, (palette, dark) => {
+    const look = composeWidgetLook({ ...prefs, disguised: false }, words, (palette, dark) => {
       asked.push(palette);
       return widgetLookSide(trans, palette, dark);
     });
@@ -58,7 +58,7 @@ describe('composeWidgetLook', () => {
 
   it('never reads or sends the flag while disguise is on', () => {
     const asked: string[] = [];
-    const look = composeWidgetLook({ ...prefs, disguise: true }, words, (palette, dark) => {
+    const look = composeWidgetLook({ ...prefs, disguised: true }, words, (palette, dark) => {
       asked.push(palette);
       return widgetLookSide(trans, palette, dark);
     });

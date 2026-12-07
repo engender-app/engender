@@ -451,7 +451,7 @@
     documentChrome(prefs, { prefersDark: systemDark.current, prefersReducedMotion: systemReducedMotion.current }, journalShown);
     syncWidgetLook(
       document,
-      { palette: prefs.palette, moodPreset: prefs.moodPreset, theme: prefs.theme, disguise: prefs.disguise },
+      { palette: prefs.palette, moodPreset: prefs.moodPreset, theme: prefs.theme, disguised: outsideDisguise(prefs) },
       { title: m.home_log_heading(), moods: [1, 2, 3, 4, 5].map((step) => moodName(step)) }
     );
   });
