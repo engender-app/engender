@@ -1,0 +1,111 @@
+/* Compiles messages/{locale}.json with Paraglide's own compiler, without
+   @inlang/sdk's project loader. That loader keeps the messages in a
+   @lix-js/sdk database, a prebuilt Rust binary, and downloads the
+   message-format plugin from a CDN on every build. F-Droid builds from
+   source and cannot use either, so the plugin is a pinned dependency and
+   the messages go to the compiler as the loader would have handed them
+   over (tests/node/paraglide.test.ts compares the two outputs).
+
+   CLI: node scripts/paraglide.mjs [--outdir ./src/lib/paraglide] */
+import { readFile, mkdir } from 'node:fs/promises';
+import fs from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { compileProject, writeOutput } from '@inlang/paraglide-js';
+import messageFormat from '@inlang/plugin-message-format';
+
+const PROJECT = './project.inlang';
+const OUTDIR = './src/lib/paraglide';
+
+/** @param {string} projectPath */
+async function loadProject(projectPath) {
+  const settings = JSON.parse(await readFile(resolve(projectPath, 'settings.json'), 'utf8'));
+  const pattern = settings[messageFormat.key].pathPattern;
+  const files = await Promise.all(settings.locales.map(async (/** @type {string} */ locale) => {
+    const path = resolve(dirname(resolve(projectPath)), pattern.replaceAll('{locale}', locale));
+    return { locale, path, content: await readFile(path) };
+  }));
+  const imported = await /** @type {NonNullable<typeof messageFormat.importFiles>} */ (messageFormat.importFiles)(
+    { files, settings: structuredClone(settings) });
+
+  // The rows selectBundleNested reads back from the database: bundles by
+  // key, then each bundle's messages and variants in the order the plugin
+  // produced them, which is the order of their time-ordered ids.
+  const variantsOf = Map.groupBy(imported.variants, (v) => `${v.messageBundleId}\0${v.messageLocale}`);
+  const messagesOf = Map.groupBy(imported.messages, (m) => m.bundleId);
+  /** @type {object[]} */
+  const rows = [];
+  const key = (/** @type {{ id?: string }} */ b) => /** @type {string} */ (b.id);
+  for (const bundle of imported.bundles.toSorted((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))) {
+    for (const message of messagesOf.get(key(bundle)) ?? []) {
+      const messageId = `${key(bundle)}\0${message.locale}`;
+      (variantsOf.get(messageId) ?? []).forEach((variant, i) => rows.push({
+        bundleId: key(bundle),
+        bundleDeclarations: bundle.declarations,
+        messageId,
+        messageLocale: message.locale,
+        messageSelectors: message.selectors,
+        variantId: `${messageId}\0${i}`,
+        variantMatches: variant.matches,
+        variantPattern: variant.pattern
+      }));
+    }
+  }
+  const query = { leftJoin: () => query, select: () => query, orderBy: () => query, where: () => query, execute: async () => rows };
+  // compileProject reads only settings and this one query of the project.
+  const project = /** @type {any} */ ({ settings: { get: async () => settings }, db: { selectFrom: () => query } });
+  return { files: files.map((f) => f.path), project };
+}
+
+/**
+ * Compiles into options.outdir. Returns the written files' hashes and the input paths.
+ * @param {Partial<import('@inlang/paraglide-js').CompilerOptions> & { project: string, outdir: string }} options
+ * @param {Record<string, string>} [previousOutputHashes] the last result's hashes, to rewrite only what changed
+ */
+export async function compileMessages(options, previousOutputHashes) {
+  const { project, files } = await loadProject(options.project);
+  const output = await compileProject({ compilerOptions: options, project, projectPath: options.project });
+  const directory = resolve(options.outdir);
+  await mkdir(directory, { recursive: true });
+  const hashes = await writeOutput({
+    directory,
+    output,
+    cleanDirectory: previousOutputHashes === undefined,
+    fs: fs.promises,
+    previousOutputHashes
+  });
+  return { hashes, files: [resolve(options.project, 'settings.json'), ...files] };
+}
+
+/**
+ * Vite plugin standing in for paraglideVitePlugin: same output, recompiled when a catalogue changes.
+ * @param {Parameters<typeof compileMessages>[0]} compilerOptions
+ * @returns {import('vite').Plugin}
+ */
+export function paraglide(compilerOptions) {
+  /** @type {Awaited<ReturnType<typeof compileMessages>> | undefined} */
+  let state;
+  const compile = async () => {
+    state = await compileMessages({
+      outputStructure: process.env.NODE_ENV === 'production' ? 'message-modules' : 'locale-modules',
+      isServer: "import.meta.env?.SSR ?? typeof window === 'undefined'",
+      ...compilerOptions
+    }, state?.hashes);
+  };
+  return {
+    name: 'engender:paraglide',
+    enforce: 'pre',
+    async buildStart() {
+      await compile();
+      for (const file of state?.files ?? []) this.addWatchFile(file);
+    },
+    async watchChange(id) {
+      if (state?.files.includes(resolve(id))) await compile();
+    }
+  };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const at = process.argv.indexOf('--outdir');
+  await compileMessages({ project: PROJECT, outdir: at === -1 ? OUTDIR : process.argv[at + 1] });
+}
