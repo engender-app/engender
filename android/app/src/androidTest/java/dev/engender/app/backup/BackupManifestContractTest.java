@@ -21,7 +21,9 @@ public class BackupManifestContractTest {
         Set<String> expected = new HashSet<>();
         for (String name : new String[] { "CAMERA", "MODIFY_AUDIO_SETTINGS", "POST_NOTIFICATIONS",
             "RECEIVE_BOOT_COMPLETED", "RECORD_AUDIO", "SCHEDULE_EXACT_ALARM", "USE_BIOMETRIC",
-            "USE_FINGERPRINT", "WAKE_LOCK" }) expected.add("android.permission." + name);
+            "WAKE_LOCK" }) expected.add("android.permission." + name);
+        // Capped at maxSdkVersion 27 in the manifest, so newer devices never list it.
+        if (android.os.Build.VERSION.SDK_INT <= 27) expected.add("android.permission.USE_FINGERPRINT");
         expected.add(app.getPackageName() + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION");
         assertEquals(expected, new HashSet<>(Arrays.asList(info.requestedPermissions)));
         for (android.content.pm.ProviderInfo provider : info.providers) {
