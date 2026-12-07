@@ -4,7 +4,7 @@
    empty page while first-run navigation starts.
 
    Wait for held reads, their arrival animations and three fast frames
-   before fading. The WebView's first GPU work can stall the transition.
+   before fading. The flag sun's entrance is the one arrival not waited for. The WebView's first GPU work can stall the transition.
    A cap covers a hidden tab or a device that never settles. answerSplash
    uses a timer so cleanup also runs when transitionend never fires. */
 
@@ -66,6 +66,6 @@ function stillArriving(doc: Document): boolean {
       (animation) =>
         animation.playState === 'running' &&
         animation.effect?.getComputedTiming().endTime !== Infinity &&
-        !(animation.effect as KeyframeEffect).target?.closest(UNHELD_ARRIVAL)
+        !(animation.effect as KeyframeEffect | null)?.target?.closest(UNHELD_ARRIVAL)
     );
 }
