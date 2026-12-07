@@ -3,8 +3,9 @@
    body background. Waiting for the destination avoids fading to an
    empty page while first-run navigation starts.
 
-   Wait for held reads, their arrival animations and three fast frames
-   before fading. The flag sun's entrance is the one arrival not waited for. The WebView's first GPU work can stall the transition.
+   Wait for held reads and three fast frames before fading. The arrivals
+   those reads start play during the fade. The WebView's first GPU work
+   can stall the transition, which is what the fast frames wait out.
    A cap covers a hidden tab or a device that never settles. answerSplash
    uses a timer so cleanup also runs when transitionend never fires. */
 
@@ -47,12 +48,8 @@ function leave(doc: Document, splash: HTMLElement): void {
   }, REMOVE_AFTER_MS);
 }
 
+/** A held read keeps the mark. The arrivals that answered reads start are
+    not waited for: they play as the screen fades in. */
 function whenSettled(doc: Document, view: Window, go: () => void): void {
-  afterQuickFrames(view, go, { count: QUICK_FRAMES, capMs: HOLD_CAP_MS, busy: () => stillArriving(doc) });
-}
-
-/** A read still held. The arrivals that answered reads start are not
-    waited for: they play as the screen fades in. */
-function stillArriving(doc: Document): boolean {
-  return !!doc.querySelector(HELD_READS);
+  afterQuickFrames(view, go, { count: QUICK_FRAMES, capMs: HOLD_CAP_MS, busy: () => !!doc.querySelector(HELD_READS) });
 }
