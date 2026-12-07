@@ -315,7 +315,8 @@ const OPERATIONS: { [Area in keyof Omit<Journal, JournalWideOperation>]: Classif
       countAll: ['entry'],
       // A bare `COUNT(DISTINCT epoch_day)`: the Journal door's "Earlier
       // entries" control keys on it, the same as countAll above.
-      countDistinctDays: ['entry']
+      countDistinctDays: ['entry'],
+      entriesBetween: HYDRATED_ENTRY
     }
   }),
   tags: classify<Journal['tags']>()({

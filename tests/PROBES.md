@@ -82,7 +82,7 @@ emulator. It compares a filled rc.1 journal before and after the candidate,
 rejects a measurement-deleting control, and restores the saved copy after the
 retained milestone-deleting migration fails. The kit command rebuilds all APKs
 and a released-format synthetic Archive. `installed-upgrade-state.test.ts` checks
-the comparison's refusal cases; `android-failed-migration.test.ts` remains the
+the comparison's refusal cases; `native-failed-migration.test.ts` remains the
 single closed-session fake-plugin recovery regression. The shared Android record
 lists only stages and checks that actually completed.
 
@@ -718,7 +718,7 @@ To run one on its own, use
 | `search-return-privacy` | a search restored after opening an entry never writes its query to Web Storage, and a closed profile holds no trace of it |
 | `public-demo-check` | the hosted demo build (ENGENDER_PUBLIC_DEMO=1): a no-index document with no manifest, no development controls in the bundle, the invented-journal line on Home, a barless editor and a sheet in English and Polish, a bar with language, theme, Phone or Web and Start over only, the journal under its own database name, no install offer, export and import stopping with the demo line, a language switch that rebuilds Nina's journal, and no page-opening count |
 | `device-recovery-check` | recovery after real key loss, against a production build, where the first run is real |
-| `settings-erase-check` | Settings' Delete everything in passphrase, PIN, biometric (virtual authenticator with PRF) and device-bound (the web's Unlocked) mode, against a production build: Buy Me a Coffee support link immediately above About; a saved photo makes the OPFS fixture independent of deferred housekeeping; cancelling preserves every root entry and photo byte; confirming lands at first run saying so once (a reload does not repeat it) with no device key left; a new journal finds nothing from before (a control search finds the entry first) |
+| `settings-erase-check` | Settings' Delete everything in passphrase, PIN, biometric (virtual authenticator with PRF) and device-bound (the web's Unlocked) mode, against a production build: Support my work link (engender.app/support) immediately above About; a saved photo makes the OPFS fixture independent of deferred housekeeping; cancelling preserves every root entry and photo byte; confirming lands at first run saying so once (a reload does not repeat it) with no device key left; a new journal finds nothing from before (a control search finds the entry first) |
 | `reset-restart-check` | Delete everything killed within 160 ms of the reset, at seeds 6501 to 6530, against a production build: an erased cut returns to first run with no app-owned mirrors or preferences left, and a partial cut keeps an openable journal |
 
 ### Written as a guard, not in CI yet
@@ -729,7 +729,7 @@ To run one on its own, use
 | `roadmap-goal-visibility` | Demo-build hide, reload, goal source link and restore guard. `--polish --zoom` checks Polish at 195px width; `--gallery` captures hidden goals across all palettes and both themes. |
 | `locale-25` | Polish weekdays, decimal values and translated joins at 390 px; a real 30 MiB PNG imports while the document ceiling stays 25 MiB (run after a build) |
 | `return-floor-check` (`npm run test:return-floor`) | Red on main. At 195px, the width 200% zoom leaves of a 390px phone, the English milestone subtitle "Its day was 4 September 2026." is wider than its row, and `.kit-row-sub` cannot break the word. Promote it once that is fixed. |
-| `what-changed-check` | What changed on a demo build it makes itself, with invented 9.9.8 and 9.9.9 notes it writes and removes again. In both languages at 390 and 195px: nothing on a fresh journal; after an update one toast per version and a dot until the notes are opened; About's sheet shows both releases newest first, nothing clipped or sideways, a 48px close; the toast's action opens it over Today; with a return also due the toast waits for the next arrival. Leaves a demo build in `build/`. |
+| `what-changed-check` | What changed on a demo build it makes itself, with invented 9.9.8 and 9.9.9 notes it writes and removes again. In both languages at 390 and 195px: nothing on a fresh journal; after an update one toast per version and a dot until the notes are opened; About's sheet shows both releases newest first, nothing clipped or sideways, a 48px close; the toast's action opens it over Today; with a return also due the toast waits for the next arrival; rebuilt in a second process with 9.9.9 set to `"announce": false`, no toast but the dot and About's notes. Leaves a demo build in `build/`. |
 | `a11y-targets-large-text` | Measures controls at 320 and 390px with text at 100% and 200%, including both steps of a new entry and opened letters. Also checks selected journal, lab, and appointment screens at 195px in both languages. Targets must reach 48px, listed controls must not overlap, and tested titles must fit. Bottom-nav names must fit in both languages at 100%, 130%, and 200%. The probe counts extensions to the layout box, checks which edges another element covers, and verifies its threshold with planted 47px and 48px controls. Calendar date links at 320px are reported only. |
 
 `browser-tier/run.mjs` also imports seven probes (`care-read`,
@@ -1062,7 +1062,7 @@ boot notice. `WORDMARK_SHOTS` saves crops after fonts and animations settle;
 `--before` captures the baseline without asserting the repaired wording.
 
 `tests/disguise-wordmark-native/wordmark.vite.config.ts` bundles the real
-AndroidKeyGate and SessionUnlock for a test APK at `/ui03/index.html`.
+NativeKeyGate and SessionUnlock for a test APK at `/ui03/index.html`.
 Build the app and run `cap sync android` first, then build this fixture.
 The fixture injects unavailable authentication outcomes, without changing
 phone enrollment or testing the native authentication mechanism. Its

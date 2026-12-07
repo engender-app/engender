@@ -27,6 +27,7 @@ import dev.engender.app.reminders.RemindersPlugin;
 import dev.engender.app.reset.DeviceResetPlugin;
 import dev.engender.app.screencapture.ScreenCapturePlugin;
 import dev.engender.app.sqlite.SqlitePlugin;
+import dev.engender.app.widgets.WidgetLookPlugin;
 
 /**
  * Canonical required Android plugin list: each plugin ID and the class
@@ -53,9 +54,10 @@ public final class AndroidPluginRegistry {
         new PluginEntry("StatusBarAppearance", StatusBarAppearancePlugin.class),
         new PluginEntry("StepBack", StepBackPlugin.class),
         new PluginEntry("NativeCrash", NativeCrashPlugin.class),
+        new PluginEntry("WidgetLook", WidgetLookPlugin.class),
         // NAV-001/NAV-002: the official @capacitor/app plugin, registered
         // the same way as our own plugins so the Android back gesture
-        // (src/lib/android/back-navigation.ts) has something real to call.
+        // (src/lib/native/back-navigation.ts) has something real to call.
         new PluginEntry("App", AppPlugin.class)
     );
 

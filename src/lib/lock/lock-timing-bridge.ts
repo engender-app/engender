@@ -1,6 +1,6 @@
 /* Native PIN admission owns the count; the gate only displays its wait. */
 
-import { androidPluginOwners, registerAndroidPlugin } from '../android/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '../native/plugin-registry';
 import type { LockAfter } from '../data/prefs/catalogue';
 import { mintUuid } from '../data/journal/support';
 import { CredentialsBusyError } from '../data/credential-ownership';
@@ -26,7 +26,7 @@ interface LockTimingBridge {
   revealLeaveCover(): Promise<void>;
 }
 
-export const androidLockTiming = registerAndroidPlugin<LockTimingBridge>(androidPluginOwners.lockTiming);
+export const androidLockTiming = registerNativePlugin<LockTimingBridge>(nativePluginOwners.lockTiming);
 
 let documentOwner: string | undefined;
 const owner = () => documentOwner ??= mintUuid();

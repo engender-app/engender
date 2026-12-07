@@ -13,7 +13,7 @@
      with a toast, the app's floating confirmation. */
   import { onMount } from 'svelte';
   import { m } from '$lib/paraglide/messages';
-  import { isAndroid } from '$lib/platform';
+  import { isNative } from '$lib/platform';
   import { installRequest, waitForInstallPrompt } from '$lib/pwa/installRequest';
   import { installVariant, type InstallVariant } from '$lib/pwa/installVariant';
   import { toast } from '$lib/stores/toasts.svelte';
@@ -40,7 +40,7 @@
         (mode) => matchMedia(`(display-mode: ${mode})`).matches
       ) ||
       (navigator as { standalone?: boolean }).standalone === true ||
-      isAndroid() ||
+      isNative() ||
       document.referrer.startsWith('android-app://')
     );
   }

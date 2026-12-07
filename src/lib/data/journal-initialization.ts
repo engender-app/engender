@@ -1,9 +1,9 @@
-import { isAndroid } from '../platform';
-import { androidKeystore } from '../lock/keystore-bridge';
+import { isNative } from '../platform';
+import { nativeKeystore } from '../lock/keystore-bridge';
 import { keystoreFileExists } from './keystore-file';
 import { webJournalPresent } from './journal-presence';
 import { JOURNAL_DATABASE, legacyStoragePresent } from './legacy-journal';
-import { inspectAndroidJournal } from './sqlite/android-driver';
+import { inspectNativeJournal } from './sqlite/native-driver';
 import { initializeCredentials } from './credential-ownership';
 
 export const DEVICE_BOUND_FILE = 'device-key.json';
@@ -19,9 +19,9 @@ export class JournalAlreadyExistsError extends Error {
     An unreadable record fails closed: it is not an empty installation. */
 export async function journalAccessExists(): Promise<boolean> {
   if (await keystoreFileExists()) return true;
-  if (isAndroid()) {
-    if ((await androidKeystore.status()).hasKey) return true;
-    return (await inspectAndroidJournal(JOURNAL_DATABASE)).exists;
+  if (isNative()) {
+    if ((await nativeKeystore.status()).hasKey) return true;
+    return (await inspectNativeJournal(JOURNAL_DATABASE)).exists;
   }
   const root = await navigator.storage.getDirectory();
   try {

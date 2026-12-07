@@ -21,9 +21,9 @@
   import Field from '$lib/components/kit/Field.svelte';
   import Switch from '$lib/components/Switch.svelte';
   import { collapse, disclose } from '$lib/motion/reveal';
-  import { androidReminders, type AndroidReminderStatus } from '$lib/reminders/android-bridge';
+  import { nativeReminders, type NativeReminderStatus } from '$lib/reminders/native-bridge';
   import { watchStatus } from '$lib/permissions/watchStatus';
-  import { resyncReminderSchedules } from '$lib/android/platform-sync';
+  import { resyncReminderSchedules } from '$lib/native/platform-sync';
 
   let reminders = liveList((j) => j.reminders.getReminders());
   /* What a medication reminder reminds about comes from its regimen and
@@ -34,17 +34,17 @@
   /* 'unreadable' is a read the bridge refused: neither a grant
      nor a refusal, so the screen says it could not check rather than
      claiming either. */
-  let status = $state<AndroidReminderStatus | 'unreadable'>({ notifications: 'not-required', exactAlarms: 'not-required' });
+  let status = $state<NativeReminderStatus | 'unreadable'>({ notifications: 'not-required', exactAlarms: 'not-required' });
   let statusReady = $state(false);
 
   /* Re-read whenever the screen comes back to the front, because both ways out of a refusal
      are Android's own settings screens. Every read goes through the watcher, the ones after
      a request too, so a read from before the trip to settings cannot land last. */
-  let statusWatch: ReturnType<typeof watchStatus<AndroidReminderStatus | 'unreadable'>> | null = null;
+  let statusWatch: ReturnType<typeof watchStatus<NativeReminderStatus | 'unreadable'>> | null = null;
 
   async function requestNotifications() {
     try {
-      await androidReminders.requestNotificationPermission();
+      await nativeReminders.requestNotificationPermission();
     } catch (error) {
       console.error('Could not request notification permission', error);
     }
@@ -53,7 +53,7 @@
 
   async function requestExactAlarms() {
     try {
-      await androidReminders.requestExactAlarmPermission();
+      await nativeReminders.requestExactAlarmPermission();
     } catch (error) {
       console.error('Could not request exact alarm permission', error);
     }
@@ -64,7 +64,7 @@
      reminders come back as soon as the copy is gone. */
   async function retryStoredCopy() {
     try {
-      await androidReminders.retryStoredCopy();
+      await nativeReminders.retryStoredCopy();
       resyncReminderSchedules();
     } catch (error) {
       console.error('Could not lock the old reminder copy', error);
@@ -74,7 +74,7 @@
 
   async function eraseStoredCopy() {
     try {
-      await androidReminders.eraseStoredCopy();
+      await nativeReminders.eraseStoredCopy();
       resyncReminderSchedules();
     } catch (error) {
       console.error('Could not erase the old reminder copy', error);
@@ -84,15 +84,15 @@
 
   async function openBatterySettings() {
     try {
-      await androidReminders.openBatterySettings();
+      await nativeReminders.openBatterySettings();
     } catch (error) {
       console.error('Could not open battery settings', error);
     }
   }
 
   $effect(() => {
-    const watch = watchStatus<AndroidReminderStatus | 'unreadable'>({
-      read: () => androidReminders.getStatus(),
+    const watch = watchStatus<NativeReminderStatus | 'unreadable'>({
+      read: () => nativeReminders.getStatus(),
       unreadable: 'unreadable',
       apply: (next) => {
         status = next;

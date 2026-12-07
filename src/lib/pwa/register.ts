@@ -1,7 +1,7 @@
 import { dev, version } from '$app/environment';
 import { base } from '$app/paths';
 import { whenIdle } from '$lib/idle';
-import { isAndroid } from '$lib/platform';
+import { isNative } from '$lib/platform';
 import { SHELL_CACHE_PREFIX } from './shell-assets';
 import { CLIENT_RELEASE } from './sw-messages';
 import { checkForNewerRelease as checkWatchedRelease, watchForUpdates } from './update';
@@ -47,8 +47,8 @@ export async function checkForNewerRelease(): Promise<boolean> {
 
 async function ensureServiceWorkerRegistration(): Promise<boolean> {
   if (dev || !('serviceWorker' in navigator)) return false;
-  if (isAndroid()) {
-    removeAndroidServiceWorker();
+  if (isNative()) {
+    removeNativeServiceWorker();
     return false;
   }
 
@@ -102,7 +102,7 @@ async function ensureServiceWorkerRegistration(): Promise<boolean> {
     A no-op on an install that never had one, which is every install from here.
     Nothing is awaited or reported: a WebView that will not give up its worker
     is not something a person can act on, and the app opens either way. */
-function removeAndroidServiceWorker() {
+function removeNativeServiceWorker() {
   void navigator.serviceWorker
     .getRegistrations()
     .then((registrations) => Promise.all(registrations.map((registration) => registration.unregister())))

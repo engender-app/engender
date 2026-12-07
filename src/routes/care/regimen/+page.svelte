@@ -1,6 +1,8 @@
 <script lang="ts">
   import { page } from '$app/state';
   import SourceRecordHandoff from '$lib/components/SourceRecordHandoff.svelte';
+  import HrtStartRow from '$lib/components/HrtStartRow.svelte';
+  import { hrtStart } from '$lib/data/personalEffectWindow';
   /* What you are taking, and since when, on the surface kit.
 
      The dose log used to sit above the regimen alongside two other links - the stock
@@ -10,14 +12,11 @@
      counters' one useful figure is that block's own dose-total line, so this screen keeps
      only the one link still worth naming here. */
   import { m } from '$lib/paraglide/messages';
-  import DatePicker from '$lib/components/DatePicker.svelte';
   import { liveList } from '$lib/data/live/journal.svelte';
   import { activeEpisodesAt } from '$lib/data/regimenEpisode';
-  import { hrtAnchor } from '$lib/data/personalEffectWindow';
   import { cycleTrackingVisible, testosteroneActive } from '$lib/data/cycleTracking';
   import { prefs } from '$lib/data/prefs/store.svelte';
-  import { fmtNumber, fmtDay } from '$lib/data/dates';
-  import { epochDayFromDateInputValue, dateInputValueFromEpochDay } from '$lib/data/epochDay';
+  import { fmtNumber } from '$lib/data/dates';
   import { regimenIntervalLabel, regimenPeriodLabel, routeLabel } from '$lib/data/vocabulary/doseLabels';
   import { vocabulary } from '$lib/data/vocabulary/vocabulary';
   import type { DoseRoute, RegimenEpisode, RegimenTemplate } from '$lib/data/types';
@@ -26,9 +25,7 @@
   import Sheet from '$lib/components/Sheet.svelte';
   import RegimenEditorSheet, { setEpisodeHidden } from '$lib/components/RegimenEditorSheet.svelte';
   import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
   import BatchedList from '$lib/components/kit/BatchedList.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
   import ListRow from '$lib/components/kit/ListRow.svelte';
   import Notice from '$lib/components/kit/Notice.svelte';
@@ -44,6 +41,9 @@
 
   let episodesQuery = liveList((j) => j.regimen.getEpisodes());
   let episodes = $derived(episodesQuery.rows);
+  /* HRT start can come from an "HRT start" milestone (hrtStart); the row's
+     words crossfade if this lands after the episodes. */
+  let milestonesQuery = liveList((j) => j.milestones.getMilestones());
   /* Put away by mistake or as a duplicate: out of every read but this one, which is the way
      back. Newest first, like the list above it. */
   let hiddenQuery = liveList((j) => j.regimen.getHiddenEpisodes());
@@ -56,43 +56,6 @@
      active at once for different drugs, and every one of them still gets
      the "current" badge below. */
   let activeIds = $derived(new Set(activeEpisodesAt(episodes, Date.now()).map((e) => e.id)));
-
-  const longDay = (epochDay: number) => fmtDay(epochDay, { day: 'numeric', month: 'long', year: 'numeric' });
-
-  /* Where HRT began: the date the person set, else the earliest HRT episode. Changes you've
-     noticed count from it, so it is said and set here, beside the episodes it is read from. */
-  let hrt = $derived(hrtAnchor(episodes, prefs.hrtStartEpochDay));
-  let hrtStartSub = $derived(
-    prefs.hrtStartEpochDay !== null
-      ? m.regimen_hrt_start_set({ date: longDay(prefs.hrtStartEpochDay) })
-      : hrt
-        ? m.regimen_hrt_start_from_episode({ date: longDay(hrt.startEpochDay) })
-        : m.regimen_hrt_start_none()
-  );
-  let hrtStartEditor = $state<string | null>(null);
-  /* What the sheet opened on. Save stays dead until the date moves off it,
-     so opening the sheet and pressing Save cannot turn the date read off an
-     episode, or an empty field, into one "set by you". */
-  let hrtStartOpenedOn = $state('');
-
-  function openHrtStart() {
-    hrtStartOpenedOn = hrt ? dateInputValueFromEpochDay(hrt.startEpochDay) : '';
-    hrtStartEditor = hrtStartOpenedOn;
-  }
-
-  function saveHrtStart() {
-    if (hrtStartEditor === null) return;
-    // A cleared field reads as null, the preference's own "not set".
-    prefs.hrtStartEpochDay = epochDayFromDateInputValue(hrtStartEditor);
-    hrtStartEditor = null;
-    toast(m.saved(), { kind: 'record-saved' });
-  }
-
-  function clearHrtStart() {
-    prefs.hrtStartEpochDay = null;
-    hrtStartEditor = null;
-    toast(m.saved(), { kind: 'record-saved' });
-  }
 
   /* The clinician summary links an episode across a hash - read once, the same "one visit to one screen" rule
      BatchedList's own `path` follows. */
@@ -129,7 +92,7 @@
 {#snippet hrtStartCard()}
   <div class="regimen-elsewhere">
     <ListCard role={roleAt(activeFlag.roles, SECTION_ROLE.episodes)}>
-      <ListRow key="hrt-start" data-hrt-start icon="calendar" title={m.regimen_hrt_start_title()} subtitle={hrtStartSub} fadeSwap onclick={openHrtStart} />
+      <HrtStartRow start={hrtStart(episodes, prefs.hrtStartEpochDay, milestonesQuery.rows)} ready={!milestonesQuery.loading} />
     </ListCard>
   </div>
 {/snippet}
@@ -273,23 +236,6 @@
   </Sheet>
 
   <RegimenEditorSheet bind:this={editorSheet} />
-  <Sheet open={hrtStartEditor !== null} title={m.regimen_hrt_start_title()} onClose={() => (hrtStartEditor = null)}>
-    {#if hrtStartEditor !== null}
-      <h3>{m.regimen_hrt_start_title()}</h3>
-      <p class="muted small" style="margin-bottom:var(--space-4)">{m.regimen_hrt_start_hint()}</p>
-      <Field label={m.date_label()} id="hrt-start-date">
-        {#snippet children(id)}
-          <DatePicker name="hrt-start-date" bind:value={hrtStartEditor!} {id} />
-        {/snippet}
-      </Field>
-      <div class="stack-3">
-        <button class="btn btn-primary" data-save-hrt-start disabled={hrtStartEditor === hrtStartOpenedOn} onclick={saveHrtStart}><span>{m.save()}</span></button>
-        {#if prefs.hrtStartEpochDay !== null}
-          <button class="btn btn-ghost" data-clear-hrt-start onclick={clearHrtStart}><span>{m.clear()}</span></button>
-        {/if}
-      </div>
-    {/if}
-  </Sheet>
 </div>
 
 <style>

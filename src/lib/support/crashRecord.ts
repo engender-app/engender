@@ -195,7 +195,7 @@ export function startSession(storage: Storage, where: Where): Session {
          a rejection this session would record as a crash of its own. */
       const source =
         store ??
-        (await import("../android/native-crash-bridge").catch(() => null))
+        (await import("../native/native-crash-bridge").catch(() => null))
           ?.nativeCrash;
       if (!source) return;
       const native = await takeNativeCrash(source);

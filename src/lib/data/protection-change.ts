@@ -57,15 +57,15 @@ export interface ProtectionAuthentication {
  * Derived keys are compared to this session and discarded, not adopted by boot. */
 export async function verifyCurrentProtection(
   mode: JournalAccessMode,
-  android: boolean,
+  native: boolean,
   sessionKey: Uint8Array<ArrayBuffer>,
   secret: string,
   current: () => void,
   auth: ProtectionAuthentication
 ): Promise<void> {
   current();
-  if (mode === 'device-bound' && !android) return;
-  if (android && (mode === 'device-bound' || (mode === 'unlocked' && secret === ''))) {
+  if (mode === 'device-bound' && !native) return;
+  if (native && (mode === 'device-bound' || (mode === 'unlocked' && secret === ''))) {
     const outcome = await auth.androidBiometric();
     current();
     if (outcome === 'cancelled') throw new UnlockCancelledError();
@@ -73,7 +73,7 @@ export async function verifyCurrentProtection(
     return;
   }
   let opened: Uint8Array<ArrayBuffer>;
-  if (mode === 'unlocked' && android && secret !== '') opened = await auth.recovery(secret);
+  if (mode === 'unlocked' && native && secret !== '') opened = await auth.recovery(secret);
   else if (mode === 'pin') opened = await auth.pin(secret, current);
   else if (mode === 'passphrase') opened = await auth.passphrase(secret);
   else if (mode === 'biometric') opened = await auth.biometric();

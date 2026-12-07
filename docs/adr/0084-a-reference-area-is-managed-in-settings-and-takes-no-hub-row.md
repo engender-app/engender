@@ -88,7 +88,7 @@ Checks: `tests/tools/old-addresses-check.mjs` (browser tier) loads every route i
 `tests/old-addresses.json` and expects the unknown-address screen; a
 post-1.0 stub joins the list when its two releases end.
 `tests/node/ui/internal-route-targets.test.ts` fails on any `href` or `goto` target
-in `src/`, or route in `src/lib/android/fixtures/launch-routes.json`, with no
+in `src/`, or route in `src/lib/native/fixtures/launch-routes.json`, with no
 `+page.svelte`; a redirect stub never counts as a target.
 
 A URL supplied at runtime, or a new route wrapper the guard does not know,

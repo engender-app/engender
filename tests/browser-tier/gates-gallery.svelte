@@ -12,7 +12,7 @@
   import { refreshActiveFlag } from '$lib/theme/activeFlag.svelte';
   import { bootStates, bootTransitions, type BootFailure } from '$lib/stores/boot-state';
   import BootFailureNotice from '$lib/components/BootFailureNotice.svelte';
-  import AndroidKeyGate from '$lib/components/AndroidKeyGate.svelte';
+  import NativeKeyGate from '$lib/components/NativeKeyGate.svelte';
   import DeviceBoundRecovery from '$lib/components/DeviceBoundRecovery.svelte';
   import RecoveryKeyEntry from '$lib/components/RecoveryKeyEntry.svelte';
   import PostRecoveryAccessMode from '$lib/components/PostRecoveryAccessMode.svelte';
@@ -61,6 +61,7 @@
     'boot-failure-unreadable',
     'boot-failure-below-baseline',
     'boot-failure-engine',
+    'boot-failure-engine-too-old',
     'boot-failure-storage-full',
     'boot-failure-open-elsewhere',
     'boot-failure-unknown',
@@ -76,6 +77,7 @@
       raw: "Database schema version 50 is older than this build's baseline (78). It comes from a development build and cannot be migrated."
     },
     'boot-failure-engine': { kind: 'engine', raw: 'the database worker stopped: no message' },
+    'boot-failure-engine-too-old': { kind: 'engine-too-old', raw: 'navigator.storage.getDirectory is not a function' },
     'boot-failure-storage-full': { kind: 'storage-full', raw: 'database or disk is full' },
     'boot-failure-open-elsewhere': { kind: 'open-elsewhere', raw: 'NoModificationAllowedError: File already in use' },
     'boot-failure-unknown': { kind: 'unknown', raw: 'table entry already exists' },
@@ -115,14 +117,14 @@
     refreshActiveFlag(document);
   });
 
-  /* Set synchronously on the way in, not from an $effect. `isAndroid()` is
+  /* Set synchronously on the way in, not from an $effect. `isNative()` is
      read during render, and an effect runs after it - so the keyed remount
      read the *previous* stub and every Android shot came out showing the web
      labels. Assigning the global before the state it depends on is what
      makes the next render see it. */
   function setPlatform(next: string) {
     (window as { Capacitor?: { getPlatform: () => string } }).Capacitor =
-      next === 'android' ? { getPlatform: () => 'android' } : undefined;
+      next === 'android' || next === 'ios' ? { getPlatform: () => next } : undefined;
     /* What data/webauthn-prf.ts asks before the module offers the row. The
        answers are the ones a browser with a platform authenticator gives;
        nothing here mints a credential, because these pictures are of the
@@ -265,7 +267,7 @@
         {:else if scene === 'device-recovery-with-key'}
           <DeviceBoundRecovery />
         {:else if scene === 'android-key-invalidated-with-key'}
-          <AndroidKeyGate />
+          <NativeKeyGate />
         {:else if scene === 'access-change'}
           <!-- Settings' framing rather than a gate's: the same module, on a
                screen that has a journal open behind it. -->
@@ -291,7 +293,7 @@
         {:else if scene.startsWith('unlock-') || scene === 'legacy-refused'}
           <JournalGate />
         {:else if scene.startsWith('android-key')}
-          <AndroidKeyGate />
+          <NativeKeyGate />
         {:else if scene === 'device-recovery'}
           <DeviceBoundRecovery />
         {:else if scene === 'schema-too-new'}

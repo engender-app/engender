@@ -24,7 +24,7 @@ function block(condition: string): string {
 
 const blocks = [
   { name: 'web', body: block('webFolder'), ready: 'webReady', settled: 'webSettled', pick: 'data-web-pick-folder' },
-  { name: 'Android', body: block('android'), ready: 'autoReady', settled: 'autoSettled', pick: 'data-auto-pick-folder' }
+  { name: 'native', body: block('native'), ready: 'autoReady', settled: 'autoSettled', pick: 'data-auto-pick-folder' }
 ];
 
 describe.each(blocks)('the $name backup block', ({ name, body, ready, settled, pick }) => {

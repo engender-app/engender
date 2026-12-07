@@ -28,7 +28,7 @@ const TRANSPORTS: [name: string, allowed: string[]][] = [
     'readPickedOverChannel',
     ['lib/data/photos/android-pick-channel.ts', 'lib/data/photos/picker.ts']
   ],
-  ['readPickedChunk', ['lib/data/photos/android-bridge.ts', 'lib/data/photos/picker.ts']]
+  ['readPickedChunk', ['lib/data/photos/native-bridge.ts', 'lib/data/photos/picker.ts']]
 ];
 
 /** The code with its comments taken out, the same crude pass and for the

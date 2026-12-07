@@ -173,7 +173,7 @@ test('a report over the demo persona carries none of its content or counts', () 
 test('the report module cannot reach the journal', () => {
   const source = readFileSync(new URL('./problemReport.ts', import.meta.url), 'utf8');
   const imports = [...source.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((match) => match[1]);
-  assert.deepEqual(imports, ['$lib/paraglide/messages', './crashRecord']);
+  assert.deepEqual(imports, ['$lib/paraglide/messages', '$lib/platform', './crashRecord']);
   // And the record's module, whose type it borrows, imports nothing at all.
   const record = readFileSync(new URL('./crashRecord.ts', import.meta.url), 'utf8');
   assert.deepEqual([...record.matchAll(/from\s+['"]([^'"]+)['"]/g)], []);

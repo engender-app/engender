@@ -44,7 +44,7 @@ describe('the access-mode screen', () => {
 
 describe('the lost-key notes on a cold gate', () => {
   it('never sends somebody to reopen the app for a recovery key the gate already offers', () => {
-    for (const path of ['src/lib/components/AndroidKeyGate.svelte', 'src/lib/components/JournalGate.svelte']) {
+    for (const path of ['src/lib/components/NativeKeyGate.svelte', 'src/lib/components/JournalGate.svelte']) {
       expect(read(path), path).not.toMatch(/_forgot_key_note\(\)/);
     }
     for (const key of ['ak_forgot_gate_note', 'bm_forgot_gate_note', 'pin_forgot_gate_note', 'pp_forgot_gate_note']) {

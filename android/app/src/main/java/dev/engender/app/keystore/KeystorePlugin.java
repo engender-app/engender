@@ -30,7 +30,7 @@ import javax.crypto.Cipher;
 
 /**
  * The bridge to Android Keystore and the biometric prompt, as five calls
- * that {@code src/lib/lock/android-key.ts} reads.
+ * that {@code src/lib/lock/native-key.ts} reads.
  *
  * <p>Every answer is an outcome string from {@link BiometricOutcomes}, and a
  * data key rides along only with {@code authenticated}. Nothing here decides
@@ -441,7 +441,7 @@ public class KeystorePlugin extends Plugin {
 
     /** One answer shape for every path: an outcome, and a key only with a
         success. The key leaves as hex, which is what SQLCipher's raw-key open
-        takes and what android-driver.ts hands back to it unchanged. */
+        takes and what native-driver.ts hands back to it unchanged. */
     private static JSObject outcome(String outcome, byte[] dataKey) {
         JSObject result = new JSObject();
         result.put("outcome", outcome);

@@ -233,6 +233,19 @@ try {
       JSON.stringify(await focused(page))
     );
   });
+  await section("quick add's yesterday opens a new entry on yesterday", async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await settlePage(page, base, '/', 'light');
+    await page.locator('[data-nav-fab]').click();
+    await page.locator('[data-fan-target="yesterday"]').click();
+    const yesterday = await page.evaluate(() => {
+      const d = new Date();
+      return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000) - 1;
+    });
+    await page.waitForURL(new RegExp(`/entry/new/${yesterday}$`), { timeout: 5000 });
+    ok(true, `the editor opens on /entry/new/${yesterday}`);
+    ok(await fanClosed(page), 'the fan has gone');
+  });
   await section('quick add from the desktop rail', async () => {
     await page.setViewportSize({ width: 1280, height: 844 });
     await settlePage(page, base, '/', 'light');

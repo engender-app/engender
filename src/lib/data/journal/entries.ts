@@ -191,6 +191,10 @@ export interface EntriesArea {
       group with how many entries it holds - a row limit would cut a group
       in half and make the count a lie (PRD F1). */
   recentDays(dayCount: number): Promise<Entry[]>;
+  /** Every entry from `fromEpochDay` to `toEpochDay`, both included,
+      newest first in recentDays' order: the Journal door's list for a
+      month other than the current one. */
+  entriesBetween(fromEpochDay: number, toEpochDay: number): Promise<Entry[]>;
   /** The entries carrying a tag in `[fromEpochDay, toEpochDay]`, newest
       first, at most `limit` of them. The id is a tag's domain id: a
       built-in's key or a custom's uuid (ADR-0002). An unknown id yields
@@ -494,7 +498,7 @@ export function makeEntriesArea(
 
   /* A page of entries in a fixed number of queries rather than three per
      row. Every driver call is one serialized crossing of the Android bridge
-     (android-driver.ts) costing tens of milliseconds whatever SQL sits
+     (native-driver.ts) costing tens of milliseconds whatever SQL sits
      behind it, so a thirty-hit search hydrated row by row spent about
      ninety crossings on work that four answer. Promise.all did not save it:
      the driver queues, so those were ninety in a row.
@@ -892,6 +896,16 @@ export function makeEntriesArea(
            )
          ORDER BY epoch_day DESC, timestamp DESC, id DESC`,
         [dayCount]
+      );
+      return hydrate(rows);
+    },
+
+    async entriesBetween(fromEpochDay, toEpochDay) {
+      const rows = await driver.query<EntryRow>(
+        `SELECT id, epoch_day, timestamp, mood, note, starred, presentation_uuid FROM entry
+         WHERE trashed_at IS NULL AND epoch_day BETWEEN ? AND ?
+         ORDER BY epoch_day DESC, timestamp DESC, id DESC`,
+        [fromEpochDay, toEpochDay]
       );
       return hydrate(rows);
     },

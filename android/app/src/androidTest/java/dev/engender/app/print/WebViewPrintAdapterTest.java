@@ -61,7 +61,7 @@ public class WebViewPrintAdapterTest {
             WebViewProbe webView = new WebViewProbe(scenario, TIMEOUT_SECONDS);
             webView.awaitTrue("!!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Print)");
 
-            // The same call src/lib/print/android-bridge.ts makes.
+            // The same call src/lib/print/native-bridge.ts makes.
             webView.evaluate(
                 "(function(){"
                     + "window.__printOutcome='pending';"

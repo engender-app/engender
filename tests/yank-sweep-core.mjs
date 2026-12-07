@@ -351,7 +351,6 @@ const SCENES = [
   { name: 'care-stock-open', at: '/care', act: '[data-care-regimen-stock]', when: 'persona', after: { selector: '[data-sheet]' }, is: 'the regimen stock sheet opening in Care' },
   { name: 'care-stock-add', at: '/care', prepare: ['[data-list-row="stock"]'], act: '[data-notice="care-stock-empty"] [data-notice-action]', when: 'empty', after: { selector: '[data-save-stock]' }, is: 'the nested stock editor opening' },
   { name: 'settings-about-close', at: '/settings', prepare: ['[data-list-row="about"]'], act: '[data-sheet-scrim]', after: { selector: '[data-sheet]', absent: true }, is: 'the About sheet withdrawing' },
-  { name: 'comfort-arrange', at: '/doubt/comfort', act: '[data-comfort-arrange]', when: 'persona', after: { selector: '[data-comfort-grip]' }, is: 'the comfort list entering its arrange state' },
   { name: 'today-editor-open', at: '/', act: '[data-edit-today]', after: { selector: '[data-today-editor]' }, is: 'the front page editor opening' },
   { name: 'today-editor-reset-ask', at: '/', prepare: ['[data-edit-today]'], act: '[data-edit-reset]', after: { selector: '[data-confirm-edit-reset]' }, is: 'the front page reset confirmation opening' }
 ,
@@ -364,7 +363,7 @@ const SCENES = [
   { name: 'cycle-week-earlier', at: '/health/cycle-events', act: '[data-strip-earlier]', when: 'persona', after: { selector: '[data-strip-week]', text: true }, is: 'paging the cycle week earlier' },
   { name: 'cycle-week-later', at: '/health/cycle-events', prepare: ['[data-strip-earlier]'], act: '[data-strip-later]', when: 'persona', after: { selector: '[data-strip-week]', text: true }, is: 'paging the cycle week later' },
   { name: 'roadmap-polish-steps-switch', at: '/transition/roadmap', act: '[data-roadmap-polish-steps] [role="switch"]', after: { selector: '[data-roadmap-polish-steps] [role="switch"]', attribute: 'aria-checked' }, is: 'turning the Polish legal steps on or off' },
-  { name: 'comfort-reorder', at: '/doubt/comfort', prepare: ['[data-comfort-arrange]'], act: '[data-comfort-grip]', key: 'ArrowDown', when: 'persona', after: { selector: '[data-comfort-item]', order: 'data-comfort-item' }, is: 'moving the first comfort row down with keyboard' },
+  { name: 'comfort-reorder', at: '/doubt/comfort', act: '[data-comfort-grip]', key: 'ArrowDown', when: 'persona', after: { selector: '[data-comfort-item]', order: 'data-comfort-item' }, is: 'moving the first comfort row down with keyboard' },
   { name: 'today-editor-reorder', at: '/', prepare: ['[data-edit-today]'], act: '[data-edit-grip]', key: 'ArrowDown', when: 'persona', after: { selector: '[data-edit-pinned-row]', order: 'data-edit-pinned-row' }, is: 'moving a pinned row down with keyboard' },
   { name: 'voice-tab-switch', at: '/voice', act: '[data-segmented="voice-tab"] [data-segment]:not([aria-checked="true"])', after: { selector: '[data-segmented="voice-tab"] [aria-checked="true"]', attribute: 'data-segment' }, is: 'switching the voice surface' },
   { name: 'tryout-new', at: '/transition/tryouts', act: 'a[href="/transition/tryouts/new"]', after: { route: '/transition/tryouts/new' }, is: 'opening the new tryout editor' },
@@ -894,7 +893,6 @@ export const prepareSceneExpression = (scene) => `(async () => {
   }
 
   if (document.querySelector('[data-edit-done]')) { await dispatch({ act: '[data-edit-done]' }); await sleep(500); }
-  if (document.querySelector('[data-comfort-grip]')) { await dispatch({ act: '[data-comfort-arrange]' }); await sleep(500); }
   const attribution = document.querySelector('.doses-attribution-toggle[aria-expanded="true"]');
   if (attribution) { attribution.click(); await sleep(500); }
   if (scene.name === 'segment-lookback' || scene.name === 'span-offer-appear') {

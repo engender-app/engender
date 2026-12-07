@@ -1,6 +1,6 @@
 import type { JournalAccessMode } from '../data/journal-access-mode.ts';
 import type { Journal } from '../data/journal/journal.ts';
-import type { AndroidKeyRefusal } from '../lock/android-key.ts';
+import type { NativeKeyRefusal } from '../lock/native-key.ts';
 
 type BootStatus =
   | 'booting'
@@ -17,7 +17,7 @@ type BootStatus =
 bug-report control. SQLITE_NOTADB covers an unreadable file or wrong key
 (ADR-0020). Separate old schemas, Android plaintext and engine failures.
 Offer retry when storage is full so the user can free space first. */
-export type BootFailure = 'unreadable' | 'below-baseline' | 'android-plaintext' | 'engine' | 'storage-full' | 'open-elsewhere' | 'unknown';
+export type BootFailure = 'unreadable' | 'below-baseline' | 'android-plaintext' | 'engine' | 'engine-too-old' | 'storage-full' | 'open-elsewhere' | 'unknown';
 
 
 interface BootShape {
@@ -28,7 +28,7 @@ interface BootShape {
   persistDenied: boolean;
   recoverable: boolean;
   journal: Journal | null;
-  androidKey: AndroidKeyRefusal | null;
+  androidKey: NativeKeyRefusal | null;
 }
 
 type BootingState = BootShape & {
@@ -188,7 +188,7 @@ function needsUnlock(state: BootState, options: SetupUnlockOptions = {}): NeedsU
   };
 }
 
-function needsAuthentication(state: BootState, androidKey: AndroidKeyRefusal | null = null): NeedsAuthenticationState {
+function needsAuthentication(state: BootState, androidKey: NativeKeyRefusal | null = null): NeedsAuthenticationState {
   if (state.status !== 'booting' && state.status !== 'needs-unlock' && state.status !== 'needs-authentication') {
     invalidTransition(state, 'needs-authentication');
   }

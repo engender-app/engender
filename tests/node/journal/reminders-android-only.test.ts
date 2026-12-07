@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 let android = false;
-vi.mock('$lib/platform', () => ({ isAndroid: () => android }));
+vi.mock('$lib/platform', () => ({ isNative: () => android }));
 vi.mock('$lib/paraglide/messages', () => ({
   m: { notif_title: () => 'phone', notif_title_web: () => 'in-app', notice_turned_off_toast: () => 'toast', notice_turned_off_toast_web: () => 'toast-web' }
 }));
@@ -52,7 +52,7 @@ describe('search hits', () => {
 
   it('are filtered by the rows both search screens draw', () => {
     const rows = read('src/lib/components/searchHitRows.ts');
-    expect(rows).toContain('hitsForPlatform(hits, isAndroid())');
+    expect(rows).toContain('hitsForPlatform(hits, isNative())');
   });
 });
 

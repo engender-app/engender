@@ -1,14 +1,14 @@
 import { journal } from '$lib/data/live/journal.svelte';
 import { prefs, setPreferenceDurably } from '$lib/data/prefs/store.svelte';
 import { toast } from '$lib/stores/toasts.svelte';
-import { isAndroid } from '$lib/platform';
+import { isNative } from '$lib/platform';
 import { m } from '$lib/paraglide/messages';
 /* Relative, not `$lib`: auto-export-scheduler.test.ts runs on the Node tier, where the
    alias does not resolve, and this rule is pure enough that mocking it out would only hide
    what the notice actually says. */
 import { notificationText } from '../../unprompted/notificationText';
 import { quietHoursOf } from '../../unprompted/quietHours';
-import { androidAutoExport, type AutoExportStatus } from './android-auto-export-bridge';
+import { nativeAutoExport, type AutoExportStatus } from './native-auto-export-bridge';
 import type { FolderSyncResult } from './folder-sync';
 import { exportFailureNoticeStep } from './failureNotice';
 import { periodicCheck } from '../backgroundSchedulers';
@@ -19,7 +19,7 @@ let lastAttemptAt = 0;
 
 const MIN_GAP_MS = 60 * 1000;
 
-/* The failure notice, under the unprompted registry's rules. It lives here rather than in runAndroidAutoExport because a
+/* The failure notice, under the unprompted registry's rules. It lives here rather than in runNativeAutoExport because a
    notification is only ever right for the scheduled path, and because
    holding one needs the next tick: a failure inside quiet hours sets
    `heldExportFailureNotice` and a later check outside the window posts it,
@@ -38,7 +38,7 @@ async function reportFailure(failedNow: boolean, at: number, failureAt?: number)
   if (step.post) {
     const channelName = m.notif_export_failure_channel();
     try {
-      await androidAutoExport.notifyFailure({
+      await nativeAutoExport.notifyFailure({
         ...notificationText(
           { title: m.notif_export_failure_notice_title(), body: m.notif_export_failure_notice_body() },
           channelName,
@@ -89,7 +89,7 @@ async function syncFromFolder(status: AutoExportStatus, signal: AbortSignal) {
 }
 
 function maybeRun() {
-  if (running || !isAndroid()) return;
+  if (running || !isNative()) return;
 
   const now = Date.now();
   if (now - lastAttemptAt < MIN_GAP_MS) return;
@@ -102,7 +102,7 @@ function maybeRun() {
 
 async function run(owner: AbortController, now: number) {
   try {
-    const status = await androidAutoExport.status();
+    const status = await nativeAutoExport.status();
     owner.signal.throwIfAborted();
     // A held notice waits for quiet hours to end, not for another backup.
     await reportFailure(status.lastFailureAt != null, now, status.lastFailureAt ?? undefined);
@@ -112,7 +112,7 @@ async function run(owner: AbortController, now: number) {
     await syncFromFolder(status, owner.signal);
     owner.signal.throwIfAborted();
     // Packing stays deferred until this Android-only check runs.
-    const { runAndroidAutoExport } = await import('./android-auto-export');
+    const { runNativeAutoExport } = await import('./native-auto-export');
     if (status.lastSnapshotAt != null && (prefs.lastBackupAt == null || status.lastSnapshotAt > prefs.lastBackupAt)) {
       prefs.lastBackupAt = status.lastSnapshotAt;
       prefs.backupNoticeDismissed = false;
@@ -125,7 +125,7 @@ async function run(owner: AbortController, now: number) {
     const snapshot = await journal.archive.snapshot();
     owner.signal.throwIfAborted();
     const snapshotAt = Date.now();
-    const result = await runAndroidAutoExport(
+    const result = await runNativeAutoExport(
       {
         snapshot,
         snapshotAt,
@@ -147,7 +147,7 @@ async function run(owner: AbortController, now: number) {
     if (result.outcome === 'needs-destination') toast(m.exp_auto_reselect_needed());
     // Native delivery records its own timestamp. Use that same identity here
     // and on the next tick; packing failures have no native receipt.
-    const failure = await androidAutoExport.status();
+    const failure = await nativeAutoExport.status();
     await reportFailure(true, now,
       failure.lastFailureAt !== status.lastFailureAt ? failure.lastFailureAt ?? undefined : undefined);
   } catch (error) {
@@ -162,7 +162,7 @@ async function run(owner: AbortController, now: number) {
 const check = periodicCheck(() => void maybeRun());
 
 export function startAutoExportScheduler() {
-  if (isAndroid()) {
+  if (isNative()) {
     lastAttemptAt = 0;
     check.start();
   }

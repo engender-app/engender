@@ -30,7 +30,7 @@ import { exportFailureNoticeStep } from './failureNotice';
 import type { PackWatch } from './pack';
 import { folderAccess, runWebFolderBackup } from './web-folder-backup';
 import { runWebFolderSync } from './web-folder-sync';
-import type { FolderSyncOutcome } from './android-auto-export-bridge';
+import type { FolderSyncOutcome } from './native-auto-export-bridge';
 import {
   loadBackupDestination,
   loadFolderSync,

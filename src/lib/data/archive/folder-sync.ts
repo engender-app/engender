@@ -4,12 +4,12 @@
    in the plugin so the saved password stays there. The web build picks its file in
    web-folder-sync.ts and comes through the same mergeArchive, so both have one Merge path. */
 
-import { isAndroid } from '../../platform';
+import { platform } from '../../platform';
 import { spaceShortage } from '../spaceShortage';
 import type { KeyDerivation } from './pack';
 import type { RestoreContents } from '../journal/restore';
 import { mergeArchive } from './merge-archive';
-import { androidAutoExport, type AutoExportStatus, type FolderSyncOutcome } from './android-auto-export-bridge';
+import { nativeAutoExport, type AutoExportStatus, type FolderSyncOutcome } from './native-auto-export-bridge';
 
 export interface FolderSyncDeps {
   /** Archive Merge, the import screen's own (journal.archive.merge). */
@@ -38,7 +38,7 @@ const toBase64 = (bytes: Uint8Array): string => {
 };
 
 const savedPassword: KeyDerivation = async (salt, kdf) => {
-  const { key } = await androidAutoExport.deriveKey({ salt: toBase64(salt), kdf });
+  const { key } = await nativeAutoExport.deriveKey({ salt: toBase64(salt), kdf });
   if (!key) throw new Error('no-password');
   return fromBase64(key);
 };
@@ -49,18 +49,18 @@ export function folderSyncReady(status: Pick<AutoExportStatus, 'folderSync' | 'd
 }
 
 export async function runFolderSync(status: AutoExportStatus, deps: FolderSyncDeps): Promise<FolderSyncResult> {
-  if (!isAndroid() || !folderSyncReady(status)) return { outcome: 'none' };
+  if (platform() !== 'android' || !folderSyncReady(status)) return { outcome: 'none' };
   deps.signal?.throwIfAborted();
-  let staged: Awaited<ReturnType<typeof androidAutoExport.stageFolderArchive>>;
+  let staged: Awaited<ReturnType<typeof nativeAutoExport.stageFolderArchive>>;
   try {
-    staged = await androidAutoExport.stageFolderArchive();
+    staged = await nativeAutoExport.stageFolderArchive();
   } catch (error) {
     /* Copying the archive out of the folder can fill the device before Merge starts
        (finding 2), and that used to reach only the console. Nothing was staged, so there is
        no position to keep: the outcome is recorded for the settings line, at 0. */
     if (spaceShortage(error) !== 'device') throw error;
     console.error('folder sync could not copy an archive', error);
-    await androidAutoExport.finishFolderArchive({ modifiedAt: 0, outcome: 'no-space' })
+    await nativeAutoExport.finishFolderArchive({ modifiedAt: 0, outcome: 'no-space' })
       .catch((failure: unknown) => console.error('folder sync could not record its outcome', failure));
     return { outcome: 'no-space', modifiedAt: 0 };
   }
@@ -72,14 +72,14 @@ export async function runFolderSync(status: AutoExportStatus, deps: FolderSyncDe
     outcome = await mergeArchive(deps.read(staged.path), savedPassword, deps);
     return { outcome, modifiedAt };
   } finally {
-    await androidAutoExport.finishFolderArchive({ modifiedAt, outcome })
+    await nativeAutoExport.finishFolderArchive({ modifiedAt, outcome })
       .catch((error: unknown) => console.error('folder sync could not record its outcome', error));
   }
 }
 
 /** A staged file as byte pieces, fetched from Capacitor's local server
     rather than through the bridge, which turns bytes into a JSON string
-    (android-file-store.ts). */
+    (native-file-store.ts). */
 export async function* localFileBytes(url: string): AsyncGenerator<Uint8Array> {
   const response = await fetch(url);
   if (!response.ok || !response.body) throw new Error('folder-archive-unreadable');

@@ -1,4 +1,4 @@
-import { androidPluginOwners, registerAndroidPlugin } from '$lib/android/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
 
 interface SensitiveClipboardCopy {
   /** What goes on the clipboard. Never logged: see the plugin's header and
@@ -14,6 +14,6 @@ interface SensitiveClipboardBridge {
 
 /** Write-only by design: there is no read method here and none in the plugin,
     so nothing in this app can ask what is on the clipboard. */
-export const sensitiveClipboard = registerAndroidPlugin<SensitiveClipboardBridge>(
-  androidPluginOwners.sensitiveClipboard
+export const sensitiveClipboard = registerNativePlugin<SensitiveClipboardBridge>(
+  nativePluginOwners.sensitiveClipboard
 );

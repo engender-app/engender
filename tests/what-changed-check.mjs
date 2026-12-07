@@ -11,7 +11,11 @@
    - opening the notes clears the dots;
    - the toast's action opens the same sheet over Today;
    - with a return also due, the coming-back screen takes the arrival and the toast waits
-     for the next one.
+     for the next one;
+   - rebuilt with 9.9.9's notes saying "announce": false, an update raises no toast, while
+     the dot and About still show the notes. That build runs in a second process
+     (--quiet), which this one starts at the end: vite preview imports the build's server
+     manifest as a module, and a process keeps the first one it imported.
    Prints a row per case and exits nonzero on a failure. */
 import { execFileSync } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
@@ -27,6 +31,8 @@ const FIXTURES = {
     pl: ['Najnowsze wydanie, pierwsza notka.', 'Najnowsze wydanie, druga notka.']
   }
 };
+const QUIET = process.argv.includes('--quiet');
+if (QUIET) FIXTURES['9.9.9'].announce = false;
 
 try {
   for (const [version, notes] of Object.entries(FIXTURES)) writeFileSync(`${NOTES}${version}.json`, JSON.stringify(notes));
@@ -42,7 +48,7 @@ const app = await preview({ preview: { port: 0 } });
 const base = `http://localhost:${app.httpServer.address().port}`;
 const browser = await launchChromium();
 
-const CASES = [
+const CASES = QUIET ? [] : [
   { w: 390, h: 844, locale: 'en' },
   { w: 195, h: 844, locale: 'en' },
   { w: 390, h: 844, locale: 'pl' },
@@ -72,6 +78,8 @@ const EXPECT = {
 };
 
 const TOAST = '[data-toast-kind="what-changed"]';
+/** The invented releases come first; the real releases' notes follow them. */
+const startsWith = (list, head) => JSON.stringify(list.slice(0, head.length)) === JSON.stringify(head);
 const hideBar = (page) =>
   page.evaluate(() => {
     document.querySelector('.demo-bar')?.classList.add('what-changed-check-hidden');
@@ -133,9 +141,9 @@ for (const c of CASES) {
   await page.waitForTimeout(800);
   const r = await page.evaluate(READ);
   if (r.title !== want.title) issues.push(`title ${JSON.stringify(r.title)}`);
-  if (JSON.stringify(r.headings) !== JSON.stringify(want.headings)) issues.push(`headings ${JSON.stringify(r.headings)}`);
+  if (!startsWith(r.headings, want.headings)) issues.push(`headings ${JSON.stringify(r.headings)}`);
   const paragraphs = [...FIXTURES['9.9.9'][c.locale], ...FIXTURES['9.9.8'][c.locale]];
-  if (JSON.stringify(r.paragraphs) !== JSON.stringify(paragraphs)) issues.push(`paragraphs ${JSON.stringify(r.paragraphs)}`);
+  if (!startsWith(r.paragraphs, paragraphs)) issues.push(`paragraphs ${JSON.stringify(r.paragraphs)}`);
   if (r.bodyOverflowX > 0) issues.push(`body scrolls sideways by ${r.bodyOverflowX}px`);
   if (r.sheetOverflowX > 0) issues.push(`sheet scrolls sideways by ${r.sheetOverflowX}px`);
   if (r.closeHeight === null || r.closeHeight < 48) issues.push(`close button ${r.closeHeight}px`);
@@ -165,7 +173,7 @@ for (const c of CASES) {
 
 /* A return due as well: the coming-back screen takes the arrival without the toast, and
    the toast waits for the next arrival at Today. */
-{
+if (!QUIET) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
   const issues = [];
   await page.goto(`${base}/`, { waitUntil: 'networkidle' });
@@ -197,7 +205,41 @@ for (const c of CASES) {
   await page.close();
 }
 
+/* A release whose notes say "announce": false: the update raises no toast, the dot
+   still marks the notes, and About lists them. */
+if (QUIET) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const issues = [];
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-app-root][data-boot="ready"]');
+  if (await page.locator('[data-leave-setup]').count()) {
+    await page.locator('[data-leave-setup]').click();
+    await page.waitForSelector('[data-home-hello]');
+  }
+  await Promise.all([page.waitForEvent('load', { timeout: 60000 }), page.locator('[data-demo-after-update]').dispatchEvent('click')]);
+  await page.waitForSelector('[data-app-root][data-boot="ready"]');
+  if (await page.locator(TOAST).waitFor({ timeout: 8000 }).then(() => true, () => false)) issues.push('a quiet release raised the toast');
+  if (!(await count(page, '[data-home-gear] [data-what-changed-dot="true"]'))) issues.push('no dot on the gear after a quiet update');
+  await page.goto(`${base}/settings`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-app-root][data-boot="ready"]');
+  await page.locator('[data-list-row="about"]').click();
+  await page.locator('[data-about-what-changed]').click();
+  await page.waitForSelector('[data-what-changed-close]', { timeout: 30000 });
+  const r = await page.evaluate(READ);
+  if (!startsWith(r.headings, EXPECT.en.headings)) issues.push(`headings ${JSON.stringify(r.headings)}`);
+  if (issues.length) bad++;
+  console.log('quiet release:' + (issues.length ? `\n    ${issues.join('\n    ')}` : ' OK'));
+  await page.close();
+}
+
 await browser.close();
 await app.close();
+if (!QUIET) {
+  try {
+    execFileSync(process.execPath, [fileURLToPath(import.meta.url), '--quiet'], { stdio: 'inherit' });
+  } catch {
+    bad++;
+  }
+}
 console.log(bad ? `\n${bad} case(s) failed` : '\nevery case passed');
 process.exit(bad ? 1 : 0);

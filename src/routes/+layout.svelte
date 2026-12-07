@@ -32,8 +32,9 @@
   import { journal, onTablesWritten } from '$lib/data/live/journal.svelte';
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { documentChrome } from '$lib/data/prefs/documentChrome';
-  import { applyStatusBarAppearance } from '$lib/android/status-bar-bridge';
+  import { applyStatusBarAppearance } from '$lib/native/status-bar-bridge';
   import { leaveCovers, syncLeaveCover } from '$lib/lock/leave-cover';
+  import { syncWidgetLook } from '$lib/native/widget-look';
   import { accessModeHasSecret } from '$lib/data/journal-access-mode';
   import { outsideDisguise, tabIdentity } from '$lib/disguise/identity';
   import { saveBar, ui } from '$lib/stores/ui.svelte';
@@ -51,7 +52,7 @@
   import { takeInstallRequest } from '$lib/pwa/installRequest';
   import { answerSplash, splashMayLeave } from '$lib/splash';
   import { isLocked, watchLock } from '$lib/stores/lock.svelte';
-  import { isValidAndroidLaunchRoute } from '$lib/android/launch-routes';
+  import { isValidAndroidLaunchRoute } from '$lib/native/launch-routes';
   import { moodName } from '$lib/data/vocabulary/labels';
   import { hoverHints } from '$lib/a11y/hoverHint';
   import { trackPointerFocus } from '$lib/a11y/pointerFocus';
@@ -77,8 +78,8 @@
   import { refreshActiveFlag } from '$lib/theme/activeFlag.svelte';
   import AppNav from '$lib/components/AppNav.svelte';
   import QuickAdd from '$lib/components/QuickAdd.svelte';
-  import { isAndroid } from '$lib/platform';
-  import AndroidKeyGate from '$lib/components/AndroidKeyGate.svelte';
+  import { isNative, platform } from '$lib/platform';
+  import NativeKeyGate from '$lib/components/NativeKeyGate.svelte';
   import BootFailureNotice from '$lib/components/BootFailureNotice.svelte';
   import SessionUnlock from '$lib/components/SessionUnlock.svelte';
   import JournalGate from '$lib/components/JournalGate.svelte';
@@ -104,9 +105,9 @@
   onMount(countPageLoad);
   onMount(() => trackPointerFocus());
 
-  if (isAndroid()) {
-    void import('$lib/android/plugin-registry').then(({ assertAndroidRuntimePluginRegistry }) => {
-      assertAndroidRuntimePluginRegistry();
+  if (isNative()) {
+    void import('$lib/native/plugin-registry').then(({ assertNativeRuntimePluginRegistry }) => {
+      assertNativeRuntimePluginRegistry();
     });
   }
 
@@ -223,16 +224,16 @@
      them - which now includes a step the app does navigate to. */
   let restoredDeliveryReporter = $state<ReturnType<typeof import('$lib/data/archive/restored-file-delivery').restoredFileDelivery> | null>(null);
   onMount(() => {
-    if (!isAndroid()) return;
+    if (!isNative()) return;
     let stopped = false;
     let removeListener: (() => Promise<void>) | undefined;
     void Promise.all([
       import('@capacitor/app'),
-      import('$lib/data/archive/android-file-delivery-bridge'),
+      import('$lib/data/archive/native-file-delivery-bridge'),
       import('$lib/data/archive/restored-file-delivery')
-    ]).then(async ([{ App }, { androidFileDelivery }, { restoredFileDelivery }]) => {
+    ]).then(async ([{ App }, { nativeFileDelivery }, { restoredFileDelivery }]) => {
       if (stopped) return;
-      const reporter = restoredFileDelivery(androidFileDelivery,
+      const reporter = restoredFileDelivery(nativeFileDelivery,
         () => isReadyState(bootState) && !replacesApp,
         (result) => {
           if (result.backupAt !== undefined) {
@@ -434,10 +435,25 @@
      cover with the page's own ground. After the effect above, which stamps
      the theme and palette that ground is read from. */
   $effect(() => {
-    if (!isAndroid()) return;
+    if (!isNative()) return;
     documentChrome(prefs, { prefersDark: systemDark.current, prefersReducedMotion: systemReducedMotion.current }, journalShown);
     const cover = leaveCovers(accessModeHasSecret(bootState.accessMode, true));
     syncLeaveCover(cover, getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+  });
+
+  /* The home-screen mood widget's colours and words (native/widget-look.ts), only once
+     the journal is open: before that the preferences are still the defaults, and the
+     widget would show a flag that isn't the person's. documentChrome is called for the
+     root stamp the look reads its outline alpha from (19%, or 53% with more contrast),
+     so a contrast change sends a new look too. */
+  $effect(() => {
+    if (!isNative() || !journalShown) return;
+    documentChrome(prefs, { prefersDark: systemDark.current, prefersReducedMotion: systemReducedMotion.current }, journalShown);
+    syncWidgetLook(
+      document,
+      { palette: prefs.palette, moodPreset: prefs.moodPreset, theme: prefs.theme, disguised: outsideDisguise(prefs) },
+      { title: m.home_log_heading(), moods: [1, 2, 3, 4, 5].map((step) => moodName(step)) }
+    );
   });
 
   /* Document language (pre-production). app.html ships `lang="en"` as a valid fallback;
@@ -483,7 +499,7 @@
     void offerComingBack().then((tookTheArrival) => {
       if (tookTheArrival || page.url.pathname !== '/' || !whatChangedUnread()) return;
       void import('$lib/whatChanged/bundledNotes').then(({ announceUpdate }) => {
-        if (page.url.pathname === '/') announceUpdate();
+        if (page.url.pathname === '/') void announceUpdate(() => page.url.pathname === '/');
       });
     });
   }
@@ -510,13 +526,13 @@
      build's where the browser has the folder picker. The picker test is spelled out here
      rather than imported, so the folder store's module stays out of the first load. */
   $effect(() => {
-    if (isReadyState(bootState) && !locked && (isAndroid() || 'showDirectoryPicker' in window))
+    if (isReadyState(bootState) && !locked && (isNative() || 'showDirectoryPicker' in window))
       return startBackgroundSchedulers();
   });
 
   $effect(() => {
     if (!isReadyState(bootState) || chromeless || ui.appOpening ||
-        ui.tabMoving || navigating.to || !isAndroid()) return;
+        ui.tabMoving || navigating.to || platform() !== 'android') return;
     const controller = new AbortController();
     void import('$lib/navigation/preloadDoors').then(async ({ preloadDoors, loadRetainedDoors }) => {
       await preloadDoors(controller.signal);
@@ -550,7 +566,7 @@
      and for why its two table-write subscriptions are the one thing this
      does not restart. */
   $effect(() => {
-    if (!isAndroid()) return;
+    if (!isNative()) return;
     // Track readiness even though Back is registered before the key arrives.
     isReadyState(bootState);
     const checkInEnabled = prefs.checkInEnabled;
@@ -579,23 +595,23 @@
     let cleanup: (() => void) | undefined;
     let unmounted = false;
     void Promise.all([
-      import('$lib/android/platform-sync'),
+      import('$lib/native/platform-sync'),
       import('@capacitor/app'),
-      import('$lib/reminders/android-bridge'),
-      import('$lib/disguise/android-bridge'),
+      import('$lib/reminders/native-bridge'),
+      import('$lib/disguise/native-bridge'),
       import('$lib/lock/lock-timing-bridge'),
       import('$lib/lock/screen-capture-bridge'),
-      import('$lib/android/step-back-bridge'),
+      import('$lib/native/step-back-bridge'),
       import('$lib/reminders/doseActions'),
       import('$lib/reminders/doseActionToast'),
       import('$lib/data/vocabulary/doseLabels'),
       import('$lib/data/vocabulary/doseReminderLabel'),
     ]).then(
       ([
-        { startAndroidPlatformSync },
+        { startNativePlatformSync },
         { App: androidBackButton },
-        { androidReminders },
-        { androidDisguise },
+        { nativeReminders },
+        { nativeDisguiseBridge },
         { androidLockTiming },
         { androidScreenCapture },
         { androidStepBack },
@@ -605,8 +621,8 @@
         { reminderNotification }
       ]) => {
         if (unmounted) return;
-        cleanup = startAndroidPlatformSync({
-          isAndroid,
+        cleanup = startNativePlatformSync({
+          isNative,
           isReady: () => isReadyState(bootState),
           // Loaded at the first ask, after the journal opens: the photo pipeline is no part of boot.
           takeSharedPhotos: () => import('$lib/stores/photoPicking').then((photos) => photos.takeSharedPhotos()),
@@ -637,8 +653,8 @@
             areaStates: journal.areaStates
           },
           onTablesWritten,
-          androidReminders,
-          androidDisguise,
+          nativeReminders,
+          nativeDisguiseBridge,
           androidLockTiming,
           androidScreenCapture,
           doseActions: {
@@ -752,7 +768,7 @@
         {:else if needsPassphrase}
           <JournalGate />
         {:else if needsAuthentication}
-          <AndroidKeyGate />
+          <NativeKeyGate />
         {:else if needsDeviceRecovery}
           {#await import('$lib/components/DeviceBoundRecovery.svelte') then { default: DeviceBoundRecovery }}
             <DeviceBoundRecovery missingAccess={bootState.status === 'needs-device-recovery' && bootState.recoveryReason === 'missing-access'} />

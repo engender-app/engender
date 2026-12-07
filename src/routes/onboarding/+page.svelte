@@ -14,7 +14,7 @@
   import { onMount, untrack } from 'svelte';
   import { registerSetupBack } from '$lib/onboarding/back';
   import { m } from '$lib/paraglide/messages';
-  import { isAndroid } from '$lib/platform';
+  import { isNative } from '$lib/platform';
   import { chooseLanguage, flushPreferences, prefs, setPreferenceDurably, type AppLanguage } from '$lib/data/prefs/store.svelte';
   import { getLocale } from '$lib/paraglide/runtime';
   import { playOpening } from '$lib/onboarding/opening';
@@ -296,7 +296,7 @@
   let awaitingAccessMode = $derived(step === 'lock' && needsOnboardingAccessMode(bootState));
   /** Whether the mode just set up has a secret to ask for again, which is
       whether the lock step has a question left once the module is done. */
-  let lockAsks = $derived(accessModeHasSecret(bootState.accessMode, isAndroid()));
+  let lockAsks = $derived(accessModeHasSecret(bootState.accessMode, isNative()));
 
   let question = $derived.by(() => {
     if (awaitingAccessMode) {
@@ -1111,7 +1111,7 @@
                     static
                     key="disguise"
                     title={m.disguise_app_title()}
-                    subtitle={isAndroid() ? m.disguise_app_sub_android() : m.disguise_app_sub_web()}
+                    subtitle={isNative() ? m.disguise_app_sub_app() : m.disguise_app_sub_web()}
                   >
                     {#snippet trailing()}
                       <Switch

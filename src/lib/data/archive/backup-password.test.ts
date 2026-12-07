@@ -2,10 +2,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { changeBackupPassword, checkBackupNow, journalBackupPasswordDoor } from './backup-password.ts';
-import { androidAutoExport, type AutoExportStatus } from './android-auto-export-bridge.ts';
+import { nativeAutoExport, type AutoExportStatus } from './native-auto-export-bridge.ts';
 
-vi.mock('./android-auto-export-bridge.ts', () => ({
-  androidAutoExport: {
+vi.mock('./native-auto-export-bridge.ts', () => ({
+  nativeAutoExport: {
     status: vi.fn(),
     setPassword: vi.fn(),
     checkPassword: vi.fn()
@@ -32,50 +32,50 @@ const status = (hasPassword: boolean): AutoExportStatus => ({
 describe('checkBackupNow', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(androidAutoExport.status).mockResolvedValue(status(true));
-    vi.mocked(androidAutoExport.setPassword).mockResolvedValue();
-    vi.mocked(androidAutoExport.checkPassword).mockImplementation(async ({ password }) => ({ matches: password === SAVED }));
+    vi.mocked(nativeAutoExport.status).mockResolvedValue(status(true));
+    vi.mocked(nativeAutoExport.setPassword).mockResolvedValue();
+    vi.mocked(nativeAutoExport.checkPassword).mockImplementation(async ({ password }) => ({ matches: password === SAVED }));
   });
 
   test('a typed password that is not the saved one is refused, and the saved one stays', async () => {
     expect(await checkBackupNow('the saved backup passwrod')).toEqual({ ok: false, problem: 'mismatch' });
-    expect(androidAutoExport.setPassword).not.toHaveBeenCalled();
+    expect(nativeAutoExport.setPassword).not.toHaveBeenCalled();
   });
 
   test('an empty field backs up with the saved password', async () => {
     expect(await checkBackupNow('')).toEqual({ ok: true });
-    expect(androidAutoExport.setPassword).not.toHaveBeenCalled();
+    expect(nativeAutoExport.setPassword).not.toHaveBeenCalled();
   });
 
   test('typing the saved password again changes nothing', async () => {
     expect(await checkBackupNow(SAVED)).toEqual({ ok: true });
-    expect(androidAutoExport.setPassword).not.toHaveBeenCalled();
+    expect(nativeAutoExport.setPassword).not.toHaveBeenCalled();
   });
 
   test('with no saved password it asks for one rather than taking the field', async () => {
-    vi.mocked(androidAutoExport.status).mockResolvedValue(status(false));
+    vi.mocked(nativeAutoExport.status).mockResolvedValue(status(false));
     expect(await checkBackupNow('a long enough new password')).toEqual({ ok: false, problem: 'no-password' });
-    expect(androidAutoExport.setPassword).not.toHaveBeenCalled();
+    expect(nativeAutoExport.setPassword).not.toHaveBeenCalled();
   });
 });
 
 describe('changeBackupPassword', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(androidAutoExport.setPassword).mockResolvedValue();
+    vi.mocked(nativeAutoExport.setPassword).mockResolvedValue();
   });
 
   test('saves only when the new password is typed the same twice', async () => {
     expect(await changeBackupPassword('a new backup password', 'a new backup pasword')).toBe('mismatch');
-    expect(androidAutoExport.setPassword).not.toHaveBeenCalled();
+    expect(nativeAutoExport.setPassword).not.toHaveBeenCalled();
     expect(await changeBackupPassword('a new backup password', 'a new backup password')).toBe('saved');
-    expect(androidAutoExport.setPassword).toHaveBeenCalledExactlyOnceWith({ password: 'a new backup password' });
+    expect(nativeAutoExport.setPassword).toHaveBeenCalledExactlyOnceWith({ password: 'a new backup password' });
   });
 
   test('holds the archive password floor', async () => {
     expect(await changeBackupPassword('', '')).toBe('missing');
     expect(await changeBackupPassword('short', 'short')).toBe('too-short');
-    expect(androidAutoExport.setPassword).not.toHaveBeenCalled();
+    expect(nativeAutoExport.setPassword).not.toHaveBeenCalled();
   });
 });
 
@@ -104,7 +104,7 @@ describe('the web build, over the journal', () => {
     expect(await checkBackupNow(SAVED, door)).toEqual({ ok: true });
     expect(await checkBackupNow('the saved backup passwrod', door)).toEqual({ ok: false, problem: 'mismatch' });
     expect(archive.saved()).toBe(SAVED);
-    expect(androidAutoExport.status).not.toHaveBeenCalled();
+    expect(nativeAutoExport.status).not.toHaveBeenCalled();
   });
 });
 

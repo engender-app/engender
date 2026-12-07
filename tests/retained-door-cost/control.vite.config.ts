@@ -8,12 +8,12 @@ const control: Plugin = {
   transform(source, id) {
     if (!id.endsWith('/retained-door-cost/probe.svelte.ts')) return;
     return source
-      .replace("import { createAndroidSqlite } from '../../src/lib/data/sqlite/android-driver';",
-        "import { createEncryptedWebSqlite as createAndroidSqlite } from '../../src/lib/data/sqlite/mc-driver';")
-      .replace("import { appPrivatePhotoFiles } from '../../src/lib/data/photos/android-file-store';",
+      .replace("import { createNativeSqlite } from '../../src/lib/data/sqlite/native-driver';",
+        "import { createEncryptedWebSqlite as createNativeSqlite } from '../../src/lib/data/sqlite/mc-driver';")
+      .replace("import { appPrivatePhotoFiles } from '../../src/lib/data/photos/native-file-store';",
         "import { opfsPhotoFiles as appPrivatePhotoFiles } from '../../src/lib/data/photos/opfs-file-store';")
       .replace('days: TEN_YEARS_IN_DAYS', 'days: 90')
-      .replace("driver: 'native SQLCipher createAndroidSqlite with recordingDriver'", "driver: 'desktop observer control only'");
+      .replace("driver: 'native SQLCipher createNativeSqlite with recordingDriver'", "driver: 'desktop observer control only'");
   }
 };
 

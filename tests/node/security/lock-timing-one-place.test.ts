@@ -40,9 +40,9 @@ it('both places ask it only under a mode with a secret', () => {
   /* The branch that opens right before the mount has to be the secret
      check, so a mode with nothing to ask again shows no question. */
   expect(ACCESS_MODE).toMatch(/\{#if hasSecret\}(?:(?!\{:else\})[\s\S])*<LockAfterChoice/);
-  expect(ACCESS_MODE).toContain('let hasSecret = $derived(accessModeHasSecret(current, android));');
+  expect(ACCESS_MODE).toContain('let hasSecret = $derived(accessModeHasSecret(current, native));');
   expect(ONBOARDING).toMatch(/\{:else if lockAsks\}(\s*<!--[\s\S]*?-->)?\s*<LockAfterChoice/);
-  expect(ONBOARDING).toContain('let lockAsks = $derived(accessModeHasSecret(bootState.accessMode, isAndroid()));');
+  expect(ONBOARDING).toContain('let lockAsks = $derived(accessModeHasSecret(bootState.accessMode, isNative()));');
 });
 
 it('nothing offers a choice about the Android start prompt: it always fires', () => {
@@ -50,5 +50,5 @@ it('nothing offers a choice about the Android start prompt: it always fires', ()
      switch are gone. */
   const offenders = screens.filter((file) => /bioOptIn|bio_ask_boot|bio_row_/.test(file.source)).map((file) => file.path);
   expect(offenders).toEqual([]);
-  expect(read('src/lib/components/AndroidKeyGate.svelte')).toMatch(/if \(fired\) return;[\s\S]*?void authenticate\(false\);/);
+  expect(read('src/lib/components/NativeKeyGate.svelte')).toMatch(/if \(fired\) return;[\s\S]*?void authenticate\(false\);/);
 });

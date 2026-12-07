@@ -35,7 +35,7 @@
   import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
   import CurrentProtection from '$lib/components/CurrentProtection.svelte';
   import { copyRecoveryKey } from '$lib/data/recovery-key-clipboard';
-  import { isAndroid } from '$lib/platform';
+  import { isNative } from '$lib/platform';
   import { printCurrentPage } from '$lib/print/print';
   import { toast } from '$lib/stores/toasts.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
@@ -83,7 +83,7 @@
 
   /* Only the Android path marks the clip sensitive and takes it back, so
      only the Android path may promise either. */
-  let android = $derived(isAndroid());
+  let native = $derived(isNative());
 
   refreshRecoveryKeyPresence();
 
@@ -350,8 +350,8 @@
             onclick={() => printCurrentPage(m.rk_title())}>{m.print()}</button
           >
         </div>
-        {#if android}
-          <p class="rk-copy-note" data-recovery-key-copy-note>{m.rk_copy_clears_android()}</p>
+        {#if native}
+          <p class="rk-copy-note" data-recovery-key-copy-note>{m.rk_copy_clears_app()}</p>
         {/if}
         <button
           class="btn btn-primary"

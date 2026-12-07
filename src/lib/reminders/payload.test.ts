@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { buildAndroidReminderPayload } from './payload';
-import checkInFixture from '../android/fixtures/check-in-payload.json';
+import checkInFixture from '../native/fixtures/check-in-payload.json';
 
 describe('buildAndroidReminderPayload', () => {
   test('shared check-in fixture leaves legacy affirmation out of the payload', () => {

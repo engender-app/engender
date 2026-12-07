@@ -17,8 +17,8 @@ import { describe, expect, it } from 'vitest';
 const source = join(process.env.FA42_SOURCE_ROOT ?? process.cwd(), 'src');
 const outsideOwners = new Set([
   'src/app.html',
-  'src/lib/android/platform-sync.ts',
-  'src/lib/components/AndroidKeyGate.svelte',
+  'src/lib/native/platform-sync.ts',
+  'src/lib/components/NativeKeyGate.svelte',
   'src/lib/components/BootFailureNotice.svelte',
   'src/lib/components/DeviceBoundRecovery.svelte',
   'src/lib/components/DisguisePreview.svelte',
@@ -28,7 +28,7 @@ const outsideOwners = new Set([
   'src/lib/components/JournalGate.svelte',
   'src/lib/components/PrintLetterhead.svelte',
   'src/lib/components/SessionUnlock.svelte',
-  'src/lib/data/archive/android-auto-export.ts',
+  'src/lib/data/archive/native-auto-export.ts',
   'src/lib/data/archive/backup.ts',
   // Names the backup file in the picked folder, disguised as Android's are.
   'src/lib/data/archive/web-folder-backup.ts',
@@ -40,8 +40,8 @@ const outsideOwners = new Set([
   'src/routes/onboarding/+page.svelte'
 ]);
 const nonPreferenceDisguiseReads = new Map([
-  ['src/lib/android/plugin-registry.ts', 'androidPluginOwners.disguise'],
-  ['src/lib/disguise/android-bridge.ts', 'androidPluginOwners.disguise'],
+  ['src/lib/native/plugin-registry.ts', 'nativePluginOwners.disguise'],
+  ['src/lib/disguise/native-bridge.ts', 'nativePluginOwners.disguise'],
   ['src/lib/onboarding/complete.ts', 'completion.disguise']
 ]);
 
@@ -151,7 +151,7 @@ describe('disguise boundary', () => {
     expect(readers).toEqual([]);
   });
 
-  it('uses the outside-only adapter only for tab, launcher and file names', () => {
+  it('uses the outside-only adapter only for tab, launcher, widget and file names', () => {
     const uses = files(source).flatMap((path) => {
       if (!/\.(svelte|ts)$/.test(path) || /\.test\.ts$/.test(path)) return [];
       const code = readFileSync(path, 'utf8');
@@ -159,6 +159,7 @@ describe('disguise boundary', () => {
       return Array.from({ length: scanDisguise(name, code).outsideCalls }, () => name);
     });
     expect(uses.sort()).toEqual([
+      'src/routes/+layout.svelte',
       'src/routes/+layout.svelte',
       'src/routes/+layout.svelte',
       'src/routes/+layout.svelte',
@@ -172,6 +173,7 @@ describe('disguise boundary', () => {
     expect(layout).toContain('disguised: outsideDisguise(prefs),');
     expect(layout).toContain("apple-touch-icon${outsideDisguise(prefs) ? '-notes' : ''}.png");
     expect(layout).toContain('const disguise = outsideDisguise(prefs);');
+    expect(layout).toContain('disguised: outsideDisguise(prefs) },');
     expect(layout).not.toMatch(/class:disguised|refreshActiveFlag\(document,|if \(disguise\) untrack/);
     expect(read('routes/media/photos/export/+page.svelte')).toContain('journeyFileName(prefs.name, output, undefined, outsideDisguise(prefs))');
   });

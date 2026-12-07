@@ -1,13 +1,13 @@
 /* Android reads the durable admission ledger; web remounts share elapsed time. */
-import { isAndroid } from '$lib/platform';
+import { isNative } from '$lib/platform';
 import { readAndroidPinAccounting } from './lock-timing-bridge';
 import { createAttemptThrottle, type AttemptStore } from './throttle';
 
 let sessionDeadline: number | null = null;
 
 export async function createPinThrottle(store: AttemptStore) {
-  const android = isAndroid();
-  if (android) {
+  const native = isNative();
+  if (native) {
     let throttle: ReturnType<typeof createAttemptThrottle>;
     const refresh = async () => {
       const native = await readAndroidPinAccounting(store.read());

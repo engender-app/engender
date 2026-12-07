@@ -8,7 +8,7 @@
 
 import { prefs } from '../data/prefs/store.svelte';
 import { accessModeHasSecret, type JournalAccessMode } from '../data/journal-access-mode';
-import { isAndroid } from '../platform';
+import { isNative } from '../platform';
 import { ui } from './ui.svelte';
 import { forgetLastResults } from '../data/live/lastResults';
 import { unlockAttempts } from '../lock/unlock-attempt';
@@ -24,7 +24,7 @@ export const lockState = $state({
 /** Takes the mode rather than reading it, so this stays importable by the
     boot store it would otherwise have to import back. */
 export function isLocked(mode: JournalAccessMode): boolean {
-  return accessModeHasSecret(mode, isAndroid()) && !lockState.unlocked;
+  return accessModeHasSecret(mode, isNative()) && !lockState.unlocked;
 }
 
 /* The same flag outside the rune, for a teardown to read. Svelte hands an effect's teardown
@@ -35,7 +35,7 @@ let unlockedNow = false;
 
 /** `isLocked` for a teardown: the same answer, read from the plain mirror. */
 export function isLockedNow(mode: JournalAccessMode): boolean {
-  return accessModeHasSecret(mode, isAndroid()) && !unlockedNow;
+  return accessModeHasSecret(mode, isNative()) && !unlockedNow;
 }
 
 const attempts = unlockAttempts();
@@ -82,11 +82,11 @@ export function watchLock(closeJournal: () => Promise<void>): () => void {
   return watchLeave({
     page: document,
     lifecycle: window,
-    native: isAndroid() ? (window as unknown as NativeLeaveHooks) : undefined,
+    native: isNative() ? (window as unknown as NativeLeaveHooks) : undefined,
     lockAfter: () => prefs.lockAfter,
     lock: () => lockNow(closeJournal),
     /* After the lock: the cover the activity put up on the way out comes
        off once the gate has been drawn (lock/leave-cover.ts). */
-    returned: isAndroid() ? () => revealLeaveCoverAfterPaint() : undefined
+    returned: isNative() ? () => revealLeaveCoverAfterPaint() : undefined
   });
 }

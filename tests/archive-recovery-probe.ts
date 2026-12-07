@@ -1,13 +1,13 @@
 import { mount, unmount, flushSync } from 'svelte';
 import { boot } from '../src/lib/data/sqlite/boot';
 import { createEncryptedWebSqlite } from '../src/lib/data/sqlite/mc-driver';
-import { createAndroidSqlite } from '../src/lib/data/sqlite/android-driver';
+import { createNativeSqlite } from '../src/lib/data/sqlite/native-driver';
 import { setupJournalPassphrase, unlockJournalPassphrase } from '../src/lib/data/journal-passphrase';
 import { readKeystoreFile, readKeystoreSource } from '../src/lib/data/keystore-file';
 import { sweepOrphanPhotos } from '../src/lib/data/journal/photos';
 import { openJournal } from '../src/lib/data/journal/journal';
 import { opfsPhotoFiles } from '../src/lib/data/photos/opfs-file-store';
-import { appPrivatePhotoFiles } from '../src/lib/data/photos/android-file-store';
+import { appPrivatePhotoFiles } from '../src/lib/data/photos/native-file-store';
 import { encryptedFileStore } from '../src/lib/data/photos/encrypted-file-store';
 import { openPreferences } from '../src/lib/data/prefs/preferences';
 import { attachPreferences, flushPreferences, prefs } from '../src/lib/data/prefs/store.svelte';
@@ -25,8 +25,8 @@ import VoicePlayer from '../src/lib/components/VoicePlayer.svelte';
 import VideoNotePlayer from '../src/lib/components/VideoNotePlayer.svelte';
 import DocumentPage from '../src/routes/media/documents/[id]/+page.svelte';
 import { page } from './browser-tier/screen-router.svelte';
-import { runAndroidAutoExport } from '../src/lib/data/archive/android-auto-export';
-import { androidAutoExport } from '../src/lib/data/archive/android-auto-export-bridge';
+import { runNativeAutoExport } from '../src/lib/data/archive/native-auto-export';
+import { nativeAutoExport } from '../src/lib/data/archive/native-auto-export-bridge';
 
 const encode = (bytes: Uint8Array) => {
   let text = '';
@@ -42,7 +42,7 @@ export function installRecoveryProbe(kind: 'web' | 'android') {
   let key: Uint8Array<ArrayBuffer>;
   const identity = crypto.randomUUID();
   let files: import('../src/lib/data/journal/journal').PhotoFileStore;
-  const create = () => kind === 'web' ? createEncryptedWebSqlite('recovery.sqlite3', key) : createAndroidSqlite('recovery.sqlite3', key);
+  const create = () => kind === 'web' ? createEncryptedWebSqlite('recovery.sqlite3', key) : createNativeSqlite('recovery.sqlite3', key);
   let opened: Awaited<ReturnType<typeof open>>;
   async function open() {
     const sqlite = create();
@@ -81,8 +81,8 @@ export function installRecoveryProbe(kind: 'web' | 'android') {
       const expected = await journalEvidence(opened.journal, files);
       const snapshot = await opened.journal.archive.snapshot();
       if (name === 'automatic') {
-        await androidAutoExport.setPassword({ password: RECOVERY_PASSWORD });
-        const result = await runAndroidAutoExport({ snapshot, snapshotAt: Date.now(), preferences: prefs }, { scheduled: true, recordBackup: () => {} });
+        await nativeAutoExport.setPassword({ password: RECOVERY_PASSWORD });
+        const result = await runNativeAutoExport({ snapshot, snapshotAt: Date.now(), preferences: prefs }, { scheduled: true, recordBackup: () => {} });
         ensure(result.outcome === 'staged', `automatic producer did not stage: ${JSON.stringify(result)}`);
         return { identity, expected, portable, staged: true };
       }
@@ -104,7 +104,7 @@ export function installRecoveryProbe(kind: 'web' | 'android') {
     const beforeLocal = JSON.stringify(local());
     const accessBefore = JSON.stringify(await readKeystoreFile());
     ensure(await readKeystoreSource() === 'passphrase', 'destination access mode was not configured');
-    const nativeBefore = kind === 'android' ? await androidAutoExport.status() : null;
+    const nativeBefore = kind === 'android' ? await nativeAutoExport.status() : null;
     await opened.journal.entries.upsertEntry({ epochDay: 22000, mood: 2, note: 'destination sentinel' });
     const before = await journalEvidence(opened.journal, files);
     const picked = (bytes: Uint8Array) => ({ name: 'recovery.ttbackup', bytes: () => oneShot(bytes) });
@@ -148,7 +148,7 @@ export function installRecoveryProbe(kind: 'web' | 'android') {
     const unlocked = await unlockJournalPassphrase(`independent installation ${identity}`);
     ensure(unlocked.every((byte, index) => byte === key[index]), 'destination access credential stopped opening its key');
     if (nativeBefore) {
-      const after = await androidAutoExport.status();
+      const after = await nativeAutoExport.status();
       ensure(after.destinationUri === nativeBefore.destinationUri && after.schedule === nativeBefore.schedule && after.enabled === nativeBefore.enabled, 'native backup destination or schedule changed');
     }
     const media = await openMedia(entries[0], input!.expected.journal.documents[0]);

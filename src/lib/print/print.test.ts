@@ -5,40 +5,40 @@
 
 import { afterEach, expect, test, vi } from 'vitest';
 
-const isAndroid = vi.fn<() => boolean>();
-const androidPrint = { print: vi.fn<(job: { jobName: string }) => Promise<void>>() };
+const isNative = vi.fn<() => boolean>();
+const nativePrint = { print: vi.fn<(job: { jobName: string }) => Promise<void>>() };
 
-vi.mock('$lib/platform', () => ({ isAndroid: () => isAndroid() }));
-vi.mock('./android-bridge', () => ({ androidPrint }));
+vi.mock('$lib/platform', () => ({ isNative: () => isNative() }));
+vi.mock('./native-bridge', () => ({ nativePrint }));
 
 const { printCurrentPage } = await import('./print.ts');
 
 afterEach(() => {
   vi.restoreAllMocks();
-  androidPrint.print.mockReset();
+  nativePrint.print.mockReset();
 });
 
 test('the web prints through the browser, and never reaches for the Android plugin', async () => {
-  isAndroid.mockReturnValue(false);
+  isNative.mockReturnValue(false);
   const print = vi.fn();
   vi.stubGlobal('window', { print });
 
   await printCurrentPage('Journal book');
 
   expect(print).toHaveBeenCalledOnce();
-  expect(androidPrint.print).not.toHaveBeenCalled();
+  expect(nativePrint.print).not.toHaveBeenCalled();
   vi.unstubAllGlobals();
 });
 
 test('Android goes through the plugin instead, which is the only path that prints there', async () => {
-  isAndroid.mockReturnValue(true);
+  isNative.mockReturnValue(true);
   const print = vi.fn();
   vi.stubGlobal('window', { print });
-  androidPrint.print.mockResolvedValue();
+  nativePrint.print.mockResolvedValue();
 
   await printCurrentPage('Journal book');
 
-  expect(androidPrint.print).toHaveBeenCalledWith({ jobName: 'Journal book' });
+  expect(nativePrint.print).toHaveBeenCalledWith({ jobName: 'Journal book' });
   expect(print).not.toHaveBeenCalled();
   vi.unstubAllGlobals();
 });

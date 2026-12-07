@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 const {
   status,
   notifyFailure,
-  runAndroidAutoExport,
+  runNativeAutoExport,
   snapshot,
   toast,
   runFolderSync,
@@ -14,7 +14,7 @@ const {
   merge: vi.fn(),
   status: vi.fn(),
   notifyFailure: vi.fn(),
-  runAndroidAutoExport: vi.fn(),
+  runNativeAutoExport: vi.fn(),
   snapshot: vi.fn(),
   toast: vi.fn(),
   preferenceState: {
@@ -30,7 +30,7 @@ const {
   }
 }));
 
-vi.mock('$lib/platform', () => ({ isAndroid: () => true }));
+vi.mock('$lib/platform', () => ({ isNative: () => true }));
 vi.mock('$lib/paraglide/messages', () => ({
   m: {
     exp_auto_reselect_needed: () => 'reselect',
@@ -59,14 +59,14 @@ vi.mock('./folder-sync', () => ({
     !!status.folderSync && !!status.destinationUri && !!status.hasPassword,
   localFileBytes: vi.fn()
 }));
-vi.mock('./android-auto-export-bridge', () => ({
-  androidAutoExport: {
+vi.mock('./native-auto-export-bridge', () => ({
+  nativeAutoExport: {
     status,
     notifyFailure
   }
 }));
-vi.mock('./android-auto-export', () => ({
-  runAndroidAutoExport
+vi.mock('./native-auto-export', () => ({
+  runNativeAutoExport
 }));
 
 import { prefs } from '$lib/data/prefs/store.svelte';
@@ -75,7 +75,7 @@ let stopAutoExportScheduler: () => Promise<void>;
 
 const flush = async () => {
   /* Fake timers don't advance for a dynamic import's own microtask hop
-     (maybeRun's `await import('./android-auto-export')`), so nudge them
+     (maybeRun's `await import('./native-auto-export')`), so nudge them
      forward once before draining the rest with plain microtask ticks. */
   await vi.advanceTimersByTimeAsync(0);
   for (let i = 0; i < 12; i++) await Promise.resolve();
@@ -111,7 +111,7 @@ describe('auto-export scheduler', () => {
       lastFailureReason: null
     });
     snapshot.mockResolvedValue({ journal: { entries: [], dimensions: [], presets: [], tagGroups: [], milestones: [], labResults: [], sideEffects: [], reminders: [] }, files: [], readFile: async () => new Uint8Array() });
-    runAndroidAutoExport.mockResolvedValue({ outcome: 'ok', writtenAt: 10 });
+    runNativeAutoExport.mockResolvedValue({ outcome: 'ok', writtenAt: 10 });
     prefs.lastBackupAt = null;
     prefs.backupNoticeDismissed = true;
     prefs.exportFailureNoticeEnabled = true;
@@ -137,7 +137,7 @@ describe('auto-export scheduler', () => {
 
     expect(status).toHaveBeenCalled();
     expect(snapshot).toHaveBeenCalled();
-    expect(runAndroidAutoExport).toHaveBeenCalled();
+    expect(runNativeAutoExport).toHaveBeenCalled();
   });
 
   describe('folder sync', () => {
@@ -158,7 +158,7 @@ describe('auto-export scheduler', () => {
       await deps.merge({ journal: {} });
       expect(merge).toHaveBeenCalledWith({ journal: {} });
       expect(toast).toHaveBeenCalledWith('merged from folder', { kind: 'folder-sync' });
-      expect(runFolderSync.mock.invocationCallOrder[0]).toBeLessThan(runAndroidAutoExport.mock.invocationCallOrder[0]);
+      expect(runFolderSync.mock.invocationCallOrder[0]).toBeLessThan(runNativeAutoExport.mock.invocationCallOrder[0]);
     });
 
     test('an archive that would not open is said once, in its own words', async () => {
@@ -181,7 +181,7 @@ describe('auto-export scheduler', () => {
       await flush();
       expect(runFolderSync).toHaveBeenCalledTimes(1);
       expect(toast).not.toHaveBeenCalled();
-      expect(runAndroidAutoExport).toHaveBeenCalled();
+      expect(runNativeAutoExport).toHaveBeenCalled();
 
       await stopAutoExportScheduler();
       runFolderSync.mockClear();
@@ -205,14 +205,14 @@ describe('auto-export scheduler', () => {
     release();
     await flush();
     expect(checks).toBe(1);
-    expect(runAndroidAutoExport).toHaveBeenCalledTimes(1);
+    expect(runNativeAutoExport).toHaveBeenCalledTimes(1);
   });
 
   test('stop aborts packing and waits for transfer cleanup before reset can proceed', async () => {
     let release!: () => void;
     let signal!: AbortSignal;
     let record!: (at: number) => void;
-    runAndroidAutoExport.mockImplementationOnce((_source, deps) => {
+    runNativeAutoExport.mockImplementationOnce((_source, deps) => {
       signal = deps.watch.signal;
       record = deps.recordBackup;
       return new Promise((resolve) => { release = () => resolve({ outcome: 'cancelled' }); });
@@ -231,7 +231,7 @@ describe('auto-export scheduler', () => {
     expect(notifyFailure).not.toHaveBeenCalled();
     startAutoExportScheduler();
     await flush();
-    expect(runAndroidAutoExport).toHaveBeenCalledTimes(2);
+    expect(runNativeAutoExport).toHaveBeenCalledTimes(2);
   });
 
   test('a stopped snapshot never starts packing or posts a failure', async () => {
@@ -244,7 +244,7 @@ describe('auto-export scheduler', () => {
     const stopping = stopAutoExportScheduler();
     release();
     await stopping;
-    expect(runAndroidAutoExport).not.toHaveBeenCalled();
+    expect(runNativeAutoExport).not.toHaveBeenCalled();
     expect(notifyFailure).not.toHaveBeenCalled();
   });
 
@@ -254,7 +254,7 @@ describe('auto-export scheduler', () => {
     startAutoExportScheduler();
     await flush();
 
-    expect(runAndroidAutoExport).not.toHaveBeenCalled();
+    expect(runNativeAutoExport).not.toHaveBeenCalled();
   });
 
   test('keeps an eligible due stage without reopening the native retry window', async () => {
@@ -264,14 +264,14 @@ describe('auto-export scheduler', () => {
     startAutoExportScheduler();
     await flush();
     expect(snapshot).not.toHaveBeenCalled();
-    expect(runAndroidAutoExport).not.toHaveBeenCalled();
+    expect(runNativeAutoExport).not.toHaveBeenCalled();
   });
 
   test('prepares one stage before due when no encrypted snapshot is available', async () => {
-    runAndroidAutoExport.mockResolvedValue({ outcome: 'staged' });
+    runNativeAutoExport.mockResolvedValue({ outcome: 'staged' });
     startAutoExportScheduler();
     await flush();
-    expect(runAndroidAutoExport).toHaveBeenCalledWith(expect.objectContaining({ snapshotAt: nowSeed }),
+    expect(runNativeAutoExport).toHaveBeenCalledWith(expect.objectContaining({ snapshotAt: nowSeed }),
       expect.objectContaining({ scheduled: true }));
     expect(notifyFailure).not.toHaveBeenCalled();
   });
@@ -279,14 +279,14 @@ describe('auto-export scheduler', () => {
   test('refreshes an older stage once during final day before due', async () => {
     status.mockResolvedValue({ enabled: true, destinationUri: 'content://tree/backup', hasPassword: true,
       stagedSnapshotAt: nowSeed - 2 * 86400000, nextDueAt: nowSeed + 3600000 });
-    runAndroidAutoExport.mockResolvedValue({ outcome: 'staged' });
+    runNativeAutoExport.mockResolvedValue({ outcome: 'staged' });
     startAutoExportScheduler();
     await flush();
     expect(snapshot).toHaveBeenCalledTimes(1);
   });
 
   test('shows reselect toast when scheduled run loses destination access', async () => {
-    runAndroidAutoExport.mockResolvedValue({ outcome: 'needs-destination' });
+    runNativeAutoExport.mockResolvedValue({ outcome: 'needs-destination' });
 
     startAutoExportScheduler();
     await flush();
@@ -295,17 +295,17 @@ describe('auto-export scheduler', () => {
   });
 
   test('retries on the next interval after a failed scheduled run', async () => {
-    runAndroidAutoExport
+    runNativeAutoExport
       .mockResolvedValueOnce({ outcome: 'failed', reason: 'destination-full' })
       .mockResolvedValueOnce({ outcome: 'ok', writtenAt: 22 });
 
     startAutoExportScheduler();
     await flush();
-    expect(runAndroidAutoExport).toHaveBeenCalledTimes(1);
+    expect(runNativeAutoExport).toHaveBeenCalledTimes(1);
 
     await vi.advanceTimersByTimeAsync(15 * 60 * 1000);
     await flush();
-    expect(runAndroidAutoExport).toHaveBeenCalledTimes(2);
+    expect(runNativeAutoExport).toHaveBeenCalledTimes(2);
   });
 
   test('says nothing on the phone when the backup succeeds', async () => {
@@ -320,7 +320,7 @@ describe('auto-export scheduler', () => {
     /* The strings used to be English literals inside AutoExportPlugin, which
        made the one notification nobody could turn off also the one nobody
        could read in Polish. */
-    runAndroidAutoExport.mockResolvedValue({ outcome: 'failed', reason: 'destination-full' });
+    runNativeAutoExport.mockResolvedValue({ outcome: 'failed', reason: 'destination-full' });
 
     startAutoExportScheduler();
     await flush();
@@ -353,7 +353,7 @@ describe('auto-export scheduler', () => {
       startAutoExportScheduler();
       await flush();
 
-      expect(runAndroidAutoExport).not.toHaveBeenCalled();
+      expect(runNativeAutoExport).not.toHaveBeenCalled();
       expect(notifyFailure).toHaveBeenCalledTimes(1);
       expect(prefs.lastBackupAt).toBeNull();
     } finally {
@@ -380,7 +380,7 @@ describe('auto-export scheduler', () => {
   });
 
   test('disguises the notice when hidden titles are on', async () => {
-    runAndroidAutoExport.mockResolvedValue({ outcome: 'failed', reason: 'destination-full' });
+    runNativeAutoExport.mockResolvedValue({ outcome: 'failed', reason: 'destination-full' });
     prefs.hideNotificationTitles = true;
 
     startAutoExportScheduler();
@@ -390,7 +390,7 @@ describe('auto-export scheduler', () => {
   });
 
   test('says nothing at all while the kind is switched off', async () => {
-    runAndroidAutoExport.mockResolvedValue({ outcome: 'failed', reason: 'destination-full' });
+    runNativeAutoExport.mockResolvedValue({ outcome: 'failed', reason: 'destination-full' });
     prefs.exportFailureNoticeEnabled = false;
 
     startAutoExportScheduler();
@@ -402,7 +402,7 @@ describe('auto-export scheduler', () => {
   test('holds a failure inside quiet hours and posts it on a later check outside them', async () => {
     /* The hold this producer needs a flag for: a backup runs weekly, so a
        skipped notice would be a drop rather than a hold. */
-    runAndroidAutoExport.mockResolvedValue({ outcome: 'failed', reason: 'destination-full' });
+    runNativeAutoExport.mockResolvedValue({ outcome: 'failed', reason: 'destination-full' });
     prefs.quietHoursEnabled = true;
     vi.setSystemTime(new Date(2026, 11, 1, 23, 30));
 
@@ -412,7 +412,7 @@ describe('auto-export scheduler', () => {
     expect(prefs.heldExportFailureNotice).toBe(true);
 
     // Nothing fails again; the window simply ends.
-    runAndroidAutoExport.mockResolvedValue({ outcome: 'ok', writtenAt: 44 });
+    runNativeAutoExport.mockResolvedValue({ outcome: 'ok', writtenAt: 44 });
     stopAutoExportScheduler();
     vi.setSystemTime(new Date(2026, 11, 2, 8, 0));
     startAutoExportScheduler();
@@ -423,20 +423,20 @@ describe('auto-export scheduler', () => {
   });
 
   test('after scheduler restart it re-attempts due backup (process death shape)', async () => {
-    runAndroidAutoExport
+    runNativeAutoExport
       .mockResolvedValueOnce({ outcome: 'failed', reason: 'partial-write' })
       .mockResolvedValueOnce({ outcome: 'ok', writtenAt: 33 });
 
     startAutoExportScheduler();
     await flush();
-    expect(runAndroidAutoExport).toHaveBeenCalledTimes(1);
+    expect(runNativeAutoExport).toHaveBeenCalledTimes(1);
 
     stopAutoExportScheduler();
     nowSeed += 120_000;
     vi.setSystemTime(new Date(nowSeed));
     startAutoExportScheduler();
     await flush();
-    expect(runAndroidAutoExport).toHaveBeenCalledTimes(2);
+    expect(runNativeAutoExport).toHaveBeenCalledTimes(2);
   });
 
   test('reports one native delivery failure across ticks and a fresh scheduler module', async () => {
@@ -444,7 +444,7 @@ describe('auto-export scheduler', () => {
       stagedSnapshotAt: null as number | null, nextDueAt: nowSeed,
       lastFailureAt: null as number | null };
     status.mockImplementation(async () => ({ ...native }));
-    runAndroidAutoExport.mockImplementationOnce(async () => {
+    runNativeAutoExport.mockImplementationOnce(async () => {
       native.lastFailureAt = nowSeed + 5;
       native.stagedSnapshotAt = nowSeed;
       return { outcome: 'failed', reason: 'destination-full' };
@@ -456,7 +456,7 @@ describe('auto-export scheduler', () => {
 
     await vi.advanceTimersByTimeAsync(15 * 60 * 1000);
     await flush();
-    expect(runAndroidAutoExport).toHaveBeenCalledTimes(1);
+    expect(runNativeAutoExport).toHaveBeenCalledTimes(1);
     expect(notifyFailure).toHaveBeenCalledTimes(1);
     expect(prefs.lastExportFailureNotifiedAt).toBe(native.lastFailureAt);
 

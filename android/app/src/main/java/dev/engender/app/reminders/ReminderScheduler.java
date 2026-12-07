@@ -696,9 +696,6 @@ public final class ReminderScheduler {
         }
         // The launcher's New entry shortcut: today, nothing seeded.
         if (route.equals("/entry/new/today")) return route;
-        // The Safe space widget: the existing /doubt route itself -
-        // no query parameter to carry.
-        if (route.equals("/doubt")) return route;
         if (!route.startsWith("/entry/new/")) return null;
         String epochDay = route.substring("/entry/new/".length());
         if (epochDay.isBlank() || epochDay.contains("/")) return null;

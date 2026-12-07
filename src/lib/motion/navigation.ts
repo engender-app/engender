@@ -9,7 +9,7 @@
 import { crossfade } from 'svelte/transition';
 import type { TransitionConfig } from 'svelte/transition';
 
-import { isAndroid } from '../platform';
+import { platform } from '../platform';
 import { travelSettle } from './blindSettle';
 import { PART_TRAVEL } from './fieldBlind';
 import {
@@ -187,7 +187,7 @@ function sheetTravel(node: Element): number {
 
 /** Let Android prepare the scrim and sheet layer before panel travel. */
 export function sheetEntranceDelay(): number {
-  return isAndroid() ? Math.round(motionDuration('--dur-fast') / 2) : 0;
+  return platform() === 'android' ? Math.round(motionDuration('--dur-fast') / 2) : 0;
 }
 
 /**

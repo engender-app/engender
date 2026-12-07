@@ -288,7 +288,7 @@ test('pagination and total count stay accurate with structured filters', async (
 });
 
 /* Round trips, not milliseconds. Every driver call is one
-   serialized bridge crossing on Android (android-driver.ts), and a crossing
+   serialized bridge crossing on Android (native-driver.ts), and a crossing
    costs tens of milliseconds whatever the SQL behind it does - so what makes
    search slow on a real phone is how many calls a page of hits takes, and
    that is a number the Node tier can hold to account. Counting them here

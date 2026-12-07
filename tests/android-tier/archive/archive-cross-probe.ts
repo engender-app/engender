@@ -11,11 +11,11 @@
    portable preferences, device-local preferences, and wrong-password wording parity. */
 
 import { boot } from '../../../src/lib/data/sqlite/boot.ts';
-import { createAndroidSqlite } from '../../../src/lib/data/sqlite/android-driver.ts';
+import { createNativeSqlite } from '../../../src/lib/data/sqlite/native-driver.ts';
 import { createEncryptedWebSqlite } from '../../../src/lib/data/sqlite/mc-driver.ts';
 import { openJournal, type Journal } from '../../../src/lib/data/journal/journal.ts';
-import { appPrivatePhotoFiles } from '../../../src/lib/data/photos/android-file-store.ts';
-import { androidPhotos } from '../../../src/lib/data/photos/android-bridge.ts';
+import { appPrivatePhotoFiles } from '../../../src/lib/data/photos/native-file-store.ts';
+import { nativePhotos } from '../../../src/lib/data/photos/native-bridge.ts';
 import { encryptedFileStore } from '../../../src/lib/data/photos/encrypted-file-store.ts';
 import { opfsPhotoFiles } from '../../../src/lib/data/photos/opfs-file-store.ts';
 import { openArchive, packArchive } from '../../../src/lib/data/archive/pack.ts';
@@ -27,7 +27,7 @@ import type { PhotoFileStore } from '../../../src/lib/data/journal/journal.ts';
 import { DecryptionFailedError } from '../../../src/lib/crypto/aesGcm.ts';
 import { deriveKey } from '../../../src/lib/crypto/argon2id.ts';
 import { ARCHIVE_ARGON2_PARAMS } from '../../../src/lib/crypto/params.ts';
-import { androidAutoExport } from '../../../src/lib/data/archive/android-auto-export-bridge.ts';
+import { nativeAutoExport } from '../../../src/lib/data/archive/native-auto-export-bridge.ts';
 
 declare global {
   interface Window {
@@ -87,7 +87,7 @@ async function openHandle(
     return { driver: booted.driver, journal, files, close: () => booted.driver.close() };
   }
 
-  const sqlite = createAndroidSqlite(databaseName, encrypted ? ANDROID_KEY : undefined);
+  const sqlite = createNativeSqlite(databaseName, encrypted ? ANDROID_KEY : undefined);
   const files = encrypted ? encryptedFileStore(appPrivatePhotoFiles(photoRoot), ANDROID_KEY) : appPrivatePhotoFiles(photoRoot);
   const booted = await boot({ createDriver: () => sqlite.driver, fileOps: sqlite.fileOps, requestPersistentStorage: sqlite.requestPersistentStorage });
   if (booted.phase === 'error') throw booted.error;
@@ -303,7 +303,7 @@ async function runDirection(
     // handles open at once lets one open() replace the other's database.
     targetReplace = await openHandle(targetKind, targetEncrypted, `${marker}-replace.sqlite3`, `${marker}-replace-photos`);
     if (targetKind === 'android') {
-      await androidPhotos.removeDirectory({ directory: `${marker}-replace-photos` });
+      await nativePhotos.removeDirectory({ directory: `${marker}-replace-photos` });
     }
     await seedTargetLocalState(targetReplace.driver, targetReplace.journal, marker);
     const localBeforeReplace = await readLocalPrefs(targetReplace.driver);
@@ -346,7 +346,7 @@ async function runDirection(
 
     targetMerge = await openHandle(targetKind, targetEncrypted, `${marker}-merge.sqlite3`, `${marker}-merge-photos`);
     if (targetKind === 'android') {
-      await androidPhotos.removeDirectory({ directory: `${marker}-merge-photos` });
+      await nativePhotos.removeDirectory({ directory: `${marker}-merge-photos` });
     }
     await seedTargetLocalState(targetMerge.driver, targetMerge.journal, marker);
     const localBeforeMerge = await readLocalPrefs(targetMerge.driver);
@@ -398,8 +398,8 @@ async function verifyNativeDerivationParity(checks: Check[]) {
   const kdf = ARCHIVE_ARGON2_PARAMS;
   const password = 'cross-derivation-secret';
 
-  await androidAutoExport.setPassword({ password });
-  const { key: nativeKeyB64 } = await androidAutoExport.deriveKey({
+  await nativeAutoExport.setPassword({ password });
+  const { key: nativeKeyB64 } = await nativeAutoExport.deriveKey({
     salt: btoa(String.fromCharCode(...salt)),
     kdf
   });

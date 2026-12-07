@@ -79,6 +79,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ needs.resolve.outputs.sha }}
+      fresh-wasm: true
 
   build:
     name: Build unsigned Android artifacts
@@ -110,6 +111,7 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - uses: ./.github/actions/wasm
       - run: npm ci
 
       # Warns, never fails: helplines, legal steps and literature figures the
@@ -117,7 +119,7 @@ jobs:
       # warnings land as annotations on this run.
       - name: Reviewed content within its limits
         run: |
-          npx --no-install paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
+          node scripts/paraglide.mjs
           npx --no-install svelte-kit sync
           node scripts/check-reviewed-content.mjs
 
@@ -305,6 +307,7 @@ jobs:
           test -x "$build_tools/aapt2"
           echo "$build_tools" >> "$GITHUB_PATH"
 
+      - uses: ./.github/actions/wasm
       - run: npm ci
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -451,6 +454,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - uses: ./.github/actions/wasm
       - run: npm ci
       - name: Build the demo
         run: npm run build:demo-hosting

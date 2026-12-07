@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { paraglideVitePlugin } from '@inlang/paraglide-js';
+import { paraglide } from './scripts/paraglide.mjs';
 import { defineConfig, type Plugin, type PreviewServer, type ViteDevServer } from 'vite';
 import { appVersion } from './scripts/app-version.mjs';
 import { lockfilePackages } from './scripts/check-licences.mjs';
@@ -380,7 +380,7 @@ export default defineConfig(({ command }) => ({
   },
   plugins: [
     layoutStartupChunks(),
-    paraglideVitePlugin({
+    paraglide({
       project: './project.inlang',
       outdir: './src/lib/paraglide',
       ...(locale ? { experimentalStaticLocale: '/** @type {any} */ (globalThis).__PARAGLIDE_STATIC_LOCALE__' } : {}),

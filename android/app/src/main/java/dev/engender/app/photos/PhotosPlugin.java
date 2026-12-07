@@ -402,7 +402,7 @@ public class PhotosPlugin extends Plugin {
      * measured at 0.8MB/s on a Pixel 10a - so a decade of photos took seven
      * minutes to read and the cost was the crossing rather than the disk.
      * Fetching the same bytes over the local server keeps them binary the
-     * whole way. The path never reaches the journal: android-file-store.ts
+     * whole way. The path never reaches the journal: native-file-store.ts
      * turns it into a URL and nothing above that seam sees either.
      */
     @PluginMethod

@@ -132,7 +132,7 @@ describe('where the decoy name is allowed to appear', () => {
     for (const path of [
       'src/lib/components/PrintLetterhead.svelte',
       'src/lib/components/JournalGate.svelte',
-      'src/lib/components/AndroidKeyGate.svelte',
+      'src/lib/components/NativeKeyGate.svelte',
       'src/lib/components/SessionUnlock.svelte'
     ]) {
       /* The call, not its argument list: matching the arguments would fail

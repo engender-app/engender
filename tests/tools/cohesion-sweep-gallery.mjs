@@ -152,7 +152,7 @@ const PIN_ANDROID = args.includes('--pin-android');
 /* Crop the check-in group using `[data-checkin]`. */
 const GATED = [{ path: '/settings/reminders', name: 'reminders', shoot: '[data-checkin]' }];
 const SCREEN = resolve(root, 'src/routes/settings/reminders/+page.svelte');
-const PINNED = '  let isWeb = $derived(false && !isAndroid()); // pinned by tests/tools/cohesion-sweep-gallery.mjs';
+const PINNED = '  let isWeb = $derived(false && !isNative()); // pinned by tests/tools/cohesion-sweep-gallery.mjs';
 let pinnedLeg = false;
 let original = null;
 
@@ -168,7 +168,7 @@ const build = () =>
 
 if (PIN_ANDROID) {
   original = await readFile(SCREEN, 'utf8');
-  const forced = original.replace('  let isWeb = $derived(!isAndroid());', PINNED);
+  const forced = original.replace('  let isWeb = $derived(!isNative());', PINNED);
   if (forced === original) throw new Error(`${SCREEN} no longer has the shape this script pins`);
   /* The restore writes `original` back, and over uncommitted work
      `original` would be somebody's half-finished edit. */

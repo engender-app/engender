@@ -1,0 +1,22 @@
+{
+  "en": [
+    "The mood widget on the Android home screen now looks like the app: your flag's colour, the sun, and the five mood faces with their names.",
+    "The Safe space widget is removed. If you had it on your home screen, it is gone after this update. Safe space itself is still in the app.",
+    "Quick add has a Yesterday row beside Another day.",
+    "An era can start or end at a milestone. Under Starts or Ends, choose Milestone and pick one. Its date is copied, so moving the milestone later does not move the era.",
+    "Changes you've noticed lists only the changes that go with the HRT you have started. Its HRT start row opens the record the date comes from.",
+    "In the Journal, stepping the month now shows that month's days in the list.",
+    "In Things that help, every row has its own Remove button and drag handle. The Arrange button is gone.",
+    "Support my work, at the end of Settings, opens the tip page again. Its old address had stopped working."
+  ],
+  "pl": [
+    "Widżet nastroju na ekranie głównym Androida wygląda teraz jak aplikacja: kolor twojej flagi, słońce i pięć ikon nastroju z nazwami.",
+    "Widżet „Bezpieczna przestrzeń” został usunięty. Jeśli był na twoim ekranie głównym, po tej aktualizacji go tam nie ma. Sama Bezpieczna przestrzeń dalej jest w aplikacji.",
+    "W Szybkim zapisie obok wiersza „Inny dzień” jest teraz „Wczoraj”.",
+    "Era może zaczynać się albo kończyć na kamieniu milowym. Przy „Początek” albo „Koniec” wybierz „Kamień milowy” i wskaż go na liście. Era dostaje kopię jego daty, więc późniejsze przesunięcie kamienia milowego jej nie zmienia.",
+    "Zauważone zmiany pokazują tylko te zmiany, które pasują do rozpoczętej HRT. Wiersz „Początek HRT” otwiera zapis, z którego pochodzi data.",
+    "W Dzienniku po zmianie miesiąca lista pokazuje dni z tego miesiąca.",
+    "Na Liście kryzysowej każdy wiersz ma własny przycisk usuwania i uchwyt do przeciągania. Przycisku „Zmień kolejność” już nie ma.",
+    "Wiersz „Wesprzyj moją pracę” na końcu Ustawień znowu otwiera stronę wsparcia. Jego stary adres przestał działać."
+  ]
+}

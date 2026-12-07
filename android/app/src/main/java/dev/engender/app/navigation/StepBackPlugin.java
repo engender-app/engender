@@ -18,7 +18,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
  * The Android end of the predictive step back; the rules are in
- * StepBackGesture and the page's end in src/lib/android/step-preview.ts.
+ * StepBackGesture and the page's end in src/lib/native/step-preview.ts.
  *
  * The swipe's progress reaches a callback only on Android 14 (API 34) and
  * later, so below that nothing is installed and Back stays exactly the

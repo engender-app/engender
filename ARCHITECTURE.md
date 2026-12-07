@@ -76,9 +76,10 @@ The hosted origin serves only static files: the app shell, chunks, fonts, icons,
 | Minimum runtime | Secure context with OPFS | WebView 104 (`minWebViewVersion`, ADR-0023), `minSdk` 26 |
 
 The browser's SAHPool holds exclusive access handles, and the production driver
-opens one connection per database path. `scripts/patch-sqlite-wasm.mjs` pins two
-corrections to the installed 2.2.4 bundle: failed initialization preserves pool
-files, and the reserved-lock answer follows the file's current SQLite lock.
+opens one connection per database path. `wasm/sqlite-opfs-sahpool.patch` makes
+two corrections to SQLite's source before `wasm/build.sh` builds it: failed
+initialization preserves pool files, and the reserved-lock answer follows the
+file's current SQLite lock.
 On reopen, SQLite can then roll back a hot journal left by an interrupted write. Retained pagehide delegates live worker release to the wrapped driver close, which waits for admitted transactions. The session still bounds stalled drains through synchronous disposal; ordinary reload releases handles directly. New connections wait for that release to settle before acquiring the pool.
 The browser tier checks recovery after cache spill and contention with another
 worker. This does not prove durability through a power cut.
@@ -95,7 +96,7 @@ Versions are the ones the lockfile installs ([package-lock.json](package-lock.js
 | Vite | 6.4.3 | Bundler. Custom plugins in [vite.config.ts](vite.config.ts) list emitted assets for the service worker and split the demo worker bootstrap |
 | TypeScript | 5.9.3 | `strict: true`. `svelte-check --fail-on-warnings` treats Svelte warnings as errors |
 | Capacitor core / android / app / cli | 8.5.1 / 8.5.2 / 8.1.1 / 8.5.2 | Android shell and bridge. `@capacitor/app` is the only official plugin; the other 16 are local |
-| `@evolu/sqlite-wasm` | 2.2.4 | SQLite3MultipleCiphers WASM build used by the encrypted web driver (ADR-0020) |
+| `@evolu/sqlite-wasm` | 2.2.4 | SQLite3MultipleCiphers driver for the encrypted web database (ADR-0020). Its WASM and glue are replaced by our own build of the same release ([wasm/build.sh](wasm/build.sh)) |
 | SQLCipher for Android | 4.9.0 | Android database. Chosen over the framework SQLite for FTS5, window functions and encryption (ADR-0020) |
 | `hash-wasm` | 4.12.0 | Argon2id on the web, run in [src/lib/crypto/argon2id.worker.ts](src/lib/crypto/argon2id.worker.ts) |
 | Bouncy Castle | 1.80 | Argon2id on the native side, for scheduled archives made behind the bridge (ADR-0042) |
@@ -153,7 +154,7 @@ Generated files, and where they come from:
 
 | Generated | Produced by |
 |---|---|
-| `src/lib/paraglide/` | `paraglideVitePlugin` in [vite.config.ts](vite.config.ts), compiled from `messages/*.json` |
+| `src/lib/paraglide/` | `paraglide()` from [scripts/paraglide.mjs](scripts/paraglide.mjs) in [vite.config.ts](vite.config.ts), compiled from `messages/*.json` |
 | `src/lib/pwa/emitted-client-assets.generated.ts` | The `engender:emitted-client-assets` Vite plugin, on every build |
 | `static/tesseract/`, `static/pdf-fonts/` | [scripts/prepare-vendor-assets.mjs](scripts/prepare-vendor-assets.mjs) (runs on `postinstall` and `build`), copied from `node_modules` |
 | `android/app/src/main/assets/public` and Capacitor plugin glue | `npx cap sync android` |
@@ -184,7 +185,7 @@ Naming conventions you'll meet everywhere:
 | [theme/](src/lib/theme) | Fonts, base tokens, palettes, flag roles, active flag |
 | [styles/](src/lib/styles) | [app.css](src/lib/styles/app.css), [components.css](src/lib/styles/components.css), [kit.css](src/lib/styles/kit.css), [screens.css](src/lib/styles/screens.css), print CSS, class baselines |
 | [navigation/](src/lib/navigation) | Route policy ([routeGates.ts](src/lib/navigation/routeGates.ts)), screen transitions, smart back, tab mapping, return context |
-| [android/](src/lib/android) | Plugin registry, launch routes, [platform-sync.ts](src/lib/android/platform-sync.ts), back button, status bar |
+| [native/](src/lib/native) | Plugin registry, launch routes, [platform-sync.ts](src/lib/native/platform-sync.ts), back button, status bar |
 | [pwa/](src/lib/pwa) | Service-worker registration, update rule, shell asset split, SW messages |
 | [audio/](src/lib/audio), [charts/](src/lib/charts) | Voice analysis (pitch, resonance, bands) and chart geometry |
 | [disguise/](src/lib/disguise), [unprompted/](src/lib/unprompted), [reminders/](src/lib/reminders), [onboarding/](src/lib/onboarding), [permissions/](src/lib/permissions), [print/](src/lib/print), [media/](src/lib/media), [a11y/](src/lib/a11y), [resources/](src/lib/resources), [document/](src/lib/document) | One concern each |
@@ -249,7 +250,7 @@ Reads and archive handling leave existing records unchanged.
 Ordinary `SELECT` calls with identical SQL and scalar bindings share an answer within a driver read generation. The connection keeps at most 128 answers and returns separate row objects to each caller. Writes and transaction or snapshot boundaries discard those answers; scoped reads always reach SQLite, and rejected reads can retry. This saves repeated worker and Android bridge calls when several Home readers ask for the same rows.
 
 
-**Android bridge.** On Android, [android-driver.ts](src/lib/data/sqlite/android-driver.ts) talks to `SqlitePlugin` over the Capacitor bridge. Calls are pipelined (ADR-0089): each crosses as soon as it is made, carrying a session and a sequence number, and [CallSequencer.java](android/app/src/main/java/dev/engender/app/sqlite/CallSequencer.java) runs them strictly in order on one thread. Bulk photo bytes skip the JSON bridge and go through two WebMessage channels (`PhotoPickChannel`, `PhotoWriteChannel`), registered with `WebViewCompat.addWebMessageListener` and limited to the `https://localhost` origin.
+**Android bridge.** On Android, [native-driver.ts](src/lib/data/sqlite/native-driver.ts) talks to `SqlitePlugin` over the Capacitor bridge. Calls are pipelined (ADR-0089): each crosses as soon as it is made, carrying a session and a sequence number, and [CallSequencer.java](android/app/src/main/java/dev/engender/app/sqlite/CallSequencer.java) runs them strictly in order on one thread. Bulk photo bytes skip the JSON bridge and go through two WebMessage channels (`PhotoPickChannel`, `PhotoWriteChannel`), registered with `WebViewCompat.addWebMessageListener` and limited to the `https://localhost` origin.
 
 If Android kills the WebView renderer, `MainActivity` handles
 `onRenderProcessGone`, destroys the dead WebView and recreates the activity
@@ -261,7 +262,9 @@ stored key reference and stopping its worker. Late calls to that bridge
 are refused. Ordinary driver close keeps its migration recovery context;
 bridge disposal discards it.
 
-**Native plugins** are listed once in [src/lib/android/plugin-registry.ts](src/lib/android/plugin-registry.ts), each with the JS module that owns it: `Sqlite`, `Keystore`, `PinBinding`, `Photos`, `Reminders`, `AutoExport`, `FileDelivery`, `Disguise`, `LockTiming`, `ScreenCapture`, `DeviceReset`, `Print`, `SensitiveClipboard`, `Permissions` and `StatusBarAppearance`, plus `@capacitor/app` for the back button. Every required plugin is checked at startup. The Java side registers them in [AndroidPluginRegistry.java](android/app/src/main/java/dev/engender/app/AndroidPluginRegistry.java).
+**Which platform.** [platform.ts](src/lib/platform.ts) is the only module that reads Capacitor's `getPlatform`. `platform()` answers `'android'`, `'ios'` or `'web'`, and `isNative()` is true on both installed apps. Shared code asks `isNative()` by default and compares `platform()` to `'android'` only where behaviour is truly Android-only, such as the WebView motion workarounds. [platform-guard.test.ts](tests/node/security/platform-guard.test.ts) fails on a `getPlatform` call elsewhere and on an `'android'` comparison in a file off its allowlist, where each entry carries its reason. Native ports keep one JS contract per plugin name, so JS does not branch on iOS.
+
+**Native plugins** are listed once in [src/lib/native/plugin-registry.ts](src/lib/native/plugin-registry.ts), each with the JS module that owns it: `Sqlite`, `Keystore`, `PinBinding`, `Photos`, `Reminders`, `AutoExport`, `FileDelivery`, `Disguise`, `LockTiming`, `ScreenCapture`, `DeviceReset`, `Print`, `SensitiveClipboard`, `Permissions` and `StatusBarAppearance`, plus `@capacitor/app` for the back button. Every required plugin is checked at startup. The Java side registers them in [AndroidPluginRegistry.java](android/app/src/main/java/dev/engender/app/AndroidPluginRegistry.java).
 
 **Write notifications.** The journal wrapper announces a successful write's declared tables. Known no-op results skip the announcement (section 6.4).
 
@@ -688,7 +691,7 @@ Web PIN binding prevents guessing from `keystore.json` alone. Copying the whole 
 
 Journal text inputs and textareas use `journalTextAutocomplete()` in
 [platform.ts](src/lib/platform.ts): web fields receive `autocomplete="off"`,
-while Android receives no autocomplete attribute so suggestions remain
+while the installed apps receive no autocomplete attribute so suggestions remain
 available. Existing explicit attributes, including password-manager hints, remain
 unchanged. [journal-field-policy.test.ts](tests/node/journal/journal-field-policy.test.ts)
 checks every editable text control through the Svelte AST; the retained
@@ -929,7 +932,7 @@ memory. Returning from an entry consumes the snapshot; lock or reload drops
 it. They never go to Web Storage, whose disk logs can retain removed text.
 Lock cleanup also removes the legacy search key written by older builds.
 
-[src/routes/+layout.svelte](src/routes/+layout.svelte) is the composition root. It imports the global CSS, starts boot, and renders one of the gates in a single `{#if}` chain: `JournalGate`, `AndroidKeyGate`, `DeviceBoundRecovery`, `SessionUnlock`, `PostRecoveryAccessMode`, `SchemaTooNew`, or the route. It also passes ports into the policy modules:
+[src/routes/+layout.svelte](src/routes/+layout.svelte) is the composition root. It imports the global CSS, starts boot, and renders one of the gates in a single `{#if}` chain: `JournalGate`, `NativeKeyGate`, `DeviceBoundRecovery`, `SessionUnlock`, `PostRecoveryAccessMode`, `SchemaTooNew`, or the route. It also passes ports into the policy modules:
 
 | Module | Decides |
 |---|---|
@@ -940,7 +943,7 @@ Lock cleanup also removes the legacy search key written by older builds.
 | [data/backgroundSchedulers.ts](src/lib/data/backgroundSchedulers.ts) | When the scheduled-backup check runs, Android's or the web build's: on start after unlock, every 15 minutes and on return to the foreground |
 | [data/archive/web-backup-scheduler.ts](src/lib/data/archive/web-backup-scheduler.ts) | The web build's scheduled backups: due weekly or monthly, never asks for the folder, records a failure or a blocked backup with its time, keeps the five newest it wrote; runs folder sync first on the same check |
 | [data/archive/web-folder-sync.ts](src/lib/data/archive/web-folder-sync.ts) | Folder sync on the web: the newest archive in the picked folder that this installation did not write, merged through merge-archive.ts (ADR-0099) |
-| [android/platform-sync.ts](src/lib/android/platform-sync.ts) | Everything that runs only on Android while the journal is open: reminder sync, stock run-out, launch routes, the back button, the disguise alias, the lock-timing mirror |
+| [native/platform-sync.ts](src/lib/native/platform-sync.ts) | Everything that runs only on Android while the journal is open: reminder sync, stock run-out, launch routes, the back button, the disguise alias, the lock-timing mirror |
 
 The return gap uses the median interval between distinct entry and dose writing days in the last year. One bounded query supplies those days; future records do not count.
 
@@ -1063,7 +1066,7 @@ sequenceDiagram
   PS->>L: goto(route)
 ```
 
-Launcher aliases are exported, so a route extra by itself proves nothing about who sent it. The nonce in [AppLaunch.java](android/app/src/main/java/dev/engender/app/launch/AppLaunch.java) proves the app made the intent. The allowed route shapes are pinned on both sides by [src/lib/android/fixtures/launch-routes.json](src/lib/android/fixtures/launch-routes.json), and navigation waits until the app lock has cleared.
+Launcher aliases are exported, so a route extra by itself proves nothing about who sent it. The nonce in [AppLaunch.java](android/app/src/main/java/dev/engender/app/launch/AppLaunch.java) proves the app made the intent. The allowed route shapes are pinned on both sides by [src/lib/native/fixtures/launch-routes.json](src/lib/native/fixtures/launch-routes.json), and navigation waits until the app lock has cleared.
 
 A widget or notification tap names the action `dev.engender.app.action.OPEN_ROUTE` within this package, not MainActivity's class. Only the launcher aliases declare that action and one of them is enabled at a time, so the tap starts the alias the launcher would start, resolved when the tap lands. Recents and the window title TalkBack reads take their label and icon from that alias: Notes and the neutral icon under disguise, the chosen flag otherwise.
 
@@ -1071,7 +1074,7 @@ The native features:
 
 - **Reminders.** `RemindersPlugin` and `ReminderScheduler` use exact alarms while permission allows them, otherwise inexact alarms. `ReminderAlarmReceiver` fires them. `ReminderRescheduleReceiver` rebuilds alarms from native stored rules after boot, package replacement, time or zone changes, and exact-alarm grants. `MainActivity.onResume` also rebuilds them, including at a journal gate, so the next launch after revocation restores the inexact fallback. A grant can race revocation; exact admission refusal falls back to inexact. The wrapped native payload records the one pending occurrence admitted for each reminder. Boot delivers an elapsed pending occurrence once, then schedules the next future occurrence; a long absence does not replay each missed day. A one-off has no future occurrence after delivery. The scheduler persists consumption before posting, so another boot cannot repeat it. Catch-up inside quiet hours waits until the window ends and survives foreground sync for an unchanged rule. Old payloads without a pending record begin with the next future occurrence. For a daily reminder, slot identity is the unchanged reminder rule and its original local date, before quiet-hour deferral. The payload retains that date, the delivery zone and delivery instant across restart and foreground sync. A changed zone skips the same slot when its new delivery time is less than 12 hours after the recorded delivery. At 12 hours it is eligible again; another date or reminder is unaffected. These native delivery records do not change the journal's stored rules (ADR-0010). The Reminders and Notifications screens and the permissions list read permission status through `watchStatus` ([src/lib/permissions/watchStatus.ts](src/lib/permissions/watchStatus.ts)), which reads again on `visibilitychange`, lets the newest read win and hands a refused read to the caller's own `unreadable` value, never an older answer. Reminders and Notifications then say they could not check and offer another try. Reminders shows one notice per refused permission; the exact-alarm one states the next-launch/boot fallback above.
 - **Scheduled backups.** `AutoExportPlugin` derives the archive key natively (ADR-0042) and keeps the five newest verified automatic backups ([BackupRetention.java](android/app/src/main/java/dev/engender/app/backup/BackupRetention.java)). Foreground and `BackupWork` delivery share [DeliveredBackup.java](android/app/src/main/java/dev/engender/app/backup/DeliveredBackup.java): sync a regular destination file, sync its directory, close and reopen it, then check its length and SHA-256 before committing success and pruning. The supported production boundary is Android's system ExternalStorageProvider. SAF has no cloud-upload durability acknowledgement; an unknown provider or a pipe reports incomplete delivery and cannot trigger retention. Failed writes remove their partial target through this shared owner. A temporarily unavailable folder keeps its setting for a later retry. Changing or disabling the destination releases its persisted SAF grant. The scheduler admits one check at a time and reports failures from status lookup or snapshotting as well as packing and delivery. A device-local SQLite preference records the native failure timestamp after its notice posts, waits for quiet hours or is declined by the notice switch. The same timestamp identifies a failed run and later status checks, so ticks and cold starts cannot repeat it. Clearing the native failure after success or a destination change clears this receipt. A new failure can notify again, including after the device clock moves back. WorkManager initializes on demand through `JournalApplication`, not AndroidX Startup. Its initialization handler logs a fixed message without journal content and keeps the failure timestamp in memory even when storage cannot accept preferences. Scheduling rejects a failed initialization; auto-export status returns `backup-scheduling-unavailable`, that timestamp and no next due time. The failure lasts until the process restarts, when WorkManager can try again. Journal boot remains independent and uses the existing `storage-full` failure and retry.
-- **Widgets.** `QuickLogWidgetProvider` and `DoubtWidgetProvider` extend `DisguisableWidgetProvider`. Their taps are launch routes.
+- **Mood widget.** `QuickLogWidgetProvider` draws the app's look from what the page sends through `WidgetLookPlugin` ([widget-look.ts](src/lib/native/widget-look.ts)): colours resolved off the live stylesheet for both themes, the notes palette for disguise, and the faces from `moodFace.ts`. Faces, sun and text are bitmaps, because RemoteViews runs no SVG and launchers ignore font resources. `res/raw/widget_look_default.json` stands in before the first look, and a device reset clears the stored one. Its taps are launch routes.
 - **Share target.** Every flag alias takes `SEND` and `SEND_MULTIPLE` for `image/*`; the disguised alias takes neither, because the share sheet prints the application's own label and icon, which an alias cannot change. Only content Uris from another app's provider are kept. A share replayed from Recents or into a restored activity is not taken again, and one that waits through a process death is lost without a word, since saying it arrived would mean storing it before unlock. platform-sync.ts takes a share only once setup is over and the gate is down, then opens Photos' add step.
 - **Launcher shortcut.** Every flag alias declares one static shortcut, New entry; the disguised alias declares none. A static shortcut cannot carry the nonce, so it starts `NewEntryShortcut`, a closed activity that draws nothing and hands `/entry/new/today` to the enabled alias through `AppLaunch`. The shortcut XML names that activity by package, so the build writes it per variant from [launcher-shortcuts.xml](android/app/launcher-shortcuts.xml) with the applicationId filled in.
 - **Manual file delivery.** `FileDeliveryPlugin` opens Android's system save picker. Encrypted staging and its in-memory key survive activity recreation while the picker is open; process death loses the key. Capacitor's restored result carries the transfer, process and reset identities. The shell reports it once after the journal gates clear, and checks the journal owner again after asynchronous status lookup. Only journal exports update the last-backup timestamp. Before writing, the plugin records the exact returned destination URI in app-private preferences and requests a persisted grant where supported. Failed or interrupted delivery deletes only that destination. A later app start retries cleanup; denied access keeps the record and reports that cleanup remains pending. Success removes the record and releases only a grant acquired for that transfer. No plaintext export or staging key is persisted for recovery.
@@ -1245,10 +1248,10 @@ flowchart LR
 
 | Paradigm | What it means here | Example |
 |---|---|---|
-| Registries checked by tests or types | When something must be listed somewhere, it's one array and a compile-time or test check catches anything left out | [journal/archiveSections.ts](src/lib/data/journal/archiveSections.ts), [archive/sources.ts](src/lib/data/archive/sources.ts), [unprompted/registry.ts](src/lib/unprompted/registry.ts), [android/plugin-registry.ts](src/lib/android/plugin-registry.ts), [tests/guards.json](tests/guards.json) |
+| Registries checked by tests or types | When something must be listed somewhere, it's one array and a compile-time or test check catches anything left out | [journal/archiveSections.ts](src/lib/data/journal/archiveSections.ts), [archive/sources.ts](src/lib/data/archive/sources.ts), [unprompted/registry.ts](src/lib/unprompted/registry.ts), [native/plugin-registry.ts](src/lib/native/plugin-registry.ts), [tests/guards.json](tests/guards.json) |
 | Declarations checked against SQL | Reactive invalidation rests on declared tables, and the declarations are proven against recorded SQL | [data/live/writes.ts](src/lib/data/live/writes.ts) + [writes.sql.test.ts](src/lib/data/live/writes.sql.test.ts); composing reads in [live/test-support/composing-reads.ts](src/lib/data/live/test-support/composing-reads.ts) |
 | Pure machine, effect interpreter | Ordering-heavy flows are reducers returning effects, and a thin rune-bearing adapter performs them | [stores/boot-machine.ts](src/lib/stores/boot-machine.ts), [data/labs/ocr-machine.ts](src/lib/data/labs/ocr-machine.ts) |
-| Ports passed in | Policy modules take their dependencies as arguments so the Node tier can test them with fakes | [navigation/routeGates.ts](src/lib/navigation/routeGates.ts), [android/platform-sync.ts](src/lib/android/platform-sync.ts), [stores/android-survey.ts](src/lib/stores/android-survey.ts), [data/recovery-key.ts](src/lib/data/recovery-key.ts) |
+| Ports passed in | Policy modules take their dependencies as arguments so the Node tier can test them with fakes | [navigation/routeGates.ts](src/lib/navigation/routeGates.ts), [native/platform-sync.ts](src/lib/native/platform-sync.ts), [stores/native-survey.ts](src/lib/stores/native-survey.ts), [data/recovery-key.ts](src/lib/data/recovery-key.ts) |
 | Deferred areas | Heavy areas load on first call behind a static type | [journal/deferredArea.ts](src/lib/data/journal/deferredArea.ts) |
 | One owner per invariant | A rule lives in one module and everyone asks it | [disguise/identity.ts](src/lib/disguise/identity.ts) (the name), [theme/activeFlag.svelte.ts](src/lib/theme/activeFlag.svelte.ts) (the flag), [pwa/update.ts](src/lib/pwa/update.ts) (when to update), [data/journal-busy.ts](src/lib/data/journal-busy.ts) |
 | Rune-free core | Anything with a rule is plain TypeScript, and runes sit only at the edge | [readState.ts](src/lib/data/live/readState.ts) vs [journal.svelte.ts](src/lib/data/live/journal.svelte.ts) |
@@ -1290,7 +1293,7 @@ The optional nginx snippets [journal-page-count.conf](deploy/nginx/journal-page-
 **Add a native plugin**
 
 1. Write the Java plugin under `android/app/src/main/java/dev/engender/app/<concern>/` and register it in [AndroidPluginRegistry.java](android/app/src/main/java/dev/engender/app/AndroidPluginRegistry.java).
-2. Add a `*-bridge.ts` on the JS side and list it in [src/lib/android/plugin-registry.ts](src/lib/android/plugin-registry.ts).
+2. Add a `*-bridge.ts` on the JS side and list it in [src/lib/native/plugin-registry.ts](src/lib/native/plugin-registry.ts).
 3. Keep `INTERNET` out of the manifest. Run [scripts/check-android-dependencies.mjs](scripts/check-android-dependencies.mjs).
 4. Cover it with JVM or instrumentation tests in the Android tier.
 

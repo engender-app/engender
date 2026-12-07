@@ -13,7 +13,7 @@ const server = await createServer({
     name: 'session-auth-proof',
     transform(_code, id) {
       if (!id.endsWith('/src/lib/lock/keystore-bridge.ts')) return;
-      return `export const androidKeystore = { confirm: async (request) => {
+      return `export const nativeKeystore = { confirm: async (request) => {
         window.sessionRequests.push(request);
         if (window.sessionThrow) throw new Error("native bridge unavailable");
         if (window.sessionHold) await new Promise(resolve => window.sessionRelease = resolve);

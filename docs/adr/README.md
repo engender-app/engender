@@ -81,7 +81,7 @@ never written.
 - ADR-0016: the Node tier does not import paraglide; merged into ADR-0017.
 - ADR-0024: screens read vocabulary, the reference mirror stays internal; merged into ADR-0017.
 - ADR-0025: mood gets its own colour scale; moved to private documentation.
-- ADR-0028: Java and TypeScript twin logic is pinned by one shared fixture of cases; moved to the header comment of `src/lib/android/launch-routes.ts`.
+- ADR-0028: Java and TypeScript twin logic is pinned by one shared fixture of cases; moved to the header comment of `src/lib/native/launch-routes.ts`.
 - ADR-0029: the walkthrough grips `data-*` handles, ids and ARIA, never classes or copy; moved to CONTRIBUTING.md, "Test conventions".
 - ADR-0030: ticked scales rank suggestion lists, never gate them; moved to private documentation.
 - ADR-0031: a clinician summary section prints because it registers; moved to the header comment of `src/lib/data/journal/clinicianSummary.ts`, which already said it.

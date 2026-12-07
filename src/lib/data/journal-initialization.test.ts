@@ -1,13 +1,13 @@
 import { beforeEach, afterEach, expect, test, vi } from 'vitest';
-import { androidKeystore } from '../lock/keystore-bridge';
+import { nativeKeystore } from '../lock/keystore-bridge';
 import { initializeJournal, journalAccessExists, JournalAlreadyExistsError } from './journal-initialization';
 
 const native = vi.hoisted(() => ({ readCredential: vi.fn(), storage: vi.fn() }));
-vi.mock('../android/plugin-registry', () => ({ androidPluginOwners: { keystore: 'keystore' }, registerAndroidPlugin: () => native }));
-vi.mock('./sqlite/android-driver', () => ({ inspectAndroidJournal: native.storage }));
+vi.mock('../native/plugin-registry', () => ({ nativePluginOwners: { keystore: 'keystore' }, registerNativePlugin: () => native }));
+vi.mock('./sqlite/native-driver', () => ({ inspectNativeJournal: native.storage }));
 beforeEach(() => { native.readCredential.mockResolvedValue({ initialized: false }); native.storage.mockResolvedValue({ exists: false, plaintext: false }); });
 
-vi.mock('../lock/keystore-bridge', () => ({ androidKeystore: { status: vi.fn() } }));
+vi.mock('../lock/keystore-bridge', () => ({ nativeKeystore: { status: vi.fn() } }));
 
 const locks = navigator.locks;
 afterEach(() => vi.unstubAllGlobals());
@@ -66,7 +66,7 @@ test.each([true, false])('native key=%s recheck precedes initialization', async 
   vi.stubGlobal('navigator', { storage: { getDirectory: async () => ({
     getFileHandle: async () => { throw new DOMException('missing', 'NotFoundError'); }
   }) } });
-  vi.mocked(androidKeystore.status).mockResolvedValue({ hasKey });
+  vi.mocked(nativeKeystore.status).mockResolvedValue({ hasKey });
   const create = vi.fn(async () => 'new key');
   if (hasKey) {
     await expect(initializeJournal(create)).rejects.toThrow(JournalAlreadyExistsError);
@@ -104,7 +104,7 @@ test.each(['database', 'credential'])('a stale native setup cannot mint over ret
   vi.stubGlobal('navigator', { storage: { getDirectory: async () => ({
     getFileHandle: async () => { throw new DOMException('missing', 'NotFoundError'); }
   }) } });
-  vi.mocked(androidKeystore.status).mockResolvedValue({ hasKey: false });
+  vi.mocked(nativeKeystore.status).mockResolvedValue({ hasKey: false });
   if (retained === 'database') native.storage.mockResolvedValue({ exists: true, plaintext: false });
   else native.readCredential.mockResolvedValue({ initialized: true, serialized: '{broken' });
   const create = vi.fn();
@@ -115,7 +115,7 @@ test.each(['database', 'credential'])('a stale native setup cannot mint over ret
 test('native survey failure refuses stale setup without minting a key', async () => {
   vi.stubGlobal('window', { Capacitor: { getPlatform: () => 'android' } });
   native.readCredential.mockResolvedValue({ initialized: true });
-  vi.mocked(androidKeystore.status).mockResolvedValue({ hasKey: false });
+  vi.mocked(nativeKeystore.status).mockResolvedValue({ hasKey: false });
   native.storage.mockRejectedValue(new Error('unreadable storage'));
   const create = vi.fn();
   await expect(initializeJournal(create)).rejects.toThrow('unreadable storage');
@@ -127,7 +127,7 @@ test('an authoritative native tombstone does not readopt stale OPFS during a gen
   const readOpfs = vi.fn(() => { throw new Error('stale OPFS must stay ignored'); });
   vi.stubGlobal('navigator', { storage: { getDirectory: readOpfs } });
   native.readCredential.mockResolvedValue({ initialized: true });
-  vi.mocked(androidKeystore.status).mockResolvedValue({ hasKey: false });
+  vi.mocked(nativeKeystore.status).mockResolvedValue({ hasKey: false });
   native.storage.mockResolvedValue({ exists: false, plaintext: false });
   const create = vi.fn(async () => 'new key');
   await expect(initializeJournal(create)).resolves.toBe('new key');

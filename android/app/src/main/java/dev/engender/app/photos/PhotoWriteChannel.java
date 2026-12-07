@@ -27,7 +27,7 @@ import java.util.Collections;
  * A failed write returns a JSON error.
  *
  * <p>{@link #registerIfSupported} requires WEB_MESSAGE_LISTENER and
- * WEB_MESSAGE_ARRAY_BUFFER. When unavailable, android-file-store.ts writes
+ * WEB_MESSAGE_ARRAY_BUFFER. When unavailable, native-file-store.ts writes
  * through the base64 bridge.
  */
 public final class PhotoWriteChannel {

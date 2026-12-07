@@ -104,7 +104,7 @@ export function keystoreDeviceBinding(bridge: PinBindingBridge): DeviceBinding {
       /* A bridge that answered without a signature has not bound anything,
          and taking it at its word would wrap a journal under `undefined`.
          Every other bridge in this app fails closed the same way
-         (lock/android-key.ts's header states the rule). */
+         (lock/native-key.ts's header states the rule). */
       if (!secret) throw new DeviceBindingUnavailableError('the phone did not bind a key to this PIN');
       return secret;
     },

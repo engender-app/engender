@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { expect, it } from 'vitest';
 import ts from 'typescript';
-import launchRoutes from '../../../src/lib/android/fixtures/launch-routes.json';
+import launchRoutes from '../../../src/lib/native/fixtures/launch-routes.json';
 import { parse } from 'svelte/compiler';
 
 const root = join(import.meta.dirname, '../../..', 'src');

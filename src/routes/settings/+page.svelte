@@ -30,7 +30,7 @@
   import ProblemReportSheet from '$lib/components/ProblemReportSheet.svelte';
   import { currentReportFacts } from '$lib/support/reportFacts';
   import type { ReportFacts } from '$lib/support/problemReport';
-  import { isAndroid } from '$lib/platform';
+  import { isNative, platform } from '$lib/platform';
   import { notificationsTitle } from '$lib/notificationsTitle';
   import { vocabulary } from '$lib/data/vocabulary/vocabulary';
   import { changePalette, changeTheme, isAppearancePending } from '$lib/motion/paletteChange';
@@ -52,7 +52,7 @@
     ['plum', m.mood_preset_plum], ['moss', m.mood_preset_moss],
   ];
 
-  let isWeb = $derived(!isAndroid());
+  let isWeb = $derived(!isNative());
   /* The row's subtitle names the ticked scales rather than counting them.
      PR-001 chose names over "3 scales" when the row had a preset name to
      beat; with the preset gone the names are all there is to say, and they
@@ -292,7 +292,7 @@
         />
       </span>
     </div>
-    {#if isAndroid()}
+    {#if platform() === 'android'}
       <div class="kit-row settings-unit-row" data-launcher-icon-shape>
         <span class="kit-row-ico settings-icon-preview">
           <LauncherIconPreview />
@@ -439,7 +439,7 @@
 
   <!-- No heading: these rows are about the app rather than a setting. -->
   <ListCard role="chrome">
-    <ListRow key="support" icon="heart" title={m.support_row()} href="https://buymeacoffee.com/engender" target="_blank" rel="noreferrer" chevron={false}>
+    <ListRow key="support" icon="heart" title={m.support_row()} href="{SITE_URL}support" target="_blank" rel="noreferrer" chevron={false}>
       {#snippet trailing()}<Icon name="external" size={20} />{/snippet}
     </ListRow>
     <ListRow key="about" icon="info" title={m.about()} chevron={false} onclick={() => (aboutSheet = true)}>

@@ -1,5 +1,5 @@
 /* The reminder rule (ADR-0010). Every case lives in
-   src/lib/android/fixtures/reminder-rule.json, which
+   src/lib/native/fixtures/reminder-rule.json, which
    ReminderRuleFixtureTest.java iterates against the Java reimplementation;
    reminderRule.ts's header says why there are two of those.
 
@@ -16,7 +16,7 @@ import {
   ruleFromChoice,
   type ReminderRule
 } from './reminderRule.ts';
-import fixture from '../android/fixtures/reminder-rule.json';
+import fixture from '../native/fixtures/reminder-rule.json';
 import { epochDayFromLocalDate, timestampAtLocalTime } from './epochDay.ts';
 
 interface Case {

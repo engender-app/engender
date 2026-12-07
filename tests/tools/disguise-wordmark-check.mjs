@@ -8,7 +8,7 @@ import { launchChromium } from '../browser-harness.mjs';
 const before = process.argv.includes('--before');
 const out = process.env.WORDMARK_SHOTS;
 const gates = process.argv.includes('--gates');
-if (gates) execFileSync('npx', ['paraglide-js', 'compile', '--project', './project.inlang', '--outdir', './src/lib/paraglide'], { stdio: 'inherit' });
+if (gates) execFileSync('node', ['scripts/paraglide.mjs'], { stdio: 'inherit' });
 const server = await createServer({ ...(gates ? { configFile: 'tests/browser-tier/browser-tier.vite.config.ts' } : {}), server: { port: 0, fs: { allow: [process.cwd(), realpathSync('node_modules')] } } });
 await server.listen();
 

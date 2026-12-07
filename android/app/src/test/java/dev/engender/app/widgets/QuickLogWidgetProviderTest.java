@@ -21,11 +21,11 @@ public class QuickLogWidgetProviderTest {
 
     @Test
     public void buttonLabelIsTheMoodNameWhenNotDisguised() {
-        assertEquals("Awful", QuickLogWidgetProvider.buttonLabel(false, "Awful"));
+        assertEquals("awful", QuickLogWidgetProvider.buttonLabel(false, "awful"));
     }
 
     @Test
     public void buttonLabelDropsTheMoodNameWhenDisguised() {
-        assertNull(QuickLogWidgetProvider.buttonLabel(true, "Awful"));
+        assertNull(QuickLogWidgetProvider.buttonLabel(true, "awful"));
     }
 }

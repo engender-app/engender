@@ -17,7 +17,7 @@ A later security review found the bridge also took its Argon2id cost (memory, it
 
 ## Consequences
 
-- `packArchive` (`data/archive/pack.ts`) takes an optional `KeyDerivation`. Web and manual export derive in JavaScript with `hash-wasm`; the Android scheduled path passes a function that calls `androidAutoExport.deriveKey` (`data/archive/folder-sync.ts`).
+- `packArchive` (`data/archive/pack.ts`) takes an optional `KeyDerivation`. Web and manual export derive in JavaScript with `hash-wasm`; the Android scheduled path passes a function that calls `nativeAutoExport.deriveKey` (`data/archive/folder-sync.ts`).
 - `deriveKey` takes only a salt. `deriveArgon2id`, the raw primitive, still takes parameters, which is what the golden-vector agreement test exercises, but nothing untrusted reaches it through the bridge.
 - No bridge method hands a secret back to the WebView: `passwordForScheduledBackup` and `revealPassword` are gone. The export settings read `status().hasPassword`, which reveals nothing.
 - Native derivation uses BouncyCastle's `Argon2BytesGenerator` and produces byte-for-byte the same output as `hash-wasm` under the same salt and ADR-0013 parameters.

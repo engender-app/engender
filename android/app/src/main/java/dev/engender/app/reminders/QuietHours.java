@@ -9,7 +9,7 @@ import java.time.ZonedDateTime;
 
 /**
  * Match quietHours.ts before the WebView exists. QuietHoursFixtureTest
- * reads the shared src/lib/android/fixtures/quiet-hours.json.
+ * reads the shared src/lib/native/fixtures/quiet-hours.json.
  *
  * <p>Move alarms inside the half-open interval to its end. Equal ends
  * mean an empty window. Apply the hold when scheduling. Android can

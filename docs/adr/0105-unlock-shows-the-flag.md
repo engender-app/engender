@@ -15,7 +15,7 @@ of the flag's colours.
 An unlock's field draws Today's own flag sun and nothing written. The
 unlocks are the lock gate (`SessionUnlock.svelte`), the passphrase and PIN
 gate at a cold start (`JournalGate.svelte` while it asks for the secret) and
-Android's authentication gate (`AndroidKeyGate.svelte`). The sun is
+Android's authentication gate (`NativeKeyGate.svelte`). The sun is
 `FlagSun.svelte` itself, at Today's size and in Today's corner, and it is
 still on a gate: no entrance, since a gate arrives as a cut, and no
 breathing while someone types. The field is as tall as the sun, so its

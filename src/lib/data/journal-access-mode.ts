@@ -20,9 +20,9 @@ export type JournalAccessMode = 'passphrase' | 'pin' | 'biometric' | 'device-bou
     Unlocked mode on Android also has no secret.
     Biometric mode does: the prompt is the secret, the same way Android's
     Keystore one is. */
-export function accessModeHasSecret(mode: JournalAccessMode, android: boolean): boolean {
+export function accessModeHasSecret(mode: JournalAccessMode, native: boolean): boolean {
   if (mode === 'passphrase' || mode === 'pin' || mode === 'biometric') return true;
-  if (mode === 'device-bound' && android) return true;
+  if (mode === 'device-bound' && native) return true;
   return false;
 }
 

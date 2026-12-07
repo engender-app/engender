@@ -11,7 +11,7 @@
     <string name="custom_url_scheme">dev.engender.app</string>
 
     <!-- Picker descriptions stay neutral because Android shows them even in disguise mode. -->
-    <string name="widget_quick_log_title">How are you feeling?</string>
+    <string name="widget_quick_log_title">How is today?</string>
     <string name="widget_quick_log_description">Open an entry with one of five ratings selected.</string>
     <string-array name="widget_mood_names">
         <item>Awful</item>
@@ -25,8 +25,6 @@
          app is locked; the disguised alias declares no shortcut. -->
     <string name="shortcut_new_entry">New entry</string>
 
-    <string name="widget_doubt_title">Safe space</string>
-    <string name="widget_doubt_description">Breathing, good moments, what helps and who to call.</string>
     <string name="backup_failure_channel">Backups</string>
     <string name="backup_failure_description">Scheduled backup failures that need a new destination or retry.</string>
     <string name="backup_failure_title">Scheduled backup failed</string>

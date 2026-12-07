@@ -12,6 +12,7 @@ import {
   describeWebBootPlan,
   type JournalAccessMode
 } from '../data/journal-access-mode.ts';
+import type { Platform } from '../platform.ts';
 import type { CachedAccessMode } from '../data/prefs/boot-cache.ts';
 import type { KeystoreBootSource } from '../data/keystore-file';
 import type { Journal } from '../data/journal/journal.ts';
@@ -22,10 +23,10 @@ import {
   SchemaTooNewError
 } from '../data/sqlite/migration-runner.ts';
 import { spaceShortage } from '../data/spaceShortage.ts';
-import type { AndroidKeyResult } from '../lock/android-key.ts';
+import type { NativeKeyResult } from '../lock/native-key.ts';
 import { bootStates, bootTransitions, type BootFailure, type BootState } from './boot-state.ts';
 
-type BootPlatform = 'web' | 'android';
+type BootPlatform = Platform;
 
 /** The data key never lands in `BootState` - it travels through the machine
     from the platform that unwrapped it to the effect that opens the journal
@@ -59,7 +60,7 @@ export type BootEvent =
   | { type: 'device-key-unavailable' }
   /** What Android Keystore answered, whole. Which of the two destinations it
       means is decided here, not by the caller reading `kind`. */
-  | { type: 'android-key-answered'; result: AndroidKeyResult }
+  | { type: 'android-key-answered'; result: NativeKeyResult }
   /** `unlocked` is whether somebody authenticated to get this key. A typed
       passphrase and an Android prompt both satisfy the casual-access gate;
       a key the platform handed over unasked does not. `secretAuthenticated`
@@ -388,6 +389,9 @@ function classifyFailure(error: unknown): BootFailure {
   if (/older than this build's baseline|between two steps of this build's migrations/i.test(text)) return 'below-baseline';
   if (/not a database|SQLITE_NOTADB/i.test(text)) return 'unreadable';
   if (/database worker stopped|FTS5 is not available/i.test(text)) return 'engine';
+  // No private file storage (OPFS) at all: a WebView or browser from before
+  // it shipped. Trying again cannot help; only updating the engine does.
+  if (/getDirectory is not a function|reading 'getDirectory'/.test(text)) return 'engine-too-old';
   if (spaceShortage(error) === 'device') return 'storage-full';
   // Another tab holds the journal's storage: its exclusive file handles. The
   // browsers word the message differently but agree on the exception's name.
@@ -403,7 +407,7 @@ export type DeviceBoundSetupResult = 'ok' | 'needs-device-lock' | 'device-bound-
 
     Named for the mode rather than for a "skip": device-bound is
     one of the module's equal choices now, not the way past a wall. */
-export function deviceBoundSetupOutcome(result: AndroidKeyResult): DeviceBoundSetupResult {
+export function deviceBoundSetupOutcome(result: NativeKeyResult): DeviceBoundSetupResult {
   if (result.kind === 'key') return 'ok';
   return result.kind === 'refused' && result.authentication.wayForward === 'setDeviceLock'
     ? 'needs-device-lock'

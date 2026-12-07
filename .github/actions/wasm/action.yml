@@ -1,0 +1,13 @@
+# Puts this run's WebAssembly build, from the `wasm` job in ci.yml, where
+# npm ci and every later scripts/prepare-vendor-assets.mjs install it from.
+name: WebAssembly from source
+description: Downloads the run's wasm/build.sh output and points ENGENDER_WASM_DIR at it.
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      with:
+        name: wasm
+        path: ${{ runner.temp }}/wasm
+    - shell: bash
+      run: echo "ENGENDER_WASM_DIR=$RUNNER_TEMP/wasm" >> "$GITHUB_ENV"

@@ -10,9 +10,9 @@
   through the Photos plugin. */
 
 import { boot } from '../../src/lib/data/sqlite/boot.ts';
-import { createAndroidSqlite } from '../../src/lib/data/sqlite/android-driver.ts';
+import { createNativeSqlite } from '../../src/lib/data/sqlite/native-driver.ts';
 import { runJournalContract } from '../../src/lib/data/journal/contract-suite.ts';
-import { appPrivatePhotoFiles } from '../../src/lib/data/photos/android-file-store.ts';
+import { appPrivatePhotoFiles } from '../../src/lib/data/photos/native-file-store.ts';
 
 declare global {
   interface Window {
@@ -31,7 +31,7 @@ async function run() {
      launches the activity, rather than from a new name per run, which would
      leave a database behind in app storage every time the suite ran. */
   const { driver, fileOps, requestPersistentStorage } =
-    createAndroidSqlite('contract-probe.sqlite3');
+    createNativeSqlite('contract-probe.sqlite3');
 
   const result = await boot({ createDriver: () => driver, fileOps, requestPersistentStorage });
   if (result.phase === 'error') {

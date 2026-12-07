@@ -51,7 +51,7 @@ describe('release publication contract', () => {
     expect(check).toBeGreaterThan(workflow.indexOf('- run: npm ci'));
     expect(check).toBeLessThan(workflow.indexOf('- name: Build unsigned Android release artifacts'));
     const step = workflow.slice(workflow.lastIndexOf('\n      - ', check), workflow.indexOf('\n      - ', check));
-    const compile = step.indexOf('paraglide-js compile');
+    const compile = step.indexOf('node scripts/paraglide.mjs');
     const sync = step.indexOf('svelte-kit sync');
     expect(compile).toBeGreaterThanOrEqual(0);
     expect(sync).toBeGreaterThan(compile);
@@ -205,7 +205,7 @@ describe('walkthrough CI coverage', () => {
     expect(browser).toContain('fail-fast: false');
     expect(browser).toContain("startsWith(matrix.name, 'walkthrough-') && '1'");
     expect(browser).toContain("startsWith(matrix.name, 'walkthrough-') && '9.9.9-walkthrough'");
-    expect(checks).toMatch(/needs: \[screenshots, node, android, browser, guards, benchmark\]/);
+    expect(checks).toMatch(/needs: \[screenshots, wasm, node, android, browser, guards, benchmark\]/);
     expect(checks).toContain("if (job.result !== 'success') failed = true");
     expect(workflow).toContain('uses: ./.github/workflows/ci.yml');
   });

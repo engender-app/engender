@@ -4,7 +4,7 @@
      derivation and reopening. Android retains its key. The PIN profile
      accounts for one Argon2id derivation per re-entry.
 
-     Web device-bound has no unlock prompt. Keep the isAndroid() guard
+     Web device-bound has no unlock prompt. Keep the isNative() guard
      before calling the Keystore bridge even though isLocked() already
      excludes web device-bound. */
 
@@ -17,10 +17,10 @@
   import { DeviceBindingUnavailableError } from '$lib/data/device-secret';
   import { markUnlocked, beginSessionUnlock } from '$lib/stores/lock.svelte';
   import { reopenJournalAfterUnlock, resetApp } from '$lib/stores/boot.svelte';
-  import { confirmWithBiometrics } from '$lib/lock/android-key';
+  import { confirmWithBiometrics } from '$lib/lock/native-key';
   import { lockAfterNote } from '$lib/lock/lock-after-words';
-  import { androidKeystore } from '$lib/lock/keystore-bridge';
-  import { isAndroid } from '$lib/platform';
+  import { nativeKeystore } from '$lib/lock/keystore-bridge';
+  import { isNative } from '$lib/platform';
   import { appWordmark } from '$lib/disguise/identity';
   import { openApp } from '$lib/motion/appOpening';
   import { ui } from '$lib/stores/ui.svelte';
@@ -131,7 +131,7 @@
       await opened(current);
     } catch (e) {
       if (e instanceof UnlockCancelledError) return;
-      const deviceGone = isAndroid() ? m.su_device_key_gone_android() : m.su_device_key_gone();
+      const deviceGone = isNative() ? m.su_device_key_gone_app() : m.su_device_key_gone();
       error = e instanceof DeviceBindingUnavailableError ? deviceGone : m.pp_wrong();
     } finally {
       settle();
@@ -170,7 +170,7 @@
     error = '';
     const current = beginSessionUnlock();
     try {
-      const result = await confirmWithBiometrics(androidKeystore, {
+      const result = await confirmWithBiometrics(nativeKeystore, {
         title: m.ak_prompt_title(),
         cancel: m.ak_prompt_cancel(),
         deviceCredential
@@ -223,7 +223,7 @@
   /** Which sentence the way out gets. Only passphrase and PIN can be
       forgotten; the two prompt-driven modes have a device that will not
       answer instead. Device-bound reuses the Keystore gate's own wording
-      (AndroidKeyGate.svelte) rather than a fresh pair of keys - same
+      (NativeKeyGate.svelte) rather than a fresh pair of keys - same
       device, same secret, same question. */
   let wayOut = $derived(
     mode === 'pin' ? m.pin_forgot()
@@ -272,7 +272,7 @@
         <span>{busy ? m.pp_decrypting() : m.bm_unlock_action()}</span>
       </button>
     </div>
-  {:else if mode === 'device-bound' && isAndroid()}
+  {:else if mode === 'device-bound' && isNative()}
     <div class="gate-actions">
       <button class="btn btn-primary" data-session-device-lock disabled={busy} onclick={() => useDeviceLock(false)}>
         <span>{busy ? m.ak_unlocking() : m.ak_unlock_action()}</span>

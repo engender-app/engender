@@ -1,0 +1,129 @@
+/* engender ships three WebAssembly modules built from source by
+   wasm/build.sh with Debian trixie's emscripten, in place of the copies npm
+   installs: SQLite3 Multiple Ciphers (@evolu/sqlite-wasm), the Tesseract
+   core (tesseract.js-core) and pdf.js's OpenJPEG decoder (pdfjs-dist).
+   F-Droid rebuilds them with the same Debian packages, so its APK can match
+   the one we sign.
+
+   node scripts/wasm.mjs build [--native]
+     Builds into the cache directory unless it already holds this build.
+     Runs build.sh in a debian:trixie container (podman or docker), or on
+     this machine with --native, which needs the packages build.sh lists.
+
+   The postinstall step (prepare-vendor-assets.mjs) calls installWasm(),
+   which copies the build over npm's files and fails if there is none. */
+import { createHash } from 'node:crypto';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const sources = join(root, 'wasm');
+
+/** The npm releases build.sh rebuilds. A bump needs build.sh to follow. */
+const BUILT_FOR = { '@evolu/sqlite-wasm': '2.2.4', 'tesseract.js-core': '7.0.0', 'pdfjs-dist': '4.10.38' };
+
+/** The cache directory for the build that the files in wasm/ describe. */
+export function wasmDir() {
+  if (process.env.ENGENDER_WASM_DIR) return resolve(process.env.ENGENDER_WASM_DIR);
+  const hash = createHash('sha256');
+  for (const name of readdirSync(sources).sort()) hash.update(`${name}\0`).update(readFileSync(join(sources, name)));
+  return join(process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache'), 'engender', 'wasm', hash.digest('hex').slice(0, 16));
+}
+
+/** False when dir holds no finished build; throws when it holds one that has
+    changed since: a file added, missing or altered against its SHA256SUMS.
+    @param {string} dir */
+function hasVerifiedBuild(dir) {
+  const sums = join(dir, 'SHA256SUMS');
+  if (!existsSync(sums)) return false;
+  const listed = new Map(readFileSync(sums, 'utf8').trim().split('\n').map((line) => {
+    const [digest, name] = line.split(/\s+/);
+    return [name, digest];
+  }));
+  const present = readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .filter((name) => name !== 'SHA256SUMS' && statSync(join(dir, name)).isFile());
+  const stray = present.filter((name) => !listed.has(name));
+  const missing = [...listed.keys()].filter((name) => !present.includes(name));
+  const changed = present.filter((name) => listed.has(name) &&
+    createHash('sha256').update(readFileSync(join(dir, name))).digest('hex') !== listed.get(name));
+  if (stray.length || missing.length || changed.length) {
+    throw new Error(`The WebAssembly build in ${dir} does not match its SHA256SUMS ` +
+      `(not listed: ${stray.join(', ') || 'none'}; missing: ${missing.join(', ') || 'none'}; changed: ${changed.join(', ') || 'none'}). ` +
+      'Delete that directory and build again.');
+  }
+  return true;
+}
+
+/** @param {boolean} native */
+function build(native) {
+  const dir = wasmDir();
+  if (hasVerifiedBuild(dir)) return console.log(`WebAssembly build already in ${dir}`);
+  const partial = `${dir}.partial`;
+  rmSync(partial, { recursive: true, force: true });
+  mkdirSync(partial, { recursive: true });
+  if (native) {
+    execFileSync('bash', [join(sources, 'build.sh'), partial], { stdio: 'inherit' });
+  } else {
+    const engine = ['podman', 'docker'].find((cmd) => spawnSync(cmd, ['--version']).status === 0);
+    if (!engine) throw new Error('Building the WebAssembly modules needs podman or docker, or --native on Debian trixie');
+    const packages = readFileSync(join(sources, 'debian-packages'), 'utf8').trim().split('\n').join(' ');
+    // The build runs as this user's uid, so the files it leaves in the cache
+    // are ours to replace or delete later. Rootless podman needs keep-id for
+    // that uid to be the same on both sides; rootful docker maps it as is.
+    const uid = process.getuid?.() ?? 1000;
+    execFileSync(engine, ['run', '--rm', '--memory', '6g', ...(engine === 'podman' ? ['--userns=keep-id', '--user', 'root'] : []),
+      '-v', `${sources}:/src:ro,Z`, '-v', `${partial}:/out:Z`, 'docker.io/library/debian:trixie', 'bash', '-c',
+      `set -e; apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ${packages} > /dev/null
+       useradd -m -o -u ${uid} builder; su builder -c 'bash /src/build.sh /out'`], { stdio: 'inherit' });
+  }
+  if (!hasVerifiedBuild(partial)) throw new Error('The WebAssembly build wrote no SHA256SUMS');
+  rmSync(dir, { recursive: true, force: true });
+  renameSync(partial, dir);
+  console.log(`WebAssembly build in ${dir}`);
+}
+
+const OPENJPEG_START = 'var OpenJPEG = (() => {';
+const OPENJPEG_END = '/* harmony default export */ const openjpeg = (OpenJPEG);';
+
+/** Puts openjpeg.js in place of the copy pdf.js's worker bundle carries.
+    @param {string} worker @param {string} openjpeg */
+export function spliceOpenJpeg(worker, openjpeg) {
+  const start = worker.indexOf(OPENJPEG_START);
+  const end = worker.indexOf(OPENJPEG_END, start);
+  const body = openjpeg.slice(openjpeg.indexOf(OPENJPEG_START)).replace(/\nexport default OpenJPEG;\s*$/, '\n');
+  if (start === -1 || end === -1 || worker.indexOf(OPENJPEG_START, start + 1) !== -1 || !body.startsWith(OPENJPEG_START) || body.includes('export default')) {
+    throw new Error("pdf.js's worker or openjpeg.js no longer has the shape spliceOpenJpeg expects");
+  }
+  return worker.slice(0, start) + body + worker.slice(end);
+}
+
+/** Copies the from-source build over the files npm installed. */
+export function installWasm(modules = join(root, 'node_modules')) {
+  const dir = wasmDir();
+  if (!hasVerifiedBuild(dir)) {
+    throw new Error(`No WebAssembly build in ${dir}. Run \`node scripts/wasm.mjs build\` first ` +
+      '(about half an hour the first time, then kept in that cache), and install again.');
+  }
+  for (const [name, version] of Object.entries(BUILT_FOR)) {
+    const installed = JSON.parse(readFileSync(join(modules, name, 'package.json'), 'utf8')).version;
+    if (installed !== version) throw new Error(`wasm/build.sh builds for ${name} ${version}, but ${installed} is installed`);
+  }
+  const jswasm = join(modules, '@evolu/sqlite-wasm/sqlite-wasm/jswasm');
+  // F-Droid's scanner may already have deleted npm's binaries; what matters
+  // is that no file npm put here survives unreplaced.
+  const built = readdirSync(join(dir, 'sqlite3'));
+  const unreplaced = readdirSync(jswasm).filter((name) => !built.includes(name));
+  if (unreplaced.length) throw new Error(`The SQLite build has no replacement for @evolu/sqlite-wasm's ${unreplaced.join(', ')}`);
+  for (const name of built) copyFileSync(join(dir, 'sqlite3', name), join(jswasm, name));
+  copyFileSync(join(dir, 'tesseract-core.wasm.js'), join(modules, 'tesseract.js-core/tesseract-core.wasm.js'));
+  const worker = join(modules, 'pdfjs-dist/legacy/build/pdf.worker.mjs');
+  writeFileSync(worker, spliceOpenJpeg(readFileSync(worker, 'utf8'), readFileSync(join(dir, 'openjpeg.js'), 'utf8')));
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv[2] !== 'build') throw new Error('usage: node scripts/wasm.mjs build [--native]');
+  build(process.argv.includes('--native'));
+}

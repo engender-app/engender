@@ -15,6 +15,7 @@ import dev.engender.app.photos.PickedFiles;
 import dev.engender.app.photos.SharedPhotos;
 import dev.engender.app.reminders.ReminderScheduler;
 import dev.engender.app.screencapture.ScreenCapturePlugin;
+import dev.engender.app.widgets.QuickLogWidgetProvider;
 
 /**
  * What this app leaves on a phone that is neither the journal nor in the
@@ -65,6 +66,7 @@ public final class DeviceStores {
             ScreenCapturePlugin::wipe,
             SensitiveClipboard::wipe,
             NativeCrash::wipe,
+            QuickLogWidgetProvider::wipe,
             // Posted notifications belong to the system, independently of alarms and stored payloads.
             owner -> NotificationManagerCompat.from(owner).cancelAll()
         }) {

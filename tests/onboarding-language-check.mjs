@@ -16,7 +16,7 @@
 
    Run after `npm run build` (test:browser does). */
 import assert from 'node:assert/strict';
-import { launchBrowser, untilSplashLets } from './browser-harness.mjs';
+import { launchBrowser, newCapabilityContext, untilSplashLets } from './browser-harness.mjs';
 import { serveBuild } from './serve-build.mjs';
 import { choosePassphrase, clientRoute, ready } from './browser-tier/built-flow.mjs';
 
@@ -24,7 +24,7 @@ const server = await serveBuild(process.cwd());
 const { port } = /** @type {import('node:net').AddressInfo} */ (server.httpServer.address());
 const origin = `http://localhost:${port}`;
 const browser = await launchBrowser();
-const context = await browser.newContext({ locale: 'pl-PL', viewport: { width: 412, height: 915 } });
+const context = await newCapabilityContext(browser, { locale: 'pl-PL', viewport: { width: 412, height: 915 } });
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));

@@ -11,7 +11,7 @@ export const buildIdentity = {
   probeSha256: createHash('sha256').update(Buffer.concat(readdirSync(import.meta.dirname).sort()
     .filter(name => statSync(resolve(import.meta.dirname, name)).isFile())
     .map(name => readFileSync(resolve(import.meta.dirname, name))))).digest('hex'),
-  driverSha256: createHash('sha256').update(readFileSync(resolve(repo, 'src/lib/data/sqlite/android-driver.ts'))).digest('hex'),
+  driverSha256: createHash('sha256').update(readFileSync(resolve(repo, 'src/lib/data/sqlite/native-driver.ts'))).digest('hex'),
   builtAt: new Date().toISOString()
 };
 

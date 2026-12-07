@@ -717,6 +717,20 @@ test('recentDays returns whole days, newest day first, and stops at the day coun
   );
 });
 
+test('entriesBetween returns every untrashed entry from one day to another, newest first', async () => {
+  const { journal } = await journalWithBuiltIns();
+  assert.deepEqual(await journal.entries.entriesBetween(100, 130), []);
+  await journal.entries.upsertEntry({ epochDay: 99, mood: 1 });
+  await journal.entries.upsertEntry({ epochDay: 100, timestamp: 10, mood: 2 });
+  await journal.entries.upsertEntry({ epochDay: 100, timestamp: 20, mood: 3 });
+  const trashed = await journal.entries.upsertEntry({ epochDay: 115, mood: 4 });
+  await journal.entries.deleteEntry(trashed);
+  await journal.entries.upsertEntry({ epochDay: 130, mood: 5 });
+  await journal.entries.upsertEntry({ epochDay: 131, mood: 1 });
+  const rows = await journal.entries.entriesBetween(100, 130);
+  assert.deepEqual(rows.map((e) => [e.epochDay, e.mood]), [[130, 5], [100, 3], [100, 2]]);
+});
+
 test('recentDays on an empty journal is empty rather than an error', async () => {
   const { journal } = await journalWithBuiltIns();
   assert.deepEqual(await journal.entries.recentDays(5), []);

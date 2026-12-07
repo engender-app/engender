@@ -9,9 +9,9 @@
    still asks for the microphone at the moment somebody taps record. This is
    a second door onto the same prompts, not a replacement for the first. */
 
-import { androidPermissions } from './android-bridge';
-import { androidReminders } from '$lib/reminders/android-bridge';
-import { isAndroid } from '$lib/platform';
+import { nativePermissions } from './native-bridge';
+import { nativeReminders } from '$lib/reminders/native-bridge';
+import { isNative } from '$lib/platform';
 import { NOTHING_GRANTED } from './catalogue';
 import type { GrantKey, GrantState, GrantStates, SettingsTarget } from './catalogue';
 
@@ -71,7 +71,7 @@ async function webMediaState(name: 'microphone' | 'camera'): Promise<GrantState>
     Android's settings and swipes back has changed the answer without the app
     hearing about it. */
 export async function readGrantStates(): Promise<GrantStates> {
-  if (!isAndroid()) {
+  if (!isNative()) {
     const [microphone, camera] = await Promise.all([
       webMediaState('microphone'),
       webMediaState('camera')
@@ -85,11 +85,11 @@ export async function readGrantStates(): Promise<GrantStates> {
      had nothing to say about. Settled together rather than in sequence so a
      slow bridge call does not draw the list twice. */
   const [reminders, media] = await Promise.all([
-    androidReminders.getStatus().catch((error) => {
+    nativeReminders.getStatus().catch((error) => {
       console.error('could not read the notification permissions', error);
       return null;
     }),
-    androidPermissions.getStatus().catch((error) => {
+    nativePermissions.getStatus().catch((error) => {
       console.error('could not read the capture permissions', error);
       return null;
     })
@@ -119,7 +119,7 @@ export async function requestGrant(key: Exclude<GrantKey, 'exactAlarms'>): Promi
   if (key === 'notifications') {
     /* A bridge that throws is not a refusal; PermissionList says it failed and leaves the
        row askable. */
-    const status = await androidReminders.requestNotificationPermission();
+    const status = await nativeReminders.requestNotificationPermission();
     return status.notifications === 'denied' ? 'denied' : 'granted';
   }
   return askForMedia(key);
@@ -128,7 +128,7 @@ export async function requestGrant(key: Exclude<GrantKey, 'exactAlarms'>): Promi
 /** Opens the system screen a refusal can be undone on. */
 export async function openSystemSettings(target: SettingsTarget): Promise<void> {
   // A bridge that refuses rejects here; PermissionList says so.
-  if (target === 'exactAlarms') await androidReminders.requestExactAlarmPermission();
-  else if (target === 'notifications') await androidReminders.openNotificationSettings();
-  else await androidPermissions.openAppInfo();
+  if (target === 'exactAlarms') await nativeReminders.requestExactAlarmPermission();
+  else if (target === 'notifications') await nativeReminders.openNotificationSettings();
+  else await nativePermissions.openAppInfo();
 }

@@ -17,7 +17,7 @@ On a fresh checkout, install dependencies, build the app, and generate the full 
 ```sh
 npm ci
 npm run build
-npx paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
+node scripts/paraglide.mjs
 npm test
 ```
 

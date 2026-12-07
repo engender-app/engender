@@ -12,7 +12,7 @@
   import { appWordmark } from '$lib/disguise/identity';
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { m } from '$lib/paraglide/messages';
-  import { isAndroid } from '$lib/platform';
+  import { isNative, platform } from '$lib/platform';
   import Icon from './Icon.svelte';
 
   let { on }: { on: boolean } = $props();
@@ -33,7 +33,7 @@
   <figure class="disguise-cell">
     <span class="disguise-icon"><Icon name="book" size={22} /></span>
     <strong class="disguise-label" data-disguise-name>{m.disguise_name()}</strong>
-    <figcaption class="muted small">{isAndroid() ? m.disguise_preview_home() : m.disguise_preview_tab()}</figcaption>
+    <figcaption class="muted small">{isNative() ? m.disguise_preview_home() : m.disguise_preview_tab()}</figcaption>
   </figure>
   <figure class="disguise-cell">
     <span class="disguise-lock" aria-hidden="true">
@@ -48,7 +48,7 @@
      plainly, along with the one thing disguise turns off while it is on. On web the
      manifest is the browser's to refresh, and a promise the app cannot keep is worse than
      none. -->
-<p class="muted small">{isAndroid() ? m.disguise_android_gap_note() : `${m.disguise_installed_note({ appName: appWordmark(prefs.disguise, m.app_name(), m.disguise_name()) })} ${m.disguise_web_gap_note({ appName: appWordmark(prefs.disguise, m.app_name(), m.disguise_name()) })}`}</p>
+<p class="muted small">{platform() === 'android' ? m.disguise_android_gap_note() : `${m.disguise_installed_note({ appName: appWordmark(prefs.disguise, m.app_name(), m.disguise_name()) })} ${m.disguise_web_gap_note({ appName: appWordmark(prefs.disguise, m.app_name(), m.disguise_name()) })}`}</p>
 
 <style>
   /* Off uses an outline and --text-2. Whole-element opacity at 0.6

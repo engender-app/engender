@@ -18,6 +18,8 @@
     effectTier,
     effectWindowShape,
     hrtAnchor,
+    hrtDirections,
+    hrtStart,
     literatureWindow,
     literatureWindowDays,
     type LiteratureSourceKey
@@ -65,6 +67,7 @@
     type EffectDirectionGroup
   } from '$lib/data/effectDirections';
   import AreaFinish from '$lib/components/AreaFinish.svelte';
+  import HrtStartRow from '$lib/components/HrtStartRow.svelte';
 
   const SEVERITIES = [1, 2, 3, 4, 5];
 
@@ -74,7 +77,9 @@
      now and not the first episode of any drug: the HRT start the person set, else the earliest HRT
      episode. Its drug decides which bands may be drawn at all,
      so the whole anchor is held rather than only its start day. */
-  let anchor = $derived(hrtAnchor(episodes, prefs.hrtStartEpochDay));
+  let milestonesQuery = liveList((j) => j.milestones.getMilestones());
+  let start = $derived(hrtStart(episodes, prefs.hrtStartEpochDay, milestonesQuery.rows));
+  let anchor = $derived(hrtAnchor(episodes, start?.epochDay ?? null));
   let anchorEpochDay = $derived(anchor?.startEpochDay ?? null);
 
   let markersQuery = liveList((j) => j.personalEffects.getMarkers());
@@ -88,8 +93,15 @@
      the "mark a change" list offer. A retired built-in is left
      out too unless it is already marked, which keeps its row and its mark.
      The fuller list lives only in the manage sheet below. */
+  /* And only the directions of the HRT started so far: estradiol's changes
+     for estradiol, testosterone's for testosterone, both for both, and both
+     while nothing started names either hormone. A change already marked
+     stays whatever the regimen says now, as does one with no direction. */
+  let startedDirections = $derived(hrtDirections(episodes, today));
   let visibleEffects = $derived(
-    offeredEffectTypes(vocabulary.visiblePersonalEffectTypes, new Set(markers.map((marker) => marker.effect)))
+    offeredEffectTypes(vocabulary.visiblePersonalEffectTypes, new Set(markers.map((marker) => marker.effect))).filter(
+      (e) => !startedDirections || !e.direction || startedDirections.has(e.direction) || markerFor(e.key) !== null
+    )
   );
 
   /* Whether an effect has a band at all is decided once, here, and read by
@@ -207,7 +219,7 @@
   /* Latched: a reserve must not put its placeholder back over the body. */
   let bodyRevealed = $state(false);
   $effect.pre(() => {
-    if (bodyRevealed || episodesQuery.loading || markersQuery.loading || effectsQuery.loading) return;
+    if (bodyRevealed || episodesQuery.loading || markersQuery.loading || effectsQuery.loading || milestonesQuery.loading) return;
     bodyRevealed = true;
   });
   const bodyEstimate = readReserve('care-changes');
@@ -449,9 +461,17 @@
         role={roleAt(activeFlag.roles, 0)}
         title={m.effects_no_regimen_title()}
         text={m.effects_no_regimen_body()}
-        action={{ label: m.effects_no_regimen_action(), primary: true, href: '/care/regimen' }}
+        action={{ label: m.effects_no_regimen_action(), href: '/care/regimen' }}
       />
     {/if}
+
+    <!-- Where the months above count from, and the way to the record that
+         says so: the same row Regimen carries. -->
+    <div data-hrt-start-guide>
+      <ListCard role={roleAt(activeFlag.roles, 0)}>
+        <HrtStartRow {start} />
+      </ListCard>
+    </div>
 
     <!-- What the literature says, closed until asked for: no band is drawn and no timing
          sentence is shown before this opens, so what the person marked comes first. It

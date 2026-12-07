@@ -8,6 +8,67 @@ update, and "none" is a perfectly good answer to any of them. From 1.3.0, every
 release also needs What changed notes in English and Polish in
 `src/lib/whatChanged/notes/<version>.json`, and the tag cannot be cut without them.
 
+## 1.3.2
+
+The mood widget for the Android home screen is redrawn to look like the app.
+It has your flag's colour as a band across the top with the sun's rings in the
+corner, "How is today?", and the five mood faces with their names, in the
+app's language. While the app is disguised as Notes, the widget leaves out the
+flag's colour, the sun and the mood names.
+
+The Safe space widget is removed. If you had it on your home screen, it is
+gone after this update, and the mood widget is the only one left. Safe space
+itself is still in the app.
+
+Quick add has a Yesterday row beside Another day. It opens a new entry for
+yesterday without going through the date sheet.
+
+An era can start or end at a milestone. In the era sheet, Starts offers A
+date, Milestone or No start, and Ends offers A date, Milestone or Still
+running. Milestone lists your milestones with their dates, and picking one
+copies its date into the era. Because the date is copied, moving the milestone
+later does not move the era.
+
+Changes you've noticed lists only the changes that go with the HRT you have
+started: feminizing, masculinizing or both. Until Regimen names a hormone it
+shows both, and a change you have already marked stays listed. Its HRT start
+row says where the date comes from and opens that record: your HRT start
+milestone, your first HRT episode, or the date you set by hand.
+
+In the Journal, stepping the month field now shows that month's days in the
+list under it. The list used to stay on the newest days. On the current month
+it is still Recent entries.
+
+In Things that help, every row has its own Remove button and drag handle, and
+the separate Arrange mode is gone. Remove deletes the row at once and offers
+Undo. The button is drawn in the colour other deleting actions use.
+
+When you start recording a video note, the camera preview scrolls into view,
+and Stop stays on screen on short phones.
+
+An Android device whose system software is too old to store the journal now
+gets a message that says so and says what to update. It used to show an
+unknown error with a retry that could not work.
+
+The Support row at the end of Settings opened an error page, because the
+tip page it linked to had moved. It now links to engender.app/support,
+which sends you to the tip page wherever it lives, and reads "Support my
+work".
+
+The hint under Hide sensitive titles is one sentence, and the voice screen
+says that recordings are saved as journal entries. When the theme changes, the
+band under the status bar changes colour with the rest of the screen. In
+Polish, three effect names are reworded: "Atrofia pochwy", "Suchość" and
+"Zmiana odczuwania orgazmu".
+
+The other changes are internal, to how the app tells its platforms apart and
+how it is built.
+
+- Schema changes: none. This release uses schema 125, the same as 1.3.1.
+- Archive format changes: none.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.3.1
 
 Settings > Licences now covers the code compiled into the app's two

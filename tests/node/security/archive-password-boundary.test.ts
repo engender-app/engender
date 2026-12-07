@@ -39,7 +39,7 @@ describe('archive password boundary', () => {
 
   it('exposes only deriveKey in the plugin and bridge', () => {
     const plugin = read('android/app/src/main/java/dev/engender/app/backup/AutoExportPlugin.java');
-    const bridge = read('src/lib/data/archive/android-auto-export-bridge.ts');
+    const bridge = read('src/lib/data/archive/native-auto-export-bridge.ts');
 
     expect(plugin).toContain('public void deriveKey(PluginCall call)');
     expect(plugin).not.toContain('passwordForScheduledBackup');

@@ -104,8 +104,8 @@ describe('the Settings disguise switch', () => {
     const callers = sources('src')
       .filter((file) => /\.(ts|svelte)$/.test(file) && !file.endsWith('.test.ts'))
       .filter((file) => /\.setLauncherIdentity\(/.test(readFileSync(root + file, 'utf8')));
-    expect(callers).toEqual(['src/lib/android/platform-sync.ts']);
-    expect(settings).not.toContain('disguise/android-bridge');
+    expect(callers).toEqual(['src/lib/native/platform-sync.ts']);
+    expect(settings).not.toContain('disguise/native-bridge');
   });
 });
 

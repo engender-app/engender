@@ -2,7 +2,7 @@
   import { m } from '$lib/paraglide/messages';
   import { prefs, setPreferenceDurably } from '$lib/data/prefs/store.svelte';
   import { writer } from '$lib/stores/attempt.svelte';
-  import { isAndroid } from '$lib/platform';
+  import { isNative } from '$lib/platform';
   import Icon from './Icon.svelte';
   import ListRow from './kit/ListRow.svelte';
   import Sheet from './Sheet.svelte';
@@ -42,7 +42,7 @@
       <span class="kit-row-text">
         <span class="kit-row-title">{m.disguise_app_title()}</span>
         <span class="kit-row-sub">
-          {isAndroid() ? m.disguise_app_sub_android() : m.disguise_app_sub_web()}
+          {isNative() ? m.disguise_app_sub_app() : m.disguise_app_sub_web()}
         </span>
       </span>
       <Switch

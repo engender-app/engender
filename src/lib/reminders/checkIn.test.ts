@@ -1,12 +1,12 @@
 /* The check-in rule. Every case lives in
-   src/lib/android/fixtures/check-in-rule.json, which
+   src/lib/native/fixtures/check-in-rule.json, which
    CheckInRuleFixtureTest.java runs against ReminderPlanner, the side that
    actually schedules the alarm. The cases carry their own zone, so this file
    drives Node's TZ the way reminderRule.test.ts does. */
 
 import { afterAll, describe, expect, it } from 'vitest';
 import { checkInAllowedOn, nextCheckIn, type CheckInRule } from './checkIn.ts';
-import fixture from '../android/fixtures/check-in-rule.json';
+import fixture from '../native/fixtures/check-in-rule.json';
 
 interface NextCase {
   name: string;
