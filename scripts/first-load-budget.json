@@ -6,7 +6,8 @@
     "filesBaseline": 9,
     "gzipBytesBaseline": 249976,
     "filesBudget": 9,
-    "gzipBytesBudget": 251000
+    "gzipBytesBudget": 251000,
+    "doesNotCount": "Only the nine files build/index.html names under /_app/immutable: the two entry modules, the root layout node, three shared chunks and the three startup stylesheets. Not counted, though a first visit fetches them before the splash leaves: the fonts (71 KB), the route nodes and their chunks (about 85 files on the onboarding landing), and the journal worker (62 KB). On the public demo also the SQLite WASM (465 KB) and the PDF worker, font and chunk (684 KB); the onboarding landing fetches no WASM before the splash leaves. The service worker's install is not counted either: on a first visit it starts about 1 s before the splash leaves and queues 925 requests (about 24 MB, 21 MB of it OCR). A first visit measured 131 requests and 535 KB before the splash left (HTTP/2, 2026-12-07), against 9 files and 244 KB here."
   },
   "demoBuild": {
     "exempt": true,
