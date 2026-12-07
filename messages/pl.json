@@ -2067,7 +2067,7 @@
   "ph_year_jump": "Przejdź do roku {year}",
   "ph_years_label": "Przejdź do roku",
   "photo_alt": "Zdjęcie",
-  "photo_camera_denied": "Aparat jest wyłączony dla tej aplikacji. Sprawdź dostęp do aparatu w uprawnieniach tej aplikacji.",
+  "photo_camera_denied": "Aplikacja nie ma dostępu do aparatu. Sprawdź uprawnienia.",
   "photo_day_edit_hint": "Zdjęcie zostaje przy tym samym wpisie lub kamieniu milowym.",
   "photo_day_edit_title": "Dzień zdjęcia",
   "photo_day_prompt_hint_entry": "Jeśli pominiesz, zdjęcie dostanie datę wpisu.",
