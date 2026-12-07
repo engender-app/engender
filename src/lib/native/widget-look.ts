@@ -161,7 +161,8 @@ export interface WidgetLookPrefs {
   palette: string;
   moodPreset: string;
   theme: 'system' | 'light' | 'dark';
-  disguise: boolean;
+  /** From outsideDisguise(): the widget is one of the app's outside surfaces. */
+  disguised: boolean;
 }
 
 /** The whole look. While disguise is on the flag sides are the notes ones too: native
@@ -178,7 +179,7 @@ export function composeWidgetLook(
     title: words.title,
     moods: words.moods,
     faces: WIDGET_FACES,
-    flag: prefs.disguise ? notes : { light: side(prefs.palette, false), dark: side(prefs.palette, true) },
+    flag: prefs.disguised ? notes : { light: side(prefs.palette, false), dark: side(prefs.palette, true) },
     notes
   };
 }

@@ -151,7 +151,7 @@ describe('disguise boundary', () => {
     expect(readers).toEqual([]);
   });
 
-  it('uses the outside-only adapter only for tab, launcher and file names', () => {
+  it('uses the outside-only adapter only for tab, launcher, widget and file names', () => {
     const uses = files(source).flatMap((path) => {
       if (!/\.(svelte|ts)$/.test(path) || /\.test\.ts$/.test(path)) return [];
       const code = readFileSync(path, 'utf8');
@@ -159,6 +159,7 @@ describe('disguise boundary', () => {
       return Array.from({ length: scanDisguise(name, code).outsideCalls }, () => name);
     });
     expect(uses.sort()).toEqual([
+      'src/routes/+layout.svelte',
       'src/routes/+layout.svelte',
       'src/routes/+layout.svelte',
       'src/routes/+layout.svelte',
@@ -172,6 +173,7 @@ describe('disguise boundary', () => {
     expect(layout).toContain('disguised: outsideDisguise(prefs),');
     expect(layout).toContain("apple-touch-icon${outsideDisguise(prefs) ? '-notes' : ''}.png");
     expect(layout).toContain('const disguise = outsideDisguise(prefs);');
+    expect(layout).toContain('disguised: outsideDisguise(prefs) },');
     expect(layout).not.toMatch(/class:disguised|refreshActiveFlag\(document,|if \(disguise\) untrack/);
     expect(read('routes/media/photos/export/+page.svelte')).toContain('journeyFileName(prefs.name, output, undefined, outsideDisguise(prefs))');
   });
