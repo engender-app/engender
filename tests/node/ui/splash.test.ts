@@ -96,8 +96,9 @@ describe('the held module hints', () => {
 describe('the handover', () => {
   /* A first frame, a document and the frames that document asks for.
      `screen.reads` holds a read; `screen.arriving` is the end time of a
-     finite animation still running on the screen (0 for none). */
-  function handoverDoc(screen: { reads: boolean; arriving: number } = { reads: false, arriving: 0 }, withView = true) {
+     finite animation still running on the screen (0 for none);
+     `screen.sun` is the same for the flag sun's entrance. */
+  function handoverDoc(screen: { reads: boolean; arriving: number; sun?: number } = { reads: false, arriving: 0 }, withView = true) {
     const classes = new Set<string>();
     const splash = {
       classes,
@@ -112,9 +113,18 @@ describe('the handover', () => {
     };
     const frames: ((now: number) => void)[] = [];
     const documentElement = { dataset: { splash: '' } as Record<string, string> };
-    const animation = (endTime: number) => ({ playState: 'running', effect: { getComputedTiming: () => ({ endTime }) } });
+    const animation = (endTime: number, within = '') => ({
+      playState: 'running',
+      effect: { getComputedTiming: () => ({ endTime }), target: { closest: (selector: string) => (selector === within ? {} : null) } }
+    });
     /* A sweep that loops for good never counts as arriving. */
-    const root = { getAnimations: () => [animation(Infinity), ...(screen.arriving ? [animation(screen.arriving)] : [])] };
+    const root = {
+      getAnimations: () => [
+        animation(Infinity),
+        ...(screen.arriving ? [animation(screen.arriving)] : []),
+        ...(screen.sun ? [animation(screen.sun, '[data-flag-sun]')] : [])
+      ]
+    };
     const doc = {
       getElementById: () => splash,
       querySelector: (selector: string) =>
@@ -224,6 +234,30 @@ describe('the handover', () => {
     play(83, 100, 116);
     expect(classes.has('is-leaving')).toBe(false);
     play(133);
+    expect(classes.has('is-leaving')).toBe(true);
+    vi.useRealTimers();
+  });
+
+  /* The rings open one after another for over a second, behind the content. Waiting for
+     them kept the mark up about 0.9 s after Home had drawn, and nobody saw them open. */
+  it("does not wait for the flag sun's entrance", () => {
+    vi.useFakeTimers();
+    const { doc, classes, play } = handoverDoc({ reads: false, arriving: 0, sun: 1140 });
+    answerSplash(doc);
+    play(0, 16, 33, 50);
+    expect(classes.has('is-leaving')).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it('still waits for another arrival while the sun opens', () => {
+    vi.useFakeTimers();
+    const screen = { reads: false, arriving: 280, sun: 1140 };
+    const { doc, classes, play } = handoverDoc(screen);
+    answerSplash(doc);
+    play(0, 16, 33, 50, 66);
+    expect(classes.has('is-leaving')).toBe(false);
+    screen.arriving = 0;
+    play(83, 100, 116, 133);
     expect(classes.has('is-leaving')).toBe(true);
     vi.useRealTimers();
   });
