@@ -65,8 +65,8 @@ The app has these permissions:
 - `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS` for recording your voice and
   the sound of video notes.
 - `CAMERA` for photos and video notes.
-- `USE_BIOMETRIC` and `USE_FINGERPRINT` for the system's unlock prompt. The
-  app never sees your fingerprint or face.
+- `USE_BIOMETRIC` for the system's unlock prompt, and `USE_FINGERPRINT` for
+  the same prompt on Android 8. The app never sees your fingerprint or face.
 - `WAKE_LOCK` to finish a scheduled backup while the screen is off.
 - `dev.engender.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which an
   Android library adds so that only the app can send its own internal

@@ -68,8 +68,9 @@ Aplikacja ma następujące uprawnienia:
 - `RECORD_AUDIO` i `MODIFY_AUDIO_SETTINGS`, do nagrywania głosu i dźwięku
   w notatkach wideo.
 - `CAMERA`, do zdjęć i notatek wideo.
-- `USE_BIOMETRIC` i `USE_FINGERPRINT`, do systemowego okna odblokowania.
-  Aplikacja nie widzi odcisku palca ani twarzy.
+- `USE_BIOMETRIC`, do systemowego okna odblokowania, i `USE_FINGERPRINT`,
+  do tego samego okna na Androidzie 8. Aplikacja nie widzi odcisku palca ani
+  twarzy.
 - `WAKE_LOCK`, żeby dokończyć zaplanowaną kopię zapasową przy wyłączonym
   ekranie.
 - `dev.engender.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, które dodaje

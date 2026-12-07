@@ -26,7 +26,7 @@ uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
 uses-permission: name='android.permission.RECORD_AUDIO'
 uses-permission: name='android.permission.SCHEDULE_EXACT_ALARM'
 uses-permission: name='android.permission.USE_BIOMETRIC'
-uses-permission: name='android.permission.USE_FINGERPRINT'
+uses-permission: name='android.permission.USE_FINGERPRINT' maxSdkVersion='27'
 uses-permission: name='android.permission.WAKE_LOCK'
 uses-permission: name='dev.engender.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 `;
@@ -217,6 +217,12 @@ describe('complete APK permission gate', () => {
     expect(androidPermissionSetProblems(PERMISSION_DUMP.replace("uses-permission: name='android.permission.WAKE_LOCK'\n", '')))
       .toEqual(['Missing APK permission: android.permission.WAKE_LOCK']);
     expect(androidPermissionSetProblems('')).toHaveLength(10);
+  });
+  it('refuses USE_FINGERPRINT without its Android 8 cap', () => {
+    const uncapped = PERMISSION_DUMP.replace(" maxSdkVersion='27'", '');
+    expect(uncapped).not.toBe(PERMISSION_DUMP);
+    expect(androidPermissionSetProblems(uncapped))
+      .toEqual(['APK permission android.permission.USE_FINGERPRINT must stop at SDK 27, found no cap']);
   });
   it('inspects sdk-specific permission rows too', () => {
     expect(androidPermissionSetProblems(`${PERMISSION_DUMP}uses-permission-sdk-23: name='android.permission.READ_CONTACTS'\n`))
