@@ -7,7 +7,7 @@
    over (tests/node/tooling/paraglide.test.ts compares the two outputs).
 
    CLI: node scripts/paraglide.mjs [--outdir ./src/lib/paraglide] */
-import { readFile, mkdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import fs from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,16 +31,17 @@ async function loadProject(projectPath) {
   // The rows selectBundleNested reads back from the database: bundles by
   // key, then each bundle's messages and variants in the order the plugin
   // produced them, which is the order of their time-ordered ids.
-  const variantsOf = Map.groupBy(imported.variants, (v) => `${v.messageBundleId}\0${v.messageLocale}`);
+  const messageKey = (/** @type {string | undefined} */ bundleId, /** @type {string | undefined} */ locale) => `${bundleId}\0${locale}`;
+  const variantsOf = Map.groupBy(imported.variants, (v) => messageKey(v.messageBundleId, v.messageLocale));
   const messagesOf = Map.groupBy(imported.messages, (m) => m.bundleId);
   /** @type {object[]} */
   const rows = [];
-  const key = (/** @type {{ id?: string }} */ b) => /** @type {string} */ (b.id);
-  for (const bundle of imported.bundles.toSorted((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))) {
-    for (const message of messagesOf.get(key(bundle)) ?? []) {
-      const messageId = `${key(bundle)}\0${message.locale}`;
+  const bundleId = (/** @type {{ id?: string }} */ b) => /** @type {string} */ (b.id);
+  for (const bundle of imported.bundles.toSorted((a, b) => (bundleId(a) < bundleId(b) ? -1 : bundleId(a) > bundleId(b) ? 1 : 0))) {
+    for (const message of messagesOf.get(bundleId(bundle)) ?? []) {
+      const messageId = messageKey(bundleId(bundle), message.locale);
       (variantsOf.get(messageId) ?? []).forEach((variant, i) => rows.push({
-        bundleId: key(bundle),
+        bundleId: bundleId(bundle),
         bundleDeclarations: bundle.declarations,
         messageId,
         messageLocale: message.locale,
@@ -65,10 +66,8 @@ async function loadProject(projectPath) {
 export async function compileMessages(options, previousOutputHashes) {
   const { project, files } = await loadProject(options.project);
   const output = await compileProject({ compilerOptions: options, project, projectPath: options.project });
-  const directory = resolve(options.outdir);
-  await mkdir(directory, { recursive: true });
   const hashes = await writeOutput({
-    directory,
+    directory: resolve(options.outdir),
     output,
     cleanDirectory: previousOutputHashes === undefined,
     fs: fs.promises,
@@ -99,8 +98,15 @@ export function paraglide(compilerOptions) {
       await compile();
       for (const file of state?.files ?? []) this.addWatchFile(file);
     },
+    // Like Paraglide's plugin, a catalogue broken mid-session leaves the
+    // last good output in place and the dev server running.
     async watchChange(id) {
-      if (state?.files.includes(resolve(id))) await compile();
+      if (!state?.files.includes(resolve(id))) return;
+      try {
+        await compile();
+      } catch (error) {
+        this.warn(`Messages not compiled: ${/** @type {Error} */ (error).message}`);
+      }
     }
   };
 }
