@@ -31,14 +31,18 @@ const recorder = () => {
     });
   }, true);
 };
-/* Keeps the screen "still arriving" for ~2 s with a finite animation, which
-   stretches the hold so a real mouse has a window to land in. */
+/* Keeps a read held for ~2 s, which stretches the hold so a real mouse has
+   a window to land in. A finite animation no longer does that on the web. */
 const stretch = () => {
   const w = new MutationObserver(() => {
     const r = document.querySelector('[data-app-root]');
     if (r && r.firstElementChild) {
       w.disconnect();
-      r.firstElementChild.animate([{ outlineColor: 'transparent' }, { outlineColor: 'transparent' }], { duration: 2000 });
+      const held = document.createElement('i');
+      held.hidden = true;
+      held.setAttribute('data-read-reserve-hold', '');
+      r.firstElementChild.append(held);
+      setTimeout(() => held.remove(), 2000);
     }
   });
   w.observe(document, { subtree: true, childList: true });

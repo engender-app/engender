@@ -7,6 +7,10 @@ import { MARK_SEAM, MARK_SUN_X, MARK_SUN_Y, MARK_TILE, MARK_TILE_RADIUS } from '
 import { holdModulePreloads } from '../../../src/lib/document/holdModulePreloads.ts';
 import { answerSplash, splashMayLeave } from '../../../src/lib/splash.ts';
 
+/* Android unless a test says otherwise: it keeps the longer hold. */
+const platform = vi.hoisted(() => ({ native: true }));
+vi.mock('../../../src/lib/platform.ts', () => ({ isNative: () => platform.native }));
+
 const html = readFileSync(new URL('../../../src/app.html', import.meta.url), 'utf8');
 const palettesCss = readFileSync(new URL('../../../src/lib/theme/palettes.css', import.meta.url), 'utf8');
 
@@ -96,8 +100,9 @@ describe('the held module hints', () => {
 describe('the handover', () => {
   /* A first frame, a document and the frames that document asks for.
      `screen.reads` holds a read; `screen.arriving` is the end time of a
-     finite animation still running on the screen (0 for none). */
-  function handoverDoc(screen: { reads: boolean; arriving: number } = { reads: false, arriving: 0 }, withView = true) {
+     finite animation still running on the screen (0 for none);
+     `screen.sun` is the same for the flag sun's entrance. */
+  function handoverDoc(screen: { reads: boolean; arriving: number; sun?: number } = { reads: false, arriving: 0 }, withView = true) {
     const classes = new Set<string>();
     const splash = {
       classes,
@@ -112,9 +117,18 @@ describe('the handover', () => {
     };
     const frames: ((now: number) => void)[] = [];
     const documentElement = { dataset: { splash: '' } as Record<string, string> };
-    const animation = (endTime: number) => ({ playState: 'running', effect: { getComputedTiming: () => ({ endTime }) } });
+    const animation = (endTime: number, within = '') => ({
+      playState: 'running',
+      effect: { getComputedTiming: () => ({ endTime }), target: { closest: (selector: string) => (selector === within ? {} : null) } }
+    });
     /* A sweep that loops for good never counts as arriving. */
-    const root = { getAnimations: () => [animation(Infinity), ...(screen.arriving ? [animation(screen.arriving)] : [])] };
+    const root = {
+      getAnimations: () => [
+        animation(Infinity),
+        ...(screen.arriving ? [animation(screen.arriving)] : []),
+        ...(screen.sun ? [animation(screen.sun, '[data-flag-sun]')] : [])
+      ]
+    };
     const doc = {
       getElementById: () => splash,
       querySelector: (selector: string) =>
@@ -213,17 +227,78 @@ describe('the handover', () => {
   /* A read's body fades in from 0, so it first reaches the GPU when that
      fade starts: on the phone, 33 pipelines and a 158 ms stall 38 ms into a
      handover that had only waited for the holds to leave. */
-  /* The arrivals that answered reads start used to hold the mark until they ended, about
-     0.4 s that nobody saw. They now play while the screen fades in. */
-  it('does not wait for the arrivals that answered reads start', () => {
+  it('waits for the arrivals that answered reads start, then for quick frames', () => {
     vi.useFakeTimers();
-    const { doc, classes, play } = handoverDoc({ reads: false, arriving: 530 });
+    const screen = { reads: false, arriving: 280 };
+    const { doc, classes, play } = handoverDoc(screen);
     answerSplash(doc);
-    play(0, 16, 33);
+    play(0, 16, 33, 50, 66);
     expect(classes.has('is-leaving')).toBe(false);
-    play(50);
+    screen.arriving = 0;
+    play(83, 100, 116);
+    expect(classes.has('is-leaving')).toBe(false);
+    play(133);
     expect(classes.has('is-leaving')).toBe(true);
     vi.useRealTimers();
+  });
+
+  /* The rings open one after another for over a second, behind the content. Waiting for
+     them kept the mark up about 0.9 s after Home had drawn, and nobody saw them open. */
+  it("does not wait for the flag sun's entrance", () => {
+    vi.useFakeTimers();
+    const { doc, classes, play } = handoverDoc({ reads: false, arriving: 0, sun: 1140 });
+    answerSplash(doc);
+    play(0, 16, 33, 50);
+    expect(classes.has('is-leaving')).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it('still waits for another arrival while the sun opens', () => {
+    vi.useFakeTimers();
+    const screen = { reads: false, arriving: 280, sun: 1140 };
+    const { doc, classes, play } = handoverDoc(screen);
+    answerSplash(doc);
+    play(0, 16, 33, 50, 66);
+    expect(classes.has('is-leaving')).toBe(false);
+    screen.arriving = 0;
+    play(83, 100, 116, 133);
+    expect(classes.has('is-leaving')).toBe(true);
+    vi.useRealTimers();
+  });
+
+  /* On the web the arrivals held the mark about 0.4 s for something nobody saw. */
+  it('on the web, does not wait for the arrivals that answered reads start', () => {
+    vi.useFakeTimers();
+    platform.native = false;
+    try {
+      const { doc, classes, play } = handoverDoc({ reads: false, arriving: 530 });
+      answerSplash(doc);
+      play(0, 16, 33);
+      expect(classes.has('is-leaving')).toBe(false);
+      play(50);
+      expect(classes.has('is-leaving')).toBe(true);
+    } finally {
+      platform.native = true;
+      vi.useRealTimers();
+    }
+  });
+
+  it('on the web, still waits for held reads', () => {
+    vi.useFakeTimers();
+    platform.native = false;
+    try {
+      const screen = { reads: true, arriving: 530 };
+      const { doc, classes, play } = handoverDoc(screen);
+      answerSplash(doc);
+      play(0, 16, 33, 50, 66);
+      expect(classes.has('is-leaving')).toBe(false);
+      screen.reads = false;
+      play(83, 100, 116, 133);
+      expect(classes.has('is-leaving')).toBe(true);
+    } finally {
+      platform.native = true;
+      vi.useRealTimers();
+    }
   });
 
   it('crosses at the cap when the screen never settles or no frames come', () => {
