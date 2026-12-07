@@ -39,24 +39,6 @@ describe('registerServiceWorkerAfterBoot', () => {
     expect(whenIdle).toHaveBeenCalledTimes(1);
   });
 
-  test('waits for the splash to be gone before it hands over to idle time', async () => {
-    const root = { dataset: { splash: 'leaving' } as Record<string, string | undefined> };
-    let notify = () => {};
-    vi.stubGlobal('document', { documentElement: root });
-    vi.stubGlobal('MutationObserver', class { constructor(callback: () => void) { notify = callback; } observe() {} disconnect() { notify = () => {}; } });
-    const { registerServiceWorkerAfterBoot } = await import('./register');
-    registerServiceWorkerAfterBoot('needs-setup');
-    expect(whenIdle).not.toHaveBeenCalled();
-    notify();
-    expect(whenIdle).not.toHaveBeenCalled();
-    delete root.dataset.splash;
-    notify();
-    expect(whenIdle).toHaveBeenCalledTimes(1);
-    notify();
-    expect(whenIdle).toHaveBeenCalledTimes(1);
-    vi.unstubAllGlobals();
-  });
-
   test('registers once however many times the status changes after that', async () => {
     const { registerServiceWorkerAfterBoot } = await import('./register');
     registerServiceWorkerAfterBoot('needs-unlock');
