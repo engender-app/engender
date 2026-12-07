@@ -14,7 +14,7 @@
    which copies the build over npm's files and fails if there is none. */
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,15 +33,26 @@ export function wasmDir() {
   return join(process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache'), 'engender', 'wasm', hash.digest('hex').slice(0, 16));
 }
 
-/** Checks every file of a finished build against its SHA256SUMS. @param {string} dir */
-function verified(dir) {
+/** False when dir holds no finished build; throws when it holds one that has
+    changed since: a file added, missing or altered against its SHA256SUMS.
+    @param {string} dir */
+function hasVerifiedBuild(dir) {
   const sums = join(dir, 'SHA256SUMS');
   if (!existsSync(sums)) return false;
-  for (const line of readFileSync(sums, 'utf8').trim().split('\n')) {
+  const listed = new Map(readFileSync(sums, 'utf8').trim().split('\n').map((line) => {
     const [digest, name] = line.split(/\s+/);
-    if (createHash('sha256').update(readFileSync(join(dir, name))).digest('hex') !== digest) {
-      throw new Error(`${join(dir, name)} does not match its SHA256SUMS`);
-    }
+    return [name, digest];
+  }));
+  const present = readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .filter((name) => name !== 'SHA256SUMS' && statSync(join(dir, name)).isFile());
+  const stray = present.filter((name) => !listed.has(name));
+  const missing = [...listed.keys()].filter((name) => !present.includes(name));
+  const changed = present.filter((name) => listed.has(name) &&
+    createHash('sha256').update(readFileSync(join(dir, name))).digest('hex') !== listed.get(name));
+  if (stray.length || missing.length || changed.length) {
+    throw new Error(`The WebAssembly build in ${dir} does not match its SHA256SUMS ` +
+      `(not listed: ${stray.join(', ') || 'none'}; missing: ${missing.join(', ') || 'none'}; changed: ${changed.join(', ') || 'none'}). ` +
+      'Delete that directory and build again.');
   }
   return true;
 }
@@ -49,7 +60,7 @@ function verified(dir) {
 /** @param {boolean} native */
 function build(native) {
   const dir = wasmDir();
-  if (verified(dir)) return console.log(`WebAssembly build already in ${dir}`);
+  if (hasVerifiedBuild(dir)) return console.log(`WebAssembly build already in ${dir}`);
   const partial = `${dir}.partial`;
   rmSync(partial, { recursive: true, force: true });
   mkdirSync(partial, { recursive: true });
@@ -59,12 +70,16 @@ function build(native) {
     const engine = ['podman', 'docker'].find((cmd) => spawnSync(cmd, ['--version']).status === 0);
     if (!engine) throw new Error('Building the WebAssembly modules needs podman or docker, or --native on Debian trixie');
     const packages = readFileSync(join(sources, 'debian-packages'), 'utf8').trim().split('\n').join(' ');
-    execFileSync(engine, ['run', '--rm', '--memory', '6g',
+    // The build runs as this user's uid, so the files it leaves in the cache
+    // are ours to replace or delete later. Rootless podman needs keep-id for
+    // that uid to be the same on both sides; rootful docker maps it as is.
+    const uid = process.getuid?.() ?? 1000;
+    execFileSync(engine, ['run', '--rm', '--memory', '6g', ...(engine === 'podman' ? ['--userns=keep-id', '--user', 'root'] : []),
       '-v', `${sources}:/src:ro,Z`, '-v', `${partial}:/out:Z`, 'docker.io/library/debian:trixie', 'bash', '-c',
       `set -e; apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ${packages} > /dev/null
-       useradd -m builder; chown builder /out; su builder -c 'bash /src/build.sh /out'`], { stdio: 'inherit' });
+       useradd -m -o -u ${uid} builder; su builder -c 'bash /src/build.sh /out'`], { stdio: 'inherit' });
   }
-  if (!verified(partial)) throw new Error('The WebAssembly build wrote no SHA256SUMS');
+  if (!hasVerifiedBuild(partial)) throw new Error('The WebAssembly build wrote no SHA256SUMS');
   rmSync(dir, { recursive: true, force: true });
   renameSync(partial, dir);
   console.log(`WebAssembly build in ${dir}`);
@@ -88,7 +103,7 @@ export function spliceOpenJpeg(worker, openjpeg) {
 /** Copies the from-source build over the files npm installed. */
 export function installWasm(modules = join(root, 'node_modules')) {
   const dir = wasmDir();
-  if (!verified(dir)) {
+  if (!hasVerifiedBuild(dir)) {
     throw new Error(`No WebAssembly build in ${dir}. Run \`node scripts/wasm.mjs build\` first ` +
       '(about half an hour the first time, then kept in that cache), and install again.');
   }
@@ -99,10 +114,10 @@ export function installWasm(modules = join(root, 'node_modules')) {
   const jswasm = join(modules, '@evolu/sqlite-wasm/sqlite-wasm/jswasm');
   // F-Droid's scanner may already have deleted npm's binaries; what matters
   // is that no file npm put here survives unreplaced.
-  const ours = readdirSync(join(dir, 'sqlite3'));
-  const left = readdirSync(jswasm).filter((name) => !ours.includes(name));
-  if (left.length) throw new Error(`The SQLite build has no replacement for @evolu/sqlite-wasm's ${left.join(', ')}`);
-  for (const name of ours) copyFileSync(join(dir, 'sqlite3', name), join(jswasm, name));
+  const built = readdirSync(join(dir, 'sqlite3'));
+  const unreplaced = readdirSync(jswasm).filter((name) => !built.includes(name));
+  if (unreplaced.length) throw new Error(`The SQLite build has no replacement for @evolu/sqlite-wasm's ${unreplaced.join(', ')}`);
+  for (const name of built) copyFileSync(join(dir, 'sqlite3', name), join(jswasm, name));
   copyFileSync(join(dir, 'tesseract-core.wasm.js'), join(modules, 'tesseract.js-core/tesseract-core.wasm.js'));
   const worker = join(modules, 'pdfjs-dist/legacy/build/pdf.worker.mjs');
   writeFileSync(worker, spliceOpenJpeg(readFileSync(worker, 'utf8'), readFileSync(join(dir, 'openjpeg.js'), 'utf8')));

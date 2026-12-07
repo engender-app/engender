@@ -90,7 +90,15 @@ test('a missing build stops the install and says how to make one', () => {
 
 test('a build file that changed after its checksum was written stops the install', () => {
   writeFileSync(join(build, 'tesseract-core.wasm.js'), 'edited');
-  expect(() => installWasm(modules)).toThrow(/SHA256SUMS/);
+  expect(() => installWasm(modules)).toThrow(/changed: tesseract-core\.wasm\.js/);
+});
+
+test('a build with a file missing or one its checksums do not list stops the install', () => {
+  rmSync(join(build, 'openjpeg.js'));
+  expect(() => installWasm(modules)).toThrow(/missing: openjpeg\.js/);
+  write(join(build, 'openjpeg.js'), OPENJPEG);
+  write(join(build, 'sqlite3/extra.wasm'), 'not built here');
+  expect(() => installWasm(modules)).toThrow(/not listed: sqlite3\/extra\.wasm/);
 });
 
 test('an npm release the build was not made for stops the install', () => {
