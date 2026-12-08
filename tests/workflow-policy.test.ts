@@ -106,15 +106,11 @@ describe('red-team C1: workflow policy', () => {
   const checkouts = (f: string) => Object.entries(jobsOf(text(f))).flatMap(([name, body]) =>
     body.split(/\n      - /).filter((st) => st.includes('actions/checkout')).map((st) => ({ name, st })));
 
-  it('every actions/checkout in release.yml sets persist-credentials: false', () => {
-    const list = checkouts('release.yml');
-    expect(list.length).toBeGreaterThan(0);
-    for (const { name, st } of list) expect(st, name).toContain('persist-credentials: false');
-  });
-
-  it('red-team gap C1: every actions/checkout in ci.yml sets persist-credentials: false', () => {
-    const list = checkouts('ci.yml');
-    expect(list.length).toBeGreaterThan(0);
-    for (const { name, st } of list) expect(st, name).toContain('persist-credentials: false');
+  it('red-team gap C1: every actions/checkout in every workflow sets persist-credentials: false', () => {
+    for (const f of files) {
+      const list = checkouts(f);
+      expect(list.length, f).toBeGreaterThan(0);
+      for (const { name, st } of list) expect(st, `${f}:${name}`).toContain('persist-credentials: false');
+    }
   });
 });

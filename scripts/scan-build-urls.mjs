@@ -3,8 +3,11 @@
    The runtime checks (CSP, verify-build's request log) only see code paths a
    test happens to run. A dependency that carries a remote address on a path
    nobody exercises would pass them all. This reads every emitted byte
-   instead and fails on a host that is not listed below. Each entry says why
-   it is there; a new one needs the same.
+   instead and fails on any address that is not listed below. Each entry says
+   why it is there; a new one needs the same. Hosts the project controls and
+   spec namespaces are allowed whole; everything else is an exact URL or a
+   path prefix, so a link to a third party's site does not open the whole
+   site (nor a personal domain) to anything else.
 
    node scripts/scan-build-urls.mjs [build-dir] */
 import { readdirSync, readFileSync } from 'node:fs';
@@ -13,64 +16,133 @@ import { fileURLToPath } from 'node:url';
 
 const SCANNED = /\.(?:js|mjs|css|wasm)$/;
 
-/** Hosts that may appear in built output, each with the reason it is there. */
+/** Hosts allowed whole: spec namespace identifiers and the project's own sites. */
 export const ALLOWED_HOSTS = new Map([
   // XML and spec namespace identifiers. Parsers compare them as strings;
   // nothing fetches them.
   ['www.w3.org', 'XML/SVG/MathML/XHTML namespaces in Svelte and pdf.js'],
   ['ns.adobe.com', 'XMP/XFA namespaces in pdf.js'],
   ['www.xfa.org', 'XFA schema namespaces in pdf.js'],
-
-  // Placeholders and parsers inside libraries, never requested.
-  ['example.com', 'base for new URL() in Capacitor, to parse relative paths'],
-  ['fallback.com', 'Capacitor default when window is undefined (SSR), never fetched'],
-  ['${', 'a `http://${text}` template in pdf.js and core-js that makes a bare www. link in PDF text parseable; the host is data from the file'],
-
-  // Text in the app's licence and credits screens, and links in library
-  // error messages. Shown as text or opened by a tap in the browser.
-  ['github.com', 'repository and licence links in the licences screen, core-js and the engender repo link'],
-  ['creativecommons.org', 'licence link in the licences screen'],
-  ['scripts.sil.org', 'OFL link in the licences screen'],
-  ['openfontlicense.org', 'OFL link in the licences screen'],
-  ['www.apache.org', 'licence text in the licences screen'],
-  ['underscorejs.org', 'licence text in the licences screen'],
-  ['jquery.org', 'licence text in the licences screen'],
-  ['ionic.io', 'licence text in the licences screen'],
-  ['lukeed.com', 'author link in the licences screen'],
-  ['mathiasbynens.be', 'author link in the licences screen'],
-  ['paulmillr.com', 'author link in the licences screen'],
-  ['sindresorhus.com', 'author link in the licences screen'],
-  ['beneb.info', 'author link in the licences screen'],
-  ['www.bouncycastle.org', 'licence link in the licences screen'],
-  ['svelte.dev', 'documentation links in Svelte runtime error messages'],
-  ['sqlite.org', 'documentation link in the SQLite wasm worker error text'],
-  ['capacitorjs.com', 'documentation link in a Capacitor error message'],
-  ['www.npmjs.com', 'banner comment in hash-wasm, the Argon2 build'],
-
-  // The app's own addresses, shown as links the person taps.
+  // Reserved by IANA for documentation, and Capacitor's placeholders:
+  // `new URL(path, "http://example.com")` parses a relative path, and
+  // "http://fallback.com" is its origin when window is undefined.
+  ['example.com', 'base for new URL() in Capacitor'],
+  ['fallback.com', 'Capacitor origin when window is undefined (SSR)'],
+  // The project's own addresses.
   ['engender.app', 'the support link in More'],
-  ['journal.engender.app', 'the hosted origin the app compares location.origin against before its same-origin usage ping'],
-  ['addons.mozilla.org', 'link to the Firefox PWA add-on in the install help'],
-
-  // The Resources screen: helplines and information sites. The person taps a
-  // link and the browser opens it; the app makes no request.
-  ['116111.pl', 'Resources: helpline'],
-  ['116sos.pl', 'Resources: helpline'],
-  ['centrumwsparcia.pl', 'Resources: support centre'],
-  ['genderdysphoria.fyi', 'Resources: information'],
-  ['pmc.ncbi.nlm.nih.gov', 'Resources: research article'],
-  ['transfemscience.org', 'Resources: information'],
-  ['translifeline.org', 'Resources: helpline'],
-  ['tranzycja.pl', 'Resources: information'],
-  ['www.lambdawarszawa.org', 'Resources: support'],
-  ['www.mindinsomerset.org.uk', 'Resources: helpline'],
-  ['www.transfuzja.org', 'Resources: information'],
-  ['zaimki.pl', 'Resources: pronoun reference']
+  ['journal.engender.app', 'the hosted origin the app compares location.origin against before its same-origin usage ping']
 ]);
 
-/** Scheme, then a host that ends at the first path, query, port or quote
-    character. A template literal's `${` counts as the host. */
-const URL_LITERAL = /https?:\/\/([^\s/?#:"'`\\<>(),;\]}]*)/g;
+/** Path prefixes allowed, for sites the project does not control. */
+export const ALLOWED_PREFIXES = [
+  ['https://svelte.dev/e/', 'documentation links in Svelte runtime error messages'],
+  ['https://github.com/zloirock/core-js', 'core-js banner and licence link, bundled with pdf.js'],
+  ['https://github.com/engender-app/', 'the repository link in About']
+];
+
+/** Exact URLs allowed. Each is text in the build, never requested. */
+export const ALLOWED_URLS = new Set([
+  // Library notices and documentation links.
+  'https://capacitorjs.com/',
+  'https://sqlite.org/wasm/doc/trunk/persistence.md#coop-coep',
+  'https://www.npmjs.com/package/hash-wasm',
+  'https://addons.mozilla.org/firefox/addon/pwas-for-firefox/',
+  // The licences screen: the licence notices of bundled packages, copied
+  // verbatim, with their authors' and repositories' addresses. Shown as text.
+  'http://beneb.info',
+  'http://creativecommons.org/publicdomain/zero/1.0/',
+  'http://github.com/ljharb/shell-quote.git',
+  'http://github.com/substack/node-commondir.git',
+  'http://scripts.sil.org/OFL',
+  'http://underscorejs.org/',
+  'http://www.apache.org/',
+  'http://www.apache.org/licenses/',
+  'http://www.apache.org/licenses/LICENSE-2.0',
+  'https://github.com/JuliaMath/openlibm/graphs/contributors',
+  'https://github.com/Outfitio/Outfit-Fonts',
+  'https://github.com/Rich-Harris/estree-walker',
+  'https://github.com/Rich-Harris/estree-walker/graphs/contributors',
+  'https://github.com/Rich-Harris/is-reference.git',
+  'https://github.com/TrySound/postcss-value-parser.git',
+  'https://github.com/ampproject/remapping.git',
+  'https://github.com/antfu',
+  'https://github.com/antfu/strip-literal.git',
+  'https://github.com/antonk52/lilconfig',
+  'https://github.com/css-modules/generic-names.git',
+  'https://github.com/css-modules/icss-utils.git',
+  'https://github.com/css-modules/postcss-modules-extract-imports.git',
+  'https://github.com/css-modules/postcss-modules-local-by-default.git',
+  'https://github.com/css-modules/postcss-modules-scope.git',
+  'https://github.com/css-modules/postcss-modules-values.git',
+  'https://github.com/css-modules/postcss-modules.git',
+  'https://github.com/dominikg/tsconfck.git',
+  'https://github.com/dominikg/tsconfck/graphs/contributors',
+  'https://github.com/egoist',
+  'https://github.com/googlefonts/nunito',
+  'https://github.com/guybedford/es-module-lexer.git',
+  'https://github.com/http-party/node-http-proxy.git',
+  'https://github.com/huntabyte',
+  'https://github.com/inikulin',
+  'https://github.com/inikulin/parse5/graphs/contributors',
+  'https://github.com/isaacs/isexe.git',
+  'https://github.com/jridgewell/gen-mapping',
+  'https://github.com/jridgewell/resolve-uri',
+  'https://github.com/jridgewell/set-array',
+  'https://github.com/jridgewell/sourcemap-codec.git',
+  'https://github.com/jridgewell/trace-mapping.git',
+  'https://github.com/lodash/lodash',
+  'https://github.com/mathiasbynens/cssesc.git',
+  'https://github.com/micromatch/anymatch',
+  'https://github.com/motdotla/dotenv-expand',
+  'https://github.com/paulmillr/chokidar.git',
+  'https://github.com/postcss/postcss-import.git',
+  'https://github.com/rich-harris/devalue/graphs/contributors',
+  'https://github.com/rich-harris/magic-string',
+  'https://github.com/rollup/plugins/graphs/contributors',
+  'https://github.com/sapphi-red/artichokie.git',
+  'https://github.com/sveltejs/kit/graphs/contributors',
+  'https://github.com/sveltejs/svelte/graphs/contributors',
+  'https://github.com/tglide',
+  'https://github.com/unshiftio/requires-port',
+  'https://github.com/vitejs/launch-editor.git',
+  'https://github.com/webpack/loader-utils.git',
+  'https://github.com/websockets/ws.git',
+  'https://ionic.io',
+  'https://jquery.org/',
+  'https://lukeed.com',
+  'https://mathiasbynens.be/',
+  'https://openfontlicense.org',
+  'https://paulmillr.com',
+  'https://sindresorhus.com',
+  'https://www.bouncycastle.org',
+  // The Resources screen: helplines and information sites. The person taps a
+  // link and the browser opens it; the app makes no request.
+  'https://116111.pl/',
+  'https://116sos.pl/',
+  'https://centrumwsparcia.pl/',
+  'https://genderdysphoria.fyi/',
+  'https://pmc.ncbi.nlm.nih.gov/articles/PMC9553112/',
+  'https://transfemscience.org/',
+  'https://translifeline.org/',
+  'https://tranzycja.pl/',
+  'https://www.lambdawarszawa.org/wsparcie',
+  'https://www.mindinsomerset.org.uk/our-services/mindline-trans/',
+  'https://www.transfuzja.org/pomoc',
+  'https://zaimki.pl/'
+]);
+
+/** A `http://${name}` template that makes a bare `www.` link in PDF text
+    parseable, as bundled by pdf.js (its worker) and core-js. The host is text
+    from the PDF being read, and only this exact shape, right after the
+    startsWith("www.") test, is allowed: a template URL anywhere else could
+    build a request to an address chosen at runtime. */
+const WWW_LINK_TEMPLATE = /^http:\/\/\$\{[A-Za-z_$][\w$]*\}$/;
+const WWW_LINK_CONTEXT = /startsWith\("www\."\)/;
+
+/** A scheme with its address, or a protocol-relative `//host` right after a
+    quote, backtick or opening bracket. An address ends at whitespace, a
+    quote, a backtick, a backslash, an angle bracket or `)`. */
+const ADDRESS = /(?:(?:https?|wss?|ftp):\/\/|(?<=["'`(])\/\/(?=[a-z0-9-]+\.[a-z]))[^\s"'`\\<>)]+/gi;
 
 /**
  * @param {string} dir
@@ -87,14 +159,26 @@ function walk(dir, files = []) {
 }
 
 /**
- * Every URL literal in `text` whose host is not allowed.
+ * @param {string} url
+ * @param {string} before the text just ahead of the address
+ */
+function allowed(url, before) {
+  if (ALLOWED_URLS.has(url)) return true;
+  if (ALLOWED_PREFIXES.some(([prefix]) => url.startsWith(prefix) && (prefix.endsWith('/') || /^[/?#]?$/.test(url.slice(prefix.length, prefix.length + 1))))) return true;
+  if (WWW_LINK_TEMPLATE.test(url)) return WWW_LINK_CONTEXT.test(before.slice(-160));
+  const host = /^(?:[a-z]+:)?\/\/([^/?#:]*)/i.exec(url)?.[1].toLowerCase() ?? '';
+  return url.startsWith('http') && ALLOWED_HOSTS.has(host);
+}
+
+/**
+ * Every address in `text` that is not allowed.
  * @param {string} text
  */
 export function disallowedUrls(text) {
   const found = new Set();
-  for (const match of text.matchAll(URL_LITERAL)) {
-    const host = match[1].startsWith('${') ? '${' : match[1].toLowerCase();
-    if (!ALLOWED_HOSTS.has(host)) found.add(match[0]);
+  for (const match of text.matchAll(ADDRESS)) {
+    const url = match[0].replace(/[.,;]+$/, '');
+    if (!allowed(url, text.slice(Math.max(0, match.index - 160), match.index))) found.add(url);
   }
   return [...found];
 }
