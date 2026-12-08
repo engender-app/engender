@@ -340,7 +340,6 @@ try {
     await page.evaluate(() => document.querySelector('[data-nav-item="calendar"]').click());
     await page.waitForFunction((label) =>
       document.querySelector('[data-retained-active] [data-cal-month-btn]')?.textContent === label, clock.afterLabel);
-    await page.evaluate(() => window.__restoreCalendarDate());
     await settled();
     assert.equal(await page.locator(`${activeRetained} [data-cal-month-btn]`).textContent(), clock.afterLabel,
       'hidden Calendar revisit kept previous month across midnight');

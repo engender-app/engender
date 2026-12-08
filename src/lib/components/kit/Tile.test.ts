@@ -26,6 +26,11 @@ describe('Tile component contract', () => {
     expect(tileFile).toContain("weight = 'card'");
   });
 
+  it('stands its clip down while its door is hidden', () => {
+    expect(tileFile).toContain('useDoorActivity()');
+    expect(tileFile).toContain('!doorActive()');
+  });
+
   it('renders single press anchor when action is absent', () => {
     expect(tileFile).toContain('<a class="kit-tile press" data-tile={key} data-weight={weight} {href}');
   });
