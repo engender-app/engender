@@ -17,6 +17,12 @@
 #            build recorded, and calls the signing tools by absolute path.
 #   package  web bundle, source archive, checksums and the artifact checks.
 #            Holds no secret.
+#   rebuild-web  the web bundle (and the demo, for stable tags) built a second
+#            time on its own runner: own checkout, own WebAssembly build, own
+#            npm install, no cache, no artifact from any other job. Holds no
+#            secret.
+#   verify-web  refuses unless package and rebuild-web report the same web
+#            digest, before anything is published.
 #   publish  GitHub Release and the optional Play upload, from the files above.
 #   deploy-web  production web switch for stable tags, from the run's own
 #            bundle and the package job's digest, never a release asset.
@@ -358,9 +364,82 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  # The web bundle is what every web user types a passphrase into, and package
+  # runs npm and repository code, so its digest alone proves little. This job
+  # builds the same tagged commit again, sharing nothing with package: its own
+  # runner, its own WebAssembly build (as checks does with fresh-wasm), a fresh
+  # npm install and no cache or artifact. Bundles are packed by the same code
+  # (scripts/package-release.mjs, scripts/pack-bundle.sh), so the two digests
+  # differ only if a build was tampered with or stopped being reproducible.
+  rebuild-web:
+    name: Rebuild the web and demo bundles independently
+    needs: resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # Runs repository code, so no secret and no environment.
+    permissions:
+      contents: read
+    env:
+      ENGENDER_VERSION: ${{ needs.resolve.outputs.version }}
+    outputs:
+      web_sha256: ${{ steps.web.outputs.web_sha256 }}
+      demo_sha256: ${{ steps.demo.outputs.demo_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      # No `cache:` here: nothing from another run is restored.
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: .nvmrc
+      - name: Build WebAssembly from source
+        run: |
+          echo "ENGENDER_WASM_DIR=$RUNNER_TEMP/wasm" >> "$GITHUB_ENV"
+          ENGENDER_WASM_DIR="$RUNNER_TEMP/wasm" node scripts/wasm.mjs build
+      - run: npm ci
+      - name: Build and pack the web bundle
+        id: web
+        run: |
+          node scripts/package-release.mjs --web-only
+          echo "web_sha256=$(sha256sum "dist/release/engender-web-$ENGENDER_VERSION.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      # The demo is built and packed as build-demo does, minus its browser
+      # guard, which build-demo already runs.
+      - name: Build and pack the demo
+        id: demo
+        if: ${{ !contains(inputs.tag, '-') }}
+        run: |
+          npm run build:demo-hosting
+          mkdir -p dist/demo
+          bash scripts/pack-bundle.sh build "dist/demo/engender-demo-$ENGENDER_VERSION.tar.gz"
+          echo "demo_sha256=$(sha256sum "dist/demo/engender-demo-$ENGENDER_VERSION.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+  # Before publish, so a bundle that differs from its independent rebuild never
+  # becomes a release asset that later integrity checks would take as truth.
+  verify-web:
+    name: Both web builds agree
+    needs: [package, rebuild-web]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The default branch's own script, not the tagged commit's.
+          persist-credentials: false
+          sparse-checkout: scripts/require-same-digest.sh
+      - name: Require the same web digest from both builds
+        env:
+          PACKAGE_SHA256: ${{ needs.package.outputs.web_sha256 }}
+          REBUILD_SHA256: ${{ needs.rebuild-web.outputs.web_sha256 }}
+        run: bash scripts/require-same-digest.sh 'web bundle' "$PACKAGE_SHA256" "$REBUILD_SHA256"
+
   publish:
     name: Publish
-    needs: [resolve, sign, package]
+    needs: [resolve, sign, package, verify-web]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Holds the Play credential and a token that can write releases, so it
@@ -465,15 +544,13 @@ jobs:
           echo "CHROMIUM_PATH=$(node -e 'console.log(require("playwright-core").chromium.executablePath())')" >> "$GITHUB_ENV"
       - name: Check the build is fit to publish
         run: node tests/guards/public-demo-check.mjs
-      # Packed like the web bundle (scripts/package-release.mjs): sorted names,
-      # no owner, one fixed timestamp, no gzip timestamp. The digest leaves
+      # Packed like the web bundle (scripts/pack-bundle.sh). The digest leaves
       # this job as an output, which only this job can write.
       - name: Pack the demo and record its digest
         id: demo
         run: |
           mkdir -p dist/demo
-          tar --create --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 --format=gnu \
-            --directory=build . | gzip --no-name --best > "dist/demo/engender-demo-$ENGENDER_VERSION.tar.gz"
+          bash scripts/pack-bundle.sh build "dist/demo/engender-demo-$ENGENDER_VERSION.tar.gz"
           echo "demo_sha256=$(sha256sum "dist/demo/engender-demo-$ENGENDER_VERSION.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -556,7 +633,7 @@ jobs:
 
   deploy-web:
     name: Deploy production web
-    needs: [resolve, package, publish]
+    needs: [resolve, package, rebuild-web, verify-web, publish]
     if: ${{ !contains(inputs.tag, '-') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -581,6 +658,13 @@ jobs:
         with:
           name: release
           path: dist
+      # verify-web already refused a mismatch; this keeps the deploy from
+      # depending on that job's wiring.
+      - name: Require the same web digest from both builds
+        env:
+          PACKAGE_SHA256: ${{ needs.package.outputs.web_sha256 }}
+          REBUILD_SHA256: ${{ needs.rebuild-web.outputs.web_sha256 }}
+        run: bash scripts/require-same-digest.sh 'web bundle' "$PACKAGE_SHA256" "$REBUILD_SHA256"
       - name: Upload, switch and verify the web release
         env:
           RELEASE_TAG: ${{ inputs.tag }}
@@ -595,7 +679,7 @@ jobs:
 
   deploy-demo:
     name: Deploy the public demo
-    needs: [resolve, build-demo, deploy-web]
+    needs: [resolve, build-demo, rebuild-web, deploy-web]
     if: ${{ !contains(inputs.tag, '-') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -617,6 +701,11 @@ jobs:
         with:
           name: demo
           path: dist
+      - name: Require the same demo digest from both builds
+        env:
+          BUILD_DEMO_SHA256: ${{ needs.build-demo.outputs.demo_sha256 }}
+          REBUILD_SHA256: ${{ needs.rebuild-web.outputs.demo_sha256 }}
+        run: bash scripts/require-same-digest.sh 'demo bundle' "$BUILD_DEMO_SHA256" "$REBUILD_SHA256"
       - name: Upload, switch and verify the demo
         env:
           RELEASE_TAG: ${{ inputs.tag }}

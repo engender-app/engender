@@ -61,7 +61,7 @@ describe('release publication contract', () => {
 
   it('deploys stable web releases only after publication, with isolated credentials and serialized switches', () => {
     const deploy = workflow.slice(workflow.indexOf('\n  deploy-web:'), workflow.indexOf('\n  deploy-demo:'));
-    expect(deploy).toContain('needs: [resolve, package, publish]');
+    expect(deploy).toContain('needs: [resolve, package, rebuild-web, verify-web, publish]');
     expect(deploy).toContain("if: ${{ !contains(inputs.tag, '-') }}");
     expect(deploy).toContain('environment: release');
     expect(deploy).toContain('group: journal-production');
@@ -77,6 +77,53 @@ describe('release publication contract', () => {
     const pkg = workflow.slice(workflow.indexOf('\n  package:'), workflow.indexOf('\n  publish:'));
     expect(pkg).toContain('web_sha256: ${{ steps.web.outputs.web_sha256 }}');
     expect(workflow.slice(0, workflow.indexOf('\n  deploy-web:'))).not.toContain('secrets.VPS_');
+  });
+
+  describe('independent web rebuild (red-team C2)', () => {
+    const job = (name: string) => {
+      const start = workflow.indexOf(`\n  ${name}:`);
+      expect(start, `job ${name}`).toBeGreaterThan(-1);
+      const next = workflow.slice(start + 1).search(/\n  [a-z][a-z-]*:\n/);
+      return next === -1 ? workflow.slice(start) : workflow.slice(start, start + 1 + next);
+    };
+    const rebuild = job('rebuild-web').replace(/^\s*#.*$/gm, ''); // comments may name what the job lacks
+
+    it('shares nothing with package: no secret, no environment, no cache, no artifact, no other build job', () => {
+      expect(rebuild).toContain('needs: resolve\n');
+      expect(rebuild).toContain('ref: ${{ needs.resolve.outputs.sha }}');
+      expect(rebuild).not.toMatch(/environment:|secrets\.|cache:|actions\/cache|download-artifact|upload-artifact|\.\/\.github\/actions/);
+      expect(rebuild).toMatch(/permissions:\n      contents: read\n/);
+      expect(rebuild).toContain('node scripts/wasm.mjs build');
+      expect(rebuild).toContain('- run: npm ci');
+    });
+
+    it('packs the web bundle through the same script package uses, and the demo through the same packer as build-demo', () => {
+      expect(rebuild).toContain('node scripts/package-release.mjs --web-only');
+      expect(rebuild).toContain('bash scripts/pack-bundle.sh build "dist/demo/engender-demo-$ENGENDER_VERSION.tar.gz"');
+      expect(rebuild).toContain('npm run build:demo-hosting');
+      expect(rebuild).toContain('web_sha256: ${{ steps.web.outputs.web_sha256 }}');
+      expect(rebuild).toContain('demo_sha256: ${{ steps.demo.outputs.demo_sha256 }}');
+      const packer = readFileSync(new URL('../../../scripts/pack-bundle.sh', import.meta.url), 'utf8');
+      expect(packer).toContain('--sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 --format=gnu');
+      const packageRelease = readFileSync(new URL('../../../scripts/package-release.mjs', import.meta.url), 'utf8');
+      expect(packageRelease).not.toContain('tar --create');
+      expect(packageRelease.match(/scripts\/pack-bundle\.sh/g)).toHaveLength(2);
+    });
+
+    it('gates publication and the deploy on the two web digests agreeing', () => {
+      const verify = job('verify-web');
+      expect(verify).toContain('needs: [package, rebuild-web]');
+      expect(verify).toContain('PACKAGE_SHA256: ${{ needs.package.outputs.web_sha256 }}');
+      expect(verify).toContain('REBUILD_SHA256: ${{ needs.rebuild-web.outputs.web_sha256 }}');
+      expect(verify).toContain("bash scripts/require-same-digest.sh 'web bundle' \"$PACKAGE_SHA256\" \"$REBUILD_SHA256\"");
+      expect(verify).not.toMatch(/environment:|secrets\./);
+      expect(needsOf(job('publish'))).toContain('verify-web');
+      const deploy = job('deploy-web');
+      expect(deploy).toContain("bash scripts/require-same-digest.sh 'web bundle' \"$PACKAGE_SHA256\" \"$REBUILD_SHA256\"");
+      expect(deploy.indexOf('require-same-digest.sh')).toBeLessThan(deploy.indexOf('scripts/deploy-web.sh'));
+      expect(job('deploy-demo')).toContain("bash scripts/require-same-digest.sh 'demo bundle'");
+      expect(job('deploy-demo')).toContain('REBUILD_SHA256: ${{ needs.rebuild-web.outputs.demo_sha256 }}');
+    });
   });
 
   describe('public demo', () => {
@@ -100,20 +147,19 @@ describe('release publication contract', () => {
       expect(build).toContain('npm run build:demo-hosting');
       expect(build).toContain('npx playwright-core install --with-deps chromium');
       expect(build.indexOf('npm run build:demo-hosting')).toBeLessThan(build.indexOf('node tests/guards/public-demo-check.mjs'));
-      expect(build.indexOf('node tests/guards/public-demo-check.mjs')).toBeLessThan(build.indexOf('tar --create'));
+      expect(build.indexOf('node tests/guards/public-demo-check.mjs')).toBeLessThan(build.indexOf('scripts/pack-bundle.sh'));
     });
 
     it('packs the build like the web bundle, records the digest as an output and uploads it', () => {
       expect(build).toContain('engender-demo-$ENGENDER_VERSION.tar.gz');
-      expect(build).toContain('--sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 --format=gnu');
-      expect(build).toContain('--directory=build .');
+      expect(build).toContain('bash scripts/pack-bundle.sh build "dist/demo/engender-demo-$ENGENDER_VERSION.tar.gz"');
       expect(build).toContain('demo_sha256: ${{ steps.demo.outputs.demo_sha256 }}');
       expect(build).toContain('upload-artifact');
       expect(build).toContain('name: demo');
     });
 
     it('deploys after the Journal, from this run\'s artifact and digest, with the same environment and its own lock', () => {
-      expect(deploy).toContain('needs: [resolve, build-demo, deploy-web]');
+      expect(deploy).toContain('needs: [resolve, build-demo, rebuild-web, deploy-web]');
       expect(deploy).toContain("if: ${{ !contains(inputs.tag, '-') }}");
       expect(deploy).toContain('environment: release');
       expect(deploy).toContain('group: demo-production');
