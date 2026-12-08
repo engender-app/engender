@@ -12,7 +12,7 @@
   import DimensionSlider from '$lib/components/DimensionSlider.svelte';
   import Field from '$lib/components/kit/Field.svelte';
   import FieldProblem from '$lib/components/kit/FieldProblem.svelte';
-  import { findSameName } from '$lib/data/journal/names';
+  import { findSameName, sameName } from '$lib/data/journal/names';
   import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
   import SaveBar from '$lib/components/SaveBar.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
@@ -60,6 +60,8 @@
   let triedBlank = $state(false);
   const takenBy = (value: string, exceptKey?: string) =>
     value.trim() ? findSameName(vocabulary.dimensions, value, (d) => d.name, (d) => d.key === exceptKey) : undefined;
+  /* aria-invalid is set by hand on these inputs rather than through Field's `touched`: a taken
+     name is flagged while typing, before the field is ever left. */
   let nameProblem = $derived.by(() => {
     if (!name.trim()) return triedBlank ? m.name_needed() : null;
     const taken = takenBy(name);
@@ -118,9 +120,12 @@
   /* A custom scale's name and both ends, which are the person's own words.
      The range stays: values were logged on it. The sheet closes once the
      write lands and stays open with a toast when it does not. */
-  let renameTarget = $state<{ key: string; name: string; low: string; high: string } | null>(null);
+  let renameTarget = $state<{ key: string; name: string; was: string; low: string; high: string } | null>(null);
   let renameProblem = $derived.by(() => {
-    const taken = renameTarget && takenBy(renameTarget.name, renameTarget.key);
+    /* A name left as it was is not a new one: a scale a journal already holds twice can still
+       change its ends. */
+    if (!renameTarget || sameName(renameTarget.name, renameTarget.was)) return null;
+    const taken = takenBy(renameTarget.name, renameTarget.key);
     return taken ? m.cd_name_taken({ name: taken.name }) : null;
   });
   const renaming = writer();
@@ -160,7 +165,7 @@ there was no way to correct a scale's
                 class="icon-btn"
                 data-scale-rename={d.key}
                 aria-label={m.cd_rename_aria({ scale: d.name })}
-                onclick={() => (renameTarget = { key: d.key, name: d.name, low: d.low, high: d.high })}
+                onclick={() => (renameTarget = { key: d.key, name: d.name, was: d.name, low: d.low, high: d.high })}
               >
                 <Icon name="pencil" size={16} />
               </button>
@@ -182,10 +187,10 @@ there was no way to correct a scale's
 
   <Field label={m.name_label()} id="cd-name">
     {#snippet children(id)}
-      <input autocomplete={journalTextAutocomplete()} class="input" {id} name="cd-name" placeholder={m.cd_name_placeholder()} aria-invalid={nameProblem !== null} bind:value={name} />
+      <input autocomplete={journalTextAutocomplete()} class="input" {id} name="cd-name" placeholder={m.cd_name_placeholder()} aria-invalid={nameProblem !== null} aria-describedby={nameProblem ? 'cd-name-problem' : undefined} bind:value={name} />
     {/snippet}
   </Field>
-  <FieldProblem text={nameProblem} />
+  <FieldProblem id="cd-name-problem" text={nameProblem} />
   <div class="cd-endpoints">
     <Field label={m.cd_low_label()} id="cd-low">
       {#snippet children(id)}
@@ -222,10 +227,10 @@ there was no way to correct a scale's
       <h3>{m.cd_rename_sheet()}</h3>
       <Field label={m.name_label()} id="rename-scale-name">
         {#snippet children(id)}
-          <input autocomplete={journalTextAutocomplete()} class="input" {id} name="rename-scale-name" aria-invalid={renameProblem !== null} bind:value={renameTarget!.name} />
+          <input autocomplete={journalTextAutocomplete()} class="input" {id} name="rename-scale-name" aria-invalid={renameProblem !== null} aria-describedby={renameProblem ? 'rename-scale-problem' : undefined} bind:value={renameTarget!.name} />
         {/snippet}
       </Field>
-      <FieldProblem text={renameProblem} />
+      <FieldProblem id="rename-scale-problem" text={renameProblem} />
       <div class="cd-endpoints">
         <Field label={m.cd_low_label()} id="rename-scale-low">
           {#snippet children(id)}

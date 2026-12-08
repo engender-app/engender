@@ -16,7 +16,7 @@
   import { undoable } from '$lib/stores/deleteUndo';
   import { m } from '$lib/paraglide/messages';
   import DatePicker from '$lib/components/DatePicker.svelte';
-  import Icon from '$lib/components/Icon.svelte';
+  import FieldProblem from '$lib/components/kit/FieldProblem.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import Switch from '$lib/components/Switch.svelte';
   import Field from '$lib/components/kit/Field.svelte';
@@ -321,12 +321,7 @@
     {#if resolved}
       <p class="muted small" data-era-resolved>{resolved}</p>
     {/if}
-    {#if conflict}
-      <div class="notice notice-warn" role="alert" data-era-conflict>
-        <Icon name="alert" size={20} />
-        <div class="notice-body">{conflict}</div>
-      </div>
-    {/if}
+    <FieldProblem text={conflict} data-era-conflict />
   {/snippet}
 </RecordSheet>
 

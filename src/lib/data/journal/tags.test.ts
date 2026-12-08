@@ -244,3 +244,15 @@ test('an existing duplicate pair stays as it is and can still be renamed to some
   const labels = (await journal.tags.getTagGroups()).find((g) => g.key === 'emotions')!.tags.map((t) => t.label);
   assert.ok(labels.includes('Dup') && labels.includes('Dup two'));
 });
+
+test('a legacy duplicate keeps its name through an edit that does not change it', async () => {
+  const { journal, db } = await journalWithBuiltIns();
+  const groupId = (db.raw.prepare('SELECT id FROM tag_group WHERE key = ?').get('emotions') as { id: number }).id;
+  for (const [uuid, label] of [['legacy-a', 'Dup'], ['legacy-b', 'dup']]) {
+    db.raw.prepare('INSERT INTO tag (uuid, group_id, label, order_index, updated_at) VALUES (?, ?, ?, 900, 1)').run(uuid, groupId, label);
+  }
+  await journal.tags.editOwnTag('legacy-b', { label: 'dup', icon: 'heart' });
+  await journal.tags.renameTag('legacy-b', ' dup ');
+  const tags = (await journal.tags.getTagGroups()).find((g) => g.key === 'emotions')!.tags;
+  assert.equal(tags.find((t) => t.id === 'legacy-b')?.icon, 'heart');
+});

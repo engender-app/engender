@@ -5,7 +5,7 @@
 
 import type { SqliteDriver } from '../sqlite/driver';
 import type { Tag, TagGroup } from '../types';
-import { findSameName } from './names';
+import { findSameName, sameName } from './names';
 import { assertChanged, bool, domainIdOf, mintUuid, now } from './support';
 
 export interface TagsArea {
@@ -72,7 +72,10 @@ export function makeTagsArea(driver: SqliteDriver): TagsArea {
       'SELECT id, uuid, key, label, hidden, icon, group_id FROM tag WHERE group_id = ?',
       [groupId]
     );
-    const taken = findSameName(siblings, label, (row) => row.label, (row) => exceptId !== undefined && domainIdOf(row, 'tag') === exceptId);
+    const isSelf = (row: TagRow) => exceptId !== undefined && domainIdOf(row, 'tag') === exceptId;
+    // A name left as it was passes, so a journal's old duplicate can still change its icon.
+    if (siblings.some((row) => isSelf(row) && sameName(row.label, label))) return;
+    const taken = findSameName(siblings, label, (row) => row.label, isSelf);
     if (taken) throw new Error(`tag name already in this group: ${taken.label}`);
   };
 

@@ -18,6 +18,15 @@ page.setDefaultTimeout(8000);
 page.on('pageerror', (error) => errors.push(error.message));
 
 const problem = () => page.locator('[data-field-problem]');
+/** The line's own clip-open has finished: its height has stopped changing. */
+const settled = () => page.waitForFunction(() => {
+  const el = document.querySelector('[data-field-problem]');
+  if (!el) return false;
+  const h = el.getBoundingClientRect().height;
+  const prev = window.__problemH;
+  window.__problemH = h;
+  return prev === h && h > 0;
+}, null, { polling: 100 });
 const sheetOpen = () => page.locator('[data-sheet]').count().then((n) => n > 0);
 let failed = 0;
 async function expectLine(name, run) {
@@ -31,18 +40,19 @@ async function expectLine(name, run) {
 }
 async function refused(save, note) {
   await save.click();
-  await page.waitForTimeout(500);
+  await problem().first().waitFor({ state: 'visible' });
+  await settled();
   assert.equal(await sheetOpen(), true, `${note}: the sheet stays open`);
   assert.equal(await problem().count(), 1, `${note}: a line says why`);
   assert.ok((await problem().innerText()).trim().length > 0, `${note}: the line has words`);
 }
 async function closeSheet() {
-  await page.locator('[data-close-record], [data-sheet] [data-close]').first().click({ timeout: 1500 }).catch(() => page.keyboard.press('Escape'));
-  await page.waitForTimeout(500);
-  if (await sheetOpen()) await page.keyboard.press('Escape');
-  await page.waitForTimeout(500);
-  if (await page.getByRole('button', { name: /discard|leave/i }).count()) await page.getByRole('button', { name: /discard|leave/i }).first().click();
-  await page.waitForTimeout(400);
+  await page.keyboard.press('Escape');
+  const discard = page.getByRole('button', { name: /discard|leave/i }).first();
+  await Promise.race([
+    page.waitForSelector('[data-sheet]', { state: 'detached' }),
+    discard.waitFor({ state: 'visible' }).then(() => discard.click()).then(() => page.waitForSelector('[data-sheet]', { state: 'detached' }))
+  ]);
 }
 
 try {
@@ -52,7 +62,7 @@ try {
     await page.fill('#comfort-item-text', '   \n ');
     await refused(page.locator('[data-save-comfort-item]'), 'comfort');
     await page.fill('#comfort-item-text', 'a walk');
-    await page.waitForTimeout(500);
+    await problem().waitFor({ state: 'detached' });
     assert.equal(await problem().count(), 0, 'the line goes once there is text');
     await page.locator('[data-save-comfort-item]').click();
     await page.waitForSelector('[data-sheet]', { state: 'detached' });
@@ -90,7 +100,7 @@ try {
     assert.ok(shown.length > 0 && shown !== 'Foo', 'a built-in label is shown');
     await open();
     await page.fill('#newtag-input', shown.toUpperCase());
-    await refused(page.locator('[data-save-new-tag]'), `built-in "${shown}"`);
+    await refused(page.locator("[data-save-new-tag]"), `built-in "${shown}"`);
     await closeSheet();
   });
   await expectLine('tag: rename onto a sibling, blank rename', async () => {
@@ -104,6 +114,13 @@ try {
     await refused(page.locator('[data-save-tag]'), 'rename onto Foo');
     await page.fill('#rename-input', ' ');
     await refused(page.locator('[data-save-tag]'), 'blank rename');
+    await closeSheet();
+  });
+  await expectLine('tag: opening a tag to change nothing raises no line', async () => {
+    const foo = page.locator('[data-managed-tag-label]', { hasText: /^\s*Foo\s*$/ }).locator('xpath=ancestor::*[contains(concat(" ", @class, " "), " managed-tag ")]').locator('[data-edit-tag]');
+    await foo.click();
+    await page.waitForSelector('#rename-input');
+    assert.equal(await problem().count(), 0, 'no line on an unchanged name');
     await closeSheet();
   });
   await expectLine('tag group: blank save', async () => {
@@ -125,9 +142,9 @@ try {
   await expectLine('scale: blank name', async () => {
     await page.fill('#cd-name', '  ');
     await page.locator('[data-save]').click();
-    await page.waitForTimeout(500);
+    await problem().waitFor({ state: 'visible' });
     assert.equal(new URL(page.url()).pathname, '/settings/dimension', 'stays on the form');
-    assert.equal(await problem().count(), 1, 'a line says why');
+    assert.equal(await page.locator('#cd-name').getAttribute('aria-describedby'), await problem().getAttribute('id'), 'the input points at its line');
   });
   await expectLine('scale: same name in another case', async () => {
     await page.fill('#cd-name', 'Voice');
@@ -136,10 +153,9 @@ try {
     await settlePage(page, base, '/settings/dimension', 'light');
     for (const again of ['voice', '  VOICE']) {
       await page.fill('#cd-name', again);
-      await page.waitForTimeout(400);
-      assert.equal(await problem().count(), 1, `"${again}": a line says it exists`);
+      await problem().waitFor({ state: 'visible' });
       await page.locator('[data-save]').click();
-      await page.waitForTimeout(500);
+      await settled();
       assert.equal(new URL(page.url()).pathname, '/settings/dimension', `"${again}": stays on the form`);
     }
   });

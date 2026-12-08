@@ -42,6 +42,8 @@
   }
 
   /* Save on a blank name says so under the field instead of closing the sheet on nothing. */
+  /* aria-invalid is set by hand rather than through Field's `touched`: Save can be pressed in a
+     field that was never left. */
   let triedBlank = $state(false);
   async function add() {
     const name = newName.trim();
@@ -140,10 +142,10 @@
     <h3>{m.body_regions_new_sheet()}</h3>
     <Field label={m.body_regions_new_sheet()} id="new-region-input" hidden>
       {#snippet children(id)}
-        <input autocomplete={journalTextAutocomplete()} class="input" {id} name="new-region-input" aria-invalid={triedBlank && !newName.trim()} bind:value={newName} />
+        <input autocomplete={journalTextAutocomplete()} class="input" {id} name="new-region-input" aria-invalid={triedBlank && !newName.trim()} aria-describedby={triedBlank && !newName.trim() ? 'new-region-problem' : undefined} bind:value={newName} />
       {/snippet}
     </Field>
-    <FieldProblem text={triedBlank && !newName.trim() ? m.name_needed() : null} />
+    <FieldProblem id="new-region-problem" text={triedBlank && !newName.trim() ? m.name_needed() : null} />
     <button class="btn btn-primary" disabled={adding.busy} onclick={add}><span>{m.save()}</span></button>
   </Sheet>
 

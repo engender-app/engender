@@ -32,3 +32,13 @@ test('renaming a scale onto another is refused; changing its own case is not', a
   await journal.dimensions.renameCustomDimension(a.key, { name: 'ALPHA', low: 'l', high: 'h' });
   assert.equal((await journal.dimensions.getDimensions()).find((d) => d.key === a.key)?.name, 'ALPHA');
 });
+
+test('a legacy duplicate scale keeps its name through an edit of its ends', async () => {
+  const { journal, db } = await journalWithBuiltIns();
+  const a = await journal.dimensions.addCustomDimension(scale('Twin'));
+  db.raw.prepare('UPDATE gender_dimension SET name = ? WHERE key = ?').run('twin', a.key);
+  const b = await journal.dimensions.addCustomDimension(scale('Other'));
+  db.raw.prepare('UPDATE gender_dimension SET name = ? WHERE key = ?').run('Twin', b.key);
+  await journal.dimensions.renameCustomDimension(b.key, { name: 'Twin', low: 'new low', high: 'new high' });
+  assert.equal((await journal.dimensions.getDimensions()).find((d) => d.key === b.key)?.low, 'new low');
+});

@@ -16,7 +16,7 @@ const collator = new Intl.Collator('pl', { sensitivity: 'accent' });
 
 export const sameName = (a: string, b: string): boolean => collator.compare(a.trim(), b.trim()) === 0;
 
-/** The first item whose name is `name`'s, ignoring `exceptKey`'s own entry. */
+/** The first item whose name is `name`'s, skipping any item `isSelf` picks out. */
 export function findSameName<T>(items: readonly T[], name: string, nameOf: (item: T) => string, isSelf?: (item: T) => boolean): T | undefined {
   return items.find((item) => !isSelf?.(item) && sameName(nameOf(item), name));
 }

@@ -56,6 +56,7 @@
   /* Set by a Save on a blank text, cleared by opening the sheet again; the line under the
      field shows while it is set and the text is still blank. */
   let triedBlank = $state(false);
+  /* `blank` and `fromRecord` run exactly when a sheet opens, so they are where the flag resets. */
   const comfortRecord = recordEditor<ComfortItem, { id?: string; text: string }>({
     blank: () => {
       triedBlank = false;
@@ -259,10 +260,12 @@
             rows="2"
             placeholder={m.comfort_list_item_placeholder()}
             bind:value={editor.text}
+            aria-invalid={triedBlank && !editor.text.trim()}
+            aria-describedby={triedBlank && !editor.text.trim() ? 'comfort-item-problem' : undefined}
           ></textarea>
         {/snippet}
       </Field>
-      <FieldProblem text={triedBlank && !editor.text.trim() ? m.text_needed() : null} />
+      <FieldProblem id="comfort-item-problem" text={triedBlank && !editor.text.trim() ? m.text_needed() : null} />
     {/snippet}
   </RecordSheet>
 </div>

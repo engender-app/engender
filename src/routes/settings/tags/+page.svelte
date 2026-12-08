@@ -14,7 +14,7 @@
   import Sheet from '$lib/components/Sheet.svelte';
   import Field from '$lib/components/kit/Field.svelte';
   import FieldProblem from '$lib/components/kit/FieldProblem.svelte';
-  import { findSameName } from '$lib/data/journal/names';
+  import { findSameName, sameName } from '$lib/data/journal/names';
   import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
   import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
   import { collapse, discloseWidth } from '$lib/motion/reveal';
@@ -73,14 +73,19 @@
      already scolding. The shown tags are compared, built-ins included, because the
      database keeps no name for those. */
   let triedBlank = $state(false);
-  const nameProblem = (name: string, groupKey: string, exceptId?: string): string | null => {
+  /* aria-invalid is set by hand on these inputs rather than through Field's `touched`: a taken
+     name is flagged while typing, before the field is ever left. */
+  const nameProblem = (name: string, groupKey: string, exceptId?: string, was?: string): string | null => {
     if (!name.trim()) return triedBlank ? m.name_needed() : null;
+    /* A name left as it was is not a new one: a tag a journal already holds twice can still
+       change its icon. */
+    if (was !== undefined && sameName(name, was)) return null;
     const tags = vocabulary.tagGroups.find((g) => g.key === groupKey)?.tags ?? [];
     const taken = findSameName(tags, name, (tag) => tag.label, (tag) => tag.id === exceptId);
     return taken ? m.tags_name_taken({ name: taken.label }) : null;
   };
   const groupOfTag = (id: string) => vocabulary.tagGroups.find((g) => g.tags.some((t) => t.id === id))?.key ?? '';
-  let renameProblem = $derived(renameTarget ? nameProblem(renameTarget.label, groupOfTag(renameTarget.id), renameTarget.id) : null);
+  let renameProblem = $derived(renameTarget ? nameProblem(renameTarget.label, groupOfTag(renameTarget.id), renameTarget.id, renameTarget.was.label) : null);
   let addProblem = $derived(addTarget ? nameProblem(newLabel, addTarget) : null);
   let groupProblem = $derived(!newGroupName.trim() && triedBlank ? m.name_needed() : null);
 
@@ -171,10 +176,10 @@
       <h3>{renameTarget.builtIn ? m.tags_rename_sheet() : m.tags_edit_sheet()}</h3>
       <Field label={m.tags_rename_sheet()} id="rename-input" hidden>
         {#snippet children(id)}
-          <input autocomplete={journalTextAutocomplete()} class="input" {id} name="rename-input" aria-invalid={renameProblem !== null} bind:value={renameTarget!.label} />
+          <input autocomplete={journalTextAutocomplete()} class="input" {id} name="rename-input" aria-invalid={renameProblem !== null} aria-describedby={renameProblem ? 'rename-tag-problem' : undefined} bind:value={renameTarget!.label} />
         {/snippet}
       </Field>
-      <FieldProblem text={renameProblem} />
+      <FieldProblem id="rename-tag-problem" text={renameProblem} />
       {#if !renameTarget.builtIn}
         <TagIconChoice name="edit-tag-icon" bind:value={renameTarget.icon} />
       {/if}
@@ -218,10 +223,10 @@
       <h3>{m.tags_new_tag()}</h3>
       <Field label={m.tags_new_tag()} id="newtag-input" hidden>
         {#snippet children(id)}
-          <input autocomplete={journalTextAutocomplete()} class="input" {id} name="newtag-input" placeholder={m.tags_tag_placeholder()} aria-invalid={addProblem !== null} bind:value={newLabel} />
+          <input autocomplete={journalTextAutocomplete()} class="input" {id} name="newtag-input" placeholder={m.tags_tag_placeholder()} aria-invalid={addProblem !== null} aria-describedby={addProblem ? 'new-tag-problem' : undefined} bind:value={newLabel} />
         {/snippet}
       </Field>
-      <FieldProblem text={addProblem} />
+      <FieldProblem id="new-tag-problem" text={addProblem} />
       <TagIconChoice name="new-tag-icon" bind:value={newIcon} />
       <button
         class="btn btn-primary"
@@ -243,10 +248,10 @@
     <h3>{m.tags_new_group()}</h3>
     <Field label={m.tags_new_group()} id="newgroup-input" hidden>
       {#snippet children(id)}
-        <input autocomplete={journalTextAutocomplete()} class="input" {id} name="newgroup-input" placeholder={m.tags_group_placeholder()} aria-invalid={groupProblem !== null} bind:value={newGroupName} />
+        <input autocomplete={journalTextAutocomplete()} class="input" {id} name="newgroup-input" placeholder={m.tags_group_placeholder()} aria-invalid={groupProblem !== null} aria-describedby={groupProblem ? 'new-group-problem' : undefined} bind:value={newGroupName} />
       {/snippet}
     </Field>
-    <FieldProblem text={groupProblem} />
+    <FieldProblem id="new-group-problem" text={groupProblem} />
     <button
       class="btn btn-primary"
       data-save-new-tag-group

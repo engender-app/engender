@@ -5,7 +5,7 @@
 
 import type { SqliteDriver } from '../sqlite/driver';
 import type { GenderDimension, GenderPreset } from '../types';
-import { findSameName } from './names';
+import { findSameName, sameName } from './names';
 import { assertChanged, bool, domainIdOf, mintUuid, now } from './support';
 
 export interface DimensionsArea {
@@ -26,6 +26,8 @@ export function makeDimensionsArea(driver: SqliteDriver): DimensionsArea {
   const assertNameFree = async (name: string, exceptKey?: string) => {
     if (!name.trim()) throw new Error('blank scale name');
     const rows = await driver.query<{ key: string; name: string }>('SELECT key, name FROM gender_dimension');
+    // A name left as it was passes, so a journal's old duplicate can still change its ends.
+    if (rows.some((row) => row.key === exceptKey && sameName(row.name, name))) return;
     const taken = findSameName(rows, name, (row) => row.name, (row) => row.key === exceptKey);
     if (taken) throw new Error(`there is already a scale called ${taken.name}`);
   };
