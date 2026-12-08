@@ -132,6 +132,9 @@ These are known and left as they are.
   shoulder, not someone who can copy your files. Use a passphrase if that
   matters to you.
 
+Turning fingerprint unlock back on, after Android reports a changed fingerprint
+set, trusts every finger enrolled on the phone at that moment.
+
 ## Android signing certificates
 
 The Android app's package is `dev.engender.app`.
