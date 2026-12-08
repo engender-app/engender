@@ -625,7 +625,7 @@
   {
     "name": "gate-retry-other-tab",
     "tier": "built",
-    "holds": "against a production build, a passphrase journal locked immediately and unlocked in a second tab leaves the first tab's unlock saying the journal is open in another tab, with nothing written; once the second tab is closed, the first Try opening again opens the journal without a reload",
+    "holds": "against a production build, a passphrase journal locked immediately and unlocked in a second tab leaves the first tab's unlock failing with nothing written; Try opening again returns to the passphrase gate and never opens the journal by itself, and once the second tab is closed the passphrase there opens it without a reload",
     "build": "production"
   }
 ]

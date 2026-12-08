@@ -35,7 +35,7 @@
     "search-return-privacy": "Local measurement 2026-11-17, one passing run, pending hosted measurement",
     "reset-restart-check": "Local measurement 2026-11-17, one passing run, pending hosted measurement",
     "public-demo-check": "Provisional 60-second estimate pending hosted measurement; build estimated from the demo build",
-    "gate-retry-other-tab": "Provisional 60-second estimate pending hosted measurement"
+    "gate-retry-other-tab": "Local measurement 2026-12-08, one passing run, pending hosted measurement"
   },
   "method": "Sum observed attempts, excluding builds; retain retry costs. Build estimates round the largest observed build cost up to whole seconds. demo-worker-startup uses a provisional 10-second estimate pending hosted measurement. pending-unlock-lock-check uses a provisional 60-second estimate pending hosted measurement. bfcache-journal-check uses a provisional 60-second estimate pending hosted measurement.",
   "builds": {
@@ -145,7 +145,7 @@
     "save-and-failure-check": 30,
     "pending-unlock-lock-check": 60,
     "bfcache-journal-check": 60,
-    "gate-retry-other-tab": 60,
+    "gate-retry-other-tab": 12,
     "android-door-motion": 24.61,
     "milestone-era-handoff-check": 9.72,
     "hair-removal-interaction-check": 90.71,
