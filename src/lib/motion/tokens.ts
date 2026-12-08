@@ -45,9 +45,10 @@ export const NIL_OPACITY = 0.004;
 /** Opacity alone over `duration`, which two different jobs both need: tier
     2's reduced-motion substitute, and tier 3's fallback where the runtime has
     no clip-path. Shared from here rather than written out in both, since the
-    shape is identical and only the duration differs. */
-export function fadeOnly(duration: number): TransitionConfig {
-  return { duration, easing: EASE_OUT, css: (t) => `opacity: ${t}` };
+    shape is identical and only the duration differs. `from` is the opacity it starts at,
+    for an arrival that starts at NIL_OPACITY rather than 0. */
+export function fadeOnly(duration: number, from = 0): TransitionConfig {
+  return { duration, easing: EASE_OUT, css: (t) => `opacity: ${from + (1 - from) * t}` };
 }
 
 interface MotionDocument {
@@ -77,7 +78,7 @@ function readCssNumber(token: string, fallback: number): number {
 }
 
 export type DurationToken = '--dur-fast' | '--dur-med' | '--dur-slow' | '--dur-press' | '--dur-authored' | '--dur-sun-open' | '--dur-bloom' | '--dur-rail-draw';
-type DistanceToken = '--motion-distance-sm' | '--motion-distance-md';
+type DistanceToken = '--motion-distance-xs' | '--motion-distance-sm' | '--motion-distance-md';
 
 /** The values base.css authors each token at, for the no-DOM path - exported so
     tokens.test.ts can hold this table against base.css itself rather than trusting it not
@@ -96,6 +97,7 @@ export const DURATION_FALLBACK: Record<DurationToken, number> = {
 
 /* DISTANCE_FALLBACK stays exported only for its own test. */
 export const DISTANCE_FALLBACK: Record<DistanceToken, number> = {
+  '--motion-distance-xs': 4,
   '--motion-distance-sm': 10,
   '--motion-distance-md': 24
 };

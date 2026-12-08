@@ -17,9 +17,9 @@
   import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
   import { beginSessionUnlock } from '$lib/stores/lock.svelte';
   import { announce } from '$lib/stores/announcer.svelte';
-  import { statusIn, statusOut } from '$lib/motion/statusLine';
   import type { Snippet } from 'svelte';
   import PinPad from './PinPad.svelte';
+  import StatusLine from './StatusLine.svelte';
 
   /** What the caller's attempt came to. `device-gone` is PIN mode's own
       failure: this browser has lost the key the PIN was bound to, so the PIN
@@ -64,6 +64,11 @@
       first reading rather than added to its API: the countdown always begins
       at the top of a penalty, so its first reading is the penalty. */
   let waitTotalMs = $state(0);
+  let statusText = $derived(
+    authenticating ? m.pp_decrypting()
+    : waitMs > 0 ? m.pin_throttled({ seconds: String(Math.ceil(waitMs / 1000)) })
+    : error
+  );
 
   let throttle: Awaited<ReturnType<typeof createPinThrottle>> | null = null;
   let countdown: ReturnType<typeof setInterval> | null = null;
@@ -221,20 +226,10 @@
   {#if waitMs > 0}{#key waitTotalMs}<i style={`--wait:${waitTotalMs}ms`}></i>{/key}{/if}
 </div>
 
-<p class="pin-status small" {...{ [statusHandle]: status }}>
-  <span class="pin-status-reserve" aria-hidden="true">{m.pin_access_unavailable()}</span>
-  <span class="pin-status-reserve" aria-hidden="true">{m.pin_storage_full()}</span>
-  {#key status}
-    <span in:statusIn out:statusOut>
-      {#if authenticating}
-        {m.pp_decrypting()}
-      {:else if waitMs > 0}
-        {m.pin_throttled({ seconds: String(Math.ceil(waitMs / 1000)) })}
-      {:else}{error}{/if}
-    </span>
-  {/key}
-</p>
-
-<style>
-  .pin-status-reserve { visibility: hidden; }
-</style>
+<StatusLine
+  text={statusText}
+  keyed={status ?? ""}
+  reserve={[m.pin_access_unavailable(), m.pin_storage_full()]}
+  alert={false}
+  {...{ [statusHandle]: status ?? undefined }}
+/>

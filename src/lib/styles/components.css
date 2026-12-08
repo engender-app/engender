@@ -2225,6 +2225,7 @@ html[data-a11y-motion='reduce'] .pin-wait { visibility: hidden; transition: none
   .pin-wait { visibility: hidden; transition: none; }
 }
 
+.pin-pad:focus { outline: none; }
 .pin-pad {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3);
   width: 100%; max-width: 280px; margin: 0 auto;

@@ -17,8 +17,6 @@
   import { passphraseMode, passphraseScreen } from '$lib/stores/boot-state';
   import { MIN_PASSPHRASE_LENGTH } from '$lib/data/journal-passphrase';
   import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
-  import { afterNavigate } from '$app/navigation';
-  import { focusNamedTarget } from '$lib/navigation/arrivalFocus';
   import GateScreen from './GateScreen.svelte';
   import RecoveryKeyEntry from './RecoveryKeyEntry.svelte';
   import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
@@ -31,15 +29,8 @@
   import { disclose } from '$lib/motion/reveal';
 
   let passphrase = $state('');
-  /* A cold start mounts this gate and focuses its title, and then SvelteKit's own first
-     navigation resets focus to the body, which left the gate with no focus on the app-PIN
-     path. Once that navigation is done, put it back on the title unless something already
-     holds it. */
-  afterNavigate(() => {
-    if (document.activeElement === document.body) focusNamedTarget(document.querySelector<HTMLElement>('[data-gate-frame] [data-gate-title]'));
-  });
-
   let error = $state('');
+
   let busy = $state(false);
   let resetOpen = $state(false);
   let resetting = $state(false);
@@ -62,6 +53,11 @@
   let usingRecoveryKey = $state(false);
 
   let mode = $derived(passphraseMode(bootState));
+  let submitLabel = $derived(
+    busy ? (mode === 'setup' ? m.encrypting() : m.pp_decrypting())
+    : mode === 'setup' ? m.pp_submit_setup()
+    : m.pp_submit_unlock()
+  );
   let screen = $derived(passphraseScreen(bootState));
   /** Which secret an unlock is asking for, read off the keystore rather than
       guessed: boot recorded it during the survey. */
@@ -218,9 +214,7 @@
           </div>
           <StatusLine text={error} data-passphrase-status />
           <button class="btn btn-primary" type="submit" data-passphrase-submit disabled={busy}>
-            <SwapLabel
-              text={busy ? (mode === 'setup' ? m.encrypting() : m.pp_decrypting()) : mode === 'setup' ? m.pp_submit_setup() : m.pp_submit_unlock()}
-            />
+            <SwapLabel text={submitLabel} />
           </button>
         </form>
       {/if}
