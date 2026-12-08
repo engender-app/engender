@@ -11,7 +11,7 @@ import type { Action } from 'svelte/action';
 import { isDoorActive } from '../navigation/doorActivity';
 import type { TransitionConfig } from 'svelte/transition';
 
-import { EASE_OUT, EASE_OUT_CSS, EASE_OUT_SOFT_CSS, fadeOnly, isReducedMotion, motionDuration } from './tokens';
+import { EASE_OUT, EASE_OUT_CSS, EASE_OUT_SOFT_CSS, NIL_OPACITY, crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from './tokens';
 import { markScreenArrival, endScreenArrival, stillArriving, readRevealDuration } from './screenArrival';
 
 export { markScreenArrival, endScreenArrival, stillArriving };
@@ -117,7 +117,7 @@ export function spread(_node: Element, params?: { authored?: boolean }): Transit
  */
 export function disclose(
   node: Element,
-  params?: { skip?: boolean; onScreen?: boolean; belowFold?: boolean },
+  params?: { skip?: boolean; onScreen?: boolean; belowFold?: boolean; crossfade?: boolean },
   /* `fadeEdges`: the panel primitive's closing. A box's hairlines were cut to nothing on
      the first frame of a close, because a border cannot shrink below a device pixel and
      stalled the box at its own edge, making the line look like it vanished. Keep the edges for the
@@ -126,7 +126,11 @@ export function disclose(
      from nothing must not fade in. */
   options?: { fadeEdges?: boolean }
 ): TransitionConfig {
-  if (isReducedMotion() || params?.skip) return { duration: 0 };
+  /* `crossfade`: the reduced-motion substitute (discloseOrFade below). The room still opens,
+     but over --dur-crossfade with the box fading in, so what sits below it does not jump by
+     the box's whole height in one frame. */
+  const substitute = isReducedMotion() && params?.crossfade === true;
+  if ((isReducedMotion() && !substitute) || params?.skip) return { duration: 0 };
   /* `belowFold`: a box that arrives wholly under the screen's bottom edge arrives at once,
      since nothing of its travel would be painted, and one that lands where it can be seen
      still opens. The roadmap fills its legal group this way a few rows a frame. */
@@ -200,7 +204,7 @@ export function disclose(
     typeof innerHeight === 'number' && Number.isFinite(top) ? Math.min(full, Math.max(0, innerHeight - top)) : full;
 
   return {
-    duration: motionDuration('--dur-med'),
+    duration: substitute ? crossfadeDuration() : motionDuration('--dur-med'),
     easing: EASE_OUT,
     /* `min-height: 0`, because a floor under the box would hold it open: a card tile
        carries min-height 176px (kit.css, so a widening card holds still) and its height
@@ -221,8 +225,19 @@ export function disclose(
          in the frame it was removed. The margin under it takes those pixels back over the
          travel instead, so the neighbours arrive where the removal leaves them. */
       `margin-bottom: ${restMargin + t * (marginBottom - restMargin) - (fadeEdges ? (1 - t) * (borderTop + borderBottom) : 0)}px;` +
-      (fadeEdges ? `opacity: ${Number(Math.min(1, t / EDGES_GONE_OVER).toFixed(3))};` : '')
+      (fadeEdges ? `opacity: ${Number(Math.min(1, t / EDGES_GONE_OVER).toFixed(3))};` : substitute ? `opacity: ${NIL_OPACITY + (1 - NIL_OPACITY) * t};` : '')
   };
+}
+
+/**
+ * A box that arrives or leaves by `disclose`, with its reduced-motion substitute: the room
+ * opens over --dur-crossfade and the box fades with it, rather than the box cutting in and
+ * the rows below it jumping by its whole height in one frame (DIRECTION, "Substitute, never
+ * delete": the travel is what is given up, not the arrival). One helper for the trays and
+ * the gates' second button.
+ */
+export function discloseOrFade(node: Element): TransitionConfig {
+  return disclose(node, { crossfade: true });
 }
 
 /**
@@ -866,8 +881,10 @@ export function crossfade(
      it in the flush that mounted it, and fading out something nobody saw would draw it for
      the first time, over the content, on its way out. */
   const instant = (params as { instant?: boolean } | undefined)?.instant === true;
+  /* A hidden retained door still re-renders (a day changing under it, for one), and a swap
+     there is seen by nobody: it ends at once rather than running in a display:none tree. */
   return {
-    duration: instant ? 0 : motionDuration('--dur-fast'),
+    duration: instant || !isDoorActive(node) ? 0 : motionDuration('--dur-fast'),
     easing: EASE_OUT,
     css: (t) => `opacity: ${t}`
   };

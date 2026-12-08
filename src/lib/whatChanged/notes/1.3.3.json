@@ -1,0 +1,22 @@
+{
+  "en": [
+    "On the web, the app opens almost a second sooner. Today's rows and the sun now arrive as the screen fades in.",
+    "When Android refuses the camera, adding a photo now says that the camera is off for the app.",
+    "If your journal opens with the screen lock, adding a new fingerprint to the phone pauses fingerprint unlock. The journal asks for your device PIN instead, then offers to turn fingerprint unlock back on. After this update it asks for the PIN once.",
+    "Backups are named backup and the date, so your journal's name no longer shows up in Downloads or a cloud folder.",
+    "Dose and lab fields take a decimal comma whatever language your phone uses, so 1,5 is no longer saved as 15.",
+    "Turning the phone's clock back no longer keeps the app unlocked.",
+    "On the web, the Back button closes what is open on top, and asks first if you typed something into it.",
+    "The lock screen moves smoothly: nothing jumps when you unlock, mistype your PIN or come back to the app."
+  ],
+  "pl": [
+    "W przeglądarce aplikacja otwiera się prawie sekundę szybciej. Wiersze na pierwszym ekranie i słońce pojawiają się teraz razem z nim.",
+    "Gdy Android nie da dostępu do aparatu, przy dodawaniu zdjęcia aplikacja mówi teraz, że go nie ma.",
+    "Jeśli dziennik otwierasz blokadą ekranu, nowy odcisk palca dodany w telefonie wstrzymuje odblokowanie palcem. Dziennik prosi wtedy o PIN urządzenia, a potem proponuje włączyć odblokowanie palcem z powrotem. Po tej aktualizacji raz poprosi o PIN.",
+    "Kopie zapasowe nazywają się teraz backup i data, więc nazwa dziennika nie widnieje już w Pobranych ani w folderze w chmurze.",
+    "Pola dawek i wyników badań przyjmują przecinek dziesiętny bez względu na język telefonu, więc 1,5 nie zapisuje się już jako 15.",
+    "Cofnięcie zegara w telefonie nie zostawia już aplikacji odblokowanej.",
+    "W przeglądarce przycisk Wstecz zamyka to, co jest otwarte na wierzchu, a jeśli coś tam wpisano, najpierw pyta.",
+    "Ekran blokady działa płynnie: nic nie skacze przy odblokowaniu, pomyłce w PIN-ie ani po powrocie do aplikacji."
+  ]
+}

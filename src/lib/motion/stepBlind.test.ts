@@ -154,3 +154,55 @@ describe('a heading returning before its departure ends', () => {
     expect(returning.style.translate).toBe('');
   });
 });
+
+/* A gate a lock draws over an interrupted unlock starts its edge where the opening left it.
+   Every other field passes no start, and its first measurement must publish what it always
+   did: the edge at rest, nothing printed on it offset, no hold. */
+describe('where a field\'s first edge starts', () => {
+  function field() {
+    const props = new Map<string, string>();
+    const host = { dataset: {} as Record<string, string>, style: {
+      setProperty: (name: string, value: string) => props.set(name, value),
+      removeProperty: (name: string) => props.delete(name)
+    } };
+    const node = {
+      parentElement: host,
+      querySelector: () => null,
+      addEventListener() {},
+      removeEventListener() {}
+    };
+    return { node: node as unknown as HTMLElement, host, props };
+  }
+  const measure = (height: number) => FakeResizeObserver.instances.at(-1)!.callback([
+    { borderBoxSize: [{ blockSize: height }] } as unknown as ResizeObserverEntry
+  ], {} as ResizeObserver);
+  const stub = () => {
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    vi.stubGlobal('document', { documentElement: { dataset: {} } });
+    vi.stubGlobal('getComputedStyle', () => ({ paddingBottom: '16px', getPropertyValue: () => '' }));
+    vi.stubGlobal('requestAnimationFrame', vi.fn(() => 1));
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+  };
+
+  it('rests at its first measurement when given no start, as it always has', () => {
+    stub();
+    const { node, host, props } = field();
+    blindEdge(node);
+    measure(190);
+    expect(props.get('--blind-edge')).toBe('190px');
+    expect(props.get('--part-delta')).toBe('0px');
+    expect(props.get('--blind-delta')).toBe('-190px');
+    expect(host.dataset.blindHold).toBeUndefined();
+  });
+
+  it('starts from the edge it is given and travels to its own', () => {
+    stub();
+    const { node, host, props } = field();
+    blindEdge(node, { from: 204 });
+    measure(190);
+    expect(props.get('--blind-edge')).toBe('204px');
+    expect(props.get('--blind-delta')).toBe('14px');
+    expect(props.get('--part-delta')).toBe('0px');
+    expect(host.dataset.blindHold).toBe('');
+  });
+});

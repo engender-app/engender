@@ -72,12 +72,12 @@ for (const path of EXPORT_PATHS) {
   });
 }
 
-test('each path names the file it delivers after the journal and the day', async () => {
+test('each path names the file it delivers backup and the day', async () => {
   const extensions: Record<string, string> = { encrypted: '.gnd', csv: '.csv', json: '.json' };
   for (const path of EXPORT_PATHS) {
     const { deliver, delivered } = fakeDelivery();
     await runExport(path, source, { deliver, recordBackup: () => {} });
-    assert.match(delivered[0].fileName, new RegExp(`^alicja-journal-\\d{4}-\\d{2}-\\d{2}\\${extensions[path]}$`));
+    assert.match(delivered[0].fileName, new RegExp(`^backup-\\d{4}-\\d{2}-\\d{2}\\${extensions[path]}$`));
   }
 });
 

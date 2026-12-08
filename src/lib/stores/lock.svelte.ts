@@ -15,6 +15,7 @@ import { unlockAttempts } from '../lock/unlock-attempt';
 import { dropPending } from './pendingPick';
 import { watchLeave, type NativeLeaveHooks } from '../lock/leave-lock';
 import { revealLeaveCoverAfterPaint } from '../lock/leave-cover';
+import { interruptOpening } from '../motion/appOpening';
 
 export const lockState = $state({
   /** Set once the access mode's secret has been given, cleared on every lock. */
@@ -59,6 +60,9 @@ function lockNow(closeJournal: () => Promise<void>) {
   dropPending();
   unlockedNow = false;
   lockEngaged = true;
+  /* Before the gate is drawn: an unlock's opening still running ends with this lock, and the
+     gate comes back from what it was showing (appOpening.ts). */
+  interruptOpening();
   lockState.unlocked = false;
   /* A locked app keeps none of the journal in the page: the reads' last answers go with the
      lock, so the first visit after unlocking reads fresh (lastResults.ts). */

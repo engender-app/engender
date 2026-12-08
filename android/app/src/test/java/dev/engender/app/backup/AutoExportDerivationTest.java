@@ -50,4 +50,25 @@ public class AutoExportDerivationTest {
         byte[] actual = AutoExportPlugin.deriveArchiveKey("correct horse", salt);
         assertArrayEquals(expected, actual);
     }
+
+    private static final String NFC = java.text.Normalizer.normalize("zażółćab", java.text.Normalizer.Form.NFC);
+    private static final String NFD = java.text.Normalizer.normalize("zażółćab", java.text.Normalizer.Form.NFD);
+
+    @Test
+    public void archiveKeyIsTheSameForBothSpellingsAndAsSavedKeepsTheOldBytes() {
+        byte[] salt = new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+        org.junit.Assert.assertNotEquals(NFC, NFD);
+        assertArrayEquals(AutoExportPlugin.deriveArchiveKey(NFC, salt), AutoExportPlugin.deriveArchiveKey(NFD, salt));
+        assertArrayEquals(
+            AutoExportPlugin.deriveArgon2id(NFD, salt, 65536, 3, 1, 32),
+            AutoExportPlugin.deriveArchiveKeyAsSaved(NFD, salt));
+    }
+
+    @Test
+    public void typedPasswordMatchesTheSavedOneInEitherSpelling() {
+        org.junit.Assert.assertTrue(AutoExportPlugin.passwordsMatch(NFC, NFD));
+        org.junit.Assert.assertTrue(AutoExportPlugin.passwordsMatch(NFD, NFC));
+        org.junit.Assert.assertFalse(AutoExportPlugin.passwordsMatch("other password", NFC));
+        org.junit.Assert.assertFalse(AutoExportPlugin.passwordsMatch(null, NFC));
+    }
 }

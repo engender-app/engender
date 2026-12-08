@@ -1,5 +1,6 @@
 package dev.engender.app;
 
+import android.app.ActivityManager.TaskDescription;
 import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -9,7 +10,12 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Build;
+import android.graphics.drawable.ColorDrawable;
+import android.animation.ValueAnimator;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -19,6 +25,7 @@ import android.webkit.WebView;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.splashscreen.SplashScreen;
 
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.Plugin;
@@ -65,8 +72,52 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
         }
     };
 
+    /** The launch window stays until the page has something to show under it, so its own fade
+     * (which the system runs even with animations removed) uncovers the page's first frame
+     * instead of a blank WebView. */
+    private volatile boolean pageVisible;
+    /** Longest the launch window waits for a page that never commits: the Capacitor bridge and
+     * the page's first frame take about 0.9 s on the emulator and well under that on a phone,
+     * so 1.5 s is never reached on a healthy start and is short enough that a stuck one is
+     * not mistaken for a hang. */
+    private static final long LAUNCH_WINDOW_CAP_MS = 1500;
+    /** The launch window's own exit, as long as the leave cover's. The system's default ran over
+     * 3 frames once the page was already drawn, so the mark arrived as a pop of 33 to 44%. */
+    private static final long LAUNCH_WINDOW_FADE_MS = 160;
+
+    /** The same fade when animations are removed: an animator would cut, and reduced motion
+     * keeps an opacity crossfade, so it is driven by frame time instead. */
+    private static void fadeByFrameTime(View view, Runnable done) {
+        long start = System.nanoTime();
+        view.postOnAnimation(new Runnable() {
+            @Override
+            public void run() {
+                float t = (System.nanoTime() - start) / (LAUNCH_WINDOW_FADE_MS * 1_000_000f);
+                if (t >= 1f) {
+                    done.run();
+                    return;
+                }
+                view.setAlpha(1f - t);
+                view.postOnAnimation(this);
+            }
+        });
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        SplashScreen launch = SplashScreen.installSplashScreen(this);
+        // Only a cold start has a launch window to keep. A recreate (a renderer recovery) has none,
+        // and holding it would show the theme's own window colour until the page committed.
+        if (savedInstanceState == null) launch.setKeepOnScreenCondition(() -> !pageVisible);
+        launch.setOnExitAnimationListener(window -> {
+            if (ValueAnimator.areAnimatorsEnabled()) {
+                window.getView().animate().alpha(0f).setDuration(LAUNCH_WINDOW_FADE_MS)
+                    .withEndAction(window::remove).start();
+            } else {
+                fadeByFrameTime(window.getView(), window::remove);
+            }
+        });
+        new Handler(Looper.getMainLooper()).postDelayed(() -> pageVisible = true, LAUNCH_WINDOW_CAP_MS);
         // Apply the saved capture choice before the first frame. A device
         // where nobody switched "Block screenshots" on can be captured; disguise also
         // hides the Recents preview. SharedPreferences
@@ -106,7 +157,19 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
         // After super.onCreate, not before: the WebView this needs does not
         // exist until the bridge builds it there.
         if (bridge != null && bridge.getWebView() != null) {
+            // Before its first frame the WebView is an opaque black view under the system's
+            // launch window, and the launch window's fade-out uncovered that black. The window
+            // and the WebView take the ground the page last reported (its palette and theme, which
+            // the system's own launch window cannot know), the default palette's until it has.
+            int ground = LeaveCover.remembered(this, ContextCompat.getColor(this, R.color.splash_ground));
+            getWindow().setBackgroundDrawable(new ColorDrawable(ground));
+            bridge.getWebView().setBackgroundColor(ground);
             bridge.addWebViewListener(new WebViewListener() {
+                @Override
+                public void onPageCommitVisible(WebView view, String url) {
+                    pageVisible = true;
+                }
+
                 @Override
                 public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                     if (rendererGone) return true;
@@ -305,8 +368,22 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
         leaveCover.animate().cancel();
         leaveCover.setAlpha(1f);
         leaveCover.setBackgroundColor(LeaveCover.ground());
+        setTaskGround(true);
         leaveCover.bringToFront();
         leaveCover.setVisibility(View.VISIBLE);
+    }
+
+    /** The system draws a window of its own as the app grows back from the launcher, before the
+     * cover or the page can. The theme gives it the default palette's ground by system day or
+     * night; the page may be in another palette or theme, and the system reads that window's
+     * colour from the task description, so while a lock is set it carries the page's own ground.
+     * With no lock it goes back to the system's default, so it cannot go stale (Android 13+). */
+    @Override
+    public void setTaskGround(boolean covering) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
+        TaskDescription.Builder task = new TaskDescription.Builder();
+        if (covering) task.setBackgroundColor(LeaveCover.ground());
+        setTaskDescription(task.build());
     }
 
     @Override
@@ -348,13 +425,16 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
         // page's own visibility is ignored on Android for the same reason, so
         // this is the only report there is.
         String ownScreen = ownSystemUi.isOpen() ? "true" : "false";
+        String leaveArgs = ownScreen + ", " + SystemClock.elapsedRealtime();
         bridge.getWebView().evaluateJavascript(
-            "window.__lockOnLeaveFromNative && window.__lockOnLeaveFromNative(" + ownScreen + ");", null);
+            "window.__lockOnLeaveFromNative && window.__lockOnLeaveFromNative(" + leaveArgs + ");", null);
     }
 
     private void returnFromLeave() {
         if (!rendererGone && bridge != null && bridge.getWebView() != null) {
-            bridge.getWebView().evaluateJavascript("window.__lockOnReturnFromNative && window.__lockOnReturnFromNative();", null);
+            String returnArg = String.valueOf(SystemClock.elapsedRealtime());
+            bridge.getWebView().evaluateJavascript(
+                "window.__lockOnReturnFromNative && window.__lockOnReturnFromNative(" + returnArg + ");", null);
         }
         ScreenCapturePlugin.applyWindowFlags(this);
     }

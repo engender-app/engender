@@ -23,6 +23,7 @@
   import ReadGate from '$lib/components/kit/ReadGate.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
   import Field from '$lib/components/kit/Field.svelte';
+  import FieldProblem from '$lib/components/kit/FieldProblem.svelte';
   import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
   import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
@@ -52,12 +53,25 @@
     if (pendingOrder && (pendingOrder.length !== read.length || pendingOrder.join(' ') === read.join(' '))) pendingOrder = null;
   });
 
+  /* Set by a Save on a blank text, cleared by opening the sheet again; the line under the
+     field shows while it is set and the text is still blank. */
+  let triedBlank = $state(false);
+  /* `blank` and `fromRecord` run exactly when a sheet opens, so they are where the flag resets. */
   const comfortRecord = recordEditor<ComfortItem, { id?: string; text: string }>({
-    blank: () => ({ text: '' }),
-    fromRecord: (item) => ({ id: item.id, text: item.text }),
+    blank: () => {
+      triedBlank = false;
+      return { text: '' };
+    },
+    fromRecord: (item) => {
+      triedBlank = false;
+      return { id: item.id, text: item.text };
+    },
     async upsert(draft) {
       const text = draft.text.trim();
-      if (!text) return false;
+      if (!text) {
+        triedBlank = true;
+        return false;
+      }
       if (draft.id) await journal.comfortItems.editItem(draft.id, text);
       else await journal.comfortItems.addItem(text);
     },
@@ -246,9 +260,12 @@
             rows="2"
             placeholder={m.comfort_list_item_placeholder()}
             bind:value={editor.text}
+            aria-invalid={triedBlank && !editor.text.trim()}
+            aria-describedby={triedBlank && !editor.text.trim() ? 'comfort-item-problem' : undefined}
           ></textarea>
         {/snippet}
       </Field>
+      <FieldProblem id="comfort-item-problem" text={triedBlank && !editor.text.trim() ? m.text_needed() : null} />
     {/snippet}
   </RecordSheet>
 </div>

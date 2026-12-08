@@ -7,7 +7,7 @@
   import { m } from '$lib/paraglide/messages';
   import { liveList } from '$lib/data/live/journal.svelte';
   import { fmtDay } from '$lib/data/dates';
-  import { dateInputValueFromEpochDay } from '$lib/data/epochDay';
+  import { dateInputValueFromEpochDay, epochDayFromParam } from '$lib/data/epochDay';
   import type { Era } from '$lib/data/types';
   import EraSheet from '$lib/components/EraSheet.svelte';
   import Icon from '$lib/components/Icon.svelte';
@@ -46,12 +46,12 @@
   let requestedStart = $derived(page.url.searchParams.get('start'));
   let requestedEnd = $derived(page.url.searchParams.get('end'));
   $effect(() => {
-    const day = Number(requestedStart);
-    if (!sheet || requestedStart === null || !Number.isInteger(day)) return;
-    const endDay = Number(requestedEnd);
+    const day = epochDayFromParam(requestedStart);
+    if (!sheet || day === null) return;
+    const endDay = epochDayFromParam(requestedEnd);
     sheet?.open(null, {
       start: dateInputValueFromEpochDay(day),
-      end: requestedEnd !== null && Number.isInteger(endDay) ? dateInputValueFromEpochDay(endDay) : ''
+      end: endDay === null ? '' : dateInputValueFromEpochDay(endDay)
     });
     void replaceRoute('/settings/eras', { noScroll: true, keepFocus: true });
   });

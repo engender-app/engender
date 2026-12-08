@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { parseDecimal } from '$lib/data/numbers';
   import { offerUndo, undoable } from '$lib/stores/deleteUndo';
   import type { UndoableDelete } from '$lib/data/journal/undoableDelete';
   import { journalTextAutocomplete } from '$lib/platform';
@@ -49,7 +50,7 @@
   } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import { readCare, CARE_DOSE_TOTAL_WINDOW_DAYS } from '$lib/data/careReads';
-  import { fmtDay, intlLocale } from '$lib/data/dates';
+  import { fmtAmountText, fmtDay, intlLocale } from '$lib/data/dates';
   import { cycleTrackingVisible } from '$lib/data/cycleTracking';
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { matchDoseRoute } from '$lib/data/doseSchedule';
@@ -201,9 +202,9 @@
     return {
       id: row.entry.id,
       drug: row.entry.drug,
-      quantity: String(row.entry.quantity),
+      quantity: fmtAmountText(row.entry.quantity),
       unit: row.entry.unit,
-      dosesPerUnit: row.entry.dosesPerUnit === null ? '' : String(row.entry.dosesPerUnit),
+      dosesPerUnit: row.entry.dosesPerUnit === null ? '' : fmtAmountText(row.entry.dosesPerUnit),
       leadTimeDays: row.entry.leadTimeDays === null ? '' : String(row.entry.leadTimeDays),
       recordedDate: dateInputValueFromEpochDay(row.entry.recordedEpochDay),
       openedDate: row.entry.openedEpochDay === null ? '' : dateInputValueFromEpochDay(row.entry.openedEpochDay),
@@ -259,16 +260,16 @@
   async function saveStockEntry() {
     if (!stockEditor) return;
     const editor = stockEditor;
-    const quantity = parseFloat(stockEditor.quantity);
+    const quantity = parseDecimal(stockEditor.quantity);
     const drug = stockEditor.drug.trim();
     const unit = stockEditor.unit.trim();
-    if (isNaN(quantity) || !drug || !unit || !costDraftOk(stockEditor.cost)) return;
+    const perUnit = parseDecimal(stockEditor.dosesPerUnit);
+    const perUnitTyped = stockEditor.dosesPerUnit.trim() !== '';
+    if (isNaN(quantity) || !drug || !unit || !costDraftOk(stockEditor.cost) || (perUnitTyped && isNaN(perUnit))) return;
 
-    /* A number field hands over null once emptied; anything not above zero
-       is read as nothing typed, one dose per unit. A fraction is allowed:
-       0.5 is two pills to a dose. */
-    const perUnit = Number(stockEditor.dosesPerUnit);
-    const dosesPerUnit = stockEditor.dosesPerUnit !== null && stockEditor.dosesPerUnit !== '' && perUnit > 0 ? perUnit : null;
+    /* Blank, or anything not above zero, is read as nothing typed, one dose
+       per unit. A fraction is allowed: 0.5 is two pills to a dose. */
+    const dosesPerUnit = perUnitTyped && perUnit > 0 ? perUnit : null;
     const leadTime = parseInt(stockEditor.leadTimeDays, 10);
     const leadTimeDays = isNaN(leadTime) ? null : leadTime;
     const openedEpochDay = stockEditor.openedDate ? epochDayFromDateInputValue(stockEditor.openedDate) : null;
@@ -704,9 +705,9 @@
             <span class="care-regimen-drug">{blockName(lane.episode)}</span>
             <span class="care-regimen-detail"
               >{route === null
-                ? m.care_regimen_dose({ dose: String(lane.episode.dose), unit: lane.episode.doseUnit })
+                ? m.care_regimen_dose({ dose: fmtAmountText(lane.episode.dose), unit: lane.episode.doseUnit })
                 : m.care_regimen_dose_route({
-                    dose: String(lane.episode.dose),
+                    dose: fmtAmountText(lane.episode.dose),
                     unit: lane.episode.doseUnit,
                     route: route.charAt(0).toLowerCase() + route.slice(1)
                   })}</span
@@ -874,11 +875,13 @@
           {#snippet children(id)}
             <input
               class="input"
-              type="number"
+              type="text"
+              autocomplete={journalTextAutocomplete()}
               {id}
               name="stock-quantity"
               placeholder={m.stock_quantity_placeholder()}
               inputmode="decimal"
+              aria-invalid={stockEditor!.quantity.trim() !== '' && !Number.isFinite(parseDecimal(stockEditor!.quantity))}
               bind:value={stockEditor!.quantity}
             />
           {/snippet}
@@ -893,13 +896,13 @@
         {#snippet children(id)}
           <input
             class="input"
-            type="number"
+            type="text"
+            autocomplete={journalTextAutocomplete()}
             {id}
             name="stock-doses-per-unit"
-            min="0"
-            step="any"
             placeholder={m.stock_doses_per_unit_placeholder()}
             inputmode="decimal"
+            aria-invalid={stockEditor!.dosesPerUnit.trim() !== '' && !Number.isFinite(parseDecimal(stockEditor!.dosesPerUnit))}
             bind:value={stockEditor!.dosesPerUnit}
           />
         {/snippet}

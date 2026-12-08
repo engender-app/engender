@@ -16,3 +16,5 @@ unzip
 curl
 git
 ca-certificates
+clang-17
+lld-17

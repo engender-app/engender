@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The system's launch window, in the default palette's own ground (palettes.css, trans
+         light bg), so the window the system draws and the first frame the page draws are one
+         ground rather than the system's grey giving way to the app's. -->
+    <color name="splash_ground">#F4F8FB</color>
+</resources>

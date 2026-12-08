@@ -16,6 +16,7 @@
     "hair-removal-interaction-check": "Local Fedora run on 2026-10-12, excluding build; tests/guards/hair-removal-interaction-check.mjs",
     "feedback-concealment-check": "Provisional 30-second estimate pending hosted measurement; mounted Chromium proof on 2026-10-14",
     "lock-leaves-nothing-check": "Provisional 90-second estimate pending hosted measurement; local Chromium dev-server proof on 2026-11-15",
+    "amount-comma-check": "Local Fedora run on 2026-12-08, excluding build; tests/guards/amount-comma-check.mjs",
     "wear-entry-check": "Local Fedora run on 2026-10-14, excluding build; tests/guards/wear-entry-check.mjs",
     "in-place-scroll-check": "Local Fedora run on 2026-10-15, dev server; tests/guards/in-place-scroll-check.mjs",
     "deep-link-consumption-check": "Provisional 30-second estimate pending hosted measurement; mounted Chromium proof on 2026-10-15",
@@ -33,7 +34,11 @@
     "restore-preferences-check": "Local measurement 2026-11-17, one passing run, pending hosted measurement",
     "search-return-privacy": "Local measurement 2026-11-17, one passing run, pending hosted measurement",
     "reset-restart-check": "Local measurement 2026-11-17, one passing run, pending hosted measurement",
-    "public-demo-check": "Provisional 60-second estimate pending hosted measurement; build estimated from the demo build"
+    "public-demo-check": "Provisional 60-second estimate pending hosted measurement; build estimated from the demo build",
+    "name-refusals-check": "Provisional 60-second estimate pending hosted measurement; one local Chromium run on 2026-12-08",
+    "long-names-check": "Provisional 90-second estimate pending hosted measurement; one local Chromium run on 2026-12-08",
+    "gate-retry-other-tab": "Local measurement 2026-12-08, one passing run, pending hosted measurement",
+    "unlock-opening-check": "Local measurement 2026-12-08, three passing runs (47.7, 48.0, 47.7 s), pending hosted measurement"
   },
   "method": "Sum observed attempts, excluding builds; retain retry costs. Build estimates round the largest observed build cost up to whole seconds. demo-worker-startup uses a provisional 10-second estimate pending hosted measurement. pending-unlock-lock-check uses a provisional 60-second estimate pending hosted measurement. bfcache-journal-check uses a provisional 60-second estimate pending hosted measurement.",
   "builds": {
@@ -96,13 +101,17 @@
     "milestone-celebration-check": 30,
     "regimen-editor-check": 16.43,
     "document-import-check": 14.12,
+    "unplayable-media-pickers": 5.57,
+    "entry-step-stops-recording": 8.28,
     "lab-entry-check": 17.73,
+    "amount-comma-check": 6,
     "wear-entry-check": 6,
     "leave-lock-check": 11.66,
     "date-picker-check": 260.39,
     "date-picker-motion": 32.67,
     "time-picker-check": 34.94,
     "sheet-focus-check": 22.4,
+    "sheet-back-check": 12,
     "no-auto-keyboard": 25.17,
     "dose-editor-copy-check": 10.93,
     "dose-save-check": 19.95,
@@ -137,11 +146,14 @@
     "boot-error-alone": 15.04,
     "restore-previous-journal": 41.98,
     "public-demo-check": 60,
+    "long-names-check": 90,
+    "name-refusals-check": 60,
     "device-recovery-check": 19.76,
     "settings-erase-check": 81.24,
     "save-and-failure-check": 30,
     "pending-unlock-lock-check": 60,
     "bfcache-journal-check": 60,
+    "gate-retry-other-tab": 12,
     "android-door-motion": 24.61,
     "milestone-era-handoff-check": 9.72,
     "hair-removal-interaction-check": 90.71,
@@ -159,7 +171,8 @@
     "pin-credential-contention": 438,
     "restore-preferences-check": 70,
     "search-return-privacy": 6,
-    "reset-restart-check": 403
+    "reset-restart-check": 403,
+    "unlock-opening-check": 48
   },
   "attempts": {
     "blind-edge-padding-check": [
@@ -265,8 +278,17 @@
     "document-import-check": [
       14.12
     ],
+    "unplayable-media-pickers": [
+      5.57
+    ],
+    "entry-step-stops-recording": [
+      8.28
+    ],
     "lab-entry-check": [
       17.73
+    ],
+    "amount-comma-check": [
+      6
     ],
     "wear-entry-check": [
       6
@@ -385,6 +407,12 @@
       41.98
     ],
     "public-demo-check": [
+      60
+    ],
+    "long-names-check": [
+      90
+    ],
+    "name-refusals-check": [
       60
     ],
     "device-recovery-check": [

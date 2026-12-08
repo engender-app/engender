@@ -126,6 +126,22 @@ describe('runFolderSync', () => {
     assert.equal(row.updated_at, stamp);
   });
 
+  test('a backup an older build sealed from the saved password as saved still merges', async () => {
+    const { a, b } = await twoDevices();
+    const { uuid } = await firstEntry(a.driver);
+    await a.driver.run("UPDATE entry SET note = 'sealed the old way', updated_at = ? WHERE uuid = ?", [Date.now() + 60_000, uuid]);
+    const read = folderHolds(await autoExport(a, OTHER_KEY), 5600);
+    // The normalized derivation opens nothing; only the as-saved one (raw: true) holds the old key.
+    vi.mocked(nativeAutoExport.deriveKey).mockImplementation(async (options) => ({
+      key: base64(options.raw ? OTHER_KEY : SAVED_KEY)
+    }));
+
+    const result = await runFolderSync(ready, { merge: (contents) => b.journal.archive.merge(contents), read });
+
+    assert.deepEqual(result, { outcome: 'merged', modifiedAt: 5600 });
+    assert.equal((await firstEntry(b.driver)).note, 'sealed the old way');
+  });
+
   test('an archive locked with another password is reported and moved past, and nothing is written', async () => {
     const { a, b } = await twoDevices();
     const before = await firstEntry(b.driver);

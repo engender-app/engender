@@ -105,6 +105,20 @@ const BASE = `http://localhost:${address.port}`;
 
 const browser = await launchChromium();
 const page = await (await browser.newContext({ viewport: { width: 440, height: 940 } })).newPage();
+/* A sheet keeps a history entry while it is up (overlayLock.ts) and takes it off with an
+   asynchronous history.back() once it has closed. A page.goto fired in the same few
+   milliseconds, which no person manages, is cancelled by that back (net::ERR_ABORTED). So
+   every goto first waits for the sheet's entry to be gone; a sheet still in its exit
+   transition is in the DOM but no longer owns it. At most 2 s, after which it goes ahead as
+   before, which is also what a flow that leaves with a sheet really open pays. */
+const gotoNow = page.goto.bind(page);
+page.goto = async (...args) => {
+  await page.waitForFunction(
+    () => !(history.state && typeof history.state === 'object' && 'engender:overlay' in history.state),
+    null, { timeout: 2000 }
+  ).catch(() => {});
+  return gotoNow(...args);
+};
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 

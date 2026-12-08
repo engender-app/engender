@@ -1,0 +1,33 @@
+# Version updates, once a week and grouped so a week is one PR per ecosystem.
+# Security updates are separate and stay on. A grouped gradle PR fails CI until
+# android/gradle/verification-metadata.xml is regenerated on its branch, and
+# fastlane is not covered here: it is bumped by hand. Both are described in
+# CONTRIBUTING.md, Dependency bumps.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      npm:
+        patterns: ['*']
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      gradle:
+        patterns: ['*']
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/wasm
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      github-actions:
+        patterns: ['*']

@@ -172,7 +172,7 @@ public class AutoExportPlugin extends Plugin {
                 return;
             }
             try {
-                passwordStore().write(password);
+                passwordStore().write(normalizedPassword(password));
                 invalidateStage();
                 call.resolve();
             } catch (Exception e) {
@@ -192,14 +192,27 @@ public class AutoExportPlugin extends Plugin {
         String typed = call.getString("password");
         try {
             String saved = passwordStore().read();
-            boolean matches = typed != null && saved != null && java.security.MessageDigest.isEqual(
-                typed.getBytes(StandardCharsets.UTF_8), saved.getBytes(StandardCharsets.UTF_8));
+            boolean matches = passwordsMatch(typed, saved);
             JSObject out = new JSObject();
             out.put("matches", matches);
             call.resolve(out);
         } catch (Exception e) {
             call.reject(message(e), e);
         }
+    }
+
+    /** A password is the same visible text precomposed (NFC) or decomposed (NFD), so what is
+        saved and what seals an archive is the NFC form. */
+    static String normalizedPassword(String password) {
+        return java.text.Normalizer.normalize(password, java.text.Normalizer.Form.NFC);
+    }
+
+    /** A typed password is the saved one in either spelling. A password saved before
+        normalization stays as it was, so the check normalizes both sides. */
+    static boolean passwordsMatch(String typed, String saved) {
+        return typed != null && saved != null && java.security.MessageDigest.isEqual(
+            normalizedPassword(typed).getBytes(StandardCharsets.UTF_8),
+            normalizedPassword(saved).getBytes(StandardCharsets.UTF_8));
     }
 
     /**
@@ -233,7 +246,11 @@ public class AutoExportPlugin extends Plugin {
             }
 
             byte[] salt = Base64.decode(saltBase64, Base64.DEFAULT);
-            byte[] derived = deriveArchiveKey(password, salt);
+            /* {@code raw} opens a backup an older build sealed from the password as saved,
+               before normalization. */
+            byte[] derived = Boolean.TRUE.equals(call.getBoolean("raw"))
+                ? deriveArchiveKeyAsSaved(password, salt)
+                : deriveArchiveKey(password, salt);
 
             JSObject out = new JSObject();
             out.put("key", Base64.encodeToString(derived, Base64.NO_WRAP));
@@ -248,6 +265,11 @@ public class AutoExportPlugin extends Plugin {
         list here for a caller's numbers to occupy. Only the salt, which is
         per-archive and random, still comes from outside. */
     public static byte[] deriveArchiveKey(String password, byte[] salt) {
+        return deriveArchiveKeyAsSaved(normalizedPassword(password), salt);
+    }
+
+    /** The derivation older builds made, from the password's bytes as saved. */
+    public static byte[] deriveArchiveKeyAsSaved(String password, byte[] salt) {
         return deriveArgon2id(
             password, salt, ARCHIVE_KDF_MEMORY_SIZE, ARCHIVE_KDF_ITERATIONS, ARCHIVE_KDF_PARALLELISM, ARCHIVE_KDF_HASH_LENGTH);
     }

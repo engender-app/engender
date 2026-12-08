@@ -4,7 +4,6 @@
    both a share File and a download URL require the finished archive. */
 
 import { isNative } from '../../platform';
-import { nameSlug } from '../fold';
 import { dateInputValueFromEpochDay, todayEpochDay } from '../epochDay';
 import { ARCHIVE_FILE_EXTENSION } from './container';
 
@@ -19,23 +18,21 @@ type Sharing = {
   share?: (data: { files: File[]; title?: string }) => Promise<void>;
 };
 
-/** `journal-name-journal-2026-08-11.gnd`, or `journal-...` when the journal has no display
-    name. Folded and stripped rather than percent-escaped: it passes through a share sheet,
-    a file picker, and whatever filesystem is on the other side. The extension is the
-    caller's, because the plain export writes the same name with `.csv` and `.json` (F22). */
-export function exportFileName(name: string, extension: string, epochDay: number = todayEpochDay(), disguised = false): string {
-  if (disguised) return `backup-${dateInputValueFromEpochDay(epochDay)}${extension}`;
-  const slug = nameSlug(name);
-  return `${slug ? `${slug}-` : ''}journal-${dateInputValueFromEpochDay(epochDay)}${extension}`;
+/** `backup-2026-08-11.gnd`. The name carries neither the journal's name nor the app's: the
+    file lands in Downloads, a share sheet or a cloud folder where anyone with the phone can
+    read it. The extension is the caller's, because the plain export writes the same name
+    with `.csv` and `.json` (F22). */
+export function exportFileName(extension: string, epochDay: number = todayEpochDay()): string {
+  return `backup-${dateInputValueFromEpochDay(epochDay)}${extension}`;
 }
 
-/** A backup written into the backup folder: the export name, prefixed and stamped to the
+/** A backup written into the backup folder: `backup-auto-`, then the date and a stamp to the
     second, so a second backup on the same day is a second file. Android's and the web
     build's backups are named alike. */
-export function backupFileName(name: string, at: number, disguised: boolean): string {
-  const base = exportFileName(name, ARCHIVE_FILE_EXTENSION, undefined, disguised).slice(0, -ARCHIVE_FILE_EXTENSION.length);
+export function backupFileName(at: number): string {
+  const day = dateInputValueFromEpochDay(todayEpochDay());
   const stamp = new Date(at).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-  return `auto-${base}-${stamp}${ARCHIVE_FILE_EXTENSION}`;
+  return `backup-auto-${day}-${stamp}${ARCHIVE_FILE_EXTENSION}`;
 }
 
 export async function deliverFile(file: {

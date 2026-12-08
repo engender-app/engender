@@ -128,6 +128,10 @@ describe('the surfaces', () => {
          Field, this names the group below it" comment - a legend and a hint over a control that isn't this
          component's to own. */
       'FieldGroupHeading.svelte',
+      /* Not a surface: the one line a sheet shows under a field when Save did nothing or would
+         not (a blank name, a name already taken, an overlapping era). A Notice-shaped warning
+         that clips open and shut, shared by the comfort, tag, body-region, scale and era sheets. */
+      'FieldProblem.svelte',
       'ListCard.svelte',
       'ListRow.svelte',
       'MoodChips.svelte',

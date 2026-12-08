@@ -30,6 +30,11 @@
     "holds": "an undisguised unlock draws Today's sun, still, on a field whose edge cuts no ring where the window allows it (390x844, desktop) and that arrives at its height; a disguised one draws none of the flag at the base's height, by DOM and pixels on every palette and theme; gates that are not unlocks keep their titles; the accessible name, focus order and no scroll at 360x640, 360x568 and 320x568 hold"
   },
   {
+    "name": "unlock-opening-check",
+    "tier": "dev",
+    "holds": "an unlock landing on Today or Settings holds the gate's sun still; one landing on Journal or Look back closes the gate's rings over frames on the opening's clock rather than dropping them on its first frame; a disguised unlock changes the field's colour over frames; under reduced motion the unlock is one crossfade of the whole window with nothing named; a lock inside the opening brings the gate back from how far it had faded"
+  },
+  {
     "name": "dilation-schedule-action",
     "tier": "dev",
     "holds": "the dilation schedule's edit action, keyboard editor and its empty and deleted states"
@@ -264,6 +269,11 @@
     "holds": "independent episode and schedule edits, retained drafts, failed writes, pending saves, pause and end actions, route discard and lock concealment"
   },
   {
+    "name": "unplayable-media-pickers",
+    "tier": "dev",
+    "holds": "a picked voice or video file is kept only when a media element reads a finite duration above zero from it: a text file named .mp4, a 0-byte .mp3 and a PNG named .mp3 are refused with the existing toast, a real MP4 signature that will not decode says the format is the problem, a WAV and a MediaRecorder WebM are kept"
+  },
+  {
     "name": "document-import-check",
     "tier": "dev",
     "holds": "document import field order, saved values, owner links, draft dismissal, failures and privacy in English and Polish"
@@ -277,6 +287,11 @@
     "name": "lab-entry-check",
     "tier": "dev",
     "holds": "lab result field order, saved values typed key by key, draft dismissal, failures and privacy in English and Polish"
+  },
+  {
+    "name": "amount-comma-check",
+    "tier": "dev",
+    "holds": "with the browser in English and the app in Polish, 1,5 typed into a lab value and a regimen dose saves 1.5, and a trailing comma stays while typing"
   },
   {
     "name": "wear-entry-check",
@@ -331,7 +346,17 @@
   {
     "name": "bfcache-journal-check",
     "tier": "built",
-    "holds": "real BFCache Back and Forward restore journal reads and writes, including a held admitted save through navigation and reload, another navigation during a held private reopen and its late reply, without bypassing lock policy or retaining obsolete workers"
+    "holds": "real BFCache Back and Forward restore journal reads and writes, including a held admitted save through navigation and reload, another navigation during a held private reopen and its late reply, without bypassing lock policy or retaining obsolete workers; every return (unlocked, timed-lock and reduced motion) is sampled each frame for 1.5 s: the app root fades back in with no opacity step above 0.6 and at least 3 half-faded frames (locked included, gate fades), reduced motion fades over --dur-crossfade the same way, and no CSS entrance of a screen plays over the restored app"
+  },
+  {
+    "name": "name-refusals-check",
+    "tier": "built",
+    "holds": "a blank comfort item, tag, tag group, body region or custom scale name is refused with a line under the field and the sheet stays open; a tag or scale named like another (ignoring case, surrounding spaces, and a built-in's shown name) or a rename onto a sibling is refused the same way"
+  },
+  {
+    "name": "long-names-check",
+    "tier": "built",
+    "holds": "a 10,000-character name with no spaces stays inside its row or card at 1280, 390 and 320 in a tag (manager row and entry picker chip), a custom scale, a body region, a milestone and an appointment's place and note: the screen's scroll region does not grow past its width and no button leaves the viewport"
   },
   {
     "name": "date-picker-check",
@@ -357,6 +382,11 @@
       "light",
       "--gate"
     ]
+  },
+  {
+    "name": "sheet-back-check",
+    "tier": "built",
+    "holds": "browser Back closes a clean sheet and asks Discard / Keep editing over typed text, the page and its history stay put, Forward reopens no sheet, Escape, the scrim and Back leave no inert region or scroll lock, Escape and the scrim over typed text ask too, a scrim tap with the date picker open raises no error, and a delete question opens over the dose sheet so Back and Cancel leave the sheet and its change in place"
   },
   {
     "name": "sheet-focus-check",
@@ -489,6 +519,11 @@
     ]
   },
   {
+    "name": "entry-step-stops-recording",
+    "tier": "built",
+    "holds": "moving to an earlier step of a new entry while recording ends the microphone track and keeps the take, and a take still waiting on the permission prompt is cancelled"
+  },
+  {
     "name": "radio-groups-gallery",
     "tier": "built",
     "holds": "radio groups select by keyboard and the mood faces have full targets (a guard despite its name)",
@@ -600,6 +635,12 @@
     "name": "device-recovery-check",
     "tier": "built",
     "holds": "recovery after real key loss, against a production build, where the first run is real",
+    "build": "production"
+  },
+  {
+    "name": "gate-retry-other-tab",
+    "tier": "built",
+    "holds": "against a production build, a passphrase journal locked immediately and unlocked in a second tab leaves the first tab's unlock failing with nothing written; Try opening again returns to the passphrase gate and never opens the journal by itself, and once the second tab is closed the passphrase there opens it without a reload",
     "build": "production"
   },
   {

@@ -28,7 +28,9 @@ export const BIOMETRIC_OUTCOMES = [
   /** Too many rejections; the sensor refuses more attempts for a while. */
   'lockedOut',
   /** No lock screen at all, so there is nothing to fall back to. */
-  'noDeviceCredential'
+  'noDeviceCredential',
+  /** A fingerprint was enrolled after the journal was bound, so the sensor is not offered. */
+  'biometricsChanged'
 ] as const;
 
 /* BiometricOutcome stays exported only for its own test. */
@@ -65,7 +67,9 @@ const WAYS_FORWARD: Record<BiometricOutcome, WayForward> = {
   /* A lockout is the sensor refusing more attempts, so the way through is
      the credential the lockout does not cover, not another finger. */
   lockedOut: 'deviceCredential',
-  noDeviceCredential: 'setDeviceLock'
+  noDeviceCredential: 'setDeviceLock',
+  /* The sensor no longer counts, so the credential is the only way and is what is offered. */
+  biometricsChanged: 'deviceCredential'
 };
 
 const KNOWN = new Set<string>(BIOMETRIC_OUTCOMES);

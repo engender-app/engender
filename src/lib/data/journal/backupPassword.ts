@@ -28,10 +28,15 @@ export function makeBackupPasswordStore(driver: SqliteDriver): BackupPasswordSto
   };
   return {
     hasBackupPassword: async () => (await read()) !== null,
-    backupPasswordMatches: async (typed) => (await read()) === typed,
+    /* Either spelling of the same text is the saved password; a password saved before
+       normalization stays as saved, which is how archives sealed by older builds still open. */
+    backupPasswordMatches: async (typed) => {
+      const saved = await read();
+      return saved !== null && saved.normalize('NFC') === typed.normalize('NFC');
+    },
     readBackupPassword: read,
     async setBackupPassword(password) {
-      const value = JSON.stringify(password);
+      const value = JSON.stringify(password.normalize('NFC'));
       await driver.run('INSERT INTO pref (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = ?', [
         KEY, value, value
       ]);

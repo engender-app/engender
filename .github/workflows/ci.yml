@@ -54,15 +54,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref }}
+          persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version-file: .nvmrc
       - run: node scripts/screenshots.mjs --check
 
-  # SQLite, the Tesseract core and pdf.js's OpenJPEG decoder, built from
-  # source with Debian's Emscripten (wasm/build.sh) in place of npm's copies,
-  # so F-Droid can rebuild the same bytes. Every job that installs the npm
-  # dependencies takes this build through .github/actions/wasm.
+  # SQLite, the Tesseract core, pdf.js's OpenJPEG decoder and hash-wasm,
+  # built from source with Debian's Emscripten and clang (wasm/build.sh) in
+  # place of npm's copies, so F-Droid can rebuild the same bytes. Every job
+  # that installs the npm dependencies takes this build through
+  # .github/actions/wasm.
   wasm:
     name: WebAssembly from source
     needs: screenshots
@@ -72,6 +74,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref }}
+          persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version-file: .nvmrc
@@ -99,6 +102,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref }}
+          persist-credentials: false
           # Deep, with the tags, because release.yml calls this workflow against
           # a tag and a shallow checkout has none: app-version.mjs would resolve
           # a development version, svelte.config.js would leave the build id on
@@ -176,6 +180,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref }}
+          persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
@@ -276,6 +281,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref }}
+          persist-credentials: false
           # Deep, with the tags, because release.yml calls this workflow against
           # a tag and a shallow checkout has none: app-version.mjs would resolve
           # a development version, svelte.config.js would leave the build id on
@@ -372,6 +378,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref }}
+          persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
@@ -445,6 +452,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref }}
+          persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version-file: .nvmrc

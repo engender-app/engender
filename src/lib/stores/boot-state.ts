@@ -17,7 +17,7 @@ type BootStatus =
 bug-report control. SQLITE_NOTADB covers an unreadable file or wrong key
 (ADR-0020). Separate old schemas, Android plaintext and engine failures.
 Offer retry when storage is full so the user can free space first. */
-export type BootFailure = 'unreadable' | 'below-baseline' | 'android-plaintext' | 'engine' | 'engine-too-old' | 'storage-full' | 'open-elsewhere' | 'unknown';
+export type BootFailure = 'unreadable' | 'below-baseline' | 'android-plaintext' | 'engine' | 'engine-too-old' | 'storage-full' | 'open-elsewhere' | 'private-window' | 'unknown';
 
 
 interface BootShape {
@@ -178,8 +178,11 @@ function needsSetup(state: BootState, options: SetupUnlockOptions = {}): NeedsSe
   };
 }
 
+/* From an error too: a failure screen's retry that holds no key (the unlock that failed to
+   reopen the journal let its key go) starts the survey over and ends at the gate, where the
+   secret is asked for again. */
 function needsUnlock(state: BootState, options: SetupUnlockOptions = {}): NeedsUnlockState {
-  if (state.status !== 'booting' && state.status !== 'needs-unlock') invalidTransition(state, 'needs-unlock');
+  if (state.status !== 'booting' && state.status !== 'needs-unlock' && state.status !== 'error') invalidTransition(state, 'needs-unlock');
   const accessMode = options.accessMode ?? state.accessMode;
   return {
     status: 'needs-unlock',

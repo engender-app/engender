@@ -234,6 +234,27 @@ body {
   --nav-bar-pad: 4px;
 }
 
+/* A history return: the root is held at opacity 0 from pagehide (the inline
+   style, instant) and comes back once the journal has reopened, so what
+   arrives is one fade rather than a whole screen in a single frame. */
+.app.is-returning {
+  animation: app-return var(--dur-med) var(--ease-out) backwards;
+}
+@keyframes app-return { from { opacity: 0; } to { opacity: 1; } }
+/* Reduced motion keeps the fade, over --dur-crossfade, which the 1ms clamp does
+   not reach: the return moves nothing, and a whole app cut in is the yank this
+   fade exists to remove (substitute, never delete). */
+html[data-a11y-motion='reduce'] .app.is-returning {
+  animation-duration: var(--dur-crossfade) !important;
+  animation-timing-function: linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app.is-returning {
+    animation-duration: var(--dur-crossfade) !important;
+    animation-timing-function: linear;
+  }
+}
+
 /* The gates and onboarding, which render instead of the app and have no bar
    floating over them. The clearance above is the bar's
    height plus its float gap plus the inset plus a breath; on a screen with
@@ -973,6 +994,176 @@ html[data-blind-scroll='enter']::view-transition-new(blind) {
   from { opacity: var(--nil-opacity); transform: translateY(calc(-1 * var(--part-travel, 12px))); }
 }
 
+/* Every rule written for a view-transition-class, by name, for a WebView without that
+   property (before Chromium 125: the emulator's 124, above the app's floor of 104). There a
+   rule written for *.field-part, *.sun-ring or *.sun-shared-ring is dropped whole. Parts
+   fell under the blind (the wordmark was hidden for the whole unlock into Today and
+   appeared in one frame at its end), and the gate's rings had no z-index and no close
+   animation, so the sun vanished in one frame. This block repeats the normal-path rules for
+   the field parts, the sun rings and the shared sun; fieldBlind names at most CARRIED_PARTS
+   parts and CARRIED_RINGS rings per side. The reduced-motion copies sit in a second block
+   after the reduced-motion rules, because at equal specificity the later rule wins.
+   tests/node/ui/motion-system.test.ts fails if a class rule has no copy here, or a copy
+   has no class rule. */
+@supports not (view-transition-class: a) {
+  ::view-transition-group(fp-a-0),
+  ::view-transition-group(fp-a-1),
+  ::view-transition-group(fp-a-2),
+  ::view-transition-group(fp-a-3),
+  ::view-transition-group(fp-a-4),
+  ::view-transition-group(fp-a-5),
+  ::view-transition-group(fp-a-6),
+  ::view-transition-group(fp-a-7),
+  ::view-transition-group(fp-a-8),
+  ::view-transition-group(fp-a-9),
+  ::view-transition-group(fp-a-10),
+  ::view-transition-group(fp-a-11),
+  ::view-transition-group(fp-b-0),
+  ::view-transition-group(fp-b-1),
+  ::view-transition-group(fp-b-2),
+  ::view-transition-group(fp-b-3),
+  ::view-transition-group(fp-b-4),
+  ::view-transition-group(fp-b-5),
+  ::view-transition-group(fp-b-6),
+  ::view-transition-group(fp-b-7),
+  ::view-transition-group(fp-b-8),
+  ::view-transition-group(fp-b-9),
+  ::view-transition-group(fp-b-10),
+  ::view-transition-group(fp-b-11) { z-index: 4; }
+  ::view-transition-old(fp-a-0),
+  ::view-transition-old(fp-a-1),
+  ::view-transition-old(fp-a-2),
+  ::view-transition-old(fp-a-3),
+  ::view-transition-old(fp-a-4),
+  ::view-transition-old(fp-a-5),
+  ::view-transition-old(fp-a-6),
+  ::view-transition-old(fp-a-7),
+  ::view-transition-old(fp-a-8),
+  ::view-transition-old(fp-a-9),
+  ::view-transition-old(fp-a-10),
+  ::view-transition-old(fp-a-11) {
+    animation:
+      field-part-out var(--dur-fast) var(--ease-in-out) both,
+      blind-lead var(--blind-dur, var(--dur-slow)) var(--blind-ease, var(--ease-out)) both;
+  }
+  ::view-transition-new(fp-b-0),
+  ::view-transition-new(fp-b-1),
+  ::view-transition-new(fp-b-2),
+  ::view-transition-new(fp-b-3),
+  ::view-transition-new(fp-b-4),
+  ::view-transition-new(fp-b-5),
+  ::view-transition-new(fp-b-6),
+  ::view-transition-new(fp-b-7),
+  ::view-transition-new(fp-b-8),
+  ::view-transition-new(fp-b-9),
+  ::view-transition-new(fp-b-10),
+  ::view-transition-new(fp-b-11) {
+    animation:
+      field-part-in var(--dur-fast) var(--ease-in-out) var(--dur-fast) both,
+      part-follow var(--blind-dur, var(--dur-slow)) var(--blind-ease, var(--ease-out)) both;
+  }
+
+  ::view-transition-group(sun-a-0),
+  ::view-transition-group(sun-a-1),
+  ::view-transition-group(sun-a-2),
+  ::view-transition-group(sun-a-3),
+  ::view-transition-group(sun-a-4),
+  ::view-transition-group(sun-a-5),
+  ::view-transition-group(sun-a-6),
+  ::view-transition-group(sun-a-7),
+  ::view-transition-group(sun-b-0),
+  ::view-transition-group(sun-b-1),
+  ::view-transition-group(sun-b-2),
+  ::view-transition-group(sun-b-3),
+  ::view-transition-group(sun-b-4),
+  ::view-transition-group(sun-b-5),
+  ::view-transition-group(sun-b-6),
+  ::view-transition-group(sun-b-7) { z-index: 5; }
+  ::view-transition-old(sun-a-0),
+  ::view-transition-old(sun-a-1),
+  ::view-transition-old(sun-a-2),
+  ::view-transition-old(sun-a-3),
+  ::view-transition-old(sun-a-4),
+  ::view-transition-old(sun-a-5),
+  ::view-transition-old(sun-a-6),
+  ::view-transition-old(sun-a-7) {
+    animation:
+      sun-ring-close var(--dur-fast) var(--ease-in-out) both,
+      blind-lead var(--blind-dur, var(--dur-slow)) var(--blind-ease, var(--ease-out)) both;
+  }
+  ::view-transition-new(sun-b-0),
+  ::view-transition-new(sun-b-1),
+  ::view-transition-new(sun-b-2),
+  ::view-transition-new(sun-b-3),
+  ::view-transition-new(sun-b-4),
+  ::view-transition-new(sun-b-5),
+  ::view-transition-new(sun-b-6),
+  ::view-transition-new(sun-b-7) {
+    animation: sun-ring-open var(--dur-sun-open) var(--ease-out) both;
+  }
+  html[data-blind-scroll='enter']::view-transition-new(sun-b-0),
+  html[data-blind-scroll='enter']::view-transition-new(sun-b-1),
+  html[data-blind-scroll='enter']::view-transition-new(sun-b-2),
+  html[data-blind-scroll='enter']::view-transition-new(sun-b-3),
+  html[data-blind-scroll='enter']::view-transition-new(sun-b-4),
+  html[data-blind-scroll='enter']::view-transition-new(sun-b-5),
+  html[data-blind-scroll='enter']::view-transition-new(sun-b-6),
+  html[data-blind-scroll='enter']::view-transition-new(sun-b-7) {
+    animation-name: sun-ring-open, part-follow;
+    animation-duration: var(--dur-sun-open), var(--blind-dur, var(--dur-slow));
+    animation-timing-function: var(--ease-out), var(--blind-ease, var(--ease-out));
+  }
+  ::view-transition-group(sun-shared-0),
+  ::view-transition-group(sun-shared-1),
+  ::view-transition-group(sun-shared-2),
+  ::view-transition-group(sun-shared-3),
+  ::view-transition-group(sun-shared-4),
+  ::view-transition-group(sun-shared-5),
+  ::view-transition-group(sun-shared-6),
+  ::view-transition-group(sun-shared-7) {
+    z-index: 5;
+    animation-duration: var(--blind-dur, var(--dur-slow));
+    animation-timing-function: var(--ease-out);
+  }
+  ::view-transition-old(sun-shared-0),
+  ::view-transition-old(sun-shared-1),
+  ::view-transition-old(sun-shared-2),
+  ::view-transition-old(sun-shared-3),
+  ::view-transition-old(sun-shared-4),
+  ::view-transition-old(sun-shared-5),
+  ::view-transition-old(sun-shared-6),
+  ::view-transition-old(sun-shared-7) { opacity: 0; animation: none; }
+  ::view-transition-new(sun-shared-0),
+  ::view-transition-new(sun-shared-1),
+  ::view-transition-new(sun-shared-2),
+  ::view-transition-new(sun-shared-3),
+  ::view-transition-new(sun-shared-4),
+  ::view-transition-new(sun-shared-5),
+  ::view-transition-new(sun-shared-6),
+  ::view-transition-new(sun-shared-7) { opacity: 1; animation: none; }
+  html[data-blind-scroll='enter']::view-transition-new(sun-shared-0),
+  html[data-blind-scroll='enter']::view-transition-new(sun-shared-1),
+  html[data-blind-scroll='enter']::view-transition-new(sun-shared-2),
+  html[data-blind-scroll='enter']::view-transition-new(sun-shared-3),
+  html[data-blind-scroll='enter']::view-transition-new(sun-shared-4),
+  html[data-blind-scroll='enter']::view-transition-new(sun-shared-5),
+  html[data-blind-scroll='enter']::view-transition-new(sun-shared-6),
+  html[data-blind-scroll='enter']::view-transition-new(sun-shared-7) {
+    animation: blind-scroll-in var(--blind-dur, var(--dur-slow)) var(--blind-ease, var(--ease-out)) both;
+  }
+  html[data-blind-scroll='exit']::view-transition-old(sun-shared-0),
+  html[data-blind-scroll='exit']::view-transition-old(sun-shared-1),
+  html[data-blind-scroll='exit']::view-transition-old(sun-shared-2),
+  html[data-blind-scroll='exit']::view-transition-old(sun-shared-3),
+  html[data-blind-scroll='exit']::view-transition-old(sun-shared-4),
+  html[data-blind-scroll='exit']::view-transition-old(sun-shared-5),
+  html[data-blind-scroll='exit']::view-transition-old(sun-shared-6),
+  html[data-blind-scroll='exit']::view-transition-old(sun-shared-7) {
+    opacity: 1;
+    animation: blind-scroll-out var(--blind-dur, var(--dur-slow)) var(--blind-ease, var(--ease-out)) both;
+  }
+}
+
 /* Scope the shorter blind ride to Home to Entry via mood pick.
    The blank corner follows the blind's settling edge, so shorten
    blind-lead, blind-follow and blind-slide through --blind-dur.
@@ -1097,11 +1288,64 @@ html[data-nav='container']::view-transition-new(screen) {
    over --dur-slow. Gate text and the page ride the edge. The sun
    opens outer ring first, or stays still if the gate already shows it.
    Keep the gate in place under the reveal. */
+/* Out, then in, as the container does: the gate's page fades on the edge it rides and
+   Today's waits for it, rather than the two pages crossing at half opacity in the same place
+   for three frames. The gate's page rides the growing edge down on the edge's own clock, or
+   the field covered its top line while it faded. */
 html[data-nav='open']::view-transition-old(screen) {
-  animation-name: screen-fade-away;
+  animation-name: screen-fade-away, blind-lead;
+  animation-duration: var(--dur-fast), var(--blind-dur, var(--dur-slow));
+  animation-timing-function: var(--ease-in-out), var(--blind-ease, var(--ease-out));
 }
+/* Both fades ease in and out: on --ease-out the first frame of each carried a third of it,
+   which read as the page cutting rather than fading. */
 html[data-nav='open']::view-transition-new(screen) {
   animation-name: screen-crossfade, blind-follow;
+  animation-delay: var(--dur-fast), 0s;
+  animation-timing-function: var(--ease-in-out), var(--ease-out);
+}
+/* The tab bar is Today's and arrives with Today's page, not over the gate's foot. A block,
+   so it comes up from its own edge, opaque: faded, it was a translucent bar over Today's rows
+   for five frames. Pinned to the main thread with the field, or on a WebView busy mounting
+   Today it moved on the compositor while the field and both pages stood still. */
+html[data-nav='open']::view-transition-new(nav) {
+  animation: nav-arrive var(--dur-med) var(--ease-out) var(--dur-fast) both;
+}
+@keyframes nav-arrive {
+  from { translate: 0 calc(100% + var(--space-2) + var(--inset-bottom, 0px)); outline-offset: var(--pin-from); }
+  to { translate: 0 0; outline-offset: var(--pin-to); }
+}
+/* A field that changes colour on the way in (a disguised gate's grey into the flag): the
+   gate's colour fills the outgoing blind's whole box, under the same moving clip, and the
+   incoming blind fades in over it on the edge's clock. The outgoing photograph alone
+   stops at the gate's own short edge, so fading over it left the rest of the opening
+   field half-painted. appOpening.ts stamps data-open-tint only when the two colours
+   differ, so an opening onto a field of the gate's colour draws exactly what it did. */
+html[data-nav='open'][data-open-tint]::view-transition-old(blind) {
+  background-color: var(--open-field-from);
+}
+html[data-nav='open'][data-open-tint]::view-transition-new(blind) {
+  animation:
+    blind-slide var(--blind-dur, var(--dur-slow)) var(--blind-ease, var(--ease-out)) both,
+    blind-tint var(--blind-dur, var(--dur-slow)) var(--ease-in-out) both;
+}
+@keyframes blind-tint {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* Reduced motion's unlock: the settled gate crossfades into the settled app once, over
+   --dur-crossfade, which the 1ms clamp does not reach. No name survives it, so the window is
+   one picture on each side and nothing of the app (its tab bar, Today's wordmark, a field's
+   height) is drawn in place over the gate before the fade or after it. The substitute an
+   appearance change takes under reduced motion, and its keyframes. */
+html[data-open-reduce] * { view-transition-name: none !important; }
+/* The old picture stays whole under the new one rather than fading too: both pictures are
+   opaque, so the new fading in over the old is exactly a mix of the two, where two fades in
+   opposite directions let the ground through and the field and sun paled half way. */
+html[data-open-reduce]::view-transition-old(root) { animation: none; opacity: 1; }
+html[data-open-reduce]::view-transition-new(root) {
+  animation: palette-fade var(--dur-crossfade) linear both;
+  mix-blend-mode: normal;
 }
 
 
@@ -1190,6 +1434,79 @@ html[data-a11y-motion='reduce']::view-transition-new(*.field-part) {
     animation-delay: var(--dur-crossfade), 0s;
     animation-fill-mode: both;
     animation-timing-function: linear, linear;
+  }
+}
+/* The reduced-motion field-part rules above, by name, for the same reason. */
+@supports not (view-transition-class: a) {
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-0),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-1),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-2),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-3),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-4),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-5),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-6),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-7),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-8),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-9),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-10),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-11) {
+    animation-name: screen-fade-away, blind-lead;
+    animation-duration: var(--dur-crossfade), var(--dur-slow) !important;
+    animation-timing-function: linear, linear;
+  }
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-0),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-1),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-2),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-3),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-4),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-5),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-6),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-7),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-8),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-9),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-10),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-11) {
+    animation-name: screen-crossfade, part-follow;
+    animation-duration: var(--dur-crossfade), var(--dur-slow) !important;
+    animation-delay: var(--dur-crossfade), 0s;
+    animation-fill-mode: both;
+    animation-timing-function: linear, linear;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(fp-a-0),
+    ::view-transition-old(fp-a-1),
+    ::view-transition-old(fp-a-2),
+    ::view-transition-old(fp-a-3),
+    ::view-transition-old(fp-a-4),
+    ::view-transition-old(fp-a-5),
+    ::view-transition-old(fp-a-6),
+    ::view-transition-old(fp-a-7),
+    ::view-transition-old(fp-a-8),
+    ::view-transition-old(fp-a-9),
+    ::view-transition-old(fp-a-10),
+    ::view-transition-old(fp-a-11) {
+      animation-name: screen-fade-away, blind-lead;
+      animation-duration: var(--dur-crossfade), var(--dur-slow) !important;
+      animation-timing-function: linear, linear;
+    }
+    ::view-transition-new(fp-b-0),
+    ::view-transition-new(fp-b-1),
+    ::view-transition-new(fp-b-2),
+    ::view-transition-new(fp-b-3),
+    ::view-transition-new(fp-b-4),
+    ::view-transition-new(fp-b-5),
+    ::view-transition-new(fp-b-6),
+    ::view-transition-new(fp-b-7),
+    ::view-transition-new(fp-b-8),
+    ::view-transition-new(fp-b-9),
+    ::view-transition-new(fp-b-10),
+    ::view-transition-new(fp-b-11) {
+      animation-name: screen-crossfade, part-follow;
+      animation-duration: var(--dur-crossfade), var(--dur-slow) !important;
+      animation-delay: var(--dur-crossfade), 0s;
+      animation-fill-mode: both;
+      animation-timing-function: linear, linear;
+    }
   }
 }
 @keyframes screen-crossfade { from { opacity: var(--nil-opacity); } }

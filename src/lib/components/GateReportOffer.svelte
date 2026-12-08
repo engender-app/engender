@@ -20,15 +20,6 @@
   }
 </script>
 
-<!-- A block, so the button sits at its own width under the gate's way out, as the foot's
-     buttons do, rather than stretching across the page with its label centred. -->
-<div class="gate-report">
-  <button class="btn btn-ghost" data-gate-report onclick={show}><span>{m.problem_report()}</span></button>
-</div>
+<!-- GateScreen places it: in the gate's row of ways out, or in a block of its own. -->
+<button class="btn btn-ghost gate-report-offer" data-gate-report onclick={show}><span>{m.problem_report()}</span></button>
 <ProblemReportSheet bind:open {facts} {lastError} onUsed={clearLastCrash} />
-
-<style>
-  .gate-report {
-    margin-top: var(--space-2);
-  }
-</style>

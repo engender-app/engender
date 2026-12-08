@@ -17,7 +17,7 @@
   import { m } from '$lib/paraglide/messages';
   import { TODAY_PHOTO_HREF } from '$lib/data/entrySections';
   import { todayEpochDay } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
+  import { currentDay, currentZone } from '$lib/stores/today.svelte';
   import { backupAgeDays, backupIsStale, storageNoticeShows, safariInstallationTarget } from '$lib/data/backupHealth';
   import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
   import { storageRisk } from '$lib/stores/boot.svelte';
@@ -427,6 +427,13 @@
      shown in this session (gettingStartedMemory.ts), is held; the rest
      never enter this set and are crossed in their first frame. */
   let held = $state(new Set<string>());
+  /* Once every task row is crossed the section leaves. A row that crosses
+     on screen keeps it up for the crossing and a beat after it, so the last
+     tick is seen landing before the list folds away; a list that arrives
+     already finished is never drawn. */
+  const FINISHED_LINGER_MS = 700;
+  let lingering = $state(false);
+  let lingerToken = 0;
   let arrived = false;
   const decided = new Set<string>();
   $effect(() => {
@@ -439,11 +446,16 @@
     rememberCrossed(now);
     if (crossing.length === 0) return;
     const crossingVisit = visit;
+    const token = ++lingerToken;
     held = new Set([...untrack(() => held), ...crossing]);
+    lingering = true;
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         if (!doorActive() || crossingVisit !== visit) return;
         held = new Set([...held].filter((key) => !crossing.includes(key)));
+        setTimeout(() => {
+          if (token === lingerToken) lingering = false;
+        }, FINISHED_LINGER_MS);
       })
     );
   });
@@ -461,6 +473,12 @@
     const pinnedAreas = new Set(untrack(() => pinned).map((row) => row.spec.key));
     startOffers = GETTING_STARTED.filter((offer) => offer.area === null || !pinnedAreas.has(offer.area));
   });
+  /* `more` is never done, so it does not count; a list of `more` alone has
+     nothing to finish and stays. */
+  let startTasks = $derived((startOffers ?? GETTING_STARTED).filter((offer) => offer.key !== 'more'));
+  let gettingStartedFinished = $derived(
+    startTasks.length > 0 && startTasks.every((offer) => isCrossed(offer.key)) && !lingering
+  );
 
   /* Milestones are mirrored (ADR-0004), so this stays a synchronous derived
      read. The list itself no longer draws here - a milestone still ahead is
@@ -622,6 +640,8 @@
      the strip stays the way to add another. */
   let todayEntriesQuery = liveQuery((j) => j.entries.entriesForDay(today));
   let latestToday = $derived(latestMood(todayEntriesQuery.value ?? []));
+  /* Written in the zone read by currentZone(), so a same-day zone change redraws the time. */
+  let loggedTime = $derived(latestToday ? (currentZone(), fmtTime(latestToday.timestamp)) : '');
   const loggedFade = (_node: Element) =>
     stillArriving() ? { duration: 0 } : fadeOnly(crossfadeDuration());
 
@@ -646,6 +666,8 @@
     arrived = false;
     decided.clear();
     held = new Set();
+    lingerToken++;
+    lingering = false;
   });
 
 </script>
@@ -908,7 +930,7 @@
       <span class="home-log-logged">
         {#if latestToday}
           {#key latestToday.timestamp}
-            <span data-home-log-logged transition:loggedFade>{m.home_log_logged({ time: fmtTime(latestToday.timestamp) })}</span>
+            <span data-home-log-logged transition:loggedFade>{m.home_log_logged({ time: loggedTime })}</span>
           {/key}
         {/if}
       </span>
@@ -1173,7 +1195,8 @@
     {/if}
   </div>
 
-  <!-- Getting started, until the journal has five entries in it. It sits
+  <!-- Getting started, until the journal has five entries in it or every
+       task in it is done. It sits
        at the foot, under the log strip and the pinned rows: the first move
        is writing something, and this is what to do next, not what to do
        instead. With the agenda absent and no tile qualifying, it and the
@@ -1184,7 +1207,7 @@
        while it is on screen - a journal this young has no tile qualifying -
        and both are the same kind of thing: somewhere on Home that asks to
        be acted on rather than read. -->
-  {#if gettingStartedReady}
+  {#if gettingStartedReady && !gettingStartedFinished}
     <!-- The handle rides the wrapper: ListCard takes a role and its children
          and nothing else, and widening a kit surface to pass one screen's
          walkthrough handle through would be the wrong file to change. -->

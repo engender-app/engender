@@ -11,6 +11,7 @@ import { KEYSTORE_FILE } from './keystore-file';
 import { DEVICE_BOUND_FILE } from './journal-initialization';
 import { PENDING_RECOVERY_KEY_FILE, RECOVERY_KEY_FILE } from './recovery-key-file';
 import { BOOT_MIRROR_KEYS } from './prefs/boot-cache.ts';
+import { SHELL_CACHE_PREFIX } from '../pwa/shell-assets.ts';
 import type { ListableDirectory } from './photos/opfs-file-store.ts';
 
 /* LocalDataTargets stays exported only for its own test. */
@@ -124,4 +125,36 @@ export async function wipeLocalData(targets: LocalDataTargets): Promise<void> {
      survived would hand the app back with the journal intact and the lock
      gone, which is the one outcome a reset must not produce. */
   targets.clearBootCache();
+}
+
+/** What the origin's storage still holds once the reset's named steps are done: every
+    localStorage and sessionStorage key, every IndexedDB database, every Cache Storage
+    cache except the service worker's app-shell ones (SHELL_CACHE_PREFIX: code, never user data,
+    and an offline reset needs them to land on first-run). The named steps cannot cover what a later build starts writing, and on Android
+    the WebView's leveldb keeps the text of keys it has since removed (the boot mirror's
+    palette and lock timing sat in its log after a reset), so the whole origin goes, last.
+    OPFS was emptied above. A database with an open connection answers `blocked`; that is
+    not waited on, because the page is about to reload and the connection goes with it. */
+export async function clearOriginStorage(origin: {
+  localStorage: Pick<Storage, 'clear'>;
+  sessionStorage: Pick<Storage, 'clear'>;
+  indexedDB?: Pick<IDBFactory, 'databases' | 'deleteDatabase'>;
+  caches?: Pick<CacheStorage, 'keys' | 'delete'>;
+}): Promise<void> {
+  origin.localStorage.clear();
+  origin.sessionStorage.clear();
+  const databases = (await origin.indexedDB?.databases?.()) ?? [];
+  await Promise.all(
+    databases.map(
+      ({ name }) =>
+        name === undefined
+          ? undefined
+          : new Promise<void>((resolve) => {
+              const request = origin.indexedDB!.deleteDatabase(name);
+              request.onsuccess = request.onerror = request.onblocked = () => resolve();
+            })
+    )
+  );
+  const names = ((await origin.caches?.keys()) ?? []).filter((name) => !name.startsWith(SHELL_CACHE_PREFIX));
+  await Promise.all(names.map((name) => origin.caches!.delete(name)));
 }

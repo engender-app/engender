@@ -33,19 +33,21 @@
   import TimePicker from '$lib/components/TimePicker.svelte';
   import { journal, liveQuery } from '$lib/data/live/journal.svelte';
   import { DOSE_LOG_WINDOW_DAYS, NO_DOSE_LOG, readDoseLog } from '$lib/data/doseLogReads';
+  import { parseDecimal } from '$lib/data/numbers';
   import { doseInputOfDraft, draftOfDose, draftTimestamp, draftWithDrug, newDoseDraft, type DoseDraft } from '$lib/data/doseDraft';
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { activeEpisodesAt, sameDrug } from '$lib/data/regimenEpisode';
   import {
     expectedAmountOn,
     isInjectionDose,
+    isNonNegativeDoseAmount,
     isPositiveDoseAmount,
     isTopicalDose,
     lastInjectionBefore,
     siteRecency,
     APPLICATION_SITES
   } from '$lib/data/doseSchedule';
-  import { fmtNumber, fmtDay, fmtTime } from '$lib/data/dates';
+  import { fmtAmountText, fmtNumber, fmtDay, fmtTime } from '$lib/data/dates';
   import {
     epochDayFromDateInputValueOrToday,
     epochDayFromTimestamp
@@ -301,7 +303,7 @@
     validationTouched = false;
     if (dose) {
       openGroup = null;
-      record.editor = draftOfDose(dose);
+      record.editor = draftOfDose(dose, fmtAmountText);
       return;
     }
     const draft = newDoseDraft({
@@ -310,7 +312,8 @@
       activeEpisode,
       expectedAmount: scheduleView.reason === null ? expectedAmountOn(scheduleView.comparison, today) : null,
       doses,
-      routeWords: ROUTE_OPTIONS
+      routeWords: ROUTE_OPTIONS,
+      amountText: fmtAmountText
     });
     /* Seeded with the drug the caller named, before `editor` is written:
        quick add reaches this from inside the `?add=1` effect, and an effect
@@ -321,7 +324,7 @@
        (effect_update_depth_exceeded, on quick add's dose row only - every
        other way in calls this from an event handler, where nothing is being
        tracked). */
-    const seeded = seedDrug ? draftWithDrug(draft, activeEpisodes, seedDrug, ROUTE_OPTIONS) : draft;
+    const seeded = seedDrug ? draftWithDrug(draft, activeEpisodes, seedDrug, ROUTE_OPTIONS, fmtAmountText) : draft;
     /* A line whose fact the app does not know opens as the fields that make
        one. Those are the two cases that also block the save: an amount
        nothing seeded, and several active episodes tied with no drug named
@@ -333,7 +336,7 @@
   /** Picking a drug in the disambiguation prompt. */
   function pickDrug(drug: string) {
     if (!editor) return;
-    Object.assign(editor, draftWithDrug(editor, activeEpisodes, drug, ROUTE_OPTIONS));
+    Object.assign(editor, draftWithDrug(editor, activeEpisodes, drug, ROUTE_OPTIONS, fmtAmountText));
   }
 
   /* What the record's three lines state, and the one rule they share: a
@@ -354,8 +357,11 @@
   });
 
   let editorHasAmount = $derived(editor !== null && (editor.status === 'skipped'
-    ? Number.isFinite(parseFloat(editor.dose))
-    : isPositiveDoseAmount(parseFloat(editor.dose))));
+    ? isNonNegativeDoseAmount(parseDecimal(editor.dose))
+    : isPositiveDoseAmount(parseDecimal(editor.dose))));
+  /* A typed negative amount, on the dose or on the scheduled one of a changed dose. */
+  let editorAmountNegative = $derived(editor !== null && (parseDecimal(editor.dose) < 0 ||
+    (editor.status === 'changed' && parseDecimal(editor.scheduledDose) < 0)));
   let editorAmountText = $derived(
     editor && editorHasAmount ? `${editor.dose} ${editor.doseUnit}`.trim() : m.dose_label()
   );
@@ -412,9 +418,14 @@
      it exists for. Nor can a new dose while several episodes are active
      and none has been picked - that is exactly the ambiguity this ticket
      keeps the saved dose attributed to the drug the person chose. */
+  /* A changed dose's scheduled amount that is typed but is not a number the app can keep. Blank is allowed: it means "as scheduled". */
+  let editorScheduledUnreadable = $derived(editor !== null && editor.status === 'changed' &&
+    editor.scheduledDose.trim() !== '' && !Number.isFinite(parseDecimal(editor.scheduledDose)));
   let editorCanSave = $derived(
     editor !== null &&
       editorHasAmount &&
+      !editorAmountNegative &&
+      !editorScheduledUnreadable &&
       (!editorIsInjection || editor.injectionSite !== '') &&
       (!editorIsTopical || editor.applicationSite !== '') &&
       (!editorNeedsDrugPick || editor.drug !== '')
@@ -508,7 +519,7 @@
                             key={dose.id}
                             data-dose={dose.id}
                             id={dose.id}
-                            title={`${drug ? `${drug} ` : ''}${dose.dose} ${dose.doseUnit}`}
+                            title={`${drug ? `${drug} ` : ''}${fmtAmountText(dose.dose)} ${dose.doseUnit}`}
                             subtitle={[
                               [fmtTime(dose.timestamp), routeLabel(dose.route), site,
                                 isInjectionDose(dose) && dose.vehicle ? vehicleLabel(dose.vehicle) : '']
@@ -638,12 +649,12 @@
                   subtitle={[
                     comparison.schedule.dosesPerDay > 1 &&
                       m.adherence_slot_numbered({ index: row.slot.indexInDay + 1, count: comparison.schedule.dosesPerDay }),
-                    row.slot.amount && m.adherence_slot_amount({ dose: row.slot.amount.dose, unit: row.slot.amount.doseUnit })
+                    row.slot.amount && m.adherence_slot_amount({ dose: fmtAmountText(row.slot.amount.dose), unit: row.slot.amount.doseUnit })
                   ]}
                 >
                   {#snippet trailing()}
                     {#if row.dose}
-                      {row.dose.dose} {row.dose.doseUnit} · {statusLabel(row.dose.status)}
+                      {fmtAmountText(row.dose.dose)} {row.dose.doseUnit} · {statusLabel(row.dose.status)}
                     {:else}
                       {m.adherence_nothing_logged()}
                     {/if}
@@ -783,8 +794,8 @@
               <div class="dose-amount">
                 <input
                   class="dose-amount-num"
-                  type="number"
-                  step="any"
+                  type="text"
+                  autocomplete={journalTextAutocomplete()}
                   id="dose-amount"
                   name="dose-amount"
                   inputmode="decimal"
@@ -921,7 +932,9 @@
                     {#snippet children(id)}
                       <input
                         class="input"
-                        type="number"
+                        type="text"
+                        autocomplete={journalTextAutocomplete()}
+                        aria-invalid={editorScheduledUnreadable}
                         {id}
                         name="dose-scheduled-amount"
                         inputmode="decimal"
@@ -1013,7 +1026,9 @@
         <div id="dose-requirements" class="muted small" aria-live="polite" transition:disclose|local>
           <!-- The amount comes with the drug where a regimen sets one, so it
                is not asked for while the drug still is. -->
-          {#if !editorHasAmount && !editorNeedsDrugPick}<p transition:disclose|local>{editor.status === 'skipped' ? m.dose_amount_required() : m.dose_amount_positive_required()}</p>{/if}
+          {#if editorAmountNegative}<p transition:disclose|local>{m.dose_amount_not_negative()}</p>
+          {:else if editorHasAmount && editorScheduledUnreadable}<p transition:disclose|local>{m.dose_amount_required()}</p>
+          {:else if !editorHasAmount && !editorNeedsDrugPick}<p transition:disclose|local>{editor.status === 'skipped' ? m.dose_amount_required() : m.dose_amount_positive_required()}</p>{/if}
           {#if editorNeedsDrugPick}<p transition:disclose|local>{m.dose_drug_required()}</p>{/if}
           {#if editorIsInjection && !editor.injectionSite}<p transition:disclose|local>{m.dose_injection_site_required()}</p>{/if}
           {#if editorIsTopical && !editor.applicationSite}<p transition:disclose|local>{m.dose_app_site_required()}</p>{/if}
@@ -1231,13 +1246,6 @@
   .dose-amount-num {
     flex: 2;
     width: 0;
-    appearance: textfield;
-  }
-
-  .dose-amount-num::-webkit-outer-spin-button,
-  .dose-amount-num::-webkit-inner-spin-button {
-    appearance: none;
-    margin: 0;
   }
 
   .dose-amount-unit {

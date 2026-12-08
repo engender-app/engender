@@ -151,3 +151,34 @@ test('actual dose drafts reject non-positive and non-finite amounts before savin
   assert.equal(doseInputOfDraft({ ...draft, status: 'skipped', dose: '0' })?.dose, 0);
   assert.equal(draftOfDose({ ...injection, dose: -2 }).dose, '-2');
 });
+
+test('a negative skipped amount or scheduled amount does not save', () => {
+  const draft = draftOfDose(injection);
+  assert.equal(doseInputOfDraft({ ...draft, status: 'skipped', dose: '-2' }), null);
+  assert.equal(doseInputOfDraft({ ...draft, status: 'changed', scheduledDose: '-5' }), null);
+  assert.notEqual(doseInputOfDraft({ ...draft, status: 'skipped', dose: '0' }), null);
+});
+
+test('a comma and a dot save the same amount, in the dose and in the scheduled dose', () => {
+  const draft = draftOfDose(injection);
+  for (const text of ['1,5', '1.5']) {
+    const saved = doseInputOfDraft({ ...draft, status: 'changed', dose: text, scheduledDose: text });
+    assert.equal(saved?.dose, 1.5);
+    assert.equal(saved?.scheduled?.dose, 1.5);
+  }
+});
+
+test('an amount that would not survive storage does not save', () => {
+  const draft = draftOfDose(injection);
+  for (const dose of ['1e21', '1e308', '9999999999999999999', '9007199254740992']) {
+    assert.equal(doseInputOfDraft({ ...draft, status: 'taken', dose }), null, dose);
+    assert.equal(doseInputOfDraft({ ...draft, status: 'skipped', dose }), null, dose);
+    assert.equal(doseInputOfDraft({ ...draft, status: 'changed', dose: '2', scheduledDose: dose }), null, dose);
+  }
+});
+
+test('a scheduled amount of 0 stays 0 instead of becoming the actual dose', () => {
+  const draft = draftOfDose(injection);
+  assert.equal(doseInputOfDraft({ ...draft, status: 'changed', dose: '2', scheduledDose: '0' })?.scheduled?.dose, 0);
+  assert.equal(doseInputOfDraft({ ...draft, status: 'changed', dose: '2', scheduledDose: 'abc' }), null);
+});

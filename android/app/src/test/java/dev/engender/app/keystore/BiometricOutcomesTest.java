@@ -116,4 +116,29 @@ public class BiometricOutcomesTest {
         assertEquals(BiometricOutcomes.FAILED, BiometricOutcomes.forPromptError(9999));
         assertEquals(BiometricOutcomes.FAILED, BiometricOutcomes.forPromptError(-7));
     }
+
+    /* The canary fails closed: the cases an attacker's finger could hide in. */
+
+    @Test
+    public void aMissingCanaryWithAFingerEnrolledCountsAsChanged() {
+        // The first open after an update, or a finger added before any was enrolled at binding.
+        assertEquals(BiometricOutcomes.Canary.CHANGED, BiometricOutcomes.forCanary(true, false, false));
+    }
+
+    @Test
+    public void aMissingCanaryWithNoFingerEnrolledIsJustTheScreenLock() {
+        assertEquals(BiometricOutcomes.Canary.NO_BIOMETRIC, BiometricOutcomes.forCanary(false, false, false));
+        assertEquals(BiometricOutcomes.Canary.NO_BIOMETRIC, BiometricOutcomes.forCanary(false, true, false));
+    }
+
+    @Test
+    public void aCanaryThatCannotBeReadCountsAsChanged() {
+        // Invalidated by an enrolment, or any other keystore error while reading it.
+        assertEquals(BiometricOutcomes.Canary.CHANGED, BiometricOutcomes.forCanary(true, true, false));
+    }
+
+    @Test
+    public void onlyAReadableCanaryWithAFingerEnrolledIsUnchanged() {
+        assertEquals(BiometricOutcomes.Canary.UNCHANGED, BiometricOutcomes.forCanary(true, true, true));
+    }
 }

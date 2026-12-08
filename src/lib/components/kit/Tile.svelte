@@ -8,6 +8,7 @@
      slot and a capability handle stays with the action across layouts. */
   import { untrack } from 'svelte';
   import { navigating } from '$app/state';
+  import { useDoorActivity } from '$lib/navigation/doorActivity.svelte';
   import Icon from '../Icon.svelte';
   import { collapse, crossfade, resize } from '$lib/motion/reveal';
   import { heldByReadGroup, readGroup } from './readGroup.svelte';
@@ -101,8 +102,12 @@
      Look back door then left the grid in one frame, cut rather than
      collapsed, and a navigation starting after mount was missed the same
      way. Notice.svelte writes its params inline for the same reason. */
+  /* And while its door is hidden: a tile that remounts there (a day change
+     re-asks the card's question) would otherwise run its clip under display:none,
+     where nobody sees it and the animation never finishes. */
   const group = readGroup();
-  const panel = () => ({ skip: navigating.to !== null || heldByReadGroup(group) });
+  const doorActive = useDoorActivity();
+  const panel = () => ({ skip: navigating.to !== null || !doorActive() || heldByReadGroup(group) });
 
   /* The value on the block counts up where it is a count: from nothing on arrival, from the
      last number on a change, over --dur-slow so it lands on the frame the block's own clip

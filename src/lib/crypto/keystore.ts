@@ -12,7 +12,7 @@
 
    Pure over bytes and strings; where the serialized form lives is its caller's decision. */
 
-import { encrypt, decrypt } from './aesGcm.ts';
+import { encrypt, decrypt, DecryptionFailedError } from './aesGcm.ts';
 import { deriveKey, randomSalt } from './argon2id.ts';
 import { resolveCredentialProfile } from './credential-consumers.ts';
 import type { Argon2Params } from './params.ts';
@@ -188,13 +188,42 @@ export async function unlockKeystore(
   metadata: KeystoreMetadata,
   secret: string
 ): Promise<Uint8Array<ArrayBuffer>> {
+  return (await unlockPassphraseKeystore(metadata, secret)).dataKey;
+}
+
+/** A passphrase is the same visible text whether a keyboard sends it
+    precomposed (NFC) or decomposed (NFD), so new wraps derive from the NFC
+    form. Nobody else's secret is touched: a PIN is digits, and the
+    biometric and recovery secrets are bytes the app made. */
+function sealedSecret(secret: string, source: JournalSecretSource): string {
+  return source === 'passphrase' ? secret.normalize('NFC') : secret;
+}
+
+/** `unlockKeystore` that also says whether the keystore only opened under
+    the typed string as it was. Passphrases set before normalization were
+    derived from whatever the keyboard sent, so a passphrase keystore is
+    tried as NFC first and, only if that is refused and differs from what
+    was typed, as typed. The second try costs one more Argon2id run (about
+    1 s at the journal profile on a phone) and happens only for text that
+    NFC changes and that failed already. `rawSpelling` tells the caller to
+    rewrap under NFC so later unlocks need one run. */
+export async function unlockPassphraseKeystore(
+  metadata: KeystoreMetadata,
+  secret: string
+): Promise<{ dataKey: Uint8Array<ArrayBuffer>; rawSpelling: boolean }> {
   /* Resolved and then thrown away: both unlock rows select persisted
      parameters, so this changes no bytes. What it does is keep the registry
      honest about who derives what - the row has to exist and has to name
      this source's profile, or the call throws here rather than deriving
      under whatever the metadata happened to carry. */
   resolveCredentialProfile(CONSUMERS[metadata.secretSource].unlock, { persistedParams: metadata.params });
-  return unwrapDataKey(metadata, secret);
+  const sealed = sealedSecret(secret, metadata.secretSource);
+  try {
+    return { dataKey: await unwrapDataKey(metadata, sealed), rawSpelling: false };
+  } catch (error) {
+    if (sealed === secret || !(error instanceof DecryptionFailedError)) throw error;
+    return { dataKey: await unwrapDataKey(metadata, secret), rawSpelling: true };
+  }
 }
 
 /** Changes the secret by rewrapping the same data key: fresh salt, fresh
@@ -226,7 +255,7 @@ async function wrap(
   params: Argon2Params,
   secretSource: JournalSecretSource
 ): Promise<KeystoreMetadata> {
-  return { version: KEYSTORE_VERSION, secretSource, ...(await wrapDataKey(dataKey, secret, params)) };
+  return { version: KEYSTORE_VERSION, secretSource, ...(await wrapDataKey(dataKey, sealedSecret(secret, secretSource), params)) };
 }
 
 /* --- the persisted form: JSON with base64 byte fields ------------------- */

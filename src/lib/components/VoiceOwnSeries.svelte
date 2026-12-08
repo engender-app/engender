@@ -10,7 +10,7 @@
      Keep the measured units and omit target bands or ranked colours (ADR-0012). Link the
      current metric to its reference section. */
   import { m } from '$lib/paraglide/messages';
-  import { fmtDay, fmtRangeEnds } from '$lib/data/dates';
+  import { fmtDay, fmtPlaces, fmtRangeEnds } from '$lib/data/dates';
   import type { ComponentProps } from 'svelte';
   import type { PaddedRange, SeriesPoint } from '$lib/charts/geometry';
   import {
@@ -74,12 +74,12 @@
       places match the figure list a take shows (VoiceFigures.svelte), so
       the same reading is written the same way on both surfaces. */
   const FORMAT: Record<OwnSeriesMetricKey, (value: number) => string> = {
-    span: (value) => m.vb_hz({ value: value.toFixed(0) }),
-    spread: (value) => m.vb_semitones({ value: value.toFixed(1) }),
-    rate: (value) => m.vb_wpm({ value: value.toFixed(0) }),
-    resonance: (value) => m.vb_hz({ value: value.toFixed(0) }),
-    room: (value) => m.vb_db({ value: value.toFixed(0) }),
-    scale: (value) => m.vb_scale_value({ value: value.toFixed(2) })
+    span: (value) => m.vb_hz({ value: fmtPlaces(value, 0) }),
+    spread: (value) => m.vb_semitones({ value: fmtPlaces(value, 1) }),
+    rate: (value) => m.vb_wpm({ value: fmtPlaces(value, 0) }),
+    resonance: (value) => m.vb_hz({ value: fmtPlaces(value, 0) }),
+    room: (value) => m.vb_db({ value: fmtPlaces(value, 0) }),
+    scale: (value) => m.vb_scale_value({ value: fmtPlaces(value, 2) })
   };
 
   /** What the two lines of a two-line figure are called, in the legend and

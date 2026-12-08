@@ -37,8 +37,8 @@ describe('runWebFolderBackup', () => {
       recordBackup: (at) => recorded.push(at)
     });
 
-    // Named as Android names its backups: export name, then the time it was written.
-    const named = /^auto-alicja-journal-\d{4}-\d{2}-\d{2}-20231114T221500Z\.gnd$/;
+    // Named as Android names its backups: backup-auto, the day, then the time it was written.
+    const named = /^backup-auto-\d{4}-\d{2}-\d{2}-20231114T221500Z\.gnd$/;
     expect(result).toEqual({
       outcome: 'ok',
       writtenAt: 1_700_000_100_000,
@@ -128,7 +128,7 @@ describe('keeping five backups', () => {
 
   test('a backup the person deleted by hand leaves the list rather than being counted', async () => {
     const { folder, files } = memoryFolder();
-    const gone = 'auto-alicja-journal-2026-11-01-20261101T120000Z.gnd';
+    const gone = 'backup-auto-2026-11-01-20261101T120000Z.gnd';
     const result = await runWebFolderBackup(source, {
       folder,
       password: PASSWORD,

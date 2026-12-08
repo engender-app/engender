@@ -163,7 +163,6 @@ describe('disguise boundary', () => {
       'src/routes/+layout.svelte',
       'src/routes/+layout.svelte',
       'src/routes/+layout.svelte',
-      'src/routes/media/photos/export/+page.svelte',
     ].sort());
   });
 
@@ -175,7 +174,6 @@ describe('disguise boundary', () => {
     expect(layout).toContain('const disguise = outsideDisguise(prefs);');
     expect(layout).toContain('disguised: outsideDisguise(prefs) },');
     expect(layout).not.toMatch(/class:disguised|refreshActiveFlag\(document,|if \(disguise\) untrack/);
-    expect(read('routes/media/photos/export/+page.svelte')).toContain('journeyFileName(prefs.name, output, undefined, outsideDisguise(prefs))');
   });
 
   it('does not neutralize unlocked surfaces through CSS or flag publication', () => {

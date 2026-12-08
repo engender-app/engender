@@ -234,7 +234,9 @@
      only where it lives moved. The intro paragraph comes with it, since
      the choices it explains are what's in here now, not what's on the
      screen. -->
-<Sheet bind:open={controlsOpen} title={m.clinician_summary_settings_title()}>
+<!-- Unguarded: every field here applies to the summary as it changes, so closing the sheet
+     loses nothing and there is nothing a Discard could put back. -->
+<Sheet bind:open={controlsOpen} unguarded title={m.clinician_summary_settings_title()}>
 <!-- Screen-only in one wrap rather than a `no-print` on every field
      inside: `window.print()` renders the live DOM regardless of app state
      (`$lib/print/print.ts`), and a keyboard-triggered print while this

@@ -17,6 +17,8 @@ export default defineConfig({
   },
   resolve: { alias: {
     $lib: resolve(import.meta.dirname, '../../src/lib'),
+    /* overlayLock.ts asks $app/state whether the router is moving; there is no router here. */
+    '$app/state': resolve(import.meta.dirname, '../browser-tier/app-state-stub.ts'),
     '$app/environment': resolve(import.meta.dirname, 'environment.ts'),
     '$app/paths': resolve(import.meta.dirname, 'paths.ts')
   } },

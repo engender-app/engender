@@ -286,3 +286,11 @@ describe('HRT drugs by default, the changes noticed, and honest side-effect head
     expect(dossierComponent).toContain('easing: easeOutSoft');
   });
 });
+
+describe('cumulative exposure with nothing to total', () => {
+  it('says so with the same empty line as the doses section', () => {
+    const exposure = /\{#snippet exposureSection[\s\S]*?\{\/snippet\}/.exec(dossierComponent)?.[0] ?? '';
+    expect(exposure).toContain('dossier-empty-note');
+    expect(exposure).toContain('m.clinician_summary_doses_empty()');
+  });
+});

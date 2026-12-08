@@ -16,10 +16,21 @@ const ocr = [
   ['@tesseract.js-data/eng/4.0.0/eng.traineddata.gz', 'lang-data/eng.traineddata'],
   ['@tesseract.js-data/pol/4.0.0/pol.traineddata.gz', 'lang-data/pol.traineddata']
 ];
-const hash = createHash('sha256');
+/* tesseract.js falls back to jsdelivr for any path its caller leaves out.
+   ocr-engine.ts passes them all, so the fallbacks never load, but they would
+   still ship in the APK; stripped, they are paths on the app's own origin.
+   The generation hashes these written bytes, as ocr-offline.mjs does. */
+const CDN = 'https://cdn.jsdelivr.net/npm/';
+const files = [];
 for (const [from, name] of ocr) {
+  const bytes = await readFile(resolve(root, 'node_modules', from));
+  const text = name.endsWith('.js') ? bytes.toString('utf8') : '';
+  files.push([name, text.includes(CDN) ? Buffer.from(text.replaceAll(CDN, '')) : bytes]);
+}
+const hash = createHash('sha256');
+for (const [name, bytes] of files) {
   hash.update(name + '\0');
-  hash.update(createHash('sha256').update(await readFile(resolve(root, 'node_modules', from))).digest());
+  hash.update(createHash('sha256').update(bytes).digest());
 }
 const generation = hash.digest('hex');
 const prefix = `/tesseract/${generation}/`;
@@ -29,7 +40,11 @@ async function copy(from, to) {
   await mkdir(dirname(target), { recursive: true });
   await copyFile(resolve(root, from), target);
 }
-for (const [from, name] of ocr) await copy(`node_modules/${from}`, `static${prefix}${name}`);
+for (const [name, bytes] of files) {
+  const target = resolve(root, `static${prefix}${name}`);
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(target, bytes);
+}
 await mkdir(resolve(root, 'src/lib/pwa'), { recursive: true });
 await writeFile(resolve(root, 'src/lib/pwa/ocr-assets.generated.ts'),
   `// Written by prepare-vendor-assets.mjs.\nexport const OCR_ASSET_PREFIX = ${JSON.stringify(prefix)};\n`);

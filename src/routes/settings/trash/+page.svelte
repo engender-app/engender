@@ -34,9 +34,13 @@
 
   async function restore(id: number, control: HTMLElement) {
     const returnFocus = focusAfterRemoval(control, '[data-restore-entry]');
-    if (!(await restoring.run(() => journal.entries.restoreEntry(id), m.entry_restore_failed()))) return;
+    let result: 'restored' | 'not-found' | undefined;
+    const ok = await restoring.run(async () => {
+      result = await journal.entries.restoreEntry(id);
+    }, m.entry_restore_failed());
+    if (!ok) return;
     returnFocus();
-    toast(m.trash_restored_toast(), { kind: 'saved' });
+    toast(result === 'not-found' ? m.trash_restore_gone_toast() : m.trash_restored_toast(), { kind: 'saved' });
   }
 
   const dayOf = (epochDay: number) => fmtDay(epochDay, { day: 'numeric', month: 'long', year: 'numeric' });

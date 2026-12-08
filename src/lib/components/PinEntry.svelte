@@ -17,9 +17,9 @@
   import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
   import { beginSessionUnlock } from '$lib/stores/lock.svelte';
   import { announce } from '$lib/stores/announcer.svelte';
-  import { crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
   import type { Snippet } from 'svelte';
   import PinPad from './PinPad.svelte';
+  import StatusLine from './StatusLine.svelte';
 
   /** What the caller's attempt came to. `device-gone` is PIN mode's own
       failure: this browser has lost the key the PIN was bound to, so the PIN
@@ -47,6 +47,10 @@
   let pin = $state('');
   let error = $state('');
   let busy = $state(true);
+  /** True until the throttle's stored wait has been read. The pad refuses input meanwhile
+      (`busy`), but is not drawn dimmed: the read is a few frames and a gate that arrives
+      greyed and darkens is a colour step on every arrival. */
+  let reading = $state(true);
   let authenticating = $state(false);
   let lastOutcome = $state<PinAttempt | null>(null);
   /** Set once an attempt let the person in; nothing resets the pad after. */
@@ -60,6 +64,11 @@
       first reading rather than added to its API: the countdown always begins
       at the top of a penalty, so its first reading is the penalty. */
   let waitTotalMs = $state(0);
+  let statusText = $derived(
+    authenticating ? m.pp_decrypting()
+    : waitMs > 0 ? m.pin_throttled({ seconds: String(Math.ceil(waitMs / 1000)) })
+    : error
+  );
 
   let throttle: Awaited<ReturnType<typeof createPinThrottle>> | null = null;
   let countdown: ReturnType<typeof setInterval> | null = null;
@@ -89,16 +98,6 @@
     announce(message, true);
   }
 
-  function enterStatus(_node: Element) {
-    const reduced = isReducedMotion();
-    return {
-      duration: reduced ? crossfadeDuration() : motionDuration('--dur-fast'),
-      css: (t: number) => reduced
-        ? `opacity: ${0.96 + 0.04 * t}`
-        : `transform: translateY(${(1 - t) * 4}px)`
-    };
-  }
-
   function tickWait() {
     const remaining = throttle?.remainingMs(Date.now()) ?? 0;
     setWait(remaining);
@@ -124,7 +123,8 @@
       throttle = ready;
       startCountdown();
       busy = false;
-    }).catch(() => { if (mounted) fail(m.ak_failed()); });
+      reading = false;
+    }).catch(() => { if (mounted) { reading = false; fail(m.ak_failed()); } });
     return () => { mounted = false; stopCountdown(); };
   });
 
@@ -216,31 +216,20 @@
   }
 </script>
 
-<PinPad bind:value={pin} disabled={busy || waitMs > 0} {refusals} onComplete={submit} {aux} />
+<PinPad bind:value={pin} disabled={busy || waitMs > 0} loading={reading} {refusals} onComplete={submit} {aux} />
 
-{#if waitMs > 0}
-  <!-- The seconds on the line below are the information; this is their shape.
-       Keyed on the total so a second penalty restarts the drain rather than
-       continuing the first one's. -->
-  {#key waitTotalMs}
-    <div class="rail pin-wait" aria-hidden="true"><i style={`--wait:${waitTotalMs}ms`}></i></div>
-  {/key}
-{/if}
+<!-- The seconds on the line below are the information; this is their shape. Always drawn,
+     and shown by opacity, so the notice arriving and leaving moves nothing: the room is
+     reserved. Keyed on the total so a second penalty restarts the drain rather than
+     continuing the first one's. -->
+<div class="rail pin-wait" class:is-on={waitMs > 0} aria-hidden="true">
+  {#if waitMs > 0}{#key waitTotalMs}<i style={`--wait:${waitTotalMs}ms`}></i>{/key}{/if}
+</div>
 
-<p class="pin-status small" {...{ [statusHandle]: status }}>
-  <span class="pin-status-reserve" aria-hidden="true">{m.pin_access_unavailable()}</span>
-  <span class="pin-status-reserve" aria-hidden="true">{m.pin_storage_full()}</span>
-  {#key status}
-    <span in:enterStatus>
-      {#if authenticating}
-        {m.pp_decrypting()}
-      {:else if waitMs > 0}
-        {m.pin_throttled({ seconds: String(Math.ceil(waitMs / 1000)) })}
-      {:else}{error}{/if}
-    </span>
-  {/key}
-</p>
-
-<style>
-  .pin-status-reserve { visibility: hidden; }
-</style>
+<StatusLine
+  text={statusText}
+  keyed={status ?? ""}
+  reserve={[m.pin_access_unavailable(), m.pin_storage_full()]}
+  alert={false}
+  {...{ [statusHandle]: status ?? undefined }}
+/>

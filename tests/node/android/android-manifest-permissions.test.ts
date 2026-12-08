@@ -25,7 +25,8 @@ const EXPECTED = [
   'RECORD_AUDIO', // voice notes, through getUserMedia
   'MODIFY_AUDIO_SETTINGS', // the same
   'CAMERA', // video notes, through getUserMedia
-  'WAKE_LOCK' // keep scheduled encrypted delivery running while the screen sleeps
+  'WAKE_LOCK', // keep scheduled encrypted delivery running while the screen sleeps
+  'USE_FINGERPRINT' // androidx.biometric's own, capped here to the Android 8 devices that need it
 ];
 
 describe('android permissions', () => {
@@ -54,8 +55,14 @@ describe('android permissions', () => {
     expect(manifest).not.toContain('android.webkit.WebView.EnableSafeBrowsing');
   });
 
-  it('declares exactly these seven, so an addition has to be argued for', () => {
+  it('declares exactly these eight, so an addition has to be argued for', () => {
     expect(declared().sort()).toEqual([...EXPECTED].sort());
+  });
+
+  it('asks for USE_FINGERPRINT only up to Android 8.1, where USE_BIOMETRIC does not exist yet', () => {
+    const tag = [...manifest.matchAll(/<uses-permission\b[^>]*>/g)]
+      .find(([tag]) => tag.includes('android:name="android.permission.USE_FINGERPRINT"'));
+    expect(tag?.[0]).toContain('android:maxSdkVersion="27"');
   });
 
   it('removes unused network and foreground WorkManager permissions and components', () => {

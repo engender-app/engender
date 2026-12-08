@@ -3,6 +3,7 @@
      uses semitones around its own note. Recording checks change shape,
      never verdict colour (ADR-0012, ADR-0059). */
   import { m } from '$lib/paraglide/messages';
+  import { fmtPlaces } from '$lib/data/dates';
   import { MAX_F0_CV, PEAK_CEILING, type QualityReport } from '$lib/audio/quality';
   import type { PitchFrame } from '$lib/audio/pitch';
   import {
@@ -117,7 +118,7 @@
   let heldLabel = $derived(
     targetSeconds === null
       ? null
-      : m.vb_gauge_run({ seconds: (report?.longestVoicedSeconds ?? 0).toFixed(1) })
+      : m.vb_gauge_run({ seconds: fmtPlaces(report?.longestVoicedSeconds ?? 0, 1) })
   );
 
   /** How far the take has wandered, as a share of what the gate allows.

@@ -20,7 +20,7 @@
   import { crossesCalendarYear } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import { untrack } from 'svelte';
-  import { fmtDay } from '$lib/data/dates';
+  import { fmtAmountText, fmtDay } from '$lib/data/dates';
   import { parseDayParam } from '$lib/data/dayParam';
   import { DAY_SECTION_KEYS } from '$lib/data/journal/day';
   import { liveList, liveListIn, liveQuery } from '$lib/data/live/journal.svelte';
@@ -103,7 +103,7 @@
             key: `coming-dose-${dose.episodeId}-${dose.indexInDay}`,
             title: dose.drug,
             subtitle: [
-              dose.amount ? m.adherence_slot_amount({ dose: dose.amount.dose, unit: dose.amount.doseUnit }) : '',
+              dose.amount ? m.adherence_slot_amount({ dose: fmtAmountText(dose.amount.dose), unit: dose.amount.doseUnit }) : '',
               dose.dosesPerDay > 1 ? m.adherence_slot_numbered({ index: dose.indexInDay + 1, count: dose.dosesPerDay }) : ''
             ]
               .filter(Boolean)

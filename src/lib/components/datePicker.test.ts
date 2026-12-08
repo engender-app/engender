@@ -44,6 +44,14 @@ describe('parseIsoDate', () => {
     expect(parseIsoDate('2026-04-31')).toBeNull();
   });
 
+  it('reads a two-digit year as that year, not as 19xx', () => {
+    for (const text of ['0070-01-01', '0085-05-05', '0099-12-31', '0050-01-01']) {
+      const read = parseIsoDate(text);
+      expect(read === null || read < 0).toBe(true);
+    }
+    expect(parseIsoDate('0085-05-05')).not.toBe(day(1985, 4, 5));
+  });
+
   it('refuses anything that is not the one format', () => {
     for (const text of ['', '2026-1-01', '01.10.2026', '2026/10/01', '2026-10-01x']) {
       expect(parseIsoDate(text)).toBeNull();

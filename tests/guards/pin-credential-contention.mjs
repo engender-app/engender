@@ -6,10 +6,15 @@ import { createReporter, launchChromium } from '../browser-harness.mjs';
 // Mount real gates with synthetic journals and real storage/authentication.
 
 /* The status line keeps the longest messages in aria-hidden reserve spans so
-   its height never jumps; what it shows is everything else. */
-const shownStatus = (page) => page.evaluate(() => [...document.querySelector('[data-pin-status]').children]
-  .filter((child) => !child.classList.contains('pin-status-reserve'))
-  .map((child) => child.textContent).join('').trim());
+   its height never jumps; what it shows is the sentence that is not a reserve.
+   While one sentence crossfades into the next both are in the line, so wait for
+   the outgoing one to go before reading it. */
+const shownStatus = async (page) => {
+  await page.waitForFunction(() => [...document.querySelector('[data-pin-status]').children]
+    .filter((child) => !child.classList.contains('pin-status-reserve')).length === 1, null, { timeout: 3000 });
+  return page.evaluate(() => [...document.querySelector('[data-pin-status]').children]
+    .find((child) => !child.classList.contains('pin-status-reserve')).textContent.trim());
+};
 
 const server = await createServer({
   server: { port: 0, watch: null, fs: { allow: [process.cwd(), realpathSync('node_modules')] } },
@@ -50,6 +55,8 @@ async function enterGate(page, gate) {
     await page.locator('[data-list-row="change-pin"]').click();
   }
   await page.waitForFunction(() => document.querySelector('[data-key="1"]')?.disabled === false);
+  /* A cold gate ends with focus on its title, not on the body. */
+  if (gate === 'cold') await page.waitForFunction(() => document.activeElement?.hasAttribute('data-gate-title'), null, { timeout: 5000 });
 }
 
 async function typePin(page, pin) {
@@ -300,6 +307,7 @@ try {
         await page.waitForSelector('[data-pin-status="access-unavailable"]');
         assert.deepEqual(await attemptState(page), beforeStale);
         ok('a missing keystore also stays outside wrong-PIN accounting');
+        await shownStatus(page);
         const geometry = await page.evaluate(() => {
           document.documentElement.style.zoom = '2';
           const status = document.querySelector('[data-pin-status]');

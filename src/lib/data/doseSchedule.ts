@@ -10,9 +10,13 @@ import { epochDayFromTimestamp, timestampAtLocalTime, weekdayOfEpochDay } from '
 import { spanCoversDay } from './span';
 import type { DoseEvent, DosePause, DoseRoute, DoseSchedule, DoseScheduleAmount } from './types';
 
+/** The floor every stored dose amount has to clear, taken or not: restore refuses
+    a negative one, so no writer may store it. */
+export const isNonNegativeDoseAmount = (dose: number): boolean => Number.isFinite(dose) && dose >= 0 && dose <= Number.MAX_SAFE_INTEGER;
+
 /** Actual medication taken must have a finite, positive amount. Skipped
     slots carry expected amounts and do not use this constraint. */
-export const isPositiveDoseAmount = (dose: number): boolean => Number.isFinite(dose) && dose > 0;
+export const isPositiveDoseAmount = (dose: number): boolean => Number.isFinite(dose) && dose > 0 && dose <= Number.MAX_SAFE_INTEGER;
 
 /** Which routes carry a rotated injection site and a vehicle, and which
     carry a plain application site.

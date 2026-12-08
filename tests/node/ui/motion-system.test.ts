@@ -1191,7 +1191,7 @@ describe('the field is a blind over the content', () => {
       .map((m) => m[1])
       .filter((name) => /outline-offset/.test(keyframesOf(app, name)?.body ?? ''));
     expect(carrying.sort()).toEqual(
-      ['blind-lead', 'blind-scroll-in', 'blind-scroll-out', 'blind-slide', 'part-follow']
+      ['blind-lead', 'blind-scroll-in', 'blind-scroll-out', 'blind-slide', 'nav-arrive', 'part-follow']
     );
     for (const name of carrying) {
       const values = frames(keyframesOf(app, name)!.body).map((f) => f.decls['outline-offset']);
@@ -1346,7 +1346,7 @@ describe('the field is a blind over the content', () => {
     const steps: number[] = [];
     for (const rule of rules(app)) {
       const ring = /view-transition-old\(sun-a-(\d+)\)/.exec(rule.prelude);
-      if (!ring) continue;
+      if (!ring || rule.context.includes('@supports not (view-transition-class: a)')) continue;
       expect(rule.prelude, 'both sides on one beat').toContain(
         `::view-transition-new(sun-b-${ring[1]})`
       );
@@ -1896,5 +1896,99 @@ describe('setup picks a flag the way Settings does', () => {
     expect(setup).toContain("import { changePalette, isAppearancePending } from '$lib/motion/paletteChange'");
     expect(setup).toMatch(/data-palette-pick=\{key\}\s+onclick=\{\(\) => pickPalette\(key\)\}/);
     expect(setup).toContain("if (prefs.palette !== key || isAppearancePending('palette')) changePalette(() => { prefs.palette = key; });");
+  });
+});
+
+/* A WebView before Chromium 125 has no view-transition-class and drops a whole rule whose
+   selector is `::view-transition-*(*.some-class)`. The opening then ran without the rule's
+   z-index or animation: on Android WebView 124 the unlock's sun rings sat under the blind
+   and vanished in one frame. Every such rule, in a shared sheet or a component's <style>,
+   needs the same declarations by name, inside `@supports not (view-transition-class: a)`,
+   for each name fieldBlind.ts gives the class. And the other way round: a by-name rule in
+   that block must mirror a class rule that still exists. */
+describe('view-transition-class rules have a by-name fallback', () => {
+  const blind = readFileSync(join(root, 'src/lib/motion/fieldBlind.ts'), 'utf8');
+  const count = (name: string) => Number(blind.match(new RegExp(`export const ${name} = (\\d+);`))?.[1]);
+  const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+  const partCount = count('CARRIED_PARTS');
+  const ringCount = count('CARRIED_RINGS');
+  const parts = range(partCount);
+  const rings = range(ringCount);
+
+  /** The names a class stands for, on each side of the transition. */
+  const NAMES: Record<string, Record<'group' | 'old' | 'new', string[]>> = {
+    'field-part': {
+      group: [...parts.map((i) => `fp-a-${i}`), ...parts.map((i) => `fp-b-${i}`)],
+      old: parts.map((i) => `fp-a-${i}`),
+      new: parts.map((i) => `fp-b-${i}`)
+    },
+    'sun-ring': {
+      group: [...rings.map((i) => `sun-a-${i}`), ...rings.map((i) => `sun-b-${i}`)],
+      old: rings.map((i) => `sun-a-${i}`),
+      new: rings.map((i) => `sun-b-${i}`)
+    },
+    'sun-shared-ring': {
+      group: rings.map((i) => `sun-shared-${i}`),
+      old: rings.map((i) => `sun-shared-${i}`),
+      new: rings.map((i) => `sun-shared-${i}`)
+    }
+  };
+
+  const PSEUDO = /^(.*?)::view-transition-([\w-]+)\(([^)]*)\)((?:::[\w-]+(?:\([^)]*\))?)*)$/;
+  const FALLBACK = '@supports not (view-transition-class: a)';
+  const squash = (body: string) => body.replace(/\s+/g, ' ').trim();
+  const media = (context: string[]) => context.filter((c) => c !== FALLBACK).join(' | ');
+  const classOf = (arg: string) => arg.match(/^[*\w-]*\.([\w-]+)$/)?.[1];
+
+  const all = [...sheets, ...svelteStyleBlocks()].flatMap((sheet) =>
+    rules(sheet.css).map((rule) => ({ ...rule, path: sheet.path }))
+  );
+  const selectors = (rule: Rule) => rule.prelude.split(',').map((s) => s.trim());
+  const keyOf = (rule: Rule, m: RegExpExecArray, name: string) =>
+    `${media(rule.context)}|${m[1]}|${m[2]}|${name}|${m[4]}`;
+
+  it('reads the name counts from fieldBlind.ts', () => {
+    for (const n of [partCount, ringCount]) expect(Number.isInteger(n) && n > 0, `count ${n}`).toBe(true);
+  });
+
+  it('repeats each *.class rule by name behind @supports not (view-transition-class), and nothing else', () => {
+    const fallbacks = new Map<string, string[]>();
+    for (const rule of all.filter((r) => r.context.includes(FALLBACK))) {
+      for (const sel of selectors(rule)) {
+        const m = PSEUDO.exec(sel);
+        if (!m) continue;
+        const key = keyOf(rule, m, m[3]);
+        fallbacks.set(key, [...(fallbacks.get(key) ?? []), squash(rule.body)]);
+      }
+    }
+
+    const problems: string[] = [];
+    const mirrored = new Set<string>();
+    let compared = 0;
+    for (const rule of all.filter((r) => !r.context.includes(FALLBACK))) {
+      for (const sel of selectors(rule)) {
+        const m = PSEUDO.exec(sel);
+        const cls = m && classOf(m[3]);
+        if (!m || !cls) continue;
+        const names = NAMES[cls]?.[m[2] as 'group' | 'old' | 'new'];
+        if (!names) {
+          problems.push(`${rule.path}: ${sel} - no names listed for .${cls} on ::view-transition-${m[2]}`);
+          continue;
+        }
+        for (const name of names) {
+          const key = keyOf(rule, m, name);
+          mirrored.add(key);
+          compared++;
+          if (!(fallbacks.get(key) ?? []).includes(squash(rule.body))) {
+            problems.push(`${rule.path}: ${sel} - missing or different by name: ${m[1]}::view-transition-${m[2]}(${name})${m[4]}`);
+          }
+        }
+      }
+    }
+    for (const key of fallbacks.keys()) {
+      if (!mirrored.has(key)) problems.push(`stale fallback with no class rule: ${key}`);
+    }
+    expect(compared, 'no class rule was compared').toBeGreaterThan(0);
+    expect([...new Set(problems)].slice(0, 12), `${problems.length} problems`).toEqual([]);
   });
 });

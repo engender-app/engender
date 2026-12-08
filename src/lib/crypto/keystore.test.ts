@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { createKeystore, unlockKeystore, rewrapKeystore, parseKeystore, serializeKeystore, wrapDataKeyWithSecret, KeystoreUnreadableError } from './keystore.ts';
+import { createKeystore, unlockKeystore, unlockPassphraseKeystore, wrapDataKey, rewrapKeystore, parseKeystore, serializeKeystore, wrapDataKeyWithSecret, KeystoreUnreadableError } from './keystore.ts';
 import { DecryptionFailedError } from './aesGcm.ts';
 import { JOURNAL_ARGON2_PARAMS, type Argon2Params } from './params.ts';
 
@@ -257,4 +257,52 @@ test.each(['credentialId', 'prfSalt'])('malformed biometric %s reports KeystoreU
   for (const value of ['not base64 !!!', 1234, null]) {
     expect(() => parseKeystore(JSON.stringify({ ...raw, [field]: value }))).toThrow(KeystoreUnreadableError);
   }
+});
+
+/* The same visible passphrase arrives precomposed from one keyboard and
+   decomposed from another (macOS and iOS, some paste sources). */
+const NFC = 'zażółćab'.normalize('NFC');
+const NFD = NFC.normalize('NFD');
+
+test('the two spellings differ as strings, so the tests below mean something', () => {
+  expect(NFD).not.toBe(NFC);
+  expect(NFD.length).toBeGreaterThan(NFC.length);
+});
+
+test('a passphrase set as NFC unlocks when typed as NFD', async () => {
+  const { metadata, dataKey } = await createKeystore(NFC);
+  expect(await unlockKeystore(metadata, NFD)).toEqual(dataKey);
+});
+
+test('a passphrase set as NFD unlocks when typed as NFC', async () => {
+  const { metadata, dataKey } = await createKeystore(NFD);
+  expect(await unlockKeystore(metadata, NFC)).toEqual(dataKey);
+});
+
+test('a changed passphrase is normalized too', async () => {
+  const { metadata, dataKey } = await createKeystore('old passphrase');
+  const rewrapped = await rewrapKeystore(metadata, 'old passphrase', NFD);
+  expect(await unlockKeystore(rewrapped, NFC)).toEqual(dataKey);
+});
+
+test('a keystore wrapped by an older build from an NFD string still unlocks with that NFD string', async () => {
+  const dataKey = crypto.getRandomValues(new Uint8Array(32));
+  const legacy = { version: 2 as const, secretSource: 'passphrase' as const, ...(await wrapDataKey(dataKey, NFD, JOURNAL_ARGON2_PARAMS)) };
+
+  expect(await unlockKeystore(legacy, NFD)).toEqual(dataKey);
+  const opened = await unlockPassphraseKeystore(legacy, NFD);
+  expect(opened.dataKey).toEqual(dataKey);
+  expect(opened.rawSpelling).toBe(true);
+  // Typed the other way it never matched, and still does not.
+  await expect(unlockKeystore(legacy, NFC)).rejects.toThrow(DecryptionFailedError);
+});
+
+test('a normalized passphrase reports that no rewrap is needed', async () => {
+  const { metadata } = await createKeystore(NFC);
+  expect((await unlockPassphraseKeystore(metadata, NFC)).rawSpelling).toBe(false);
+});
+
+test('a wrong passphrase that has an NFD form still fails as DecryptionFailedError', async () => {
+  const { metadata } = await createKeystore(NFC);
+  await expect(unlockKeystore(metadata, 'zażółćxx'.normalize('NFD'))).rejects.toThrow(DecryptionFailedError);
 });

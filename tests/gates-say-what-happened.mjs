@@ -177,12 +177,72 @@ export async function verifyGatesSayWhatHappened(report = (line) => console.log(
     report('unavailable PIN credentials keep their message without recording a wrong attempt');
 
     await page.evaluate(() => { navigator.storage.getDirectory = window.realDirectory; });
+    /* A sentence change on the status line runs an animation: it crossfades, it does not swap. */
+    await page.evaluate(() => {
+      const line = document.querySelector('[data-pin-status]');
+      window.statusAnimated = false;
+      new MutationObserver(() => requestAnimationFrame(() => {
+        if (line.getAnimations({ subtree: true }).length) window.statusAnimated = true;
+      })).observe(line, { childList: true, subtree: true, characterData: true });
+    });
     for (const digit of '9999') await page.locator(`[data-key="${digit}"]`).click();
     await page.locator('[data-pin-status="wrong"]').waitFor();
+    await page.waitForFunction(() => window.statusAnimated, null, { timeout: 2000 });
+    report('the status line runs an animation when its sentence changes');
     await page.waitForFunction(expected => document.querySelector('[data-pin-status]')?.innerText.trim() === expected, en.pin_wrong);
     assert.equal((await page.locator('[data-pin-status]').innerText()).trim(), en.pin_wrong);
     assert.match(await page.evaluate(() => localStorage.getItem('engender-pin-attempts')), /"wrongAttempts":1/);
     report('wrong PIN keeps its message and records one attempt');
+
+    /* A wrong PIN disables the pad while it is judged, which drops the focus the pressed key
+       held; the pad takes it back. */
+    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute('data-key')), true, 'focus left the pad after a wrong PIN');
+    report('focus stays on the pad after a wrong PIN');
+
+    /* The wait's rail is always there and takes no room, so a throttle notice arriving moves
+       nothing and an idle pad carries nothing extra: taking it out of the page leaves the
+       status line where it was. */
+    const rail = await page.evaluate(() => {
+      const bar = document.querySelector('[data-pin-pad] ~ .pin-wait');
+      const line = document.querySelector('[data-pin-status]');
+      if (!bar || !line) return null;
+      const with_ = line.getBoundingClientRect().top;
+      bar.style.display = 'none';
+      const without = line.getBoundingClientRect().top;
+      bar.style.display = '';
+      return { height: bar.getBoundingClientRect().height, moved: with_ - without };
+    });
+    assert.ok(rail && rail.height >= 3, `an idle pad has no wait rail (${JSON.stringify(rail)})`);
+    assert.ok(Math.abs(rail.moved) < 0.5, `the wait rail takes room on an idle pad (status line ${rail.moved}px lower)`);
+    report("an idle PIN gate holds the wait rail without giving it room");
+
+    /* A gate arrives with its pad at full ink: a pad that mounts greyed and darkens is a colour step on every lock. */
+    await scene(page, 'boot-failure-unknown');
+    await page.evaluate(() => {
+      window.padOpacity = [];
+      const tick = () => {
+        const key = document.querySelector('[data-key="1"]');
+        if (key) window.padOpacity.push(+getComputedStyle(key).opacity);
+        if (window.padOpacity.length < 90) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await scene(page, 'unlock-pin');
+    await page.waitForFunction(() => window.padOpacity.length >= 90);
+    const dimmest = await page.evaluate(() => Math.min(...window.padOpacity));
+    assert.ok(dimmest >= 0.99, `the pad arrived dimmed (lowest key opacity ${dimmest})`);
+    report('a PIN pad arrives at full ink, not greyed');
+
+    /* The second wrong PIN starts a wait and disables the pad for it; focus stays on the pad
+       (never the body) and goes back to a key when the wait is over. */
+    for (const digit of '9999') await page.locator(`[data-key="${digit}"]`).click();
+    await page.locator('[data-pin-status="throttled"]').waitFor();
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => document.activeElement?.closest('[data-pin-pad]') !== null), true, 'focus fell off the pad during the wait');
+    await page.locator('[data-pin-status="throttled"]').waitFor({ state: 'detached', timeout: 20000 });
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute('data-key')), true, 'focus did not return to a key after the wait');
+    report('focus stays on the pad through a wait and returns to a key after it');
 
     assert.deepEqual(errors, [], 'no page errors');
     report('no page errors');

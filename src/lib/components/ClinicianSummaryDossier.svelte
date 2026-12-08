@@ -11,7 +11,7 @@
 
   import DossierTable from './DossierTable.svelte';
   import { m } from '$lib/paraglide/messages';
-  import { fmtDay, fmtTime } from '$lib/data/dates';
+  import { fmtAmountText, fmtDay, fmtTime } from '$lib/data/dates';
   import { epochDayFromTimestamp } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import {
@@ -244,7 +244,7 @@
                   <a class="dossier-row-link" href={`/care/regimen#${ep.id}`}><strong>{ep.drug}</strong></a>
                   {#if ester}<span class="muted small">({ester})</span>{/if}
                 </td>
-                <td data-label={m.dose_label()} class="num">{ep.dose} {ep.doseUnit}</td>
+                <td data-label={m.dose_label()} class="num">{fmtAmountText(ep.dose)} {ep.doseUnit}</td>
                 <td data-label={m.route_label()}>{episodeRoute(ep.route)}</td>
                 <td data-label={m.regimen_interval_label()}>{regimenIntervalLabel(ep.interval)}</td>
                 <td data-label={m.clinician_summary_dates_active()} class="num dossier-cell-wide">{episodeSpan(ep)}</td>
@@ -284,7 +284,7 @@
                     ? ` (${ester})`
                     : ''}
                 </td>
-                <td data-label={m.dose_label()} class="num">{ep.dose} {ep.doseUnit}</td>
+                <td data-label={m.dose_label()} class="num">{fmtAmountText(ep.dose)} {ep.doseUnit}</td>
                 <td data-label={m.route_label()}>{episodeRoute(ep.route)}</td>
                 <td data-label={m.regimen_interval_label()}>{regimenIntervalLabel(ep.interval)}</td>
                 <td data-label={m.clinician_summary_dates_active()} class="num dossier-cell-wide">{episodeSpan(ep)}</td>
@@ -321,7 +321,7 @@
                 <td data-label={m.date_label()} class="num">{@render date(doseDay)}</td>
                 <td data-label={m.time_label()} class="num"><span class="dossier-date">{fmtTime(dose.timestamp)}</span></td>
                 <td data-label={m.dose_label()} class="num">
-                  <a class="dossier-row-link" href={`/care/doses#${dose.id}`}><strong>{dose.dose} {dose.doseUnit}</strong></a>
+                  <a class="dossier-row-link" href={`/care/doses#${dose.id}`}><strong>{fmtAmountText(dose.dose)} {dose.doseUnit}</strong></a>
                   {#if dose.drug}<span class="muted small">· {dose.drug}</span>{/if}
                 </td>
                 <td data-label={m.route_label()}>{routeLabel(dose.route)}</td>
@@ -442,7 +442,7 @@
             {#each exposure.regimenDays as regd, i (regd.episodeId)}
               <tr class:dossier-row-overflow={i >= PREVIEW_ROW_FLOOR}>
                 <td data-label={m.drug_label()}><strong>{regd.drug}</strong></td>
-                <td data-label={m.dose_label()} class="num">{regd.dose} {regd.doseUnit}</td>
+                <td data-label={m.dose_label()} class="num">{fmtAmountText(regd.dose)} {regd.doseUnit}</td>
                 <td data-label={m.route_label()}>{episodeRoute(regd.route)}</td>
                 <td data-label={m.exposure_regimen_days_title()} class="num">{m.exposure_medication_days_count({ days: regd.days })}</td>
               </tr>
@@ -456,6 +456,9 @@
       <p class="dossier-footnote" data-dossier-regimen-days-note>
         {m.exposure_regimen_days_note()}
       </p>
+    {/if}
+    {#if !exposure.doseTotals.length && !exposure.routeDays.length && !exposure.regimenDays.length}
+      <p class="dossier-empty-note">{m.clinician_summary_doses_empty()}</p>
     {/if}
   </section>
 {/snippet}
@@ -489,7 +492,7 @@
                 </td>
                 <td data-label={m.labs_analyte_label()}><strong>{lab.analyte}</strong></td>
                 <td data-label={m.labs_value_label()} class="num">
-                  <strong>{lab.value}</strong> <span class="muted small">{lab.unit}</span>
+                  <strong>{fmtAmountText(lab.value)}</strong> <span class="muted small">{lab.unit}</span>
                 </td>
                 <td data-label={m.clinician_summary_timing_header()}>
                   {#if lab.timing}

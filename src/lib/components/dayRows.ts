@@ -4,6 +4,7 @@
    individual, including repeated doses. */
 
 import { m } from '$lib/paraglide/messages';
+import { fmtAmountText } from '$lib/data/dates';
 import { hubRow, type HubRow } from '$lib/data/hubRows';
 import { DAY_SECTION_KEYS, type DayRecords, type DaySectionKey } from '$lib/data/journal/day';
 import { hoursMinutesOf } from '$lib/data/journal/wearSessions';
@@ -123,7 +124,7 @@ const SECTION_ROWS: Record<
       icon: 'flask',
       // The analyte in the person's own words and their own unit
       // (ADR-0026), with no range, no reading and no colour beside it.
-      title: `${result.analyte} ${result.value} ${result.unit}`,
+      title: `${result.analyte} ${fmtAmountText(result.value)} ${result.unit}`,
       href: '/care/labs'
     })),
 

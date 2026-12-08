@@ -140,6 +140,11 @@ async function pickOneFile(...args: Parameters<typeof chooseFiles>): Promise<Uin
   return [new Uint8Array(await file.arrayBuffer())];
 }
 
+/** The camera permission was refused, at the system's prompt or before it,
+    so the camera never opened. Its own error because the reader is told to
+    check the permission rather than that the picker failed. */
+export class CameraDeniedError extends Error {}
+
 /** A pick that came back while the app was locked: the page holds only the
     tokens, never the bytes (stores/pendingPick.ts). */
 export class PickDeferredError extends Error {
@@ -307,7 +312,11 @@ export function cameraPhotoPicker(options?: PickerOptions): PhotoPicker {
     async pick() {
       if (isNative()) {
         return pickOnAndroid(async () => {
-          const { token } = await nativePhotos.captureImage();
+          // PhotosPlugin.cameraPermissionResult's wording.
+          const { token } = await nativePhotos.captureImage().catch((error: unknown) => {
+            if (error instanceof Error && error.message === 'camera permission denied') throw new CameraDeniedError(error.message);
+            throw error;
+          });
           deferWhileLocked(options, token ? [token] : []);
           return readTokens(options, token ? [token] : [], last);
         }, true);

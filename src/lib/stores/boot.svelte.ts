@@ -17,6 +17,7 @@ import type { WebSqlite } from '../data/sqlite/driver';
 import { deleteNativeDatabase } from '../data/sqlite/native-driver';
 import { JOURNAL_DATABASE } from '../data/legacy-journal';
 import { isNative, platform } from '../platform';
+import { windowCannotKeepJournal } from './journal-window';
 import { whenIdle } from '../idle';
 import { markJournalBusy } from '../data/journal-busy';
 import type { MigrationFileOps } from '../data/sqlite/migration-runner';
@@ -41,7 +42,8 @@ import {
 import {
   addJournalPassphrase,
   setupJournalPassphrase,
-  unlockJournalPassphrase
+  unlockJournalPassphrase,
+  unlockJournalPassphraseAndNormalize
 } from '../data/journal-passphrase';
 import { addJournalPin, removeEveryPinBinding, setupJournalPin, unlockJournalPin, verifyJournalPin } from '../data/journal-pin';
 import { addJournalBiometric, setupJournalBiometric, unlockJournalBiometric } from '../data/journal-biometric';
@@ -62,7 +64,7 @@ import { mintRecoveryKeyOwned, openWithRecoveryKeyOwned, verifyRecoveryKey, with
 import { accessModeHasSecret, type JournalAccessMode } from '../data/journal-access-mode';
 import { setPhotoFiles } from './photoFiles';
 import { localStorageCache, readCachedAccessMode, writeCachedAccessMode } from '../data/prefs/boot-cache';
-import { androidResetTargets, clearBrowserMirrors, wipeLocalData } from '../data/reset';
+import { androidResetTargets, clearBrowserMirrors, clearOriginStorage, wipeLocalData } from '../data/reset';
 import { nativePhotos } from '../data/photos/native-bridge';
 import { nativeDeviceReset } from '../data/native-device-reset-bridge';
 import { openPreferences, type Preferences } from '../data/prefs/preferences';
@@ -73,6 +75,7 @@ import { beginSessionUnlock, isLocked, markUnlocked } from './lock.svelte';
 import { UnlockCancelledError } from '../lock/unlock-attempt';
 import { openNativeDataKey, type UnlockRequest } from '../lock/native-key';
 import { nativeKeystore } from '../lock/keystore-bridge';
+import { offerBiometricRearm } from '../lock/biometric-rearm';
 import { demoPreferences, persona } from '../data/demo/persona';
 import { getLocale } from '$lib/paraglide/runtime';
 import { PREFERENCE_DEFAULTS, type PreferenceKey } from '../data/prefs/catalogue';
@@ -187,6 +190,15 @@ function dispatch(event: BootEvent): void {
   for (const effect of step.effects) void run(effect);
 }
 
+/** A failed boot, with one question asked first on the web: can this window
+    open its private file storage at all? The reducer uses the answer only for
+    a failure it could not name, so the screen is drawn once with its final
+    kind. Native has no such window. */
+async function failBoot(event: { type: 'boot-failed'; message: string } | { type: 'journal-open-failed'; error: unknown }): Promise<void> {
+  const windowCannotKeep = !isNative() && (await windowCannotKeepJournal());
+  dispatch({ ...event, windowCannotKeep });
+}
+
 /** Any effect that throws is the boot failing. The sequences this replaced
     each ended in a `.catch(failBoot)`; this is the same net, one layer down,
     and it now covers the post-migration steps too. */
@@ -195,7 +207,7 @@ async function run(effect: BootEffect): Promise<void> {
     await perform(effect);
   } catch (error) {
     if (error instanceof JournalAlreadyExistsError) surveyExistingJournal();
-    else dispatch({ type: 'boot-failed', message: describeError(error) });
+    else await failBoot({ type: 'boot-failed', message: describeError(error) });
   }
 }
 
@@ -287,8 +299,10 @@ export function closeJournalForLock(): Promise<void> {
   return session.lock();
 }
 
-/** A restored document must not render its old journal during recovery. */
-export const browserSession = $state({ recovering: false });
+/** A restored document must not render its old journal during recovery.
+    `returning` is the window after it, in which the root fades back in: the
+    hide is instant (nothing of the old journal may show), the return is not. */
+export const browserSession = $state({ recovering: false, returning: false });
 
 /** Registered after the leave-lock watcher, so pageshow applies its policy
     before deciding whether the retained key may reopen the journal. */
@@ -301,6 +315,7 @@ export function watchBrowserSession(): () => void {
     if (!event.persisted) return;
     generation++;
     browserSession.recovering = true;
+    browserSession.returning = false;
     incompleteBoot = !isReadyState(bootState);
     if (!incompleteBoot) {
       suspended = session.suspendForNavigation(!isLocked(bootState.accessMode));
@@ -312,7 +327,12 @@ export function watchBrowserSession(): () => void {
     if (!event.persisted || !browserSession.recovering) return;
     // An unfinished cold boot cannot reuse workers retired by pagehide.
     if (incompleteBoot) { location.reload(); return; }
-    if (isLocked(bootState.accessMode)) { browserSession.recovering = false; return; }
+    if (isLocked(bootState.accessMode)) {
+      // A frame later: a class added in the restore's own task starts no animation.
+      const mine = generation;
+      requestAnimationFrame(() => { if (mine === generation) { browserSession.returning = true; browserSession.recovering = false; } });
+      return;
+    }
     const mine = generation;
     const current = () => {
       if (mine !== generation || isLocked(bootState.accessMode)) {
@@ -327,10 +347,10 @@ export function watchBrowserSession(): () => void {
     })().catch((error) => {
       if (mine === generation && !isLocked(bootState.accessMode)) {
         if (error instanceof ReopenPreparationError) reportReopenPreparationFailure(error, current);
-        else dispatch({ type: 'boot-failed', message: describeError(error) });
+        else void failBoot({ type: 'boot-failed', message: describeError(error) });
       }
     }).finally(() => {
-      if (mine === generation) browserSession.recovering = false;
+      if (mine === generation) { browserSession.returning = true; browserSession.recovering = false; }
     });
   };
   window.addEventListener('pagehide', hide);
@@ -428,7 +448,7 @@ class ReopenPreparationError extends Error {
 function reportReopenPreparationFailure(error: ReopenPreparationError, current: () => void): void {
   current();
   openFileOps = error.fileOps;
-  dispatch({ type: 'journal-open-failed', error: error.cause });
+  void failBoot({ type: 'journal-open-failed', error: error.cause });
 }
 /** Kept for the same reason, and for the restore below: putting the
     pre-migration copy back is the one recovery a failed boot can offer, and
@@ -565,6 +585,15 @@ async function resetAppOwned(next: keyof typeof RESET_DESTINATION = 'welcome'): 
   await removeEveryPinBinding().catch((error) => {
     console.warn('could not remove the PIN binding key during the reset', error);
   });
+  /* Last of all, after every step that reads or writes this origin's storage: the
+     origin's remaining storage on the web, and the whole WebView store on Android, whose
+     leveldb log would otherwise still hold the text of the keys removed above. A failure
+     is warned, not fatal: the journal and its keys are already gone. */
+  await clearOriginStorage({ localStorage, sessionStorage, indexedDB, caches })
+    .then(() => (isNative() ? nativeDeviceReset.clearWebStorage() : undefined))
+    .catch((error) => {
+      console.warn('could not clear the remaining browser storage during the reset', error);
+    });
   // replace(), so back doesn't return to the lock screen of a journal that
   // is no longer there.
   location.replace(RESET_DESTINATION[next]);
@@ -663,7 +692,7 @@ async function finishSetup(create: () => Promise<Uint8Array<ArrayBuffer>>, acces
     screen on a wrong passphrase; the screen owns the copy. */
 export async function submitPassphraseUnlock(passphrase: string): Promise<void> {
   const current = beginSessionUnlock();
-  const dataKey = await unlockJournalPassphrase(passphrase);
+  const dataKey = await unlockJournalPassphraseAndNormalize(passphrase);
   current();
   dispatch({ type: 'key-obtained', dataKey, accessMode: 'passphrase', unlocked: true, secretAuthenticated: true });
 }
@@ -863,7 +892,8 @@ function prepareProtectionChange<T>(
       passphrase: unlockJournalPassphrase,
       biometric: unlockJournalBiometric,
       recovery: secret => verifyRecoveryKey(secret, check),
-      androidBiometric: async () => (await nativeKeystore.confirm({ ...prompt, deviceCredential: false })).outcome
+      androidBiometric: async () => (await nativeKeystore.confirm({ ...prompt, deviceCredential: false })).outcome,
+      androidScreenLock: async () => (await nativeKeystore.confirm({ ...prompt, deviceCredential: true })).outcome
     }),
     mutate: check => mutate(key!, check)
   });
@@ -1023,6 +1053,10 @@ async function changeAccessModeWithoutPending(
     The prompt copy arrives from the component rather than being read here:
     Android draws the dialog, so its words are UI copy and belong in the
     catalogue with the rest of it. */
+/** Set when the unlock went through the screen lock because a fingerprint was enrolled; the
+    offer to turn the sensor back on is raised once the journal is open. */
+let biometricRearmOffered = false;
+
 export async function openAndroidJournal(request: UnlockRequest): Promise<void> {
   const current = beginSessionUnlock();
   let result;
@@ -1038,6 +1072,7 @@ export async function openAndroidJournal(request: UnlockRequest): Promise<void> 
   }
 
   current();
+  if (result.kind === 'key' && result.biometricsChanged) biometricRearmOffered = true;
   dispatch({ type: 'android-key-answered', result });
 }
 
@@ -1060,6 +1095,10 @@ async function perform(effect: BootEffect): Promise<void> {
 
     case 'mark-unlocked':
       markUnlocked();
+      if (biometricRearmOffered) {
+        biometricRearmOffered = false;
+        offerBiometricRearm();
+      }
       return;
 
     /* Not thrown into run()'s net: a reopen that fails is the unlock
@@ -1241,7 +1280,7 @@ async function prepareJournal(dataKey: Uint8Array<ArrayBuffer>, current: () => v
 
   if (result.phase === 'error') {
     await closeActiveDriver();
-    dispatch({ type: 'journal-open-failed', error: result.error });
+    await failBoot({ type: 'journal-open-failed', error: result.error });
     return;
   }
 

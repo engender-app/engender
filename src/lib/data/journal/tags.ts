@@ -5,6 +5,7 @@
 
 import type { SqliteDriver } from '../sqlite/driver';
 import type { Tag, TagGroup } from '../types';
+import { findSameName, sameName } from './names';
 import { assertChanged, bool, domainIdOf, mintUuid, now } from './support';
 
 export interface TagsArea {
@@ -62,6 +63,22 @@ export function makeTagsArea(driver: SqliteDriver): TagsArea {
     return rows[0].id;
   };
 
+  /* A group holds one tag per name: built-ins, hidden ones and the person's own all count.
+     `exceptId` is the tag being renamed, which may keep its name in another case. Tags a
+     journal already holds twice stay as they are; only a new or renamed name is checked. */
+  const assertNameFree = async (groupId: number, label: string, exceptId?: string) => {
+    if (!label.trim()) throw new Error('blank tag name');
+    const siblings = await driver.query<TagRow>(
+      'SELECT id, uuid, key, label, hidden, icon, group_id FROM tag WHERE group_id = ?',
+      [groupId]
+    );
+    const isSelf = (row: TagRow) => exceptId !== undefined && domainIdOf(row, 'tag') === exceptId;
+    // A name left as it was passes, so a journal's old duplicate can still change its icon.
+    if (siblings.some((row) => isSelf(row) && sameName(row.label, label))) return;
+    const taken = findSameName(siblings, label, (row) => row.label, isSelf);
+    if (taken) throw new Error(`tag name already in this group: ${taken.label}`);
+  };
+
   return {
     async getTagGroups() {
       const groups = await driver.query<{ id: number; uuid: string | null; key: string; name: string; enabled: number }>(
@@ -103,7 +120,9 @@ export function makeTagsArea(driver: SqliteDriver): TagsArea {
     },
 
     async addTag(groupKey, label, icon = null) {
+      label = label.trim();
       const groupId = await groupIdByKey(groupKey);
+      await assertNameFree(groupId, label);
       const uuid = mintUuid();
       await driver.run(
         `INSERT INTO tag (uuid, group_id, label, icon, order_index, updated_at)
@@ -114,6 +133,11 @@ export function makeTagsArea(driver: SqliteDriver): TagsArea {
     },
 
     async editOwnTag(id, { label, icon }) {
+      if (label !== undefined) {
+        label = label.trim();
+        const row = await byDomainId(id);
+        if (row) await assertNameFree(row.group_id, label, id);
+      }
       const result = await driver.run(
         `UPDATE tag SET label = COALESCE(?, label), icon = CASE WHEN ? THEN ? ELSE icon END, updated_at = ?
          WHERE uuid = ? AND key IS NULL`,
@@ -123,6 +147,9 @@ export function makeTagsArea(driver: SqliteDriver): TagsArea {
     },
 
     async renameTag(id, label) {
+      label = label.trim();
+      const row = await byDomainId(id);
+      if (row) await assertNameFree(row.group_id, label, id);
       const result = await driver.run('UPDATE tag SET label = ?, updated_at = ? WHERE key = ? OR uuid = ?', [
         label,
         now(),

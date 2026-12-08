@@ -1,0 +1,23 @@
+[Unit]
+Description=engender host monitor (mails on change, pings Healthchecks)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/engender/engender-monitor.py
+EnvironmentFile=/etc/engender/monitor.env
+DynamicUser=yes
+StateDirectory=engender-monitor
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=128M
+TimeoutStartSec=120

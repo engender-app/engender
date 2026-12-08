@@ -12,6 +12,8 @@
 
   import { fieldPart } from '$lib/motion/navigation';
   import { blindEdge } from '$lib/motion/stepBlind';
+  import { resumeFromOpening, takeInterruptedOpening } from '$lib/motion/appOpening';
+  import { isReducedMotion } from '$lib/motion/tokens';
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { gateDrawsFlag } from '$lib/theme/gateFlag';
   import { lastCrash } from '$lib/support/lastCrash.svelte';
@@ -21,6 +23,8 @@
     title,
     unlock = false,
     children,
+    ways,
+    waysNote,
     ...rest
   }: {
     title: string;
@@ -28,6 +32,13 @@
         Only an unlock draws the sun, and only without disguise. */
     unlock?: boolean;
     children: Snippet;
+    /** The ways out that are not a way in (screens.css, .gate-foot): forget the
+        secret, use a recovery key, go back. One row under a hairline, which also
+        takes the problem report when it is offered. */
+    ways?: Snippet;
+    /** A line of small print under that row, such as when the journal
+        locks again. */
+    waysNote?: Snippet;
     /** The gate's own attributes: its walkthrough handle, mostly. */
     [attribute: string]: unknown;
   } = $props();
@@ -37,9 +48,25 @@
      its title's height (screens.css sizes it to the sun only behind
      `data-gate-sun`). */
   let sun = $derived(gateDrawsFlag({ unlock, disguised: prefs.disguise }));
+  let offersReport = $derived(lastCrash.failedStartsBefore >= 2);
+
+  /* A gate arrives as a cut, except over an unlock's opening a lock ended part way: that
+     opening had faded the gate's page, moved the edge and closed rings, and a gate drawn at
+     rest put them all back in one frame. This one comes back from what was on screen. */
+  const taken = takeInterruptedOpening();
+  const resumed = isReducedMotion() ? null : taken;
+  const returning = (node: HTMLElement) => {
+    if (resumed) resumeFromOpening(node, resumed);
+  };
 </script>
 
-<div class="screen screen-gate" data-gate-frame data-gate-sun={sun ? '' : undefined}
+{#snippet reportOffer(alone: boolean)}
+  {#await import('./GateReportOffer.svelte') then { default: GateReportOffer }}
+    {#if alone}<div class="gate-report"><GateReportOffer /></div>{:else}<GateReportOffer />{/if}
+  {/await}
+{/snippet}
+
+<div class="screen screen-gate" data-gate-frame data-gate-sun={sun ? '' : undefined} {@attach returning}
   style:--field={prefs.disguise ? 'var(--surface-2)' : undefined}
   style:--field-ink={prefs.disguise ? 'var(--text)' : undefined}>
   <!-- The host of the edge and everything that reads it (components.css).
@@ -49,7 +76,7 @@
        greeting to a refusal it has to name - and each of those has to travel
        rather than jump. -->
   <div class="gate step-field-host" {...rest}>
-    <div class="gate-field step-field" data-gate-field {@attach (node) => blindEdge(node)?.destroy}>
+    <div class="gate-field step-field" data-gate-field {@attach (node) => blindEdge(node, { from: resumed?.edge })?.destroy}>
       <!-- The paint, split from the box that measures it: a block a window tall whose
            bottom edge is a clip, so the edge moves without a frame ever deforming the two
            bottom corners. `data-field-blind` is what hands it the blind's name for a
@@ -97,12 +124,42 @@
     <div class="gate-page step-field-below">
       {@render children()}
       <!-- After two starts in a row that never got into the app, any gate offers the
-           problem report (support/lastCrash.svelte.ts). -->
-      {#if lastCrash.failedStartsBefore >= 2}
-        {#await import('./GateReportOffer.svelte') then { default: GateReportOffer }}
-          <GateReportOffer />
-        {/await}
+           problem report (support/lastCrash.svelte.ts): in the row of ways out where the
+           gate has one, on its own under the gate where it does not. -->
+      {#if ways}
+        <div class="gate-foot">
+          <div class="gate-ways">
+            {@render ways()}
+            {#if offersReport}{@render reportOffer(false)}{/if}
+          </div>
+          {@render waysNote?.()}
+        </div>
+      {:else if offersReport}
+        {@render reportOffer(true)}
       {/if}
     </div>
   </div>
 </div>
+
+<style>
+  /* The ways out sit side by side and wrap when they do not fit. Each label sits on the
+     gate's text edge, in line with the note under it and the body above: a button keeps
+     half its padding as touch room on each side, and the row reaches that far past the
+     page's edges so the first label starts and the last one ends where the text does.
+     Half a padding on each side also leaves a full one between two labels. The buttons
+     come from each gate's own snippet, hence :global. The problem report is not a way out
+     of this gate but of the app, so it keeps to the far end of the row. */
+  .gate-ways {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: var(--space-2);
+    margin-inline: calc(-1 * var(--space-3));
+  }
+  .gate-ways > :global(.btn) { padding-inline: var(--space-3); }
+  .gate-ways > :global(.gate-report-offer) { margin-inline-start: auto; }
+  /* The problem report on a gate with no ways out: a block, so the button sits at its own
+     width under the gate, its label on the same text edge. */
+  .gate-report { margin: var(--space-2) 0 0 calc(-1 * var(--space-3)); }
+  .gate-report > :global(.btn) { padding-inline: var(--space-3); }
+</style>

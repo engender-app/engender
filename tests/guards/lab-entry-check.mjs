@@ -201,6 +201,10 @@ try {
   await page.locator('[data-delete-lab]').click();
   await page.locator('[data-confirm-delete-lab]').waitFor();
   await page.getByRole('button', { name: 'Keep it', exact: true }).click();
+  /* The question sat over the lab sheet, which is still there. */
+  await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 1);
+  await page.locator('[data-close-record]').click();
+  await page.waitForSelector('[data-sheet]', { state: 'detached' });
   assert.equal((await stored('shbg')).length, before.length + 1);
   console.log('PASS custom result and optional draw time survive failure, one delayed retry, reopen, note correction and cancelled deletion');
 
@@ -282,14 +286,20 @@ try {
     await page.locator('#lab-analyte').selectOption('custom');
     for (const zoom of [1, 2]) {
       await page.evaluate(async (zoom) => {
-        document.documentElement.style.zoom = String(zoom);
+        const root = document.documentElement;
+        root.style.zoom = String(zoom);
+        /* Reduced motion gives every element a 1ms transition on all
+           properties, zoom included. Until the root's has finished, the
+           sizes read below are the old zoom's. */
+        void getComputedStyle(root).zoom;
+        await Promise.all(root.getAnimations().map((animation) => animation.finished));
         const { prefs } = await import('/src/lib/data/prefs/store.svelte.ts');
         prefs.disguise = zoom === 2;
       }, zoom);
       await fieldOrder(['lab-analyte', 'lab-custom-analyte', 'lab-value', 'lab-unit', 'lab-provider', 'lab-date', 'lab-time', 'lab-note']);
       assert.equal(await page.getByRole('combobox', { name: copy.labs_analyte_label, exact: true }).count(), 1);
       assert.equal(await page.getByRole('textbox', { name: copy.labs_custom_label, exact: true }).count(), 1);
-      assert.equal(await page.getByRole('spinbutton', { name: copy.labs_value_label, exact: true }).count(), 1);
+      assert.equal(await page.getByRole('textbox', { name: copy.labs_value_label, exact: true }).count(), 1);
       assert.equal(await page.locator('#lab-value-hint').innerText(), copy.labs_invalid_value);
       await capture(`${locale}-${zoom}x-manual-requirements`);
       const save = await page.locator('[data-save-lab]').boundingBox();
@@ -342,7 +352,9 @@ try {
         await capture(`${locale}-${palette}-${theme}-ocr`);
       }
     }
+    /* Edited result rows: Escape asks before dropping them. */
     await page.keyboard.press('Escape');
+    await page.locator('[data-discard-record]').click();
     await page.waitForSelector('[data-sheet]', { state: 'detached' });
     console.log(`PASS ${locale} reading/keyboard order, accessible names and guidance at 390px, 200% zoom and disguise`);
   }

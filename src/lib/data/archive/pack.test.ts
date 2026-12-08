@@ -19,7 +19,7 @@ import {
   readArchiveHeader,
   unframeArchive
 } from './container.ts';
-import { packArchive, openArchive, type ArchiveContents } from './pack.ts';
+import { packArchive, openArchive, type ArchiveContents, type KeyDerivation } from './pack.ts';
 import { pinnedRows } from '../pinnedRows.ts';
 import { portablePreferences, type ArchiveJournal } from './payload.ts';
 
@@ -258,7 +258,7 @@ async function decryptedBody(archive: Uint8Array): Promise<Uint8Array<ArrayBuffe
   return collect(unframeArchive(reader, header, headerBytes, key));
 }
 
-test('a truncated archive fails authentication rather than importing part of it', async () => {
+test('a truncated archive is a damaged file rather than importing part of it', async () => {
   const { contents } = await contentsOf();
   const archive = await pack(contents);
 
@@ -269,13 +269,13 @@ test('a truncated archive fails authentication rather than importing part of it'
   );
 });
 
-test('an archive with a byte flipped in its body fails authentication', async () => {
+test('an archive with a byte flipped in its body is a damaged file', async () => {
   const { contents } = await contentsOf();
   const archive = await pack(contents);
   const corrupted = new Uint8Array(archive);
   corrupted[corrupted.length - 100] ^= 0xff;
 
-  await assert.rejects(unpack(corrupted), DecryptionFailedError);
+  await assert.rejects(unpack(corrupted), CorruptArchiveError);
 });
 
 test('an archive from a newer format version is refused before the password is used', async () => {
@@ -330,7 +330,7 @@ test('verifying notices a corrupt second chunk that opening alone never reads', 
   corrupted[corrupted.length - 100] ^= 0xff;
 
   await assert.doesNotReject(openArchive(oneShot(corrupted), 'correct horse'));
-  await assert.rejects(verifyArchive(oneShot(corrupted), 'correct horse'), DecryptionFailedError);
+  await assert.rejects(verifyArchive(oneShot(corrupted), 'correct horse'), CorruptArchiveError);
 });
 
 test('verifying a truncated archive fails rather than passing on a silently short one', async () => {
@@ -564,4 +564,41 @@ test('packArchive refuses to start once its signal is already aborted', async ()
     collect(packArchive(contents, 'correct horse', CHEAP_KDF, { signal: stop.signal })),
     (error: unknown) => (error as Error).name === 'AbortError'
   );
+});
+
+const ARCHIVE_NFC = 'zażółćab'.normalize('NFC');
+const ARCHIVE_NFD = ARCHIVE_NFC.normalize('NFD');
+
+test('an archive exported with an NFC password opens with the NFD spelling, and the reverse', async () => {
+  const { contents } = await contentsOf();
+
+  const fromNfc = await unpack(await pack(contents, ARCHIVE_NFC), ARCHIVE_NFD);
+  assert.deepEqual(fromNfc.payload.journal, contents.journal);
+  const fromNfd = await unpack(await pack(contents, ARCHIVE_NFD), ARCHIVE_NFC);
+  assert.deepEqual(fromNfd.payload.journal, contents.journal);
+});
+
+test('an archive made by an older build from an NFD password opens with that NFD password', async () => {
+  const { contents } = await contentsOf();
+  // The older build derived from the typed string as it was.
+  const legacy = await collect(
+    packArchive(contents, (salt, kdf) => deriveKey(ARCHIVE_NFD, salt, kdf), CHEAP_KDF)
+  );
+
+  const { payload, files } = await unpack(legacy, ARCHIVE_NFD);
+  assert.deepEqual(payload.journal, contents.journal);
+  assert.equal(files.length, contents.files.length);
+  // Still a wrong password for anything else.
+  await assert.rejects(unpack(legacy, 'zażółćxx'), DecryptionFailedError);
+});
+
+test('a derivation that has an as-saved twin is retried with it after a refusal', async () => {
+  const { contents } = await contentsOf();
+  const sealed = await collect(packArchive(contents, async () => new Uint8Array(32).fill(3) as Uint8Array<ArrayBuffer>, CHEAP_KDF));
+  const wrong: KeyDerivation = async () => new Uint8Array(32).fill(4) as Uint8Array<ArrayBuffer>;
+  const right: KeyDerivation = async () => new Uint8Array(32).fill(3) as Uint8Array<ArrayBuffer>;
+
+  await assert.rejects(openArchive(oneShot(sealed), wrong), DecryptionFailedError);
+  const opened = await openArchive(oneShot(sealed), wrong, right);
+  assert.deepEqual(opened.payload.journal, contents.journal);
 });

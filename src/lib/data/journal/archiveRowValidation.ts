@@ -11,7 +11,7 @@ import {
 } from '../vocabulary/builtins';
 import { columnsOf, identityFieldOf, type FlatTable } from './archiveTable';
 import { isCurrencyCode, isValidAmount } from '../cost';
-import { FIRST_EPOCH_DAY, MAX_FUTURE_EPOCH_DAYS, todayEpochDay } from '../epochDay';
+import { isStorableEpochDay } from '../epochDay';
 import { MAX_DOSES_PER_DAY } from '../doseSchedule';
 import { MAX_TAPER_DAYS, MAX_TAPER_STAGES, MAX_TIMES_PER_DAY } from '../taperSchedule';
 import { isStoredPitchTrack } from '../../audio/track';
@@ -27,6 +27,7 @@ const identity: Check = (value) => typeof value === 'string' && value.trim().len
 const bool: Check = (value) => typeof value === 'boolean';
 const numeric: Check = (value) => typeof value === 'number' && Number.isFinite(value) &&
   (!Number.isInteger(value) || Number.isSafeInteger(value));
+const nonNegative: Check = (value) => numeric(value) && (value as number) >= 0;
 const nullable = (check: Check): Check => (value) => value === null || check(value);
 const optional = (check: Check): Check => (value) => value === undefined || check(value);
 const oneOf = (values: readonly string[]): Check => (value) => typeof value === 'string' && values.includes(value);
@@ -38,9 +39,7 @@ const integerBetween = (min: number, max: number): Check => (value) =>
    wrote: the date picker stops at the same two ends. */
 /** An epoch day of a dated row (`numeric` stays for every other number). Read
     at check time, so the future bound moves with the clock. */
-const calendarDay: Check = (value) =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value >= FIRST_EPOCH_DAY &&
-  value <= todayEpochDay() + MAX_FUTURE_EPOCH_DAYS;
+const calendarDay: Check = (value) => isStorableEpochDay(value);
 // A wall-clock time in milliseconds, as `updated_at` and Trash hold one.
 const instant = integerBetween(0, Number.MAX_SAFE_INTEGER);
 // When the row was last written, on every row
@@ -428,7 +427,7 @@ const ROWS = {
     drug: text,
     drugClass: text,
     ester: nullable(text),
-    dose: numeric,
+    dose: nonNegative,
     doseUnit: text,
     route: text,
     interval: text,
@@ -442,13 +441,13 @@ const ROWS = {
     id: identity,
     timestamp: numeric,
     route: text,
-    dose: numeric,
+    dose: nonNegative,
     doseUnit: text,
     injectionSite: nullable(text),
     vehicle: nullable(text),
     applicationSite: nullable(text),
     status: text,
-    scheduledDose: nullable(numeric),
+    scheduledDose: nullable(nonNegative),
     scheduledRoute: nullable(text),
     scheduledTimestamp: nullable(numeric),
     drug: nullable(text),
@@ -465,7 +464,7 @@ const ROWS = {
     everyNDays: nullable(numeric),
     weekdays: nullable(list(integerBetween(0, 6))),
     dosesPerDay: integerBetween(1, MAX_DOSES_PER_DAY),
-    doseAmounts: nullable(list(object({ dose: numeric, doseUnit: text }))),
+    doseAmounts: nullable(list(object({ dose: nonNegative, doseUnit: text }))),
     autoLogFromEpochDay: optional(nullable(calendarDay))
   },
   dosePauses: {

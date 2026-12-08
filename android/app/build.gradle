@@ -1,11 +1,16 @@
 apply plugin: 'com.android.application'
 
 def requireReleaseVersion = (System.getenv('ANDROID_REQUIRE_RELEASE_VERSION') ?: '').toBoolean()
-def releaseVersionName = System.getenv('ENGENDER_VERSION')?.trim() ?: '0.0.0-dev'
-def releaseVersionCodeRaw = System.getenv('ENGENDER_VERSION_CODE')?.trim() ?: '1'
+// A Gradle property (-PengenderVersion=..., or a line in gradle.properties) wins over the
+// environment, for builds that run Gradle as a step of their own, such as F-Droid's.
+def versionSetting = { String property, String variable ->
+    (findProperty(property) ?: System.getenv(variable))?.toString()?.trim()
+}
+def releaseVersionName = versionSetting('engenderVersion', 'ENGENDER_VERSION') ?: '0.0.0-dev'
+def releaseVersionCodeRaw = versionSetting('engenderVersionCode', 'ENGENDER_VERSION_CODE') ?: '1'
 def releaseVersionCode = (releaseVersionCodeRaw ==~ /^\d+$/) ? Integer.parseInt(releaseVersionCodeRaw) : 1
 if (requireReleaseVersion && (releaseVersionName == '0.0.0-dev' || releaseVersionCode == 1)) {
-    throw new GradleException('Release version variables are required: set ENGENDER_VERSION and ENGENDER_VERSION_CODE.')
+    throw new GradleException('Release version variables are required: set ENGENDER_VERSION and ENGENDER_VERSION_CODE, or the Gradle properties engenderVersion and engenderVersionCode.')
 }
 
 def requireSigning = (System.getenv('ANDROID_REQUIRE_SIGNING') ?: '').toBoolean()
@@ -108,7 +113,6 @@ androidComponents {
 }
 
 dependencies {
-    implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"

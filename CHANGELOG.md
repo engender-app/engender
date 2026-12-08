@@ -8,6 +8,87 @@ update, and "none" is a perfectly good answer to any of them. From 1.3.0, every
 release also needs What changed notes in English and Polish in
 `src/lib/whatChanged/notes/<version>.json`, and the tag cannot be cut without them.
 
+## 1.3.3
+
+On the web the app opens sooner. The first frame used to stay up until
+everything on Today had finished arriving, including the sun's rings, which
+opened where nobody could see them. It now hands over as soon as Today's reads
+have answered, and the rows and the sun arrive while the screen fades in. On a
+desktop computer a returning visit shows Today after about 0.45 s instead of
+1.3 s. Android opens as it did before: there the same change dropped frames in
+the fade, so its first frame still waits for Today to settle.
+
+Dose amounts can no longer be negative anywhere: skipped slots, the scheduled
+amount of a changed dose, a regimen's dose and a schedule's amounts all explain
+the problem and refuse to save, so a backup the app writes always restores.
+
+When Android refuses the camera, adding a photo now says that the camera is
+off for the app. It used to say the photo picker had failed.
+
+The public demo opens sooner on a slow connection. Its sample journal used to
+draw a PDF thumbnail while it was being set up, which meant loading the whole
+PDF reader first. The thumbnail now comes with the sample journal. On a slow
+4G connection the demo's first screen appears after about 8.5 s instead of
+12.6 s.
+
+On Android the fingerprint permission is now declared only for Android 8.0
+and 8.1, the versions whose biometric prompt still needs it. The bundled text
+recognition scripts no longer contain the address of a fallback download
+server; the app never used it.
+
+On Android, adding a fingerprint to the phone now pauses fingerprint unlock in
+the screen-lock mode. The journal asks for the phone's screen lock instead, and
+once that has opened it offers to turn fingerprint unlock back on. The first
+opening after this update counts as such a change, so it asks for the screen
+lock once.
+
+Locking holds up better. Turning the phone's clock back no longer brings the
+app back unlocked after it should have locked. Backups are now named
+backup-DATE and automatic ones backup-auto-DATE, so the journal's name no longer
+appears in Downloads or a cloud folder. Resetting the app clears everything it
+had stored in the WebView.
+
+Dose and lab fields accept a decimal comma whatever language the phone is set
+to, so 1,5 is no longer saved as 15, and they refuse numbers too large to
+store. Lab values refuse zero and negative numbers. In Polish every figure now
+uses a decimal comma.
+
+An entry restored from the trash right after the app opens is no longer lost
+to the clean-up of old trash. A passphrase typed with another form of the same
+accented letters, as some keyboards produce, now opens the journal. Voice and
+video notes refuse files the device cannot play, and going back a step while
+recording stops the microphone.
+
+On the web, the browser's Back button closes the sheet on top, asking first if
+something was typed into it. After the journal was open in another tab, Try
+again works once that tab is closed. A backup that was cut short is called
+damaged instead of blaming the password, and a private browser window says it
+cannot keep a journal.
+
+Today moves to the new day when the time zone or the clock changes while the
+app is open. Tags and scales refuse duplicate and blank names, and very long
+names stay inside their rows. A year typed with leading zeros is no longer read
+as a year in the 1900s, and comparing a period that has no entries says so.
+Getting started leaves once every task in it is done.
+
+The lock screen moves smoothly. Unlocking onto any screen closes the sun ring
+by ring. The PIN pad no longer arrives greyed, and a wrong PIN, the wait after
+several wrong PINs and a wrong passphrase fade in instead of jumping. On
+Android the screen-lock buttons stay as they are while Android's prompt is up,
+Back closes a sheet on the lock screen instead of leaving the app, and a return
+in dark mode no longer flashes a light window. The ways out at the foot of the
+lock screen sit in one row.
+
+The other changes are internal: Gradle can take the app's version from a
+project property, which F-Droid's build uses, the first-load budget file says
+what it does not count, CI pins its dependencies by checksum, and a release is
+published only when a second, independent build of the web bundle matches it.
+
+- Schema changes: none. This release uses schema 125, the same as 1.3.2.
+- Archive format changes: none.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.3.2
 
 The mood widget for the Android home screen is redrawn to look like the app.

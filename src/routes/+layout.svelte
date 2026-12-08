@@ -63,6 +63,7 @@
   import { holdAndroidTab } from '$lib/navigation/androidTabMotion';
   import { startBackgroundSchedulers } from '$lib/data/backgroundSchedulers';
   import { markScreenArrival } from '$lib/motion/screenArrival';
+  import { settleReturnArrival } from '$lib/motion/returnArrival';
 
   /* Mark screen arrival at layout script execution time so initial cold-mount
      components rendering during boot treat their mount as part of screen
@@ -74,7 +75,7 @@
   import { restoreScroll } from '$lib/navigation/scroll-region';
   import { arriveWithoutJournalText, withoutJournalText } from '$lib/navigation/journalTextParams';
   import { ACTIVE_DOOR_CONTENT } from '$lib/navigation/doorActivity';
-  import { focusArrivedScreen } from '$lib/navigation/arrivalFocus';
+  import { focusArrivedScreen, focusNamedTarget } from '$lib/navigation/arrivalFocus';
   import { refreshActiveFlag } from '$lib/theme/activeFlag.svelte';
   import AppNav from '$lib/components/AppNav.svelte';
   import QuickAdd from '$lib/components/QuickAdd.svelte';
@@ -207,6 +208,13 @@
     // The gate cuts journal DOM immediately. End panel outros before that
     // removal, or a quick unlock can resume their detached route subtree.
     if (locked) markScreenArrival();
+    /* The screen that comes back is one arrival: panels answering while the
+       root fades in are part of it, not changes of their own. */
+    if (browserSession.returning) markScreenArrival();
+  });
+  let appRoot = $state<HTMLElement | null>(null);
+  $effect(() => {
+    if (appRoot && browserSession.returning && !browserSession.recovering) return settleReturnArrival(appRoot, () => (browserSession.returning = false));
   });
   $effect(() => {
     if (locked) dropJournalScreens();
@@ -305,8 +313,13 @@
     markScreenArrival();
     /* And it says which screen it is, by focusing the screen's heading
        rather than leaving focus on the body (arrivalFocus.ts). Not on the
-       first load, which is the browser's own arrival. */
+       first load, which is the browser's own arrival - except for a gate:
+       a cold start mounts it and focuses its title, and SvelteKit's reset
+       after the first navigation then drops focus to the body, so the gate
+       takes it back here. */
     if (navigation.type !== 'enter') focusArrivedScreen(document.getElementById('app-main'));
+    else if (replacesApp && document.activeElement === document.body)
+      focusNamedTarget(document.querySelector<HTMLElement>('[data-gate-frame] [data-gate-title]'));
   });
 
   /* The other way a screen arrives: boot handing one over. `afterNavigate`
@@ -724,9 +737,11 @@
     class="app"
     data-app-root
     {@attach (node) => hoverHints(node)?.destroy}
+    bind:this={appRoot}
     class:is-chromeless={chromeless}
     class:is-barless={barless && !chromeless}
     data-boot={bootState.status}
+    class:is-returning={browserSession.returning && !browserSession.recovering}
     inert={browserSession.recovering}
     style:opacity={browserSession.recovering ? '0' : undefined}
     style:transition-property="none"

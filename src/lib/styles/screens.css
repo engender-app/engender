@@ -541,14 +541,16 @@
    with the grey rather than painting it in one frame. */
 .managed-tag.is-hidden .managed-label { color: var(--text-2); text-decoration-color: currentColor; }
 .managed-label {
-  flex: 1; font-size: var(--text-sm);
+  /* min-width: 0 lets the name shrink below its longest unbroken run, and anywhere breaks that run,
+     so a 10,000-character name wraps inside the row instead of pushing the actions 79,000px out. */
+  flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--text-sm);
   text-decoration: line-through transparent;
   transition: color var(--dur-fast) var(--ease-out), text-decoration-color var(--dur-fast) var(--ease-out);
 }
 /* SH-105: was 36px with no gap between two adjacent targets, one of them
    destructive (delete). Falls back to .icon-btn's 44px default; the gap
    gives them the 8px touch-spacing floor. */
-.managed-actions { display: flex; gap: var(--space-2); }
+.managed-actions { display: flex; flex: none; gap: var(--space-2); }
 .managed-actions .icon-btn { color: var(--text-2); }
 @media (hover: hover) {
   .managed-actions .icon-btn:hover { color: var(--text); }
@@ -671,6 +673,12 @@
 
 /* The gate's own controls, 20 under the line (rule 1). */
 .gate-actions { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-5); }
+/* A gate whose second button arrives after a refusal (the device-lock gates): the gap lives
+   in the slot's own padding, so the slot's opening (discloseOrFade) starts from no room at all
+   rather than from the gap alone. */
+.gate-actions-slotted { gap: 0; }
+.gate-actions-slotted > .gate-slot { padding-top: var(--space-2); }
+.gate-actions-slotted > .gate-slot > .btn { width: 100%; }
 .gate-form { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-5); }
 /* And then, under a hairline, the way out that is not a way in: forget the
    PIN, reset the app, give up on this journal. The line is there so the
@@ -697,6 +705,32 @@
 .gate-page:has(.pin-pad) .pin-status { margin-bottom: auto; }
 .gate-page:has(.pin-pad) .gate-foot { margin-top: 0; }
 .gate-note { color: var(--text-2); font-size: var(--text-sm); margin: var(--space-3) 0 0; }
+
+/* A gate met at a cold start sits under the first frame (app.html) while the mark leaves,
+   held closed: the edge at nothing and the page as far up as the field is tall, unseen.
+   When the mark has gone, html[data-splash] comes off and the field opens from the top on
+   the edge's own clock with the page riding the edge and fading in as it travels, so nothing
+   is painted where it lands before it has travelled there and the mark and the gate are
+   never on screen together. A gate shown at any other time does not match and cuts in. */
+@property --gate-arrive {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+html[data-splash] .screen-gate > .gate { --blind-edge: 0px !important; --gate-arrive: 0; }
+.screen-gate > .gate:not([data-blind-hold]) { transition-property: --blind-edge, --gate-arrive; }
+/* The page is placed and faded off the edge's own clock rather than given transitions of
+   its own: composited, its translate ran up to 30px ahead of the clip the main thread
+   draws and its fade a frame ahead of the edge, so the words showed at the top of the
+   window before the field had begun. lib/splash.ts keeps data-gate-arriving on for the
+   length of the travel. The nil opacity keeps it painted under the first frame. */
+html[data-splash] .screen-gate > .gate > .step-field-below,
+html[data-gate-arriving] .screen-gate > .gate > .step-field-below {
+  translate: 0 calc(var(--blind-edge) - var(--blind-rest, 0px));
+  opacity: max(var(--nil-opacity), var(--gate-arrive));
+  /* Its own translate transition would chase the edge a frame behind. */
+  transition: none;
+}
 
 /* An undisguised unlock uses Today's sun at the same size and position.
    Fit the scaled 175px outer radius plus 16px below it. Set the field height

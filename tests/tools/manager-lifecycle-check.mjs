@@ -93,7 +93,8 @@ try {
       });
       if (back) await page.goBack();
       else await route('/stats');
-      await page.waitForURL(url => url.pathname === (back ? '/calendar' : '/stats'));
+      // Back takes off the sheet's own history entry and leaves the screen where it was.
+      await page.waitForURL(url => url.pathname === (back ? new URL(entry, origin).pathname : '/stats'));
       await closed();
       await page.waitForFunction(() => {
         const active = document.activeElement;

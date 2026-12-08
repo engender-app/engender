@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { realpathSync } from 'node:fs';
 import { createServer } from 'vite';
-import { launchChromium, settlePage } from '../browser-harness.mjs';
+import { launchChromium, settlePage, untilSplashLets } from '../browser-harness.mjs';
 
 /** Resolves once `selector`'s scroll position has held for three frames, so
     the next scroll does not start while an eased one is still running: two
@@ -38,6 +38,9 @@ page.setDefaultTimeout(10000);
 async function reloadLetters() {
   await page.goto(`${base}/transition/letters`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-app-root][data-boot="ready"]', { timeout: 60000 });
+  /* The list arrives while the screen fades in. A jump taken before it is
+     at rest lands short. */
+  await untilSplashLets(page);
 }
 
 try {

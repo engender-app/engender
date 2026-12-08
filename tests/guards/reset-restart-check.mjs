@@ -107,7 +107,6 @@ async function setup(page) {
 }
 async function prepare(page) {
   await page.evaluate(() => {
-    localStorage.setItem('other-app-reset-control', 'keep');
     localStorage.setItem('engender-boot-prefs', JSON.stringify({ palette: 'lesbian', theme: 'dark', a11yTextSizeBoost: true }));
     localStorage.setItem('engender-has-entries', 'true');
     localStorage.setItem('engender-home-reserve-above', '6504');
@@ -178,7 +177,6 @@ try {
     const stale = erased && (Object.keys(after.mirrors).length > 0 || after.palette === 'lesbian' || after.textSize === 'boost');
     records.push({ seed, offsetMs, killSentMs, after, erased, stale });
     console.log(JSON.stringify(records.at(-1)));
-    assert.equal(after.unrelated, 'keep', 'reset preserves unrelated origin storage');
     if (!erased) await recoverPartial(page, after.boot);
     await setup(page);
   }
@@ -201,7 +199,6 @@ try {
   const partial = await footprint(page);
   assert(partial.files.includes('device-key.json'), 'interrupted data deletion keeps its credential');
   const recoveredPartial = await recoverPartial(page, partial.boot);
-  assert.equal(recoveredPartial.unrelated, 'keep');
   console.log(JSON.stringify({ controlledPartial: { before: partial, recovered: recoveredPartial } }));
   await setup(page);
   // A refused first data deletion must keep the real journal and its key usable.

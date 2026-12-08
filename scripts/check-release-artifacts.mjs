@@ -56,16 +56,21 @@ export function expectedAndroidPermissions(applicationId = 'dev.engender.app') {
     .concat(`${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`);
 }
 
+/** Permissions the APK may hold only up to an SDK level (AndroidManifest.xml says why). */
+const ANDROID_PERMISSION_CAPS = new Map([['android.permission.USE_FINGERPRINT', '27']]);
+
 /** Check aapt2's uses-permission rows, not source-manifest declarations.
  * @param {string} dump
  * @param {string} applicationId
  */
 export function androidPermissionSetProblems(dump, applicationId = 'dev.engender.app') {
-  const actual = new Set([...dump.matchAll(/^uses-permission(?:-sdk-\d+)?: name='([^']+)'/gm)]
-    .map(match => match[1]));
+  const rows = new Map([...dump.matchAll(/^uses-permission(?:-sdk-\d+)?: name='([^']+)'(?: maxSdkVersion='(\d+)')?/gm)]
+    .map(match => [match[1], match[2]]));
   const expected = new Set(expectedAndroidPermissions(applicationId));
-  return [...[...actual].filter(name => !expected.has(name)).map(name => `Unexpected APK permission: ${name}`),
-    ...[...expected].filter(name => !actual.has(name)).map(name => `Missing APK permission: ${name}`)];
+  return [...[...rows.keys()].filter(name => !expected.has(name)).map(name => `Unexpected APK permission: ${name}`),
+    ...[...expected].filter(name => !rows.has(name)).map(name => `Missing APK permission: ${name}`),
+    ...[...ANDROID_PERMISSION_CAPS].filter(([name, cap]) => rows.has(name) && rows.get(name) !== cap)
+      .map(([name, cap]) => `APK permission ${name} must stop at SDK ${cap}, found ${rows.get(name) ?? 'no cap'}`)];
 }
 
 /** @param {string} apk @param {string} applicationId */

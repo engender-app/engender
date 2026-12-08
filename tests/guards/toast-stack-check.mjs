@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict';
 import { realpathSync } from 'node:fs';
 import { createServer } from 'vite';
-import { launchChromium, untilSplashLets } from '../browser-harness.mjs';
+import { hideDemoBar, launchChromium, untilSplashLets } from '../browser-harness.mjs';
 import { clientRoute } from '../browser-tier/built-flow.mjs';
 
 const server = await createServer({
@@ -90,8 +90,7 @@ try {
   await page.waitForSelector('[data-app-root][data-boot="ready"]', { timeout: 90000 });
   await untilSplashLets(page);
   if (await page.locator('[data-leave-setup]').count()) await page.locator('[data-leave-setup]').click();
-  const hide = page.getByRole('button', { name: 'Hide this bar', exact: true });
-  if (await hide.isVisible()) await hide.click();
+  await hideDemoBar(page);
   const [first, second] = await page.evaluate(async () => {
     const { journal } = await import('/src/lib/data/live/journal.svelte.ts');
     const { todayEpochDay } = await import('/src/lib/data/epochDay.ts');

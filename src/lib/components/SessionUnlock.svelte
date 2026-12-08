@@ -10,7 +10,7 @@
 
   import { m } from '$lib/paraglide/messages';
   import { prefs } from '$lib/data/prefs/store.svelte';
-  import { unlockJournalPassphrase } from '$lib/data/journal-passphrase';
+  import { unlockJournalPassphraseAndNormalize } from '$lib/data/journal-passphrase';
   import { unlockJournalPin } from '$lib/data/journal-pin';
   import { unlockJournalBiometric } from '$lib/data/journal-biometric';
   import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
@@ -28,8 +28,10 @@
   import GateScreen from './GateScreen.svelte';
   import PinEntry, { type PinAttempt } from './PinEntry.svelte';
   import Icon from './Icon.svelte';
+  import StatusLine from './StatusLine.svelte';
+  import SwapLabel from './SwapLabel.svelte';
   import Sheet from './Sheet.svelte';
-  import { disclose } from '$lib/motion/reveal';
+  import { disclose, discloseOrFade } from '$lib/motion/reveal';
 
   let { mode }: { mode: JournalAccessMode } = $props();
 
@@ -123,7 +125,7 @@
     error = '';
     const current = beginSessionUnlock();
     try {
-      const dataKey = await unlockJournalPassphrase(passphrase);
+      const dataKey = await unlockJournalPassphraseAndNormalize(passphrase);
       if (!(await reopened(dataKey, current))) {
         error = m.su_reopen_failed();
         return;
@@ -244,7 +246,7 @@
   {#if mode === 'pin'}
     <PinEntry onVerify={submitPin} />
   {:else}
-    <p class="pin-status small" role="alert" data-pin-status={error ? 'wrong' : 'idle'}>{error}</p>
+    <StatusLine text={error} data-pin-status={error ? 'wrong' : 'idle'} />
   {/if}
 
   {#if mode === 'passphrase'}
@@ -263,41 +265,45 @@
         />
       </div>
       <button class="btn btn-primary" type="submit" data-session-submit disabled={busy}>
-        <span>{busy ? m.pp_decrypting() : m.pp_submit_unlock()}</span>
+        <SwapLabel text={busy ? m.pp_decrypting() : m.pp_submit_unlock()} />
       </button>
     </form>
   {:else if mode === 'biometric'}
     <div class="gate-actions">
       <button class="btn btn-primary" data-session-biometric disabled={busy} onclick={useBiometric}>
-        <span>{busy ? m.pp_decrypting() : m.bm_unlock_action()}</span>
+        <SwapLabel text={busy ? m.pp_decrypting() : m.bm_unlock_action()} />
       </button>
     </div>
   {:else if mode === 'device-bound' && isNative()}
-    <div class="gate-actions">
-      <button class="btn btn-primary" data-session-device-lock disabled={busy} onclick={() => useDeviceLock(false)}>
-        <span>{busy ? m.ak_unlocking() : m.ak_unlock_action()}</span>
+    <!-- aria-disabled rather than disabled while Android's own prompt is up, as on the cold
+         gate (NativeKeyGate): the prompt covers this screen and takes the input, and a
+         disabled button greyed out under it as the prompt opened and closed. A press while
+         busy does nothing (useDeviceLock returns). The second button arrives by opening its
+         own height, and its slot carries the gap (below) so the opening starts from nothing. -->
+    <div class="gate-actions gate-actions-slotted">
+      <button class="btn btn-primary" data-session-device-lock aria-disabled={busy} onclick={() => useDeviceLock(false)}>
+        <SwapLabel text={busy ? m.ak_unlocking() : m.ak_unlock_action()} />
       </button>
       {#if deviceRefused}
-        <button
-          class="btn btn-soft"
-          data-session-device-credential
-          disabled={busy}
-          onclick={() => useDeviceLock(true)}
-        >
-          <span>{m.ak_use_device_lock()}</span>
-        </button>
+        <div class="gate-slot" transition:discloseOrFade>
+          <button class="btn btn-soft" data-session-device-credential aria-disabled={busy} onclick={() => useDeviceLock(true)}>
+            <span>{m.ak_use_device_lock()}</span>
+          </button>
+        </div>
       {/if}
     </div>
   {/if}
 
-  <div class="gate-foot">
+  {#snippet ways()}
     <button class="btn btn-ghost" data-forgot onclick={() => (resetOpen = true)}>
       <span>{wayOut}</span>
     </button>
+  {/snippet}
+  {#snippet waysNote()}
     {#if prefs.lockAfter !== 'restart'}
       <p class="gate-note" data-session-lock-note>{lockAfterNote[prefs.lockAfter]()}</p>
     {/if}
-  </div>
+  {/snippet}
 </GateScreen>
 
 <Sheet bind:open={resetOpen} title={wayOut}>

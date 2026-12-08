@@ -152,7 +152,7 @@ describe('runNativeAutoExport', () => {
     expect(nativeAutoExport.finishBackup).toHaveBeenCalledTimes(1);
   });
 
-  test('scheduled backups use a neutral file name while disguised', async () => {
+  test('scheduled backups use a neutral file name, disguised or not', async () => {
     await runNativeAutoExport(
       { snapshot, preferences: { ...PREFERENCE_DEFAULTS, name: 'Alicja', disguise: true } },
       { now: () => 17, recordBackup: () => {} }
@@ -160,7 +160,7 @@ describe('runNativeAutoExport', () => {
     expect(nativeAutoExport.beginBackup).toHaveBeenCalledWith({
       snapshotAt: 17,
       scheduled: false,
-      fileName: expect.stringMatching(/^auto-backup-\d{4}-\d{2}-\d{2}-19700101T000000Z\.gnd$/)
+      fileName: expect.stringMatching(/^backup-auto-\d{4}-\d{2}-\d{2}-19700101T000000Z\.gnd$/)
     });
   });
 

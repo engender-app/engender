@@ -22,7 +22,7 @@ const ASK = '.step-field-ask';
 /** How long after a heading arrives its rest is left alone. */
 const ARRIVAL_SETTLE_MS = 600;
 /** Everything under the edge, which rides it as one sheet. */
-const BELOW = '.step-field-below';
+export const BELOW = '.step-field-below';
 
 /** Whether a change keeps the direction the last one published. */
 export function holdsDirection({
@@ -60,9 +60,12 @@ export function rideShown(computed: string | null | undefined): number {
  * on that box's parent, so the paint inside the field, the question printed
  * on it and the content under it all read one set of numbers.
  */
-export const blindEdge: Action<HTMLElement> = (node) => {
+export const blindEdge: Action<HTMLElement, { from?: number | null } | undefined> = (node, params) => {
   const host = node.parentElement ?? node;
   let edge = 0;
+  /* Where the edge was drawn before this field existed: a gate a lock drew over an unlock's
+     opening still running starts where that opening had taken the edge, and travels home. */
+  let arrivedAt = params?.from ?? 0;
   let ask = 0;
   let frame = 0;
   let paintedFrame = 0;
@@ -158,10 +161,11 @@ export const blindEdge: Action<HTMLElement> = (node) => {
     const box = entries[0]?.borderBoxSize?.[0];
     const to = Math.round(box ? box.blockSize : node.getBoundingClientRect().height);
     if (to === edge) return;
-    const boxFrom = edge;
+    const boxFrom = edge || arrivedAt;
     const started = edge !== 0;
-    const from = started ? shownEdge() : 0;
-    const askFrom = ask;
+    const from = started ? shownEdge() : arrivedAt;
+    const askFrom = started ? ask : askTop();
+    arrivedAt = 0;
     const askRide = started ? shownRide(ASK, node) : 0;
     const belowRide = started ? shownRide(BELOW, host) : 0;
     edge = to;
@@ -206,6 +210,9 @@ export const blindEdge: Action<HTMLElement> = (node) => {
        that interrupts another continues it. */
     host.style.setProperty('--part-delta', `${askRide + (askFrom - ask)}px`);
     host.style.setProperty('--blind-delta', `${belowRide - (to - boxFrom)}px`);
+    /* Where the edge rests, for a gate held closed under the first frame (screens.css):
+       its page waits that far up, riding the edge in from nothing. */
+    host.style.setProperty('--blind-rest', `${to}px`);
 
     /* The first measurement is where the field starts, not a move: there is
        no earlier frame for the edge to have travelled from. */
@@ -296,7 +303,7 @@ export const blindEdge: Action<HTMLElement> = (node) => {
          element it no longer watches is one an unrelated screen can
          inherit, and the two properties this file writes itself are not
          in `blindVariables`'s list. */
-      for (const property of [...VARIABLES, '--blind-edge', '--part-delta']) {
+      for (const property of [...VARIABLES, '--blind-edge', '--part-delta', '--blind-rest']) {
         host.style.removeProperty(property);
       }
     }

@@ -40,7 +40,8 @@ vi.mock('../data/photos/picker', () => ({
   cameraPhotoPicker: () => ({ pick: cameraPick, recheck: cameraRecheck }),
   androidPickedBytes,
   sharedPhotoTokens,
-  PickDeferredError
+  PickDeferredError,
+  CameraDeniedError: class extends Error {}
 }));
 
 import { capturePhoto, claimPendingPhotos, pickPhotos, takeSharedPhotos } from './photoPicking';

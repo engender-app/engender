@@ -1,0 +1,42 @@
+# Hourly, off the VPS: do the files journal.engender.app serves still equal the
+# latest release? A failed run is mailed by GitHub to the user who last edited
+# the cron line below, if their Actions notifications are on: the VPS monitor
+# checks availability, not content, and a check on the host dies with the host.
+# scripts/check-live-integrity.mjs holds the rules, including which release is
+# the right one while a deploy or a rollback is under way.
+name: Live integrity
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  live-integrity:
+    name: Live site equals its release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # No secret and no environment: it reads a public site and public release
+    # assets. The default branch's own script runs, never a tag's.
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: .nvmrc
+      - name: Compare the live code files with the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-live-integrity.mjs --repo "$GITHUB_REPOSITORY"

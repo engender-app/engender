@@ -11,7 +11,7 @@
    it reports failures by raising a toast, which is an app-level concern the data layer has
    no business knowing about. */
 
-import { androidPickedBytes, cameraPhotoPicker, filePhotoPicker, PickDeferredError, sharedPhotoTokens, type PickedBytes } from '../data/photos/picker';
+import { androidPickedBytes, CameraDeniedError, cameraPhotoPicker, filePhotoPicker, PickDeferredError, sharedPhotoTokens, type PickedBytes } from '../data/photos/picker';
 import { claimPending, holdPending, type ClaimBy } from './pendingPick';
 import { isSessionLocked } from './lock.svelte';
 import { m } from '$lib/paraglide/messages';
@@ -49,6 +49,8 @@ function toastPickFailure(error: unknown, logMessage: string): void {
     toast(m.document_too_large());
   } else if (error instanceof MediaBudgetError && error.kind === 'pick-selection') {
     toast(m.photo_selection_too_large());
+  } else if (error instanceof CameraDeniedError) {
+    toast(m.photo_camera_denied());
   } else {
     console.error(logMessage, error);
     toast(m.photo_picker_failed());

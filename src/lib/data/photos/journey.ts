@@ -12,7 +12,6 @@
    which is all the export ever consumes - there is no original left to go back to. */
 
 import { dateInputValueFromEpochDay, todayEpochDay } from '../epochDay';
-import { nameSlug } from '../fold';
 
 /** A dated photograph, whichever table it came from. Structural rather than `DatedPhoto`
     put the library's own shape behind the export grid: everything below is about days and
@@ -211,17 +210,9 @@ export const JOURNEY_MIME: Record<JourneyOutput, string> = {
   timelapse: 'video/webm'
 };
 
-/** `journal-name-journey-2025-08-13.jpg`. Deliberately not exportFileName's `-journal-`: a
-    collage of progress photos is not a copy of the journal, and someone with both files in
-    a downloads folder has to be able to tell which is the backup. The slug is shared with
-    it, though, because what survives a share sheet and a foreign filesystem is one
-    question. */
-export function journeyFileName(
-  name: string,
-  output: JourneyOutput,
-  epochDay: number = todayEpochDay(),
-  disguised = false
-): string {
-  const slug = disguised ? '' : nameSlug(name);
-  return `${slug ? `${slug}-` : ''}journey-${dateInputValueFromEpochDay(epochDay)}${EXTENSIONS[output]}`;
+/** `journey-2025-08-13.jpg`. Neither the journal's name nor the word journal: the file lands
+    in Downloads and a share sheet, where anyone with the phone can read it (the backups are
+    named the same way, see exportFileName). */
+export function journeyFileName(output: JourneyOutput, epochDay: number = todayEpochDay()): string {
+  return `journey-${dateInputValueFromEpochDay(epochDay)}${EXTENSIONS[output]}`;
 }

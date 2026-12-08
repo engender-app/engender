@@ -39,7 +39,7 @@ interface NativeAutoExportBridge {
   checkPassword(options: { password: string }): Promise<{ matches: boolean }>;
   /** Derives an archive encryption key from the saved backup password behind the bridge,
       returning a key for one archive rather than the cleartext password. */
-  deriveKey(options: { salt: string; kdf: Argon2Params }): Promise<{ key: string | null }>;
+  deriveKey(options: { salt: string; kdf: Argon2Params; raw?: boolean }): Promise<{ key: string | null }>;
   clearPassword(): Promise<void>;
   beginBackup(options: { fileName: string; snapshotAt?: number; scheduled?: boolean }): Promise<{ transferId: string }>;
   appendBackup(options: { transferId: string; offset: number; base64: string }): Promise<void>;

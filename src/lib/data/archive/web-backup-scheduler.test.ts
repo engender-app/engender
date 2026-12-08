@@ -83,7 +83,7 @@ async function openAt(at: number) {
   await scheduler.stopWebBackupScheduler();
 }
 
-const backups = () => [...folder.files.keys()].filter((name) => name.startsWith('auto-')).sort();
+const backups = () => [...folder.files.keys()].filter((name) => /^(backup-)?auto-/.test(name)).sort();
 
 beforeEach(async () => {
   vi.resetModules();

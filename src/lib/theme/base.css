@@ -165,6 +165,7 @@
      JS-driven transitions can honour it, since the !important rules below
      flatten every CSS transition regardless of its token. */
   --dur-crossfade: 120ms;
+  --motion-distance-xs: 4px;   /* a status line's rise */
   --motion-distance-sm: 10px;  /* toast */
   --motion-distance-md: 24px;  /* shared axis, between a list and its detail */
   --stagger-step: 50ms;

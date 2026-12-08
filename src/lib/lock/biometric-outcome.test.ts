@@ -26,7 +26,8 @@ const ALL: BiometricOutcome[] = [
   'cancelled',
   'failed',
   'lockedOut',
-  'noDeviceCredential'
+  'noDeviceCredential',
+  'biometricsChanged'
 ];
 
 test('the set of outcomes is closed and known', () => {
@@ -75,6 +76,8 @@ test('the ways forward differ, so the screen can say something specific', () => 
   assert.equal(ways.get('unenrolled'), 'deviceCredential');
   // Nothing to fall back to at all - the one case that asks for a setup change.
   assert.equal(ways.get('noDeviceCredential'), 'setDeviceLock');
+  // A new finger was enrolled: the sensor is off, the credential is the way.
+  assert.equal(ways.get('biometricsChanged'), 'deviceCredential');
   assert.equal(ways.get('authenticated'), 'none');
 });
 

@@ -13,11 +13,26 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- BridgeActivity switches to this theme in onCreate, and the system draws the window
+             it resolves behind the page and, on a return, as the window grows. AppCompat's own
+             default is #FAFAFA light and #303030 dark: neither the page's ground nor the leave
+             cover's, so every return in dark opened on a grey window that the gate then
+             crossfaded over. -->
+        <item name="android:windowBackground">@color/splash_ground</item>
+        <item name="windowSplashScreenBackground">@color/splash_ground</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
 
 
+    <!-- Android 12 and later draw their own launch window before the page can. It shows the
+         ground and no mark: the page's first frame (app.html) draws the mark at its own size
+         and place, and the system's larger one, a frame later on a grey ground, crossfaded
+         into it as two marks of two sizes. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/splash_ground</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 
     <!-- The mood widget's five faces. Each column is the touch target, the whole share of

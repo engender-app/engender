@@ -194,11 +194,13 @@ public class KeystorePlugin extends Plugin {
         if (activity == null) return;
 
         boolean deviceCredential = Boolean.TRUE.equals(call.getBoolean("deviceCredential", false));
-        int authenticators =
-            deviceCredential
-                ? BiometricManager.Authenticators.BIOMETRIC_STRONG
-                    | BiometricManager.Authenticators.DEVICE_CREDENTIAL
-                : BiometricManager.Authenticators.BIOMETRIC_STRONG;
+        boolean changed = biometricsChanged();
+        if (changed && !deviceCredential) {
+            call.resolve(outcome(BiometricOutcomes.BIOMETRICS_CHANGED, null));
+            return;
+        }
+        pendingBiometricChange = changed;
+        int authenticators = authenticatorsFor(deviceCredential, changed);
 
         if (reportedUnavailable(call, authenticators)) return;
 
@@ -239,11 +241,12 @@ public class KeystorePlugin extends Plugin {
         if (activity == null) return;
 
         boolean deviceCredential = Boolean.TRUE.equals(call.getBoolean("deviceCredential", false));
-        int authenticators =
-            deviceCredential
-                ? BiometricManager.Authenticators.BIOMETRIC_STRONG
-                    | BiometricManager.Authenticators.DEVICE_CREDENTIAL
-                : BiometricManager.Authenticators.BIOMETRIC_STRONG;
+        boolean changed = biometricsChanged();
+        if (changed && !deviceCredential) {
+            call.resolve(outcome(BiometricOutcomes.BIOMETRICS_CHANGED, null));
+            return;
+        }
+        int authenticators = authenticatorsFor(deviceCredential, changed);
         if (reportedUnavailable(call, authenticators)) return;
 
         prompt(
@@ -253,6 +256,25 @@ public class KeystorePlugin extends Plugin {
             authenticators,
             deviceCredential,
             (answered, result) -> answered.resolve(outcome(BiometricOutcomes.AUTHENTICATED, null)));
+    }
+
+    /**
+     * Counts the fingers enrolled now as the person's own again. Refused unless the screen lock
+     * has just opened the journal after a change; the offer that asks for it is the person's call.
+     */
+    @PluginMethod
+    public void rearmBiometrics(PluginCall call) {
+        if (!rearmAllowed) {
+            call.resolve(outcome(BiometricOutcomes.FAILED, null));
+            return;
+        }
+        try {
+            boolean armed = keystore.armBiometricCanary();
+            rearmAllowed = false;
+            call.resolve(outcome(armed ? "armed" : BiometricOutcomes.UNENROLLED, null));
+        } catch (Exception e) {
+            call.reject(message(e), e);
+        }
     }
 
     /** The reset path, and the half of it that is not in OPFS. */
@@ -270,6 +292,36 @@ public class KeystorePlugin extends Plugin {
 
     private boolean credentialPending;
 
+    /** The unwrap now in flight is one only the screen lock may authorize, because the canary
+        says fingers may have changed. */
+    private boolean pendingBiometricChange;
+
+    /** The screen lock has opened the journal after such a change: the one moment the canary
+        may be armed again, and only once. */
+    private boolean rearmAllowed;
+
+    /** After a fingerprint was enrolled the sensor does not count, so the prompt is the
+        screen lock alone: a new finger must not pass the prompt the unlock uses. */
+    private static int authenticatorsFor(boolean deviceCredential, boolean biometricsChanged) {
+        if (biometricsChanged) return BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+        return deviceCredential
+            ? BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            : BiometricManager.Authenticators.BIOMETRIC_STRONG;
+    }
+
+    /** Fails closed: with a strong biometric enrolled, anything but a readable canary is a change. */
+    private boolean biometricsChanged() {
+        boolean enrolled =
+            BiometricManager.from(getContext()).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                == BiometricManager.BIOMETRIC_SUCCESS;
+        try {
+            return keystore.canaryVerdict(enrolled) == BiometricOutcomes.Canary.CHANGED;
+        } catch (Exception e) {
+            Log.e(TAG, "could not read the biometric canary", e);
+            return enrolled;
+        }
+    }
+
     /** What a successful prompt does next. The two callers differ only here. */
     private interface OnAuthenticated {
         void run(PluginCall call, BiometricPrompt.AuthenticationResult result);
@@ -284,7 +336,12 @@ public class KeystorePlugin extends Plugin {
                 result != null && result.getCryptoObject() != null
                     ? result.getCryptoObject().getCipher()
                     : keystore.unwrapCipher();
-            call.resolve(outcome(BiometricOutcomes.AUTHENTICATED, keystore.unwrap(authorized)));
+            JSObject answer = outcome(BiometricOutcomes.AUTHENTICATED, keystore.unwrap(authorized));
+            if (pendingBiometricChange) {
+                answer.put("biometricsChanged", true);
+                rearmAllowed = true;
+            }
+            call.resolve(answer);
         } catch (KeyPermanentlyInvalidatedException | UnrecoverableKeyException gone) {
             call.resolve(outcome(BiometricOutcomes.KEY_INVALIDATED, null));
         } catch (Exception e) {

@@ -151,16 +151,31 @@ export async function fillTime(page, selector, hhmm) {
   await picker.waitFor({ state: 'detached' });
 }
 
-/** Until the splash mark lets go of input. The mark holds after boot until
-    the screen under it has painted and settled, about 350 ms in
-    headless Chromium, and until it starts to fade the app takes no pointer
-    input, so a press or a wheel given at boot-ready lands on nothing. */
+/** Until the splash mark lets go of input and the screen is at rest. Until
+    the mark starts to fade the app takes no pointer input, so a press or a
+    wheel given at boot-ready lands on nothing. On the web the screen's
+    arrivals play during that fade, so this also waits for every finite
+    animation under the app root to end. */
 /** @param {import('playwright-core').Page} page */
 export async function untilSplashLets(page) {
   await page.waitForFunction(() => {
     const splash = document.documentElement.dataset.splash;
-    return splash === undefined || splash === 'leaving';
+    if (splash !== undefined && splash !== 'leaving') return false;
+    const root = document.querySelector('[data-app-root]');
+    return !root?.getAnimations({ subtree: true }).some(
+      (animation) => animation.playState === 'running' && animation.effect?.getComputedTiming().endTime !== Infinity
+    );
   }, null, { timeout: 30000 });
+}
+
+/** Hides the demo bar and waits for it to be there first. The layout loads
+    the bar in a chunk of its own, so it can mount after boot is ready and
+    after the splash lets go; a guard that asked whether it was visible and
+    carried on when it was not kept the bar for the whole run. A dev or demo
+    server always draws it, so this waits rather than asks. */
+/** @param {import('playwright-core').Page} page */
+export async function hideDemoBar(page) {
+  await page.getByRole('button', { name: 'Hide this bar', exact: true }).click();
 }
 
 /** A new entry walks steps: how is

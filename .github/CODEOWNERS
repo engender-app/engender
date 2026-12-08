@@ -1,0 +1,17 @@
+# Paths that decide what gets released or what an agent is told to do.
+# With "Require review from Code Owners" on in the main ruleset, a change to
+# any of them needs the owner's approval, not just any reviewer's.
+# Listed on its own although /.github/** covers it: this file decides who may
+# cut a release, and the line keeps that visible if the broader one changes.
+/.github/release-signers      @barankiewicz
+/.github/**                   @barankiewicz
+/CLAUDE.md                    @barankiewicz
+/.claude/**                   @barankiewicz
+/deploy/**                    @barankiewicz
+
+# The pinned dependency checksums CI installs from, and the allowlist the
+# build's URL scan holds the output to.
+/scripts/scan-build-urls.mjs  @barankiewicz
+/Gemfile                      @barankiewicz
+/Gemfile.lock                 @barankiewicz
+/android/gradle/verification-metadata.xml @barankiewicz

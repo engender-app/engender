@@ -5,7 +5,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { SPLASH_INK, SPLASH_BEGIN, SPLASH_END, readSplashPalettes, splashBlock, sunStops } from '../../../src/lib/theme/splash.ts';
 import { MARK_SEAM, MARK_SUN_X, MARK_SUN_Y, MARK_TILE, MARK_TILE_RADIUS } from '../../../src/lib/components/mark.ts';
 import { holdModulePreloads } from '../../../src/lib/document/holdModulePreloads.ts';
-import { answerSplash, splashMayLeave } from '../../../src/lib/splash.ts';
+import { answerSplash, splashGone, splashMayLeave } from '../../../src/lib/splash.ts';
+
+/* Android unless a test says otherwise: it keeps the longer hold. */
+const platform = vi.hoisted(() => ({ native: true }));
+vi.mock('../../../src/lib/platform.ts', () => ({ isNative: () => platform.native }));
 
 const html = readFileSync(new URL('../../../src/app.html', import.meta.url), 'utf8');
 const palettesCss = readFileSync(new URL('../../../src/lib/theme/palettes.css', import.meta.url), 'utf8');
@@ -96,8 +100,9 @@ describe('the held module hints', () => {
 describe('the handover', () => {
   /* A first frame, a document and the frames that document asks for.
      `screen.reads` holds a read; `screen.arriving` is the end time of a
-     finite animation still running on the screen (0 for none). */
-  function handoverDoc(screen: { reads: boolean; arriving: number } = { reads: false, arriving: 0 }, withView = true) {
+     finite animation still running on the screen (0 for none);
+     `screen.sun` is the same for the flag sun's entrance. */
+  function handoverDoc(screen: { reads: boolean; arriving: number; sun?: number; gate?: boolean } = { reads: false, arriving: 0 }, withView = true) {
     const classes = new Set<string>();
     const splash = {
       classes,
@@ -112,13 +117,26 @@ describe('the handover', () => {
     };
     const frames: ((now: number) => void)[] = [];
     const documentElement = { dataset: { splash: '' } as Record<string, string> };
-    const animation = (endTime: number) => ({ playState: 'running', effect: { getComputedTiming: () => ({ endTime }) } });
+    const animation = (endTime: number, within = '') => ({
+      playState: 'running',
+      effect: { getComputedTiming: () => ({ endTime }), target: { closest: (selector: string) => (selector === within ? {} : null) } }
+    });
     /* A sweep that loops for good never counts as arriving. */
-    const root = { getAnimations: () => [animation(Infinity), ...(screen.arriving ? [animation(screen.arriving)] : [])] };
+    const root = {
+      getAnimations: () => [
+        animation(Infinity),
+        ...(screen.arriving ? [animation(screen.arriving)] : []),
+        ...(screen.sun ? [animation(screen.sun, '[data-flag-sun]')] : [])
+      ]
+    };
     const doc = {
       getElementById: () => splash,
       querySelector: (selector: string) =>
-        selector === '[data-app-root]' ? root : screen.reads && selector.includes('data-read-reserve-hold') ? {} : null,
+        selector === '[data-app-root]'
+          ? root
+          : screen.gate && selector === '[data-app-root] [data-gate-frame]'
+            ? {}
+            : screen.reads && selector.includes('data-read-reserve-hold') ? {} : null,
       documentElement,
       defaultView: withView ? { requestAnimationFrame: (cb: (now: number) => void) => frames.push(cb) } : null
     } as unknown as Document;
@@ -158,6 +176,33 @@ describe('the handover', () => {
     expect(splash.removed).toBe(true);
     expect('splash' in documentElement.dataset).toBe(false);
     vi.useRealTimers();
+  });
+
+  /* A gate opens on its own, after the mark: crossed, the whole gate arrived as one
+     translucent layer at its destination while the mark was still fading over it. */
+  it('before a gate, takes the mark off the ground first and only then lets the gate open', () => {
+    vi.useFakeTimers();
+    const { doc, splash, classes, documentElement, play } = handoverDoc({ reads: false, arriving: 0, gate: true });
+    answerSplash(doc);
+    play(0, 16, 33, 50);
+    expect(classes.has('is-leaving-mark')).toBe(true);
+    expect(classes.has('is-leaving')).toBe(false);
+    /* The gate is shown under the ground, held closed while html[data-splash] is on. */
+    expect(documentElement.dataset.splash).toBe('gate');
+    vi.advanceTimersByTime(279);
+    expect(splash.removed).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(splash.removed).toBe(true);
+    expect('splash' in documentElement.dataset).toBe(false);
+    /* The page rides the edge off --blind-edge for the length of the travel. */
+    expect(documentElement.dataset.gateArriving).toBe('');
+    vi.advanceTimersByTime(700);
+    expect('gateArriving' in documentElement.dataset).toBe(false);
+    vi.useRealTimers();
+    expect(handwritten).toContain('#splash.is-leaving-mark i { opacity: 0; }');
+    expect(handwritten).toMatch(/html\[data-splash='gate'\] \[data-app-root\] \{\s*opacity: 1;/);
+    const screens = readFileSync(new URL('../../../src/lib/styles/screens.css', import.meta.url), 'utf8');
+    expect(screens).toContain('html[data-splash] .screen-gate > .gate { --blind-edge: 0px !important; --gate-arrive: 0; }');
   });
 
   /* Blink does not paint a subtree at opacity 0, and nothing under an opaque layer is
@@ -226,6 +271,65 @@ describe('the handover', () => {
     play(133);
     expect(classes.has('is-leaving')).toBe(true);
     vi.useRealTimers();
+  });
+
+  /* The rings open one after another for over a second, behind the content. Waiting for
+     them kept the mark up about 0.9 s after Home had drawn, and nobody saw them open. */
+  it("does not wait for the flag sun's entrance", () => {
+    vi.useFakeTimers();
+    const { doc, classes, play } = handoverDoc({ reads: false, arriving: 0, sun: 1140 });
+    answerSplash(doc);
+    play(0, 16, 33, 50);
+    expect(classes.has('is-leaving')).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it('still waits for another arrival while the sun opens', () => {
+    vi.useFakeTimers();
+    const screen = { reads: false, arriving: 280, sun: 1140 };
+    const { doc, classes, play } = handoverDoc(screen);
+    answerSplash(doc);
+    play(0, 16, 33, 50, 66);
+    expect(classes.has('is-leaving')).toBe(false);
+    screen.arriving = 0;
+    play(83, 100, 116, 133);
+    expect(classes.has('is-leaving')).toBe(true);
+    vi.useRealTimers();
+  });
+
+  /* On the web the arrivals held the mark about 0.4 s for something nobody saw. */
+  it('on the web, does not wait for the arrivals that answered reads start', () => {
+    vi.useFakeTimers();
+    platform.native = false;
+    try {
+      const { doc, classes, play } = handoverDoc({ reads: false, arriving: 530 });
+      answerSplash(doc);
+      play(0, 16, 33);
+      expect(classes.has('is-leaving')).toBe(false);
+      play(50);
+      expect(classes.has('is-leaving')).toBe(true);
+    } finally {
+      platform.native = true;
+      vi.useRealTimers();
+    }
+  });
+
+  it('on the web, still waits for held reads', () => {
+    vi.useFakeTimers();
+    platform.native = false;
+    try {
+      const screen = { reads: true, arriving: 530 };
+      const { doc, classes, play } = handoverDoc(screen);
+      answerSplash(doc);
+      play(0, 16, 33, 50, 66);
+      expect(classes.has('is-leaving')).toBe(false);
+      screen.reads = false;
+      play(83, 100, 116, 133);
+      expect(classes.has('is-leaving')).toBe(true);
+    } finally {
+      platform.native = true;
+      vi.useRealTimers();
+    }
   });
 
   it('crosses at the cap when the screen never settles or no frames come', () => {
@@ -306,5 +410,32 @@ describe('the handover', () => {
     const doc = { getElementById: () => null, documentElement } as unknown as Document;
     expect(() => answerSplash(doc)).not.toThrow();
     expect('splash' in documentElement.dataset).toBe(false);
+  });
+});
+
+describe('splashGone', () => {
+  it('resolves when the first frame has been taken out, not before, and at the cap if it never is', async () => {
+    vi.useFakeTimers();
+    try {
+      let present = true;
+      const doc = { getElementById: () => (present ? {} : null) } as unknown as Document;
+      let done = false;
+      void splashGone(doc, 1000).then(() => (done = true));
+      await vi.advanceTimersByTimeAsync(300);
+      expect(done).toBe(false);
+      present = false;
+      await vi.advanceTimersByTimeAsync(60);
+      expect(done).toBe(true);
+
+      present = true;
+      let capped = false;
+      void splashGone(doc, 1000).then(() => (capped = true));
+      await vi.advanceTimersByTimeAsync(900);
+      expect(capped).toBe(false);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(capped).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

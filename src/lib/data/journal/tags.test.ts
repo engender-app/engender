@@ -191,3 +191,68 @@ test('a finer emotion reaches the scale comparison, tag share and search', async
   const hits = await journal.entries.searchEntries('', [], { tagIds: ['e-overwhelmed'] });
   assert.deepEqual(hits.map((entry) => entry.id), finer);
 });
+
+test('a tag whose name matches one in its group, ignoring case and surrounding spaces, is refused', async () => {
+  const { journal } = await journalWithBuiltIns();
+  await journal.tags.addTag('emotions', 'Foo');
+  for (const again of ['Foo', 'foo', 'FOO', ' Foo ', 'Foo\n']) {
+    await assert.rejects(journal.tags.addTag('emotions', again), /already in this group/, JSON.stringify(again));
+  }
+  const labels = (await journal.tags.getTagGroups()).find((g) => g.key === 'emotions')!.tags.map((t) => t.label);
+  assert.equal(labels.filter((l) => l.toLowerCase() === 'foo').length, 1);
+});
+
+test('names compare with Polish case folding, and accents still tell names apart', async () => {
+  const { journal } = await journalWithBuiltIns();
+  await journal.tags.addTag('emotions', 'żółć');
+  await assert.rejects(journal.tags.addTag('emotions', 'ŻÓŁĆ'), /already in this group/);
+  await journal.tags.addTag('emotions', 'zolc'); // a different word, not a duplicate
+});
+
+test('the same name may stand in two different groups', async () => {
+  const { journal } = await journalWithBuiltIns();
+  await journal.tags.addTag('emotions', 'Foo');
+  await journal.tags.addTag('gender', 'Foo');
+});
+
+test('renaming a tag onto a sibling is refused, onto its own name in another case is not', async () => {
+  const { journal } = await journalWithBuiltIns();
+  const a = await journal.tags.addTag('emotions', 'Alpha');
+  await journal.tags.addTag('emotions', 'Beta');
+  await assert.rejects(journal.tags.editOwnTag(a.id, { label: 'beta' }), /already in this group/);
+  await assert.rejects(journal.tags.renameTag(a.id, ' BETA '), /already in this group/);
+  await journal.tags.editOwnTag(a.id, { label: 'ALPHA' });
+  assert.equal((await journal.tags.getTagGroups()).find((g) => g.key === 'emotions')!.tags.find((t) => t.id === a.id)?.label, 'ALPHA');
+});
+
+test('a blank tag name is refused, not saved', async () => {
+  const { journal } = await journalWithBuiltIns();
+  await assert.rejects(journal.tags.addTag('emotions', '   '), /blank/);
+  await assert.rejects(journal.tags.addTag('emotions', '\n\n'), /blank/);
+});
+
+test('an existing duplicate pair stays as it is and can still be renamed to something new', async () => {
+  const { journal, db } = await journalWithBuiltIns();
+  const group = (await journal.tags.getTagGroups()).find((g) => g.key === 'emotions')!;
+  const groupId = (db.raw.prepare('SELECT id FROM tag_group WHERE key = ?').get('emotions') as { id: number }).id;
+  for (const label of ['Dup', 'dup']) {
+    db.raw.prepare('INSERT INTO tag (uuid, group_id, label, order_index, updated_at) VALUES (?, ?, ?, 900, 1)')
+      .run(`legacy-${label}`, groupId, label);
+  }
+  assert.ok(group);
+  await journal.tags.editOwnTag('legacy-dup', { label: 'Dup two' });
+  const labels = (await journal.tags.getTagGroups()).find((g) => g.key === 'emotions')!.tags.map((t) => t.label);
+  assert.ok(labels.includes('Dup') && labels.includes('Dup two'));
+});
+
+test('a legacy duplicate keeps its name through an edit that does not change it', async () => {
+  const { journal, db } = await journalWithBuiltIns();
+  const groupId = (db.raw.prepare('SELECT id FROM tag_group WHERE key = ?').get('emotions') as { id: number }).id;
+  for (const [uuid, label] of [['legacy-a', 'Dup'], ['legacy-b', 'dup']]) {
+    db.raw.prepare('INSERT INTO tag (uuid, group_id, label, order_index, updated_at) VALUES (?, ?, ?, 900, 1)').run(uuid, groupId, label);
+  }
+  await journal.tags.editOwnTag('legacy-b', { label: 'dup', icon: 'heart' });
+  await journal.tags.renameTag('legacy-b', ' dup ');
+  const tags = (await journal.tags.getTagGroups()).find((g) => g.key === 'emotions')!.tags;
+  assert.equal(tags.find((t) => t.id === 'legacy-b')?.icon, 'heart');
+});

@@ -296,6 +296,11 @@ try {
       await page.locator(`[data-delete-${flow.handle}]`).click();
       await page.locator(`[data-confirm-delete-${flow.handle}]`).waitFor();
       await sheet().getByRole('button', { name: copy.keep_it, exact: true }).click();
+      /* Keep it closes only the question and hands back the record's own sheet, with
+         nothing in it changed, which Escape then closes. */
+      await page.locator(`[data-confirm-delete-${flow.handle}]`).waitFor({ state: 'detached' });
+      await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 1);
+      await page.keyboard.press('Escape');
       await page.waitForSelector('[data-sheet]', { state: 'detached' });
     }
     console.log(`PASS ${locale}: equivalent labels/actions, reading/Tab order, 48px targets at 390px and 200% zoom`);

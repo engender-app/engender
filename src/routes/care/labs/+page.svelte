@@ -14,6 +14,7 @@
      draw's context - the timing figure and the lab - rides on the scrub's
      own label, so it is still the same three facts as before. */
   import { undoable } from '$lib/stores/deleteUndo';
+  import AmountInput from '$lib/components/AmountInput.svelte';
   import { page } from '$app/state';
   import { m } from '$lib/paraglide/messages';
   import { hashRowId, scrollToHash } from '$lib/navigation/scroll-region';
@@ -40,7 +41,7 @@
 } from '$lib/data/labs/ocr';
   import { toast } from '$lib/stores/toasts.svelte';
   import { writer } from '$lib/stores/attempt.svelte';
-  import { intlLocale, fmtDay, fmtRangeEnds } from '$lib/data/dates';
+  import { intlLocale, fmtAmountText, fmtDay, fmtRangeEnds } from '$lib/data/dates';
   import { todayEpochDay, epochDayFromDateInputValueOrToday, dateInputValueFromEpochDay } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import type { LabResult } from '$lib/data/types';
@@ -230,10 +231,9 @@
     cost: CostDraft;
   };
 
-  /* A number input binds the number it parsed, or null while it holds nothing parseable:
-     blank, a lone minus, `e`. Bound as a string, the field was rewritten under the caret on
-     every key. */
-  const validValue = (value: number | null): value is number => value !== null && Number.isFinite(value);
+  /* The amount field binds the number it read, or null while it holds nothing readable
+     (blank, junk, past the safe range). */
+  const validValue = (value: number | null): value is number => value !== null && Number.isFinite(value) && value >= 0;
 
   let unitStated = false;
   const record = recordEditor<LabResult, LabDraft>({
@@ -530,7 +530,7 @@ Unit likewise: a set preferred unit wins, then the
                 max={chart.max}
                 from={ends.from}
                 to={ends.to}
-                formatValue={(v) => `${Math.round(v * 100) / 100} ${s.unit || m.labs_no_unit()}`}
+                formatValue={(v) => `${fmtAmountText(Math.round(v * 100) / 100)} ${s.unit || m.labs_no_unit()}`}
                 scrubLabel={(_point, index) => scrubLine(s.results[index])}
                 annotations={narrowAnnotations(annotationsQuery.rows, chart.from, chart.to)}
                 ariaLabel={m.values_title({ name: analyte })}
@@ -581,12 +581,12 @@ Unit likewise: a set preferred unit wins, then the
               class:is-target-lab={r.id === deepLinkedLabId}
               id={r.id}
               data-lab-result={r.id}
-              aria-label={m.labs_result_aria({ analyte: r.analyte, value: `${r.value} ${r.unit}`, date: fmtDay(r.epochDay, { day: 'numeric', month: 'long', year: 'numeric' }) })}
+              aria-label={m.labs_result_aria({ analyte: r.analyte, value: `${fmtAmountText(r.value)} ${r.unit}`, date: fmtDay(r.epochDay, { day: 'numeric', month: 'long', year: 'numeric' }) })}
               onclick={() => record.openEditor(r)}
             >
               <span class="kit-row-ico"><Icon name="flask" size={22} /></span>
               <span class="kit-row-text">
-                <span class="kit-row-title lab-value">{r.value} {r.unit}</span>
+                <span class="kit-row-title lab-value">{fmtAmountText(r.value)} {r.unit}</span>
                 <span class="kit-row-sub">
                   {[fmtDay(r.epochDay, { day: 'numeric', month: 'long', year: 'numeric' }), r.note, costLine(r.cost)].filter(Boolean).join(' · ')}
                 </span>
@@ -678,7 +678,7 @@ Unit likewise: a set preferred unit wins, then the
       <div class="cd-endpoints lab-pair">
         <Field label={m.labs_value_label()} id="lab-value" hintAfter hint={!validValue(editor.value) ? m.labs_invalid_value() : undefined}>
           {#snippet children(id, hintId)}
-            <input class="input" type="number" step="any" {id} required aria-invalid={!validValue(editor.value)} aria-describedby={hintId} name="lab-value" placeholder={m.labs_value_placeholder()} inputmode="decimal" bind:value={editor.value} />
+            <AmountInput class="input" {id} required aria-invalid={!validValue(editor.value)} aria-describedby={hintId} name="lab-value" placeholder={m.labs_value_placeholder()} bind:value={editor.value} />
           {/snippet}
         </Field>
         <Field label={m.unit_label()} id="lab-unit">
