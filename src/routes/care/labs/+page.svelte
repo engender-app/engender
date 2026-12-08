@@ -14,6 +14,7 @@
      draw's context - the timing figure and the lab - rides on the scrub's
      own label, so it is still the same three facts as before. */
   import { undoable } from '$lib/stores/deleteUndo';
+  import AmountInput from '$lib/components/AmountInput.svelte';
   import { page } from '$app/state';
   import { m } from '$lib/paraglide/messages';
   import { hashRowId, scrollToHash } from '$lib/navigation/scroll-region';
@@ -233,7 +234,7 @@
   /* A number input binds the number it parsed, or null while it holds nothing parseable:
      blank, a lone minus, `e`. Bound as a string, the field was rewritten under the caret on
      every key. */
-  const validValue = (value: number | null): value is number => value !== null && Number.isFinite(value);
+  const validValue = (value: number | null): value is number => value !== null && Number.isFinite(value) && value >= 0;
 
   let unitStated = false;
   const record = recordEditor<LabResult, LabDraft>({
@@ -678,7 +679,7 @@ Unit likewise: a set preferred unit wins, then the
       <div class="cd-endpoints lab-pair">
         <Field label={m.labs_value_label()} id="lab-value" hintAfter hint={!validValue(editor.value) ? m.labs_invalid_value() : undefined}>
           {#snippet children(id, hintId)}
-            <input class="input" type="number" step="any" {id} required aria-invalid={!validValue(editor.value)} aria-describedby={hintId} name="lab-value" placeholder={m.labs_value_placeholder()} inputmode="decimal" bind:value={editor.value} />
+            <AmountInput class="input" {id} required aria-invalid={!validValue(editor.value)} aria-describedby={hintId} name="lab-value" placeholder={m.labs_value_placeholder()} bind:value={editor.value} />
           {/snippet}
         </Field>
         <Field label={m.unit_label()} id="lab-unit">

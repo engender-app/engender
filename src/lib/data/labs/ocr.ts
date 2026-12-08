@@ -73,7 +73,7 @@ export function parseLabNumeric(raw: string): number | null {
   const normalized = raw.trim().replace(',', '.');
   if (!/^-?\d+(?:\.\d+)?$/.test(normalized)) return null;
   const value = Number.parseFloat(normalized);
-  return Number.isFinite(value) ? value : null;
+  return Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER ? value : null;
 }
 
 function normalizeDate(raw: string): string {

@@ -36,3 +36,13 @@ test('ranged lab reads include boundaries across analytes and omit older history
   assert.deepEqual(await journal.labs.getResultsInRange(20004, 20005), []);
   await db.close();
 });
+
+test('a lab result is stored only as a finite, non-negative number a number holds exactly', async () => {
+  const { journal } = await journalWithBuiltIns();
+  for (const value of [-5, 1e21, 1e308, 9999999999999999999, NaN, Infinity]) {
+    await assert.rejects(journal.labs.upsertResult({ epochDay: 20000, analyte: 'estradiol', value }), RangeError, String(value));
+  }
+  assert.equal((await journal.labs.getResultsInRange(20000, 20000)).length, 0);
+  const id = await journal.labs.upsertResult({ epochDay: 20000, analyte: 'estradiol', value: 0 });
+  assert.equal((await journal.labs.getResultById(id))?.value, 0);
+});
