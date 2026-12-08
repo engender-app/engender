@@ -97,6 +97,8 @@
     "milestone-celebration-check": 30,
     "regimen-editor-check": 16.43,
     "document-import-check": 14.12,
+    "unplayable-media-pickers": 5.57,
+    "entry-step-stops-recording": 8.28,
     "lab-entry-check": 17.73,
     "amount-comma-check": 6,
     "wear-entry-check": 6,
@@ -266,6 +268,12 @@
     ],
     "document-import-check": [
       14.12
+    ],
+    "unplayable-media-pickers": [
+      5.57
+    ],
+    "entry-step-stops-recording": [
+      8.28
     ],
     "lab-entry-check": [
       17.73

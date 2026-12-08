@@ -8,6 +8,7 @@
    supported WebView may have VP8 without VP9. */
 
 import { chooseFiles } from '$lib/data/fileDialog';
+import { checkPlayable } from '$lib/data/media/playable';
 import { m } from '$lib/paraglide/messages';
 import { reencodeVideo } from '$lib/data/videoNotes/reencode';
 import {
@@ -169,31 +170,6 @@ export async function startVideoRecording(signal?: AbortSignal): Promise<ActiveV
   };
 }
 
-/** How long a picked file runs, in milliseconds, or null where the browser
-    will not say.
-
-    Asked of the file rather than assumed, unlike a capture: limits.ts notes
-    that WebM out of MediaRecorder carries no duration, so this store times
-    its own recordings by the wall clock. A file from a camera roll is not
-    that - an mp4 carries its duration in the container - and the duration is
-    what decides whether this is a video note at all. */
-async function durationOf(file: File): Promise<number | null> {
-  const url = URL.createObjectURL(file);
-  try {
-    return await new Promise<number | null>((resolve) => {
-      const probe = document.createElement('video');
-      probe.preload = 'metadata';
-      probe.muted = true;
-      probe.onloadedmetadata = () =>
-        resolve(Number.isFinite(probe.duration) ? probe.duration * 1000 : null);
-      probe.onerror = () => resolve(null);
-      probe.src = url;
-    });
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
 /** A video the person already has, chosen from wherever the device keeps
     them, rather than recorded here (asked for 2026-08-25).
 
@@ -217,7 +193,15 @@ export async function pickVideo(): Promise<Uint8Array | null> {
     return null;
   }
 
-  const durationMs = await durationOf(file);
+  /* A file the browser cannot read a length from is not a video note,
+     whatever its extension says. A browser that gives no answer at all is
+     let through with the length unknown. */
+  const playable = await checkPlayable(file, 'video');
+  if (!playable.playable) {
+    toast(playable.reason === 'not-media' ? m.video_not_a_video() : m.media_format_unsupported());
+    return null;
+  }
+  const durationMs = playable.durationMs;
   if (durationMs != null && durationMs > VIDEO_MAX_DURATION_MS + 500) {
     toast(m.video_too_long());
     return null;

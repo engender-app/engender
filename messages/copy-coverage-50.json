@@ -1539,6 +1539,7 @@
   "record_save_failed": {"owner":43,"sources":["src/lib/components/kit/RecordSheet.svelte"]},
   "recording_mic_failed": {"owner":43,"sources":["src/lib/stores/voiceRecording.ts"]},
   "recording_not_audio": {"owner":43,"sources":["src/lib/stores/voiceRecording.ts"]},
+  "media_format_unsupported": {"owner":43,"sources":["src/lib/stores/videoRecording.ts","src/lib/stores/voiceRecording.ts"]},
   "recording_remove": {"owner":38,"sources":["src/lib/components/EntryEditor.svelte"]},
   "recording_too_large": {"owner":43,"sources":["src/lib/stores/voiceRecording.ts"]},
   "recording_unsupported": {"owner":43,"sources":["src/lib/stores/voiceRecording.ts"]},

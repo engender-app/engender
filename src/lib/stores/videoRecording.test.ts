@@ -1,12 +1,16 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 vi.mock('$lib/data/fileDialog', () => ({ chooseFiles: vi.fn() }));
+vi.mock('$lib/data/media/playable', () => ({ checkPlayable: vi.fn() }));
 vi.mock('$lib/paraglide/messages', () => ({ m: {
-  video_unsupported: () => 'unsupported', video_camera_failed: () => 'camera failed'
+  video_unsupported: () => 'unsupported', video_camera_failed: () => 'camera failed',
+  video_not_a_video: () => 'not a video', media_format_unsupported: () => 'format', video_too_long: () => 'too long'
 } }));
 vi.mock('./toasts.svelte', () => ({ toast: vi.fn() }));
 vi.mock('$lib/data/videoNotes/reencode', () => ({ reencodeVideo: vi.fn() }));
 vi.mock('$lib/data/videoNotes/limits', async () => import('../data/videoNotes/limits'));
-import { startVideoRecording } from './videoRecording';
+import { pickVideo, startVideoRecording } from './videoRecording';
+import { chooseFiles } from '$lib/data/fileDialog';
+import { checkPlayable } from '$lib/data/media/playable';
 import { VIDEO_MAX_DURATION_MS } from '../data/videoNotes/limits';
 import { toast } from './toasts.svelte';
 
@@ -124,4 +128,29 @@ test('a cancelled request acquires no camera', async () => {
   controller.abort();
   expect(await startVideoRecording(controller.signal)).toBeNull();
   expect(getUserMedia).not.toHaveBeenCalled();
+});
+
+const picked = (size = 10) =>
+  vi.mocked(chooseFiles).mockResolvedValue([
+    { type: 'video/mp4', size, arrayBuffer: async () => new ArrayBuffer(size) } as unknown as File
+  ]);
+
+test('a picked file in a container the device cannot decode gets the format message', async () => {
+  picked();
+  vi.mocked(checkPlayable).mockResolvedValueOnce({ playable: false, reason: 'unsupported-format' });
+  expect(await pickVideo()).toBeNull();
+  expect(toast).toHaveBeenCalledWith('format');
+});
+
+test('a picked file with no media container is refused as not a video', async () => {
+  picked();
+  vi.mocked(checkPlayable).mockResolvedValueOnce({ playable: false, reason: 'not-media' });
+  expect(await pickVideo()).toBeNull();
+  expect(toast).toHaveBeenCalledWith('not a video');
+});
+
+test('a probe that gave no answer lets the file through with its length unknown', async () => {
+  picked();
+  vi.mocked(checkPlayable).mockResolvedValueOnce({ playable: true, durationMs: null });
+  expect(await pickVideo()).toEqual(new Uint8Array(10));
 });
