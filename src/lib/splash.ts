@@ -74,16 +74,24 @@ function leave(doc: Document, splash: HTMLElement): void {
   }, REMOVE_AFTER_MS);
 }
 
-/** Resolves once the first frame is gone and a gate's opening has finished (or after `capMs`,
-    for a hidden tab that never hands over). The Android gate waits on it before it fires
-    Keystore's prompt, so the prompt does not open over the mark, or over a gate that is
-    still opening, and the person sees the gate before they are asked anything. Polled rather than observed: a
-    handover ends in a timer anyway, and this runs once per cold start. */
-export function splashGone(doc: Document = document, capMs = HOLD_CAP_MS + REMOVE_AFTER_MS): Promise<void> {
+/** The first frame has been taken out. For a gate that is the moment its field starts to open
+    (leave() sets data-gate-arriving in the same task), so the mark is gone and the gate is
+    on its way in. */
+export function splashRemoved(doc: Document): boolean {
+  return !doc.getElementById('splash');
+}
+
+/** Resolves once `splashRemoved` (or after `capMs`, for a hidden tab that never hands over:
+    the hold cap and the mark's fade). The Android gate waits on it before it fires
+    Keystore's prompt, so the prompt does not open over the mark. It does not wait for the
+    gate's opening to finish: the whole wait would be another 700ms on every cold start,
+    where waiting only for the mark costs about 0.3s over firing at once. Polled rather
+    than observed: a handover ends in a timer anyway, and this runs once per cold start. */
+export function splashGone(doc: Document = document, capMs = HOLD_CAP_MS + MARK_OUT_MS): Promise<void> {
   return new Promise((resolve) => {
     const started = Date.now();
     const poll = () => {
-      if ((!doc.getElementById('splash') && doc.documentElement.dataset.gateArriving === undefined) || Date.now() - started >= capMs) resolve();
+      if (splashRemoved(doc) || Date.now() - started >= capMs) resolve();
       else setTimeout(poll, 40);
     };
     poll();

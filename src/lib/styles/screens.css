@@ -673,6 +673,12 @@
 
 /* The gate's own controls, 20 under the line (rule 1). */
 .gate-actions { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-5); }
+/* A gate whose second button arrives after a refusal (the device-lock gates): the gap lives
+   in the slot's own padding, so the slot's opening (discloseOrFade) starts from no room at all
+   rather than from the gap alone. */
+.gate-actions-slotted { gap: 0; }
+.gate-actions-slotted > .gate-slot { padding-top: var(--space-2); }
+.gate-actions-slotted > .gate-slot > .btn { width: 100%; }
 .gate-form { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-5); }
 /* And then, under a hairline, the way out that is not a way in: forget the
    PIN, reset the app, give up on this journal. The line is there so the

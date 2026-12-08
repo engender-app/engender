@@ -418,17 +418,12 @@ describe('splashGone', () => {
     vi.useFakeTimers();
     try {
       let present = true;
-      const documentElement = { dataset: {} as Record<string, string> };
-      const doc = { getElementById: () => (present ? {} : null), documentElement } as unknown as Document;
+      const doc = { getElementById: () => (present ? {} : null) } as unknown as Document;
       let done = false;
       void splashGone(doc, 1000).then(() => (done = true));
       await vi.advanceTimersByTimeAsync(300);
       expect(done).toBe(false);
       present = false;
-      documentElement.dataset.gateArriving = '';
-      await vi.advanceTimersByTimeAsync(60);
-      expect(done).toBe(false);
-      delete documentElement.dataset.gateArriving;
       await vi.advanceTimersByTimeAsync(60);
       expect(done).toBe(true);
 

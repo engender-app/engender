@@ -5,9 +5,9 @@
   import Sheet from './Sheet.svelte';
   import { tagIconOf, tagIconSvg } from './tagIcons';
   import { familyPicked, finerOf, tapFamily, toggleTag } from '$lib/data/vocabulary/emotionFamilies';
-  import { disclose, resize } from '$lib/motion/reveal';
+  import { discloseOrFade, resize } from '$lib/motion/reveal';
   import { pinnedOut } from '$lib/motion/narrow';
-  import { crossfadeDuration, EASE_OUT, fadeOnly, isReducedMotion, motionDistance, motionDuration } from '$lib/motion/tokens';
+  import { crossfadeDuration, EASE_OUT, isReducedMotion, motionDistance, motionDuration } from '$lib/motion/tokens';
   import type { Tag, TagGroup } from '$lib/data/types';
 
   let {
@@ -62,7 +62,7 @@
   }
 
   function trayMotion(node: Element): TransitionConfig {
-    return isReducedMotion() ? fadeOnly(crossfadeDuration()) : disclose(node);
+    return discloseOrFade(node);
   }
 
   function wordsIn(_node: Element, { switching }: { switching: boolean }): TransitionConfig {

@@ -16,10 +16,9 @@
   import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
-  import { disclose } from '$lib/motion/reveal';
+  import { disclose, discloseOrFade } from '$lib/motion/reveal';
   import { tweenHeight } from '$lib/motion/textHeight';
   import { lineIn, lineOut } from '$lib/motion/statusLine';
-  import { discloseOrFade } from '$lib/motion/gateSlot';
   import SwapLabel from './SwapLabel.svelte';
   import { splashGone } from '$lib/splash';
 
@@ -53,7 +52,7 @@
       over it. */
   let fired = false;
   /** The mount's prompt is queued behind the splash; once only. */
-  let armed = false;
+  let queued = false;
 
   async function authenticate(deviceCredential: boolean) {
     if (busy) return;
@@ -89,8 +88,8 @@
     if (refusal?.wayForward === 'setDeviceLock') return;
     /* Not before the first frame has gone: the prompt opened over the mark with this gate
        not yet drawn, so the first thing anyone saw of the gate was after they cancelled. */
-    if (armed) return;
-    armed = true;
+    if (queued) return;
+    queued = true;
     void splashGone().then(() => { if (!fired) void authenticate(false); });
   });
 
@@ -176,7 +175,7 @@
       {#key explanation}<span in:lineIn out:lineOut>{explanation}</span>{/key}
     </p>
 
-    <div class="gate-actions device-actions">
+    <div class="gate-actions gate-actions-slotted">
       {#if refusal === null || refusal.wayForward === 'retry'}
         <!-- aria-disabled rather than disabled while Android's own prompt is up: the
              prompt covers the gate and takes the input, and a disabled button greyed out
@@ -191,7 +190,7 @@
              forward names it: a sensor that just said no is a reason to
              reach for the device credential whatever the reason was, and
              this is the button that is never wrong to have. -->
-        <div class="device-credential-slot" transition:discloseOrFade>
+        <div class="gate-slot" transition:discloseOrFade>
           <button
             class="btn"
             class:btn-primary={refusal.wayForward === 'deviceCredential'}
@@ -249,7 +248,4 @@
   /* The sentence's words crossfade in one grid cell; tweenHeight carries the height. */
   .key-status { display: grid; }
   .key-status > span { grid-area: 1 / 1; }
-  .device-actions { gap: 0; }
-  .device-credential-slot { padding-top: var(--space-2); }
-  .device-credential-slot > :global(.btn) { width: 100%; }
 </style>
