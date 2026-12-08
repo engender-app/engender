@@ -6,7 +6,8 @@
    Reading `currentDay()` inside a `$derived`, an `$effect` or a template does subscribe,
    and the subscription wakes at the next local midnight and whenever the page becomes
    visible again - a phone asleep over midnight fires its timer late or not at all, and the
-   visibility change is what catches that.
+   visibility change is what catches that. A visible page also notices a zone change or clock
+   jump within a few seconds (a Warsaw to Auckland switch left Home on the old day).
 
    Reads outside any reactive context just return today. A write must read the day when it
    happens, so those keep calling `todayEpochDay()` inline rather than a captured value
@@ -15,27 +16,51 @@
 import { createSubscriber } from 'svelte/reactivity';
 import { msUntilNextLocalMidnight, todayEpochDay } from '../data/epochDay';
 
-const subscribe = createSubscriber((update) => {
+/** How often a visible page checks for a zone change or clock jump. The check is one
+    Date read, so it can be frequent; a jump shows within this long. */
+const WATCH_MS = 5000;
+
+/** What the local day hangs on: the day itself and the zone offset it was read in. */
+const dayKey = () => `${todayEpochDay()}|${new Date().getTimezoneOffset()}`;
+
+/** Calls `update` at local midnight, when the page becomes visible, and when a visible page
+    finds the day or zone offset changed under it (a zone change, a clock jump), then
+    re-arms the midnight timer from the new clock. Returns the cleanup. */
+export function startDayWatch(update: () => void): () => void {
   let timer: ReturnType<typeof setTimeout>;
+  let key = dayKey();
   const arm = () => {
+    clearTimeout(timer);
     timer = setTimeout(() => {
+      key = dayKey();
       update();
       arm();
     }, msUntilNextLocalMidnight());
   };
   const onVisible = () => {
     if (document.visibilityState !== 'visible') return;
-    clearTimeout(timer);
+    key = dayKey();
     update();
     arm();
   };
+  const poll = setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    arm(); // a jump inside the day still moves midnight
+    const now = dayKey();
+    if (now === key) return;
+    key = now;
+    update();
+  }, WATCH_MS);
   arm();
   document.addEventListener('visibilitychange', onVisible);
   return () => {
     clearTimeout(timer);
+    clearInterval(poll);
     document.removeEventListener('visibilitychange', onVisible);
   };
-});
+}
+
+const subscribe = createSubscriber(startDayWatch);
 
 /** Today's epoch day, re-read when the local day changes. */
 export function currentDay(): number {
