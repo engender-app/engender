@@ -879,7 +879,7 @@
             <div class="cd-endpoints">
               <Field label={m.date_label()} id="dose-day">
                 {#snippet children(id)}
-                  <DatePicker name="dose-day" bind:value={() => editor?.day ?? '', (next) => { if (editor) editor.day = next; }} {id} />
+                  <DatePicker name="dose-day" bind:value={editor!.day} {id} />
                 {/snippet}
               </Field>
               <Field label={m.time_label()} id="dose-time">

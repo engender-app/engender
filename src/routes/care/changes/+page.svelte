@@ -624,7 +624,7 @@
       {/if}
       <Field label={m.effect_first_noticed_label()} id="effect-date">
         {#snippet children(id)}
-          <DatePicker name="effect-date" bind:value={() => editor?.date ?? '', (next) => { if (editor) editor.date = next; }} {id} />
+          <DatePicker name="effect-date" bind:value={editor!.date} {id} />
         {/snippet}
       </Field>
       <!-- The person's own date first, then the literature's timing for the

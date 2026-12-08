@@ -924,12 +924,12 @@
       <p class="muted small" style="margin:calc(-1 * var(--space-2)) 0 var(--space-3)">{m.stock_lead_time_hint()}</p>
       <Field label={m.stock_date_label()} id="care-stock-date">
         {#snippet children(id)}
-          <DatePicker name="stock-date" bind:value={() => stockEditor?.recordedDate ?? '', (next) => { if (stockEditor) stockEditor.recordedDate = next; }} {id} />
+          <DatePicker name="stock-date" bind:value={stockEditor!.recordedDate} {id} />
         {/snippet}
       </Field>
       <Field label={m.stock_opened_label()} id="care-stock-opened">
         {#snippet children(id)}
-          <DatePicker name="stock-opened" bind:value={() => stockEditor?.openedDate ?? '', (next) => { if (stockEditor) stockEditor.openedDate = next; }} {id} />
+          <DatePicker name="stock-opened" bind:value={stockEditor!.openedDate} {id} />
         {/snippet}
       </Field>
       {#if stockEditor.openedDate}
@@ -960,7 +960,7 @@
         {:else}
           <Field label={m.end_date_label()} id="care-stock-window-end">
             {#snippet children(id)}
-              <DatePicker name="stock-window-end" bind:value={() => stockEditor?.windowEndDate ?? '', (next) => { if (stockEditor) stockEditor.windowEndDate = next; }} {id} />
+              <DatePicker name="stock-window-end" bind:value={stockEditor!.windowEndDate} {id} />
             {/snippet}
           </Field>
         {/if}
@@ -968,7 +968,7 @@
 
       <Field label={m.stock_expiry_label()} id="care-stock-expiry">
         {#snippet children(id)}
-          <DatePicker name="stock-expiry" bind:value={() => stockEditor?.expiryDate ?? '', (next) => { if (stockEditor) stockEditor.expiryDate = next; }} {id} />
+          <DatePicker name="stock-expiry" bind:value={stockEditor!.expiryDate} {id} />
         {/snippet}
       </Field>
       <Field label={m.stock_pharmacy_note_label()} id="care-stock-pharmacy-note">
