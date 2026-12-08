@@ -1188,6 +1188,16 @@ test('no dose writer stores a negative amount, so every backup restores', async 
   assert.equal((await journal.doses.getSchedules()).length, 0);
 });
 
+test('no dose writer stores an amount past what a number holds exactly', async () => {
+  const { journal } = await journalWithBuiltIns();
+  const base = { timestamp: at(19000), route: 'oral' as const, doseUnit: 'mg' };
+  for (const dose of [1e21, 1e308, 9999999999999999999]) {
+    await assert.rejects(journal.doses.upsertDose({ ...base, dose, status: 'taken' }), RangeError);
+    await assert.rejects(journal.doses.upsertDose({ ...base, dose: 2, status: 'changed', scheduled: { dose, route: 'oral', timestamp: at(19000) } }), RangeError);
+  }
+  assert.equal((await journal.doses.getDoses(19000, 19000)).length, 0);
+});
+
 test('fractional changed doses preserve actual route/site and scheduled values', async () => {
   const { journal } = await journalWithBuiltIns();
   const input = {

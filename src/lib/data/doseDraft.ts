@@ -21,6 +21,7 @@ import {
   timestampAtLocalTime
 } from './epochDay';
 import type { DoseEventInput } from './journal/doses';
+import { parseDecimal } from './numbers';
 import { sameDrug } from './regimenEpisode';
 import type {
   DoseEvent,
@@ -157,9 +158,10 @@ export function draftWithDrug(
     through to the next, which would write an injection as though it had no
     site to record. */
 export function doseInputOfDraft(draft: DoseDraft): DoseEventInput | null {
-  const dose = parseFloat(draft.dose);
+  const dose = parseDecimal(draft.dose);
   if (!(draft.status === 'skipped' ? isNonNegativeDoseAmount(dose) : isPositiveDoseAmount(dose))) return null;
-  const scheduledDose = parseFloat(draft.scheduledDose) || dose;
+  /* Blank means "as scheduled"; a typed 0 is a scheduled 0. */
+  const scheduledDose = draft.scheduledDose.trim() === '' ? dose : parseDecimal(draft.scheduledDose);
   if (draft.status === 'changed' && !isNonNegativeDoseAmount(scheduledDose)) return null;
   const common = {
     id: draft.id,
