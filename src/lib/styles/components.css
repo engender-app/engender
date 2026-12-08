@@ -1273,7 +1273,7 @@ html[data-a11y-motion='reduce'] .mood-face.is-alive .mood-face-look { animation:
    along the lane, the readout centres itself on it - so a drag composites
    instead of laying out. */
 .dim-head { position: relative; display: flex; align-items: baseline; margin-bottom: var(--space-1); }
-.dim-name { font-weight: var(--weight-bold); }
+.dim-name { min-width: 0; overflow-wrap: anywhere; font-weight: var(--weight-bold); }
 .dim-readout {
   position: absolute;
   left: var(--slider-inset); right: var(--slider-inset); bottom: 0;
@@ -1449,7 +1449,7 @@ html[data-a11y-motion='reduce'] .mood-face.is-alive .mood-face-look { animation:
    the margin rides the sliding element, so the gap is part of the motion
    instead of appearing with it. */
 .body-region-feeling { margin-top: var(--space-4); }
-.tag-chip-wrap { display: inline-flex; align-items: center; }
+.tag-chip-wrap { display: inline-flex; align-items: center; max-width: 100%; }
 /* Shrunk from .icon-btn's 48px hover circle: a 14px glyph inline after a chip's label read
    as an oversized highlight the moment the pointer neared it. 24px visual, 48px hit area
    restored by::after the same way .tag-chip already extends past its own pill. */
@@ -1480,6 +1480,8 @@ html[data-a11y-motion='reduce'] .mood-face.is-alive .mood-face-look { animation:
   /* 14px across has no spacing token (it falls between --space-3 and
      --space-4), so it stays as drawn; 8px is --space-2. */
   padding: var(--space-2) 14px; min-height: 36px;
+  /* A name with no spaces wraps inside the row rather than running off it. */
+  max-width: 100%; min-width: 0; overflow-wrap: anywhere; text-align: start;
   /* A tag is the one capsule left. */
   border-radius: var(--radius-pill);
   border: var(--edge-control);

@@ -541,14 +541,16 @@
    with the grey rather than painting it in one frame. */
 .managed-tag.is-hidden .managed-label { color: var(--text-2); text-decoration-color: currentColor; }
 .managed-label {
-  flex: 1; font-size: var(--text-sm);
+  /* min-width: 0 lets the name shrink below its longest unbroken run, and anywhere breaks that run,
+     so a 10,000-character name wraps inside the row instead of pushing the actions 79,000px out. */
+  flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--text-sm);
   text-decoration: line-through transparent;
   transition: color var(--dur-fast) var(--ease-out), text-decoration-color var(--dur-fast) var(--ease-out);
 }
 /* SH-105: was 36px with no gap between two adjacent targets, one of them
    destructive (delete). Falls back to .icon-btn's 44px default; the gap
    gives them the 8px touch-spacing floor. */
-.managed-actions { display: flex; gap: var(--space-2); }
+.managed-actions { display: flex; flex: none; gap: var(--space-2); }
 .managed-actions .icon-btn { color: var(--text-2); }
 @media (hover: hover) {
   .managed-actions .icon-btn:hover { color: var(--text); }

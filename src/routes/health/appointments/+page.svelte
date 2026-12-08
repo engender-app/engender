@@ -639,6 +639,8 @@
     border: 1px solid var(--outline);
     border-radius: var(--r-block);
     color: var(--role-fill-ink);
+    /* A place or note with no spaces wraps inside the block. */
+    overflow-wrap: anywhere;
     /* A button takes the browser's own face, not the body's, unless told to. The face only:
        the lines keep the leading and weight they were laid out at, so the block grows no
        more than Nunito's own metrics make it. */

@@ -34,7 +34,9 @@
     "restore-preferences-check": "Local measurement 2026-11-17, one passing run, pending hosted measurement",
     "search-return-privacy": "Local measurement 2026-11-17, one passing run, pending hosted measurement",
     "reset-restart-check": "Local measurement 2026-11-17, one passing run, pending hosted measurement",
-    "public-demo-check": "Provisional 60-second estimate pending hosted measurement; build estimated from the demo build"
+    "public-demo-check": "Provisional 60-second estimate pending hosted measurement; build estimated from the demo build",
+    "name-refusals-check": "Provisional 60-second estimate pending hosted measurement; one local Chromium run on 2026-12-08",
+    "long-names-check": "Provisional 90-second estimate pending hosted measurement; one local Chromium run on 2026-12-08"
   },
   "method": "Sum observed attempts, excluding builds; retain retry costs. Build estimates round the largest observed build cost up to whole seconds. demo-worker-startup uses a provisional 10-second estimate pending hosted measurement. pending-unlock-lock-check uses a provisional 60-second estimate pending hosted measurement. bfcache-journal-check uses a provisional 60-second estimate pending hosted measurement.",
   "builds": {
@@ -141,6 +143,8 @@
     "boot-error-alone": 15.04,
     "restore-previous-journal": 41.98,
     "public-demo-check": 60,
+    "long-names-check": 90,
+    "name-refusals-check": 60,
     "device-recovery-check": 19.76,
     "settings-erase-check": 81.24,
     "save-and-failure-check": 30,
@@ -398,6 +402,12 @@
       41.98
     ],
     "public-demo-check": [
+      60
+    ],
+    "long-names-check": [
+      90
+    ],
+    "name-refusals-check": [
       60
     ],
     "device-recovery-check": [

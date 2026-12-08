@@ -344,6 +344,16 @@
     "holds": "real BFCache Back and Forward restore journal reads and writes, including a held admitted save through navigation and reload, another navigation during a held private reopen and its late reply, without bypassing lock policy or retaining obsolete workers"
   },
   {
+    "name": "name-refusals-check",
+    "tier": "built",
+    "holds": "a blank comfort item, tag, tag group, body region or custom scale name is refused with a line under the field and the sheet stays open; a tag or scale named like another (ignoring case, surrounding spaces, and a built-in's shown name) or a rename onto a sibling is refused the same way"
+  },
+  {
+    "name": "long-names-check",
+    "tier": "built",
+    "holds": "a 10,000-character name with no spaces stays inside its row or card at 1280, 390 and 320 in a tag (manager row and entry picker chip), a custom scale, a body region, a milestone and an appointment's place and note: the screen's scroll region does not grow past its width and no button leaves the viewport"
+  },
+  {
     "name": "date-picker-check",
     "tier": "built",
     "holds": "the date picker's day targets are 48px and own their edges; arrows, PageUp/PageDown, Shift and Enter work; typed entry refuses a day the calendar lacks; the arrows and the month drum turn months; Escape closes the drum before the picker and the picker before its sheet, at 320-430px, 200% text and 200% pinch"

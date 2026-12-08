@@ -5,6 +5,7 @@
 
 import type { SqliteDriver } from '../sqlite/driver';
 import type { GenderDimension, GenderPreset } from '../types';
+import { findSameName, sameName } from './names';
 import { assertChanged, bool, domainIdOf, mintUuid, now } from './support';
 
 export interface DimensionsArea {
@@ -19,6 +20,18 @@ export interface DimensionsArea {
 }
 
 export function makeDimensionsArea(driver: SqliteDriver): DimensionsArea {
+  /* A name names one scale, built-in and hidden ones included, and a blank one is refused
+     rather than defaulted: three scales called "My scale" are indistinguishable. `exceptKey`
+     is the scale being renamed, which may keep its name in another case. */
+  const assertNameFree = async (name: string, exceptKey?: string) => {
+    if (!name.trim()) throw new Error('blank scale name');
+    const rows = await driver.query<{ key: string; name: string }>('SELECT key, name FROM gender_dimension');
+    // A name left as it was passes, so a journal's old duplicate can still change its ends.
+    if (rows.some((row) => row.key === exceptKey && sameName(row.name, name))) return;
+    const taken = findSameName(rows, name, (row) => row.name, (row) => row.key === exceptKey);
+    if (taken) throw new Error(`there is already a scale called ${taken.name}`);
+  };
+
   return {
     async getDimensions() {
       const rows = await driver.query<{
@@ -61,6 +74,8 @@ export function makeDimensionsArea(driver: SqliteDriver): DimensionsArea {
     },
 
     async addCustomDimension(dim) {
+      dim = { ...dim, name: dim.name.trim() };
+      await assertNameFree(dim.name);
       // The minted uuid doubles as the key: gender_dimension.key is NOT
       // NULL for built-ins' sake, and one identity is enough for a custom.
       const uuid = mintUuid();
@@ -102,6 +117,8 @@ export function makeDimensionsArea(driver: SqliteDriver): DimensionsArea {
     },
 
     async renameCustomDimension(key, { name, low, high }) {
+      name = name.trim();
+      await assertNameFree(name, key);
       const result = await driver.run(
         'UPDATE gender_dimension SET name = ?, low_label = ?, high_label = ?, updated_at = ? WHERE key = ? AND is_built_in = 0',
         [name, low, high, now(), key]
