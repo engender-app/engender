@@ -26,8 +26,7 @@ describe('red-team J7: hostile links', () => {
         expect(new URL(out, ORIGIN).origin).toBe(ORIGIN);
       }
     });
-    const gap = value === '/..//evil.example';
-    (gap ? it.fails : it)(`${gap ? 'red-team gap J7: ' : ''}from ${JSON.stringify(value)} yields null or a same-origin path`, () => {
+    it(`from ${JSON.stringify(value)} yields null or a same-origin path`, () => {
       const out = listReturnTo(at('from', value));
       if (out !== null) {
         expect(out.startsWith('/') && !out.startsWith('//')).toBe(true);

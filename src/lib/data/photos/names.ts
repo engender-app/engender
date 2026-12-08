@@ -19,6 +19,11 @@ export const thumbFileName = (fileName: string): string => fileName.replace(/\.j
 /** Both files a photo row owns, in the order they are written. */
 export const filesOf = (fileName: string): string[] => [fileName, thumbFileName(fileName)];
 
+/** Longest stored name, in UTF-8 bytes. The app writes "<uuid>.<extension>", about 40
+    bytes, and a photo's "-thumb.jpg" adds 10; 200 leaves room for both under the
+    255-byte limit of a file name on Android and most file systems. */
+const MAX_FILE_NAME_BYTES = 200;
+
 /** The one canonical form of a stored name, shared by the manifest parser, the row checks
     and the restore, and mirrored by Android's PhotoFiles.fileFor. A name is its own trim -
     Android trims, OPFS does not, so " x.jpg" and "x.jpg" would be two files on one store
@@ -28,7 +33,7 @@ export const filesOf = (fileName: string): string[] => [fileName, thumbFileName(
     "-thumb.jpg", all of which pass. An archive's manifest and rows are checked before any
     file is read or written (security scan 04). */
 export const isStorableFileName = (name: string): boolean => {
-  if (name.length === 0 || name !== name.trim() || name.startsWith('.')) return false;
+  if (name.length === 0 || new TextEncoder().encode(name).length > MAX_FILE_NAME_BYTES || name !== name.trim() || name.startsWith('.')) return false;
   if (name.includes('/') || name.includes('\\') || name.includes('..')) return false;
   for (let i = 0; i < name.length; i++) {
     const code = name.charCodeAt(i);

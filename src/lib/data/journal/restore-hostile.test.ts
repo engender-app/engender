@@ -78,14 +78,14 @@ describe('red-team J2: hostile restore payloads', () => {
     expect((Object.prototype as Record<string, unknown>).polluted).toBeUndefined();
   });
 
-  it.fails('red-team gap J2: negative dose value is refused', async () => {
+  it('red-team gap J2: negative dose value is refused', async () => {
     const d = await device();
     const hostile = structuredClone(d.snapshot.journal);
     hostile.doseEvents[0].dose = -5;
     await expect(d.journal.archive.merge(contents(hostile))).rejects.toThrow();
   });
 
-  it.fails('red-team gap J2: 10 MB file name is refused before any write', async () => {
+  it('red-team gap J2: 10 MB file name is refused before any write', async () => {
     const d = await device();
     const hostile = structuredClone(d.snapshot.journal);
     firstPhoto(hostile).fileName = 'a'.repeat(10 * 1024 * 1024) + '.jpg';

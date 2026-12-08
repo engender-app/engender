@@ -27,6 +27,7 @@ const identity: Check = (value) => typeof value === 'string' && value.trim().len
 const bool: Check = (value) => typeof value === 'boolean';
 const numeric: Check = (value) => typeof value === 'number' && Number.isFinite(value) &&
   (!Number.isInteger(value) || Number.isSafeInteger(value));
+const nonNegative: Check = (value) => numeric(value) && (value as number) >= 0;
 const nullable = (check: Check): Check => (value) => value === null || check(value);
 const optional = (check: Check): Check => (value) => value === undefined || check(value);
 const oneOf = (values: readonly string[]): Check => (value) => typeof value === 'string' && values.includes(value);
@@ -428,7 +429,7 @@ const ROWS = {
     drug: text,
     drugClass: text,
     ester: nullable(text),
-    dose: numeric,
+    dose: nonNegative,
     doseUnit: text,
     route: text,
     interval: text,
@@ -442,13 +443,13 @@ const ROWS = {
     id: identity,
     timestamp: numeric,
     route: text,
-    dose: numeric,
+    dose: nonNegative,
     doseUnit: text,
     injectionSite: nullable(text),
     vehicle: nullable(text),
     applicationSite: nullable(text),
     status: text,
-    scheduledDose: nullable(numeric),
+    scheduledDose: nullable(nonNegative),
     scheduledRoute: nullable(text),
     scheduledTimestamp: nullable(numeric),
     drug: nullable(text),
@@ -465,7 +466,7 @@ const ROWS = {
     everyNDays: nullable(numeric),
     weekdays: nullable(list(integerBetween(0, 6))),
     dosesPerDay: integerBetween(1, MAX_DOSES_PER_DAY),
-    doseAmounts: nullable(list(object({ dose: numeric, doseUnit: text }))),
+    doseAmounts: nullable(list(object({ dose: nonNegative, doseUnit: text }))),
     autoLogFromEpochDay: optional(nullable(calendarDay))
   },
   dosePauses: {
