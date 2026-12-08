@@ -31,7 +31,7 @@
   import StatusLine from './StatusLine.svelte';
   import SwapLabel from './SwapLabel.svelte';
   import Sheet from './Sheet.svelte';
-  import { disclose } from '$lib/motion/reveal';
+  import { disclose, discloseOrFade } from '$lib/motion/reveal';
 
   let { mode }: { mode: JournalAccessMode } = $props();
 
@@ -275,19 +275,21 @@
       </button>
     </div>
   {:else if mode === 'device-bound' && isNative()}
-    <div class="gate-actions">
-      <button class="btn btn-primary" data-session-device-lock disabled={busy} onclick={() => useDeviceLock(false)}>
+    <!-- aria-disabled rather than disabled while Android's own prompt is up, as on the cold
+         gate (NativeKeyGate): the prompt covers this screen and takes the input, and a
+         disabled button greyed out under it as the prompt opened and closed. A press while
+         busy does nothing (useDeviceLock returns). The second button arrives by opening its
+         own height, and its slot carries the gap (below) so the opening starts from nothing. -->
+    <div class="gate-actions gate-actions-slotted">
+      <button class="btn btn-primary" data-session-device-lock aria-disabled={busy} onclick={() => useDeviceLock(false)}>
         <SwapLabel text={busy ? m.ak_unlocking() : m.ak_unlock_action()} />
       </button>
       {#if deviceRefused}
-        <button
-          class="btn btn-soft"
-          data-session-device-credential
-          disabled={busy}
-          onclick={() => useDeviceLock(true)}
-        >
-          <span>{m.ak_use_device_lock()}</span>
-        </button>
+        <div class="gate-slot" transition:discloseOrFade>
+          <button class="btn btn-soft" data-session-device-credential aria-disabled={busy} onclick={() => useDeviceLock(true)}>
+            <span>{m.ak_use_device_lock()}</span>
+          </button>
+        </div>
       {/if}
     </div>
   {/if}

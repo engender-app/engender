@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SPLASH_INK, SPLASH_BEGIN, SPLASH_END, readSplashPalettes, splashBlock, sunStops } from '../../../src/lib/theme/splash.ts';
 import { MARK_SEAM, MARK_SUN_X, MARK_SUN_Y, MARK_TILE, MARK_TILE_RADIUS } from '../../../src/lib/components/mark.ts';
 import { holdModulePreloads } from '../../../src/lib/document/holdModulePreloads.ts';
-import { answerSplash, splashMayLeave } from '../../../src/lib/splash.ts';
+import { answerSplash, splashGone, splashMayLeave } from '../../../src/lib/splash.ts';
 
 /* Android unless a test says otherwise: it keeps the longer hold. */
 const platform = vi.hoisted(() => ({ native: true }));
@@ -410,5 +410,32 @@ describe('the handover', () => {
     const doc = { getElementById: () => null, documentElement } as unknown as Document;
     expect(() => answerSplash(doc)).not.toThrow();
     expect('splash' in documentElement.dataset).toBe(false);
+  });
+});
+
+describe('splashGone', () => {
+  it('resolves when the first frame has been taken out, not before, and at the cap if it never is', async () => {
+    vi.useFakeTimers();
+    try {
+      let present = true;
+      const doc = { getElementById: () => (present ? {} : null) } as unknown as Document;
+      let done = false;
+      void splashGone(doc, 1000).then(() => (done = true));
+      await vi.advanceTimersByTimeAsync(300);
+      expect(done).toBe(false);
+      present = false;
+      await vi.advanceTimersByTimeAsync(60);
+      expect(done).toBe(true);
+
+      present = true;
+      let capped = false;
+      void splashGone(doc, 1000).then(() => (capped = true));
+      await vi.advanceTimersByTimeAsync(900);
+      expect(capped).toBe(false);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(capped).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

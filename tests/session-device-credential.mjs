@@ -59,16 +59,16 @@ try {
   }
   await page.evaluate(() => { window.sessionHold = true; });
   await fallback.click();
-  assert.equal(await fallback.isDisabled(), true);
-  assert.equal(await page.locator('[data-session-device-lock]').isDisabled(), true);
+  assert.equal(await fallback.getAttribute('aria-disabled'), 'true');
+  assert.equal(await page.locator('[data-session-device-lock]').getAttribute('aria-disabled'), 'true');
   const before = await page.evaluate(() => window.sessionRequests.length);
   await page.locator('[data-session-device-lock]').evaluate(node => node.click());
   assert.equal(await page.evaluate(() => window.sessionRequests.length), before);
   await page.evaluate(() => { window.sessionHold = false; window.sessionRelease(); });
-  await page.locator('[data-session-device-credential]:enabled').waitFor();
+  await page.locator('[data-session-device-credential][aria-disabled="false"]').waitFor();
   await page.evaluate(() => { window.sessionOutcome = 'authenticated'; });
   await fallback.click();
-  await page.locator('[data-session-device-credential]:disabled').waitFor();
+  await page.locator('[data-session-device-credential][aria-disabled="true"]').waitFor();
   console.log('PASS session credential fallback, refusals, focus, feedback, concurrency, success; light/dark screenshots');
 } finally {
   await browser.close();
