@@ -8,6 +8,39 @@ update, and "none" is a perfectly good answer to any of them. From 1.3.0, every
 release also needs What changed notes in English and Polish in
 `src/lib/whatChanged/notes/<version>.json`, and the tag cannot be cut without them.
 
+## 1.3.3
+
+On the web the app opens sooner. The first frame used to stay up until
+everything on Today had finished arriving, including the sun's rings, which
+opened where nobody could see them. It now hands over as soon as Today's reads
+have answered, and the rows and the sun arrive while the screen fades in. On a
+desktop computer a returning visit shows Today after about 0.45 s instead of
+1.3 s. Android opens as it did before: there the same change dropped frames in
+the fade, so its first frame still waits for Today to settle.
+
+When Android refuses the camera, adding a photo now says that the camera is
+off for the app. It used to say the photo picker had failed.
+
+The public demo opens sooner on a slow connection. Its sample journal used to
+draw a PDF thumbnail while it was being set up, which meant loading the whole
+PDF reader first. The thumbnail now comes with the sample journal. On a slow
+4G connection the demo's first screen appears after about 8.5 s instead of
+12.6 s.
+
+On Android the fingerprint permission is now declared only for Android 8.0
+and 8.1, the versions whose biometric prompt still needs it. The bundled text
+recognition scripts no longer contain the address of a fallback download
+server; the app never used it.
+
+The other changes are internal: Gradle can take the app's version from a
+project property, which F-Droid's build uses, and the first-load budget file
+says what it does not count.
+
+- Schema changes: none. This release uses schema 125, the same as 1.3.2.
+- Archive format changes: none.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.3.2
 
 The mood widget for the Android home screen is redrawn to look like the app.

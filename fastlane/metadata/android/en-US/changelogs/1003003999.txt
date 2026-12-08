@@ -1,0 +1,1 @@
+When Android refuses the camera, adding a photo now says that the camera is off for the app. The fingerprint permission is declared only for Android 8.0 and 8.1, which still need it. On the web the app opens almost a second sooner.

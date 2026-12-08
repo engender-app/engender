@@ -1,0 +1,1 @@
+Gdy Android nie da dostępu do aparatu, przy dodawaniu zdjęcia aplikacja mówi teraz, że go nie ma. Uprawnienie do odcisku palca jest zgłaszane tylko na Androidzie 8.0 i 8.1, gdzie nadal jest potrzebne. W przeglądarce aplikacja otwiera się prawie sekundę szybciej.
