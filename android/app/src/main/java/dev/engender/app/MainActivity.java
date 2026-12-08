@@ -349,13 +349,16 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
         // page's own visibility is ignored on Android for the same reason, so
         // this is the only report there is.
         String ownScreen = ownSystemUi.isOpen() ? "true" : "false";
+        String leaveArgs = ownScreen + ", " + SystemClock.elapsedRealtime();
         bridge.getWebView().evaluateJavascript(
-            "window.__lockOnLeaveFromNative && window.__lockOnLeaveFromNative(" + ownScreen + ", " + SystemClock.elapsedRealtime() + ");", null);
+            "window.__lockOnLeaveFromNative && window.__lockOnLeaveFromNative(" + leaveArgs + ");", null);
     }
 
     private void returnFromLeave() {
         if (!rendererGone && bridge != null && bridge.getWebView() != null) {
-            bridge.getWebView().evaluateJavascript("window.__lockOnReturnFromNative && window.__lockOnReturnFromNative(" + SystemClock.elapsedRealtime() + ");", null);
+            String returnArg = String.valueOf(SystemClock.elapsedRealtime());
+            bridge.getWebView().evaluateJavascript(
+                "window.__lockOnReturnFromNative && window.__lockOnReturnFromNative(" + returnArg + ");", null);
         }
         ScreenCapturePlugin.applyWindowFlags(this);
     }

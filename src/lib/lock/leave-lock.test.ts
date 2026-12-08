@@ -382,23 +382,25 @@ test('a short absence stays unlocked on every clock', () => {
   expect(app.locks()).toBe(0);
 });
 
-test('the own-screen grace locks at 62 s and not at 30 s with the wall clock set back', () => {
-  const short = harness('immediately', { android: true });
-  short.ownScreenLeave();
-  short.wait(30_000);
-  short.setClock(1_000_000 - 5_000);
-  short.nativeReturn();
-  short.stop();
-  expect(short.locks()).toBe(1); /* a backward wall clock alone still locks */
-  const clean = harness('immediately', { android: true });
-  clean.ownScreenLeave();
-  clean.wait(30_000);
-  clean.nativeReturn();
-  expect(clean.locks()).toBe(0);
-  const long = harness('immediately', { android: true });
-  long.ownScreenLeave();
-  long.wait(62_000);
-  long.setClock(1_000_000 + 10_000);
-  long.nativeReturn();
-  expect(long.locks()).toBe(1);
+test.each([
+  ['30 s with the wall clock set back 35 s', 30_000, -35_000, 1],
+  ['30 s, nothing touched', 30_000, 0, 0],
+  ['62 s with the wall clock set forward only 10 s', 62_000, 10_000 - 62_000, 1]
+])('own-screen grace, %s', (_name, away, skew, locked) => {
+  const app = harness('immediately', { android: true });
+  app.ownScreenLeave();
+  app.wait(away);
+  app.setClock(1_000_000 + away + skew);
+  app.nativeReturn();
+  app.stop();
+  expect(app.locks()).toBe(locked);
+});
+
+test('a leave without Android\'s reading and a return with one compares only wall clocks', () => {
+  const app = harness('one-minute', { android: true });
+  app.ownScreenLeave();
+  app.wait(30_000);
+  app.nativeReturnAt(900_000_000);
+  app.stop();
+  expect(app.locks()).toBe(0);
 });

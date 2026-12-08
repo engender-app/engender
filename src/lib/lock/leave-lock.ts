@@ -60,6 +60,9 @@ export function watchLeave({
 }): () => void {
   let hiddenAt: number | null = null;
   let hiddenMono = 0;
+  /** Whether the leave carried Android's reading. Readings of the two
+      clocks are not comparable, so a mixed pair skips the monotonic test. */
+  let hiddenNative = false;
   /** Whether every leave since the last return was to the app's own screen. */
   let ownScreenOnly = false;
 
@@ -69,12 +72,14 @@ export function watchLeave({
     else if (hiddenAt === null) {
       hiddenAt = now();
       hiddenMono = elapsedRealtime ?? monotonic();
+      hiddenNative = elapsedRealtime !== undefined;
     }
   };
   const onReturn = (elapsedRealtime?: number) => {
     if (hiddenAt === null) return;
     const away = now() - hiddenAt;
-    const awayMono = (elapsedRealtime ?? monotonic()) - hiddenMono;
+    const awayMono =
+      (elapsedRealtime !== undefined) === hiddenNative ? (elapsedRealtime ?? monotonic()) - hiddenMono : 0;
     hiddenAt = null;
     const timing = lockAfter();
     if (timing === 'restart') return;
