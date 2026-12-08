@@ -90,6 +90,7 @@ const write = (op) =>
         drug: 'estradiol', ester: null, dose: 2, doseUnit: 'mg', route: 'oral', interval: 'daily',
         startEpochDay: 20000, endEpochDay: null, endReason: null
       });
+    if (op === 'addMilestone') return journal.milestones.upsertMilestone({ name: 'First day', epochDay: 20000 });
     if (op === 'deleteLetters') {
       for (const letter of await journal.letters.getLetters(10)) await journal.letters.deleteLetter(letter.id);
     }
@@ -205,6 +206,42 @@ try {
   await write('deleteLetters');
   await page.waitForSelector(`${ROW('letters')}:not([data-done])`);
   console.log('PASS deleting the last letter un-crosses the row');
+
+  /* Every task done: the last row crosses in full, and then the whole
+     section folds away. Photos is pinned here, so its offer is left out
+     and the three left are writable from this page. */
+  await page.evaluate(async () => {
+    const { prefs } = await import('/src/lib/data/prefs/store.svelte.ts');
+    prefs.pinnedRows = ['tryouts', 'photos'];
+  });
+  await page.waitForTimeout(300);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-getting-started]');
+  assert.deepEqual(
+    await page.$$eval('[data-getting-started] [data-list-row]', (rows) => rows.map((r) => r.dataset.listRow)),
+    ['milestones', 'regimen', 'letters', 'more']
+  );
+  await write('addLetter');
+  await page.waitForSelector(`${ROW('letters')}[data-done]`);
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('[data-getting-started]').count(), 1, 'one task left keeps the section');
+  const last = await sample('milestones', 500, () => write('addMilestone'));
+  expectCrossingDrawn(last, 'the last task while Home is up');
+  await page.waitForSelector('[data-getting-started]', { state: 'detached', timeout: 3000 });
+  console.log('PASS the last task crosses, then Getting started leaves');
+
+  // Cold arrival with every task done: the section is never drawn.
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-home-hello]');
+  await page.waitForTimeout(800);
+  assert.equal(await page.evaluate(() => window.__cold.length), 0, 'no frame drew the section');
+  assert.equal(await page.locator('[data-getting-started]').count(), 0, 'a finished list stays gone');
+  console.log('PASS cold arrival with everything done draws no Getting started');
+
+  // Undoing a task brings it back.
+  await write('deleteLetters');
+  await page.waitForSelector(`${ROW('letters')}:not([data-done])`);
+  console.log('PASS deleting the last letter brings Getting started back');
 
   assert.equal(errors.length, 0, `Page errors encountered: ${errors.join(', ')}`);
   console.log('PASS Getting started crossing check');
