@@ -299,8 +299,10 @@ export function closeJournalForLock(): Promise<void> {
   return session.lock();
 }
 
-/** A restored document must not render its old journal during recovery. */
-export const browserSession = $state({ recovering: false });
+/** A restored document must not render its old journal during recovery.
+    `returning` is the window after it, in which the root fades back in: the
+    hide is instant (nothing of the old journal may show), the return is not. */
+export const browserSession = $state({ recovering: false, returning: false });
 
 /** Registered after the leave-lock watcher, so pageshow applies its policy
     before deciding whether the retained key may reopen the journal. */
@@ -313,6 +315,7 @@ export function watchBrowserSession(): () => void {
     if (!event.persisted) return;
     generation++;
     browserSession.recovering = true;
+    browserSession.returning = false;
     incompleteBoot = !isReadyState(bootState);
     if (!incompleteBoot) {
       suspended = session.suspendForNavigation(!isLocked(bootState.accessMode));
@@ -324,7 +327,12 @@ export function watchBrowserSession(): () => void {
     if (!event.persisted || !browserSession.recovering) return;
     // An unfinished cold boot cannot reuse workers retired by pagehide.
     if (incompleteBoot) { location.reload(); return; }
-    if (isLocked(bootState.accessMode)) { browserSession.recovering = false; return; }
+    if (isLocked(bootState.accessMode)) {
+      // A frame later: a class added in the restore's own task starts no animation.
+      const mine = generation;
+      requestAnimationFrame(() => { if (mine === generation) { browserSession.returning = true; browserSession.recovering = false; } });
+      return;
+    }
     const mine = generation;
     const current = () => {
       if (mine !== generation || isLocked(bootState.accessMode)) {
@@ -342,7 +350,7 @@ export function watchBrowserSession(): () => void {
         else void failBoot({ type: 'boot-failed', message: describeError(error) });
       }
     }).finally(() => {
-      if (mine === generation) browserSession.recovering = false;
+      if (mine === generation) { browserSession.returning = true; browserSession.recovering = false; }
     });
   };
   window.addEventListener('pagehide', hide);
