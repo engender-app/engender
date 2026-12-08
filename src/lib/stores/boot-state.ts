@@ -178,8 +178,11 @@ function needsSetup(state: BootState, options: SetupUnlockOptions = {}): NeedsSe
   };
 }
 
+/* From an error too: a failure screen's retry that holds no key (the unlock that failed to
+   reopen the journal let its key go) starts the survey over and ends at the gate, where the
+   secret is asked for again. */
 function needsUnlock(state: BootState, options: SetupUnlockOptions = {}): NeedsUnlockState {
-  if (state.status !== 'booting' && state.status !== 'needs-unlock') invalidTransition(state, 'needs-unlock');
+  if (state.status !== 'booting' && state.status !== 'needs-unlock' && state.status !== 'error') invalidTransition(state, 'needs-unlock');
   const accessMode = options.accessMode ?? state.accessMode;
   return {
     status: 'needs-unlock',
