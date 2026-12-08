@@ -108,6 +108,73 @@ try {
     if (page.url() === url) throw new Error('a stale sheet entry was left in history');
   });
 
+  /* The dose editor over a filled journal: a picker inside a sheet, and a delete
+     question over the sheet. */
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-fill-every-feature]');
+  await page.click('[data-fill-every-feature]');
+  await page.waitForFunction(() => !document.querySelector('[data-demo-busy]'), null, { timeout: 90000 });
+  const openDose = async () => {
+    await page.goto(`${base}/care/doses`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('main button:has-text("Sertraline")');
+    const row = page.locator('main button').filter({ hasText: 'Sertraline' }).first();
+    await row.click();
+    await page.waitForSelector('[role=dialog][aria-label="Edit dose"]');
+    await page.waitForFunction(() => document.activeElement?.closest('[data-sheet]'));
+    return row;
+  };
+  const dialogs = () => page.evaluate(() => [...document.querySelectorAll('[role=dialog]')].map((d) => d.getAttribute('aria-label')));
+
+  await check('a scrim tap with the date picker open closes both and raises no error', async () => {
+    await openDose();
+    await page.locator('[role=dialog] button').filter({ hasText: /Dec|Nov/ }).first().click();
+    await page.locator('[role=dialog] input[readonly]').first().click();
+    await page.waitForSelector('[data-date-picker]');
+    const before = errors.length;
+    await page.mouse.click(30, 400);
+    await settled(page);
+    if (errors.length !== before) throw new Error(errors.slice(before).join(' | '));
+  });
+
+  const changeDose = async (value) => {
+    await page.locator('[role=dialog][aria-label="Edit dose"] button').filter({ hasText: /Sertraline/ }).first().click();
+    await page.locator('#dose-amount').fill(value);
+  };
+
+  await check('Back on a delete question closes only the question; the dose sheet and its change stay', async () => {
+    await openDose();
+    await changeDose('77');
+    await page.getByRole('button', { name: 'Delete this dose' }).click();
+    await page.waitForSelector('[role=dialog][aria-label="Delete dose"]');
+    await page.goBack();
+    await page.waitForFunction(() => !document.querySelector('[role=dialog][aria-label="Delete dose"]'));
+    const open = await dialogs();
+    if (open.length !== 1 || open[0] !== 'Edit dose') throw new Error(`dialogs after Back: ${JSON.stringify(open)}`);
+    const kept = await page.locator('[role=dialog][aria-label="Edit dose"] input').evaluateAll((els) => els.some((el) => el.value === '77'));
+    if (!kept) throw new Error('the unsaved value was lost');
+    if (new URL(page.url()).pathname !== '/care/doses') throw new Error(`left the page: ${page.url()}`);
+  });
+
+  await check('The cancel button on the delete question returns to the dose sheet, and focus returns to the opener', async () => {
+    await page.getByRole('button', { name: 'Delete this dose' }).click();
+    await page.waitForSelector('[role=dialog][aria-label="Delete dose"]');
+    await page.locator('[role=dialog][aria-label="Delete dose"] button.btn-ghost').click();
+    await page.waitForFunction(() => !document.querySelector('[role=dialog][aria-label="Delete dose"]'));
+    const focus = await page.evaluate(() => document.activeElement?.textContent?.trim());
+    if (focus !== 'Delete this dose') throw new Error(`focus on "${focus}"`);
+  });
+
+  await check('closing the Discard question puts focus back in the sheet it asked about', async () => {
+    await openDose();
+    await changeDose('78');
+    await page.getByRole('button', { name: /^Cancel$/ }).click();
+    await page.waitForSelector('[data-keep-editing]');
+    await page.locator('[data-keep-editing]').click();
+    await page.waitForSelector('[data-keep-editing]', { state: 'detached' });
+    const inSheet = await page.evaluate(() => !!document.activeElement?.closest('[data-sheet]'));
+    if (!inSheet) throw new Error('focus left the sheet');
+  });
+
   await check('no page errors', async () => {
     if (errors.length) throw new Error(errors.join(' | '));
   });

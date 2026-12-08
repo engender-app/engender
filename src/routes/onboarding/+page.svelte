@@ -14,6 +14,7 @@
   import { onMount, untrack } from 'svelte';
   import { registerSetupBack } from '$lib/onboarding/back';
   import { m } from '$lib/paraglide/messages';
+  import { toast } from '$lib/stores/toasts.svelte';
   import { isNative } from '$lib/platform';
   import { chooseLanguage, flushPreferences, prefs, setPreferenceDurably, type AppLanguage } from '$lib/data/prefs/store.svelte';
   import { getLocale } from '$lib/paraglide/runtime';
@@ -169,7 +170,7 @@
   /* The access-mode module's own working state. Local to this step rather than read off the
      gate: on a brand new install this page is what renders while `bootState` is still
      `needs-setup`, not JournalGate, so there is no other screen's state to share. */
-  let accessSetup: { back(): void } | undefined = $state();
+  let accessSetup: { back(): boolean } | undefined = $state();
   let accessChosen = $state<AccessSetupMode | null>(null);
   let accessBusy = $state(false);
   let accessError = $state('');
@@ -352,7 +353,9 @@
   function previousStep(): boolean {
     if (setupBusy || archiveBusy || accessBusy) return true;
     if (awaitingAccessMode) {
-      accessSetup?.back();
+      /* Nothing sits before the list of ways to open, and there is no way
+         past it unchosen, so a Back that reaches it says why it does nothing. */
+      if (accessSetup && !accessSetup.back()) toast(m.am_choice_needed());
       return true;
     }
     if (step === 'welcome') return false;

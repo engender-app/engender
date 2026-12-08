@@ -537,12 +537,12 @@
         <div class="cd-endpoints">
           <Field label={m.regimen_start_label()} id="regimen-start">
             {#snippet children(id)}
-              <DatePicker name="regimen-start" bind:value={editor!.startDate} {id} />
+              <DatePicker name="regimen-start" bind:value={() => editor?.startDate ?? '', (next) => { if (editor) editor.startDate = next; }} {id} />
             {/snippet}
           </Field>
           <Field label={m.regimen_end_label()} id="regimen-end">
             {#snippet children(id)}
-              <DatePicker name="regimen-end" min={dayRangeEndMin(editor!.startDate)} bind:value={editor!.endDate} {id} aria-invalid={episodeRangeInverted || undefined} describedBy={episodeRangeInverted ? "regimen-episode-requirements" : undefined} />
+              <DatePicker name="regimen-end" min={dayRangeEndMin(editor?.startDate ?? '')} bind:value={() => editor?.endDate ?? '', (next) => { if (editor) editor.endDate = next; }} {id} aria-invalid={episodeRangeInverted || undefined} describedBy={episodeRangeInverted ? "regimen-episode-requirements" : undefined} />
             {/snippet}
           </Field>
         </div>
@@ -830,12 +830,12 @@ that shape always renders the main span as a
             <div class="cd-endpoints">
               <Field label={m.range_from_label()} id="pause-start">
                 {#snippet children(id)}
-                  <DatePicker name="pause-start" bind:value={newPause!.start} {id} />
+                  <DatePicker name="pause-start" bind:value={() => newPause?.start ?? '', (next) => { if (newPause) newPause.start = next; }} {id} />
                 {/snippet}
               </Field>
               <Field label={m.range_to_label()} id="pause-end">
                 {#snippet children(id)}
-                  <DatePicker name="pause-end" min={dayRangeEndMin(newPause!.start)} bind:value={newPause!.end} {id} aria-invalid={pauseRangeInverted || undefined} describedBy={pauseRangeInverted ? "regimen-pause-requirements" : undefined} />
+                  <DatePicker name="pause-end" min={dayRangeEndMin(newPause?.start ?? '')} bind:value={() => newPause?.end ?? '', (next) => { if (newPause) newPause.end = next; }} {id} aria-invalid={pauseRangeInverted || undefined} describedBy={pauseRangeInverted ? "regimen-pause-requirements" : undefined} />
                 {/snippet}
               </Field>
             </div>

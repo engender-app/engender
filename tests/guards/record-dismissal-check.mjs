@@ -265,6 +265,9 @@ try {
   assert.match(await confirmation.innerText(), /7.5 proof-unit/);
   assert.match(await confirmation.innerText(), /Only this dose will be deleted/);
   await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
+  /* The question opens over the editor: cancelling it leaves the dose sheet up. */
+  await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 1);
+  await page.locator('[data-close-record]').click();
   await page.waitForSelector('[data-sheet]', { state: 'detached' });
   await navigate('/care/labs');
   await navigate('/care/doses');
@@ -273,11 +276,14 @@ try {
   await savedDose.click();
   await page.locator('[data-dose-what]').click();
   await doseAmount.fill('9');
+  /* The question opens over the edited sheet: no discard question first, and
+     cancelling it leaves the change where it was. */
   await page.locator('[data-delete-dose]').click();
-  await keepEditing();
+  await page.locator('[data-confirm-delete-dose]').waitFor();
+  await page.locator('[data-sheet]').last().getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 1);
   assert.equal(await doseAmount.inputValue(), '9');
   await page.locator('[data-delete-dose]').click();
-  await page.locator('[data-discard-record]').click();
   await page.locator('[data-confirm-delete-dose]').waitFor();
   assert.match(await page.locator('[data-sheet]').last().innerText(), /7.5 proof-unit/);
   await page.locator('[data-confirm-delete-dose]').click();
@@ -323,6 +329,8 @@ try {
   await page.locator('[data-delete-dose]').click();
   assert.match(await page.locator('[data-sheet]').last().innerText(), /automatic logging/i);
   await page.locator('[data-sheet]').last().getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 1);
+  await page.locator('[data-close-record]').click();
   await page.waitForSelector('[data-sheet]', { state: 'detached' });
   console.log('PASS active automatic schedule deletion explains possible logging again');
 
@@ -469,11 +477,12 @@ try {
 
   await openNew();
   await page.locator('#appointment-note').fill('Leaving via browser history');
+  const pathBefore = new URL(page.url()).pathname;
   await page.evaluate(() => history.back());
   await page.locator('[data-discard-record]').click();
-  await page.waitForURL((url) => url.pathname === '/care/labs');
   await page.waitForSelector('[data-sheet]', { state: 'detached' });
-  console.log('PASS discard resumes requested browser navigation');
+  assert.equal(new URL(page.url()).pathname, pathBefore, 'Back closes the sheet and the page stays');
+  console.log('PASS browser Back asks about the draft, and discarding closes only the sheet');
 
   await navigate('/transition/milestones');
   await page.locator('[data-add]').click();

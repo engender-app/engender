@@ -60,6 +60,7 @@
   "am_change_failed": "Could not confirm the access change. Keep both ways of opening the journal until you can check which one works.",
   "am_change_title": "How your journal opens",
   "am_changed_toast": "Changed. Your journal opens that way from now on.",
+  "am_choice_needed": "Pick how your journal opens to continue.",
   "am_confirm_biometric": "Use your device unlock",
   "am_confirm_device": "Use this device",
   "am_confirm_passphrase": "Use this passphrase",

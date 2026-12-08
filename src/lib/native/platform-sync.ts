@@ -405,7 +405,7 @@ export function startNativePlatformSync(deps: PlatformSyncDeps): () => void {
         void deps.androidBackButton.minimizeApp();
         return;
       }
-      if (dismissActiveOverlay() || (window.location.pathname === '/onboarding' && setupBack())) {
+      if (dismissActiveOverlay('back') || (window.location.pathname === '/onboarding' && setupBack())) {
         cancelStepPreview();
         return;
       }

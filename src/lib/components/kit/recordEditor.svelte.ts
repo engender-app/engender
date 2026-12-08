@@ -46,13 +46,16 @@ export function recordEditor<TRecord extends { id: string }, TDraft extends { id
     }
   }
 
-  function askToDelete(target?: TRecord | string): TRecord | null {
+  /** `overEditor` keeps the open editor under the question: Back or Keep it
+      then comes back to it with its unsaved change, and only a delete that
+      lands closes it. Without it the editor closes as the question opens. */
+  function askToDelete(target?: TRecord | string, overEditor = false): TRecord | null {
     if (!options.remove) return null;
     const found = findDeleteTarget(options.findById, editor, target);
     if (found) {
       deleteTarget = found;
       deleteFailed = false;
-      setEditor(null);
+      if (!overEditor) setEditor(null);
     }
     return found;
   }
@@ -72,6 +75,7 @@ export function recordEditor<TRecord extends { id: string }, TDraft extends { id
       return;
     }
     if (deleteTarget === target) deleteTarget = null;
+    if (editor?.id === target.id) setEditor(null);
     const message = options.deleted ? options.deleted(target) : m.record_deleted();
     if (isUndoable(removed)) offerUndo(removed, message ?? m.record_deleted());
     else if (message) toast(message, { kind: 'record-deleted' });

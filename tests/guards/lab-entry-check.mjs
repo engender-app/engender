@@ -201,6 +201,10 @@ try {
   await page.locator('[data-delete-lab]').click();
   await page.locator('[data-confirm-delete-lab]').waitFor();
   await page.getByRole('button', { name: 'Keep it', exact: true }).click();
+  /* The question sat over the lab sheet, which is still there. */
+  await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 1);
+  await page.locator('[data-close-record]').click();
+  await page.waitForSelector('[data-sheet]', { state: 'detached' });
   assert.equal((await stored('shbg')).length, before.length + 1);
   console.log('PASS custom result and optional draw time survive failure, one delayed retry, reopen, note correction and cancelled deletion');
 
