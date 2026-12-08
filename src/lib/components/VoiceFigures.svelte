@@ -9,6 +9,7 @@
      History lines reveal from the left ahead of their values. Measurements appear directly
      without a count-up. */
   import { m } from '$lib/paraglide/messages';
+  import { fmtPlaces } from '$lib/data/dates';
   import Icon from '$lib/components/Icon.svelte';
   import type { PassageFigures } from '$lib/audio/benchmark';
   import { noteName } from '$lib/audio/pitch';
@@ -57,7 +58,7 @@
   /** A figure as the screen states it: a fixed number of places, as text.
       Named for what it produces rather than for rounding, which is what it
       does on the way. */
-  const figure = (value: number, places = 0) => value.toFixed(places);
+  const figure = (value: number, places = 0) => fmtPlaces(value, places);
 
   /** Each own-series figure's value on this take, or null where this take
       did not measure it. The same six keys the registry has, so a seventh

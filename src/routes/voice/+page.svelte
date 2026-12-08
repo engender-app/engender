@@ -26,7 +26,8 @@
   import { currentDay } from '$lib/stores/today.svelte';
   import { journal, liveList } from '$lib/data/live/journal.svelte';
   import { presentationRole } from '$lib/data/vocabulary/entryPresentation';
-  import { fmtApart, fmtDay, fmtRangeEnds } from '$lib/data/dates';
+  import { parseDecimal } from '$lib/data/numbers';
+  import { fmtApart, fmtDay, fmtPlaces, fmtRangeEnds } from '$lib/data/dates';
   import {
     orderAnchorsByJourney,
     stepCompareAnchor,
@@ -326,8 +327,8 @@
       actually shown, not the raw value, so a difference too small for the
       places kept never rounds to "-0". */
   function signed(value: number, places: number): string {
-    const fixed = Math.abs(value).toFixed(places);
-    if (Number(fixed) === 0) return fixed;
+    const fixed = fmtPlaces(Math.abs(value), places);
+    if (parseDecimal(fixed) === 0) return fixed;
     return value > 0 ? `+${fixed}` : `-${fixed}`;
   }
 </script>

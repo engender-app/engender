@@ -50,7 +50,7 @@
   } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import { readCare, CARE_DOSE_TOTAL_WINDOW_DAYS } from '$lib/data/careReads';
-  import { fmtDay, intlLocale } from '$lib/data/dates';
+  import { fmtAmountText, fmtDay, intlLocale } from '$lib/data/dates';
   import { cycleTrackingVisible } from '$lib/data/cycleTracking';
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { matchDoseRoute } from '$lib/data/doseSchedule';
@@ -705,9 +705,9 @@
             <span class="care-regimen-drug">{blockName(lane.episode)}</span>
             <span class="care-regimen-detail"
               >{route === null
-                ? m.care_regimen_dose({ dose: String(lane.episode.dose), unit: lane.episode.doseUnit })
+                ? m.care_regimen_dose({ dose: fmtAmountText(lane.episode.dose), unit: lane.episode.doseUnit })
                 : m.care_regimen_dose_route({
-                    dose: String(lane.episode.dose),
+                    dose: fmtAmountText(lane.episode.dose),
                     unit: lane.episode.doseUnit,
                     route: route.charAt(0).toLowerCase() + route.slice(1)
                   })}</span

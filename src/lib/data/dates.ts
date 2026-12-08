@@ -3,7 +3,7 @@
    it imports paraglide, which is why it has no Node-tier tests and why the split exists at
    all. */
 
-import { formatNumber } from './numbers';
+import { formatAmountText, formatNumber, formatPlaces } from './numbers';
 import { getLocale } from '$lib/paraglide/runtime';
 import { m } from '$lib/paraglide/messages';
 import { calendarDuration, crossesCalendarYear, durationParts, localDateFromEpochDay, zoneKey } from './epochDay';
@@ -15,6 +15,14 @@ export function intlLocale(): string {
 
 export function fmtNumber(value: number, options: Intl.NumberFormatOptions = {}): string {
   return formatNumber(value, intlLocale(), options);
+}
+
+export function fmtPlaces(value: number, places: number): string {
+  return formatPlaces(value, places, intlLocale());
+}
+
+export function fmtAmountText(value: number): string {
+  return formatAmountText(value, intlLocale());
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat>();

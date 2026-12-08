@@ -6,6 +6,18 @@ export function formatNumber(
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 20, ...options }).format(value);
 }
 
+/** `value` with exactly `places` decimals and the locale's mark: what
+    toFixed(places) printed, minus the dot. No grouping, as toFixed has none. */
+export function formatPlaces(value: number, places: number, locale: string): string {
+  return formatNumber(value, locale, { minimumFractionDigits: places, maximumFractionDigits: places, useGrouping: false });
+}
+
+/** A stored amount as an amount field shows it: the locale's decimal mark, no
+    grouping, as many places as it has. parseDecimal reads it back. */
+export function formatAmountText(value: number, locale: string): string {
+  return formatNumber(value, locale, { useGrouping: false });
+}
+
 /* One plain decimal as a person types it: digits with an optional comma or
    dot decimal mark and an optional sign. No grouping and no exponent, so
    "1,000.5" and "1e21" are refused rather than guessed at. */

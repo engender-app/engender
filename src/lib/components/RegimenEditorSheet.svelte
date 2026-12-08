@@ -36,7 +36,7 @@
   import DatePicker from '$lib/components/DatePicker.svelte';
   import { liveList } from '$lib/data/live/journal.svelte';
   import { inferDrugClass } from '$lib/data/drugClass';
-  import { fmtDay } from '$lib/data/dates';
+  import { fmtAmountText, fmtDay } from '$lib/data/dates';
   import { todayEpochDay, epochDayFromDateInputValue, epochDayFromDateInputValueOrToday, dateInputValueFromEpochDay, dayRangeEndMin } from '$lib/data/epochDay';
   import {
     episodeEndReasonLabel,
@@ -128,7 +128,7 @@
           drug: episode.drug,
           drugClass: episode.drugClass,
           ester: episode.ester ?? '',
-          dose: String(episode.dose),
+          dose: fmtAmountText(episode.dose),
           doseUnit: episode.doseUnit,
           route: episode.route,
           interval: regimenIntervalLabel(episode.interval),
@@ -311,7 +311,7 @@
       weekdays: recurrence.kind === 'weekdays' ? [...recurrence.weekdays] : [],
       dosesPerDay: String(editorSchedule?.dosesPerDay ?? 1),
       doseAmounts: (editorSchedule?.doseAmounts ?? []).map((amount) => ({
-        dose: String(amount.dose),
+        dose: fmtAmountText(amount.dose),
         doseUnit: amount.doseUnit
       })),
       autoLogFromEpochDay: editorSchedule?.autoLogFromEpochDay ?? null,

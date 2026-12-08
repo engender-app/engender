@@ -41,7 +41,7 @@
 } from '$lib/data/labs/ocr';
   import { toast } from '$lib/stores/toasts.svelte';
   import { writer } from '$lib/stores/attempt.svelte';
-  import { intlLocale, fmtDay, fmtRangeEnds } from '$lib/data/dates';
+  import { intlLocale, fmtAmountText, fmtDay, fmtRangeEnds } from '$lib/data/dates';
   import { todayEpochDay, epochDayFromDateInputValueOrToday, dateInputValueFromEpochDay } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import type { LabResult } from '$lib/data/types';
@@ -581,12 +581,12 @@ Unit likewise: a set preferred unit wins, then the
               class:is-target-lab={r.id === deepLinkedLabId}
               id={r.id}
               data-lab-result={r.id}
-              aria-label={m.labs_result_aria({ analyte: r.analyte, value: `${r.value} ${r.unit}`, date: fmtDay(r.epochDay, { day: 'numeric', month: 'long', year: 'numeric' }) })}
+              aria-label={m.labs_result_aria({ analyte: r.analyte, value: `${fmtAmountText(r.value)} ${r.unit}`, date: fmtDay(r.epochDay, { day: 'numeric', month: 'long', year: 'numeric' }) })}
               onclick={() => record.openEditor(r)}
             >
               <span class="kit-row-ico"><Icon name="flask" size={22} /></span>
               <span class="kit-row-text">
-                <span class="kit-row-title lab-value">{r.value} {r.unit}</span>
+                <span class="kit-row-title lab-value">{fmtAmountText(r.value)} {r.unit}</span>
                 <span class="kit-row-sub">
                   {[fmtDay(r.epochDay, { day: 'numeric', month: 'long', year: 'numeric' }), r.note, costLine(r.cost)].filter(Boolean).join(' · ')}
                 </span>

@@ -14,7 +14,7 @@
     dateInputValueFromEpochDay
   } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
-  import { fmtDay, fmtTime } from '$lib/data/dates';
+  import { fmtAmountText, fmtDay, fmtTime } from '$lib/data/dates';
   import { journal, liveQuery, onFirstResult } from '$lib/data/live/journal.svelte';
   import { ui } from '$lib/stores/ui.svelte';
   import { entrySession } from '$lib/components/entrySession.svelte';
@@ -1571,7 +1571,7 @@
                instead. -->
           <span class="dose-chip-text">
             <span class="dose-chip-main">
-              {m.entry_dose_quick_log({ dose: doseItem.dose, unit: doseItem.doseUnit, drug: doseItem.drug })}
+              {m.entry_dose_quick_log({ dose: fmtAmountText(doseItem.dose), unit: doseItem.doseUnit, drug: doseItem.drug })}
             </span>
             {#if stockRow}
               <span class="dose-chip-sub">

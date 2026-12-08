@@ -80,6 +80,9 @@ export function draftTimestamp(dayValue: string, timeValue: string): number {
     oral for an absent or ambiguous match. Prefer today's outstanding
     scheduled amount so alternating doses seed correctly. Use the last
     injection's vehicle across drugs because episodes do not store it. */
+/** A stored amount as the draft's text. */
+type AmountText = (value: number) => string;
+
 export function newDoseDraft(known: {
   today: number;
   now: number;
@@ -88,13 +91,15 @@ export function newDoseDraft(known: {
   expectedAmount: DoseScheduleAmount | null;
   doses: readonly DoseEvent[];
   routeWords: readonly RouteOption[];
+  /** How a stored amount is written into the field. Plain String by default; the app passes the locale's. */
+  amountText?: AmountText;
 }): DoseDraft {
-  const { today, now, activeEpisode, expectedAmount, doses, routeWords } = known;
+  const { today, now, activeEpisode, expectedAmount, doses, routeWords, amountText = String } = known;
   return {
     day: dateInputValueFromEpochDay(today),
     time: timeInputValue(now),
     route: (activeEpisode && matchDoseRoute(activeEpisode.route, routeWords)) || 'oral',
-    dose: expectedAmount ? String(expectedAmount.dose) : activeEpisode ? String(activeEpisode.dose) : '',
+    dose: expectedAmount ? amountText(expectedAmount.dose) : activeEpisode ? amountText(activeEpisode.dose) : '',
     doseUnit: expectedAmount?.doseUnit ?? activeEpisode?.doseUnit ?? '',
     injectionSite: '',
     vehicle: lastInjectionBefore(doses, now)?.vehicle ?? 'oil',
@@ -107,19 +112,19 @@ export function newDoseDraft(known: {
   };
 }
 
-export function draftOfDose(dose: DoseEvent): DoseDraft {
+export function draftOfDose(dose: DoseEvent, amountText: AmountText = String): DoseDraft {
   return {
     id: dose.id,
     day: dateInputValueFromEpochDay(epochDayFromTimestamp(dose.timestamp)),
     time: timeInputValue(dose.timestamp),
     route: dose.route,
-    dose: String(dose.dose),
+    dose: amountText(dose.dose),
     doseUnit: dose.doseUnit,
     injectionSite: isInjectionDose(dose) ? ((dose.injectionSite ?? '') as InjectionSiteKey | '') : '',
     vehicle: (isInjectionDose(dose) ? dose.vehicle : null) ?? 'oil',
     applicationSite: isTopicalDose(dose) ? ((dose.applicationSite ?? '') as ApplicationSiteKey | '') : '',
     status: dose.status,
-    scheduledDose: dose.scheduled ? String(dose.scheduled.dose) : String(dose.dose),
+    scheduledDose: dose.scheduled ? amountText(dose.scheduled.dose) : amountText(dose.dose),
     scheduledRoute: dose.scheduled?.route ?? dose.route,
     scheduledTime: timeInputValue(dose.scheduled?.timestamp ?? dose.timestamp),
     drug: dose.drug ?? ''
@@ -135,14 +140,15 @@ export function draftWithDrug(
   draft: DoseDraft,
   activeEpisodes: readonly RegimenEpisode[],
   drug: string,
-  routeWords: readonly RouteOption[]
+  routeWords: readonly RouteOption[],
+  amountText: AmountText = String
 ): DoseDraft {
   const match = activeEpisodes.find((episode) => sameDrug(episode.drug, drug));
   if (!match) return { ...draft, drug };
   return {
     ...draft,
     drug,
-    dose: String(match.dose),
+    dose: amountText(match.dose),
     doseUnit: match.doseUnit,
     route: matchDoseRoute(match.route, routeWords) ?? draft.route
   };
