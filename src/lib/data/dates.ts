@@ -19,9 +19,11 @@ export function fmtNumber(value: number, options: Intl.NumberFormatOptions = {})
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
+/* A formatter keeps the zone it was created in, so the key carries the zone offset: after
+   a zone change the same day must be written in the zone the device is in now. */
 function formatter(opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const locale = intlLocale();
-  const key = JSON.stringify([locale, Object.entries(opts).sort(([a], [b]) => a.localeCompare(b))]);
+  const key = JSON.stringify([locale, new Date().getTimezoneOffset(), Object.entries(opts).sort(([a], [b]) => a.localeCompare(b))]);
   let result = formatters.get(key);
   if (!result) {
     result = new Intl.DateTimeFormat(locale, opts);
