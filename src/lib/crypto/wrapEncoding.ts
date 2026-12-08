@@ -1,4 +1,5 @@
 import type { DataKeyWrap } from './keystore.ts';
+import { ARCHIVE_ARGON2_MAX_PARAMS } from './params.ts';
 
 export const toBase64 = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes));
 export const fromBase64 = (text: string): Uint8Array<ArrayBuffer> =>
@@ -18,6 +19,15 @@ export function parseWrap(
   const numbers: (keyof DataKeyWrap['params'])[] = ['memorySize', 'iterations', 'parallelism', 'hashLength'];
   if (!params || numbers.some((field) => typeof params[field] !== 'number')) {
     throw new Unreadable(`${file} has no usable KDF parameters`);
+  }
+  // These numbers come off a file and are allocated against before any
+  // passphrase is checked. Every profile a release wrote (8192/1 in the alpha,
+  // 49152/2 journal, 65536/4 PIN) sits under the archive import ceiling.
+  const max = ARCHIVE_ARGON2_MAX_PARAMS;
+  if (!numbers.every((field) => Number.isInteger(params[field]) && params[field]! > 0) ||
+      params.memorySize! > max.memorySize || params.iterations! > max.iterations ||
+      params.parallelism! > max.parallelism || params.hashLength !== max.hashLength) {
+    throw new Unreadable(`${file} has KDF parameters outside the supported range`);
   }
   try {
     return {

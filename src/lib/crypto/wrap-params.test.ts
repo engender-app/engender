@@ -41,16 +41,35 @@ describe('red-team gap H1: persisted KDF parameters are bounded before the KDF r
     }
   });
   for (const [name, field, value] of HOSTILE) {
-    it.fails(`parseKeystore rejects ${name}`, async () => {
+    it(`parseKeystore rejects ${name}`, async () => {
       const raw = await baseWrap();
       expect(() => parseKeystore(text({ ...raw, params: { ...(raw.params as object), [field]: value } }))).toThrow();
     });
-    it.fails(`parseRecoveryWrap rejects ${name}`, async () => {
+    it(`parseRecoveryWrap rejects ${name}`, async () => {
       const raw = await baseWrap();
       expect(() =>
         parseRecoveryWrap(text({ version: 1, kdf: raw.kdf, salt: raw.salt, nonce: raw.nonce, wrappedKey: raw.wrappedKey,
           params: { ...(raw.params as object), [field]: value } }))
       ).toThrow();
+    });
+  }
+});
+
+/* Every profile a release has written into keystore.json or recovery-key.json
+   (git history of params.ts: alpha PIN, journal/recovery, PIN encryption since 1.0). */
+const WRITTEN_PROFILES: [string, number, number][] = [
+  ['alpha PIN', 8192, 1],
+  ['journal passphrase and recovery key', 49152, 2],
+  ['PIN encryption', 65536, 4]
+];
+
+describe('every profile a release wrote still parses', () => {
+  for (const [name, memorySize, iterations] of WRITTEN_PROFILES) {
+    it(`${name} (${memorySize} KiB x ${iterations})`, async () => {
+      const raw = await baseWrap();
+      const params = { memorySize, iterations, parallelism: 1, hashLength: 32 };
+      expect(parseKeystore(text({ ...raw, params })).params).toEqual(params);
+      expect(parseRecoveryWrap(text({ ...raw, version: 1, params })).params).toEqual(params);
     });
   }
 });
