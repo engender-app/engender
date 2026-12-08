@@ -12,6 +12,8 @@
 
   import { fieldPart } from '$lib/motion/navigation';
   import { blindEdge } from '$lib/motion/stepBlind';
+  import { resumeFromOpening, takeInterruptedOpening } from '$lib/motion/appOpening';
+  import { isReducedMotion } from '$lib/motion/tokens';
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { gateDrawsFlag } from '$lib/theme/gateFlag';
   import { lastCrash } from '$lib/support/lastCrash.svelte';
@@ -47,6 +49,15 @@
      `data-gate-sun`). */
   let sun = $derived(gateDrawsFlag({ unlock, disguised: prefs.disguise }));
   let offersReport = $derived(lastCrash.failedStartsBefore >= 2);
+
+  /* A gate arrives as a cut, except over an unlock's opening a lock ended part way: that
+     opening had faded the gate's page, moved the edge and closed rings, and a gate drawn at
+     rest put them all back in one frame. This one comes back from what was on screen. */
+  const taken = takeInterruptedOpening();
+  const resumed = isReducedMotion() ? null : taken;
+  const returning = (node: HTMLElement) => {
+    if (resumed) resumeFromOpening(node, resumed);
+  };
 </script>
 
 {#snippet reportOffer(alone: boolean)}
@@ -55,7 +66,7 @@
   {/await}
 {/snippet}
 
-<div class="screen screen-gate" data-gate-frame data-gate-sun={sun ? '' : undefined}
+<div class="screen screen-gate" data-gate-frame data-gate-sun={sun ? '' : undefined} {@attach returning}
   style:--field={prefs.disguise ? 'var(--surface-2)' : undefined}
   style:--field-ink={prefs.disguise ? 'var(--text)' : undefined}>
   <!-- The host of the edge and everything that reads it (components.css).
@@ -65,7 +76,7 @@
        greeting to a refusal it has to name - and each of those has to travel
        rather than jump. -->
   <div class="gate step-field-host" {...rest}>
-    <div class="gate-field step-field" data-gate-field {@attach (node) => blindEdge(node)?.destroy}>
+    <div class="gate-field step-field" data-gate-field {@attach (node) => blindEdge(node, { from: resumed?.edge })?.destroy}>
       <!-- The paint, split from the box that measures it: a block a window tall whose
            bottom edge is a clip, so the edge moves without a frame ever deforming the two
            bottom corners. `data-field-blind` is what hands it the blind's name for a

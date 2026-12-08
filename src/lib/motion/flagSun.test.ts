@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { SUN_OUTER, parseMotifStripes, ringRadii, sunRings } from './flagSun';
+import { SUN_OUTER, parseMotifStripes, ringRadii, sharesTodaysSun, sunRings, todaysSunScreen } from './flagSun';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -238,5 +238,28 @@ describe("Home's header reserves room for the sun at its breathing size", () => 
     expect(keyframeValue![1].trim()).toBe('var(--sun-breathe-scale)');
     // Not 1: the whole point is that the reserve accounts for growth.
     expect(Number(tokenValue![1])).toBeGreaterThan(1);
+  });
+});
+
+/* One answer for every opening that asks which screens draw Today's sun: a navigation between
+   two of them shares it, and an unlock landing on one holds the gate's. */
+describe("the screens that draw Today's sun", () => {
+  it('names Today and Settings, with or without a trailing slash, and nothing else', () => {
+    expect(todaysSunScreen('/')).toBe('/');
+    expect(todaysSunScreen('/settings')).toBe('/settings');
+    expect(todaysSunScreen('/settings/')).toBe('/settings');
+    expect(todaysSunScreen('/settings//')).toBe('/settings');
+    for (const path of ['/calendar', '/stats', '/settings/security', '/entry/new/today', '/care', '/more', '', null, undefined]) {
+      expect(todaysSunScreen(path), String(path)).toBeNull();
+    }
+  });
+
+  it('shares the sun only between the two, in either direction', () => {
+    expect(sharesTodaysSun('/', '/settings')).toBe(true);
+    expect(sharesTodaysSun('/settings/', '/')).toBe(true);
+    expect(sharesTodaysSun('/', '/')).toBe(false);
+    expect(sharesTodaysSun('/settings', '/settings/')).toBe(false);
+    expect(sharesTodaysSun('/', '/calendar')).toBe(false);
+    expect(sharesTodaysSun(undefined, '/settings')).toBe(false);
   });
 });

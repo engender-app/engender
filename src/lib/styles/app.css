@@ -1210,6 +1210,38 @@ html[data-nav='open']::view-transition-new(nav) {
   from { translate: 0 calc(100% + var(--space-2) + var(--inset-bottom, 0px)); outline-offset: var(--pin-from); }
   to { translate: 0 0; outline-offset: var(--pin-to); }
 }
+/* A field that changes colour on the way in (a disguised gate's grey into the flag): the
+   gate's colour fills the outgoing blind's whole box, under the same moving clip, and the
+   incoming blind fades in over it on the edge's clock. The outgoing photograph alone
+   stops at the gate's own short edge, so fading over it left the rest of the opening
+   field half-painted. appOpening.ts stamps data-open-tint only when the two colours
+   differ, so an opening onto a field of the gate's colour draws exactly what it did. */
+html[data-nav='open'][data-open-tint]::view-transition-old(blind) {
+  background-color: var(--open-field-from);
+}
+html[data-nav='open'][data-open-tint]::view-transition-new(blind) {
+  animation:
+    blind-slide var(--blind-dur, var(--dur-slow)) var(--blind-ease, var(--ease-out)) both,
+    blind-tint var(--blind-dur, var(--dur-slow)) var(--ease-in-out) both;
+}
+@keyframes blind-tint {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* Reduced motion's unlock: the settled gate crossfades into the settled app once, over
+   --dur-crossfade, which the 1ms clamp does not reach. No name survives it, so the window is
+   one picture on each side and nothing of the app (its tab bar, Today's wordmark, a field's
+   height) is drawn in place over the gate before the fade or after it. The substitute an
+   appearance change takes under reduced motion, and its keyframes. */
+html[data-open-reduce] * { view-transition-name: none !important; }
+/* The old picture stays whole under the new one rather than fading too: both pictures are
+   opaque, so the new fading in over the old is exactly a mix of the two, where two fades in
+   opposite directions let the ground through and the field and sun paled half way. */
+html[data-open-reduce]::view-transition-old(root) { animation: none; opacity: 1; }
+html[data-open-reduce]::view-transition-new(root) {
+  animation: palette-fade var(--dur-crossfade) linear both;
+  mix-blend-mode: normal;
+}
 
 
 /* The container transform is the one pattern that also cared about this: a
