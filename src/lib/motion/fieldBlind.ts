@@ -339,7 +339,14 @@ function name(doc: Document, side: 'a' | 'b', skip?: Side, options: CarryOptions
        260, so the blue ended 14px above the type printed on it for the first
        frames of the handover to Today. */
     const capture = Math.max(BLIND_CAPTURE_MAX, Math.ceil(height) + BLIND_CAPTURE_ROOM);
-    if (blind) blind.style.clipPath = `inset(0 0 calc(100vh - ${capture}px) 0 round 0 0 var(--r-block) var(--r-block))`;
+    /* Not on an outgoing blind that already clips itself to its edge (a gate's or setup's
+       paint, stepBlind). The bound is written on the live element, and the outgoing side is
+       still on screen while the browser photographs it and runs the update: on the unlock
+       that was 85 to 800ms of the gate's pink standing 260px tall over the gate's own last
+       line. The outgoing picture needs no more than its own edge: where the edge travels
+       past it, the incoming blind, the same colour, is under the same clip. */
+    const clipsItself = side === 'a' && !!blind && (doc.defaultView?.getComputedStyle(blind).clipPath ?? 'none') !== 'none';
+    if (blind && !clipsItself) blind.style.clipPath = `inset(0 0 calc(100vh - ${capture}px) 0 round 0 0 var(--r-block) var(--r-block))`;
     take(blind, BLIND_NAME, true);
   }
   field.querySelectorAll<HTMLElement>(PART).forEach((el, i) => take(el, `fp-${side}-${i}`, true));

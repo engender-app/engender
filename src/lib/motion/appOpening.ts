@@ -10,6 +10,9 @@ import { tick } from 'svelte';
 
 import { carryBlind } from './fieldBlind';
 import { endScreenArrival } from './reveal';
+import { holdUntilPainted } from './paintHold';
+import { isReducedMotion } from './tokens';
+import { platform } from '../platform';
 
 /** What app.css keys the pattern off, the way a navigation's does. */
 const PATTERN = 'open';
@@ -81,7 +84,14 @@ export function openApp(
 
   /* `ready` rejects too when the transition is skipped, and nothing reads it
      but this. */
-  void transition.ready.catch(() => {});
+  /* Held at its first frame until the WebView has painted it, as a navigation is
+     (navigationTransition.ts): Today's first raster lands a few frames after `ready`, and
+     the compositor ran the wordmark's fade on through it while the field and the pages,
+     pinned to the main thread, stood still, so the word showed on the gate's field before
+     anything else had moved. */
+  void transition.ready.then(() => {
+    if (platform() === 'android' && !isReducedMotion()) holdUntilPainted(doc);
+  }, () => {});
   opening.done = transition.finished
     /* A transition superseded by another - a lock landing on the frame the
        app opened, which an immediate lock can genuinely do - rejects rather than

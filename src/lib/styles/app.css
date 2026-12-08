@@ -973,6 +973,71 @@ html[data-blind-scroll='enter']::view-transition-new(blind) {
   from { opacity: var(--nil-opacity); transform: translateY(calc(-1 * var(--part-travel, 12px))); }
 }
 
+/* The same three rules by name, for a WebView without view-transition-class (before
+   Chromium 125, which is the emulator's 124 and above the app's floor of 104). There a
+   rule written for *.field-part is dropped whole, so the parts had no z-index and fell
+   under the blind: on the unlock into Today the wordmark was hidden under the field for
+   the whole opening and appeared in one frame at its end. fieldBlind names at most
+   CARRIED_PARTS parts per side. */
+@supports not (view-transition-class: a) {
+  ::view-transition-group(fp-a-0),
+  ::view-transition-group(fp-a-1),
+  ::view-transition-group(fp-a-2),
+  ::view-transition-group(fp-a-3),
+  ::view-transition-group(fp-a-4),
+  ::view-transition-group(fp-a-5),
+  ::view-transition-group(fp-a-6),
+  ::view-transition-group(fp-a-7),
+  ::view-transition-group(fp-a-8),
+  ::view-transition-group(fp-a-9),
+  ::view-transition-group(fp-a-10),
+  ::view-transition-group(fp-a-11),
+  ::view-transition-group(fp-b-0),
+  ::view-transition-group(fp-b-1),
+  ::view-transition-group(fp-b-2),
+  ::view-transition-group(fp-b-3),
+  ::view-transition-group(fp-b-4),
+  ::view-transition-group(fp-b-5),
+  ::view-transition-group(fp-b-6),
+  ::view-transition-group(fp-b-7),
+  ::view-transition-group(fp-b-8),
+  ::view-transition-group(fp-b-9),
+  ::view-transition-group(fp-b-10),
+  ::view-transition-group(fp-b-11) { z-index: 4; }
+  ::view-transition-old(fp-a-0),
+  ::view-transition-old(fp-a-1),
+  ::view-transition-old(fp-a-2),
+  ::view-transition-old(fp-a-3),
+  ::view-transition-old(fp-a-4),
+  ::view-transition-old(fp-a-5),
+  ::view-transition-old(fp-a-6),
+  ::view-transition-old(fp-a-7),
+  ::view-transition-old(fp-a-8),
+  ::view-transition-old(fp-a-9),
+  ::view-transition-old(fp-a-10),
+  ::view-transition-old(fp-a-11) {
+    animation:
+      field-part-out var(--dur-fast) var(--ease-in-out) both,
+      blind-lead var(--blind-dur, var(--dur-slow)) var(--blind-ease, var(--ease-out)) both;
+  }
+  ::view-transition-new(fp-b-0),
+  ::view-transition-new(fp-b-1),
+  ::view-transition-new(fp-b-2),
+  ::view-transition-new(fp-b-3),
+  ::view-transition-new(fp-b-4),
+  ::view-transition-new(fp-b-5),
+  ::view-transition-new(fp-b-6),
+  ::view-transition-new(fp-b-7),
+  ::view-transition-new(fp-b-8),
+  ::view-transition-new(fp-b-9),
+  ::view-transition-new(fp-b-10),
+  ::view-transition-new(fp-b-11) {
+    animation:
+      field-part-in var(--dur-fast) var(--ease-in-out) var(--dur-fast) both,
+      part-follow var(--blind-dur, var(--dur-slow)) var(--blind-ease, var(--ease-out)) both;
+  }
+}
+
 /* Scope the shorter blind ride to Home to Entry via mood pick.
    The blank corner follows the blind's settling edge, so shorten
    blind-lead, blind-follow and blind-slide through --blind-dur.
@@ -1097,11 +1162,32 @@ html[data-nav='container']::view-transition-new(screen) {
    over --dur-slow. Gate text and the page ride the edge. The sun
    opens outer ring first, or stays still if the gate already shows it.
    Keep the gate in place under the reveal. */
+/* Out, then in, as the container does: the gate's page fades on the edge it rides and
+   Today's waits for it, rather than the two pages crossing at half opacity in the same place
+   for three frames. The gate's page rides the growing edge down on the edge's own clock, or
+   the field covered its top line while it faded. */
 html[data-nav='open']::view-transition-old(screen) {
-  animation-name: screen-fade-away;
+  animation-name: screen-fade-away, blind-lead;
+  animation-duration: var(--dur-fast), var(--blind-dur, var(--dur-slow));
+  animation-timing-function: var(--ease-in-out), var(--blind-ease, var(--ease-out));
 }
+/* Both fades ease in and out: on --ease-out the first frame of each carried a third of it,
+   which read as the page cutting rather than fading. */
 html[data-nav='open']::view-transition-new(screen) {
   animation-name: screen-crossfade, blind-follow;
+  animation-delay: var(--dur-fast), 0s;
+  animation-timing-function: var(--ease-in-out), var(--ease-out);
+}
+/* The tab bar is Today's and arrives with Today's page, not over the gate's foot. A block,
+   so it comes up from its own edge, opaque: faded, it was a translucent bar over Today's rows
+   for five frames. Pinned to the main thread with the field, or on a WebView busy mounting
+   Today it moved on the compositor while the field and both pages stood still. */
+html[data-nav='open']::view-transition-new(nav) {
+  animation: nav-arrive var(--dur-med) var(--ease-out) var(--dur-fast) both;
+}
+@keyframes nav-arrive {
+  from { translate: 0 calc(100% + var(--space-2) + var(--inset-bottom, 0px)); outline-offset: var(--pin-from); }
+  to { translate: 0 0; outline-offset: var(--pin-to); }
 }
 
 
