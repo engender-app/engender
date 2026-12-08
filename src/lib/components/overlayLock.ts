@@ -145,6 +145,25 @@ function settleTraversal(): void {
   runHistoryOps();
 }
 
+/* Step over a cover left buried by a navigation. The router is still moving
+   to the screen this entry belongs to, and a second move issued now makes it
+   drop that navigation: the address changes and the old screen stays up. So
+   wait for it to settle, and hold the history queue meanwhile so a surface
+   that opens on arrival does not push into the middle of the move. */
+function skipStaleCover(): void {
+  const step = () => {
+    if (routerBusy()) {
+      setTimeout(step, 50);
+      return;
+    }
+    if (cover || traversing || coverId(history.state) === undefined) return;
+    traversing = true;
+    traverseTimer = setTimeout(settleTraversal, 500);
+    history.back();
+  };
+  setTimeout(step, 0);
+}
+
 function onOverlayPop(event: PopStateEvent): void {
   if (departing) {
     departing = false;
@@ -156,8 +175,8 @@ function onOverlayPop(event: PopStateEvent): void {
   }
   const landedOn = coverId(event.state);
   if (!cover || cover.closed) {
-    /* Forward onto a cover whose surfaces are long gone. */
-    if (landedOn !== undefined) history.back();
+    /* Onto a cover whose surfaces are long gone. */
+    if (landedOn !== undefined) skipStaleCover();
     return;
   }
   if (landedOn === cover.id) return;
