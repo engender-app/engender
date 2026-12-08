@@ -74,3 +74,21 @@ test('with the journal closed, as a lock leaves it, the backup password cannot b
   await db.close();
   await assert.rejects(archive.readBackupPassword());
 });
+
+test('a typed backup password matches its saved text in either Unicode spelling, and a new one is saved as NFC', async () => {
+  const nfc = 'zażółćab backup'.normalize('NFC');
+  const nfd = nfc.normalize('NFD');
+  const db = await migratedDb();
+  const archive = openJournal(db, fakeFileStore()).archive;
+
+  await archive.setBackupPassword(nfd);
+  assert.equal(await archive.readBackupPassword(), nfc);
+  assert.equal(await archive.backupPasswordMatches(nfd), true);
+  assert.equal(await archive.backupPasswordMatches(nfc), true);
+
+  // One saved before normalization stays as saved, and still matches both ways.
+  await db.run("UPDATE pref SET value = ? WHERE key = 'webBackupPassword'", [JSON.stringify(nfd)]);
+  assert.equal(await archive.readBackupPassword(), nfd);
+  assert.equal(await archive.backupPasswordMatches(nfc), true);
+  await db.close();
+});

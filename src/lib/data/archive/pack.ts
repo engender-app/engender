@@ -137,14 +137,21 @@ async function* watched(
     put anywhere near a key derivation that takes a second. */
 export async function openArchive(
   source: AsyncIterable<Uint8Array>,
-  keyOrPassword: string | KeyDerivation
+  keyOrPassword: string | KeyDerivation,
+  /** The second try for a derivation: how an older build derived the same secret. */
+  asSavedDerivation?: KeyDerivation
 ): Promise<OpenedArchive> {
-  if (typeof keyOrPassword === 'function' || archiveSecret(keyOrPassword) === keyOrPassword || keyOrPassword === '') {
-    return openArchiveOnce(source, typeof keyOrPassword === 'function' ? keyOrPassword : archiveSecret(keyOrPassword));
-  }
+  const first = typeof keyOrPassword === 'function' ? keyOrPassword : archiveSecret(keyOrPassword);
+  const retryable =
+    typeof keyOrPassword === 'function'
+      ? asSavedDerivation
+      : keyOrPassword !== '' && first !== keyOrPassword
+        ? keyOrPassword
+        : undefined;
+  if (retryable === undefined) return openArchiveOnce(source, first);
   /* The typed password changes under NFC, so an archive made before normalization may be
-     sealed under the typed form. The payload is read, and so authenticated, before this
-     returns; the bytes pulled until then are kept so the second try can read them again.
+     sealed under the typed form. The payload is read, and so authenticated, before the first
+     try returns; the bytes pulled until then are kept so the second try can read them again.
      That is the payload's own size, which openArchive holds in memory anyway. */
   const iterator = source[Symbol.asyncIterator]();
   const pulled: Uint8Array[] = [];
@@ -158,21 +165,29 @@ export async function openArchive(
       }
     })
   };
+  let handedOver = false;
   try {
-    const opened = await openArchiveOnce(recorded, archiveSecret(keyOrPassword));
+    try {
+      const opened = await openArchiveOnce(recorded, first);
+      handedOver = true;
+      return opened;
+    } catch (error) {
+      if (!(error instanceof DecryptionFailedError)) throw error;
+    }
+    recording = false;
+    const replay = pulled.splice(0);
+    async function* again(): AsyncGenerator<Uint8Array> {
+      yield* replay;
+      for (let next = await iterator.next(); !next.done; next = await iterator.next()) yield next.value;
+    }
+    const opened = await openArchiveOnce(again(), retryable);
+    handedOver = true;
+    return opened;
+  } finally {
     recording = false;
     pulled.length = 0;
-    return opened;
-  } catch (error) {
-    if (!(error instanceof DecryptionFailedError)) throw error;
+    if (!handedOver) await iterator.return?.();
   }
-  recording = false;
-  const replay = pulled.splice(0);
-  async function* again(): AsyncGenerator<Uint8Array> {
-    yield* replay;
-    for (let next = await iterator.next(); !next.done; next = await iterator.next()) yield next.value;
-  }
-  return openArchiveOnce(again(), keyOrPassword);
 }
 
 async function openArchiveOnce(

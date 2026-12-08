@@ -19,7 +19,7 @@ import {
   readArchiveHeader,
   unframeArchive
 } from './container.ts';
-import { packArchive, openArchive, type ArchiveContents } from './pack.ts';
+import { packArchive, openArchive, type ArchiveContents, type KeyDerivation } from './pack.ts';
 import { pinnedRows } from '../pinnedRows.ts';
 import { portablePreferences, type ArchiveJournal } from './payload.ts';
 
@@ -590,4 +590,15 @@ test('an archive made by an older build from an NFD password opens with that NFD
   assert.equal(files.length, contents.files.length);
   // Still a wrong password for anything else.
   await assert.rejects(unpack(legacy, 'zażółćxx'), DecryptionFailedError);
+});
+
+test('a derivation that has an as-saved twin is retried with it after a refusal', async () => {
+  const { contents } = await contentsOf();
+  const sealed = await collect(packArchive(contents, async () => new Uint8Array(32).fill(3) as Uint8Array<ArrayBuffer>, CHEAP_KDF));
+  const wrong: KeyDerivation = async () => new Uint8Array(32).fill(4) as Uint8Array<ArrayBuffer>;
+  const right: KeyDerivation = async () => new Uint8Array(32).fill(3) as Uint8Array<ArrayBuffer>;
+
+  await assert.rejects(openArchive(oneShot(sealed), wrong), DecryptionFailedError);
+  const opened = await openArchive(oneShot(sealed), wrong, right);
+  assert.deepEqual(opened.payload.journal, contents.journal);
 });
