@@ -73,6 +73,7 @@ import { beginSessionUnlock, isLocked, markUnlocked } from './lock.svelte';
 import { UnlockCancelledError } from '../lock/unlock-attempt';
 import { openNativeDataKey, type UnlockRequest } from '../lock/native-key';
 import { nativeKeystore } from '../lock/keystore-bridge';
+import { offerBiometricRearm } from '../lock/biometric-rearm';
 import { demoPreferences, persona } from '../data/demo/persona';
 import { getLocale } from '$lib/paraglide/runtime';
 import { PREFERENCE_DEFAULTS, type PreferenceKey } from '../data/prefs/catalogue';
@@ -1032,6 +1033,10 @@ async function changeAccessModeWithoutPending(
     The prompt copy arrives from the component rather than being read here:
     Android draws the dialog, so its words are UI copy and belong in the
     catalogue with the rest of it. */
+/** Set when the unlock went through the screen lock because a fingerprint was enrolled; the
+    offer to turn the sensor back on is raised once the journal is open. */
+let biometricRearmOffered = false;
+
 export async function openAndroidJournal(request: UnlockRequest): Promise<void> {
   const current = beginSessionUnlock();
   let result;
@@ -1047,6 +1052,7 @@ export async function openAndroidJournal(request: UnlockRequest): Promise<void> 
   }
 
   current();
+  if (result.kind === 'key' && result.biometricsChanged) biometricRearmOffered = true;
   dispatch({ type: 'android-key-answered', result });
 }
 
@@ -1069,6 +1075,10 @@ async function perform(effect: BootEffect): Promise<void> {
 
     case 'mark-unlocked':
       markUnlocked();
+      if (biometricRearmOffered) {
+        biometricRearmOffered = false;
+        offerBiometricRearm();
+      }
       return;
 
     /* Not thrown into run()'s net: a reopen that fails is the unlock

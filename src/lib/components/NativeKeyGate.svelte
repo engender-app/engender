@@ -90,6 +90,8 @@
         ? m.ak_cancelled()
         : refusal.outcome === 'lockedOut'
           ? m.ak_locked_out()
+          : refusal.outcome === 'biometricsChanged'
+            ? m.ak_biometrics_changed()
           : refusal.outcome === 'unavailable'
             ? m.ak_unavailable({ appName: appWordmark(prefs.disguise, m.app_name(), m.disguise_name()) })
             : refusal.outcome === 'unenrolled'

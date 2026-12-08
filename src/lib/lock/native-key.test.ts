@@ -26,7 +26,8 @@ function bridge(answers: Partial<KeystoreBridge>): KeystoreBridge {
     wrap: answers.wrap ?? (missing('wrap') as KeystoreBridge['wrap']),
     unlock: answers.unlock ?? (missing('unlock') as KeystoreBridge['unlock']),
     confirm: answers.confirm ?? (missing('confirm') as KeystoreBridge['confirm']),
-    erase: answers.erase ?? (missing('erase') as KeystoreBridge['erase'])
+    erase: answers.erase ?? (missing('erase') as KeystoreBridge['erase']),
+    rearmBiometrics: answers.rearmBiometrics ?? (missing('rearmBiometrics') as KeystoreBridge['rearmBiometrics'])
   };
 }
 
@@ -215,4 +216,33 @@ test('first run passes the requested authRequired option to create', async () =>
 test('an ordinary unlock never creates a replacement for a missing key', async () => {
   const result = await openNativeDataKey(bridge({ status: async () => ({ hasKey: false }) }), COPY);
   assert.deepEqual(result, { kind: 'invalidated' });
+});
+
+test('after a fingerprint was enrolled the sensor is refused with the screen lock as the way forward', async () => {
+  const result = await openNativeDataKey(
+    bridge({ status: async () => ({ hasKey: true }), unlock: async () => ({ outcome: 'biometricsChanged' }) }),
+    COPY
+  );
+  assert.equal(result.kind, 'refused');
+  assert.equal(result.kind === 'refused' && result.authentication.unlocksJournal, false);
+  assert.equal(result.kind === 'refused' && result.authentication.wayForward, 'deviceCredential');
+});
+
+test('a key opened by the screen lock after that says so, so the sensor can be offered back', async () => {
+  const result = await openNativeDataKey(
+    bridge({
+      status: async () => ({ hasKey: true }),
+      unlock: async () => ({ outcome: 'authenticated', hexKey: HEX, biometricsChanged: true })
+    }),
+    { ...COPY, deviceCredential: true }
+  );
+  assert.equal(result.kind === 'key' && result.biometricsChanged, true);
+});
+
+test('an ordinary unlock carries no such flag', async () => {
+  const result = await openNativeDataKey(
+    bridge({ status: async () => ({ hasKey: true }), unlock: async () => ({ outcome: 'authenticated', hexKey: HEX }) }),
+    COPY
+  );
+  assert.equal(result.kind === 'key' && 'biometricsChanged' in result, false);
 });

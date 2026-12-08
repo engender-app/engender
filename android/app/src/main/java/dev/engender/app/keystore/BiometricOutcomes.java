@@ -38,6 +38,9 @@ public final class BiometricOutcomes {
     /** No lock screen at all, so there is nothing to fall back to and
         nothing to bind a Keystore key to. */
     public static final String NO_DEVICE_CREDENTIAL = "noDeviceCredential";
+    /** A fingerprint was enrolled since the journal was bound, so the sensor is not offered
+        again until the person has unlocked with the screen lock and turned it back on. */
+    public static final String BIOMETRICS_CHANGED = "biometricsChanged";
     /** Not a biometric state: the wrapped key itself is gone for good. */
     public static final String KEY_INVALIDATED = "keyInvalidated";
 

@@ -4,6 +4,7 @@ import android.app.KeyguardManager;
 import android.content.Context;
 import android.os.Build;
 import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyPermanentlyInvalidatedException;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import android.system.Os;
@@ -27,6 +28,8 @@ import java.security.SecureRandom;
 import java.security.spec.MGF1ParameterSpec;
 
 import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
 import javax.crypto.spec.OAEPParameterSpec;
 import javax.crypto.spec.PSource;
 
@@ -75,6 +78,10 @@ public final class JournalKeystore {
         Long enough for the unwrap that follows it immediately, short enough
         that a phone put down authorized is not a phone left open. */
     private static final int AUTH_VALIDITY_SECONDS = 10;
+
+    /** See {@link #biometricsChanged()}. */
+    static final String BIOMETRIC_CANARY_ALIAS = "engender-biometric-canary";
+    private static final String CANARY_TRANSFORMATION = "AES/GCM/NoPadding";
 
     private static final String KEYSTORE = "AndroidKeyStore";
     private static final String TRANSFORMATION = "RSA/ECB/OAEPWithSHA-256AndMGF1Padding";
@@ -163,6 +170,7 @@ public final class JournalKeystore {
             if (!committed && keystore.containsAlias(nextAlias)) keystore.deleteEntry(nextAlias);
         }
         if (previousAlias != null && keystore.containsAlias(previousAlias)) keystore.deleteEntry(previousAlias);
+        if (variant.authRequired) armBiometricCanary();
     }
 
     /**
@@ -196,6 +204,61 @@ public final class JournalKeystore {
         Cipher cipher = Cipher.getInstance(TRANSFORMATION);
         cipher.init(Cipher.DECRYPT_MODE, privateKey(variant), oaepParameters());
         return cipher;
+    }
+
+    /**
+     * Whether a fingerprint was enrolled since the canary was armed.
+     *
+     * <p>The canary is a throwaway AES key that only a strong biometric can authorize and
+     * that the platform destroys when one is enrolled. It wraps nothing. Initializing a
+     * cipher on it needs no authentication, and fails with {@code
+     * KeyPermanentlyInvalidatedException} once a new finger exists, which is the signal the
+     * Journal's own key cannot give (see {@link #generateKeyPair}). A missing canary is armed
+     * now and reported as unchanged: it covers the Journals bound before it existed from
+     * their next unlock on, and a device with no enrolled finger has nothing to compare.
+     */
+    public boolean biometricsChanged() throws Exception {
+        KeyStore keystore = loadKeystore();
+        if (!keystore.containsAlias(BIOMETRIC_CANARY_ALIAS)) {
+            armBiometricCanary();
+            return false;
+        }
+        try {
+            Cipher cipher = Cipher.getInstance(CANARY_TRANSFORMATION);
+            cipher.init(Cipher.ENCRYPT_MODE, (SecretKey) keystore.getKey(BIOMETRIC_CANARY_ALIAS, null));
+            return false;
+        } catch (KeyPermanentlyInvalidatedException invalidated) {
+            return true;
+        }
+    }
+
+    /**
+     * Replaces the canary, so the fingers enrolled now count as the person's own. False when the
+     * platform will not make one, which it does not while no finger is enrolled.
+     */
+    @SuppressWarnings("deprecation")
+    public boolean armBiometricCanary() throws Exception {
+        KeyStore keystore = loadKeystore();
+        if (keystore.containsAlias(BIOMETRIC_CANARY_ALIAS)) keystore.deleteEntry(BIOMETRIC_CANARY_ALIAS);
+        KeyGenParameterSpec.Builder spec =
+            new KeyGenParameterSpec.Builder(BIOMETRIC_CANARY_ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setUserAuthenticationRequired(true)
+                .setInvalidatedByBiometricEnrollment(true);
+        if (authorizesTheCipherItself()) {
+            spec.setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG);
+        } else {
+            spec.setUserAuthenticationValidityDurationSeconds(-1);
+        }
+        try {
+            KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE);
+            generator.init(spec.build());
+            generator.generateKey();
+            return true;
+        } catch (Exception unavailable) {
+            return false;
+        }
     }
 
     /** Runs the unwrap, once the cipher is authorized. */
@@ -234,6 +297,8 @@ public final class JournalKeystore {
     public void erase() throws Exception {
         erase(Variant.GATED);
         erase(Variant.UNLOCKED);
+        KeyStore keystore = loadKeystore();
+        if (keystore.containsAlias(BIOMETRIC_CANARY_ALIAS)) keystore.deleteEntry(BIOMETRIC_CANARY_ALIAS);
     }
 
     public void erase(Variant variant) throws Exception {
@@ -276,11 +341,11 @@ public final class JournalKeystore {
             spec.setMgf1Digests(KeyProperties.DIGEST_SHA1);
         }
 
-        /* A newly enrolled fingerprint does not destroy the Journal. The
-           threat that setting guards against is somebody adding their own
-           finger to a phone they took, and the lock screen they would need
-           in order to do that is the same one that authorizes the key - so
-           it buys nothing here and costs a Journal. */
+        /* A newly enrolled fingerprint does not destroy this key. The key also accepts the
+           device credential, and for such a key the platform ignores the flag: on API 35 a
+           finger enrolled after binding still released it with the flag set to true. The
+           change is noticed by the biometric canary below instead, and the gate stops
+           offering the sensor until the person has unlocked with the screen lock. */
         spec.setInvalidatedByBiometricEnrollment(false);
 
         if (variant.authRequired) {
