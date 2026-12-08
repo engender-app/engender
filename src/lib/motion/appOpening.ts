@@ -89,8 +89,8 @@ export function openApp(
   const holdSun =
     !!doc.querySelector('[data-gate-frame][data-gate-sun]') &&
     SUN_ROUTES.has(doc.defaultView?.location.pathname ?? '');
-  /* Reduced motion gives up the movement and keeps a crossfade (DIRECTION.md, "Substitute,
-     never delete"): the settled gate into the settled app, once, as one picture over
+  /* Reduced motion gives up the movement and keeps a crossfade, the app's substitute for
+     every movement it drops: the settled gate into the settled app, once, as one picture over
      --dur-crossfade. With the blind carried and its durations clamped to 1ms, the field cut
      to Today's, Today's tab bar and wordmark stood on the gate's pad, and the root, screen and
      field-part fades that the clamp cannot reach ran one after another for about 200ms. So
