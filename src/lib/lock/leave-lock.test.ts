@@ -9,18 +9,20 @@ import { watchLeave } from './leave-lock.ts';
 
 function harness(lockAfter: LockAfter, { android = false, withLifecycle = true } = {}) {
   let clock = 1_000_000;
+  let mono = 5_000;
   let locks = 0;
   const page = Object.assign(new EventTarget(), { visibilityState: 'visible' as DocumentVisibilityState });
   const lifecycle = new EventTarget();
   const timing = { value: lockAfter };
-  const native: { __lockOnLeaveFromNative?: (ownScreen?: boolean) => void; __lockOnReturnFromNative?: () => void } = {};
+  const native: { __lockOnLeaveFromNative?: (ownScreen?: boolean, elapsed?: number) => void; __lockOnReturnFromNative?: (elapsed?: number) => void } = {};
   const stop = watchLeave({
     page,
     lifecycle: withLifecycle ? lifecycle : undefined,
     native: android ? native : undefined,
     lockAfter: () => timing.value,
     lock: () => void locks++,
-    now: () => clock
+    now: () => clock,
+    monotonic: () => mono
   });
   const show = (state: DocumentVisibilityState) => {
     page.visibilityState = state;
@@ -36,8 +38,11 @@ function harness(lockAfter: LockAfter, { android = false, withLifecycle = true }
     nativeLeave: () => native.__lockOnLeaveFromNative?.(),
     ownScreenLeave: () => native.__lockOnLeaveFromNative?.(true),
     nativeReturn: () => native.__lockOnReturnFromNative?.(),
-    wait: (ms: number) => void (clock += ms),
-    setClock: (ms: number) => void (clock = ms)
+    wait: (ms: number) => void ((clock += ms), (mono += ms)),
+    setClock: (ms: number) => void (clock = ms),
+    /** Android's elapsed realtime, which the user cannot set. */
+    nativeReturnAt: (elapsed: number) => native.__lockOnReturnFromNative?.(elapsed),
+    nativeLeaveAt: (elapsed: number) => native.__lockOnLeaveFromNative?.(false, elapsed)
   };
 }
 
@@ -345,4 +350,55 @@ test('tells the page about every native return, after the lock has been decided'
   native.__lockOnReturnFromNative?.();
   native.__lockOnReturnFromNative?.();
   expect(events).toEqual(['lock', 'returned', 'returned']);
+});
+
+test.each(['one-minute', 'five-minutes'] as const)(
+  '%s still locks when the wall clock is set back by less than the absence',
+  (timing) => {
+    const limit = timing === 'one-minute' ? 60_000 : 300_000;
+    const app = harness(timing);
+    app.hide();
+    app.wait(limit + 43_000);
+    app.setClock(1_000_000 + limit - 27_000);
+    app.reveal();
+    expect(app.locks()).toBe(1);
+  }
+);
+
+test('on Android the activity\'s elapsed realtime decides, whatever the wall clock says', () => {
+  const app = harness('one-minute', { android: true });
+  app.nativeLeaveAt(100_000);
+  app.wait(103_000);
+  app.setClock(1_000_000 + 33_000);
+  app.nativeReturnAt(100_000 + 103_000);
+  expect(app.locks()).toBe(1);
+});
+
+test('a short absence stays unlocked on every clock', () => {
+  const app = harness('one-minute', { android: true });
+  app.nativeLeaveAt(100_000);
+  app.wait(30_000);
+  app.nativeReturnAt(130_000);
+  expect(app.locks()).toBe(0);
+});
+
+test('the own-screen grace locks at 62 s and not at 30 s with the wall clock set back', () => {
+  const short = harness('immediately', { android: true });
+  short.ownScreenLeave();
+  short.wait(30_000);
+  short.setClock(1_000_000 - 5_000);
+  short.nativeReturn();
+  short.stop();
+  expect(short.locks()).toBe(1); /* a backward wall clock alone still locks */
+  const clean = harness('immediately', { android: true });
+  clean.ownScreenLeave();
+  clean.wait(30_000);
+  clean.nativeReturn();
+  expect(clean.locks()).toBe(0);
+  const long = harness('immediately', { android: true });
+  long.ownScreenLeave();
+  long.wait(62_000);
+  long.setClock(1_000_000 + 10_000);
+  long.nativeReturn();
+  expect(long.locks()).toBe(1);
 });
