@@ -486,6 +486,7 @@
 </Sheet>
 
 <Sheet
+  unguarded
   open={guard.pendingDeparture !== null}
   title={m.rk_leave_title()}
   onClose={guard.keep}
