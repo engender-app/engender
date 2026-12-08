@@ -45,38 +45,25 @@ export async function addJournalPassphrase(
   await writeKeystoreFile(metadata, current);
 }
 
-/** Every later run: throws DecryptionFailedError on a wrong passphrase,
-    KeystoreUnreadableError on a keystore this build cannot read. */
+/** Proves a passphrase against the stored keystore: throws DecryptionFailedError on a wrong
+    one, KeystoreUnreadableError on a keystore this build cannot read. Writes nothing, so
+    it is safe inside a flow that is itself waiting on credential approval. */
 export async function unlockJournalPassphrase(passphrase: string): Promise<Uint8Array<ArrayBuffer>> {
-  const metadata = await readKeystoreFile();
-  if (metadata === null) throw new Error('no keystore to unlock - boot decides setup vs unlock before calling this');
-  const { dataKey, rawSpelling } = await unlockPassphraseKeystore(metadata, passphrase);
+  return (await openPassphraseKeystore(passphrase)).dataKey;
+}
+
+/** The real unlock, from boot or the lock screen. As above, and when only the typed
+    spelling opened a keystore sealed before normalization, rewraps it under the NFC form. */
+export async function unlockJournalPassphraseAndNormalize(passphrase: string): Promise<Uint8Array<ArrayBuffer>> {
+  const { dataKey, rawSpelling, metadata } = await openPassphraseKeystore(passphrase);
   if (rawSpelling) await rewrapToNormalizedSpelling(metadata, dataKey, passphrase);
   return dataKey;
 }
 
-const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((byte, i) => byte === b[i]);
-
-/* A passphrase set before normalization only opened as typed. Now that it
-   has, seal the same data key under the NFC form so later unlocks need one
-   derivation. Best effort and silent: the journal is already open, and a
-   failed or busy rewrite leaves the old keystore, which still opens. */
-async function rewrapToNormalizedSpelling(
-  metadata: KeystoreMetadata,
-  dataKey: Uint8Array<ArrayBuffer>,
-  passphrase: string
-): Promise<void> {
-  try {
-    const rewrapped = await wrapDataKeyWithSecret(dataKey, passphrase, metadata.params);
-    await changeCredentials(async () => {
-      // Another tab may have changed the passphrase since this one read it.
-      const latest = await readKeystoreFile();
-      if (latest === null || !sameBytes(latest.salt, metadata.salt)) return;
-      await writeKeystoreFile(rewrapped);
-    });
-  } catch {
-    /* keep the keystore that opened */
-  }
+async function openPassphraseKeystore(passphrase: string) {
+  const metadata = await readKeystoreFile();
+  if (metadata === null) throw new Error('no keystore to unlock - boot decides setup vs unlock before calling this');
+  return { metadata, ...(await unlockPassphraseKeystore(metadata, passphrase)) };
 }
 
 /** Rewraps the same data key under a new passphrase. Throws DecryptionFailedError when the
@@ -93,4 +80,28 @@ export async function changeJournalPassphrase(current: string, next: string): Pr
       return writeKeystoreFile(rewrapped);
     });
   });
+}
+
+const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((byte, i) => byte === b[i]);
+
+/* A passphrase set before normalization only opened as typed. Now that it
+   has, seal the same data key under the NFC form so later unlocks need one
+   derivation. Best effort: the journal is already open, and a
+   failed or busy rewrite is logged and leaves the old keystore, which still opens. */
+async function rewrapToNormalizedSpelling(
+  metadata: KeystoreMetadata,
+  dataKey: Uint8Array<ArrayBuffer>,
+  passphrase: string
+): Promise<void> {
+  try {
+    const rewrapped = await wrapDataKeyWithSecret(dataKey, passphrase, metadata.params);
+    await changeCredentials(async () => {
+      // Another tab may have changed the passphrase since this one read it.
+      const latest = await readKeystoreFile();
+      if (latest === null || !sameBytes(latest.salt, metadata.salt)) return;
+      await writeKeystoreFile(rewrapped);
+    });
+  } catch (error) {
+    console.warn('could not rewrap the passphrase under its NFC form', error);
+  }
 }

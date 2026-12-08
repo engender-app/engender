@@ -10,7 +10,7 @@
 
   import { m } from '$lib/paraglide/messages';
   import { prefs } from '$lib/data/prefs/store.svelte';
-  import { unlockJournalPassphrase } from '$lib/data/journal-passphrase';
+  import { unlockJournalPassphraseAndNormalize } from '$lib/data/journal-passphrase';
   import { unlockJournalPin } from '$lib/data/journal-pin';
   import { unlockJournalBiometric } from '$lib/data/journal-biometric';
   import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
@@ -123,7 +123,7 @@
     error = '';
     const current = beginSessionUnlock();
     try {
-      const dataKey = await unlockJournalPassphrase(passphrase);
+      const dataKey = await unlockJournalPassphraseAndNormalize(passphrase);
       if (!(await reopened(dataKey, current))) {
         error = m.su_reopen_failed();
         return;

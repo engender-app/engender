@@ -41,7 +41,8 @@ import {
 import {
   addJournalPassphrase,
   setupJournalPassphrase,
-  unlockJournalPassphrase
+  unlockJournalPassphrase,
+  unlockJournalPassphraseAndNormalize
 } from '../data/journal-passphrase';
 import { addJournalPin, removeEveryPinBinding, setupJournalPin, unlockJournalPin, verifyJournalPin } from '../data/journal-pin';
 import { addJournalBiometric, setupJournalBiometric, unlockJournalBiometric } from '../data/journal-biometric';
@@ -663,7 +664,7 @@ async function finishSetup(create: () => Promise<Uint8Array<ArrayBuffer>>, acces
     screen on a wrong passphrase; the screen owns the copy. */
 export async function submitPassphraseUnlock(passphrase: string): Promise<void> {
   const current = beginSessionUnlock();
-  const dataKey = await unlockJournalPassphrase(passphrase);
+  const dataKey = await unlockJournalPassphraseAndNormalize(passphrase);
   current();
   dispatch({ type: 'key-obtained', dataKey, accessMode: 'passphrase', unlocked: true, secretAuthenticated: true });
 }
