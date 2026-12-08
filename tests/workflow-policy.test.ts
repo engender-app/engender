@@ -83,7 +83,7 @@ describe('red-team C1: workflow policy', () => {
     expect(offenders).toEqual([]);
   });
 
-  it.fails('red-team gap B6: SCREENSHOTS_TOKEN is read only inside environment: release', () => {
+  it('red-team gap B6: SCREENSHOTS_TOKEN is read only inside environment: release', () => {
     const offenders = Object.entries(jobsOf(text('release.yml'))).filter(([, body]) =>
       body.includes('secrets.SCREENSHOTS_TOKEN') && !/^    environment: release\s*$/m.test(body)).map(([n]) => n);
     expect(offenders).toEqual([]);

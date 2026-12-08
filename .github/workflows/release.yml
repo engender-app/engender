@@ -535,6 +535,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
+    # SCREENSHOTS_TOKEN lives in this environment, not at repo level, so a
+    # workflow on another branch cannot read it.
+    environment: release
     steps:
       - name: Start the landing deploy
         env:
