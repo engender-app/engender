@@ -234,6 +234,14 @@ body {
   --nav-bar-pad: 4px;
 }
 
+/* A history return: the root is held at opacity 0 from pagehide (the inline
+   style, instant) and comes back once the journal has reopened, so what
+   arrives is one fade rather than a whole screen in a single frame. */
+.app.is-returning {
+  animation: app-return var(--dur-med) var(--ease-out) backwards;
+}
+@keyframes app-return { from { opacity: 0; } }
+
 /* The gates and onboarding, which render instead of the app and have no bar
    floating over them. The clearance above is the bar's
    height plus its float gap plus the inset plus a breath; on a screen with

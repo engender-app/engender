@@ -63,6 +63,7 @@
   import { holdAndroidTab } from '$lib/navigation/androidTabMotion';
   import { startBackgroundSchedulers } from '$lib/data/backgroundSchedulers';
   import { markScreenArrival } from '$lib/motion/screenArrival';
+  import { settleReturnArrival } from '$lib/motion/returnArrival';
 
   /* Mark screen arrival at layout script execution time so initial cold-mount
      components rendering during boot treat their mount as part of screen
@@ -207,6 +208,13 @@
     // The gate cuts journal DOM immediately. End panel outros before that
     // removal, or a quick unlock can resume their detached route subtree.
     if (locked) markScreenArrival();
+    /* The screen that comes back is one arrival: panels answering while the
+       root fades in are part of it, not changes of their own. */
+    if (browserSession.returning) markScreenArrival();
+  });
+  let appRoot = $state<HTMLElement | null>(null);
+  $effect(() => {
+    if (appRoot && browserSession.returning && !browserSession.recovering) return settleReturnArrival(appRoot);
   });
   $effect(() => {
     if (locked) dropJournalScreens();
@@ -724,9 +732,14 @@
     class="app"
     data-app-root
     {@attach (node) => hoverHints(node)?.destroy}
+    bind:this={appRoot}
     class:is-chromeless={chromeless}
     class:is-barless={barless && !chromeless}
     data-boot={bootState.status}
+    class:is-returning={browserSession.returning && !browserSession.recovering}
+    onanimationend={(event) => {
+      if (event.target === event.currentTarget && event.animationName === 'app-return') browserSession.returning = false;
+    }}
     inert={browserSession.recovering}
     style:opacity={browserSession.recovering ? '0' : undefined}
     style:transition-property="none"
