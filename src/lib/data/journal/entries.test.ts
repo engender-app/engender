@@ -1410,3 +1410,40 @@ test('an entry can mark several effects, and saving never moves the day of one a
   );
   assert.deepEqual(days, { [first.key]: 100, [second.key]: 140, [third.key]: 130 });
 });
+
+test('a restore that lands between the purge read and its delete wins', async () => {
+  const db = await migratedDb();
+  const files = fakeFileStore();
+  const journal = openJournal(db, files);
+  await journal.reconcileBuiltIns();
+  const id = await journal.entries.upsertEntry({ epochDay: 100, mood: 3, note: 'taken back in time' });
+  await journal.entries.deleteEntry(id);
+  const expired = Date.now() - TRASH_WINDOW_DAYS * 24 * 60 * 60 * 1000 - 1;
+  db.raw.prepare('UPDATE entry SET trashed_at = ? WHERE id = ?').run(expired, id);
+
+  // The restore lands right after the purge read the expired ids, before its delete.
+  let restored = false;
+  const racing = Object.create(db) as typeof db;
+  racing.query = (async (sql: string, params?: unknown[]) => {
+    const rows = await db.query(sql, params);
+    if (!restored && sql.includes('trashed_at <= ?') && !sql.includes('id IN')) {
+      restored = true;
+      await journal.entries.restoreEntry(id);
+    }
+    return rows;
+  }) as typeof db.query;
+
+  await purgeExpiredTrash(racing, files);
+
+  assert.ok(restored, 'the restore ran inside the purge');
+  assert.equal((await journal.entries.getEntry(id))?.note, 'taken back in time');
+});
+
+test('restoreEntry says not-found for an id that is gone, restored otherwise', async () => {
+  const { journal } = await journalWithBuiltIns();
+  const id = await journal.entries.upsertEntry({ epochDay: 100, mood: 3, note: 'x' });
+  await journal.entries.deleteEntry(id);
+  assert.equal(await journal.entries.restoreEntry(id), 'restored');
+  assert.equal(await journal.entries.restoreEntry(id), 'restored', 'already back is not a loss');
+  assert.equal(await journal.entries.restoreEntry(999_999), 'not-found');
+});

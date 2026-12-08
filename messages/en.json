@@ -3547,6 +3547,7 @@
   "trash_read_failed_body": "Your entries are unchanged. Try opening Trash again.",
   "trash_read_failed_title": "Couldn't read the trash",
   "trash_restore": "Restore",
+  "trash_restore_gone_toast": "This entry was already removed.",
   "trash_restored_toast": "Entry restored",
   "trash_title": "Trash",
   "tryout_add": "New tryout",
