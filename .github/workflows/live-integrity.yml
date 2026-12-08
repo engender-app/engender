@@ -1,7 +1,7 @@
 # Hourly, off the VPS: do the files journal.engender.app serves still equal the
-# release the site says it runs? A failed run is mailed to the repository's
-# watchers by GitHub, which is the alarm: the VPS monitor checks availability,
-# not content, and a check on the host dies with the host.
+# latest release? A failed run is mailed by GitHub to the user who last edited
+# the cron line below, if their Actions notifications are on: the VPS monitor
+# checks availability, not content, and a check on the host dies with the host.
 # scripts/check-live-integrity.mjs holds the rules, including which release is
 # the right one while a deploy or a rollback is under way.
 name: Live integrity
