@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { installWasm, spliceOpenJpeg } from '../../../scripts/wasm.mjs';
+import { installWasm, spliceHashWasm, spliceOpenJpeg } from '../../../scripts/wasm.mjs';
 
 const WORKER = [
   'const before = 1;',
@@ -35,6 +35,29 @@ test('the splice refuses a worker or decoder of another shape', () => {
   expect(() => spliceOpenJpeg(WORKER, 'export default function OpenJPEG() {}')).toThrow(/shape/);
 });
 
+const blob = (suffix: string, name: string, data: string, hash: string) =>
+  `var name${suffix} = "${name}";\nvar data${suffix} = "${data}";\nvar hash${suffix} = "${hash}";\nvar wasmJson${suffix} = {};`;
+const HASH_WASM = ['/* hash-wasm */', blob('$1', 'argon2', 'bnBt', '00000000'), blob('', 'sha256', 'bnBt', '00000000'), 'export { argon2id };'].join('\n');
+const sha1 = (text: string) => createHash('sha1').update(text).digest('hex').slice(0, 8);
+
+test('the hash-wasm splice swaps each module and its hash and repeats to the same bytes', () => {
+  const built = new Map([['argon2', Buffer.from('debian argon2')], ['sha256', Buffer.from('debian sha256')]]);
+  const once = spliceHashWasm(HASH_WASM, built);
+  expect(once).toBe(['/* hash-wasm */',
+    blob('$1', 'argon2', Buffer.from('debian argon2').toString('base64'), sha1('debian argon2')),
+    blob('', 'sha256', Buffer.from('debian sha256').toString('base64'), sha1('debian sha256')),
+    'export { argon2id };'].join('\n'));
+  expect(spliceHashWasm(once, built)).toBe(once);
+});
+
+test('the hash-wasm splice refuses a dist whose modules are not the ones built', () => {
+  const both = new Map([['argon2', Buffer.from('a')], ['sha256', Buffer.from('b')]]);
+  expect(() => spliceHashWasm('const nothing = 0;', both)).toThrow(/shape/);
+  expect(() => spliceHashWasm(HASH_WASM, new Map([['argon2', Buffer.from('a')]]))).toThrow(/shape/);
+  expect(() => spliceHashWasm(HASH_WASM, new Map([...both, ['md5', Buffer.from('c')]]))).toThrow(/shape/);
+  expect(() => spliceHashWasm(HASH_WASM.replace('"sha256"', '"argon2"'), both)).toThrow(/shape/);
+});
+
 let root: string;
 let modules: string;
 let build: string;
@@ -49,18 +72,21 @@ beforeEach(() => {
   modules = join(root, 'node_modules');
   build = join(root, 'build');
   process.env.ENGENDER_WASM_DIR = build;
-  for (const [name, version] of [['@evolu/sqlite-wasm', '2.2.4'], ['tesseract.js-core', '7.0.0'], ['pdfjs-dist', '4.10.38']]) {
+  for (const [name, version] of [['@evolu/sqlite-wasm', '2.2.4'], ['tesseract.js-core', '7.0.0'], ['pdfjs-dist', '4.10.38'], ['hash-wasm', '4.12.0']]) {
     write(join(modules, name, 'package.json'), JSON.stringify({ version }));
   }
   write(join(modules, '@evolu/sqlite-wasm/sqlite-wasm/jswasm/sqlite3.wasm'), 'npm sqlite');
   write(join(modules, '@evolu/sqlite-wasm/sqlite-wasm/jswasm/sqlite3.mjs'), 'npm glue');
   write(join(modules, 'tesseract.js-core/tesseract-core.wasm.js'), 'npm tesseract');
   write(join(modules, 'pdfjs-dist/legacy/build/pdf.worker.mjs'), WORKER);
+  write(join(modules, 'hash-wasm/dist/index.esm.js'), HASH_WASM);
   const files: Record<string, string> = {
     'sqlite3/sqlite3.wasm': 'debian sqlite',
     'sqlite3/sqlite3.mjs': 'debian glue',
     'tesseract-core.wasm.js': 'debian tesseract',
     'openjpeg.js': OPENJPEG,
+    'hash-wasm/argon2.wasm': 'debian argon2',
+    'hash-wasm/sha256.wasm': 'debian sha256',
   };
   for (const [name, text] of Object.entries(files)) write(join(build, name), text);
   const sums = Object.entries(files).map(([name, text]) => `${createHash('sha256').update(text).digest('hex')}  ${name}`);
@@ -74,12 +100,14 @@ afterEach(() => {
 
 const read = (path: string) => readFileSync(join(modules, path), 'utf8');
 
-test('the build replaces all three modules', () => {
+test('the build replaces every module', () => {
   installWasm(modules);
   expect(read('@evolu/sqlite-wasm/sqlite-wasm/jswasm/sqlite3.wasm')).toBe('debian sqlite');
   expect(read('@evolu/sqlite-wasm/sqlite-wasm/jswasm/sqlite3.mjs')).toBe('debian glue');
   expect(read('tesseract.js-core/tesseract-core.wasm.js')).toBe('debian tesseract');
   expect(read('pdfjs-dist/legacy/build/pdf.worker.mjs')).toContain('return "debian"');
+  expect(read('hash-wasm/dist/index.esm.js')).toContain(`var data$1 = "${Buffer.from('debian argon2').toString('base64')}";`);
+  expect(read('hash-wasm/dist/index.esm.js')).toContain(`var data = "${Buffer.from('debian sha256').toString('base64')}";`);
 });
 
 test('a missing build stops the install and says how to make one', () => {

@@ -1,9 +1,9 @@
-/* engender ships three WebAssembly modules built from source by
-   wasm/build.sh with Debian trixie's emscripten, in place of the copies npm
+/* engender ships WebAssembly modules built from source by wasm/build.sh
+   with Debian trixie's emscripten and clang, in place of the copies npm
    installs: SQLite3 Multiple Ciphers (@evolu/sqlite-wasm), the Tesseract
-   core (tesseract.js-core) and pdf.js's OpenJPEG decoder (pdfjs-dist).
-   F-Droid rebuilds them with the same Debian packages, so its APK can match
-   the one we sign.
+   core (tesseract.js-core), pdf.js's OpenJPEG decoder (pdfjs-dist) and
+   hash-wasm's hashes. F-Droid rebuilds them with the same Debian packages,
+   so its APK can match the one we sign.
 
    node scripts/wasm.mjs build [--native]
      Builds into the cache directory unless it already holds this build.
@@ -23,7 +23,7 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const sources = join(root, 'wasm');
 
 /** The npm releases build.sh rebuilds. A bump needs build.sh to follow. */
-const BUILT_FOR = { '@evolu/sqlite-wasm': '2.2.4', 'tesseract.js-core': '7.0.0', 'pdfjs-dist': '4.10.38' };
+const BUILT_FOR = { '@evolu/sqlite-wasm': '2.2.4', 'tesseract.js-core': '7.0.0', 'pdfjs-dist': '4.10.38', 'hash-wasm': '4.12.0' };
 
 /** The cache directory for the build that the files in wasm/ describe. */
 export function wasmDir() {
@@ -100,6 +100,23 @@ export function spliceOpenJpeg(worker, openjpeg) {
   return worker.slice(0, start) + body + worker.slice(end);
 }
 
+const HASH_WASM_BLOB = /^var name(\$\w+)? = "(\w+)";\nvar data\1 = "[A-Za-z0-9+/=]*";\nvar hash\1 = "[0-9a-f]{8}";$/gm;
+
+/** Puts each built hash-wasm module in place of the base64 copy its ES
+    module carries, with the short sha1 hash-wasm caches the module by.
+    @param {string} dist @param {Map<string, Buffer>} built by module name */
+export function spliceHashWasm(dist, built) {
+  const names = [...dist.matchAll(HASH_WASM_BLOB)].map((match) => match[2]);
+  if (names.length !== built.size || new Set(names).size !== names.length || !names.every((name) => built.has(name))) {
+    throw new Error(`hash-wasm's dist no longer has the shape spliceHashWasm expects (dist: ${names.join(', ')}; built: ${[...built.keys()].join(', ')})`);
+  }
+  return dist.replace(HASH_WASM_BLOB, (_, suffix = '', name) => {
+    const bytes = built.get(name);
+    const hash = createHash('sha1').update(bytes).digest('hex').slice(0, 8);
+    return `var name${suffix} = "${name}";\nvar data${suffix} = "${bytes.toString('base64')}";\nvar hash${suffix} = "${hash}";`;
+  });
+}
+
 /** Copies the from-source build over the files npm installed. */
 export function installWasm(modules = join(root, 'node_modules')) {
   const dir = wasmDir();
@@ -121,6 +138,10 @@ export function installWasm(modules = join(root, 'node_modules')) {
   copyFileSync(join(dir, 'tesseract-core.wasm.js'), join(modules, 'tesseract.js-core/tesseract-core.wasm.js'));
   const worker = join(modules, 'pdfjs-dist/legacy/build/pdf.worker.mjs');
   writeFileSync(worker, spliceOpenJpeg(readFileSync(worker, 'utf8'), readFileSync(join(dir, 'openjpeg.js'), 'utf8')));
+  // The ES module is the copy bundlers read (package.json "module").
+  const hashWasm = join(modules, 'hash-wasm/dist/index.esm.js');
+  const hashes = new Map(readdirSync(join(dir, 'hash-wasm')).map((name) => [name.replace(/\.wasm$/, ''), readFileSync(join(dir, 'hash-wasm', name))]));
+  writeFileSync(hashWasm, spliceHashWasm(readFileSync(hashWasm, 'utf8'), hashes));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
