@@ -199,7 +199,7 @@ public class KeystorePlugin extends Plugin {
             call.resolve(outcome(BiometricOutcomes.BIOMETRICS_CHANGED, null));
             return;
         }
-        unwrappedAfterBiometricChange = changed;
+        pendingBiometricChange = changed;
         int authenticators = authenticatorsFor(deviceCredential, changed);
 
         if (reportedUnavailable(call, authenticators)) return;
@@ -259,13 +259,19 @@ public class KeystorePlugin extends Plugin {
     }
 
     /**
-     * Counts the fingers enrolled now as the person's own again. Asked for after an unlock
-     * that went through the screen lock, never from the gate itself.
+     * Counts the fingers enrolled now as the person's own again. Refused unless the screen lock
+     * has just opened the journal after a change; the offer that asks for it is the person's call.
      */
     @PluginMethod
     public void rearmBiometrics(PluginCall call) {
+        if (!rearmAllowed) {
+            call.resolve(outcome(BiometricOutcomes.FAILED, null));
+            return;
+        }
         try {
-            call.resolve(outcome(keystore.armBiometricCanary() ? "armed" : BiometricOutcomes.UNENROLLED, null));
+            boolean armed = keystore.armBiometricCanary();
+            rearmAllowed = false;
+            call.resolve(outcome(armed ? "armed" : BiometricOutcomes.UNENROLLED, null));
         } catch (Exception e) {
             call.reject(message(e), e);
         }
@@ -286,9 +292,13 @@ public class KeystorePlugin extends Plugin {
 
     private boolean credentialPending;
 
-    /** Whether the unwrap now in flight is one the screen lock alone authorized because a
-        fingerprint was enrolled; the answer says so, and the app offers the sensor back. */
-    private boolean unwrappedAfterBiometricChange;
+    /** The unwrap now in flight is one only the screen lock may authorize, because the canary
+        says fingers may have changed. */
+    private boolean pendingBiometricChange;
+
+    /** The screen lock has opened the journal after such a change: the one moment the canary
+        may be armed again, and only once. */
+    private boolean rearmAllowed;
 
     /** After a fingerprint was enrolled the sensor does not count, so the prompt is the
         screen lock alone: a new finger must not pass the prompt the unlock uses. */
@@ -299,14 +309,16 @@ public class KeystorePlugin extends Plugin {
             : BiometricManager.Authenticators.BIOMETRIC_STRONG;
     }
 
-    /** False when the question cannot be answered, since the platform then has nothing to say
-        about the fingers either. */
+    /** Fails closed: with a strong biometric enrolled, anything but a readable canary is a change. */
     private boolean biometricsChanged() {
+        boolean enrolled =
+            BiometricManager.from(getContext()).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                == BiometricManager.BIOMETRIC_SUCCESS;
         try {
-            return keystore.biometricsChanged();
+            return keystore.canaryVerdict(enrolled) == BiometricOutcomes.Canary.CHANGED;
         } catch (Exception e) {
             Log.e(TAG, "could not read the biometric canary", e);
-            return false;
+            return enrolled;
         }
     }
 
@@ -325,7 +337,10 @@ public class KeystorePlugin extends Plugin {
                     ? result.getCryptoObject().getCipher()
                     : keystore.unwrapCipher();
             JSObject answer = outcome(BiometricOutcomes.AUTHENTICATED, keystore.unwrap(authorized));
-            if (unwrappedAfterBiometricChange) answer.put("biometricsChanged", true);
+            if (pendingBiometricChange) {
+                answer.put("biometricsChanged", true);
+                rearmAllowed = true;
+            }
             call.resolve(answer);
         } catch (KeyPermanentlyInvalidatedException | UnrecoverableKeyException gone) {
             call.resolve(outcome(BiometricOutcomes.KEY_INVALIDATED, null));

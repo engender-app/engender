@@ -207,29 +207,31 @@ public final class JournalKeystore {
     }
 
     /**
-     * Whether a fingerprint was enrolled since the canary was armed.
+     * What the canary says about the fingers enrolled now, given whether a strong biometric is
+     * enrolled at all.
      *
-     * <p>The canary is a throwaway AES key that only a strong biometric can authorize and
-     * that the platform destroys when one is enrolled. It wraps nothing. Initializing a
-     * cipher on it needs no authentication, and fails with {@code
-     * KeyPermanentlyInvalidatedException} once a new finger exists, which is the signal the
-     * Journal's own key cannot give (see {@link #generateKeyPair}). A missing canary is armed
-     * now and reported as unchanged: it covers the Journals bound before it existed from
-     * their next unlock on, and a device with no enrolled finger has nothing to compare.
+     * <p>The canary is a throwaway AES key that only a strong biometric can authorize and that
+     * the platform destroys when one is enrolled. It wraps nothing. Initializing a cipher on it
+     * needs no authentication, and fails once a new finger exists, which is the signal the
+     * Journal's own key cannot give (see {@link #generateKeyPair}). Fail closed: a missing
+     * canary or any error reading it counts as changed, and nothing here ever arms one, so a
+     * finger enrolled before the first open after an update, or before any finger was
+     * enrolled at binding, cannot become the baseline.
      */
-    public boolean biometricsChanged() throws Exception {
+    public BiometricOutcomes.Canary canaryVerdict(boolean strongBiometricEnrolled) throws Exception {
         KeyStore keystore = loadKeystore();
-        if (!keystore.containsAlias(BIOMETRIC_CANARY_ALIAS)) {
-            armBiometricCanary();
-            return false;
+        boolean present = keystore.containsAlias(BIOMETRIC_CANARY_ALIAS);
+        boolean usable = false;
+        if (present) {
+            try {
+                Cipher cipher = Cipher.getInstance(CANARY_TRANSFORMATION);
+                cipher.init(Cipher.ENCRYPT_MODE, (SecretKey) keystore.getKey(BIOMETRIC_CANARY_ALIAS, null));
+                usable = true;
+            } catch (Exception unreadable) {
+                // Invalidated by an enrolment, or unreadable for any other reason: both count as changed.
+            }
         }
-        try {
-            Cipher cipher = Cipher.getInstance(CANARY_TRANSFORMATION);
-            cipher.init(Cipher.ENCRYPT_MODE, (SecretKey) keystore.getKey(BIOMETRIC_CANARY_ALIAS, null));
-            return false;
-        } catch (KeyPermanentlyInvalidatedException invalidated) {
-            return true;
-        }
+        return BiometricOutcomes.forCanary(strongBiometricEnrolled, present, usable);
     }
 
     /**

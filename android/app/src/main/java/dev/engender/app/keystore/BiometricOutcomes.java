@@ -44,6 +44,25 @@ public final class BiometricOutcomes {
     /** Not a biometric state: the wrapped key itself is gone for good. */
     public static final String KEY_INVALIDATED = "keyInvalidated";
 
+    /** What the biometric canary says; see {@link JournalKeystore#canaryVerdict}. */
+    public enum Canary {
+        /** The fingers are the ones the journal was bound with. */
+        UNCHANGED,
+        /** Fingers may have been added, or nothing proves they were not: screen lock only. */
+        CHANGED,
+        /** No strong biometric is enrolled, so there is nothing to compare or offer. */
+        NO_BIOMETRIC
+    }
+
+    /**
+     * Fails closed. With no strong biometric enrolled there is no finger to distrust. Otherwise
+     * only a canary that is present and readable counts as unchanged.
+     */
+    public static Canary forCanary(boolean strongBiometricEnrolled, boolean canaryPresent, boolean canaryUsable) {
+        if (!strongBiometricEnrolled) return Canary.NO_BIOMETRIC;
+        return canaryPresent && canaryUsable ? Canary.UNCHANGED : Canary.CHANGED;
+    }
+
     private BiometricOutcomes() {}
 
     /**
