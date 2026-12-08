@@ -341,7 +341,7 @@
   {
     "name": "bfcache-journal-check",
     "tier": "built",
-    "holds": "real BFCache Back and Forward restore journal reads and writes, including a held admitted save through navigation and reload, another navigation during a held private reopen and its late reply, without bypassing lock policy or retaining obsolete workers; every return (unlocked, timed-lock and reduced motion) is sampled each frame for 1.5 s: the app root fades back in with no opacity step above 0.6 and at least 3 half-faded frames (locked included, gate fades), reduced motion cuts without a half state, and no CSS entrance of a screen plays over the restored app"
+    "holds": "real BFCache Back and Forward restore journal reads and writes, including a held admitted save through navigation and reload, another navigation during a held private reopen and its late reply, without bypassing lock policy or retaining obsolete workers; every return (unlocked, timed-lock and reduced motion) is sampled each frame for 1.5 s: the app root fades back in with no opacity step above 0.6 and at least 3 half-faded frames (locked included, gate fades), reduced motion fades over --dur-crossfade the same way, and no CSS entrance of a screen plays over the restored app"
   },
   {
     "name": "name-refusals-check",
