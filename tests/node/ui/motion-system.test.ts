@@ -1346,7 +1346,7 @@ describe('the field is a blind over the content', () => {
     const steps: number[] = [];
     for (const rule of rules(app)) {
       const ring = /view-transition-old\(sun-a-(\d+)\)/.exec(rule.prelude);
-      if (!ring) continue;
+      if (!ring || rule.context.length) continue;
       expect(rule.prelude, 'both sides on one beat').toContain(
         `::view-transition-new(sun-b-${ring[1]})`
       );
@@ -1896,5 +1896,80 @@ describe('setup picks a flag the way Settings does', () => {
     expect(setup).toContain("import { changePalette, isAppearancePending } from '$lib/motion/paletteChange'");
     expect(setup).toMatch(/data-palette-pick=\{key\}\s+onclick=\{\(\) => pickPalette\(key\)\}/);
     expect(setup).toContain("if (prefs.palette !== key || isAppearancePending('palette')) changePalette(() => { prefs.palette = key; });");
+  });
+});
+
+/* A WebView before Chromium 125 has no view-transition-class and drops a whole rule whose
+   selector is `::view-transition-*(*.some-class)`. The opening then ran without the rule's
+   z-index or animation: on Android WebView 124 the unlock's sun rings sat under the blind
+   and vanished in one frame. Every such rule needs the same declarations by name, inside
+   `@supports not (view-transition-class: a)`, for each name fieldBlind.ts gives the class. */
+describe('view-transition-class rules have a by-name fallback', () => {
+  const blind = readFileSync(join(root, 'src/lib/motion/fieldBlind.ts'), 'utf8');
+  const count = (name: string) => Number(blind.match(new RegExp(`export const ${name} = (\\d+);`))?.[1]);
+  const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+  const parts = range(count('CARRIED_PARTS'));
+  const rings = range(count('CARRIED_RINGS'));
+
+  /** The names a class stands for, on each side of the transition. */
+  const NAMES: Record<string, Record<'group' | 'old' | 'new', string[]>> = {
+    'field-part': {
+      group: [...parts.map((i) => `fp-a-${i}`), ...parts.map((i) => `fp-b-${i}`)],
+      old: parts.map((i) => `fp-a-${i}`),
+      new: parts.map((i) => `fp-b-${i}`)
+    },
+    'sun-ring': {
+      group: [...rings.map((i) => `sun-a-${i}`), ...rings.map((i) => `sun-b-${i}`)],
+      old: rings.map((i) => `sun-a-${i}`),
+      new: rings.map((i) => `sun-b-${i}`)
+    },
+    'sun-shared-ring': {
+      group: rings.map((i) => `sun-shared-${i}`),
+      old: rings.map((i) => `sun-shared-${i}`),
+      new: rings.map((i) => `sun-shared-${i}`)
+    }
+  };
+
+  const PSEUDO = /^(.*?)::view-transition-(group|old|new|image-pair)\(([^)]*)\)$/;
+  const FALLBACK = '@supports not (view-transition-class: a)';
+  const squash = (body: string) => body.replace(/\s+/g, ' ').trim();
+  const media = (context: string[]) => context.filter((c) => c !== FALLBACK).join(' | ');
+
+  const all = sheets.flatMap((sheet) => rules(sheet.css).map((rule) => ({ ...rule, path: sheet.path })));
+  const selectors = (rule: Rule) => rule.prelude.split(',').map((s) => s.trim());
+
+  it('knows every class the app names', () => {
+    const used = new Set(
+      all.flatMap((rule) => selectors(rule).map((s) => PSEUDO.exec(s)?.[3].match(/\.([\w-]+)$/)?.[1]).filter(Boolean))
+    );
+    for (const cls of used) expect(Object.keys(NAMES), `no names listed for .${cls}`).toContain(cls as string);
+    expect(used.size).toBeGreaterThan(0);
+  });
+
+  it('repeats each *.class rule by name behind @supports not (view-transition-class)', () => {
+    const fallbacks = new Map<string, string[]>();
+    for (const rule of all.filter((r) => r.context.includes(FALLBACK))) {
+      for (const sel of selectors(rule)) {
+        const m = PSEUDO.exec(sel);
+        if (!m) continue;
+        const key = `${media(rule.context)}|${m[1]}|${m[2]}|${m[3]}`;
+        fallbacks.set(key, [...(fallbacks.get(key) ?? []), squash(rule.body)]);
+      }
+    }
+
+    const missing: string[] = [];
+    for (const rule of all.filter((r) => !r.context.includes(FALLBACK))) {
+      for (const sel of selectors(rule)) {
+        const m = PSEUDO.exec(sel);
+        const cls = m?.[3].match(/^[*\w-]*\.([\w-]+)$/)?.[1];
+        if (!m || !cls) continue;
+        const kind = m[2] as 'group' | 'old' | 'new';
+        for (const name of NAMES[cls]?.[kind] ?? []) {
+          const have = fallbacks.get(`${media(rule.context)}|${m[1]}|${kind}|${name}`) ?? [];
+          if (!have.includes(squash(rule.body))) missing.push(`${rule.path}: ${sel} -> ${m[1]}::view-transition-${kind}(${name})`);
+        }
+      }
+    }
+    expect([...new Set(missing)].slice(0, 12), `${missing.length} by-name rules missing`).toEqual([]);
   });
 });
