@@ -243,6 +243,7 @@
       dateFirstRun = false;
       return;
     }
+    if (!doorActive()) return;
     node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: motionDuration('--dur-fast'), easing: EASE_OUT_CSS });
   };
   function answerHint() {
