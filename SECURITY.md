@@ -114,6 +114,24 @@ wrong credentials, biometric failure and cancellation, invalidation races,
 and the web device-bound exception. The authentication policy was approved
 on 14 October 2026, including its post-recovery and Android unlocked cases.
 
+## Known limits
+
+These are known and left as they are.
+
+- Recents. On Android, a journal in unlocked mode that allows screenshots
+  shows its screen in the Recents list, and the system keeps a picture of it
+  until the app is swiped away. With a lock set, or screenshots blocked, the card
+  is blank.
+- The app name. With the disguise on, Android still shows "engender" in App
+  info, permission prompts, the notification header, the widget picker and
+  the fingerprint prompt. The launcher icon and name change, nothing else.
+- A copied web profile. The browser keeps the PIN's device key in the same
+  profile folder as the journal, so someone who copies the whole profile
+  needs only the 4-digit PIN. The wrong-PIN delay is stored in the browser
+  too and can be cleared. A PIN on the web stops someone looking over your
+  shoulder, not someone who can copy your files. Use a passphrase if that
+  matters to you.
+
 ## Android signing certificates
 
 The Android app's package is `dev.engender.app`.
