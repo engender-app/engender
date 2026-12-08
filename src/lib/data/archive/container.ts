@@ -349,17 +349,27 @@ export async function* unframeArchive(
     bytes read without the tag check (CTR, the keystream GCM uses from
     counter 2) are the body's u32 JSON length and `{"` only under the right
     key. */
+/** `seal` puts a 12-byte nonce first. */
+const NONCE_LENGTH = 12;
+/** The u32 JSON length, `{` and `"`. */
+const PROBE_LENGTH = 6;
+
 async function keyIsRight(key: Uint8Array<ArrayBuffer>, framed: Uint8Array<ArrayBuffer>, index: number): Promise<boolean> {
   if (index > 0) return true;
-  if (framed.length - SEAL_OVERHEAD < 6) return false;
-  const nonceLength = 12;
+  if (framed.length - SEAL_OVERHEAD < PROBE_LENGTH) return false;
   const counter = new Uint8Array(16);
-  counter.set(framed.subarray(0, nonceLength));
+  counter.set(framed.subarray(0, NONCE_LENGTH));
   counter[15] = 2;
-  const cryptoKey = await crypto.subtle.importKey('raw', key, 'AES-CTR', false, ['decrypt']);
-  const head = new Uint8Array(
-    await crypto.subtle.decrypt({ name: 'AES-CTR', counter, length: 32 }, cryptoKey, framed.subarray(nonceLength, nonceLength + 6))
-  );
+  let head: Uint8Array<ArrayBuffer>;
+  try {
+    // A key of the wrong length is a header that lied, which reads as a wrong password like it does in decrypt().
+    const cryptoKey = await crypto.subtle.importKey('raw', key, 'AES-CTR', false, ['decrypt']);
+    head = new Uint8Array(
+      await crypto.subtle.decrypt({ name: 'AES-CTR', counter, length: 32 }, cryptoKey, framed.subarray(NONCE_LENGTH, NONCE_LENGTH + PROBE_LENGTH))
+    );
+  } catch {
+    return false;
+  }
   const jsonLength = new DataView(head.buffer).getUint32(0);
   return head[4] === 0x7b && head[5] === 0x22 && jsonLength <= MAX_PAYLOAD_JSON_BYTES;
 }

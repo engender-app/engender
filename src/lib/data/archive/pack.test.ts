@@ -258,7 +258,7 @@ async function decryptedBody(archive: Uint8Array): Promise<Uint8Array<ArrayBuffe
   return collect(unframeArchive(reader, header, headerBytes, key));
 }
 
-test('a truncated archive fails authentication rather than importing part of it', async () => {
+test('a truncated archive is a damaged file rather than importing part of it', async () => {
   const { contents } = await contentsOf();
   const archive = await pack(contents);
 
