@@ -13,13 +13,14 @@
   import { m } from '$lib/paraglide/messages';
   import { intlLocale } from '$lib/data/dates';
   import { precedingWindow, type EpochRange } from '$lib/data/compareStretch';
-  import { customInclusiveRange, epochDayFromDateInputValue } from '$lib/data/epochDay';
+  import { customInclusiveRange, epochDayFromDateInputValue, isStorableEpochDay } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import { eraRangeOrNull } from '$lib/data/eras';
   import { liveList, liveListIn, liveQuery } from '$lib/data/live/journal.svelte';
   import { readSide, scaleSides, type SideReading } from '$lib/data/compareSides';
   import {
     biggestChange,
+    changeBetween,
     chronological,
     defaultSideA,
     orderScales,
@@ -51,14 +52,20 @@
   let erasQuery = liveList((j) => j.eras.getEras());
   let boundsQuery = liveQuery((j) => j.eras.getJournalBounds());
 
+  /* A day from the URL, or null when it is empty or outside what the journal stores. */
+  const paramDay = (raw: string | null) => {
+    const day = epochDayFromDateInputValue(raw ?? '');
+    return isStorableEpochDay(day) ? day : null;
+  };
+
   /* The span Look back handed over (`from`, `to`), or null on a visit
      without one. */
   let originSpan = $derived.by(() => {
     const fromParam = page.url.searchParams.get('from');
     const toParam = page.url.searchParams.get('to');
     if (!fromParam || !toParam) return null;
-    const start = epochDayFromDateInputValue(fromParam);
-    const end = epochDayFromDateInputValue(toParam);
+    const start = paramDay(fromParam);
+    const end = paramDay(toParam);
     if (start === null || end === null || start > end || end > today) return null;
     return { start, end };
   });
@@ -86,8 +93,8 @@
      screen later does not reopen the same two sides every time. */
   $effect(() => {
     const params = page.url.searchParams;
-    const a = customInclusiveRange(epochDayFromDateInputValue(params.get('aStart') ?? ''), epochDayFromDateInputValue(params.get('aEnd') ?? ''));
-    const b = customInclusiveRange(epochDayFromDateInputValue(params.get('bStart') ?? ''), epochDayFromDateInputValue(params.get('bEnd') ?? ''));
+    const a = customInclusiveRange(paramDay(params.get('aStart')), paramDay(params.get('aEnd')));
+    const b = customInclusiveRange(paramDay(params.get('bStart')), paramDay(params.get('bEnd')));
     if (!a || !b) return;
     aChoice = { kind: 'range', start: a.start, end: a.end, origin: 'custom' };
     bChoice = { kind: 'range', start: b.start, end: b.end, origin: 'custom' };
@@ -252,7 +259,11 @@
       tagMax: Math.max(1, ...tags.map((t) => Math.max(t.a, t.b))),
       stripA: moodDistribution(a.moodDays).map((s) => ({ ...s, name: moodName(s.step) })),
       stripB: moodDistribution(b.moodDays).map((s) => ({ ...s, name: moodName(s.step) })),
-      anyMoodDays: a.moodDays.length + b.moodDays.length > 0
+      anyMoodDays: a.moodDays.length + b.moodDays.length > 0,
+      emptyPeriods: [
+        ...(a.entryCount === 0 ? [m.compare_period_a_label()] : []),
+        ...(b.entryCount === 0 ? [m.compare_period_b_label()] : [])
+      ]
     };
   });
 
@@ -336,11 +347,10 @@
   });
 
   /* A scale's change, later minus earlier, for the figure beside its name. */
-  const scaleChange = (row: PairedRow) => {
-    if (row.with === null || row.without === null || !model) return null;
-    const values = { a: row.with, b: row.without };
-    return values[model.order.second] - values[model.order.first];
-  };
+  const scaleChange = (row: PairedRow) =>
+    model
+      ? changeBetween(row.with, row.without, model.order, { a: model.a.entryCount, b: model.b.entryCount })
+      : null;
 
 
   /* A tag row joining or leaving the union, the tag list giving way to its
@@ -413,9 +423,11 @@
                     <span class="compare-headline-arrow">→</span>
                     <RollingNumber value={headline.to} format={fmtMetric(headline.metric)} />
                   </span>
-                  <span class="compare-headline-change" aria-hidden="true">
-                    <RollingNumber value={headline.to - headline.from} format={fmtChange(headline.metric)} />
-                  </span>
+                  {#if model.emptyPeriods.length === 0}
+                    <span class="compare-headline-change" aria-hidden="true" transition:fade={{ duration: motionDuration('--dur-med') }}>
+                      <RollingNumber value={headline.to - headline.from} format={fmtChange(headline.metric)} />
+                    </span>
+                  {/if}
                   <span class="visually-hidden">
                     {m.wrapped_scale_arc_body({
                       name: headline.name ?? headline.label,
@@ -445,7 +457,9 @@
                     {#snippet figure(row)}
                       {@const change = scaleChange(row)}
                       <span class="compare-scale-change" class:is-none={change === null} data-compare-scale={row.key}>
-                        <RollingNumber value={change ?? 0} format={fmtChange(row.key)} />
+                        {#if change !== null}
+                          <RollingNumber value={change} format={fmtChange(row.key)} />
+                        {/if}
                       </span>
                     {/snippet}
                   </PairedDots>
@@ -512,6 +526,9 @@
               <span class="compare-mark is-b"></span><RollingNumber value={model.b.entryCount} format={fmtCount} />
             </span>
           </div>
+          {#each model.emptyPeriods as period (period)}
+            <p class="compare-empty-note" transition:fade={{ duration: motionDuration('--dur-med') }}>{m.compare_period_no_entries({ period })}</p>
+          {/each}
         </div>
       {/if}
     {/snippet}
@@ -720,6 +737,11 @@
   }
   .compare-entries-name {
     font-size: var(--text-sm);
+  }
+  .compare-empty-note {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--text-2);
   }
   .compare-entries-values {
     display: flex;

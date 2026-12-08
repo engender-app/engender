@@ -466,6 +466,7 @@
   "compare_entries_label": "Liczba wpisów",
   "compare_period_a_label": "Okres A",
   "compare_period_b_label": "Okres B",
+  "compare_period_no_entries": "{period}: bez wpisów w tym okresie",
   "compare_preset_preceding": "Poprzedni okres",
   "compare_preset_year": "Rok wcześniej",
   "compare_scale_missing": "{period}: bez wpisów na tej skali",

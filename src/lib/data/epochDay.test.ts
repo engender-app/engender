@@ -18,6 +18,8 @@ import {
   startOfDayTimestamp,
   epochDayFromDateInputValue,
   dateInputValueFromEpochDay,
+  epochDayFromParam,
+  isStorableEpochDay,
   epochDayFromDateInputValueOrToday,
   dayRangeStartMax,
   dayRangeEndMin,
@@ -562,4 +564,26 @@ test('custom inclusive range accepts one calendar day', () => {
 test('a missing range end stays invalid before the Unix epoch', () => {
   expect(customInclusiveRange(-1, null)).toBeNull();
   expect(customInclusiveRange(0, null)).toBeNull();
+});
+
+test('epochDayFromParam keeps a storable day and drops everything else', () => {
+  expect(epochDayFromParam('20000', 20500)).toBe(20000);
+  expect(epochDayFromParam('0', 20500)).toBe(0);
+  for (const raw of [null, '', 'abc', '1.5', '1000000000000', '99999999', '-800000', '-1', ' ', '1e3', '+5', ' 5', '0x10']) {
+    expect(epochDayFromParam(raw, 20500)).toBeNull();
+  }
+});
+
+test('epochDayFromDateInputValue reads a two-digit year as that year, not as 19xx', () => {
+  expect(epochDayFromDateInputValue('0085-05-05')).toBeLessThan(0);
+  expect(epochDayFromDateInputValue('0085-05-05')).not.toBe(epochDayFromDateInputValue('1985-05-05'));
+  expect(epochDayFromDateInputValue('1985-05-05')).toBe(epochDayFromLocalDate(new Date(1985, 4, 5)));
+});
+
+test('isStorableEpochDay bounds both ends', () => {
+  expect(isStorableEpochDay(0, 20000)).toBe(true);
+  expect(isStorableEpochDay(-1, 20000)).toBe(false);
+  expect(isStorableEpochDay(20000 + 36525, 20000)).toBe(true);
+  expect(isStorableEpochDay(20000 + 36526, 20000)).toBe(false);
+  expect(isStorableEpochDay(NaN, 20000)).toBe(false);
 });

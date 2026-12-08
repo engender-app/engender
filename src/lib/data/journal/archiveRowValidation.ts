@@ -11,7 +11,7 @@ import {
 } from '../vocabulary/builtins';
 import { columnsOf, identityFieldOf, type FlatTable } from './archiveTable';
 import { isCurrencyCode, isValidAmount } from '../cost';
-import { FIRST_EPOCH_DAY, MAX_FUTURE_EPOCH_DAYS, todayEpochDay } from '../epochDay';
+import { isStorableEpochDay } from '../epochDay';
 import { MAX_DOSES_PER_DAY } from '../doseSchedule';
 import { MAX_TAPER_DAYS, MAX_TAPER_STAGES, MAX_TIMES_PER_DAY } from '../taperSchedule';
 import { isStoredPitchTrack } from '../../audio/track';
@@ -39,9 +39,7 @@ const integerBetween = (min: number, max: number): Check => (value) =>
    wrote: the date picker stops at the same two ends. */
 /** An epoch day of a dated row (`numeric` stays for every other number). Read
     at check time, so the future bound moves with the clock. */
-const calendarDay: Check = (value) =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value >= FIRST_EPOCH_DAY &&
-  value <= todayEpochDay() + MAX_FUTURE_EPOCH_DAYS;
+const calendarDay: Check = (value) => isStorableEpochDay(value);
 // A wall-clock time in milliseconds, as `updated_at` and Trash hold one.
 const instant = integerBetween(0, Number.MAX_SAFE_INTEGER);
 // When the row was last written, on every row

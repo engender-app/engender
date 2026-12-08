@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest';
 import {
   biggestChange,
+  changeBetween,
   chronological,
   defaultSideA,
   orderScales,
@@ -83,4 +84,13 @@ test('chronological orders the two sides earlier first, B first on a tie', () =>
   expect(chronological(a, b)).toEqual({ first: 'b', second: 'a' });
   expect(chronological(b, a)).toEqual({ first: 'a', second: 'b' });
   expect(chronological(a, a)).toEqual({ first: 'b', second: 'a' });
+});
+
+test('changeBetween is later minus earlier, and null when either period has no entries', () => {
+  const order = { first: 'b', second: 'a' } as const;
+  expect(changeBetween(4, 3, order, { a: 2, b: 5 })).toBe(1);
+  expect(changeBetween(3, 3, order, { a: 2, b: 5 })).toBe(0);
+  expect(changeBetween(0, 0, order, { a: 0, b: 5 })).toBeNull();
+  expect(changeBetween(0, 0, order, { a: 2, b: 0 })).toBeNull();
+  expect(changeBetween(null, 3, order, { a: 2, b: 5 })).toBeNull();
 });

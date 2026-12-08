@@ -101,3 +101,17 @@ export function tagPairs(
 export function chronological(a: EpochRange, b: EpochRange): { first: 'a' | 'b'; second: 'a' | 'b' } {
   return a.start < b.start ? { first: 'a', second: 'b' } : { first: 'b', second: 'a' };
 }
+
+/** A scale's change, later minus earlier, or null when it cannot be
+    said: a side without a value, or a period with no entries at all
+    (a zero there is "nothing to compare", not "no change"). */
+export function changeBetween(
+  a: number | null,
+  b: number | null,
+  order: { first: 'a' | 'b'; second: 'a' | 'b' },
+  entries: { a: number; b: number }
+): number | null {
+  if (a === null || b === null || entries.a === 0 || entries.b === 0) return null;
+  const values = { a, b };
+  return values[order.second] - values[order.first];
+}
