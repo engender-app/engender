@@ -17,6 +17,7 @@ import type { WebSqlite } from '../data/sqlite/driver';
 import { deleteNativeDatabase } from '../data/sqlite/native-driver';
 import { JOURNAL_DATABASE } from '../data/legacy-journal';
 import { isNative, platform } from '../platform';
+import { windowCannotKeepJournal } from './journal-window';
 import { whenIdle } from '../idle';
 import { markJournalBusy } from '../data/journal-busy';
 import type { MigrationFileOps } from '../data/sqlite/migration-runner';
@@ -188,6 +189,15 @@ function dispatch(event: BootEvent): void {
   for (const effect of step.effects) void run(effect);
 }
 
+/** A failed boot, with one question asked first on the web: can this window
+    open its private file storage at all? The reducer uses the answer only for
+    a failure it could not name, so the screen is drawn once with its final
+    kind. Native has no such window. */
+async function failBoot(event: { type: 'boot-failed'; message: string } | { type: 'journal-open-failed'; error: unknown }): Promise<void> {
+  const windowCannotKeep = !isNative() && (await windowCannotKeepJournal());
+  dispatch({ ...event, windowCannotKeep });
+}
+
 /** Any effect that throws is the boot failing. The sequences this replaced
     each ended in a `.catch(failBoot)`; this is the same net, one layer down,
     and it now covers the post-migration steps too. */
@@ -196,7 +206,7 @@ async function run(effect: BootEffect): Promise<void> {
     await perform(effect);
   } catch (error) {
     if (error instanceof JournalAlreadyExistsError) surveyExistingJournal();
-    else dispatch({ type: 'boot-failed', message: describeError(error) });
+    else await failBoot({ type: 'boot-failed', message: describeError(error) });
   }
 }
 
@@ -328,7 +338,7 @@ export function watchBrowserSession(): () => void {
     })().catch((error) => {
       if (mine === generation && !isLocked(bootState.accessMode)) {
         if (error instanceof ReopenPreparationError) reportReopenPreparationFailure(error, current);
-        else dispatch({ type: 'boot-failed', message: describeError(error) });
+        else void failBoot({ type: 'boot-failed', message: describeError(error) });
       }
     }).finally(() => {
       if (mine === generation) browserSession.recovering = false;
@@ -429,7 +439,7 @@ class ReopenPreparationError extends Error {
 function reportReopenPreparationFailure(error: ReopenPreparationError, current: () => void): void {
   current();
   openFileOps = error.fileOps;
-  dispatch({ type: 'journal-open-failed', error: error.cause });
+  void failBoot({ type: 'journal-open-failed', error: error.cause });
 }
 /** Kept for the same reason, and for the restore below: putting the
     pre-migration copy back is the one recovery a failed boot can offer, and
@@ -1242,7 +1252,7 @@ async function prepareJournal(dataKey: Uint8Array<ArrayBuffer>, current: () => v
 
   if (result.phase === 'error') {
     await closeActiveDriver();
-    dispatch({ type: 'journal-open-failed', error: result.error });
+    await failBoot({ type: 'journal-open-failed', error: result.error });
     return;
   }
 

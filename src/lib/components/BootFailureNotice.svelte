@@ -22,30 +22,10 @@
   import type { BootFailure } from '$lib/stores/boot-state';
   import { toast } from '$lib/stores/toasts.svelte';
   import { disclose } from '$lib/motion/reveal';
-  import { windowCannotKeepJournal } from '$lib/stores/journal-window';
   import { createProgress } from './progress.svelte';
   import Icon from './Icon.svelte';
 
   let failure = $derived<BootFailure>(bootState.failure ?? 'unknown');
-
-  /* An unnamed failure in a window that cannot keep a journal at all (a
-     private window) gets its own plain screen: retrying or filing a bug
-     cannot help there. The rest waits for the answer, which is a few
-     milliseconds, so the screen is not drawn once and then swapped. */
-  let probed = $state(bootState.failure !== null && bootState.failure !== 'unknown');
-  let privateWindow = $state(false);
-  $effect(() => {
-    if (failure !== 'unknown') return;
-    let current = true;
-    void windowCannotKeepJournal().then((cannot) => {
-      if (!current) return;
-      privateWindow = cannot;
-      probed = true;
-    });
-    return () => {
-      current = false;
-    };
-  });
 
   const SENTENCE: Record<BootFailure, () => string> = {
     unreadable: m.boot_failed_unreadable,
@@ -55,6 +35,7 @@
     'engine-too-old': () => (platform() === 'android' ? m.boot_failed_engine_too_old_android() : m.boot_failed_engine_too_old_web()),
     'storage-full': m.boot_failed_storage_full,
     'open-elsewhere': m.boot_failed_open_elsewhere,
+    'private-window': m.boot_failed_private_window,
     unknown: m.boot_failed_unknown
   };
 
@@ -114,16 +95,10 @@
   }
 </script>
 
-<div class="notice notice-danger" role="alert" style="margin:var(--space-3)" data-boot-failure={privateWindow ? 'private-window' : failure}>
+<div class="notice notice-danger" role="alert" style="margin:var(--space-3)" data-boot-failure={failure}>
   <Icon name="alert" size={20} />
-  {#if privateWindow}
-    <div class="notice-body">
-      <span class="notice-title">{m.boot_failed_private_title()}</span>
-      <span data-boot-failure-sentence>{m.boot_failed_private_window()}</span>
-    </div>
-  {:else if probed}
-  <div class="notice-body" in:disclose>
-    <span class="notice-title">{m.boot_db_failed_title()}</span>
+  <div class="notice-body">
+    <span class="notice-title">{failure === 'private-window' ? m.boot_failed_private_title() : m.boot_db_failed_title()}</span>
     <span data-boot-failure-sentence>{SENTENCE[failure]()}</span>
     <!-- The way back out of a migration that could not finish (ADR-0006): the copy taken before it started is still on the device,
          and this puts it back. Offered only when there is one, so the button
@@ -153,7 +128,7 @@
         {/if}
       </div>
     {/if}
-    {#if failure !== 'below-baseline' && failure !== 'engine-too-old'}
+    {#if failure !== 'below-baseline' && failure !== 'engine-too-old' && failure !== 'private-window'}
       <div style="margin-top:var(--space-2)">
         <button class="btn btn-soft" data-retry-boot disabled={retrying} onclick={retry}>
           <span>{m.boot_retry_action()}</span>
@@ -170,11 +145,13 @@
         <UnreadableJournalWayOut />
       {/await}
     {/if}
-    <div style="margin-top:var(--space-2)">
-      <button class="btn btn-ghost" data-copy-boot-details onclick={copyDetails}>
-        <span>{m.boot_copy_details()}</span>
-      </button>
-    </div>
+    {#if failure !== 'private-window'}
+      <div style="margin-top:var(--space-2)">
+        <button class="btn btn-ghost" data-copy-boot-details onclick={copyDetails}>
+          <span>{m.boot_copy_details()}</span>
+        </button>
+      </div>
+    {/if}
     {#if detailsShown}
       <div class="boot-details-wrap" transition:disclose>
         <p class="small" data-boot-details-fallback>{m.boot_details_copy_failed()}</p>
@@ -182,7 +159,6 @@
       </div>
     {/if}
   </div>
-  {/if}
 </div>
 
 <style>

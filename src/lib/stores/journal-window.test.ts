@@ -20,3 +20,8 @@ test('a window whose private file storage opens can keep one', async () => {
   withStorage({ getDirectory: async () => ({}) });
   expect(await windowCannotKeepJournal()).toBe(false);
 });
+
+test('a window with no file storage API is not a private window', async () => {
+  withStorage({});
+  expect(await windowCannotKeepJournal()).toBe(false);
+});

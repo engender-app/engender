@@ -17,7 +17,7 @@ type BootStatus =
 bug-report control. SQLITE_NOTADB covers an unreadable file or wrong key
 (ADR-0020). Separate old schemas, Android plaintext and engine failures.
 Offer retry when storage is full so the user can free space first. */
-export type BootFailure = 'unreadable' | 'below-baseline' | 'android-plaintext' | 'engine' | 'engine-too-old' | 'storage-full' | 'open-elsewhere' | 'unknown';
+export type BootFailure = 'unreadable' | 'below-baseline' | 'android-plaintext' | 'engine' | 'engine-too-old' | 'storage-full' | 'open-elsewhere' | 'private-window' | 'unknown';
 
 
 interface BootShape {

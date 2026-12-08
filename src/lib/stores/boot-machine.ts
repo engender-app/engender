@@ -75,9 +75,9 @@ export type BootEvent =
   | { type: 'persist-request-denied' }
   /** However boot() ended badly, unread. Three very different destinations
       hide in this one value, and telling them apart is an ordering decision. */
-  | { type: 'journal-open-failed'; error: unknown }
+  | { type: 'journal-open-failed'; error: unknown; windowCannotKeep?: boolean }
   | { type: 'pre-migration-copy-checked'; usable: boolean }
-  | { type: 'boot-failed'; message: string }
+  | { type: 'boot-failed'; message: string; windowCannotKeep?: boolean }
   /** Settings, not boot: the access mode was changed while the journal was
       open, so the same data key is now wrapped under a different secret. */
   | { type: 'access-mode-changed'; accessMode: JournalAccessMode }
@@ -344,7 +344,7 @@ export function reduce(machine: BootMachine, event: BootEvent): BootStep {
          the answer follows. */
       return step(
         machine,
-        bootTransitions.toError(machine.boot, describeError(event.error), classifyFailure(event.error)),
+        bootTransitions.toError(machine.boot, describeError(event.error), classifyFailure(event.error, event.windowCannotKeep)),
         [{ type: 'check-pre-migration-copy' }]
       );
     }
@@ -353,7 +353,7 @@ export function reduce(machine: BootMachine, event: BootEvent): BootStep {
       return step(machine, bootTransitions.markErrorRecoverable(machine.boot, event.usable));
 
     case 'boot-failed':
-      return step(machine, bootTransitions.toError(machine.boot, event.message, classifyFailure(event.message)));
+      return step(machine, bootTransitions.toError(machine.boot, event.message, classifyFailure(event.message, event.windowCannotKeep)));
 
     case 'access-mode-changed':
       return step(machine, bootTransitions.setAccessMode(machine.boot, event.accessMode));
@@ -382,7 +382,7 @@ export function describeError(error: unknown): string {
 /** Which named failure a thrown value or its text is. By type where the type
     survives - a failure from a worker or a bridge arrives as text only, so
     the text is read too. Unnamed text is `unknown`, never a guess. */
-function classifyFailure(error: unknown): BootFailure {
+function classifyFailure(error: unknown, windowCannotKeep = false): BootFailure {
   if (error instanceof JournalBelowBaselineError) return 'below-baseline';
   if (error instanceof Fts5UnavailableError) return 'engine';
   const text = typeof error === 'string' ? error : describeError(error);
@@ -396,6 +396,9 @@ function classifyFailure(error: unknown): BootFailure {
   // Another tab holds the journal's storage: its exclusive file handles. The
   // browsers word the message differently but agree on the exception's name.
   if (/NoModificationAllowedError/.test(text)) return 'open-elsewhere';
+  /* Only a failure nothing above named: the shell asked the window whether it can
+     open its private file storage at all (journal-window.ts) and it cannot. */
+  if (windowCannotKeep) return 'private-window';
   return 'unknown';
 }
 
