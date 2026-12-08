@@ -892,7 +892,8 @@ function prepareProtectionChange<T>(
       passphrase: unlockJournalPassphrase,
       biometric: unlockJournalBiometric,
       recovery: secret => verifyRecoveryKey(secret, check),
-      androidBiometric: async () => (await nativeKeystore.confirm({ ...prompt, deviceCredential: false })).outcome
+      androidBiometric: async () => (await nativeKeystore.confirm({ ...prompt, deviceCredential: false })).outcome,
+      androidScreenLock: async () => (await nativeKeystore.confirm({ ...prompt, deviceCredential: true })).outcome
     }),
     mutate: check => mutate(key!, check)
   });

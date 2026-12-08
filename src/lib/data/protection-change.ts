@@ -51,6 +51,9 @@ export interface ProtectionAuthentication {
   recovery(secret: string): Promise<Uint8Array<ArrayBuffer>>;
   /** Always biometric-only. The adapter must not offer device-lock fallback. */
   androidBiometric(): Promise<string>;
+  /** The screen lock alone, asked only when the biometric check answered that the enrolled
+      fingers cannot be trusted (`biometricsChanged`), as the lock gate does then. */
+  androidScreenLock(): Promise<string>;
 }
 
 /** Verify the protection that exists, never the credential being chosen next.
@@ -66,8 +69,17 @@ export async function verifyCurrentProtection(
   current();
   if (mode === 'device-bound' && !native) return;
   if (native && (mode === 'device-bound' || (mode === 'unlocked' && secret === ''))) {
-    const outcome = await auth.androidBiometric();
+    let outcome = await auth.androidBiometric();
     current();
+    /* Android refuses the fingers it cannot vouch for: a finger enrolled since the baseline, or
+       no baseline at all, which is every journal that has never held a screen-lock key. The
+       gate answers that with the screen lock, and so does a change, or an unlocked journal on a
+       phone with a fingerprint could never be given a PIN. The screen lock grants no more than
+       it already does: it opens a device-bound journal, and an unlocked one asks for nothing. */
+    if (outcome === 'biometricsChanged') {
+      outcome = await auth.androidScreenLock();
+      current();
+    }
     if (outcome === 'cancelled') throw new UnlockCancelledError();
     if (outcome !== 'authenticated') throw new BiometricUnavailableError('fresh biometric authentication was not successful');
     return;

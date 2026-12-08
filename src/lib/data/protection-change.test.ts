@@ -12,7 +12,8 @@ function authentication(): ProtectionAuthentication {
     passphrase: vi.fn(async () => key()),
     biometric: vi.fn(async () => key()),
     recovery: vi.fn(async () => key()),
-    androidBiometric: vi.fn(async () => 'authenticated')
+    androidBiometric: vi.fn(async () => 'authenticated'),
+    androidScreenLock: vi.fn(async () => 'authenticated')
   };
 }
 
@@ -47,6 +48,39 @@ for (const operation of ['mint', 'replace', 'access-mode']) describe(operation, 
     const auth = authentication();
     await verifyCurrentProtection('device-bound', false, key(), '', () => {}, auth);
     for (const verify of Object.values(auth)) expect(verify).not.toHaveBeenCalled();
+  });
+
+  /* A changed or never-armed fingerprint baseline is answered by the screen lock, as the gate
+     answers it; the screen lock alone never approves while the fingerprints are trusted. */
+  test.each(['device-bound', 'unlocked'] as const)('%s: changed fingerprints ask for the screen lock instead', async mode => {
+    const auth = authentication();
+    auth.androidBiometric = vi.fn(async () => 'biometricsChanged');
+    const mutate = vi.fn(async () => operation);
+    const run = protectionChange({ current() {}, readCredential: async () => null,
+      authenticate: () => verifyCurrentProtection(mode, true, key(), '', () => {}, auth), mutate });
+    await expect(run()).resolves.toBe(operation);
+    expect(auth.androidScreenLock).toHaveBeenCalledExactlyOnceWith();
+    expect(mutate).toHaveBeenCalledOnce();
+  });
+
+  test.each(['failed', 'cancelled', 'unknown'])('changed fingerprints and a screen lock %s cannot approve', async outcome => {
+    const auth = authentication();
+    auth.androidBiometric = vi.fn(async () => 'biometricsChanged');
+    auth.androidScreenLock = vi.fn(async () => outcome);
+    const mutate = vi.fn();
+    const run = protectionChange({ current() {}, readCredential: async () => null,
+      authenticate: () => verifyCurrentProtection('unlocked', true, key(), '', () => {}, auth), mutate });
+    await expect(run()).rejects.toThrow(outcome === 'cancelled' ? UnlockCancelledError : BiometricUnavailableError);
+    expect(mutate).not.toHaveBeenCalled();
+  });
+
+  test('trusted fingerprints never fall back to the screen lock', async () => {
+    const auth = authentication();
+    auth.androidBiometric = vi.fn(async () => 'failed');
+    const run = protectionChange({ current() {}, readCredential: async () => null,
+      authenticate: () => verifyCurrentProtection('unlocked', true, key(), '', () => {}, auth), mutate: vi.fn() });
+    await expect(run()).rejects.toThrow(BiometricUnavailableError);
+    expect(auth.androidScreenLock).not.toHaveBeenCalled();
   });
 
   test.each(['failed', 'cancelled', 'unavailable', 'unenrolled', 'lockedOut', 'noDeviceCredential', 'unknown'])('Android biometric %s cannot approve', async outcome => {
