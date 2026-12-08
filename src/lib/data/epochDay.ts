@@ -23,7 +23,12 @@ export function msUntilNextLocalMidnight(now: Date = new Date()): number {
 }
 
 export function epochDayFromLocalDate(date: Date): number {
-  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY);
+  const year = date.getFullYear();
+  if (year > 99) return Math.floor(Date.UTC(year, date.getMonth(), date.getDate()) / DAY);
+  /* Date.UTC reads years 0 to 99 as 1900 to 1999, so set the year on its own. */
+  const utc = new Date(0);
+  utc.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+  return Math.floor(utc.getTime() / DAY);
 }
 
 export function localDateFromEpochDay(epochDay: number): Date {
@@ -85,7 +90,10 @@ export function epochDayFromCalendarDate(year: number, month: number, day: numbe
 export function epochDayFromDateInputValue(value: string): number | null {
   if (!value) return null;
   const [y, mo, d] = value.split('-').map(Number);
-  return epochDayFromLocalDate(new Date(y, mo - 1, d));
+  /* setFullYear, not `new Date(y, ...)`: the constructor reads years 0 to 99 as 1900 to 1999. */
+  const date = new Date(2000, 0, 1);
+  date.setFullYear(y, mo - 1, d);
+  return epochDayFromLocalDate(date);
 }
 
 /** `<input type="date">` value → epoch day, falling back to today.
@@ -107,14 +115,20 @@ export function dateInputValueFromEpochDay(epochDay: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** Whether a value is a day the journal stores: a safe integer from the first day to
+    today plus the future limit. The one range, shared by link params and
+    archive validation. */
+export function isStorableEpochDay(value: unknown, today: number = todayEpochDay()): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= FIRST_EPOCH_DAY && value <= today + MAX_FUTURE_EPOCH_DAYS;
+}
+
 /** A day handed over in a link (`?start=20000`) as an epoch day, or null
     when the text is not a whole number or names a day outside what the
     journal stores: before the first day or past the future limit. */
 export function epochDayFromParam(raw: string | null, today: number = todayEpochDay()): number | null {
-  if (raw === null || raw.trim() === '') return null;
+  if (raw === null || !/^-?\d+$/.test(raw)) return null;
   const day = Number(raw);
-  if (!Number.isInteger(day) || day < FIRST_EPOCH_DAY || day > today + MAX_FUTURE_EPOCH_DAYS) return null;
-  return day;
+  return isStorableEpochDay(day, today) ? day : null;
 }
 
 export interface CalendarDuration {
