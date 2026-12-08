@@ -242,6 +242,8 @@
   "boot_failed_engine_too_old_android": "Android System WebView na tym urządzeniu jest za stary, żeby otworzyć dziennik. Zaktualizuj go w Google Play albo przez aktualizację systemu i otwórz aplikację ponownie.",
   "boot_failed_engine_too_old_web": "Ta przeglądarka jest za stara, żeby prowadzić w niej dziennik. Zaktualizuj ją i otwórz tę stronę ponownie.",
   "boot_failed_open_elsewhere": "Dziennik jest otwarty w innej karcie. Zamknij tamtą kartę i spróbuj ponownie.",
+  "boot_failed_private_title": "To okno nie przechowa dziennika",
+  "boot_failed_private_window": "Otwórz aplikację w zwykłym oknie przeglądarki, nie w prywatnym.",
   "boot_failed_storage_full": "Brakuje miejsca, żeby otworzyć dziennik. Zwolnij trochę i spróbuj ponownie.",
   "boot_failed_unknown": "Jeśli ponowna próba nie pomoże, skopiuj szczegóły do zgłoszenia błędu.",
   "boot_failed_unreadable": "Klucz z tego urządzenia nie otwiera tego dziennika.",

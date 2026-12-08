@@ -240,6 +240,8 @@
   "boot_failed_engine_too_old_android": "Android System WebView on this device is too old to open the journal. Update it in Google Play or through a system update, then open the app again.",
   "boot_failed_engine_too_old_web": "This browser is too old to keep a journal. Update it, then open this page again.",
   "boot_failed_open_elsewhere": "Your journal is open in another tab. Close that tab, then try again.",
+  "boot_failed_private_title": "This window can’t keep a journal",
+  "boot_failed_private_window": "Open the app in a normal browser window instead of a private one.",
   "boot_failed_storage_full": "Not enough free space to open the journal. Free some up, then try again.",
   "boot_failed_unknown": "If trying again doesn’t help, copy the details into a bug report.",
   "boot_failed_unreadable": "The key on this device doesn’t open this journal.",
