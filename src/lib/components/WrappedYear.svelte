@@ -4,7 +4,7 @@
      Shaded cells fit a year's worth of readings without the height of a
      face per day. The cover uses the flag's bands and flat display text. */
   import { m } from '$lib/paraglide/messages';
-  import { fmtDay, fmtMonthName } from '$lib/data/dates';
+  import { fmtDay, fmtMonthName, fmtPlaces } from '$lib/data/dates';
   import { epochDayFromLocalDate } from '$lib/data/epochDay';
   import { yearRows } from '$lib/charts/yearRows';
   import { MOOD_RANGE, heatLevel } from '$lib/data/metricRange';
@@ -129,7 +129,7 @@
           {
             key: 'mood',
             label: m.wrapped_stat_mood(),
-            value: `${recap.averageMood.toFixed(1)} / ${MOOD_RANGE.max}`,
+            value: `${fmtPlaces(recap.averageMood, 1)} / ${MOOD_RANGE.max}`,
             note: undefined
           }
         ]

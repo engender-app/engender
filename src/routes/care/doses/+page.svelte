@@ -47,7 +47,7 @@
     siteRecency,
     APPLICATION_SITES
   } from '$lib/data/doseSchedule';
-  import { fmtNumber, fmtDay, fmtTime } from '$lib/data/dates';
+  import { fmtAmountText, fmtNumber, fmtDay, fmtTime } from '$lib/data/dates';
   import {
     epochDayFromDateInputValueOrToday,
     epochDayFromTimestamp
@@ -303,7 +303,7 @@
     validationTouched = false;
     if (dose) {
       openGroup = null;
-      record.editor = draftOfDose(dose);
+      record.editor = draftOfDose(dose, fmtAmountText);
       return;
     }
     const draft = newDoseDraft({
@@ -312,7 +312,8 @@
       activeEpisode,
       expectedAmount: scheduleView.reason === null ? expectedAmountOn(scheduleView.comparison, today) : null,
       doses,
-      routeWords: ROUTE_OPTIONS
+      routeWords: ROUTE_OPTIONS,
+      amountText: fmtAmountText
     });
     /* Seeded with the drug the caller named, before `editor` is written:
        quick add reaches this from inside the `?add=1` effect, and an effect
@@ -323,7 +324,7 @@
        (effect_update_depth_exceeded, on quick add's dose row only - every
        other way in calls this from an event handler, where nothing is being
        tracked). */
-    const seeded = seedDrug ? draftWithDrug(draft, activeEpisodes, seedDrug, ROUTE_OPTIONS) : draft;
+    const seeded = seedDrug ? draftWithDrug(draft, activeEpisodes, seedDrug, ROUTE_OPTIONS, fmtAmountText) : draft;
     /* A line whose fact the app does not know opens as the fields that make
        one. Those are the two cases that also block the save: an amount
        nothing seeded, and several active episodes tied with no drug named
@@ -335,7 +336,7 @@
   /** Picking a drug in the disambiguation prompt. */
   function pickDrug(drug: string) {
     if (!editor) return;
-    Object.assign(editor, draftWithDrug(editor, activeEpisodes, drug, ROUTE_OPTIONS));
+    Object.assign(editor, draftWithDrug(editor, activeEpisodes, drug, ROUTE_OPTIONS, fmtAmountText));
   }
 
   /* What the record's three lines state, and the one rule they share: a
@@ -518,7 +519,7 @@
                             key={dose.id}
                             data-dose={dose.id}
                             id={dose.id}
-                            title={`${drug ? `${drug} ` : ''}${dose.dose} ${dose.doseUnit}`}
+                            title={`${drug ? `${drug} ` : ''}${fmtAmountText(dose.dose)} ${dose.doseUnit}`}
                             subtitle={[
                               [fmtTime(dose.timestamp), routeLabel(dose.route), site,
                                 isInjectionDose(dose) && dose.vehicle ? vehicleLabel(dose.vehicle) : '']
@@ -648,12 +649,12 @@
                   subtitle={[
                     comparison.schedule.dosesPerDay > 1 &&
                       m.adherence_slot_numbered({ index: row.slot.indexInDay + 1, count: comparison.schedule.dosesPerDay }),
-                    row.slot.amount && m.adherence_slot_amount({ dose: row.slot.amount.dose, unit: row.slot.amount.doseUnit })
+                    row.slot.amount && m.adherence_slot_amount({ dose: fmtAmountText(row.slot.amount.dose), unit: row.slot.amount.doseUnit })
                   ]}
                 >
                   {#snippet trailing()}
                     {#if row.dose}
-                      {row.dose.dose} {row.dose.doseUnit} · {statusLabel(row.dose.status)}
+                      {fmtAmountText(row.dose.dose)} {row.dose.doseUnit} · {statusLabel(row.dose.status)}
                     {:else}
                       {m.adherence_nothing_logged()}
                     {/if}

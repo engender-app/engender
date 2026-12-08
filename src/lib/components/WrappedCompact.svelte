@@ -4,7 +4,7 @@
      Skip empty sections. wrappedSections returns null when an entire
      section has no reading. */
   import { m } from '$lib/paraglide/messages';
-  import { fmtDay } from '$lib/data/dates';
+  import { fmtDay, fmtPlaces } from '$lib/data/dates';
   import { atGrain, type Grain } from '$lib/charts/grain';
   import { MOOD_RANGE } from '$lib/data/metricRange';
   import { metricKey } from '$lib/data/prefs/catalogue';
@@ -105,7 +105,7 @@
   {#if recap.averageMood !== null}
     {@const mood = recap.averageMood}
     <ListRow static data-wrapped-stat title={m.wrapped_stat_mood()}>
-      {#snippet trailing()}<b class="wrapped-figure-value">{mood.toFixed(1)}</b>{/snippet}
+      {#snippet trailing()}<b class="wrapped-figure-value">{fmtPlaces(mood, 1)}</b>{/snippet}
     </ListRow>
   {/if}
   {#if anchorDuration}
@@ -147,7 +147,7 @@
       max={MOOD_RANGE.max}
       from={fmtDay(moodTrend[0].day, { day: 'numeric', month: 'short' })}
       to={fmtDay(moodTrend[moodTrend.length - 1].day, { day: 'numeric', month: 'short' })}
-      formatValue={(v) => v.toFixed(1)}
+      formatValue={(v) => fmtPlaces(v, 1)}
       ariaLabel={m.wrapped_mood_arc()}
     />
   </ChartCard>

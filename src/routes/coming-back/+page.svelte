@@ -10,7 +10,7 @@
   import { wearReturningRowTitle } from '$lib/data/vocabulary/wearLabels';
   import { readReturnGap, readWhatIsWaiting, WAITING_TABLES } from '$lib/data/comingBackReads';
   import { waitingItemKey } from '$lib/data/comingBack';
-  import { fmtDay } from '$lib/data/dates';
+  import { fmtAmountText, fmtDay } from '$lib/data/dates';
   import { todayEpochDay } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
@@ -127,7 +127,7 @@
                   data-coming-back-item="dose"
                   icon="pill"
                   title={m.scheduled_dose_on({ date: dayLong(item.slotEpochDay) })}
-                  subtitle={m.coming_back_dose_row_sub({ amount: `${item.dose} ${item.doseUnit}` })}
+                  subtitle={m.coming_back_dose_row_sub({ amount: `${fmtAmountText(item.dose)} ${item.doseUnit}` })}
                   href="/care/doses?add=1"
                 />
               {/if}

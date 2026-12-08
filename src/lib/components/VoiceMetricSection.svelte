@@ -2,6 +2,7 @@
   /* A benchmark metric explained in seven fields, with a small figure
      for the person's latest take. No population band is drawn. */
   import { m } from '$lib/paraglide/messages';
+  import { fmtPlaces } from '$lib/data/dates';
   import { type VoiceMetric, type VoiceMetricKey } from '$lib/data/voice/metrics';
   import { metricFields } from '$lib/data/voice/metricLabels';
   import { hzLabel } from '$lib/components/pitchBandCopy';
@@ -19,12 +20,12 @@
       the rounding rule a third place. */
   const TICK_LABEL: Record<VoiceMetricKey, (value: number) => string> = {
     pitch: hzLabel,
-    span: (value) => m.vb_hz({ value: value.toFixed(0) }),
-    spread: (value) => m.vb_semitones({ value: value.toFixed(1) }),
-    rate: (value) => m.vb_wpm({ value: value.toFixed(0) }),
-    resonance: (value) => m.vb_hz({ value: value.toFixed(0) }),
-    room: (value) => m.vb_db({ value: value.toFixed(0) }),
-    scale: (value) => m.vb_scale_value({ value: value.toFixed(2) })
+    span: (value) => m.vb_hz({ value: fmtPlaces(value, 0) }),
+    spread: (value) => m.vb_semitones({ value: fmtPlaces(value, 1) }),
+    rate: (value) => m.vb_wpm({ value: fmtPlaces(value, 0) }),
+    resonance: (value) => m.vb_hz({ value: fmtPlaces(value, 0) }),
+    room: (value) => m.vb_db({ value: fmtPlaces(value, 0) }),
+    scale: (value) => m.vb_scale_value({ value: fmtPlaces(value, 2) })
   };
   let tickLabel = $derived(TICK_LABEL[metric.key]);
 

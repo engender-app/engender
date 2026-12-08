@@ -8,6 +8,7 @@
      safe range is NaN, so the editors' existing Number.isFinite checks
      refuse it. The text is kept as typed while the value is the field's own;
      it is only rewritten when the bound value changes from outside. */
+  import { fmtAmountText } from '$lib/data/dates';
   import { parseDecimal } from '$lib/data/numbers';
   import { journalTextAutocomplete } from '$lib/platform';
   import type { HTMLInputAttributes } from 'svelte/elements';
@@ -18,10 +19,10 @@
   const read = (text: string): number | null => (text.trim() === '' ? null : parseDecimal(text));
   const same = (a: number | null, b: number | null) => Object.is(a, b);
 
-  let text = $state(value === null || Number.isNaN(value) ? '' : String(value));
+  let text = $state(value === null || Number.isNaN(value) ? '' : fmtAmountText(value));
   $effect(() => {
     const outside = value;
-    if (!same(read(text), outside)) text = outside === null || Number.isNaN(outside) ? '' : String(outside);
+    if (!same(read(text), outside)) text = outside === null || Number.isNaN(outside) ? '' : fmtAmountText(outside);
   });
 </script>
 

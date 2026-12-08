@@ -13,7 +13,7 @@
    agreement. */
 
 import { m } from '$lib/paraglide/messages';
-import { fmtDay } from '$lib/data/dates';
+import { fmtAmountText, fmtDay } from '$lib/data/dates';
 import type { ApplicationSiteKey, InjectionSiteKey, RouteOption } from '$lib/data/doseSchedule';
 import type { DoseAttribution } from '$lib/data/regimenEpisode';
 import type { DoseEvent, DoseRoute, DoseStatus, EpisodeEndReason, InjectionVehicle, PauseReason } from '$lib/data/types';
@@ -203,7 +203,7 @@ export const doseRowTitle = (
   drug: string | null,
   dose: Pick<DoseEvent, 'dose' | 'doseUnit' | 'route'>,
   separator = ' · '
-): string => `${drug ? `${drug} ` : ''}${dose.dose} ${dose.doseUnit}${separator}${routeLabel(dose.route)}`;
+): string => `${drug ? `${drug} ` : ''}${fmtAmountText(dose.dose)} ${dose.doseUnit}${separator}${routeLabel(dose.route)}`;
 
 /** Which episode a dose row is attributed to, in the wording the row's
     trailing edge and an auto-logged row's second line both use - the two must not word it differently, so this is the one
