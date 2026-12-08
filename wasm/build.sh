@@ -1,8 +1,9 @@
 #!/bin/bash
-# Builds the three WebAssembly modules engender ships from their upstream
-# sources with Debian trixie's emscripten 3.1.69, so F-Droid can rebuild
-# them and get the same bytes. Runs as any user on Debian trixie with the
-# packages in debian-packages installed. scripts/wasm.mjs runs it.
+# Builds the WebAssembly modules engender ships from their upstream
+# sources with Debian trixie's emscripten 3.1.69 and clang 17, so F-Droid
+# can rebuild them and get the same bytes. Runs as any user on Debian
+# trixie with the packages in debian-packages installed. scripts/wasm.mjs
+# runs it.
 #
 # usage: build.sh <output directory>
 set -euo pipefail
@@ -43,7 +44,7 @@ clone() { # url commit dir
 
 mkdir -p "$out"
 find "$out" -mindepth 1 -delete
-dpkg-query -W -f '${Package} ${Version}\n' emscripten binaryen clang-19 lld-19 llvm-19 > "$out/toolchain.txt"
+dpkg-query -W -f '${Package} ${Version}\n' emscripten binaryen clang-19 lld-19 llvm-19 clang-17 lld-17 > "$out/toolchain.txt"
 
 # SQLite3 Multiple Ciphers 2.2.4 on SQLite 3.50.4, built by SQLite's own
 # ext/wasm makefile the way sqlite3mc's release builds it: the cipher
@@ -128,6 +129,22 @@ git -C openjpeg apply ../pdfjs-openjpeg/0001-Add-support-for-buffer-based-stream
   emmake make -j"$jobs" openjp2
   INPUT=$work/pdfjs-openjpeg/src OUTPUT=$out OPENJPEG=$work/openjpeg sh "$work/pdfjs-openjpeg/compile.sh"
 ) > "$work/openjpeg.log" 2>&1 || { tail -n 40 "$work/openjpeg.log"; exit 1; }
+
+# hash-wasm 4.12.0, built by its own makefile with clang 17 as its releases
+# are, which gives the same bytes as the base64 copies in its dist. The
+# makefile names the /app directory of upstream's Docker image. clang runs
+# wasm-opt over its output whenever PATH has one, and binaryen above puts
+# one in /usr/bin while upstream's image has none. So make gets a PATH of
+# clang 17, the linker under the name Debian's clang calls it by, and the
+# two other tools the makefile runs.
+cd "$work"
+clone https://github.com/Daninet/hash-wasm.git 373b796205ab55fb4a657374dad6ea589bf75815 hash-wasm
+sed -i "s#/app/#$work/hash-wasm/#g" hash-wasm/scripts/Makefile-clang
+mkdir -p hash-wasm/wasm "$work/hash-wasm-bin"
+ln -s /usr/bin/wasm-ld-17 /usr/bin/sha1sum /usr/bin/stat "$work/hash-wasm-bin/"
+PATH=/usr/lib/llvm-17/bin:$work/hash-wasm-bin /usr/bin/make -C hash-wasm -f scripts/Makefile-clang all \
+  > "$work/hash-wasm.log" 2>&1 || { tail -n 40 "$work/hash-wasm.log"; exit 1; }
+cp -r hash-wasm/wasm "$out/hash-wasm"
 
 cd "$out"
 if grep -rlF "$work" .; then

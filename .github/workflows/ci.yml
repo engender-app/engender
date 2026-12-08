@@ -59,10 +59,11 @@ jobs:
           node-version-file: .nvmrc
       - run: node scripts/screenshots.mjs --check
 
-  # SQLite, the Tesseract core and pdf.js's OpenJPEG decoder, built from
-  # source with Debian's Emscripten (wasm/build.sh) in place of npm's copies,
-  # so F-Droid can rebuild the same bytes. Every job that installs the npm
-  # dependencies takes this build through .github/actions/wasm.
+  # SQLite, the Tesseract core, pdf.js's OpenJPEG decoder and hash-wasm,
+  # built from source with Debian's Emscripten and clang (wasm/build.sh) in
+  # place of npm's copies, so F-Droid can rebuild the same bytes. Every job
+  # that installs the npm dependencies takes this build through
+  # .github/actions/wasm.
   wasm:
     name: WebAssembly from source
     needs: screenshots
