@@ -48,6 +48,8 @@ public class PhotoFilesTest {
         String stem = "a".repeat(196);
         assertTrue(PhotoFiles.isCanonicalName(stem + ".jpg"));
         assertFalse(PhotoFiles.isCanonicalName(stem + "a.jpg"));
-        assertFalse(PhotoFiles.isCanonicalName("\u00e9".repeat(98) + ".jpg"));
+        // Two bytes each in UTF-8: 98 of them plus ".jpg" is exactly 200 bytes.
+        assertTrue(PhotoFiles.isCanonicalName("\u00e9".repeat(98) + ".jpg"));
+        assertFalse(PhotoFiles.isCanonicalName("\u00e9".repeat(99) + ".jpg"));
     }
 }
