@@ -199,10 +199,22 @@ export async function verifyGatesSayWhatHappened(report = (line) => console.log(
     assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute('data-key')), true, 'focus left the pad after a wrong PIN');
     report('focus stays on the pad after a wrong PIN');
 
-    /* The wait's rail is always in the layout, so a throttle notice arriving moves nothing. */
-    const railHeight = await page.evaluate(() => document.querySelector('[data-pin-pad] ~ .pin-wait')?.getBoundingClientRect().height ?? 0);
-    assert.ok(railHeight >= 3, `the wait's room is not reserved on an idle pad (rail ${railHeight}px)`);
-    report("an idle PIN gate already holds the wait notice's room");
+    /* The wait's rail is always there and takes no room, so a throttle notice arriving moves
+       nothing and an idle pad carries nothing extra: taking it out of the page leaves the
+       status line where it was. */
+    const rail = await page.evaluate(() => {
+      const bar = document.querySelector('[data-pin-pad] ~ .pin-wait');
+      const line = document.querySelector('[data-pin-status]');
+      if (!bar || !line) return null;
+      const with_ = line.getBoundingClientRect().top;
+      bar.style.display = 'none';
+      const without = line.getBoundingClientRect().top;
+      bar.style.display = '';
+      return { height: bar.getBoundingClientRect().height, moved: with_ - without };
+    });
+    assert.ok(rail && rail.height >= 3, `an idle pad has no wait rail (${JSON.stringify(rail)})`);
+    assert.ok(Math.abs(rail.moved) < 0.5, `the wait rail takes room on an idle pad (status line ${rail.moved}px lower)`);
+    report("an idle PIN gate holds the wait rail without giving it room");
 
     /* A gate arrives with its pad at full ink: a pad that mounts greyed and darkens is a colour step on every lock. */
     await scene(page, 'boot-failure-unknown');
