@@ -4,7 +4,7 @@
 
    Days are epoch days (ADR-0001) and months are month keys, `year * 12 + month`, so a month
    step is `+ 1` and never a Date rolling over. */
-import { FIRST_EPOCH_DAY, MAX_FUTURE_EPOCH_DAYS, epochDayFromLocalDate, localDateFromEpochDay } from '../data/epochDay';
+import { FIRST_EPOCH_DAY, MAX_FUTURE_EPOCH_DAYS, epochDayFromCalendarDate, epochDayFromLocalDate, localDateFromEpochDay } from '../data/epochDay';
 
 export function monthKey(year: number, month: number): number {
   return year * 12 + month;
@@ -58,9 +58,8 @@ export function pickerRange(min: string | undefined, max: string | undefined, to
 export function parseIsoDate(text: string): number | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text.trim());
   if (!match) return null;
-  const [year, month, date] = [Number(match[1]), Number(match[2]) - 1, Number(match[3])];
-  if (month > 11 || date < 1 || date > daysIn(monthKey(year, month))) return null;
-  return epochDayFromLocalDate(new Date(year, month, date));
+  /* Not `new Date(year, ...)`: it reads years 0 to 99 as 1900 to 1999. */
+  return epochDayFromCalendarDate(Number(match[1]), Number(match[2]), Number(match[3]));
 }
 
 /** The same day of the month in another month, pulled back to that
