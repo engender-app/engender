@@ -8,7 +8,7 @@
 
 import { tick } from 'svelte';
 
-import { carryBlind } from './fieldBlind';
+import { CARRIED_RINGS, carryBlind } from './fieldBlind';
 import { endScreenArrival } from './reveal';
 import { holdUntilPainted } from './paintHold';
 import { isReducedMotion } from './tokens';
@@ -27,6 +27,20 @@ const SUN_ROUTES = new Set(['/', '/settings']);
     the first, so the app cut in and the opening then replayed over the app itself. The
     later commit replaces the earlier one instead, and the one transition commits it. */
 const pending = new WeakMap<Document, { commit: () => void; done: Promise<void> }>();
+
+/** The opening on screen, per document, which a lock reads before it ends it. */
+const running = new WeakMap<Document, ViewTransition>();
+
+/** What a lock found of an opening it ended: the gate comes back from there. */
+export interface InterruptedOpening {
+  /** The field's edge as drawn, in px. */
+  edge: number | null;
+  /** How far the gate's page had faded, 1 to 0. */
+  page: number;
+  /** How far each of the gate's rings had closed, by index; absent where it had not. */
+  rings: Record<number, number>;
+}
+let interrupted: InterruptedOpening | null = null;
 
 
 /**
@@ -75,9 +89,20 @@ export function openApp(
   const holdSun =
     !!doc.querySelector('[data-gate-frame][data-gate-sun]') &&
     SUN_ROUTES.has(doc.defaultView?.location.pathname ?? '');
-  const blind = carryBlind(doc, { holdSun });
+  /* Reduced motion gives up the movement and keeps a crossfade (DIRECTION.md, "Substitute,
+     never delete"): the settled gate into the settled app, once, as one picture over
+     --dur-crossfade. With the blind carried and its durations clamped to 1ms, the field cut
+     to Today's, Today's tab bar and wordmark stood on the gate's pad, and the root, screen and
+     field-part fades that the clamp cannot reach ran one after another for about 200ms. So
+     nothing is carried or named: app.css turns every name off under data-open-reduce. */
+  const reduce = isReducedMotion(doc);
+  const blind = reduce ? null : carryBlind(doc, { holdSun });
   const root = doc.documentElement;
+  /* The colour the gate's field is painted, read before the commit can change it: a
+     disguised gate is grey and the app it opens onto wears the flag. */
+  const fromField = fieldColour(doc, doc.querySelector<HTMLElement>('[data-gate-frame] [data-field-blind]'));
   root.dataset.nav = PATTERN;
+  if (reduce) root.dataset.openReduce = '';
 
   const opening = { commit, done: Promise.resolve() };
   pending.set(doc, opening);
@@ -90,9 +115,23 @@ export function openApp(
          what this callback resolving hands the browser. */
       await tick();
     } finally {
-      blind.swap();
+      blind?.swap();
+    }
+    if (!blind) return;
+    /* The field is one surface, so a field that changes colour on the way in changes it
+       smoothly: the gate's colour stays under the incoming blind while that fades in over
+       it (app.css, data-open-tint). As two photographs the new one was simply on top, so a
+       disguised unlock turned the field from grey to the flag in one frame. */
+    const toField = fieldColour(
+      doc,
+      [...doc.querySelectorAll<HTMLElement>('[data-field-blind]')].find((el) => el.style?.viewTransitionName === 'blind') ?? null
+    );
+    if (fromField && toField && fromField !== toField) {
+      root.style.setProperty('--open-field-from', fromField);
+      root.dataset.openTint = '';
     }
   });
+  running.set(doc, transition);
 
   /* `ready` rejects too when the transition is skipped, and nothing reads it
      but this. */
@@ -101,8 +140,10 @@ export function openApp(
      the compositor ran the wordmark's fade on through it while the field and the pages,
      pinned to the main thread, stood still, so the word showed on the gate's field before
      anything else had moved. */
+  /* Reduced motion's crossfade is held too: 120ms is about one late raster, and the whole of
+     it could otherwise pass on frames the WebView never showed. */
   void transition.ready.then(() => {
-    if (platform() === 'android' && !isReducedMotion()) holdUntilPainted(doc);
+    if (platform() === 'android') holdUntilPainted(doc);
   }, () => {});
   opening.done = transition.finished
     /* A transition superseded by another - a lock landing on the frame the
@@ -113,8 +154,12 @@ export function openApp(
        run on it. */
     .catch(() => {})
     .finally(() => {
+      if (running.get(doc) === transition) running.delete(doc);
       delete root.dataset.nav;
-      blind.release();
+      delete root.dataset.openTint;
+      delete root.dataset.openReduce;
+      root.style.removeProperty('--open-field-from');
+      blind?.release();
       /* The screen has stopped moving, so anything that lands from here on
          is a change within it rather than part of it arriving. Said out loud
          because this arrival outlasts the arrival window by more than twice
@@ -125,6 +170,52 @@ export function openApp(
       endScreenArrival();
     });
   return opening.done;
+}
+
+/**
+ * Reads what an opening still running is showing, for a lock that is about to end it.
+ *
+ * A lock unmounts the app the opening is fading in, and the browser ends a transition whose
+ * incoming elements have gone, so the opening stops on the next frame wherever it had got
+ * to. The gate it locks onto was drawn at rest, so the gate's page, faded nearly out, came
+ * back whole in one frame and the field's edge jumped 14px back to the gate's. Read here,
+ * before the lock commits, the gate takes it (`takeInterruptedOpening`) and returns from
+ * what was on screen. Nothing is read where no opening is running, which is every lock but
+ * one that lands inside an unlock's first half second.
+ */
+export function interruptOpening(doc: Document | undefined = globalThis.document): void {
+  interrupted = null;
+  const win = doc?.defaultView;
+  if (!doc || !win || !running.has(doc) || doc.documentElement.dataset.nav !== PATTERN) return;
+  const read = (pseudo: string) => win.getComputedStyle(doc.documentElement, pseudo);
+  const number = (value: string) => {
+    const n = parseFloat(value);
+    return Number.isFinite(n) ? n : null;
+  };
+  const rings: Record<number, number> = {};
+  for (let i = 0; i < CARRIED_RINGS; i++) {
+    if (number(read(`::view-transition-group(sun-a-${i})`).height) === null) continue;
+    const scale = number(read(`::view-transition-old(sun-a-${i})`).scale);
+    if (scale !== null && scale < 1) rings[i] = scale;
+  }
+  interrupted = {
+    edge: number(read('::view-transition-group(field)').height),
+    page: number(read('::view-transition-old(screen)').opacity) ?? 1,
+    rings
+  };
+}
+
+/** What `interruptOpening` read, once: the gate that mounts next takes it. */
+export function takeInterruptedOpening(): InterruptedOpening | null {
+  const taken = interrupted;
+  interrupted = null;
+  return taken;
+}
+
+/** A field paint's computed colour, or null where there is none to read. */
+function fieldColour(doc: Document, paint: HTMLElement | null): string | null {
+  if (!paint) return null;
+  return doc.defaultView?.getComputedStyle(paint).backgroundColor || null;
 }
 
 /**
