@@ -220,6 +220,10 @@ try {
   // Done while Home was off screen: crosses on the way back; the shown one does not.
   await page.locator(ROW('milestones')).click();
   await page.waitForURL(/transition\/milestones/);
+  /* The address changes when the navigation starts. Going back before the
+     screen has changed left Home's address over the Milestones screen. */
+  await page.locator('[data-manage-eras]').waitFor();
+  await page.waitForFunction(() => !document.documentElement.dataset.nav);
   await write('addEpisode');
   const back = await sample('regimen', 900, () => page.goBack());
   await page.waitForSelector(`${ROW('regimen')}[data-done]`);
