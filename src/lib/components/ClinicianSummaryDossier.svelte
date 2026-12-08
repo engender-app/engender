@@ -457,6 +457,9 @@
         {m.exposure_regimen_days_note()}
       </p>
     {/if}
+    {#if !exposure.doseTotals.length && !exposure.routeDays.length && !exposure.regimenDays.length}
+      <p class="dossier-empty-note">{m.clinician_summary_doses_empty()}</p>
+    {/if}
   </section>
 {/snippet}
 
