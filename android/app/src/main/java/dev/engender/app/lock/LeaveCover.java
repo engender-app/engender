@@ -1,5 +1,8 @@
 package dev.engender.app.lock;
 
+import android.content.Context;
+import android.content.SharedPreferences;
+
 /**
  * Cover the window before Android takes a task snapshot when a lock
  * is configured. The JS gate may paint too late. MainActivity owns
@@ -57,6 +60,24 @@ public final class LeaveCover {
 
     public static int ground() {
         return ground;
+    }
+
+    private static final String PREFS = "leave_cover";
+    private static final String KEY_GROUND = "ground";
+
+    /** Keeps the last ground the page reported, so the next process can paint its window and
+        WebView in the page's own colours before the page has run. A ground that does not parse
+        is not kept. */
+    public static void remember(Context context, String groundHex) {
+        Integer parsed = parseGround(groundHex);
+        if (parsed == null) return;
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (prefs.getInt(KEY_GROUND, 0) != parsed) prefs.edit().putInt(KEY_GROUND, parsed).apply();
+    }
+
+    /** The kept ground, or `fallback` before the page has reported one. */
+    public static int remembered(Context context, int fallback) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_GROUND, fallback);
     }
 
     static Integer parseGround(String hex) {
