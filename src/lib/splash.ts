@@ -3,12 +3,15 @@
    body background. Waiting for the destination avoids fading to an
    empty page while first-run navigation starts.
 
-   Wait for held reads, their arrival animations and three fast frames
-   before fading. The flag sun's entrance is the one arrival not waited for. The WebView's first GPU work can stall the transition.
+   Wait for held reads and three fast frames before fading. Android also
+   waits for the arrivals those reads start, apart from the flag sun's
+   entrance; on the web they play during the fade. The WebView's first
+   GPU work can stall the transition.
    A cap covers a hidden tab or a device that never settles. answerSplash
    uses a timer so cleanup also runs when transitionend never fires. */
 
 import { afterQuickFrames } from './motion/quickFrames';
+import { isNative } from './platform';
 
 /** Longer than the slowest handover in app.html. */
 const REMOVE_AFTER_MS = 800;
@@ -50,8 +53,13 @@ function leave(doc: Document, splash: HTMLElement): void {
   }, REMOVE_AFTER_MS);
 }
 
+/** The web lets the arrivals play as the screen fades in. Android waits
+    for them: with a full Home its WebView dropped frames inside the fade
+    when they overlapped it, gaps of 18 and 34 ms in 2 of 5 cold starts
+    against 11 ms at most with the wait. */
 function whenSettled(doc: Document, view: Window, go: () => void): void {
-  afterQuickFrames(view, go, { count: QUICK_FRAMES, capMs: HOLD_CAP_MS, busy: () => stillArriving(doc) });
+  const busy = isNative() ? () => stillArriving(doc) : () => !!doc.querySelector(HELD_READS);
+  afterQuickFrames(view, go, { count: QUICK_FRAMES, capMs: HOLD_CAP_MS, busy });
 }
 
 /** A held read, or a finite animation still running on the screen; loops

@@ -7,6 +7,10 @@ import { MARK_SEAM, MARK_SUN_X, MARK_SUN_Y, MARK_TILE, MARK_TILE_RADIUS } from '
 import { holdModulePreloads } from '../../../src/lib/document/holdModulePreloads.ts';
 import { answerSplash, splashMayLeave } from '../../../src/lib/splash.ts';
 
+/* Android unless a test says otherwise: it keeps the longer hold. */
+const platform = vi.hoisted(() => ({ native: true }));
+vi.mock('../../../src/lib/platform.ts', () => ({ isNative: () => platform.native }));
+
 const html = readFileSync(new URL('../../../src/app.html', import.meta.url), 'utf8');
 const palettesCss = readFileSync(new URL('../../../src/lib/theme/palettes.css', import.meta.url), 'utf8');
 
@@ -260,6 +264,41 @@ describe('the handover', () => {
     play(83, 100, 116, 133);
     expect(classes.has('is-leaving')).toBe(true);
     vi.useRealTimers();
+  });
+
+  /* On the web the arrivals held the mark about 0.4 s for something nobody saw. */
+  it('on the web, does not wait for the arrivals that answered reads start', () => {
+    vi.useFakeTimers();
+    platform.native = false;
+    try {
+      const { doc, classes, play } = handoverDoc({ reads: false, arriving: 530 });
+      answerSplash(doc);
+      play(0, 16, 33);
+      expect(classes.has('is-leaving')).toBe(false);
+      play(50);
+      expect(classes.has('is-leaving')).toBe(true);
+    } finally {
+      platform.native = true;
+      vi.useRealTimers();
+    }
+  });
+
+  it('on the web, still waits for held reads', () => {
+    vi.useFakeTimers();
+    platform.native = false;
+    try {
+      const screen = { reads: true, arriving: 530 };
+      const { doc, classes, play } = handoverDoc(screen);
+      answerSplash(doc);
+      play(0, 16, 33, 50, 66);
+      expect(classes.has('is-leaving')).toBe(false);
+      screen.reads = false;
+      play(83, 100, 116, 133);
+      expect(classes.has('is-leaving')).toBe(true);
+    } finally {
+      platform.native = true;
+      vi.useRealTimers();
+    }
   });
 
   it('crosses at the cap when the screen never settles or no frames come', () => {
