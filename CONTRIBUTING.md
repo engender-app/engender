@@ -48,6 +48,31 @@ npm run release:tag -- 1.2.3
 [Candidate evidence before publication](deploy/README.md#candidate-evidence-before-publication)
 explains what the record must hold for each kind of release.
 
+## Dependency bumps
+
+Two pins carry checksums, so a bump is not done until they are regenerated.
+
+Gradle: `android/gradle/verification-metadata.xml` holds a sha256 for every
+artifact the build resolves, and a changed or new one fails the build. After
+changing a version in `android/`, from `android/` with JDK 21 and after
+`npx cap sync android`:
+
+    ./gradlew --write-verification-metadata sha256 :app:assembleRelease \
+      :app:bundleRelease :app:assembleDebug :app:assembleDebugAndroidTest \
+      :app:testDebugUnitTest --max-workers=2 --no-daemon
+
+Review the diff: only the bumped artifacts should change.
+
+fastlane: `Gemfile` pins the version and `Gemfile.lock` carries a checksum per
+gem. Change the version by hand, then regenerate with Bundler 2.7.2 (for
+example in the `ruby:3.2.3` container, the Ruby of the CI runner):
+
+    gem install bundler -v 2.7.2 && bundle _2.7.2_ lock --add-checksums
+
+If `BUNDLED WITH` in the lockfile moves to another Bundler, change the version
+and the sha256 (`BUNDLER_SHA256`, from `gem fetch bundler -v X` checked against
+rubygems.org's index) in the `play-listing` job of `release.yml` to match.
+
 ## Test conventions
 
 See [Running tests](tests/README.md) for the suites and commands.

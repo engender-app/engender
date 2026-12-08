@@ -510,18 +510,22 @@ jobs:
         continue-on-error: true
         env:
           SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          BUNDLE_DEPLOYMENT: 'true'
+          BUNDLE_PATH: ${{ runner.temp }}/bundle
+          # Moves with BUNDLED WITH in Gemfile.lock (CONTRIBUTING.md).
+          BUNDLER_SHA256: 1decaf9e2e1acb91b6586a2925c8f3f6da2334a82731a62ff2ded1b83c283871
         run: |
           # The runner's Bundler (2.4.x) ignores the lockfile's CHECKSUMS
           # section, so fetch 2.7.2 and check its digest before installing
           # fastlane and its gems frozen, each against the lockfile checksum.
           gem fetch bundler -v 2.7.2
-          echo '1decaf9e2e1acb91b6586a2925c8f3f6da2334a82731a62ff2ded1b83c283871  bundler-2.7.2.gem' | sha256sum -c -
+          echo "$BUNDLER_SHA256  bundler-2.7.2.gem" | sha256sum -c -
           gem install --user-install --no-document ./bundler-2.7.2.gem
           PATH="$(ruby -e 'print Gem.user_dir')/bin:$PATH"
-          BUNDLE_DEPLOYMENT=true BUNDLE_PATH="$RUNNER_TEMP/bundle" bundle _2.7.2_ install
+          bundle _2.7.2_ install
           # Changelogs travel with the bundle's release, not the listing.
           # sync_image_upload replaces only images whose bytes changed.
-          BUNDLE_DEPLOYMENT=true BUNDLE_PATH="$RUNNER_TEMP/bundle" bundle _2.7.2_ exec fastlane supply \
+          bundle _2.7.2_ exec fastlane supply \
             --package_name dev.engender.app \
             --metadata_path fastlane/metadata/android \
             --skip_upload_apk true \
