@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
+const LIMITS = 'max_upload=$((100 * 1024 * 1024))\nmax_unpacked=$((256 * 1024 * 1024))';
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 
@@ -16,13 +17,15 @@ function receiver() {
   mkdirSync(trusted);
   mkdirSync(join(demo, 'releases'), { recursive: true });
   const script = readFileSync('deploy/receive-release.sh', 'utf8')
-    .replaceAll('/home/journal', root).replaceAll('/srv/engender-demo', demo).replaceAll('/usr/local/lib/engender', trusted);
+    .replaceAll('/home/journal', root).replaceAll('/srv/engender-demo', demo).replaceAll('/usr/local/lib/engender', trusted)
+    // Small limits, so an oversized fixture costs kilobytes rather than the real 100 and 256 MiB.
+    .replace(LIMITS, 'max_upload=4096\nmax_unpacked=16384');
   for (const name of ['journal-release.mjs', 'app-version.mjs']) {
     writeFileSync(join(trusted, name), readFileSync(`scripts/${name}`, 'utf8').replaceAll('/home/journal', root));
   }
   const run = (kind = 'valid', digestOf: 'archive' | 'other' | 'none' = 'archive', { mode = '', version = '1.2.3' } = {}) => {
     const archive = execFileSync('python3', ['-c', `
-import gzip, io, json, sys, tarfile
+import gzip, io, json, os, sys, tarfile
 kind = sys.argv[1]
 files = {
     'index.html': 'release document',
@@ -36,11 +39,17 @@ if kind == 'traversal':
     files['../../escaped'] = 'escaped'
 if kind == 'incomplete':
     del files['index.html']
+if kind == 'oversized-upload':
+    # Random bytes do not compress, so the upload itself passes the limit.
+    files['fonts/noise.bin'] = os.urandom(8192)
+if kind == 'oversized-unpacked':
+    # Zeros compress to almost nothing: a small upload that unpacks past the limit.
+    files['fonts/zeros.bin'] = bytes(65536)
 # gzip writes the time into its header unless told otherwise, and an upload
 # repeated in another second would then name a different release directory.
 with gzip.GzipFile(fileobj=sys.stdout.buffer, mode='wb', mtime=0) as gz, tarfile.open(fileobj=gz, mode='w|') as archive:
     for name, text in files.items():
-        data = text.encode()
+        data = text if isinstance(text, bytes) else text.encode()
         member = tarfile.TarInfo(name if kind == 'traversal' else './' + name)
         member.size = len(data)
         member.mode = 0o644
@@ -79,6 +88,24 @@ describe('trusted deployment receiver', () => {
     if (kind === 'code') expect(rejected.stderr).toContain('only the web bundle');
     expect(readlinkSync(join(root, 'current'))).toBe(target);
     expect(existsSync(join(root, 'escaped'))).toBe(false);
+  });
+
+  it('carries the size limits the tests shrink', () => {
+    expect(readFileSync('deploy/receive-release.sh', 'utf8')).toContain(LIMITS);
+  });
+
+  it.each([
+    ['oversized-upload', 'upload is larger than'],
+    ['oversized-unpacked', 'unpacks to more than'],
+  ])('refuses an %s archive without switching the active release', (kind, message) => {
+    const { root, run } = receiver();
+    expect(run().status).toBe(0);
+    const target = readlinkSync(join(root, 'current'));
+    const rejected = run(kind);
+    expect(rejected.status).not.toBe(0);
+    expect(rejected.stderr).toContain(message);
+    expect(readlinkSync(join(root, 'current'))).toBe(target);
+    expect(readdirSync(root).filter((name) => name.startsWith('.incoming-'))).toEqual([]);
   });
 
   it.each(['other', 'none'] as const)('refuses an archive whose digest is %s than the one passed with the upload, without switching', (digestOf) => {

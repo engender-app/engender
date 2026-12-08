@@ -14,7 +14,17 @@ exec 9>.deploy.lock
 flock -w 120 9
 upload=$(mktemp -d .incoming-XXXXXXXX)
 trap 'rm -rf "$upload"' EXIT
-cat > "$upload/archive.tar.gz"
+
+# This host also runs other services, so an upload must not be able to fill
+# its disk. The 1.3.2 web bundle is 25 MB packed and 37 MB unpacked; the
+# limits leave about four times that, for the upload and for what it unpacks to.
+max_upload=$((100 * 1024 * 1024))
+max_unpacked=$((256 * 1024 * 1024))
+head -c $((max_upload + 1)) > "$upload/archive.tar.gz"
+if (( $(stat -c %s "$upload/archive.tar.gz") > max_upload )); then
+  echo "Refused: the upload is larger than $max_upload bytes" >&2
+  exit 1
+fi
 
 # The digest the build job recorded arrives with the upload (the CI side runs
 # `ssh ... sha256:<digest>`; a forced command sees it as SSH_ORIGINAL_COMMAND).
@@ -32,18 +42,22 @@ if [[ "$actual" != "$expected" ]]; then
 fi
 
 mkdir "$upload/build"
-python3 - "$upload" <<'PY'
+python3 - "$upload" "$max_unpacked" <<'PY'
 from pathlib import Path, PurePosixPath
 import sys
 import tarfile
 
 directory = Path(sys.argv[1])
+max_unpacked = int(sys.argv[2])
 # What a web build holds at its top level besides plain files. Anything else,
 # scripts/ for one, is not part of the bundle and is refused. A new build
 # directory has to be added here when the receiver is reinstalled.
 BUNDLE_DIRECTORIES = {'_app', 'fonts', 'icons', 'pdf-fonts', 'tesseract'}
 with tarfile.open(directory / 'archive.tar.gz') as archive:
-    for member in archive.getmembers():
+    members = archive.getmembers()
+    if sum(member.size for member in members) > max_unpacked:
+        raise SystemExit(f'Refused: the archive unpacks to more than {max_unpacked} bytes')
+    for member in members:
         path = PurePosixPath(member.name)
         if not (member.isfile() or member.isdir()):
             raise ValueError('Deployment archive must contain only regular files and directories')

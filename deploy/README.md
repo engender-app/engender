@@ -291,7 +291,10 @@ Update these scripts as an administrator when deployment logic changes;
 uploads contain only static build files. The receiver rejects an archive whose
 digest is not the one passed with the upload, then links, special files, paths
 that leave the release directory and top-level directories a web build does not
-have (scripts/, for one), before anything is switched. Reinstall
+have (scripts/, for one), before anything is switched. It also refuses an
+upload over 100 MiB and one that unpacks to more than 256 MiB, about four
+times the current bundle; raise both in the script if the bundle grows near
+them. Reinstall
 the receiver after this change: the old one expects a `build/` prefix and no
 digest.
 Give `journal` a Bash login
