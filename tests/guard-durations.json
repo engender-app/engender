@@ -96,6 +96,7 @@
     "milestone-celebration-check": 30,
     "regimen-editor-check": 16.43,
     "document-import-check": 14.12,
+    "unplayable-media-pickers": 8,
     "lab-entry-check": 17.73,
     "wear-entry-check": 6,
     "leave-lock-check": 11.66,
@@ -264,6 +265,9 @@
     ],
     "document-import-check": [
       14.12
+    ],
+    "unplayable-media-pickers": [
+      8
     ],
     "lab-entry-check": [
       17.73

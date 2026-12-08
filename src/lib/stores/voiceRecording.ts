@@ -14,6 +14,7 @@
 import { captureChainOf, deviceFromUserAgent } from '$lib/audio/captureChain';
 import { chooseFiles } from '$lib/data/fileDialog';
 import { VIDEO_SIZE_CEILING } from '$lib/data/videoNotes/limits';
+import { playableDurationMs } from '$lib/data/media/playable';
 import { refuseAudioOverBudget } from '../data/media/audio-budget';
 import { MediaBudgetError } from '../data/media/budget';
 import { m } from '$lib/paraglide/messages';
@@ -239,6 +240,12 @@ export async function pickRecording(): Promise<Uint8Array | null> {
   } catch (error) {
     if (!(error instanceof MediaBudgetError)) throw error;
     toast(m.recording_too_long());
+    return null;
+  }
+  /* The header scan lets through what it does not recognise, and so does a
+     zero-byte file: playback is the test that matters. */
+  if ((await playableDurationMs(file, 'audio')) == null) {
+    toast(m.recording_not_audio());
     return null;
   }
   return bytes;
