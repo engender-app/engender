@@ -294,6 +294,9 @@ export function makeLabsArea(driver: SqliteDriver, regimen: RegimenArea): LabsAr
        saved with no draw time could never be given one afterwards, since the hours figure
        that unlocks would never be derived. */
     async upsertResult(input) {
+      if (!Number.isFinite(input.value) || input.value < 0 || input.value > Number.MAX_SAFE_INTEGER) {
+        throw new RangeError('lab value must be finite, not negative and at most Number.MAX_SAFE_INTEGER');
+      }
       const draw: LabDraw = { epochDay: input.epochDay, drawTime: input.drawTime ?? null };
       const fields = [input.analyte, input.value, input.unit ?? '', input.note ?? '', input.provider ?? ''];
       const cost = normalizeCost(input.cost);

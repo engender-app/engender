@@ -295,7 +295,7 @@ try {
       await fieldOrder(['lab-analyte', 'lab-custom-analyte', 'lab-value', 'lab-unit', 'lab-provider', 'lab-date', 'lab-time', 'lab-note']);
       assert.equal(await page.getByRole('combobox', { name: copy.labs_analyte_label, exact: true }).count(), 1);
       assert.equal(await page.getByRole('textbox', { name: copy.labs_custom_label, exact: true }).count(), 1);
-      assert.equal(await page.getByRole('spinbutton', { name: copy.labs_value_label, exact: true }).count(), 1);
+      assert.equal(await page.getByRole('textbox', { name: copy.labs_value_label, exact: true }).count(), 1);
       assert.equal(await page.locator('#lab-value-hint').innerText(), copy.labs_invalid_value);
       await capture(`${locale}-${zoom}x-manual-requirements`);
       const save = await page.locator('[data-save-lab]').boundingBox();

@@ -11,6 +11,7 @@
   import { readReserve, rememberReserve } from '$lib/data/homeReserve';
   import { m } from '$lib/paraglide/messages';
   import DatePicker from '$lib/components/DatePicker.svelte';
+  import AmountInput from '$lib/components/AmountInput.svelte';
   import { journal, liveList, liveQuery } from '$lib/data/live/journal.svelte';
   import { writer } from '$lib/stores/attempt.svelte';
   import { toast } from '$lib/stores/toasts.svelte';
@@ -383,7 +384,7 @@
      the reminder already set stays, rather than being deleted with the
      toggle still on. */
   const reminderHoursOf = (editor: Editor): number | null | undefined =>
-    isWeb ? undefined : editor.reminderEnabled ? (editor.reminderHours ?? undefined) : null;
+    isWeb ? undefined : editor.reminderEnabled ? (Number.isFinite(editor.reminderHours) ? editor.reminderHours : undefined) : null;
 
 
   const fmtDayLong = (epochDay: number) => fmtDay(epochDay, { day: 'numeric', month: 'long', year: 'numeric' });
@@ -632,13 +633,10 @@
             </Field>
             <Field label={m.wear_session_duration_label()} id="wear-duration">
               {#snippet children(id)}
-                <input
+                <AmountInput
                   class="input"
-                  type="number"
-                  step="any"
                   {id}
                   name="wear-duration"
-                  inputmode="decimal"
                   placeholder={m.wear_session_duration_placeholder()}
                   bind:value={editor.durationHours}
                 />
@@ -686,13 +684,10 @@
           <div class="disclosed" transition:disclose>
             <Field label={m.wear_session_reminder_hours_label()} id="wear-reminder-hours">
               {#snippet children(id)}
-                <input
+                <AmountInput
                   class="input"
-                  type="number"
-                  step="any"
                   {id}
                   name="wear-reminder-hours"
-                  inputmode="decimal"
                   bind:value={editor.reminderHours}
                 />
               {/snippet}

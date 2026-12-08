@@ -1,5 +1,6 @@
 <script module lang="ts">
   import { journal } from '$lib/data/live/journal.svelte';
+  import { parseDecimal } from '$lib/data/numbers';
   import { toast } from '$lib/stores/toasts.svelte';
   import { m } from '$lib/paraglide/messages';
   import type { RegimenEpisode } from '$lib/data/types';
@@ -211,8 +212,8 @@
   let episodeRequirements = $derived([
     ...(episodeRangeInverted ? [m.era_conflict_inverted()] : []),
     ...(!editor?.drug.trim() ? [m.regimen_drug_required()] : []),
-    ...(!Number.isFinite(parseFloat(String(editor?.dose ?? ''))) ? [m.dose_amount_required()]
-      : parseFloat(String(editor?.dose)) < 0 ? [m.dose_amount_not_negative()] : [])
+    ...(!Number.isFinite(parseDecimal(editor?.dose)) ? [m.dose_amount_required()]
+      : parseDecimal(editor?.dose) < 0 ? [m.dose_amount_not_negative()] : [])
   ]);
 
   /* The editor sheet's own close and a navigation away from the screen
@@ -257,7 +258,7 @@
       drug: draft.drug.trim(),
       drugClass: draft.drugClass,
       ester: draft.ester.trim() || null,
-      dose: parseFloat(String(draft.dose)),
+      dose: parseDecimal(draft.dose),
       doseUnit: draft.doseUnit.trim(),
       route: draft.route.trim(),
       interval: regimenIntervalToStore(draft.interval, draft.storedInterval),
@@ -362,7 +363,7 @@
         : { kind: 'weekdays', weekdays: schedule.weekdays };
     const doseAmounts =
       schedule.doseAmounts.length > 0
-        ? schedule.doseAmounts.map((amount) => ({ dose: parseFloat(String(amount.dose)), doseUnit: amount.doseUnit.trim() }))
+        ? schedule.doseAmounts.map((amount) => ({ dose: parseDecimal(amount.dose), doseUnit: amount.doseUnit.trim() }))
         : null;
     return {
       recurrence,
@@ -514,7 +515,7 @@
         <div class="cd-endpoints">
           <Field label={m.dose_label()} id="regimen-dose">
             {#snippet children(id, _hint, touched)}
-              <input class="input" type="number" {id} name="regimen-dose" placeholder={m.dose_amount_placeholder()} inputmode="decimal" aria-invalid={touched && !Number.isFinite(parseFloat(String(editor!.dose)))} aria-describedby="regimen-episode-requirements" bind:value={editor!.dose} />
+              <input class="input" type="text" {id} name="regimen-dose" autocomplete={journalTextAutocomplete()} placeholder={m.dose_amount_placeholder()} inputmode="decimal" aria-invalid={touched && !Number.isFinite(parseDecimal(editor!.dose))} aria-describedby="regimen-episode-requirements" bind:value={editor!.dose} />
             {/snippet}
           </Field>
           <Field label={m.unit_label()} id="regimen-dose-unit">
@@ -708,12 +709,13 @@
                         <span class="field">
                           <input
                             class="input"
-                            type="number"
+                            type="text"
+                            autocomplete={journalTextAutocomplete()}
                             inputmode="decimal"
                             data-amount-dose={index}
                             aria-label={m.dose_label()}
                             onblur={() => leftDose.add(amount)}
-                            aria-invalid={leftDose.has(amount) && !Number.isFinite(parseFloat(String(amount.dose)))}
+                            aria-invalid={leftDose.has(amount) && !Number.isFinite(parseDecimal(amount.dose))}
                             aria-describedby="regimen-schedule-requirements"
                             bind:value={amount.dose}
                           />

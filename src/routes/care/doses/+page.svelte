@@ -33,6 +33,7 @@
   import TimePicker from '$lib/components/TimePicker.svelte';
   import { journal, liveQuery } from '$lib/data/live/journal.svelte';
   import { DOSE_LOG_WINDOW_DAYS, NO_DOSE_LOG, readDoseLog } from '$lib/data/doseLogReads';
+  import { parseDecimal } from '$lib/data/numbers';
   import { doseInputOfDraft, draftOfDose, draftTimestamp, draftWithDrug, newDoseDraft, type DoseDraft } from '$lib/data/doseDraft';
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { activeEpisodesAt, sameDrug } from '$lib/data/regimenEpisode';
@@ -355,11 +356,11 @@
   });
 
   let editorHasAmount = $derived(editor !== null && (editor.status === 'skipped'
-    ? isNonNegativeDoseAmount(parseFloat(editor.dose))
-    : isPositiveDoseAmount(parseFloat(editor.dose))));
+    ? isNonNegativeDoseAmount(parseDecimal(editor.dose))
+    : isPositiveDoseAmount(parseDecimal(editor.dose))));
   /* A typed negative amount, on the dose or on the scheduled one of a changed dose. */
-  let editorAmountNegative = $derived(editor !== null && (parseFloat(editor.dose) < 0 ||
-    (editor.status === 'changed' && parseFloat(editor.scheduledDose) < 0)));
+  let editorAmountNegative = $derived(editor !== null && (parseDecimal(editor.dose) < 0 ||
+    (editor.status === 'changed' && parseDecimal(editor.scheduledDose) < 0)));
   let editorAmountText = $derived(
     editor && editorHasAmount ? `${editor.dose} ${editor.doseUnit}`.trim() : m.dose_label()
   );
@@ -416,10 +417,14 @@
      it exists for. Nor can a new dose while several episodes are active
      and none has been picked - that is exactly the ambiguity this ticket
      keeps the saved dose attributed to the drug the person chose. */
+  /* A changed dose's scheduled amount that is typed but is not a number the app can keep. Blank is allowed: it means "as scheduled". */
+  let editorScheduledUnreadable = $derived(editor !== null && editor.status === 'changed' &&
+    editor.scheduledDose.trim() !== '' && !Number.isFinite(parseDecimal(editor.scheduledDose)));
   let editorCanSave = $derived(
     editor !== null &&
       editorHasAmount &&
       !editorAmountNegative &&
+      !editorScheduledUnreadable &&
       (!editorIsInjection || editor.injectionSite !== '') &&
       (!editorIsTopical || editor.applicationSite !== '') &&
       (!editorNeedsDrugPick || editor.drug !== '')
@@ -788,8 +793,8 @@
               <div class="dose-amount">
                 <input
                   class="dose-amount-num"
-                  type="number"
-                  step="any"
+                  type="text"
+                  autocomplete={journalTextAutocomplete()}
                   id="dose-amount"
                   name="dose-amount"
                   inputmode="decimal"
@@ -926,7 +931,9 @@
                     {#snippet children(id)}
                       <input
                         class="input"
-                        type="number"
+                        type="text"
+                        autocomplete={journalTextAutocomplete()}
+                        aria-invalid={editorScheduledUnreadable}
                         {id}
                         name="dose-scheduled-amount"
                         inputmode="decimal"
@@ -1019,6 +1026,7 @@
           <!-- The amount comes with the drug where a regimen sets one, so it
                is not asked for while the drug still is. -->
           {#if editorAmountNegative}<p transition:disclose|local>{m.dose_amount_not_negative()}</p>
+          {:else if editorHasAmount && editorScheduledUnreadable}<p transition:disclose|local>{m.dose_amount_required()}</p>
           {:else if !editorHasAmount && !editorNeedsDrugPick}<p transition:disclose|local>{editor.status === 'skipped' ? m.dose_amount_required() : m.dose_amount_positive_required()}</p>{/if}
           {#if editorNeedsDrugPick}<p transition:disclose|local>{m.dose_drug_required()}</p>{/if}
           {#if editorIsInjection && !editor.injectionSite}<p transition:disclose|local>{m.dose_injection_site_required()}</p>{/if}
@@ -1237,13 +1245,6 @@
   .dose-amount-num {
     flex: 2;
     width: 0;
-    appearance: textfield;
-  }
-
-  .dose-amount-num::-webkit-outer-spin-button,
-  .dose-amount-num::-webkit-inner-spin-button {
-    appearance: none;
-    margin: 0;
   }
 
   .dose-amount-unit {
