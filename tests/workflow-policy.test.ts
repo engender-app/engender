@@ -112,7 +112,7 @@ describe('red-team C1: workflow policy', () => {
     for (const { name, st } of list) expect(st, name).toContain('persist-credentials: false');
   });
 
-  it.fails('red-team gap C1: every actions/checkout in ci.yml sets persist-credentials: false', () => {
+  it('red-team gap C1: every actions/checkout in ci.yml sets persist-credentials: false', () => {
     const list = checkouts('ci.yml');
     expect(list.length).toBeGreaterThan(0);
     for (const { name, st } of list) expect(st, name).toContain('persist-credentials: false');
