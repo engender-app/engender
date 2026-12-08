@@ -1257,20 +1257,22 @@ export function makeEntriesArea(
     },
 
     async restoreEntry(id) {
-      const current = (await driver.query<{ note: string | null }>(
-        'SELECT note FROM entry WHERE id = ? AND trashed_at IS NOT NULL',
+      const current = (await driver.query<{ note: string | null; trashed_at: number | null }>(
+        'SELECT note, trashed_at FROM entry WHERE id = ?',
         [id]
       ))[0];
-      if (!current) {
-        const exists = (await driver.query<{ id: number }>('SELECT id FROM entry WHERE id = ?', [id])).length > 0;
-        return exists ? 'restored' : 'not-found';
-      }
+      if (!current) return 'not-found';
+      if (current.trashed_at === null) return 'restored';
       return await driver.transaction(async (driver) => {
         const result = await driver.run(
           'UPDATE entry SET trashed_at = NULL, updated_at = ? WHERE id = ? AND trashed_at IS NOT NULL',
           [now(), id]
         );
-        if (result.changes === 0) return 'not-found' as const;
+        if (result.changes === 0) {
+          // Someone else restored it, or the purge took it, since the read above.
+          const row = await driver.query<{ id: number }>('SELECT id FROM entry WHERE id = ?', [id]);
+          return row.length > 0 ? ('restored' as const) : ('not-found' as const);
+        }
         await indexEntry(driver, id, current.note ?? '');
         return 'restored' as const;
       });

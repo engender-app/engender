@@ -1421,6 +1421,7 @@ test('a restore that lands between the purge read and its delete wins', async ()
   const expired = Date.now() - TRASH_WINDOW_DAYS * 24 * 60 * 60 * 1000 - 1;
   db.raw.prepare('UPDATE entry SET trashed_at = ? WHERE id = ?').run(expired, id);
 
+  // The `trashed_at <= ?` read without `id IN` is the purge's list of expired ids.
   // The restore lands right after the purge read the expired ids, before its delete.
   let restored = false;
   const racing = Object.create(db) as typeof db;
