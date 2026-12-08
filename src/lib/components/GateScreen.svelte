@@ -21,6 +21,8 @@
     title,
     unlock = false,
     children,
+    ways,
+    waysNote,
     ...rest
   }: {
     title: string;
@@ -28,6 +30,13 @@
         Only an unlock draws the sun, and only without disguise. */
     unlock?: boolean;
     children: Snippet;
+    /** The ways out that are not a way in (screens.css, .gate-foot): forget the
+        secret, use a recovery key, go back. One row under a hairline, which also
+        takes the problem report when it is offered. */
+    ways?: Snippet;
+    /** A line of small print under that row, such as when the journal
+        locks again. */
+    waysNote?: Snippet;
     /** The gate's own attributes: its walkthrough handle, mostly. */
     [attribute: string]: unknown;
   } = $props();
@@ -37,7 +46,14 @@
      its title's height (screens.css sizes it to the sun only behind
      `data-gate-sun`). */
   let sun = $derived(gateDrawsFlag({ unlock, disguised: prefs.disguise }));
+  let offersReport = $derived(lastCrash.failedStartsBefore >= 2);
 </script>
+
+{#snippet reportOffer(alone: boolean)}
+  {#await import('./GateReportOffer.svelte') then { default: GateReportOffer }}
+    {#if alone}<div class="gate-report"><GateReportOffer /></div>{:else}<GateReportOffer />{/if}
+  {/await}
+{/snippet}
 
 <div class="screen screen-gate" data-gate-frame data-gate-sun={sun ? '' : undefined}
   style:--field={prefs.disguise ? 'var(--surface-2)' : undefined}
@@ -97,11 +113,18 @@
     <div class="gate-page step-field-below">
       {@render children()}
       <!-- After two starts in a row that never got into the app, any gate offers the
-           problem report (support/lastCrash.svelte.ts). -->
-      {#if lastCrash.failedStartsBefore >= 2}
-        {#await import('./GateReportOffer.svelte') then { default: GateReportOffer }}
-          <GateReportOffer />
-        {/await}
+           problem report (support/lastCrash.svelte.ts): in the row of ways out where the
+           gate has one, on its own under the gate where it does not. -->
+      {#if ways}
+        <div class="gate-foot">
+          <div class="gate-ways">
+            {@render ways()}
+            {#if offersReport}{@render reportOffer(false)}{/if}
+          </div>
+          {@render waysNote?.()}
+        </div>
+      {:else if offersReport}
+        {@render reportOffer(true)}
       {/if}
     </div>
   </div>

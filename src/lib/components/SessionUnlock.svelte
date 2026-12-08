@@ -290,14 +290,16 @@
     </div>
   {/if}
 
-  <div class="gate-foot">
+  {#snippet ways()}
     <button class="btn btn-ghost" data-forgot onclick={() => (resetOpen = true)}>
       <span>{wayOut}</span>
     </button>
+  {/snippet}
+  {#snippet waysNote()}
     {#if prefs.lockAfter !== 'restart'}
       <p class="gate-note" data-session-lock-note>{lockAfterNote[prefs.lockAfter]()}</p>
     {/if}
-  </div>
+  {/snippet}
 </GateScreen>
 
 <Sheet bind:open={resetOpen} title={wayOut}>

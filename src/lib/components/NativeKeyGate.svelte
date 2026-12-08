@@ -192,7 +192,7 @@
       {/if}
     </div>
 
-    <div class="gate-foot">
+    {#snippet ways()}
       {#if recoveryKeyPresence.exists}
         <button class="btn btn-ghost" data-use-recovery-key onclick={() => (usingRecoveryKey = true)}>
           <span>{m.rke_open()}</span>
@@ -201,7 +201,7 @@
       <button class="btn btn-ghost" data-forgot-key onclick={() => (resetOpen = true)}>
         <span>{m.ak_forgot()}</span>
       </button>
-    </div>
+    {/snippet}
   </GateScreen>
 {/if}
 
