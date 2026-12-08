@@ -2174,7 +2174,17 @@ html[data-a11y-motion='reduce'] .sun i { animation: none; }
   55% { transform: translateX(-4px); }
   75% { transform: translateX(2px); }
 }
+/* The same keyframes under a second name: the row is one element, so a second refusal
+   restarts the shake by switching name rather than by being re-created. */
+@keyframes pin-refuse-again {
+  from, to { transform: none; }
+  15% { transform: translateX(-7px); }
+  35% { transform: translateX(6px); }
+  55% { transform: translateX(-4px); }
+  75% { transform: translateX(2px); }
+}
 .pin-dots.is-refused { animation: pin-refuse var(--dur-slow) var(--ease-out); }
+.pin-dots.is-refused[data-refusal='again'] { animation-name: pin-refuse-again; }
 
 /* The wait, as a length. The seconds are already on the status line and
    they are the information; this is the shape of them, so a glance answers
@@ -2190,7 +2200,13 @@ html[data-a11y-motion='reduce'] .sun i { animation: none; }
    the container's stretch and sizes it to its content instead - which took
    the pad from 280px to the width of three digits and this rail, whose only
    child is 100% of it, to nothing at all. */
-.pin-wait { height: 3px; width: 100%; max-width: 200px; margin: var(--space-5) auto var(--space-3); }
+.pin-wait {
+  height: 3px; width: 100%; max-width: 200px; margin: var(--space-5) auto var(--space-3);
+  /* Always in the layout, so a wait starting or ending moves nothing; only its opacity says
+     there is one. */
+  opacity: 0; transition: opacity var(--dur-fast) var(--ease-out);
+}
+.pin-wait.is-on { opacity: 1; }
 .pin-wait i {
   background: var(--danger);
   /* Runs itself down rather than being handed a width per tick, so a
@@ -2200,11 +2216,13 @@ html[data-a11y-motion='reduce'] .sun i { animation: none; }
 }
 @keyframes pin-wait-drain {
   from { transform: scaleX(1); }
-  to { transform: none; }
+  to { transform: scaleX(0); }
 }
-html[data-a11y-motion='reduce'] .pin-wait { display: none; }
+/* Hidden rather than removed under reduced motion: the room stays, so the pad does not
+   move when a wait starts. The seconds on the status line carry it. */
+html[data-a11y-motion='reduce'] .pin-wait { visibility: hidden; transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  .pin-wait { display: none; }
+  .pin-wait { visibility: hidden; transition: none; }
 }
 
 .pin-pad {
@@ -2244,7 +2262,7 @@ html[data-a11y-motion='reduce'] .pin-wait { display: none; }
 .pin-key:disabled:active { transform: none; }
 /* Disabled while the gate reads the stored wait, which is a few frames and no refusal: the
    keys stay at full ink so the pad does not arrive greyed and darken as it is enabled. */
-.pin-pad.is-loading .pin-key:disabled { opacity: 1; }
+.pin-pad[data-loading] .pin-key:disabled { opacity: 1; }
 /* The short form (rule 14): under 640px tall - a raised keyboard's
    remainder, and what a 320px phone has at rest - the keys drop to 48, the
    touch floor, and the dots come in closer. 216px of pad rather than 260,

@@ -9,8 +9,7 @@
      mounted it, because those differ per job while the pad itself never does.
 
      Its motion is the half of the system that belongs on a screen met under stress: dots
-     filling as a response to a press, a shake keyed to the refusal count so it plays once
-     per refusal rather than once per mount, and nothing that arrives or leaves. */
+     filling as a response to a press, a shake that plays once per refusal rather than once per mount, and nothing that arrives or leaves. */
 
   import { m } from '$lib/paraglide/messages';
   import { PIN_LENGTH } from '$lib/crypto/params';
@@ -55,22 +54,23 @@
   {m.pin_progress({ typed: String(value.length), total: String(PIN_LENGTH) })}
 </span>
 
-<!-- Keyed on the refusal count so a wrong PIN gets a fresh row and the
-     shake plays once per refusal rather than once per mount. -->
-{#key refusals}
-  <div
-    class="pin-dots"
-    class:is-refused={refusals > 0}
-    aria-hidden="true"
-  >
-    {#each Array.from({ length: PIN_LENGTH }) as _, i (i)}<span
-        class="pin-dot"
-        class:is-filled={i < value.length}
-      ></span>{/each}
-  </div>
-{/key}
+<!-- The row is one element for the life of the pad, so a wrong PIN's dots empty by the
+     dots' own transition rather than being replaced by an empty row. The shake replays
+     per refusal by alternating between two identically-keyed animations: changing
+     `animation-name` restarts it, and nothing is torn down. -->
+<div
+  class="pin-dots"
+  class:is-refused={refusals > 0}
+  data-refusal={refusals % 2 === 1 ? 'again' : undefined}
+  aria-hidden="true"
+>
+  {#each Array.from({ length: PIN_LENGTH }) as _, i (i)}<span
+      class="pin-dot"
+      class:is-filled={i < value.length}
+    ></span>{/each}
+</div>
 
-<div class="pin-pad" data-pin-pad class:is-waiting={disabled && !loading} class:is-loading={loading}>
+<div class="pin-pad" data-pin-pad class:is-waiting={disabled && !loading} data-loading={loading || undefined}>
   {#each ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as n (n)}
     <button class="pin-key" data-key={n} {disabled} onclick={() => press(n)}>{n}</button>
   {/each}

@@ -17,7 +17,7 @@
   import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
   import { beginSessionUnlock } from '$lib/stores/lock.svelte';
   import { announce } from '$lib/stores/announcer.svelte';
-  import { crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { statusIn, statusOut } from '$lib/motion/statusLine';
   import type { Snippet } from 'svelte';
   import PinPad from './PinPad.svelte';
 
@@ -91,16 +91,6 @@
   function fail(message: string) {
     error = message;
     announce(message, true);
-  }
-
-  function enterStatus(_node: Element) {
-    const reduced = isReducedMotion();
-    return {
-      duration: reduced ? crossfadeDuration() : motionDuration('--dur-fast'),
-      css: (t: number) => reduced
-        ? `opacity: ${0.96 + 0.04 * t}`
-        : `transform: translateY(${(1 - t) * 4}px)`
-    };
   }
 
   function tickWait() {
@@ -223,20 +213,19 @@
 
 <PinPad bind:value={pin} disabled={busy || waitMs > 0} loading={reading} {refusals} onComplete={submit} {aux} />
 
-{#if waitMs > 0}
-  <!-- The seconds on the line below are the information; this is their shape.
-       Keyed on the total so a second penalty restarts the drain rather than
-       continuing the first one's. -->
-  {#key waitTotalMs}
-    <div class="rail pin-wait" aria-hidden="true"><i style={`--wait:${waitTotalMs}ms`}></i></div>
-  {/key}
-{/if}
+<!-- The seconds on the line below are the information; this is their shape. Always drawn,
+     and shown by opacity, so the notice arriving and leaving moves nothing: the room is
+     reserved. Keyed on the total so a second penalty restarts the drain rather than
+     continuing the first one's. -->
+<div class="rail pin-wait" class:is-on={waitMs > 0} aria-hidden="true">
+  {#if waitMs > 0}{#key waitTotalMs}<i style={`--wait:${waitTotalMs}ms`}></i>{/key}{/if}
+</div>
 
 <p class="pin-status small" {...{ [statusHandle]: status }}>
   <span class="pin-status-reserve" aria-hidden="true">{m.pin_access_unavailable()}</span>
   <span class="pin-status-reserve" aria-hidden="true">{m.pin_storage_full()}</span>
   {#key status}
-    <span in:enterStatus>
+    <span in:statusIn out:statusOut>
       {#if authenticating}
         {m.pp_decrypting()}
       {:else if waitMs > 0}
