@@ -368,6 +368,21 @@ For explicit non-release checks only:
 node scripts/journal-release.mjs deploy /path/to/uploaded/build --allow-development-version
 ```
 
+## Host monitor
+
+`deploy/monitor/` holds the operator monitor that runs on the VPS every
+minute. It checks the journal's `release.json`, the stats dashboard and the
+co-hosted app's health endpoint, certificate expiry, disk use, failed units
+and a pending reboot, mails only what changed since the last run, and pings
+Healthchecks so a host that stops running it is noticed from outside. It does
+not check what the live files contain; that check runs off the host.
+
+Install `engender-monitor.py` as root-owned, mode 644 under
+`/usr/local/lib/engender/`, and the two units under `/etc/systemd/system/`,
+then `systemctl daemon-reload` and `systemctl enable --now
+engender-monitor.timer`. Its settings live in `/etc/engender/monitor.env`
+(root-only, mode 600); the script's docstring lists the variables.
+
 ## Rollback command
 
 Named rollback:
