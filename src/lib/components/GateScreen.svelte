@@ -142,21 +142,24 @@
 </div>
 
 <style>
-  /* The ways out sit side by side and wrap when they do not fit. Half a button's padding on
-     each side puts a full one between two labels, and the row's own inset keeps the first
-     label where a lone button's sits. The buttons come from each gate's own snippet, hence
-     :global. The problem report is not a way out of this gate but of the app, so it keeps
-     to the far end of the row. */
+  /* The ways out sit side by side and wrap when they do not fit. Each label sits on the
+     gate's text edge, in line with the note under it and the body above: a button keeps
+     half its padding as touch room on each side, and the row reaches that far past the
+     page's edges so the first label starts and the last one ends where the text does.
+     Half a padding on each side also leaves a full one between two labels. The buttons
+     come from each gate's own snippet, hence :global. The problem report is not a way out
+     of this gate but of the app, so it keeps to the far end of the row. */
   .gate-ways {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     row-gap: var(--space-2);
-    padding-inline-start: var(--space-3);
+    margin-inline: calc(-1 * var(--space-3));
   }
   .gate-ways > :global(.btn) { padding-inline: var(--space-3); }
   .gate-ways > :global(.gate-report-offer) { margin-inline-start: auto; }
   /* The problem report on a gate with no ways out: a block, so the button sits at its own
-     width under the gate, as the foot's buttons do. */
-  .gate-report { margin-top: var(--space-2); }
+     width under the gate, its label on the same text edge. */
+  .gate-report { margin: var(--space-2) 0 0 calc(-1 * var(--space-3)); }
+  .gate-report > :global(.btn) { padding-inline: var(--space-3); }
 </style>
