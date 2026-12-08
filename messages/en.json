@@ -34,7 +34,7 @@
   "adherence_unmatched_heading": "Logged outside the schedule",
   "adherence_unmatched_note": "Taken during a pause, or more often than the schedule expects.",
   "agenda_more": "{count} more this month",
-  "ak_biometrics_changed": "Fingerprint unlock is paused, for example because a fingerprint was added on this phone. Use your device PIN to open the journal.",
+  "ak_biometrics_changed": "Fingerprint unlock is paused. Use your device PIN to open the journal.",
   "ak_biometrics_off": "Turn fingerprint unlock back on?",
   "ak_biometrics_on": "Fingerprint unlock is on again.",
   "ak_biometrics_turn_on": "Turn on",
