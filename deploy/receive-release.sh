@@ -16,10 +16,11 @@ upload=$(mktemp -d .incoming-XXXXXXXX)
 trap 'rm -rf "$upload"' EXIT
 
 # This host also runs other services, so an upload must not be able to fill
-# its disk. The 1.3.2 web bundle is 25 MB packed and 37 MB unpacked; the
-# limits leave about four times that, for the upload and for what it unpacks to.
+# its disk or its inodes. The 1.3.2 web bundle is 25 MB packed, 37 MB and
+# 1090 entries unpacked; the limits are about 4, 7 and 9 times that.
 max_upload=$((100 * 1024 * 1024))
 max_unpacked=$((256 * 1024 * 1024))
+max_members=10000
 head -c $((max_upload + 1)) > "$upload/archive.tar.gz"
 if (( $(stat -c %s "$upload/archive.tar.gz") > max_upload )); then
   echo "Refused: the upload is larger than $max_upload bytes" >&2
@@ -42,19 +43,22 @@ if [[ "$actual" != "$expected" ]]; then
 fi
 
 mkdir "$upload/build"
-python3 - "$upload" "$max_unpacked" <<'PY'
+python3 - "$upload" "$max_unpacked" "$max_members" <<'PY'
 from pathlib import Path, PurePosixPath
 import sys
 import tarfile
 
 directory = Path(sys.argv[1])
 max_unpacked = int(sys.argv[2])
+max_members = int(sys.argv[3])
 # What a web build holds at its top level besides plain files. Anything else,
 # scripts/ for one, is not part of the bundle and is refused. A new build
 # directory has to be added here when the receiver is reinstalled.
 BUNDLE_DIRECTORIES = {'_app', 'fonts', 'icons', 'pdf-fonts', 'tesseract'}
 with tarfile.open(directory / 'archive.tar.gz') as archive:
     members = archive.getmembers()
+    if len(members) > max_members:
+        raise SystemExit(f'Refused: the archive holds more than {max_members} entries')
     if sum(member.size for member in members) > max_unpacked:
         raise SystemExit(f'Refused: the archive unpacks to more than {max_unpacked} bytes')
     for member in members:

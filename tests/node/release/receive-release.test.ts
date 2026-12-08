@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-const LIMITS = 'max_upload=$((100 * 1024 * 1024))\nmax_unpacked=$((256 * 1024 * 1024))';
+const LIMITS = 'max_upload=$((100 * 1024 * 1024))\nmax_unpacked=$((256 * 1024 * 1024))\nmax_members=10000';
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 
@@ -18,8 +18,8 @@ function receiver() {
   mkdirSync(join(demo, 'releases'), { recursive: true });
   const script = readFileSync('deploy/receive-release.sh', 'utf8')
     .replaceAll('/home/journal', root).replaceAll('/srv/engender-demo', demo).replaceAll('/usr/local/lib/engender', trusted)
-    // Small limits, so an oversized fixture costs kilobytes rather than the real 100 and 256 MiB.
-    .replace(LIMITS, 'max_upload=4096\nmax_unpacked=16384');
+    // Small limits, so an oversized fixture costs kilobytes rather than the real ones.
+    .replace(LIMITS, 'max_upload=4096\nmax_unpacked=16384\nmax_members=100');
   for (const name of ['journal-release.mjs', 'app-version.mjs']) {
     writeFileSync(join(trusted, name), readFileSync(`scripts/${name}`, 'utf8').replaceAll('/home/journal', root));
   }
@@ -45,6 +45,10 @@ if kind == 'oversized-upload':
 if kind == 'oversized-unpacked':
     # Zeros compress to almost nothing: a small upload that unpacks past the limit.
     files['fonts/zeros.bin'] = bytes(65536)
+if kind == 'too-many-members':
+    # Empty files cost no bytes but each takes an inode and a block on the host.
+    for i in range(200):
+        files[f'fonts/empty-{i}'] = b''
 # gzip writes the time into its header unless told otherwise, and an upload
 # repeated in another second would then name a different release directory.
 with gzip.GzipFile(fileobj=sys.stdout.buffer, mode='wb', mtime=0) as gz, tarfile.open(fileobj=gz, mode='w|') as archive:
@@ -97,6 +101,7 @@ describe('trusted deployment receiver', () => {
   it.each([
     ['oversized-upload', 'upload is larger than'],
     ['oversized-unpacked', 'unpacks to more than'],
+    ['too-many-members', 'more than 100 entries'],
   ])('refuses an %s archive without switching the active release', (kind, message) => {
     const { root, run } = receiver();
     expect(run().status).toBe(0);

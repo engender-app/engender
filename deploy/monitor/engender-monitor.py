@@ -10,6 +10,10 @@ Settings come from the environment (EnvironmentFile, root-only):
 SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM, MAIL_TO,
 HC_URL (optional, https only), MONITOR_CERT_MIN_DAYS (default 14),
 MONITOR_DISK_MAX_PCT (default 85).
+
+Other services on the same host are watched through two space-separated
+lists, so their names stay out of this repository:
+MONITOR_EXTRA_HEALTH_URLS (each must answer 200) and MONITOR_EXTRA_CERT_HOSTS.
 """
 
 import json
@@ -33,9 +37,8 @@ HTTP_CHECKS = [
     # (name, url, accepted status codes)
     ("journal release.json", "https://journal.engender.app/release.json", {200}),
     ("stats dashboard", "https://stats.engender.app/gc/", {200, 303}),
-    ("zabka backend", "http://127.0.0.1:8000/health", {200}),
-]
-CERT_HOSTS = ["journal.engender.app", "stats.engender.app", "zabkozbior.barankiewicz.dev"]
+] + [(url, url, {200}) for url in os.environ.get("MONITOR_EXTRA_HEALTH_URLS", "").split()]
+CERT_HOSTS = ["journal.engender.app", "stats.engender.app"] + os.environ.get("MONITOR_EXTRA_CERT_HOSTS", "").split()
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
