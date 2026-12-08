@@ -915,6 +915,18 @@ or saved-question deletion replace the completed route through
 the app's navigation depth aligned. Ordinary Back still uses `smartBack`
 to return to the opening source; saving an existing tryout stays in place.
 
+Back and open surfaces. Android's hardware Back closes the top sheet, picker or
+confirmation before it navigates (`dismissActiveOverlay` in
+[overlayLock.ts](src/lib/components/overlayLock.ts)). On the web the same
+module keeps one shared history entry, the cover, while any surface is open:
+browser Back pops it and dismisses the top surface, and the cover is taken off
+again once the last surface is gone and the router is quiet. It reuses
+SvelteKit's history index, so the router ignores its pops, and `smartBack`
+steps over it. A sheet with typed text asks Discard / Keep editing first, on
+Back, Escape and the scrim ([Sheet.svelte](src/lib/components/Sheet.svelte));
+record sheets ask through their own guard. See the web Back ADR draft in
+`docs/adr`.
+
 Journal keeps its browsed month and recent-day limit per history depth in
 `navigation/journalVisit.ts`. It captures before retained-door deactivation
 and restores before activation or the web route's first render. Fresh forward
