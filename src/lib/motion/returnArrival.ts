@@ -7,7 +7,7 @@
    fan, toasts, presses) are something the person started and keep playing, as
    do overlays and endless loops such as breathing. */
 
-import { motionDuration } from './tokens';
+import { crossfadeDuration, isReducedMotion, motionDuration } from './tokens';
 
 /** Past the fade itself, for the reads that answer behind it. */
 const SLACK_MS = 100;
@@ -15,7 +15,8 @@ const OVERLAY = 'dialog, [role="dialog"], [data-sheet], [aria-live]';
 
 /** Settles the return's entrances until the fade is over, then calls `done`. */
 export function settleReturnArrival(root: HTMLElement, done: () => void): () => void {
-  const ms = motionDuration('--dur-med') + SLACK_MS;
+  /* Under reduced motion the fade runs on --dur-crossfade instead (app.css). */
+  const ms = (isReducedMotion() ? crossfadeDuration() : motionDuration('--dur-med')) + SLACK_MS;
   const until = performance.now() + ms;
   let frame = 0;
   const sweep = () => {

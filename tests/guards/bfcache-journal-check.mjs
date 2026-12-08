@@ -195,7 +195,7 @@ async function restore({ forward = false, elapsed = 0 } = {}) {
 }
 /* A return arrives once, as a single fade of the root: no frame steps its opacity by more than
    0.6, and no screen plays a CSS entrance of its own (before, during or after the fade).
-   `cut` is the reduced-motion return: the root comes back without a half state. */
+   Reduced motion keeps the fade over --dur-crossfade, so the same holds there. */
 async function assertQuietReturn(kind) {
   await page.waitForTimeout(1600);
   const { samples, played } = await page.evaluate(() => ({ samples: window.historyProof.returnSamples, played: [...window.historyProof.returnPlayed] }));
@@ -203,11 +203,8 @@ async function assertQuietReturn(kind) {
   let step = 0;
   for (let i = 1; i < samples.length; i++) step = Math.max(step, Math.abs(samples[i].opacity - samples[i - 1].opacity));
   const half = samples.filter((sample) => sample.opacity > 0.05 && sample.opacity < 0.95).length;
-  if (kind === 'cut') assert.ok(half <= 1, `reduced motion cuts the app back in (${half} half-faded frames)`);
-  else {
-    assert.ok(step <= 0.6, `the app fades back in instead of cutting in (largest opacity step ${step.toFixed(2)})`);
-    assert.ok(half >= 3, `the fade is drawn (${half} half-faded frames)`);
-  }
+  assert.ok(step <= 0.6, `the app fades back in instead of cutting in (largest opacity step ${step.toFixed(2)})`);
+  assert.ok(half >= 3, `the fade is drawn (${half} half-faded frames)`);
   assert.deepEqual(played, [], 'no screen plays its entrance over the restored app');
   console.log(`PASS ${kind} return replays nothing`, JSON.stringify({ step: +step.toFixed(2), half, played: played.length }));
 }
@@ -292,7 +289,7 @@ try {
   console.log('PASS real navigation respects timed lock; elapsed clock advanced at real pagehide');
   // Reduced motion: the same return is a clean cut.
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await restore(); await ready(); await assertQuietReturn('cut'); await calendar();
+  await restore(); await ready(); await assertQuietReturn('reduced-motion'); await calendar();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await timing('five-minutes');
   await restore({ elapsed: 61_000 }); await ready(); await calendar();
