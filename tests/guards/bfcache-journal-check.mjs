@@ -51,6 +51,21 @@ await page.addInitScript(() => {
   for (const type of ['pagehide', 'pageshow']) window.addEventListener(type, (event) => {
     window.historyProof.events.push([type, event.persisted]);
   });
+  // Per-frame look at the app root for 1.5 s after each restore: how it comes back.
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    const samples = window.historyProof.returnSamples = [];
+    const end = performance.now() + 1500;
+    const frame = () => {
+      const root = document.querySelector('[data-app-root]');
+      const running = root ? root.getAnimations({ subtree: true }).filter((animation) =>
+        animation.constructor.name !== 'CSSTransition' && animation.animationName !== 'app-return' &&
+        animation.playState === 'running' && animation.effect.getComputedTiming().iterations !== Infinity) : [];
+      samples.push({ opacity: root ? Number(getComputedStyle(root).opacity) : 1, running: running.length });
+      if (performance.now() < end) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
   const NativeWorker = Worker;
   window.Worker = class extends NativeWorker {
     constructor(...args) {
@@ -173,6 +188,19 @@ async function restore({ forward = false, elapsed = 0 } = {}) {
   assert.ok(proof.events.some(([type, persisted]) => type === 'pagehide' && persisted));
   console.log('PASS actual BFCache restoration', JSON.stringify(proof));
 }
+/* An unlocked return arrives once: the root fades in (no frame steps its opacity by more than
+   0.6), and no screen replays its own entrance over the visible app. */
+async function assertQuietReturn() {
+  await page.waitForTimeout(1600);
+  const samples = await page.evaluate(() => window.historyProof.returnSamples);
+  assert.ok(samples.length > 30, 'the return was sampled');
+  let step = 0;
+  for (let i = 1; i < samples.length; i++) step = Math.max(step, Math.abs(samples[i].opacity - samples[i - 1].opacity));
+  assert.ok(step <= 0.6, `the app fades back in instead of cutting in (largest opacity step ${step.toFixed(2)})`);
+  const replayed = samples.filter((sample) => sample.opacity > 0.99 && sample.running > 0).length;
+  assert.equal(replayed, 0, 'no screen plays its entrance over the restored app');
+  console.log('PASS unlocked return fades in once and replays nothing', JSON.stringify({ step: +step.toFixed(2), replayed }));
+}
 async function unlock() {
   await page.locator('[data-applock]').waitFor();
   assert.equal(await page.locator('[data-nav-item]').count(), 0, 'locked journal has no route chrome');
@@ -249,7 +277,7 @@ try {
     await page.reload(); if (production) await coldUnlock(page); await ready(); await calendar();
   }
   await timing('one-minute');
-  await restore(); await ready(); await calendar();
+  await restore(); await ready(); await assertQuietReturn(); await calendar();
   await restore({ elapsed: 61_000 }); await unlock(); await calendar();
   console.log('PASS real navigation respects timed lock; elapsed clock advanced at real pagehide');
   await timing('five-minutes');
