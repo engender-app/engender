@@ -43,6 +43,20 @@
     aux?: Snippet;
   } = $props();
 
+  /* A key that is disabled while an attempt is judged drops the focus it holds to the body.
+     The pad remembers the last key focus was on and takes it back when it is enabled again,
+     if nothing else has claimed it since, so a keyboard or switch user stays on the pad
+     after a wrong PIN. The keys keep the real `disabled` attribute: the pad refuses input
+     while busy or waiting by it. */
+  let lastKey: HTMLElement | null = null;
+  $effect(() => {
+    if (disabled || !lastKey) return;
+    const key = lastKey;
+    lastKey = null;
+    if (key.isConnected && !key.hasAttribute('disabled') && (!document.activeElement || document.activeElement === document.body))
+      key.focus({ preventScroll: true });
+  });
+
   function press(key: string) {
     if (disabled || value.length >= PIN_LENGTH) return;
     value += key;
@@ -70,7 +84,10 @@
     ></span>{/each}
 </div>
 
-<div class="pin-pad" data-pin-pad class:is-waiting={disabled && !loading} data-loading={loading || undefined}>
+<div
+  class="pin-pad"
+  data-pin-pad
+  onfocusin={(event) => (lastKey = event.target as HTMLElement)} class:is-waiting={disabled && !loading} data-loading={loading || undefined}>
   {#each ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as n (n)}
     <button class="pin-key" data-key={n} {disabled} onclick={() => press(n)}>{n}</button>
   {/each}
