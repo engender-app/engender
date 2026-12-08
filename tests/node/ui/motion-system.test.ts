@@ -1346,7 +1346,7 @@ describe('the field is a blind over the content', () => {
     const steps: number[] = [];
     for (const rule of rules(app)) {
       const ring = /view-transition-old\(sun-a-(\d+)\)/.exec(rule.prelude);
-      if (!ring || rule.context.length) continue;
+      if (!ring || rule.context.includes('@supports not (view-transition-class: a)')) continue;
       expect(rule.prelude, 'both sides on one beat').toContain(
         `::view-transition-new(sun-b-${ring[1]})`
       );
@@ -1902,14 +1902,18 @@ describe('setup picks a flag the way Settings does', () => {
 /* A WebView before Chromium 125 has no view-transition-class and drops a whole rule whose
    selector is `::view-transition-*(*.some-class)`. The opening then ran without the rule's
    z-index or animation: on Android WebView 124 the unlock's sun rings sat under the blind
-   and vanished in one frame. Every such rule needs the same declarations by name, inside
-   `@supports not (view-transition-class: a)`, for each name fieldBlind.ts gives the class. */
+   and vanished in one frame. Every such rule, in a shared sheet or a component's <style>,
+   needs the same declarations by name, inside `@supports not (view-transition-class: a)`,
+   for each name fieldBlind.ts gives the class. And the other way round: a by-name rule in
+   that block must mirror a class rule that still exists. */
 describe('view-transition-class rules have a by-name fallback', () => {
   const blind = readFileSync(join(root, 'src/lib/motion/fieldBlind.ts'), 'utf8');
   const count = (name: string) => Number(blind.match(new RegExp(`export const ${name} = (\\d+);`))?.[1]);
   const range = (n: number) => Array.from({ length: n }, (_, i) => i);
-  const parts = range(count('CARRIED_PARTS'));
-  const rings = range(count('CARRIED_RINGS'));
+  const partCount = count('CARRIED_PARTS');
+  const ringCount = count('CARRIED_RINGS');
+  const parts = range(partCount);
+  const rings = range(ringCount);
 
   /** The names a class stands for, on each side of the transition. */
   const NAMES: Record<string, Record<'group' | 'old' | 'new', string[]>> = {
@@ -1930,46 +1934,61 @@ describe('view-transition-class rules have a by-name fallback', () => {
     }
   };
 
-  const PSEUDO = /^(.*?)::view-transition-(group|old|new|image-pair)\(([^)]*)\)$/;
+  const PSEUDO = /^(.*?)::view-transition-([\w-]+)\(([^)]*)\)((?:::[\w-]+(?:\([^)]*\))?)*)$/;
   const FALLBACK = '@supports not (view-transition-class: a)';
   const squash = (body: string) => body.replace(/\s+/g, ' ').trim();
   const media = (context: string[]) => context.filter((c) => c !== FALLBACK).join(' | ');
+  const classOf = (arg: string) => arg.match(/^[*\w-]*\.([\w-]+)$/)?.[1];
 
-  const all = sheets.flatMap((sheet) => rules(sheet.css).map((rule) => ({ ...rule, path: sheet.path })));
+  const all = [...sheets, ...svelteStyleBlocks()].flatMap((sheet) =>
+    rules(sheet.css).map((rule) => ({ ...rule, path: sheet.path }))
+  );
   const selectors = (rule: Rule) => rule.prelude.split(',').map((s) => s.trim());
+  const keyOf = (rule: Rule, m: RegExpExecArray, name: string) =>
+    `${media(rule.context)}|${m[1]}|${m[2]}|${name}|${m[4]}`;
 
-  it('knows every class the app names', () => {
-    const used = new Set(
-      all.flatMap((rule) => selectors(rule).map((s) => PSEUDO.exec(s)?.[3].match(/\.([\w-]+)$/)?.[1]).filter(Boolean))
-    );
-    for (const cls of used) expect(Object.keys(NAMES), `no names listed for .${cls}`).toContain(cls as string);
-    expect(used.size).toBeGreaterThan(0);
+  it('reads the name counts from fieldBlind.ts', () => {
+    for (const n of [partCount, ringCount]) expect(Number.isInteger(n) && n > 0, `count ${n}`).toBe(true);
   });
 
-  it('repeats each *.class rule by name behind @supports not (view-transition-class)', () => {
+  it('repeats each *.class rule by name behind @supports not (view-transition-class), and nothing else', () => {
     const fallbacks = new Map<string, string[]>();
     for (const rule of all.filter((r) => r.context.includes(FALLBACK))) {
       for (const sel of selectors(rule)) {
         const m = PSEUDO.exec(sel);
         if (!m) continue;
-        const key = `${media(rule.context)}|${m[1]}|${m[2]}|${m[3]}`;
+        const key = keyOf(rule, m, m[3]);
         fallbacks.set(key, [...(fallbacks.get(key) ?? []), squash(rule.body)]);
       }
     }
 
-    const missing: string[] = [];
+    const problems: string[] = [];
+    const mirrored = new Set<string>();
+    let compared = 0;
     for (const rule of all.filter((r) => !r.context.includes(FALLBACK))) {
       for (const sel of selectors(rule)) {
         const m = PSEUDO.exec(sel);
-        const cls = m?.[3].match(/^[*\w-]*\.([\w-]+)$/)?.[1];
+        const cls = m && classOf(m[3]);
         if (!m || !cls) continue;
-        const kind = m[2] as 'group' | 'old' | 'new';
-        for (const name of NAMES[cls]?.[kind] ?? []) {
-          const have = fallbacks.get(`${media(rule.context)}|${m[1]}|${kind}|${name}`) ?? [];
-          if (!have.includes(squash(rule.body))) missing.push(`${rule.path}: ${sel} -> ${m[1]}::view-transition-${kind}(${name})`);
+        const names = NAMES[cls]?.[m[2] as 'group' | 'old' | 'new'];
+        if (!names) {
+          problems.push(`${rule.path}: ${sel} - no names listed for .${cls} on ::view-transition-${m[2]}`);
+          continue;
+        }
+        for (const name of names) {
+          const key = keyOf(rule, m, name);
+          mirrored.add(key);
+          compared++;
+          if (!(fallbacks.get(key) ?? []).includes(squash(rule.body))) {
+            problems.push(`${rule.path}: ${sel} - missing or different by name: ${m[1]}::view-transition-${m[2]}(${name})${m[4]}`);
+          }
         }
       }
     }
-    expect([...new Set(missing)].slice(0, 12), `${missing.length} by-name rules missing`).toEqual([]);
+    for (const key of fallbacks.keys()) {
+      if (!mirrored.has(key)) problems.push(`stale fallback with no class rule: ${key}`);
+    }
+    expect(compared, 'no class rule was compared').toBeGreaterThan(0);
+    expect([...new Set(problems)].slice(0, 12), `${problems.length} problems`).toEqual([]);
   });
 });

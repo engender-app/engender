@@ -994,12 +994,17 @@ html[data-blind-scroll='enter']::view-transition-new(blind) {
   from { opacity: var(--nil-opacity); transform: translateY(calc(-1 * var(--part-travel, 12px))); }
 }
 
-/* The same three rules by name, for a WebView without view-transition-class (before
-   Chromium 125, which is the emulator's 124 and above the app's floor of 104). There a
-   rule written for *.field-part is dropped whole, so the parts had no z-index and fell
-   under the blind: on the unlock into Today the wordmark was hidden under the field for
-   the whole opening and appeared in one frame at its end. fieldBlind names at most
-   CARRIED_PARTS parts per side. */
+/* Every rule written for a view-transition-class, by name, for a WebView without that
+   property (before Chromium 125: the emulator's 124, above the app's floor of 104). There a
+   rule written for *.field-part, *.sun-ring or *.sun-shared-ring is dropped whole. Parts
+   fell under the blind (the wordmark was hidden for the whole unlock into Today and
+   appeared in one frame at its end), and the gate's rings had no z-index and no close
+   animation, so the sun vanished in one frame. This block repeats the normal-path rules for
+   the field parts, the sun rings and the shared sun; fieldBlind names at most CARRIED_PARTS
+   parts and CARRIED_RINGS rings per side. The reduced-motion copies sit in a second block
+   after the reduced-motion rules, because at equal specificity the later rule wins.
+   tests/node/ui/motion-system.test.ts fails if a class rule has no copy here, or a copy
+   has no class rule. */
 @supports not (view-transition-class: a) {
   ::view-transition-group(fp-a-0),
   ::view-transition-group(fp-a-1),
@@ -1483,7 +1488,7 @@ html[data-a11y-motion='reduce']::view-transition-new(*.field-part) {
       animation-name: screen-fade-away, blind-lead;
       animation-duration: var(--dur-crossfade), var(--dur-slow) !important;
       animation-timing-function: linear, linear;
-      }
+    }
     ::view-transition-new(fp-b-0),
     ::view-transition-new(fp-b-1),
     ::view-transition-new(fp-b-2),
@@ -1501,7 +1506,7 @@ html[data-a11y-motion='reduce']::view-transition-new(*.field-part) {
       animation-delay: var(--dur-crossfade), 0s;
       animation-fill-mode: both;
       animation-timing-function: linear, linear;
-      }
+    }
   }
 }
 @keyframes screen-crossfade { from { opacity: var(--nil-opacity); } }
