@@ -169,7 +169,7 @@
     <p class="gate-body" data-legacy-refusal>{m.pp_legacy_refused_body()}</p>
   </GateScreen>
 {:else if screen === 'form'}
-  <GateScreen title={gateTitle} unlock={!choosingMode}>
+  <GateScreen title={gateTitle} unlock={!choosingMode} ways={!choosingMode && mode === 'unlock' ? unlockWays : undefined}>
     {#if choosingMode}
       <AccessModeSetup purpose="setup" {busy} {error} onChoose={choose} bind:chosen={chosenMode} />
     {:else}
@@ -214,25 +214,23 @@
           </button>
         </form>
       {/if}
-
-      {#if mode === 'unlock'}
-        <div class="gate-foot">
-          <!-- Not the primary action and not styled like one: this is the
-               door somebody looks for after the first one failed, so it sits
-               with the way out rather than competing with the field above. -->
-          {#if recoveryKeyPresence.exists}
-            <button class="btn btn-ghost" data-use-recovery-key onclick={() => (usingRecoveryKey = true)}>
-              <span>{m.rke_open()}</span>
-            </button>
-          {/if}
-          <button class="btn btn-ghost" data-forgot-passphrase onclick={() => (resetOpen = true)}>
-            <span>{wayOut}</span>
-          </button>
-        </div>
-      {/if}
     {/if}
   </GateScreen>
 {/if}
+
+{#snippet unlockWays()}
+  <!-- Not the primary action and not styled like one: this is the
+       door somebody looks for after the first one failed, so it sits
+       with the way out rather than competing with the field above. -->
+  {#if recoveryKeyPresence.exists}
+    <button class="btn btn-ghost" data-use-recovery-key onclick={() => (usingRecoveryKey = true)}>
+      <span>{m.rke_open()}</span>
+    </button>
+  {/if}
+  <button class="btn btn-ghost" data-forgot-passphrase onclick={() => (resetOpen = true)}>
+    <span>{wayOut}</span>
+  </button>
+{/snippet}
 
 <Sheet bind:open={resetOpen} title={wayOut}>
   <h3>{wayOut}</h3>

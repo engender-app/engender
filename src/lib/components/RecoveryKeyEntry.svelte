@@ -54,9 +54,9 @@
       </button>
     </div>
   </form>
-  <div class="gate-foot">
+  {#snippet ways()}
     <button class="btn btn-ghost" type="button" data-recovery-key-back onclick={onBack}>
       <span>{m.back()}</span>
     </button>
-  </div>
+  {/snippet}
 </GateScreen>

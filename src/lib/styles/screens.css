@@ -688,6 +688,14 @@
 /* Nothing but a hairline's worth of room between the control and the way out
    on the screens where the control is the whole page. */
 .gate-foot > * + * { margin-top: var(--space-2); }
+/* The ways out sit side by side and wrap when they do not fit. Half a button's
+   padding on each side puts a full one between two labels, and the row's own
+   inset keeps the first label where a lone button's sits. */
+.gate-ways { display: flex; flex-wrap: wrap; align-items: center; row-gap: var(--space-2); padding-inline-start: var(--space-3); }
+.gate-ways > .btn { padding-inline: var(--space-3); }
+/* The problem report on a gate with no ways out: a block, so the button sits at its own
+   width under the gate, as the foot's buttons do. */
+.gate-report { margin-top: var(--space-2); }
 
 /* A pad sits in the middle of the room it has. Two auto gaps - one above the dots, one
    under the status line - so the free space between the line and the way out splits evenly

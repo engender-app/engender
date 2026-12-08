@@ -21,6 +21,8 @@
     title,
     unlock = false,
     children,
+    ways,
+    waysNote,
     ...rest
   }: {
     title: string;
@@ -28,6 +30,12 @@
         Only an unlock draws the sun, and only without disguise. */
     unlock?: boolean;
     children: Snippet;
+    /** The ways out that are not a way in (screens.css, .gate-foot): forget the
+        secret, use a recovery key, go back. One row under a hairline, which also
+        takes the problem report when it is offered. */
+    ways?: Snippet;
+    /** A line under that row, saying something about the ways out. */
+    waysNote?: Snippet;
     /** The gate's own attributes: its walkthrough handle, mostly. */
     [attribute: string]: unknown;
   } = $props();
@@ -97,10 +105,23 @@
     <div class="gate-page step-field-below">
       {@render children()}
       <!-- After two starts in a row that never got into the app, any gate offers the
-           problem report (support/lastCrash.svelte.ts). -->
-      {#if lastCrash.failedStartsBefore >= 2}
+           problem report (support/lastCrash.svelte.ts): in the row of ways out where the
+           gate has one, on its own under the gate where it does not. -->
+      {#if ways}
+        <div class="gate-foot">
+          <div class="gate-ways">
+            {@render ways()}
+            {#if lastCrash.failedStartsBefore >= 2}
+              {#await import('./GateReportOffer.svelte') then { default: GateReportOffer }}
+                <GateReportOffer />
+              {/await}
+            {/if}
+          </div>
+          {@render waysNote?.()}
+        </div>
+      {:else if lastCrash.failedStartsBefore >= 2}
         {#await import('./GateReportOffer.svelte') then { default: GateReportOffer }}
-          <GateReportOffer />
+          <div class="gate-report"><GateReportOffer /></div>
         {/await}
       {/if}
     </div>
