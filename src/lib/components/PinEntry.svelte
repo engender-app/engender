@@ -47,6 +47,10 @@
   let pin = $state('');
   let error = $state('');
   let busy = $state(true);
+  /** True until the throttle's stored wait has been read. The pad refuses input meanwhile
+      (`busy`), but is not drawn dimmed: the read is a few frames and a gate that arrives
+      greyed and darkens is a colour step on every arrival. */
+  let reading = $state(true);
   let authenticating = $state(false);
   let lastOutcome = $state<PinAttempt | null>(null);
   /** Set once an attempt let the person in; nothing resets the pad after. */
@@ -124,7 +128,8 @@
       throttle = ready;
       startCountdown();
       busy = false;
-    }).catch(() => { if (mounted) fail(m.ak_failed()); });
+      reading = false;
+    }).catch(() => { if (mounted) { reading = false; fail(m.ak_failed()); } });
     return () => { mounted = false; stopCountdown(); };
   });
 
@@ -216,7 +221,7 @@
   }
 </script>
 
-<PinPad bind:value={pin} disabled={busy || waitMs > 0} {refusals} onComplete={submit} {aux} />
+<PinPad bind:value={pin} disabled={busy || waitMs > 0} loading={reading} {refusals} onComplete={submit} {aux} />
 
 {#if waitMs > 0}
   <!-- The seconds on the line below are the information; this is their shape.

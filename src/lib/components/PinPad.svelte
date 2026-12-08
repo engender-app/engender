@@ -20,6 +20,11 @@
   let {
     value = $bindable(''),
     disabled = false,
+    /** Disabled for the moment it takes the owner to read what it needs (the throttle's
+        stored wait) and not because anything is refused: the keys refuse input but are not
+        drawn dimmed, so a gate arrives with its pad as it will stay rather than greyed
+        and darkening over 8 frames. */
+    loading = false,
     /** Counts refusals rather than holding a flag, so the shake plays again
         on the second wrong PIN. A boolean would have to be set, cleared on a
         timer and raced against the next attempt; a number keyed into the
@@ -33,6 +38,7 @@
   }: {
     value?: string;
     disabled?: boolean;
+    loading?: boolean;
     refusals?: number;
     onComplete: (pin: string) => void;
     aux?: Snippet;
@@ -64,7 +70,7 @@
   </div>
 {/key}
 
-<div class="pin-pad" data-pin-pad class:is-waiting={disabled}>
+<div class="pin-pad" data-pin-pad class:is-waiting={disabled && !loading} class:is-loading={loading}>
   {#each ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as n (n)}
     <button class="pin-key" data-key={n} {disabled} onclick={() => press(n)}>{n}</button>
   {/each}
