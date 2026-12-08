@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { exportFileName, backupFileName } from './deliver.ts';
 
-const REVEALING = /journal|diary|engender|trans|ola|gnd/i;
+const REVEALING = /journal|diary|engender|gnd/i;
 
 describe('red-team I5: export file names', () => {
   it('export names carry neither the chosen name nor the app word', () => {

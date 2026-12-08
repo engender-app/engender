@@ -125,15 +125,7 @@ test('a timelapse lasts as long as the photos it shows', () => {
   assert.equal(timelapseDurationMs(12), 12 * TIMELAPSE_MS_PER_PHOTO);
 });
 
-test('the file name says journey, not journal, and carries the right extension', () => {
-  assert.equal(journeyFileName('Alicja', 'collage', 20313), 'alicja-journey-2025-08-13.jpg');
-  assert.equal(journeyFileName('Alicja', 'timelapse', 20313), 'alicja-journey-2025-08-13.webm');
-  assert.equal(journeyFileName('', 'collage', 20313), 'journey-2025-08-13.jpg');
-  assert.equal(journeyFileName('Żaneta Kowalska', 'collage', 20313), 'zaneta-kowalska-journey-2025-08-13.jpg');
-});
-
-
-test('disguised journey exports omit the name slug', () => {
-  assert.equal(journeyFileName('Alicja', 'collage', 20313, true), 'journey-2025-08-13.jpg');
-  assert.equal(journeyFileName('Żaneta Kowalska', 'timelapse', 20313, true), 'journey-2025-08-13.webm');
+test('the file name is journey and the day, with the right extension, whatever the journal is called', () => {
+  assert.equal(journeyFileName('collage', 20313), 'journey-2025-08-13.jpg');
+  assert.equal(journeyFileName('timelapse', 20313), 'journey-2025-08-13.webm');
 });

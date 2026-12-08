@@ -239,15 +239,15 @@ async function run() {
   result.shareCallsAfterGenerating = shareCalls;
 
   result.fileNames = {
-    collage: journeyFileName('Alicja', 'collage', 20313),
-    timelapse: journeyFileName('Alicja', 'timelapse', 20313)
+    collage: journeyFileName('collage', 20313),
+    timelapse: journeyFileName('timelapse', 20313)
   };
 
   /* Sharing is the separate step, and run.mjs clicks it: a share sheet
      needs a user gesture, which is the mechanism behind the ticket's claim
      rather than something the app chose to honour. */
   document.getElementById('share')!.addEventListener('click', () => {
-    deliverBlob(journeyFileName('Alicja', 'collage', 20313), collage).then((delivery) => {
+    deliverBlob(journeyFileName('collage', 20313), collage).then((delivery) => {
       (window as unknown as { __journeyShareResult: unknown }).__journeyShareResult = {
         delivery,
         shareCalls,

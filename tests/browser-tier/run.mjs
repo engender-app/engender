@@ -1094,7 +1094,7 @@ await block('photo journey export', 20, async () => {
     ok('a collage and a timelapse both exist and nothing has been shared: generating transmits nothing');
   else fail('generating transmits nothing', `navigator.share was called ${r.shareCallsAfterGenerating} time(s)`);
 
-  if (r.fileNames.collage === 'alicja-journey-2025-08-13.jpg' && r.fileNames.timelapse === 'alicja-journey-2025-08-13.webm')
+  if (r.fileNames.collage === 'journey-2025-08-13.jpg' && r.fileNames.timelapse === 'journey-2025-08-13.webm')
     ok('the files are named for a journey rather than a journal, so neither reads as a backup');
   else fail('the files are named for a journey', JSON.stringify(r.fileNames));
 
@@ -1106,7 +1106,7 @@ await block('photo journey export', 20, async () => {
     ok('and it takes a click on the share button to hand the file over - once');
   else fail('a click on the share button hands the file over', JSON.stringify(shared));
 
-  if (shared.sharedFile?.name === 'alicja-journey-2025-08-13.jpg' && shared.sharedFile.type === 'image/jpeg' && shared.sharedFile.size > 0)
+  if (shared.sharedFile?.name === 'journey-2025-08-13.jpg' && shared.sharedFile.type === 'image/jpeg' && shared.sharedFile.size > 0)
     ok('what the share sheet receives is the generated collage itself, named and typed for what it is');
   else fail('the share sheet receives the generated collage', JSON.stringify(shared.sharedFile));
 });

@@ -157,8 +157,8 @@ export async function runWebFolderBackup(
 const KEEP = 5;
 
 /* Android's retention rule: newest first, only names this installation wrote and verified,
-   and only automatic archive names (`backup-auto-`, or `auto-` from before the rename). A name the folder no longer holds leaves the list; one
-   that cannot be read either way stays, uncounted, since nothing proves it gone. A failure
+   and only automatic archive names (`backup-auto-`, or `auto-` from before the rename). A
+   name the folder no longer holds leaves the list; one that cannot be read either way stays, uncounted, since nothing proves it gone. A failure
    here never undoes the backup that was just verified. */
 async function keepNewest(folder: BackupFolder, written: string[]): Promise<string[]> {
   const kept = [...written];
