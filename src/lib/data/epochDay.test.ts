@@ -18,6 +18,7 @@ import {
   startOfDayTimestamp,
   epochDayFromDateInputValue,
   dateInputValueFromEpochDay,
+  epochDayFromParam,
   epochDayFromDateInputValueOrToday,
   dayRangeStartMax,
   dayRangeEndMin,
@@ -562,4 +563,12 @@ test('custom inclusive range accepts one calendar day', () => {
 test('a missing range end stays invalid before the Unix epoch', () => {
   expect(customInclusiveRange(-1, null)).toBeNull();
   expect(customInclusiveRange(0, null)).toBeNull();
+});
+
+test('epochDayFromParam keeps a storable day and drops everything else', () => {
+  expect(epochDayFromParam('20000', 20500)).toBe(20000);
+  expect(epochDayFromParam('0', 20500)).toBe(0);
+  for (const raw of [null, '', 'abc', '1.5', '1000000000000', '99999999', '-800000', '-1']) {
+    expect(epochDayFromParam(raw, 20500)).toBeNull();
+  }
 });

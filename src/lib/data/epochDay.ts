@@ -107,6 +107,16 @@ export function dateInputValueFromEpochDay(epochDay: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** A day handed over in a link (`?start=20000`) as an epoch day, or null
+    when the text is not a whole number or names a day outside what the
+    journal stores: before the first day or past the future limit. */
+export function epochDayFromParam(raw: string | null, today: number = todayEpochDay()): number | null {
+  if (raw === null || raw.trim() === '') return null;
+  const day = Number(raw);
+  if (!Number.isInteger(day) || day < FIRST_EPOCH_DAY || day > today + MAX_FUTURE_EPOCH_DAYS) return null;
+  return day;
+}
+
 export interface CalendarDuration {
   years: number;
   months: number;
