@@ -13,7 +13,7 @@
   import { m } from '$lib/paraglide/messages';
   import { intlLocale } from '$lib/data/dates';
   import { precedingWindow, type EpochRange } from '$lib/data/compareStretch';
-  import { customInclusiveRange, epochDayFromDateInputValue } from '$lib/data/epochDay';
+  import { customInclusiveRange, epochDayFromDateInputValue, isStorableEpochDay } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import { eraRangeOrNull } from '$lib/data/eras';
   import { liveList, liveListIn, liveQuery } from '$lib/data/live/journal.svelte';
@@ -52,14 +52,20 @@
   let erasQuery = liveList((j) => j.eras.getEras());
   let boundsQuery = liveQuery((j) => j.eras.getJournalBounds());
 
+  /* A day from the URL, or null when it is empty or outside what the journal stores. */
+  const paramDay = (raw: string | null) => {
+    const day = epochDayFromDateInputValue(raw ?? '');
+    return isStorableEpochDay(day) ? day : null;
+  };
+
   /* The span Look back handed over (`from`, `to`), or null on a visit
      without one. */
   let originSpan = $derived.by(() => {
     const fromParam = page.url.searchParams.get('from');
     const toParam = page.url.searchParams.get('to');
     if (!fromParam || !toParam) return null;
-    const start = epochDayFromDateInputValue(fromParam);
-    const end = epochDayFromDateInputValue(toParam);
+    const start = paramDay(fromParam);
+    const end = paramDay(toParam);
     if (start === null || end === null || start > end || end > today) return null;
     return { start, end };
   });
@@ -87,8 +93,8 @@
      screen later does not reopen the same two sides every time. */
   $effect(() => {
     const params = page.url.searchParams;
-    const a = customInclusiveRange(epochDayFromDateInputValue(params.get('aStart') ?? ''), epochDayFromDateInputValue(params.get('aEnd') ?? ''));
-    const b = customInclusiveRange(epochDayFromDateInputValue(params.get('bStart') ?? ''), epochDayFromDateInputValue(params.get('bEnd') ?? ''));
+    const a = customInclusiveRange(paramDay(params.get('aStart')), paramDay(params.get('aEnd')));
+    const b = customInclusiveRange(paramDay(params.get('bStart')), paramDay(params.get('bEnd')));
     if (!a || !b) return;
     aChoice = { kind: 'range', start: a.start, end: a.end, origin: 'custom' };
     bChoice = { kind: 'range', start: b.start, end: b.end, origin: 'custom' };
@@ -452,9 +458,7 @@
                       {@const change = scaleChange(row)}
                       <span class="compare-scale-change" class:is-none={change === null} data-compare-scale={row.key}>
                         {#if change !== null}
-                          <span transition:fade={{ duration: motionDuration('--dur-med') }}>
-                            <RollingNumber value={change} format={fmtChange(row.key)} />
-                          </span>
+                          <RollingNumber value={change} format={fmtChange(row.key)} />
                         {/if}
                       </span>
                     {/snippet}

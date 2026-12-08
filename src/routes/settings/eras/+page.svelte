@@ -46,12 +46,12 @@
   let requestedStart = $derived(page.url.searchParams.get('start'));
   let requestedEnd = $derived(page.url.searchParams.get('end'));
   $effect(() => {
-    if (!sheet || requestedStart === null) return;
     const day = epochDayFromParam(requestedStart);
+    if (!sheet || day === null) return;
     const endDay = epochDayFromParam(requestedEnd);
     sheet?.open(null, {
-      start: day === null ? '' : dateInputValueFromEpochDay(day),
-      end: day === null || endDay === null ? '' : dateInputValueFromEpochDay(endDay)
+      start: dateInputValueFromEpochDay(day),
+      end: endDay === null ? '' : dateInputValueFromEpochDay(endDay)
     });
     void replaceRoute('/settings/eras', { noScroll: true, keepFocus: true });
   });
