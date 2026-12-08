@@ -145,14 +145,22 @@
      draw the without-a-key half of every one of these screens. */
   let stageScene = $state<string | null>(null);
 
+  /* One wrap change at a time. A credential change refuses to overlap
+     another, so two scene changes in a row used to reject the second and
+     leave the stage empty. A scene that was replaced while it waited is
+     skipped. */
+  let staging = Promise.resolve();
+
   $effect(() => {
     const wanted = scene;
     stageScene = null;
-    void (async () => {
+    const stage = async () => {
+      if (scene !== wanted) return;
       if (RECOVERY_SCENES.has(wanted)) await mintRecoveryKey(new Uint8Array(32));
       else await revokeRecoveryKey();
-      stageScene = wanted;
-    })();
+      if (scene === wanted) stageScene = wanted;
+    };
+    staging = staging.then(stage, stage);
   });
 
   /* Rebuilt from `booting` on every change rather than mutated in place:
