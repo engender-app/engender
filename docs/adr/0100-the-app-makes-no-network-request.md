@@ -39,9 +39,10 @@ this record replaces it.
   leaves the build's origin, once with the network up and once without.
 - **The built output, read statically.** `scripts/scan-build-urls.mjs` (run by
   `verify-build.mjs`, and by `tests/node/security/built-urls.test.ts`) reads every
-  emitted JS, CSS and wasm file and fails on an `http(s)://` host outside its
-  allowlist, so an address on a code path no test drives is still seen. The
-  allowlist is by host and gives a reason for each.
+  emitted JS, CSS and wasm file and fails on an address (`http(s)://`, `ws(s)://`,
+  `ftp://` or protocol-relative) outside its allowlist, so one on a code path no
+  test drives is still seen. Only spec namespaces and the project's own hosts are
+  allowed whole; other sites are listed by exact URL or path prefix, with a reason.
 
 On Android the bundle is served out of the APK by Capacitor's asset loader, so
 even the app's own origin never touches a socket. On the web the origin is a
