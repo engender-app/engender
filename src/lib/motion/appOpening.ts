@@ -8,18 +8,16 @@
 
 import { tick } from 'svelte';
 
-import { CARRIED_RINGS, carryBlind } from './fieldBlind';
+import { CARRIED_RINGS, carryBlind, sunRingsIn } from './fieldBlind';
+import { todaysSunScreen } from './flagSun';
 import { endScreenArrival } from './reveal';
 import { holdUntilPainted } from './paintHold';
-import { isReducedMotion } from './tokens';
+import { BELOW } from './stepBlind';
+import { EASE_OUT_CSS, isReducedMotion, motionDuration } from './tokens';
 import { platform } from '../platform';
 
 /** What app.css keys the pattern off, the way a navigation's does. */
 const PATTERN = 'open';
-
-/** The screens whose field draws the gate's sun in the gate's corner at the gate's size:
-    Today's, and Settings', which shares it (navigationTransition's `shareSun`). */
-const SUN_ROUTES = new Set(['/', '/settings']);
 
 /** An opening whose commit has not run yet, per document. Android answers the key and then
     opens the journal: two events that each end the gate as far as the drawn state knows,
@@ -37,10 +35,12 @@ export interface InterruptedOpening {
   edge: number | null;
   /** How far the gate's page had faded, 1 to 0. */
   page: number;
-  /** How far each of the gate's rings had closed, by index; absent where it had not. */
+  /** How far each of the gate's rings had closed, by its index in `sunRingsIn`; absent
+      where it had not. */
   rings: Record<number, number>;
 }
-let interrupted: InterruptedOpening | null = null;
+/** Per document, as `running` is: read by a lock, taken by the gate that lock mounts. */
+const interrupted = new WeakMap<Document, InterruptedOpening>();
 
 
 /**
@@ -88,7 +88,7 @@ export function openApp(
      lock keeps the address it was taken on, so the address is the landing. */
   const holdSun =
     !!doc.querySelector('[data-gate-frame][data-gate-sun]') &&
-    SUN_ROUTES.has(doc.defaultView?.location.pathname ?? '');
+    todaysSunScreen(doc.defaultView?.location.pathname) !== null;
   /* Reduced motion gives up the movement and keeps a crossfade, the app's substitute for
      every movement it drops: the settled gate into the settled app, once, as one picture over
      --dur-crossfade. With the blind carried and its durations clamped to 1ms, the field cut
@@ -184,9 +184,10 @@ export function openApp(
  * one that lands inside an unlock's first half second.
  */
 export function interruptOpening(doc: Document | undefined = globalThis.document): void {
-  interrupted = null;
-  const win = doc?.defaultView;
-  if (!doc || !win || !running.has(doc) || doc.documentElement.dataset.nav !== PATTERN) return;
+  if (!doc) return;
+  interrupted.delete(doc);
+  const win = doc.defaultView;
+  if (!win || !running.has(doc) || doc.documentElement.dataset.nav !== PATTERN) return;
   const read = (pseudo: string) => win.getComputedStyle(doc.documentElement, pseudo);
   const number = (value: string) => {
     const n = parseFloat(value);
@@ -198,18 +199,36 @@ export function interruptOpening(doc: Document | undefined = globalThis.document
     const scale = number(read(`::view-transition-old(sun-a-${i})`).scale);
     if (scale !== null && scale < 1) rings[i] = scale;
   }
-  interrupted = {
-    edge: number(read('::view-transition-group(field)').height),
-    page: number(read('::view-transition-old(screen)').opacity) ?? 1,
-    rings
-  };
+  const edge = number(read('::view-transition-group(field)').height);
+  const page = Math.min(1, Math.max(0, number(read('::view-transition-old(screen)').opacity) ?? 1));
+  /* Pseudo elements that answer nothing are a transition the browser has already ended
+     (a page going hidden ends it), and then there is nothing on screen to return from: the
+     gate arrives as any gate does. */
+  if (edge === null && page === 1 && !Object.keys(rings).length) return;
+  interrupted.set(doc, { edge, page, rings });
 }
 
-/** What `interruptOpening` read, once: the gate that mounts next takes it. */
-export function takeInterruptedOpening(): InterruptedOpening | null {
-  const taken = interrupted;
-  interrupted = null;
+/** What `interruptOpening` read for this document, once. Every gate that mounts takes it,
+    whether or not it uses it, so nothing a lock read outlives the gate it was read for. */
+export function takeInterruptedOpening(doc: Document | undefined = globalThis.document): InterruptedOpening | null {
+  if (!doc) return null;
+  const taken = interrupted.get(doc) ?? null;
+  interrupted.delete(doc);
   return taken;
+}
+
+/**
+ * Brings a gate back from what an interrupted opening was showing: the page under the field
+ * fades back in from how far it had faded, and any ring the opening had closed part way
+ * opens again from there, both on --dur-fast. The field's edge is `blindEdge`'s, given
+ * `from.edge` as where it starts.
+ */
+export function resumeFromOpening(frame: ParentNode, from: InterruptedOpening): void {
+  const options = { duration: motionDuration('--dur-fast'), easing: EASE_OUT_CSS };
+  if (from.page < 1) frame.querySelector<HTMLElement>(BELOW)?.animate({ opacity: [from.page, 1] }, options);
+  sunRingsIn(frame).forEach((ring, i) => {
+    if (i in from.rings) ring.animate({ scale: [from.rings[i], 1] }, options);
+  });
 }
 
 /** A field paint's computed colour, or null where there is none to read. */

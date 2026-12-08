@@ -6,6 +6,7 @@ import type { OnNavigate } from '@sveltejs/kit';
 import { ui } from '$lib/stores/ui.svelte';
 import { closeEntryContainer } from '$lib/motion/container.svelte';
 import { carryBlind } from '$lib/motion/fieldBlind';
+import { sharesTodaysSun } from '$lib/motion/flagSun';
 import { dropOutgoingScreens } from '$lib/motion/outgoingScreen';
 import { markScreenArrival } from '$lib/motion/screenArrival';
 import { chromeTabOrigin } from './chrome-tab-origin';
@@ -112,9 +113,7 @@ export function navigateWithTransition(navigation: OnNavigate, replacesApp: bool
        scale, so it holds still inside the two snapshots while the field closes around it
        rather than closing and opening its own rings. */
     holdSun: (navigation.from?.url.pathname ?? '').startsWith('/onboarding'),
-    shareSun:
-      (navigation.from?.url.pathname === '/' && navigation.to.url.pathname === '/settings') ||
-      (navigation.from?.url.pathname === '/settings' && navigation.to.url.pathname === '/'),
+    shareSun: sharesTodaysSun(navigation.from?.url.pathname, navigation.to.url.pathname),
     restoring: savedScroll(navigation.to.url.pathname, navigation.type) > 1
   });
 

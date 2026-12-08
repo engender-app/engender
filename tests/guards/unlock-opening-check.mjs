@@ -1,5 +1,6 @@
 /* The unlock's opening, read off its view-transition pseudo elements on every frame of
-   real PIN unlocks (lock audit W-01, W-06, W-07, W-08).
+   real PIN unlocks: the gate's sun, a disguised field's colour, reduced motion's single
+   crossfade, and a lock that lands while the opening runs.
 
    The sun: an unlock that lands on Today or Settings holds the one sun still while the
    field opens around it. One that lands anywhere else has no sun under the gate's, so

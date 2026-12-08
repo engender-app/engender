@@ -1203,7 +1203,10 @@ html[data-nav='open'][data-open-tint]::view-transition-new(blind) {
     blind-slide var(--blind-dur, var(--dur-slow)) var(--blind-ease, var(--ease-out)) both,
     blind-tint var(--blind-dur, var(--dur-slow)) var(--ease-in-out) both;
 }
-@keyframes blind-tint { from { opacity: 0; } }
+@keyframes blind-tint {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 /* Reduced motion's unlock: the settled gate crossfades into the settled app once, over
    --dur-crossfade, which the 1ms clamp does not reach. No name survives it, so the window is
    one picture on each side and nothing of the app (its tab bar, Today's wordmark, a field's

@@ -22,7 +22,7 @@ const ASK = '.step-field-ask';
 /** How long after a heading arrives its rest is left alone. */
 const ARRIVAL_SETTLE_MS = 600;
 /** Everything under the edge, which rides it as one sheet. */
-const BELOW = '.step-field-below';
+export const BELOW = '.step-field-below';
 
 /** Whether a change keeps the direction the last one published. */
 export function holdsDirection({

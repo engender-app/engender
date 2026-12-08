@@ -12,8 +12,8 @@
 
   import { fieldPart } from '$lib/motion/navigation';
   import { blindEdge } from '$lib/motion/stepBlind';
-  import { takeInterruptedOpening } from '$lib/motion/appOpening';
-  import { EASE_OUT_CSS, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { resumeFromOpening, takeInterruptedOpening } from '$lib/motion/appOpening';
+  import { isReducedMotion } from '$lib/motion/tokens';
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { gateDrawsFlag } from '$lib/theme/gateFlag';
   import { lastCrash } from '$lib/support/lastCrash.svelte';
@@ -43,14 +43,10 @@
   /* A gate arrives as a cut, except over an unlock's opening a lock ended part way: that
      opening had faded the gate's page, moved the edge and closed rings, and a gate drawn at
      rest put them all back in one frame. This one comes back from what was on screen. */
-  const resumed = isReducedMotion() ? null : takeInterruptedOpening();
+  const taken = takeInterruptedOpening();
+  const resumed = isReducedMotion() ? null : taken;
   const returning = (node: HTMLElement) => {
-    if (!resumed) return;
-    const options = { duration: motionDuration('--dur-fast'), easing: EASE_OUT_CSS };
-    if (resumed.page < 1) node.querySelector('.gate-page')?.animate({ opacity: [resumed.page, 1] }, options);
-    node.querySelectorAll<HTMLElement>('[data-flag-sun] > i').forEach((ring, i) => {
-      if (i in resumed.rings) ring.animate({ scale: [resumed.rings[i], 1] }, options);
-    });
+    if (resumed) resumeFromOpening(node, resumed);
   };
 </script>
 

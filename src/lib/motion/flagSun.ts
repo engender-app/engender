@@ -19,6 +19,27 @@ interface SunRing {
   breatheDelay: number;
 }
 
+/** The screens whose field draws Today's sun at Today's size in Today's corner, keyed by
+    path: Today's own and Settings', which shares it. Two openings ask: a navigation
+    between the two shares one sun above the moving curtain, and an unlock landing on
+    either holds the gate's sun, which is the same drawing. */
+const TODAYS_SUN_SCREENS = new Set(['/', '/settings']);
+
+/** The screen `pathname` names if its field draws Today's sun, with a trailing slash
+    taken off, so `/settings/` is the same screen as `/settings`; otherwise null. */
+export function todaysSunScreen(pathname: string | null | undefined): string | null {
+  if (!pathname) return null;
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') || '/' : pathname;
+  return TODAYS_SUN_SCREENS.has(path) ? path : null;
+}
+
+/** A navigation from one of those screens to the other: the sun is one object across it. */
+export function sharesTodaysSun(from: string | null | undefined, to: string | null | undefined): boolean {
+  const a = todaysSunScreen(from);
+  const b = todaysSunScreen(to);
+  return a !== null && b !== null && a !== b;
+}
+
 /** The ring rule on its own: `n` radii, outermost first, each one band
     thinner than the last, so the innermost is a disc exactly one band
     across. Exported because the app draws this rule twice and must not

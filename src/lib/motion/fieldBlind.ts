@@ -200,6 +200,12 @@ export function carryBlind(doc: Document = document, options: CarryOptions = {})
   return carry;
 }
 
+/** A field's sun rings, in the order the carry names them (`sun-a-0` is the first), so
+    anything that maps a ring's name back to its element maps it the same way. */
+export function sunRingsIn(field: ParentNode): HTMLElement[] {
+  return [...field.querySelectorAll<HTMLElement>(RING)];
+}
+
 /** How many of each name the stylesheet has a starting-point rule for. */
 export const CARRIED_PARTS = 12;
 export const CARRIED_RINGS = 8;
@@ -351,7 +357,7 @@ function name(doc: Document, side: 'a' | 'b', skip?: Side, options: CarryOptions
   }
   field.querySelectorAll<HTMLElement>(PART).forEach((el, i) => take(el, `fp-${side}-${i}`, true));
   if (!options.holdSun) {
-    field.querySelectorAll<HTMLElement>(RING).forEach((el, i) => {
+    sunRingsIn(field).forEach((el, i) => {
       /* The field clips its sun at rest. Named, a ring is cut by the field's
          group instead - except while a scrolled side has switched that clip
          off, where the whole field arrives from above and a small field's

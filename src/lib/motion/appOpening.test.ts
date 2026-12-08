@@ -251,8 +251,45 @@ describe('the app opening', () => {
     void openApp(() => {}, doc.as);
     await doc.update();
     interruptOpening(doc.as);
-    expect(takeInterruptedOpening()).toEqual({ edge: 204, page: 0.22, rings: { 0: 0.4 } });
-    expect(takeInterruptedOpening()).toBeNull();
+    /* Per document: another document's gate takes nothing of this one's. */
+    expect(takeInterruptedOpening(fakeDocument().as)).toBeNull();
+    expect(takeInterruptedOpening(doc.as)).toEqual({ edge: 204, page: 0.22, rings: { 0: 0.4 } });
+    expect(takeInterruptedOpening(doc.as)).toBeNull();
+  });
+
+  /* A page going hidden ends the transition itself: its pseudo elements answer nothing, and
+     the gate then arrives as a gate does, not from a half state read as zero. */
+  it.each([
+    ['empty', { height: '', opacity: '', scale: '' }],
+    ['unreadable', { height: 'auto', opacity: 'NaN', scale: 'none' }]
+  ])('hands a lock nothing when the pseudo elements read %s', async (_, read) => {
+    const pseudos = Object.fromEntries([
+      '::view-transition-group(field)', '::view-transition-old(screen)',
+      ...Array.from({ length: 8 }, (_, i) => [`::view-transition-group(sun-a-${i})`, `::view-transition-old(sun-a-${i})`]).flat()
+    ].map((selector) => [selector, read]));
+    const doc = fakeDocument({ landing: '/calendar', gateSun: true, pseudos });
+    void openApp(() => {}, doc.as);
+    await doc.update();
+    interruptOpening(doc.as);
+    expect(takeInterruptedOpening(doc.as)).toBeNull();
+  });
+
+  it('forgets an earlier lock\'s reading when a later lock finds no opening', async () => {
+    const doc = fakeDocument({ pseudos: { '::view-transition-old(screen)': { opacity: '0.3' } } });
+    void openApp(() => {}, doc.as);
+    await doc.update();
+    interruptOpening(doc.as);
+    doc.finish();
+    await Promise.resolve();
+    await Promise.resolve();
+    interruptOpening(doc.as);
+    expect(takeInterruptedOpening(doc.as)).toBeNull();
+  });
+
+  it('holds the sun on a landing written with a trailing slash', () => {
+    const doc = fakeDocument({ gateSun: true, landing: '/settings/' });
+    openApp(() => {}, doc.as);
+    expect(doc.ring.style.viewTransitionName ?? '').toBe('');
   });
 
   it('hands a lock nothing once the opening is over', async () => {
@@ -263,7 +300,7 @@ describe('the app opening', () => {
     await Promise.resolve();
     await Promise.resolve();
     interruptOpening(doc.as);
-    expect(takeInterruptedOpening()).toBeNull();
+    expect(takeInterruptedOpening(doc.as)).toBeNull();
   });
 
   it('gives the blind back when the transition is superseded, not only when it settles', async () => {
