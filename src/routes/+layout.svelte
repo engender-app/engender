@@ -75,7 +75,7 @@
   import { restoreScroll } from '$lib/navigation/scroll-region';
   import { arriveWithoutJournalText, withoutJournalText } from '$lib/navigation/journalTextParams';
   import { ACTIVE_DOOR_CONTENT } from '$lib/navigation/doorActivity';
-  import { focusArrivedScreen } from '$lib/navigation/arrivalFocus';
+  import { focusArrivedScreen, focusNamedTarget } from '$lib/navigation/arrivalFocus';
   import { refreshActiveFlag } from '$lib/theme/activeFlag.svelte';
   import AppNav from '$lib/components/AppNav.svelte';
   import QuickAdd from '$lib/components/QuickAdd.svelte';
@@ -313,8 +313,13 @@
     markScreenArrival();
     /* And it says which screen it is, by focusing the screen's heading
        rather than leaving focus on the body (arrivalFocus.ts). Not on the
-       first load, which is the browser's own arrival. */
+       first load, which is the browser's own arrival - except for a gate:
+       a cold start mounts it and focuses its title, and SvelteKit's reset
+       after the first navigation then drops focus to the body, so the gate
+       takes it back here. */
     if (navigation.type !== 'enter') focusArrivedScreen(document.getElementById('app-main'));
+    else if (replacesApp && document.activeElement === document.body)
+      focusNamedTarget(document.querySelector<HTMLElement>('[data-gate-frame] [data-gate-title]'));
   });
 
   /* The other way a screen arrives: boot handing one over. `afterNavigate`

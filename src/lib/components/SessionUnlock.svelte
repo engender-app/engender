@@ -28,6 +28,8 @@
   import GateScreen from './GateScreen.svelte';
   import PinEntry, { type PinAttempt } from './PinEntry.svelte';
   import Icon from './Icon.svelte';
+  import StatusLine from './StatusLine.svelte';
+  import SwapLabel from './SwapLabel.svelte';
   import Sheet from './Sheet.svelte';
   import { disclose } from '$lib/motion/reveal';
 
@@ -244,7 +246,7 @@
   {#if mode === 'pin'}
     <PinEntry onVerify={submitPin} />
   {:else}
-    <p class="pin-status small" role="alert" data-pin-status={error ? 'wrong' : 'idle'}>{error}</p>
+    <StatusLine text={error} data-pin-status={error ? 'wrong' : 'idle'} />
   {/if}
 
   {#if mode === 'passphrase'}
@@ -263,19 +265,19 @@
         />
       </div>
       <button class="btn btn-primary" type="submit" data-session-submit disabled={busy}>
-        <span>{busy ? m.pp_decrypting() : m.pp_submit_unlock()}</span>
+        <SwapLabel text={busy ? m.pp_decrypting() : m.pp_submit_unlock()} />
       </button>
     </form>
   {:else if mode === 'biometric'}
     <div class="gate-actions">
       <button class="btn btn-primary" data-session-biometric disabled={busy} onclick={useBiometric}>
-        <span>{busy ? m.pp_decrypting() : m.bm_unlock_action()}</span>
+        <SwapLabel text={busy ? m.pp_decrypting() : m.bm_unlock_action()} />
       </button>
     </div>
   {:else if mode === 'device-bound' && isNative()}
     <div class="gate-actions">
       <button class="btn btn-primary" data-session-device-lock disabled={busy} onclick={() => useDeviceLock(false)}>
-        <span>{busy ? m.ak_unlocking() : m.ak_unlock_action()}</span>
+        <SwapLabel text={busy ? m.ak_unlocking() : m.ak_unlock_action()} />
       </button>
       {#if deviceRefused}
         <button
