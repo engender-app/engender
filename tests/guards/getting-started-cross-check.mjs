@@ -45,14 +45,20 @@ await page.addInitScript(() => {
     const title = row.querySelector('.kit-row-title > span');
     const t = title ? getComputedStyle(title, '::after').transform : 'none';
     const strike = t === 'none' ? 0 : +(t.match(/[\d.-]+/g) || [0])[0];
-    return { icon: op(glyphs[0]), check: glyphs[1] ? op(glyphs[1]) : null, strike, done: row.hasAttribute('data-done') };
+    const line = title ? getComputedStyle(title, '::after') : null;
+    return {
+      icon: op(glyphs[0]), check: glyphs[1] ? op(glyphs[1]) : null, strike, done: row.hasAttribute('data-done'),
+      strikeMs: line ? parseFloat(line.transitionDuration) * 1000 : 0, strikeEase: line ? line.transitionTimingFunction : ''
+    };
   };
   window.__sampleRow = (key, ms) =>
     new Promise((resolve) => {
       const out = [];
       const start = performance.now();
-      const tick = () => {
-        out.push({ at: Math.round(performance.now() - start), ...(window.__probeRow(key) ?? { missing: true }) });
+      /* `frame` is the frame's own time, the clock the transition runs on.
+         The callback can run several milliseconds into its frame. */
+      const tick = (frame) => {
+        out.push({ at: Math.round(performance.now() - start), frame, ...(window.__probeRow(key) ?? { missing: true }) });
         if (performance.now() - start < ms) requestAnimationFrame(tick);
         else resolve(out);
       };
@@ -103,6 +109,19 @@ const between = (frames, prop) => {
   return v.filter((x) => x > lo + 1e-3 && x < hi - 1e-3).length;
 };
 
+/** How far a CSS cubic-bezier has come after `x` of its duration. */
+function eased(timing, x) {
+  const [x1, y1, x2, y2] = timing.match(/-?\d[\d.]*/g).map(Number);
+  const at = (a, b, t) => 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t * t * b + t ** 3;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (at(x1, x2, mid) < x) lo = mid; else hi = mid;
+  }
+  return at(y1, y2, lo);
+}
+
 function expectCrossingDrawn(frames, label) {
   assert(frames.length > 5, `${label}: sampled ${frames.length} frames`);
   assert(between(frames, 'check') >= 2, `${label}: the check passes through at least two intermediate opacities`);
@@ -112,11 +131,19 @@ function expectCrossingDrawn(frames, label) {
     assert(!(f.icon < 0.03 && f.check < 0.03), `${label}: frame ${f.at}ms has neither the icon nor the check`);
     assert(!(f.icon > 0.97 && f.check > 0.97), `${label}: frame ${f.at}ms has both the icon and the check`);
   }
-  for (let i = 1; i < frames.length; i++)
+  /* The strike may move as far as its own transition takes it in the time
+     between two frames, and no further. A fixed step per frame was the old
+     test, and it read a dropped frame as a jump: the line eases out over
+     150ms and is 72% drawn two frames in. */
+  for (let i = 1; i < frames.length; i++) {
+    const { strikeMs, strikeEase } = frames[i];
+    const elapsed = frames[i].frame - frames[i - 1].frame;
+    const allowed = strikeMs > 0 ? eased(strikeEase, Math.min(1, elapsed / strikeMs)) + 0.02 : 0;
     assert(
-      frames[i].strike - frames[i - 1].strike < 0.6,
-      `${label}: the strike jumps ${frames[i - 1].strike} to ${frames[i].strike} in one frame`
+      frames[i].strike - frames[i - 1].strike <= allowed,
+      `${label}: the strike jumps ${frames[i - 1].strike} to ${frames[i].strike} in ${elapsed.toFixed(1)}ms, further than its transition draws in that time (${allowed.toFixed(2)})`
     );
+  }
   const last = frames[frames.length - 1];
   assert(last.check > 0.99 && last.icon < 0.01 && last.strike > 0.99, `${label}: it ends crossed (${JSON.stringify(last)})`);
 }
