@@ -16,8 +16,14 @@
     </style>
 
 
+    <!-- Android 12 and later draw their own launch window before the page can. It shows the
+         ground and no mark: the page's first frame (app.html) draws the mark at its own size
+         and place, and the system's larger one, a frame later on a grey ground, crossfaded
+         into it as two marks of two sizes. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/splash_ground</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
     </style>
 
     <!-- The mood widget's five faces. Each column is the touch target, the whole share of
