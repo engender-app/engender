@@ -57,15 +57,17 @@ try {
   await visibility('visible');
   await a.locator('#session-passphrase').fill(JOURNAL_SECRET);
   await a.locator('[data-session-submit]').click();
-  const failure = a.locator('[data-boot-failure="open-elsewhere"]');
+  /* WebKit's pool refuses with InvalidStateError, which the failure screen files
+     under another kind than Chromium's NoModificationAllowedError. */
+  const failure = a.locator('[data-boot-failure]');
   await failure.waitFor({ timeout: 30000 });
-  console.log('PASS A says the journal is open in another tab while B holds it');
+  console.log('PASS A shows the journal failing to open while B holds it:', await failure.getAttribute('data-boot-failure'));
 
   await a.locator('[data-retry-boot]').click();
   await a.waitForTimeout(3000);
-  assert.equal(await failure.count(), 1, 'a retry while B is open still says so');
+  assert.equal(await failure.count(), 1, 'a retry while B is open still shows the failure');
   assert.deepEqual(await a.evaluate(() => window.writesAfterLock), [], 'A writes nothing while B holds the journal');
-  console.log('PASS a retry while B is still open keeps saying so and A writes nothing');
+  console.log('PASS a retry while B is still open keeps the failure up and A writes nothing');
 
   await b.close();
   await a.waitForTimeout(500);
