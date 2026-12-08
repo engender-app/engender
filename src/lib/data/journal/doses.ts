@@ -30,6 +30,7 @@ import {
   MAX_DOSES_PER_DAY,
   isExpectedDosesPerDay,
   isInjectionDose,
+  isNonNegativeDoseAmount,
   isPositiveDoseAmount,
   isTopicalDose,
   slotToleranceDays,
@@ -615,6 +616,9 @@ export function makeDosesArea(driver: SqliteDriver, regimen: RegimenArea): Doses
       if (status !== 'skipped' && !isPositiveDoseAmount(input.dose)) {
         throw new RangeError('actual dose amount must be finite and positive');
       }
+      if (!isNonNegativeDoseAmount(input.dose) || (input.scheduled && !isNonNegativeDoseAmount(input.scheduled.dose))) {
+        throw new RangeError('dose amount must be finite and not negative');
+      }
       const scheduled = input.scheduled ?? null;
       const values = [
         input.timestamp,
@@ -752,6 +756,9 @@ export function makeDosesArea(driver: SqliteDriver, regimen: RegimenArea): Doses
     async upsertSchedule(input) {
       if (!isExpectedDosesPerDay(input.dosesPerDay)) {
         throw new Error(`a schedule holds 1 to ${MAX_DOSES_PER_DAY} doses a day`);
+      }
+      if (input.doseAmounts?.some((amount) => !isNonNegativeDoseAmount(amount.dose))) {
+        throw new RangeError('dose amount must be finite and not negative');
       }
       const episodeId = await episodeRowid(input.episodeId);
       const existing = await driver.query<{ id: number; uuid: string }>(

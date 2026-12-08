@@ -151,3 +151,10 @@ test('actual dose drafts reject non-positive and non-finite amounts before savin
   assert.equal(doseInputOfDraft({ ...draft, status: 'skipped', dose: '0' })?.dose, 0);
   assert.equal(draftOfDose({ ...injection, dose: -2 }).dose, '-2');
 });
+
+test('a negative skipped amount or scheduled amount does not save', () => {
+  const draft = draftOfDose(injection);
+  assert.equal(doseInputOfDraft({ ...draft, status: 'skipped', dose: '-2' }), null);
+  assert.equal(doseInputOfDraft({ ...draft, status: 'changed', scheduledDose: '-5' }), null);
+  assert.notEqual(doseInputOfDraft({ ...draft, status: 'skipped', dose: '0' }), null);
+});

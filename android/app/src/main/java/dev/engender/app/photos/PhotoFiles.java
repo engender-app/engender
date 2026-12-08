@@ -5,6 +5,7 @@ import android.content.Context;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Directory and file resolution for app-private photo storage, shared by
@@ -114,10 +115,14 @@ final class PhotoFiles {
      * one file on every store. A name is refused rather than trimmed: a
      * trimmed " target.jpg" used to land on the real target.jpg, which then
      * never decrypted because its sealed name is the other one. Everything
-     * the app writes is "uuid.extension", which passes.
+     * the app writes is "uuid.extension", which passes. A name is also at most
+     * MAX_NAME_BYTES UTF-8 bytes, the same cap as names.ts.
      */
+    private static final int MAX_NAME_BYTES = 200;
+
     static boolean isCanonicalName(String name) {
         if (name == null || name.isEmpty() || !name.equals(name.trim()) || name.startsWith(".")) return false;
+        if (name.getBytes(StandardCharsets.UTF_8).length > MAX_NAME_BYTES) return false;
         if (name.contains("/") || name.contains("\\") || name.contains("..")) return false;
         for (int i = 0; i < name.length(); i++) {
             char c = name.charAt(i);

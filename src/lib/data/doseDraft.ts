@@ -5,6 +5,7 @@
 
 import {
   isInjectionDose,
+  isNonNegativeDoseAmount,
   isPositiveDoseAmount,
   isTopicalDose,
   lastInjectionBefore,
@@ -157,7 +158,9 @@ export function draftWithDrug(
     site to record. */
 export function doseInputOfDraft(draft: DoseDraft): DoseEventInput | null {
   const dose = parseFloat(draft.dose);
-  if (draft.status !== 'skipped' && !isPositiveDoseAmount(dose)) return null;
+  if (!(draft.status === 'skipped' ? isNonNegativeDoseAmount(dose) : isPositiveDoseAmount(dose))) return null;
+  const scheduledDose = parseFloat(draft.scheduledDose) || dose;
+  if (draft.status === 'changed' && !isNonNegativeDoseAmount(scheduledDose)) return null;
   const common = {
     id: draft.id,
     timestamp: draftTimestamp(draft.day, draft.time),
@@ -167,7 +170,7 @@ export function doseInputOfDraft(draft: DoseDraft): DoseEventInput | null {
     scheduled:
       draft.status === 'changed'
         ? {
-            dose: parseFloat(draft.scheduledDose) || dose,
+            dose: scheduledDose,
             route: draft.scheduledRoute,
             timestamp: draftTimestamp(draft.day, draft.scheduledTime)
           }

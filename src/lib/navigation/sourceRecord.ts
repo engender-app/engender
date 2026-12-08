@@ -19,6 +19,9 @@ export function listReturnTo(url: URL): string | null {
   if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return null;
   const target = new URL(value, url.origin);
   if (target.origin !== url.origin || target.pathname.startsWith('/entry/')) return null;
+  // '/..//evil.example' parses to the pathname '//evil.example', which a router
+  // would read as another site.
+  if (target.pathname.startsWith('//')) return null;
   return target.pathname + target.search + target.hash;
 }
 

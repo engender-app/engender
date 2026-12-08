@@ -211,7 +211,8 @@
   let episodeRequirements = $derived([
     ...(episodeRangeInverted ? [m.era_conflict_inverted()] : []),
     ...(!editor?.drug.trim() ? [m.regimen_drug_required()] : []),
-    ...(!Number.isFinite(parseFloat(String(editor?.dose ?? ''))) ? [m.dose_amount_required()] : [])
+    ...(!Number.isFinite(parseFloat(String(editor?.dose ?? ''))) ? [m.dose_amount_required()]
+      : parseFloat(String(editor?.dose)) < 0 ? [m.dose_amount_not_negative()] : [])
   ]);
 
   /* The editor sheet's own close and a navigation away from the screen
@@ -382,6 +383,7 @@
       ...(recurrence.kind === 'weekdays' && recurrence.weekdays.length === 0 ? [m.regimen_weekday_required()] : []),
       ...(doseAmounts?.some((amount) => !Number.isFinite(amount.dose) || !amount.doseUnit)
         ? [m.regimen_amount_required()] : []),
+      ...(doseAmounts?.some((amount) => amount.dose < 0) ? [m.dose_amount_not_negative()] : []),
       ...(reminderTimes.some((time) => !/^\d{2}:\d{2}$/.test(time)) ? [m.regimen_schedule_reminder_time_required()] : [])
     ];
   });
