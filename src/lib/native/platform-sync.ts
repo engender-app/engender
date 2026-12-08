@@ -400,9 +400,11 @@ export function startNativePlatformSync(deps: PlatformSyncDeps): () => void {
       /* A step back drawn under the gesture is committed by stepBack()
          below; anything that takes this Back before it returns the drawing
          to rest first, so it is never left half drawn. */
+      /* An open sheet on a gate ("Forgotten your PIN?") takes this Back like a sheet
+         anywhere else; only a gate with nothing open on it leaves the app. */
       if (deps.isGateActive()) {
         cancelStepPreview();
-        void deps.androidBackButton.minimizeApp();
+        if (!dismissActiveOverlay()) void deps.androidBackButton.minimizeApp();
         return;
       }
       if (dismissActiveOverlay() || (window.location.pathname === '/onboarding' && setupBack())) {

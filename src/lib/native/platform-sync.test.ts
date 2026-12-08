@@ -439,7 +439,7 @@ describe('startNativePlatformSync / stopNativePlatformSync', () => {
     expect(window.history.back).toHaveBeenCalledTimes(1);
   });
 
-  test('a gate takes priority over an overlay and reads the current lock state', async () => {
+  test('Back on a gate closes a sheet open on it, and leaves the app only when none is', async () => {
     let gated = false;
     const deps = makeDeps({ isGateActive: () => gated });
     platformSync.startNativePlatformSync(deps);
@@ -449,9 +449,11 @@ describe('startNativePlatformSync / stopNativePlatformSync', () => {
     const release = registerOverlay({} as HTMLElement, { dismiss });
     gated = true;
     back();
-    expect(deps.androidBackButton.minimizeApp).toHaveBeenCalledTimes(1);
-    expect(dismiss).not.toHaveBeenCalled();
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(deps.androidBackButton.minimizeApp).not.toHaveBeenCalled();
     release();
+    back();
+    expect(deps.androidBackButton.minimizeApp).toHaveBeenCalledTimes(1);
   });
 
   /* The release of a back gesture comes in as this same Back. A step back drawn under it is
