@@ -621,5 +621,11 @@
     "tier": "built",
     "holds": "Delete everything killed within 160 ms of the reset, at seeds 6501 to 6530, against a production build: an erased cut returns to first run with no app-owned mirrors or preferences left, and a partial cut keeps an openable journal",
     "build": "production"
+  },
+  {
+    "name": "gate-retry-other-tab",
+    "tier": "built",
+    "holds": "against a production build, a passphrase journal locked immediately and unlocked in a second tab leaves the first tab's unlock saying the journal is open in another tab, with nothing written; once the second tab is closed, the first Try opening again opens the journal without a reload",
+    "build": "production"
   }
 ]

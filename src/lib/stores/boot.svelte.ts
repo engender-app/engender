@@ -426,6 +426,14 @@ class ReopenPreparationError extends Error {
   }
 }
 
+/* The key of an unlock whose reopen failed, kept for the failure screen's retry. The failed
+   unlock has already closed the session and let go of its key, so a retry that found none would
+   start the survey over from an error state, which the boot machine refuses: the screen
+   stayed up and "Try opening again" did nothing until the page was reloaded. Kept across
+   retries that fail again, since a failed cold open does not hand the key to the session
+   either, and dropped once a journal is open. */
+let failedReopenKey: Uint8Array<ArrayBuffer> | null = null;
+
 function reportReopenPreparationFailure(error: ReopenPreparationError, current: () => void): void {
   current();
   openFileOps = error.fileOps;
@@ -612,7 +620,7 @@ export async function retryBoot(): Promise<void> {
     openFileOps = null;
   }
   await closeActiveDriver();
-  const heldKey = session.key.current;
+  const heldKey = session.key.current ?? failedReopenKey;
   if (heldKey) {
     dispatch({
       type: 'key-obtained',
@@ -1071,6 +1079,7 @@ async function perform(effect: BootEffect): Promise<void> {
       reopeningCurrent = () => {};
       reopening = session.unlock(effect.dataKey, current).catch((error) => {
         if (error instanceof ReopenPreparationError) {
+          failedReopenKey = effect.dataKey;
           reportReopenPreparationFailure(error, current);
           throw error.cause;
         }
@@ -1299,6 +1308,7 @@ async function prepareJournal(dataKey: Uint8Array<ArrayBuffer>, current: () => v
     if (recoveryApproval.adopted || recoveryApproval.key.deref() !== dataKey) recoveryApproval = null;
     else recoveryApproval.adopted = true;
   }
+  failedReopenKey = null;
   session.adopt(dataKey, result.driver);
   setActiveDriver(result.driver);
   useJournalFiles(photoFiles);
