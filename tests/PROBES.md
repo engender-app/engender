@@ -658,8 +658,7 @@ To run one on its own, use
 | `dose-amount-check` | taken and changed doses refuse non-positive or non-finite amounts; fractions, skipped zero and animated EN/PL feedback survive |
 | `range-editors-check` | regimen, dose-pause and tryout end-picker limits, inverted-save guards, equal/open bounds and feedback motion in English and Polish, light and dark; `RANGE_SIGNOFF` saves crops |
 | `regimen-editor-check` | independent episode and schedule edits, retained drafts, failed writes, pending saves, pause and end actions, route discard and lock concealment |
-| `entry-step-stops-recording` | moving to an earlier step of a new entry while recording ends the microphone track and keeps the take, and a take still waiting on the permission prompt is cancelled |
-| `unplayable-media-pickers` | a picked voice or video file is kept only when a media element reads a finite duration above zero from it; text, empty and PNG files named .mp4 or .mp3 are refused with the existing toast, and an undecodable real container says the format is the problem |
+| `unplayable-media-pickers` | a picked voice or video file is kept only when a media element reads a finite duration above zero from it: a text file named .mp4, a 0-byte .mp3 and a PNG named .mp3 are refused with the existing toast, a real MP4 signature that will not decode says the format is the problem, a WAV and a MediaRecorder WebM are kept |
 | `document-import-check` | document import field order, saved values, owner links, draft dismissal, failures and privacy in English and Polish |
 | `accessible-names-check` | English and Polish accessible names retain lab analytes, values, units and dates, resource numbers and domains, and benchmark pitches and dates |
 | `lab-entry-check` | lab result field order, saved values typed key by key, draft dismissal, failures and privacy in English and Polish |
@@ -702,6 +701,7 @@ To run one on its own, use
 | `chart-a11y-check` | every screen that places a chart card has an unbroken heading order and no axe target-size, nested-interactive or heading-order finding; the changes line's marks meet 24px and each has a 48px row, the Look back rail's reachable controls are its two 48px handles and its list holds every fact it draws at 320 and 390px |
 | `changes-methodology-check` | the changes screen's methodology disclosure and record action |
 | `entry-pending-save` | delayed encrypted attachment writes freeze every entry field, block duplicate saves and departure, retain drafts on failure, and allow correction and retry in English and Polish |
+| `entry-step-stops-recording` | moving to an earlier step of a new entry while recording ends the microphone track and keeps the take, and a take still waiting on the permission prompt is cancelled |
 | `radio-groups-gallery` | radio groups select by keyboard and the mood faces have full targets (a guard despite its name) |
 | `prep-context-check` | an empty prep list still shows the next visit and keeps every section |
 | `debrief-offer-check` | the appointment debrief loop, end to end |
