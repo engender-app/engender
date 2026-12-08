@@ -530,7 +530,7 @@ Unit likewise: a set preferred unit wins, then the
                 max={chart.max}
                 from={ends.from}
                 to={ends.to}
-                formatValue={(v) => `${Math.round(v * 100) / 100} ${s.unit || m.labs_no_unit()}`}
+                formatValue={(v) => `${fmtAmountText(Math.round(v * 100) / 100)} ${s.unit || m.labs_no_unit()}`}
                 scrubLabel={(_point, index) => scrubLine(s.results[index])}
                 annotations={narrowAnnotations(annotationsQuery.rows, chart.from, chart.to)}
                 ariaLabel={m.values_title({ name: analyte })}

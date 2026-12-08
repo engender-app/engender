@@ -36,6 +36,7 @@ describe('locale number helpers', () => {
 /* Each surface that printed a raw number, and the raw print that must not return. */
 const RAW: Array<[string, string, RegExp]> = [
   ['lab value', 'src/routes/care/labs/+page.svelte', /\{r\.value\} \{r\.unit\}|`\$\{r\.value\} \$\{r\.unit\}`/],
+  ['lab chart scale', 'src/routes/care/labs/+page.svelte', /\$\{Math\.round\(v \* 100\) \/ 100\}/],
   ['dose sheet', 'src/lib/data/doseDraft.ts', /String\((expectedAmount|activeEpisode|dose|match|dose\.scheduled)\.dose\)/],
   ['dose sheet (regimen amounts)', 'src/lib/components/RegimenEditorSheet.svelte', /String\((episode|amount)\.dose\)/],
   ['amount field', 'src/lib/components/AmountInput.svelte', /String\((value|outside)\)/],
