@@ -306,6 +306,13 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
         leaveCover.animate().cancel();
         leaveCover.setAlpha(1f);
         leaveCover.setBackgroundColor(LeaveCover.ground());
+        // The system draws a window of its own as the app grows back from the launcher, before
+        // the cover or the page can. The theme gives it the default palette's ground by system
+        // day or night; the page may be in another theme or palette, and the system reads that
+        // window's colour from the task description, so it gets the cover's ground, the page's own.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setTaskDescription(new android.app.ActivityManager.TaskDescription.Builder().setBackgroundColor(LeaveCover.ground()).build());
+        }
         leaveCover.bringToFront();
         leaveCover.setVisibility(View.VISIBLE);
     }
