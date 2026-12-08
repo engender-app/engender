@@ -140,8 +140,8 @@ export function installWasm(modules = join(root, 'node_modules')) {
   writeFileSync(worker, spliceOpenJpeg(readFileSync(worker, 'utf8'), readFileSync(join(dir, 'openjpeg.js'), 'utf8')));
   // The ES module is the copy bundlers read (package.json "module").
   const hashWasm = join(modules, 'hash-wasm/dist/index.esm.js');
-  const hashes = new Map(readdirSync(join(dir, 'hash-wasm')).map((name) => [name.replace(/\.wasm$/, ''), readFileSync(join(dir, 'hash-wasm', name))]));
-  writeFileSync(hashWasm, spliceHashWasm(readFileSync(hashWasm, 'utf8'), hashes));
+  const hashModules = new Map(readdirSync(join(dir, 'hash-wasm')).map((name) => [name.replace(/\.wasm$/, ''), readFileSync(join(dir, 'hash-wasm', name))]));
+  writeFileSync(hashWasm, spliceHashWasm(readFileSync(hashWasm, 'utf8'), hashModules));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

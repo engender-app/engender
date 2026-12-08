@@ -136,7 +136,7 @@ git -C openjpeg apply ../pdfjs-openjpeg/0001-Add-support-for-buffer-based-stream
 cd "$work"
 clone https://github.com/Daninet/hash-wasm.git 373b796205ab55fb4a657374dad6ea589bf75815 hash-wasm
 sed -i "s#/app/#$work/hash-wasm/#g" hash-wasm/scripts/Makefile-clang
-mkdir hash-wasm/wasm
+mkdir -p hash-wasm/wasm
 PATH=/usr/lib/llvm-17/bin:$PATH make -C hash-wasm -f scripts/Makefile-clang all \
   > "$work/hash-wasm.log" 2>&1 || { tail -n 40 "$work/hash-wasm.log"; exit 1; }
 cp -r hash-wasm/wasm "$out/hash-wasm"

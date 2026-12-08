@@ -90,9 +90,9 @@ npm run dev
 
 The first command builds SQLite, the Tesseract OCR core, pdf.js's JPEG 2000
 decoder and hash-wasm from source with Debian's Emscripten and clang, so the
-app runs the same WebAssembly that F-Droid rebuilds. It takes about half an hour the first time
-and is kept in `~/.cache/engender/wasm`; `npm ci` installs it over npm's copies
-and stops if there is none. On Debian trixie with the packages in
+app runs the same WebAssembly that F-Droid rebuilds. It takes about half an
+hour the first time and is kept in `~/.cache/engender/wasm`; `npm ci` installs
+it over npm's copies and stops if there is none. On Debian trixie with the packages in
 `wasm/debian-packages`, `--native` builds without a container.
 
 Open the local URL Vite prints. The development server adds a demo bar with a

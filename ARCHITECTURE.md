@@ -98,7 +98,7 @@ Versions are the ones the lockfile installs ([package-lock.json](package-lock.js
 | Capacitor core / android / app / cli | 8.5.1 / 8.5.2 / 8.1.1 / 8.5.2 | Android shell and bridge. `@capacitor/app` is the only official plugin; the other 16 are local |
 | `@evolu/sqlite-wasm` | 2.2.4 | SQLite3MultipleCiphers driver for the encrypted web database (ADR-0020). Its WASM and glue are replaced by our own build of the same release ([wasm/build.sh](wasm/build.sh)) |
 | SQLCipher for Android | 4.9.0 | Android database. Chosen over the framework SQLite for FTS5, window functions and encryption (ADR-0020) |
-| `hash-wasm` | 4.12.0 | Argon2id on the web, run in [src/lib/crypto/argon2id.worker.ts](src/lib/crypto/argon2id.worker.ts) |
+| `hash-wasm` | 4.12.0 | Argon2id on the web, run in [src/lib/crypto/argon2id.worker.ts](src/lib/crypto/argon2id.worker.ts). Its WASM is replaced by our own build of the same release ([wasm/build.sh](wasm/build.sh)) |
 | Bouncy Castle | 1.80 | Argon2id on the native side, for scheduled archives made behind the bridge (ADR-0042) |
 | `@inlang/paraglide-js` | 2.25.0 | Compiled English and Polish message catalogues |
 | `d3-scale`, `d3-shape` | 4.0.2, 3.2.0 | Scales and path generators for SVG charts. Nothing else from d3 |
