@@ -462,6 +462,7 @@
   "compare_entries_label": "Entries logged",
   "compare_period_a_label": "Period A",
   "compare_period_b_label": "Period B",
+  "compare_period_no_entries": "{period}: no entries in this period",
   "compare_preset_preceding": "The period before",
   "compare_preset_year": "A year earlier",
   "compare_scale_missing": "{period}: no entries on this scale",
