@@ -6,6 +6,10 @@
    The oracle is the microphone track itself: getUserMedia is wrapped so the
    page can read every track's readyState. Fake devices stand in for a mic.
 
+   A second case taps Record, steps back while the permission prompt is
+   still pending (getUserMedia delayed 1.5 s) and expects the stream that
+   opens afterwards to be closed at once.
+
    Run against the demo build: VITE_DEMO=1 npm run build && node tests/guards/entry-step-stops-recording.mjs */
 import assert from 'node:assert/strict';
 import { launchChromium, previewBuild, settlePage, toEntryStepWith } from '../browser-harness.mjs';
@@ -19,6 +23,7 @@ await context.addInitScript(() => {
   window.micTracks = [];
   const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
   navigator.mediaDevices.getUserMedia = async (constraints) => {
+    if (window.micDelay) await new Promise((resolve) => setTimeout(resolve, window.micDelay));
     const stream = await original(constraints);
     window.micTracks.push(...stream.getAudioTracks());
     return stream;
@@ -50,6 +55,18 @@ try {
   await toEntryStepWith(page, '[data-entry-step="writing"]');
   if ((await page.locator('[data-editor-section="voice"]').count()) === 0) await page.locator('[data-section-chip="voice"]').click();
   await page.waitForFunction((n) => document.querySelectorAll('.recording-remove').length === n + 1, before);
+
+  // A take still waiting on the permission prompt when the step changes.
+  const tracksBefore = await page.evaluate(() => window.micTracks.length);
+  await page.evaluate(() => { window.micDelay = 1500; });
+  if ((await page.locator('[data-editor-section="voice"]').count()) === 0) await page.locator('[data-section-chip="voice"]').click();
+  await page.locator('[data-editor-section="voice"] .photo-add').first().click();
+  await toEntryStepWith(page, '[data-entry-step="today"]');
+  await page.waitForFunction((n) => window.micTracks.length > n, tracksBefore, { timeout: 5000 });
+  await page.waitForTimeout(800);
+  const pending = await live();
+  console.log('live tracks after a step change during the permission prompt:', pending);
+  assert.equal(pending, 0, 'a take still starting is cancelled by the step change');
   console.log('entry-step-stops-recording ok');
 } finally {
   await browser.close();

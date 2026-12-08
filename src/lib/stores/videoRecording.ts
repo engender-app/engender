@@ -8,7 +8,7 @@
    supported WebView may have VP8 without VP9. */
 
 import { chooseFiles } from '$lib/data/fileDialog';
-import { playableDurationMs } from '$lib/data/media/playable';
+import { checkPlayable } from '$lib/data/media/playable';
 import { m } from '$lib/paraglide/messages';
 import { reencodeVideo } from '$lib/data/videoNotes/reencode';
 import {
@@ -194,20 +194,22 @@ export async function pickVideo(): Promise<Uint8Array | null> {
   }
 
   /* A file the browser cannot read a length from is not a video note,
-     whatever its extension says. */
-  const durationMs = await playableDurationMs(file, 'video');
-  if (durationMs == null) {
-    toast(m.video_not_a_video());
+     whatever its extension says. A browser that gives no answer at all is
+     let through with the length unknown. */
+  const playable = await checkPlayable(file, 'video');
+  if (!playable.playable) {
+    toast(playable.reason === 'not-media' ? m.video_not_a_video() : m.media_format_unsupported());
     return null;
   }
-  if (durationMs > VIDEO_MAX_DURATION_MS + 500) {
+  const durationMs = playable.durationMs;
+  if (durationMs != null && durationMs > VIDEO_MAX_DURATION_MS + 500) {
     toast(m.video_too_long());
     return null;
   }
   if (file.size <= VIDEO_SIZE_CEILING) return new Uint8Array(await file.arrayBuffer());
 
   const mimeType = supportedMimeType();
-  const target = reencodeTarget(file.size, durationMs);
+  const target = reencodeTarget(file.size, durationMs ?? VIDEO_MAX_DURATION_MS);
   const smaller = mimeType && target ? await reencodeVideo(file, target, mimeType) : null;
   if (!smaller) {
     toast(m.video_too_large());

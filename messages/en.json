@@ -2365,6 +2365,7 @@
   "recording_failed": "Couldn't finish that voice recording. Try again.",
   "recording_mic_failed": "Couldn't open the microphone.",
   "recording_not_audio": "That file isn’t audio.",
+  "media_format_unsupported": "This device can’t play that file’s format.",
   "recording_remove": "Remove recording",
   "recording_too_large": "That recording is too large to store. Up to 10 MB.",
   "recording_too_long": "That recording is too long to open. Up to 2 hours.",

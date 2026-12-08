@@ -14,7 +14,7 @@
 import { captureChainOf, deviceFromUserAgent } from '$lib/audio/captureChain';
 import { chooseFiles } from '$lib/data/fileDialog';
 import { VIDEO_SIZE_CEILING } from '$lib/data/videoNotes/limits';
-import { playableDurationMs } from '$lib/data/media/playable';
+import { checkPlayable } from '$lib/data/media/playable';
 import { refuseAudioOverBudget } from '../data/media/audio-budget';
 import { MediaBudgetError } from '../data/media/budget';
 import { m } from '$lib/paraglide/messages';
@@ -244,8 +244,9 @@ export async function pickRecording(): Promise<Uint8Array | null> {
   }
   /* The header scan lets through what it does not recognise, and so does a
      zero-byte file: playback is the test that matters. */
-  if ((await playableDurationMs(file, 'audio')) == null) {
-    toast(m.recording_not_audio());
+  const playable = await checkPlayable(file, 'audio');
+  if (!playable.playable) {
+    toast(playable.reason === 'not-media' ? m.recording_not_audio() : m.media_format_unsupported());
     return null;
   }
   return bytes;

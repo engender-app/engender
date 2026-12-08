@@ -666,6 +666,8 @@
   // Owns opening, recording and collection, so a second tap cannot open a
   // competing stream and teardown can cancel before permission returns.
   let recordingOwner = $state<AbortController | null>(null);
+  // True from the tap on Record until the microphone is open (or refused).
+  let recordingStarting = false;
   let recordingPending = $derived(recordingOwner !== null && activeRecording === null);
 
   async function toggleRecording() {
@@ -687,6 +689,7 @@
     }
     const owner = new AbortController();
     recordingOwner = owner;
+    recordingStarting = true;
     try {
       const started = await startRecording(owner.signal);
       if (owner.signal.aborted) {
@@ -698,6 +701,7 @@
       console.error('the voice recording could not be started', error);
       if (!owner.signal.aborted) toast(m.recording_failed());
     } finally {
+      recordingStarting = false;
       if (!activeRecording && recordingOwner === owner) recordingOwner = null;
     }
   }
@@ -725,6 +729,7 @@
      so its own flag keeps that wait visible. */
   let activeVideo = $state<ActiveVideoRecording | null>(null);
   let videoOwner = $state<AbortController | null>(null);
+  let videoStarting = false;
   let videoPending = $derived(videoOwner !== null && activeVideo === null);
   let videoSecondsLeft = $state(0);
   let compressingVideo = $state(false);
@@ -773,6 +778,7 @@
     if (compressingVideo) return;
     const owner = new AbortController();
     videoOwner = owner;
+    videoStarting = true;
     try {
       const started = await startVideoRecording(owner.signal);
       if (!started) return;
@@ -793,6 +799,7 @@
       console.error('the video note could not be started', error);
       if (!owner.signal.aborted) toast(m.video_recording_failed());
     } finally {
+      videoStarting = false;
       if (!activeVideo && videoOwner === owner) videoOwner = null;
     }
   }
@@ -834,14 +841,18 @@
   /* The recorders live on the writing step, and a step change takes their
      controls out of the page: a take still running would keep the microphone
      or camera open with nothing on screen to say so. Leaving the step ends
-     it the way a tapped Stop does, and keeps what was recorded. */
+     it the way a tapped Stop does, and keeps what was recorded. A take
+     still waiting on the permission prompt is cancelled instead, so the
+     stream opens into nothing and is closed at once. */
   let lastStep = untrack(() => step);
   $effect(() => {
     if (step === lastStep) return;
     lastStep = step;
     untrack(() => {
       if (activeRecording) void toggleRecording();
+      else if (recordingStarting) recordingOwner?.abort();
       if (activeVideo && videoOwner) void finishVideo(activeVideo, videoOwner);
+      else if (videoStarting) videoOwner?.abort();
     });
   });
 

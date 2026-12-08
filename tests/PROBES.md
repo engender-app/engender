@@ -658,8 +658,8 @@ To run one on its own, use
 | `dose-amount-check` | taken and changed doses refuse non-positive or non-finite amounts; fractions, skipped zero and animated EN/PL feedback survive |
 | `range-editors-check` | regimen, dose-pause and tryout end-picker limits, inverted-save guards, equal/open bounds and feedback motion in English and Polish, light and dark; `RANGE_SIGNOFF` saves crops |
 | `regimen-editor-check` | independent episode and schedule edits, retained drafts, failed writes, pending saves, pause and end actions, route discard and lock concealment |
-| `entry-step-stops-recording` | moving to an earlier step of a new entry while recording ends the microphone track and keeps the take |
-| `unplayable-media-pickers` | a picked voice or video file is kept only when a media element reads a finite duration from it; text, empty and PNG files named .mp4 or .mp3 are refused with the existing toast |
+| `entry-step-stops-recording` | moving to an earlier step of a new entry while recording ends the microphone track and keeps the take, and a take still waiting on the permission prompt is cancelled |
+| `unplayable-media-pickers` | a picked voice or video file is kept only when a media element reads a finite duration above zero from it; text, empty and PNG files named .mp4 or .mp3 are refused with the existing toast, and an undecodable real container says the format is the problem |
 | `document-import-check` | document import field order, saved values, owner links, draft dismissal, failures and privacy in English and Polish |
 | `accessible-names-check` | English and Polish accessible names retain lab analytes, values, units and dates, resource numbers and domains, and benchmark pitches and dates |
 | `lab-entry-check` | lab result field order, saved values typed key by key, draft dismissal, failures and privacy in English and Polish |

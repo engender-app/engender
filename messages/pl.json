@@ -2419,6 +2419,7 @@
   "recording_failed": "Nie udało się ukończyć nagrania głosu. Spróbuj ponownie.",
   "recording_mic_failed": "Nie udało się otworzyć mikrofonu.",
   "recording_not_audio": "To nie jest plik audio.",
+  "media_format_unsupported": "To urządzenie nie odtworzy pliku w tym formacie.",
   "recording_remove": "Usuń nagranie",
   "recording_too_large": "To nagranie jest za duże, żeby je zapisać. Max. 10 MB.",
   "recording_too_long": "To nagranie jest zbyt długie, żeby je otworzyć. Maksymalnie 2 godziny.",

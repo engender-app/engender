@@ -1,15 +1,15 @@
 import { afterEach, expect, test, vi } from 'vitest';
 vi.mock('$lib/audio/captureChain', () => ({ captureChainOf: () => 'chain', deviceFromUserAgent: () => 'device' }));
 vi.mock('$lib/paraglide/messages', () => ({
-  m: { recording_mic_failed: () => 'microphone failed', recording_too_long: () => 'too long', recording_not_audio: () => 'not audio' }
+  m: { recording_mic_failed: () => 'microphone failed', recording_too_long: () => 'too long', recording_not_audio: () => 'not audio', media_format_unsupported: () => 'format' }
 }));
 vi.mock('./toasts.svelte', () => ({ toast: vi.fn() }));
 vi.mock('$lib/data/fileDialog', () => ({ chooseFiles: vi.fn() }));
-vi.mock('$lib/data/media/playable', () => ({ playableDurationMs: vi.fn(async () => 1000) }));
+vi.mock('$lib/data/media/playable', () => ({ checkPlayable: vi.fn(async () => ({ playable: true, durationMs: 1000 })) }));
 vi.mock('$lib/data/videoNotes/limits', () => ({ VIDEO_SIZE_CEILING: 100 }));
 import { openMicrophone, pickRecording, recordStream, startRecording } from './voiceRecording';
 import { chooseFiles } from '$lib/data/fileDialog';
-import { playableDurationMs } from '$lib/data/media/playable';
+import { checkPlayable } from '$lib/data/media/playable';
 import { toast } from './toasts.svelte';
 import { webm } from '../data/media/audio-fixtures';
 
@@ -117,7 +117,17 @@ test('an imported file the browser cannot play is refused as not audio', async (
   vi.mocked(chooseFiles).mockResolvedValue([
     { type: 'audio/mpeg', size: bytes.length, arrayBuffer: async () => bytes.buffer } as unknown as File
   ]);
-  vi.mocked(playableDurationMs).mockResolvedValueOnce(null);
+  vi.mocked(checkPlayable).mockResolvedValueOnce({ playable: false, reason: 'not-media' });
   expect(await pickRecording()).toBeNull();
   expect(toast).toHaveBeenCalledWith('not audio');
+});
+
+test('an imported file in a container this device cannot decode gets the format message', async () => {
+  const bytes = webm({ seconds: 60 });
+  vi.mocked(chooseFiles).mockResolvedValue([
+    { type: 'audio/webm', size: bytes.length, arrayBuffer: async () => bytes.buffer } as unknown as File
+  ]);
+  vi.mocked(checkPlayable).mockResolvedValueOnce({ playable: false, reason: 'unsupported-format' });
+  expect(await pickRecording()).toBeNull();
+  expect(toast).toHaveBeenCalledWith('format');
 });

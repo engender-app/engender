@@ -1,7 +1,7 @@
 /* A picked voice or video file is kept only if a media element can read a
-   finite duration from it. Hostile files from the break test (a text file
-   named .mp4, a 0-byte .mp3, a PNG named .mp3) must be refused with the
-   existing toast, and a real recording must still come through.
+   finite duration above zero from it. Hostile files from the break test (a
+   text file named .mp4, a 0-byte .mp3, a PNG named .mp3) must be refused
+   with the existing toast, and a real recording must still come through.
 
    The real recordings are made in the page (a WAV by hand, a WebM from a
    canvas through MediaRecorder, whose header carries no length).
@@ -25,7 +25,10 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const hostile = {
   'text.mp4': Buffer.from('hello world\n'),
   'zero.mp3': Buffer.alloc(0),
-  'img.mp3': PNG
+  'img.mp3': PNG,
+  // A real MP4 signature with nothing decodable behind it: a container the
+  // browser cannot play gets the format message, not "not a video".
+  'broken.mp4': Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.alloc(64, 7)])
 };
 
 /** Runs the real picker with one file handed to the input the picker opens.
@@ -80,12 +83,13 @@ try {
   await page.goto(base, { waitUntil: 'networkidle' });
   const cases = [
     ['video', 'text.mp4', 'video/mp4', hostile['text.mp4'], null, false],
+    ['video', 'broken.mp4', 'video/mp4', hostile['broken.mp4'], null, false, /play that file/],
     ['audio', 'zero.mp3', 'audio/mpeg', hostile['zero.mp3'], null, false],
     ['audio', 'img.mp3', 'audio/mpeg', hostile['img.mp3'], null, false],
     ['audio', 'voice.wav', 'audio/wav', null, 'wav', true],
     ['video', 'note.webm', 'video/webm', null, 'webm', true]
   ];
-  for (const [kind, name, type, bytes, make, ok] of cases) {
+  for (const [kind, name, type, bytes, make, ok, message] of cases) {
     const got = await pick(kind, name, type, bytes, make);
     console.log(name, JSON.stringify(got));
     if (ok) {
@@ -94,6 +98,8 @@ try {
     } else {
       assert.equal(got.kept, null, `${name} is refused`);
       assert.equal(got.toast.length, 1, `${name} raises exactly one refusal toast`);
+      if (message) assert.match(got.toast[0], message, `${name} says the format is the problem`);
+      else assert.doesNotMatch(got.toast[0], /play that file/, `${name} is not a format problem`);
     }
   }
   assert.deepEqual(errors, []);
