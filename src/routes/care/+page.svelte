@@ -263,13 +263,13 @@
     const quantity = parseDecimal(stockEditor.quantity);
     const drug = stockEditor.drug.trim();
     const unit = stockEditor.unit.trim();
-    if (isNaN(quantity) || !drug || !unit || !costDraftOk(stockEditor.cost)) return;
-
-    /* A number field hands over null once emptied; anything not above zero
-       is read as nothing typed, one dose per unit. A fraction is allowed:
-       0.5 is two pills to a dose. */
     const perUnit = parseDecimal(stockEditor.dosesPerUnit);
-    const dosesPerUnit = stockEditor.dosesPerUnit !== null && stockEditor.dosesPerUnit !== '' && perUnit > 0 ? perUnit : null;
+    const perUnitTyped = stockEditor.dosesPerUnit.trim() !== '';
+    if (isNaN(quantity) || !drug || !unit || !costDraftOk(stockEditor.cost) || (perUnitTyped && isNaN(perUnit))) return;
+
+    /* Blank, or anything not above zero, is read as nothing typed, one dose
+       per unit. A fraction is allowed: 0.5 is two pills to a dose. */
+    const dosesPerUnit = perUnitTyped && perUnit > 0 ? perUnit : null;
     const leadTime = parseInt(stockEditor.leadTimeDays, 10);
     const leadTimeDays = isNaN(leadTime) ? null : leadTime;
     const openedEpochDay = stockEditor.openedDate ? epochDayFromDateInputValue(stockEditor.openedDate) : null;
@@ -876,7 +876,7 @@
             <input
               class="input"
               type="text"
-              autocomplete="off"
+              autocomplete={journalTextAutocomplete()}
               {id}
               name="stock-quantity"
               placeholder={m.stock_quantity_placeholder()}
@@ -897,7 +897,7 @@
           <input
             class="input"
             type="text"
-            autocomplete="off"
+            autocomplete={journalTextAutocomplete()}
             {id}
             name="stock-doses-per-unit"
             placeholder={m.stock_doses_per_unit_placeholder()}

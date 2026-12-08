@@ -11,7 +11,9 @@ export function formatNumber(
    "1,000.5" and "1e21" are refused rather than guessed at. */
 const DECIMAL = /^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/;
 
-/** What a user typed into an amount field, as a number; NaN when it is not
+/** What a user typed into an amount field, as a number. Deliberately not
+    parseAmount (cost.ts), which reads "1.500" as grouped money: a dose of
+    1.5 typed "1.500" must stay 1.5. NaN NaN when it is not
     one plain finite number that survives storage (|value| above
     Number.MAX_SAFE_INTEGER is refused, not rounded). Reads a comma and a dot
     alike whatever the browser or app language is, which a number input

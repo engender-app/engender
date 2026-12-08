@@ -515,7 +515,7 @@
         <div class="cd-endpoints">
           <Field label={m.dose_label()} id="regimen-dose">
             {#snippet children(id, _hint, touched)}
-              <input class="input" type="text" {id} name="regimen-dose" autocomplete="off" placeholder={m.dose_amount_placeholder()} inputmode="decimal" aria-invalid={touched && !Number.isFinite(parseDecimal(editor!.dose))} aria-describedby="regimen-episode-requirements" bind:value={editor!.dose} />
+              <input class="input" type="text" {id} name="regimen-dose" autocomplete={journalTextAutocomplete()} placeholder={m.dose_amount_placeholder()} inputmode="decimal" aria-invalid={touched && !Number.isFinite(parseDecimal(editor!.dose))} aria-describedby="regimen-episode-requirements" bind:value={editor!.dose} />
             {/snippet}
           </Field>
           <Field label={m.unit_label()} id="regimen-dose-unit">
@@ -710,7 +710,7 @@
                           <input
                             class="input"
                             type="text"
-                            autocomplete="off"
+                            autocomplete={journalTextAutocomplete()}
                             inputmode="decimal"
                             data-amount-dose={index}
                             aria-label={m.dose_label()}

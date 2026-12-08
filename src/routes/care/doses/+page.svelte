@@ -794,7 +794,7 @@
                 <input
                   class="dose-amount-num"
                   type="text"
-                  autocomplete="off"
+                  autocomplete={journalTextAutocomplete()}
                   id="dose-amount"
                   name="dose-amount"
                   inputmode="decimal"
@@ -932,7 +932,8 @@
                       <input
                         class="input"
                         type="text"
-                        autocomplete="off"
+                        autocomplete={journalTextAutocomplete()}
+                        aria-invalid={editorScheduledUnreadable}
                         {id}
                         name="dose-scheduled-amount"
                         inputmode="decimal"
@@ -1244,13 +1245,6 @@
   .dose-amount-num {
     flex: 2;
     width: 0;
-    appearance: textfield;
-  }
-
-  .dose-amount-num::-webkit-outer-spin-button,
-  .dose-amount-num::-webkit-inner-spin-button {
-    appearance: none;
-    margin: 0;
   }
 
   .dose-amount-unit {

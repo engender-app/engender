@@ -43,6 +43,11 @@ testosterone 0.8 ng/mL
     expect(parseLabNumeric('12 3,4')).toBeNull();
   });
 
+  test('refuses a negative figure and one past the safe range', () => {
+    for (const text of ['-0.3', '-5', '1e21', '9999999999999999999']) expect(parseLabNumeric(text), text).toBeNull();
+    expect(parseLabNumeric('0')).toBe(0);
+  });
+
   test('keeps unresolved analyte with low-confidence warning', () => {
     const rows = parseOcrLabRows('Androstenedione 3,2 ng/mL');
     expect(rows).toHaveLength(1);
@@ -211,7 +216,7 @@ test('formats review values for the selected language', () => {
 });
 
 test.each(['en-GB', 'pl-PL'])('localized OCR review values round-trip through the editor validator (%s)', (locale) => {
-  for (const value of [1234.5, 12345.6, -12345.6, 0]) {
+  for (const value of [1234.5, 12345.6, 0]) {
     const parsed = [{ analyte: 'estradiol', value, unit: 'pg/mL', date: '2026-01-15', note: '', lowConfidence: false, unresolvedAnalyte: false, line: '' }];
     const review = makeReviewRows(parsed, new Set(), (value) => formatLabReviewValue(value, locale));
     expect(parseLabNumeric(review[0].value)).toBe(value);

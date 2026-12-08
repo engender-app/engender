@@ -231,9 +231,8 @@
     cost: CostDraft;
   };
 
-  /* A number input binds the number it parsed, or null while it holds nothing parseable:
-     blank, a lone minus, `e`. Bound as a string, the field was rewritten under the caret on
-     every key. */
+  /* The amount field binds the number it read, or null while it holds nothing readable
+     (blank, junk, past the safe range). */
   const validValue = (value: number | null): value is number => value !== null && Number.isFinite(value) && value >= 0;
 
   let unitStated = false;

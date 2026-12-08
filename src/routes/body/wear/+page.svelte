@@ -384,7 +384,7 @@
      the reminder already set stays, rather than being deleted with the
      toggle still on. */
   const reminderHoursOf = (editor: Editor): number | null | undefined =>
-    isWeb ? undefined : editor.reminderEnabled ? (editor.reminderHours ?? undefined) : null;
+    isWeb ? undefined : editor.reminderEnabled ? (Number.isFinite(editor.reminderHours) ? editor.reminderHours : undefined) : null;
 
 
   const fmtDayLong = (epochDay: number) => fmtDay(epochDay, { day: 'numeric', month: 'long', year: 'numeric' });

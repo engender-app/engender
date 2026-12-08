@@ -1,3 +1,4 @@
+import { parseDecimal } from '../numbers';
 import { dateInputValueFromEpochDay, epochDayFromDateInputValue } from '../epochDay';
 import { formatNumber } from '../numbers';
 import { foldText } from '../fold';
@@ -70,10 +71,10 @@ function canonicalAnalyte(raw: string): { analyte: string; unresolved: boolean }
 }
 
 export function parseLabNumeric(raw: string): number | null {
-  const normalized = raw.trim().replace(',', '.');
-  if (!/^-?\d+(?:\.\d+)?$/.test(normalized)) return null;
-  const value = Number.parseFloat(normalized);
-  return Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER ? value : null;
+  const text = raw.trim();
+  if (!/^\d+(?:[.,]\d+)?$/.test(text)) return null;
+  const value = parseDecimal(text);
+  return Number.isNaN(value) ? null : value;
 }
 
 function normalizeDate(raw: string): string {

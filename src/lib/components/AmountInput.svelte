@@ -9,9 +9,11 @@
      refuse it. The text is kept as typed while the value is the field's own;
      it is only rewritten when the bound value changes from outside. */
   import { parseDecimal } from '$lib/data/numbers';
+  import { journalTextAutocomplete } from '$lib/platform';
   import type { HTMLInputAttributes } from 'svelte/elements';
 
-  let { value = $bindable(null), ...rest }: { value: number | null } & Omit<HTMLInputAttributes, 'value' | 'type'> = $props();
+  type Props = { value: number | null } & Omit<HTMLInputAttributes, 'value' | 'type'>;
+  let { value = $bindable(null), ...rest }: Props = $props();
 
   const read = (text: string): number | null => (text.trim() === '' ? null : parseDecimal(text));
   const same = (a: number | null, b: number | null) => Object.is(a, b);
@@ -27,7 +29,7 @@
   {...rest}
   type="text"
   inputmode="decimal"
-  autocomplete="off"
+  autocomplete={journalTextAutocomplete()}
   value={text}
   oninput={(event) => {
     text = event.currentTarget.value;
