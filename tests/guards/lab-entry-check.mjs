@@ -282,7 +282,13 @@ try {
     await page.locator('#lab-analyte').selectOption('custom');
     for (const zoom of [1, 2]) {
       await page.evaluate(async (zoom) => {
-        document.documentElement.style.zoom = String(zoom);
+        const root = document.documentElement;
+        root.style.zoom = String(zoom);
+        /* Reduced motion gives every element a 1ms transition on all
+           properties, zoom included. Until the root's has finished, the
+           sizes read below are the old zoom's. */
+        void getComputedStyle(root).zoom;
+        await Promise.all(root.getAnimations().map((animation) => animation.finished));
         const { prefs } = await import('/src/lib/data/prefs/store.svelte.ts');
         prefs.disguise = zoom === 2;
       }, zoom);
