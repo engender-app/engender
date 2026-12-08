@@ -48,3 +48,18 @@ describe('the WebView before its first frame', () => {
     expect(activity).toContain('getWebView().setBackgroundColor(ContextCompat.getColor(this, R.color.splash_ground))');
   });
 });
+
+describe('the launch window', () => {
+  /* Without a hold the system took it off at the activity's first frame, before the page had
+     drawn: the page's mark then arrived whole (35 to 64% in its first frame, up to 100% on a
+     slow start) instead of being uncovered by the window's fade (6 to 21%). */
+  it('stays until the page has committed its first content', () => {
+    expect(activity).toContain('SplashScreen.installSplashScreen(this)');
+    expect(activity).toContain('setKeepOnScreenCondition(() -> !pageVisible)');
+    expect(activity).toContain('onPageCommitVisible');
+    expect(styles).toContain('<item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>');
+  });
+  it('is released after a cap, so a page that never commits cannot hold it', () => {
+    expect(activity).toMatch(/postDelayed\(\(\) -> pageVisible = true, LAUNCH_WINDOW_CAP_MS\)/);
+  });
+});

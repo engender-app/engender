@@ -20,8 +20,10 @@ import android.webkit.WebView;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.splashscreen.SplashScreen;
 
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebViewClient;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginHandle;
 import com.getcapacitor.WebViewListener;
@@ -66,8 +68,17 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
         }
     };
 
+    /** The launch window stays until the page has something to show under it, so its own fade
+     * (which the system runs even with animations removed) uncovers the page's first frame
+     * instead of a blank WebView. */
+    private volatile boolean pageVisible;
+    private static final long LAUNCH_WINDOW_CAP_MS = 1500;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        SplashScreen launch = SplashScreen.installSplashScreen(this);
+        launch.setKeepOnScreenCondition(() -> !pageVisible);
+        getWindow().getDecorView().postDelayed(() -> pageVisible = true, LAUNCH_WINDOW_CAP_MS);
         // Apply the saved capture choice before the first frame. A device
         // where nobody switched "Block screenshots" on can be captured; disguise also
         // hides the Recents preview. SharedPreferences
@@ -110,6 +121,13 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
             // Before its first frame the WebView is an opaque black view under the system's
             // launch window, and the launch window's fade-out uncovered that black.
             bridge.getWebView().setBackgroundColor(ContextCompat.getColor(this, R.color.splash_ground));
+            bridge.setWebViewClient(new BridgeWebViewClient(bridge) {
+                @Override
+                public void onPageCommitVisible(WebView view, String url) {
+                    super.onPageCommitVisible(view, url);
+                    pageVisible = true;
+                }
+            });
             bridge.addWebViewListener(new WebViewListener() {
                 @Override
                 public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
