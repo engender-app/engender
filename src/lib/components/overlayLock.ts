@@ -7,6 +7,8 @@
    bar at z-index 30. Query data-app-root and data-app-scroll-region so
    class renames leave the lock wired to the shell. */
 
+import { isNative } from '../platform';
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
 
@@ -55,6 +57,89 @@ export function dismissActiveOverlay(): boolean {
   return true;
 }
 
+/* Browser Back on the web closes the top surface the way Android's Back
+   does. Each registered surface owns one history entry stacked on the
+   current page: Back pops it, and the surface is dismissed (it may refuse,
+   or ask first) with a fresh entry pushed back so the stack still matches
+   what is open. Closing any other way takes its entry off again, so no
+   stale entry is left for Forward or a second Back to find.
+
+   The entry reuses the current state, SvelteKit's history index included:
+   its router sees a popstate to the index it is already on and ignores it,
+   so no navigation, `beforeNavigate` or page load happens. Android keeps
+   its own backButton handler and takes no entries. History moves are
+   asynchronous, so they run one at a time. */
+const ENTRY_KEY = 'engender:overlay';
+type HistoryEntry = { id: number; pushed: boolean; closed: boolean };
+const entryStack: HistoryEntry[] = [];
+const historyOps: Array<{ kind: 'push' | 'back'; entry: HistoryEntry }> = [];
+let nextEntryId = 1;
+let traversing = false;
+let traverseTimer: ReturnType<typeof setTimeout> | undefined;
+
+function entryId(state: unknown): number | undefined {
+  return (state as Record<string, number> | null)?.[ENTRY_KEY];
+}
+
+function pushEntryState(id: number): void {
+  history.pushState({ ...(history.state ?? {}), [ENTRY_KEY]: id }, '');
+}
+
+function runHistoryOps(): void {
+  while (!traversing && historyOps.length) {
+    const { kind, entry } = historyOps.shift()!;
+    if (kind === 'push') {
+      if (entry.closed) continue;
+      pushEntryState(entry.id);
+      entry.pushed = true;
+    } else if (entry.pushed && entryId(history.state) === entry.id) {
+      traversing = true;
+      /* A move that goes nowhere raises no popstate. */
+      traverseTimer = setTimeout(settleTraversal, 500);
+      history.back();
+    }
+  }
+}
+
+function settleTraversal(): void {
+  clearTimeout(traverseTimer);
+  traversing = false;
+  runHistoryOps();
+}
+
+function onOverlayPop(event: PopStateEvent): void {
+  if (traversing) {
+    settleTraversal();
+    return;
+  }
+  const top = entryStack[entryStack.length - 1];
+  const landedOn = entryId(event.state);
+  if (!top) {
+    /* Forward onto an entry whose surface is long gone. */
+    if (landedOn !== undefined) history.back();
+    return;
+  }
+  if (landedOn === top.id) return;
+  pushEntryState(top.id);
+  dismissActiveOverlay();
+}
+
+function claimHistoryEntry(): () => void {
+  if (typeof window === 'undefined' || typeof history === 'undefined' || isNative()) return () => {};
+  const entry: HistoryEntry = { id: nextEntryId++, pushed: false, closed: false };
+  entryStack.push(entry);
+  window.addEventListener('popstate', onOverlayPop);
+  historyOps.push({ kind: 'push', entry });
+  runHistoryOps();
+  return () => {
+    entry.closed = true;
+    const index = entryStack.indexOf(entry);
+    if (index !== -1) entryStack.splice(index, 1);
+    historyOps.push({ kind: 'back', entry });
+    runHistoryOps();
+  };
+}
+
 function onOverlayKeydown(event: KeyboardEvent): void {
   const owner = topOwner();
   if (!owner) return;
@@ -78,8 +163,10 @@ export function registerOverlay(
   const owner: OverlayOwner = { container, ...options, regions: [container], nested: [] };
   overlayOwners.push(owner);
   if (overlayOwners.length === 1) window.addEventListener('keydown', onOverlayKeydown, true);
+  const releaseEntry = claimHistoryEntry();
 
   return () => {
+    releaseEntry();
     const index = overlayOwners.indexOf(owner);
     if (index !== -1) overlayOwners.splice(index, 1);
     if (!overlayOwners.length) window.removeEventListener('keydown', onOverlayKeydown, true);
@@ -107,8 +194,10 @@ export function registerOverlayRegion(
   const nested = { region, dismiss };
   owner.regions.push(region);
   owner.nested.push(nested);
+  const releaseEntry = claimHistoryEntry();
 
   return () => {
+    releaseEntry();
     const regionIndex = owner.regions.indexOf(region);
     if (regionIndex !== -1) owner.regions.splice(regionIndex, 1);
     const nestedIndex = owner.nested.indexOf(nested);
