@@ -13,6 +13,8 @@
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
   import Field from '$lib/components/kit/Field.svelte';
+  import FieldProblem from '$lib/components/kit/FieldProblem.svelte';
+  import { findSameName } from '$lib/data/journal/names';
   import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
   import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
   import { collapse, discloseWidth } from '$lib/motion/reveal';
@@ -66,6 +68,22 @@
   let groupSheet = $state(false);
   let newGroupName = $state('');
 
+  /* What a sheet's Save is held back by, said under its field. A taken name is shown as
+     it is typed; a blank one only once Save has been pressed, so a fresh sheet is not
+     already scolding. The shown tags are compared, built-ins included, because the
+     database keeps no name for those. */
+  let triedBlank = $state(false);
+  const nameProblem = (name: string, groupKey: string, exceptId?: string): string | null => {
+    if (!name.trim()) return triedBlank ? m.name_needed() : null;
+    const tags = vocabulary.tagGroups.find((g) => g.key === groupKey)?.tags ?? [];
+    const taken = findSameName(tags, name, (tag) => tag.label, (tag) => tag.id === exceptId);
+    return taken ? m.tags_name_taken({ name: taken.label }) : null;
+  };
+  const groupOfTag = (id: string) => vocabulary.tagGroups.find((g) => g.tags.some((t) => t.id === id))?.key ?? '';
+  let renameProblem = $derived(renameTarget ? nameProblem(renameTarget.label, groupOfTag(renameTarget.id), renameTarget.id) : null);
+  let addProblem = $derived(addTarget ? nameProblem(newLabel, addTarget) : null);
+  let groupProblem = $derived(!newGroupName.trim() && triedBlank ? m.name_needed() : null);
+
   /* Latched: the mirror re-arms `ready` on a journal re-open, and a reserve
      must not put its placeholder back over settled groups. */
   let tagsRevealed = $state(false);
@@ -89,7 +107,7 @@
       bind:open={() => openGroups[g.key] ?? !g.builtIn, (next) => (openGroups[g.key] = next)}
     >
       <div class="tag-group-action">
-        <button class="btn btn-soft" data-add-tag aria-label={m.tags_add_to_group({ group: g.name })} onclick={() => { addTarget = g.key; newLabel = ''; newIcon = null; }}>
+        <button class="btn btn-soft" data-add-tag aria-label={m.tags_add_to_group({ group: g.name })} onclick={() => { addTarget = g.key; newLabel = ''; newIcon = null; triedBlank = false; }}>
           <Icon name="plus" size={20} /><span>{m.tags_new_tag()}</span>
         </button>
       </div>
@@ -105,7 +123,7 @@
               </button>
               <button class="icon-btn" aria-label={tg.builtIn ? m.tags_rename_aria({ label: tg.label }) : m.tags_edit_aria({ label: tg.label })}
                 data-edit-tag={tg.id}
-                onclick={() => (renameTarget = { id: tg.id, label: tg.label, builtIn: tg.builtIn, icon: tg.icon ?? null, was: { label: tg.label, icon: tg.icon ?? null } })}>
+                onclick={() => (triedBlank = false, renameTarget = { id: tg.id, label: tg.label, builtIn: tg.builtIn, icon: tg.icon ?? null, was: { label: tg.label, icon: tg.icon ?? null } })}>
                 <Icon name="pencil" size={16} />
               </button>
               {#if tg.builtIn}
@@ -130,7 +148,7 @@
        catalogue: five built-in groups carry 28 tags
        between them, and both a custom group and the button that creates one
        used to sit under all of it. -->
-  <button class="btn btn-soft" data-new-tag-group onclick={() => { groupSheet = true; newGroupName = ''; }}>
+  <button class="btn btn-soft" data-new-tag-group onclick={() => { groupSheet = true; newGroupName = ''; triedBlank = false; }}>
     <Icon name="plus" size={20} /><span>{m.tags_new_group()}</span>
   </button>
 
@@ -153,9 +171,10 @@
       <h3>{renameTarget.builtIn ? m.tags_rename_sheet() : m.tags_edit_sheet()}</h3>
       <Field label={m.tags_rename_sheet()} id="rename-input" hidden>
         {#snippet children(id)}
-          <input autocomplete={journalTextAutocomplete()} class="input" {id} name="rename-input" bind:value={renameTarget!.label} />
+          <input autocomplete={journalTextAutocomplete()} class="input" {id} name="rename-input" aria-invalid={renameProblem !== null} bind:value={renameTarget!.label} />
         {/snippet}
       </Field>
+      <FieldProblem text={renameProblem} />
       {#if !renameTarget.builtIn}
         <TagIconChoice name="edit-tag-icon" bind:value={renameTarget.icon} />
       {/if}
@@ -166,7 +185,9 @@
         onclick={() => {
           const { id, builtIn, icon, was } = renameTarget!;
           const label = renameTarget!.label.trim();
-          const changedLabel = label && label !== was.label ? label : undefined;
+          if (!label) triedBlank = true;
+          if (!label || renameProblem) return;
+          const changedLabel = label !== was.label ? label : undefined;
           const changedIcon = !builtIn && icon !== was.icon ? icon : undefined;
           let write = null;
           if (builtIn && changedLabel) {
@@ -197,9 +218,10 @@
       <h3>{m.tags_new_tag()}</h3>
       <Field label={m.tags_new_tag()} id="newtag-input" hidden>
         {#snippet children(id)}
-          <input autocomplete={journalTextAutocomplete()} class="input" {id} name="newtag-input" placeholder={m.tags_tag_placeholder()} bind:value={newLabel} />
+          <input autocomplete={journalTextAutocomplete()} class="input" {id} name="newtag-input" placeholder={m.tags_tag_placeholder()} aria-invalid={addProblem !== null} bind:value={newLabel} />
         {/snippet}
       </Field>
+      <FieldProblem text={addProblem} />
       <TagIconChoice name="new-tag-icon" bind:value={newIcon} />
       <button
         class="btn btn-primary"
@@ -209,7 +231,9 @@
           const group = addTarget!;
           const label = newLabel.trim();
           const icon = newIcon;
-          saveFromSheet(label ? () => journal.tags.addTag(group, label, icon) : null, () => (addTarget = null));
+          if (!label) triedBlank = true;
+          if (!label || addProblem) return;
+          saveFromSheet(() => journal.tags.addTag(group, label, icon), () => (addTarget = null));
         }}><span>{m.tags_add_tag()}</span></button
       >
     {/if}
@@ -219,16 +243,21 @@
     <h3>{m.tags_new_group()}</h3>
     <Field label={m.tags_new_group()} id="newgroup-input" hidden>
       {#snippet children(id)}
-        <input autocomplete={journalTextAutocomplete()} class="input" {id} name="newgroup-input" placeholder={m.tags_group_placeholder()} bind:value={newGroupName} />
+        <input autocomplete={journalTextAutocomplete()} class="input" {id} name="newgroup-input" placeholder={m.tags_group_placeholder()} aria-invalid={groupProblem !== null} bind:value={newGroupName} />
       {/snippet}
     </Field>
+    <FieldProblem text={groupProblem} />
     <button
       class="btn btn-primary"
       data-save-new-tag-group
       disabled={sheetWrite.busy}
       onclick={() => {
         const name = newGroupName.trim();
-        saveFromSheet(name ? () => journal.tags.addGroup(name) : null, () => (groupSheet = false));
+        if (!name) {
+          triedBlank = true;
+          return;
+        }
+        saveFromSheet(() => journal.tags.addGroup(name), () => (groupSheet = false));
       }}><span>{m.tags_add_group()}</span></button
     >
   </Sheet>

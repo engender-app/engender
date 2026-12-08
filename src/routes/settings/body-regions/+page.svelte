@@ -10,6 +10,7 @@
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
   import Field from '$lib/components/kit/Field.svelte';
+  import FieldProblem from '$lib/components/kit/FieldProblem.svelte';
   import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
   import { discloseWidth } from '$lib/motion/reveal';
   import { toast } from '$lib/stores/toasts.svelte';
@@ -40,11 +41,17 @@
     toast(m.body_regions_renamed({ region: name }));
   }
 
+  /* Save on a blank name says so under the field instead of closing the sheet on nothing. */
+  let triedBlank = $state(false);
   async function add() {
     const name = newName.trim();
-    if (name && !(await adding.run(() => journal.bodyRegions.addCustomRegion(name), m.write_failed()))) return;
+    if (!name) {
+      triedBlank = true;
+      return;
+    }
+    if (!(await adding.run(() => journal.bodyRegions.addCustomRegion(name), m.write_failed()))) return;
     addOpen = false;
-    if (name) toast(m.saved(), { kind: 'record-saved' });
+    toast(m.saved(), { kind: 'record-saved' });
   }
 
   /* Latched: the mirror re-arms `ready` on a journal re-open, and a reserve
@@ -71,6 +78,7 @@
     onclick={() => {
       addOpen = true;
       newName = '';
+      triedBlank = false;
     }}
   >
     <Icon name="plus" size={20} /><span>{m.body_regions_add()}</span>
@@ -132,9 +140,10 @@
     <h3>{m.body_regions_new_sheet()}</h3>
     <Field label={m.body_regions_new_sheet()} id="new-region-input" hidden>
       {#snippet children(id)}
-        <input autocomplete={journalTextAutocomplete()} class="input" {id} name="new-region-input" bind:value={newName} />
+        <input autocomplete={journalTextAutocomplete()} class="input" {id} name="new-region-input" aria-invalid={triedBlank && !newName.trim()} bind:value={newName} />
       {/snippet}
     </Field>
+    <FieldProblem text={triedBlank && !newName.trim() ? m.name_needed() : null} />
     <button class="btn btn-primary" disabled={adding.busy} onclick={add}><span>{m.save()}</span></button>
   </Sheet>
 

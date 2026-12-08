@@ -232,7 +232,6 @@
   "cd_added_toast": {"owner":42,"sources":["src/routes/settings/dimension/+page.svelte"]},
   "cd_default_high": {"owner":42,"sources":["src/routes/settings/dimension/+page.svelte"]},
   "cd_default_low": {"owner":42,"sources":["src/routes/settings/dimension/+page.svelte"]},
-  "cd_default_name": {"owner":42,"sources":["src/routes/settings/dimension/+page.svelte"]},
   "cd_high_label": {"owner":42,"sources":["src/routes/settings/dimension/+page.svelte"]},
   "cd_high_placeholder": {"owner":42,"sources":["src/routes/settings/dimension/+page.svelte"]},
   "cd_low_label": {"owner":42,"sources":["src/routes/settings/dimension/+page.svelte"]},
