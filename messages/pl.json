@@ -852,6 +852,7 @@
   ],
   "documents_title": "Dokumenty",
   "done": "Gotowe",
+  "dose_amount_not_negative": "Dawka nie może być ujemna.",
   "dose_amount_placeholder": "np. 4",
   "dose_amount_positive_required": "Wpisz dawkę większą od zera.",
   "dose_amount_required": "Wpisz dawkę.",

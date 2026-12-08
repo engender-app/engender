@@ -39,6 +39,7 @@
   import {
     expectedAmountOn,
     isInjectionDose,
+    isNonNegativeDoseAmount,
     isPositiveDoseAmount,
     isTopicalDose,
     lastInjectionBefore,
@@ -354,8 +355,11 @@
   });
 
   let editorHasAmount = $derived(editor !== null && (editor.status === 'skipped'
-    ? Number.isFinite(parseFloat(editor.dose))
+    ? isNonNegativeDoseAmount(parseFloat(editor.dose))
     : isPositiveDoseAmount(parseFloat(editor.dose))));
+  /* A typed negative amount, on the dose or on the scheduled one of a changed dose. */
+  let editorAmountNegative = $derived(editor !== null && (parseFloat(editor.dose) < 0 ||
+    (editor.status === 'changed' && parseFloat(editor.scheduledDose) < 0)));
   let editorAmountText = $derived(
     editor && editorHasAmount ? `${editor.dose} ${editor.doseUnit}`.trim() : m.dose_label()
   );
@@ -415,6 +419,7 @@
   let editorCanSave = $derived(
     editor !== null &&
       editorHasAmount &&
+      !editorAmountNegative &&
       (!editorIsInjection || editor.injectionSite !== '') &&
       (!editorIsTopical || editor.applicationSite !== '') &&
       (!editorNeedsDrugPick || editor.drug !== '')
@@ -1013,7 +1018,8 @@
         <div id="dose-requirements" class="muted small" aria-live="polite" transition:disclose|local>
           <!-- The amount comes with the drug where a regimen sets one, so it
                is not asked for while the drug still is. -->
-          {#if !editorHasAmount && !editorNeedsDrugPick}<p transition:disclose|local>{editor.status === 'skipped' ? m.dose_amount_required() : m.dose_amount_positive_required()}</p>{/if}
+          {#if editorAmountNegative}<p transition:disclose|local>{m.dose_amount_not_negative()}</p>
+          {:else if !editorHasAmount && !editorNeedsDrugPick}<p transition:disclose|local>{editor.status === 'skipped' ? m.dose_amount_required() : m.dose_amount_positive_required()}</p>{/if}
           {#if editorNeedsDrugPick}<p transition:disclose|local>{m.dose_drug_required()}</p>{/if}
           {#if editorIsInjection && !editor.injectionSite}<p transition:disclose|local>{m.dose_injection_site_required()}</p>{/if}
           {#if editorIsTopical && !editor.applicationSite}<p transition:disclose|local>{m.dose_app_site_required()}</p>{/if}

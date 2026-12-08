@@ -365,3 +365,12 @@ test('hasAny is false with no episode and true with one, running or ended', asyn
   await journal.regimen.endEpisode(id, 19100);
   assert.equal(await journal.regimen.hasAny(), true);
 });
+
+test('an episode with a negative dose is refused without writing', async () => {
+  const { journal } = await journalWithBuiltIns();
+  await assert.rejects(journal.regimen.upsertEpisode({
+    drug: 'estradiol', ester: null, dose: -4, doseUnit: 'mg', route: 'oral', interval: 'daily',
+    startEpochDay: 19000, endEpochDay: null, endReason: null
+  }), /not negative/);
+  assert.deepEqual(await journal.regimen.getEpisodes(), []);
+});

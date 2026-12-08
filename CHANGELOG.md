@@ -18,6 +18,10 @@ desktop computer a returning visit shows Today after about 0.45 s instead of
 1.3 s. Android opens as it did before: there the same change dropped frames in
 the fade, so its first frame still waits for Today to settle.
 
+Dose amounts can no longer be negative anywhere: skipped slots, the scheduled
+amount of a changed dose, a regimen's dose and a schedule's amounts all explain
+the problem and refuse to save, so a backup the app writes always restores.
+
 When Android refuses the camera, adding a photo now says that the camera is
 off for the app. It used to say the photo picker had failed.
 

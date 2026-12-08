@@ -9,6 +9,7 @@
    clinician summary at once. The regimen screen asks `getHiddenEpisodes` for the way back. */
 
 import { inferDrugClass, toDrugClass } from '../drugClass';
+import { isNonNegativeDoseAmount } from '../doseSchedule';
 import { assertSpanOrdered } from '../span';
 import type { SqliteDriver } from '../sqlite/driver';
 import type { DrugClass, EpisodeEndReason, RegimenEpisode } from '../types';
@@ -103,6 +104,7 @@ export function makeRegimenArea(driver: SqliteDriver): RegimenArea {
 
     async upsertEpisode(input) {
       assertSpanOrdered(input);
+      if (!isNonNegativeDoseAmount(input.dose)) throw new RangeError('dose amount must be finite and not negative');
       // A reason with no end day is meaningless, so this is
       // the one place the invariant is enforced regardless of what a
       // caller passes - the same reason endEpisode below never trusts a

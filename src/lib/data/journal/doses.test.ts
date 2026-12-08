@@ -1172,6 +1172,22 @@ test('actual amounts reject -2 mg, zero and non-finite inserts and updates witho
   assert.equal((await journal.doses.getDoseById(id))?.dose, 0.25);
 });
 
+test('no dose writer stores a negative amount, so every backup restores', async () => {
+  const { journal } = await journalWithBuiltIns();
+  const base = { timestamp: at(19000), route: 'oral' as const, doseUnit: 'mg' };
+  await assert.rejects(journal.doses.upsertDose({ ...base, dose: -2, status: 'skipped' }), /not negative/);
+  await assert.rejects(journal.doses.upsertDose({
+    ...base, dose: 2, status: 'changed', scheduled: { dose: -1, route: 'oral', timestamp: at(19000) }
+  }), /not negative/);
+  const episodeId = await episode(journal, 19000, 'negative amounts');
+  await assert.rejects(journal.doses.upsertSchedule({
+    episodeId, recurrence: { kind: 'everyNDays', everyNDays: 1 }, dosesPerDay: 1,
+    doseAmounts: [{ dose: -2, doseUnit: 'mg' }], autoLogFromEpochDay: null
+  }), /not negative/);
+  assert.equal((await journal.doses.getDoses(19000, 19000)).length, 0);
+  assert.equal((await journal.doses.getSchedules()).length, 0);
+});
+
 test('fractional changed doses preserve actual route/site and scheduled values', async () => {
   const { journal } = await journalWithBuiltIns();
   const input = {
@@ -1187,7 +1203,7 @@ test('fractional changed doses preserve actual route/site and scheduled values',
 
 test('skipped expected amounts and historical non-positive actual rows remain unchanged on read', async () => {
   const { journal, db } = await journalWithBuiltIns();
-  for (const dose of [0, -2, 2]) {
+  for (const dose of [0, 2]) {
     const id = await journal.doses.upsertDose({ timestamp: at(19000), route: 'oral', dose, doseUnit: 'mg', status: 'skipped' });
     assert.equal((await journal.doses.getDoseById(id))?.dose, dose);
   }
@@ -1199,15 +1215,17 @@ test('skipped expected amounts and historical non-positive actual rows remain un
 
 test('invalid saved schedule amounts do not roll back valid due doses or rewrite schedules', async () => {
   for (const invalid of [-2, 0, Infinity]) {
-    const { journal } = await journalWithBuiltIns();
+    const { journal, db } = await journalWithBuiltIns();
     const mixed = await episode(journal, 19000, 'mixed amounts');
     const valid = await episode(journal, 19000, 'valid amounts');
-    for (const [episodeId, amounts] of [[mixed, [invalid, 0.125]], [valid, [0.25]]] as const) {
+    // The writer refuses these now; an older version stored them, so plant one directly.
+    for (const [episodeId, amounts] of [[mixed, [0.5, 0.125]], [valid, [0.25]]] as const) {
       await journal.doses.upsertSchedule({
         episodeId, recurrence: { kind: 'everyNDays', everyNDays: 1 }, dosesPerDay: 1,
         doseAmounts: amounts.map((dose) => ({ dose, doseUnit: 'mg' })), autoLogFromEpochDay: 19000
       });
     }
+    await db.run('UPDATE dose_schedule_dose_amount SET dose = ? WHERE dose = 0.5', [invalid]);
     const schedules = await journal.doses.getSchedules();
     assert.equal(await journal.doses.autoLogDueDoses(19002, []), 3);
     const doses = await journal.doses.getDoses(19000, 19002);
