@@ -10,6 +10,8 @@ const server = await createServer({ cacheDir: '.svelte-kit/dose-amount-vite', se
 await server.listen();
 const browser = await launchChromium();
 const hints = { en: 'Enter a dose amount greater than zero.', pl: 'Wpisz dawkę większą od zera.' };
+/* A negative amount gets its own reason, not the one for zero. */
+const negativeHints = { en: 'A dose amount cannot be negative.', pl: 'Dawka nie może być ujemna.' };
 async function settle(page) {
   await page.waitForFunction(() => document.getAnimations().every((animation) =>
     animation.playState !== 'running' || animation.effect?.getComputedTiming().iterations === Infinity));
@@ -69,7 +71,7 @@ try {
     assert.equal(await save.isDisabled(), true);
     assert.equal(await amount.getAttribute('aria-invalid'), 'true');
     assert.equal(await amount.getAttribute('aria-describedby'), 'dose-requirements');
-    assert.equal(await page.locator('#dose-requirements').innerText(), hints[locale]);
+    assert.equal(await page.locator('#dose-requirements').innerText(), negativeHints[locale]);
     if (out) await page.locator('[data-sheet]').screenshot({ path: `${out}/after-${locale}-${theme}.png` });
     for (const value of ['0', '1e309', '']) {
       await amount.fill(value);

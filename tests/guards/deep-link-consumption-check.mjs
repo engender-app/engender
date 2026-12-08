@@ -77,6 +77,10 @@ try {
     await page.locator(`[data-lab-result="${ids.otherLab}"]`).waitFor();
     await page.locator('[data-add]').click();
     assert.equal(await page.locator('#lab-analyte').inputValue(), 'Testosterone');
+    /* The open sheet holds a history entry of its own (overlayLock.ts) and leaves it in the
+       count as a forward entry once it closes, so consuming the link is measured against
+       the length with the sheet up: a replace keeps it, a push would add one. */
+    const withSheet = await page.evaluate(() => history.length);
     await page.locator('#lab-value').fill('37');
     await page.locator('[data-save-lab]').click();
     await page.locator('[data-sheet]').waitFor({ state: 'detached' });
@@ -84,7 +88,8 @@ try {
     assert.equal(await page.locator('[data-segment="Testosterone"]').getAttribute('aria-checked'), 'true');
     assert.equal(new URL(page.url()).searchParams.has('lab'), false, 'lab is consumed');
     assert.equal(new URL(page.url()).searchParams.get('date'), '20000');
-    assert.equal(await page.evaluate(() => history.length), beforeLabs + 1, 'consumption replaces the lab arrival entry');
+    assert.equal(await page.evaluate(() => history.length), withSheet, 'consumption replaces the lab arrival entry');
+    assert.ok(withSheet <= beforeLabs + 2, `arrival and the sheet add at most one entry each (${withSheet - beforeLabs})`);
     await clientRoute(page, `/care/labs?lab=${ids.lab}&date=20001${hash}`);
     await page.locator(`[data-lab-result="${ids.lab}"]`).waitFor();
     await page.waitForFunction(() => !new URL(location.href).searchParams.has('lab'));
