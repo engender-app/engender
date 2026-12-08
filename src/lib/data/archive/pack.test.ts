@@ -565,3 +565,29 @@ test('packArchive refuses to start once its signal is already aborted', async ()
     (error: unknown) => (error as Error).name === 'AbortError'
   );
 });
+
+const ARCHIVE_NFC = 'zażółćab'.normalize('NFC');
+const ARCHIVE_NFD = ARCHIVE_NFC.normalize('NFD');
+
+test('an archive exported with an NFC password opens with the NFD spelling, and the reverse', async () => {
+  const { contents } = await contentsOf();
+
+  const fromNfc = await unpack(await pack(contents, ARCHIVE_NFC), ARCHIVE_NFD);
+  assert.deepEqual(fromNfc.payload.journal, contents.journal);
+  const fromNfd = await unpack(await pack(contents, ARCHIVE_NFD), ARCHIVE_NFC);
+  assert.deepEqual(fromNfd.payload.journal, contents.journal);
+});
+
+test('an archive made by an older build from an NFD password opens with that NFD password', async () => {
+  const { contents } = await contentsOf();
+  // The older build derived from the typed string as it was.
+  const legacy = await collect(
+    packArchive(contents, (salt, kdf) => deriveKey(ARCHIVE_NFD, salt, kdf), CHEAP_KDF)
+  );
+
+  const { payload, files } = await unpack(legacy, ARCHIVE_NFD);
+  assert.deepEqual(payload.journal, contents.journal);
+  assert.equal(files.length, contents.files.length);
+  // Still a wrong password for anything else.
+  await assert.rejects(unpack(legacy, 'zażółćxx'), DecryptionFailedError);
+});

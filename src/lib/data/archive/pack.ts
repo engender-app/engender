@@ -12,6 +12,7 @@
    photos over one at a time as the body reaches them, so can write each file as it arrives
    instead of holding a restored journal's worth of images in memory. */
 
+import { DecryptionFailedError } from '../../crypto/aesGcm';
 import { deriveKey, randomSalt } from '../../crypto/argon2id';
 import { resolveCredentialProfile } from '../../crypto/credential-consumers';
 import type { Argon2Params } from '../../crypto/params';
@@ -75,8 +76,12 @@ export interface PackWatch {
    fixed phrase instead, and an empty field opens it again. Older archives required non-empty passwords and derive as before. */
 const NO_PASSWORD = 'engender archive without a password';
 
+/* A typed password is the same visible text precomposed (NFC) or decomposed (NFD), so new
+   archives derive from the NFC form. Opening tries NFC first and, when that is refused and
+   differs from what was typed, the typed string, which is how archives made before this
+   were sealed. */
 function archiveSecret(password: string): string {
-  return password === '' ? NO_PASSWORD : password;
+  return password === '' ? NO_PASSWORD : password.normalize('NFC');
 }
 
 export async function* packArchive(
@@ -134,14 +139,54 @@ export async function openArchive(
   source: AsyncIterable<Uint8Array>,
   keyOrPassword: string | KeyDerivation
 ): Promise<OpenedArchive> {
+  if (typeof keyOrPassword === 'function' || archiveSecret(keyOrPassword) === keyOrPassword || keyOrPassword === '') {
+    return openArchiveOnce(source, typeof keyOrPassword === 'function' ? keyOrPassword : archiveSecret(keyOrPassword));
+  }
+  /* The typed password changes under NFC, so an archive made before normalization may be
+     sealed under the typed form. The payload is read, and so authenticated, before this
+     returns; the bytes pulled until then are kept so the second try can read them again.
+     That is the payload's own size, which openArchive holds in memory anyway. */
+  const iterator = source[Symbol.asyncIterator]();
+  const pulled: Uint8Array[] = [];
+  let recording = true;
+  const recorded: AsyncIterable<Uint8Array> = {
+    [Symbol.asyncIterator]: () => ({
+      next: async () => {
+        const next = await iterator.next();
+        if (!next.done && recording) pulled.push(next.value);
+        return next;
+      }
+    })
+  };
+  try {
+    const opened = await openArchiveOnce(recorded, archiveSecret(keyOrPassword));
+    recording = false;
+    pulled.length = 0;
+    return opened;
+  } catch (error) {
+    if (!(error instanceof DecryptionFailedError)) throw error;
+  }
+  recording = false;
+  const replay = pulled.splice(0);
+  async function* again(): AsyncGenerator<Uint8Array> {
+    yield* replay;
+    for (let next = await iterator.next(); !next.done; next = await iterator.next()) yield next.value;
+  }
+  return openArchiveOnce(again(), keyOrPassword);
+}
+
+async function openArchiveOnce(
+  source: AsyncIterable<Uint8Array>,
+  keyOrSecret: string | KeyDerivation
+): Promise<OpenedArchive> {
   const reader = byteReader(source);
   const { header, headerBytes } = await readArchiveHeader(reader);
   const kdf = resolveCredentialProfile('archive-import', { persistedParams: header.kdf });
   /* A derivation is the saved backup password behind the Android bridge (folder sync), the
      same door packing an auto-export uses. */
-  const key = typeof keyOrPassword === 'function'
-    ? await keyOrPassword(header.salt, kdf)
-    : await deriveKey(archiveSecret(keyOrPassword), header.salt, kdf, { mainThread: false });
+  const key = typeof keyOrSecret === 'function'
+    ? await keyOrSecret(header.salt, kdf)
+    : await deriveKey(keyOrSecret, header.salt, kdf, { mainThread: false });
   const plaintext = byteReader(unframeArchive(reader, header, headerBytes, key));
   return decodeArchive(plaintext, header.formatVersion);
 }

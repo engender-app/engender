@@ -10,7 +10,8 @@
 
 import { changeCredentials } from './credential-ownership';
 import { withoutPendingRecoveryKeyOwned } from './recovery-key';
-import { createKeystore, rewrapKeystore, unlockKeystore, wrapDataKeyWithSecret } from '../crypto/keystore';
+import type { KeystoreMetadata } from '../crypto/keystore';
+import { createKeystore, rewrapKeystore, unlockPassphraseKeystore, wrapDataKeyWithSecret } from '../crypto/keystore';
 import { initializeJournal } from './journal-initialization';
 import { readKeystoreFile, writeKeystoreFile } from './keystore-file';
 
@@ -49,7 +50,33 @@ export async function addJournalPassphrase(
 export async function unlockJournalPassphrase(passphrase: string): Promise<Uint8Array<ArrayBuffer>> {
   const metadata = await readKeystoreFile();
   if (metadata === null) throw new Error('no keystore to unlock - boot decides setup vs unlock before calling this');
-  return unlockKeystore(metadata, passphrase);
+  const { dataKey, rawSpelling } = await unlockPassphraseKeystore(metadata, passphrase);
+  if (rawSpelling) await rewrapToNormalizedSpelling(metadata, dataKey, passphrase);
+  return dataKey;
+}
+
+const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((byte, i) => byte === b[i]);
+
+/* A passphrase set before normalization only opened as typed. Now that it
+   has, seal the same data key under the NFC form so later unlocks need one
+   derivation. Best effort and silent: the journal is already open, and a
+   failed or busy rewrite leaves the old keystore, which still opens. */
+async function rewrapToNormalizedSpelling(
+  metadata: KeystoreMetadata,
+  dataKey: Uint8Array<ArrayBuffer>,
+  passphrase: string
+): Promise<void> {
+  try {
+    const rewrapped = await wrapDataKeyWithSecret(dataKey, passphrase, metadata.params);
+    await changeCredentials(async () => {
+      // Another tab may have changed the passphrase since this one read it.
+      const latest = await readKeystoreFile();
+      if (latest === null || !sameBytes(latest.salt, metadata.salt)) return;
+      await writeKeystoreFile(rewrapped);
+    });
+  } catch {
+    /* keep the keystore that opened */
+  }
 }
 
 /** Rewraps the same data key under a new passphrase. Throws DecryptionFailedError when the
