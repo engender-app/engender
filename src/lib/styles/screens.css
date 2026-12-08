@@ -695,7 +695,7 @@
    the row. */
 .gate-ways { display: flex; flex-wrap: wrap; align-items: center; row-gap: var(--space-2); padding-inline-start: var(--space-3); }
 .gate-ways > .btn { padding-inline: var(--space-3); }
-.gate-ways > [data-gate-report] { margin-inline-start: auto; }
+.gate-ways > .gate-report-offer { margin-inline-start: auto; }
 /* The problem report on a gate with no ways out: a block, so the button sits at its own
    width under the gate, as the foot's buttons do. */
 .gate-report { margin-top: var(--space-2); }

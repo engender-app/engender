@@ -21,5 +21,5 @@
 </script>
 
 <!-- GateScreen places it: in the gate's row of ways out, or in a block of its own. -->
-<button class="btn btn-ghost" data-gate-report onclick={show}><span>{m.problem_report()}</span></button>
+<button class="btn btn-ghost gate-report-offer" data-gate-report onclick={show}><span>{m.problem_report()}</span></button>
 <ProblemReportSheet bind:open {facts} {lastError} onUsed={clearLastCrash} />

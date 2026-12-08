@@ -34,7 +34,8 @@
         secret, use a recovery key, go back. One row under a hairline, which also
         takes the problem report when it is offered. */
     ways?: Snippet;
-    /** A line under that row, saying something about the ways out. */
+    /** A line of small print under that row, such as when the journal
+        locks again. */
     waysNote?: Snippet;
     /** The gate's own attributes: its walkthrough handle, mostly. */
     [attribute: string]: unknown;
@@ -45,7 +46,14 @@
      its title's height (screens.css sizes it to the sun only behind
      `data-gate-sun`). */
   let sun = $derived(gateDrawsFlag({ unlock, disguised: prefs.disguise }));
+  let offersReport = $derived(lastCrash.failedStartsBefore >= 2);
 </script>
+
+{#snippet reportOffer(alone: boolean)}
+  {#await import('./GateReportOffer.svelte') then { default: GateReportOffer }}
+    {#if alone}<div class="gate-report"><GateReportOffer /></div>{:else}<GateReportOffer />{/if}
+  {/await}
+{/snippet}
 
 <div class="screen screen-gate" data-gate-frame data-gate-sun={sun ? '' : undefined}
   style:--field={prefs.disguise ? 'var(--surface-2)' : undefined}
@@ -111,18 +119,12 @@
         <div class="gate-foot">
           <div class="gate-ways">
             {@render ways()}
-            {#if lastCrash.failedStartsBefore >= 2}
-              {#await import('./GateReportOffer.svelte') then { default: GateReportOffer }}
-                <GateReportOffer />
-              {/await}
-            {/if}
+            {#if offersReport}{@render reportOffer(false)}{/if}
           </div>
           {@render waysNote?.()}
         </div>
-      {:else if lastCrash.failedStartsBefore >= 2}
-        {#await import('./GateReportOffer.svelte') then { default: GateReportOffer }}
-          <div class="gate-report"><GateReportOffer /></div>
-        {/await}
+      {:else if offersReport}
+        {@render reportOffer(true)}
       {/if}
     </div>
   </div>

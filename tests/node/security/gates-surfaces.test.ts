@@ -145,7 +145,7 @@ describe('what a gate may show', () => {
     /* The three unlocks say they are unlocks; the gates that are not keep
        their own titles and pass nothing. */
     expect(read('src/lib/components/SessionUnlock.svelte')).toMatch(/<GateScreen \{title\} unlock\b/);
-    expect(read('src/lib/components/JournalGate.svelte')).toMatch(/<GateScreen title=\{gateTitle\} unlock=\{!choosingMode\}>/);
+    expect(read('src/lib/components/JournalGate.svelte')).toMatch(/<GateScreen title=\{gateTitle\} unlock=\{!choosingMode\}[\s>]/);
     expect(read('src/lib/components/NativeKeyGate.svelte')).toMatch(
       /<GateScreen title=\{appWordmark\(prefs\.disguise, m\.app_name\(\), m\.disguise_name\(\)\)\} unlock>/
     );
