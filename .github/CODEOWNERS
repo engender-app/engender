@@ -1,0 +1,13 @@
+# Paths that decide what gets released or what an agent is told to do.
+# With "Require review from Code Owners" on in the main ruleset, a change to
+# any of them needs the owner's approval, not just any reviewer's.
+/.github/release-signers      @barankiewicz
+/.github/**                   @barankiewicz
+/CLAUDE.md                    @barankiewicz
+/.claude/**                   @barankiewicz
+/deploy/**                    @barankiewicz
+
+# The pinned dependency checksums CI installs from.
+/Gemfile                      @barankiewicz
+/Gemfile.lock                 @barankiewicz
+/android/gradle/verification-metadata.xml @barankiewicz
