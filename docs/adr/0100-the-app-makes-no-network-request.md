@@ -37,6 +37,11 @@ this record replaces it.
 - **The built app, online and offline.** `tests/browser-tier/verify-build.mjs`
   records every request the production build makes and fails on any that
   leaves the build's origin, once with the network up and once without.
+- **The built output, read statically.** `scripts/scan-build-urls.mjs` (run by
+  `verify-build.mjs`, and by `tests/node/security/built-urls.test.ts`) reads every
+  emitted JS, CSS and wasm file and fails on an `http(s)://` host outside its
+  allowlist, so an address on a code path no test drives is still seen. The
+  allowlist is by host and gives a reason for each.
 
 On Android the bundle is served out of the APK by Capacitor's asset loader, so
 even the app's own origin never touches a socket. On the web the origin is a
