@@ -39,17 +39,22 @@ export interface KeystoreBridge {
       variant without re-encrypting the journal. */
   wrap(options: { hexKey: string; authRequired?: boolean }): Promise<{ outcome: 'wrapped' | 'noDeviceCredential' }>;
   /** Every later run: the prompt (or direct unwrap if unlocked), then the unwrap behind it. */
-  unlock(request: UnlockRequest): Promise<{ outcome: string; hexKey?: string }>;
+  unlock(request: UnlockRequest): Promise<{ outcome: string; hexKey?: string; biometricsChanged?: boolean }>;
   /** The same prompt with no key behind it, for the app-lock screen reached mid-session,
       where the key is already in memory. */
   confirm(request: UnlockRequest): Promise<{ outcome: string }>;
   /** The reset path: both wrapped keys go with the Journal. */
   erase(): Promise<void>;
+  /** Counts the fingers enrolled now as the person's own again, after an unlock that went
+      through the screen lock because a fingerprint had been enrolled. `unenrolled` when the
+      platform has no finger to count. */
+  rearmBiometrics(): Promise<{ outcome: 'armed' | 'unenrolled' }>;
 }
 
 export type NativeKeyResult =
-  /** The Journal can be opened with this. */
-  | { kind: 'key'; dataKey: Uint8Array<ArrayBuffer> }
+  /** The Journal can be opened with this. `biometricsChanged`: it took the screen lock because
+      a fingerprint was enrolled since binding, and the sensor is still off. */
+  | { kind: 'key'; dataKey: Uint8Array<ArrayBuffer>; biometricsChanged?: true }
   | NativeKeyRefusal;
 
 /** Everything that is not a key. This is the half the gate renders, and the
@@ -86,10 +91,11 @@ export async function openNativeDataKey(
       : { kind: 'refused', authentication: interpretAuthentication('noDeviceCredential') };
   }
 
-  const { outcome, hexKey } = await bridge.unlock(request);
+  const { outcome, hexKey, biometricsChanged } = await bridge.unlock(request);
   if (outcome === 'keyInvalidated') return { kind: 'invalidated' };
   if (outcome !== 'authenticated') return { kind: 'refused', authentication: interpretAuthentication(outcome) };
-  return keyOrRefusal(hexKey);
+  const opened = keyOrRefusal(hexKey);
+  return opened.kind === 'key' && biometricsChanged ? { ...opened, biometricsChanged: true } : opened;
 }
 
 /** The app-lock screen's biometric key. No data key is involved and none should be: by then

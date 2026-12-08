@@ -97,7 +97,7 @@ export async function runWebFolderBackup(
   if ((await folderAccess(deps.folder)) !== 'granted') return { outcome: 'lost-access' };
 
   const writtenAt = deps.now?.() ?? Date.now();
-  const fileName = backupFileName(source.preferences.name, writtenAt, source.preferences.disguise);
+  const fileName = backupFileName(writtenAt);
   let created = false;
   try {
     deps.watch?.signal?.throwIfAborted();
@@ -157,15 +157,15 @@ export async function runWebFolderBackup(
 const KEEP = 5;
 
 /* Android's retention rule: newest first, only names this installation wrote and verified,
-   and only automatic archive names. A name the folder no longer holds leaves the list; one
-   that cannot be read either way stays, uncounted, since nothing proves it gone. A failure
+   and only automatic archive names (`backup-auto-`, or `auto-` from before the rename). A
+   name the folder no longer holds leaves the list; one that cannot be read either way stays, uncounted, since nothing proves it gone. A failure
    here never undoes the backup that was just verified. */
 async function keepNewest(folder: BackupFolder, written: string[]): Promise<string[]> {
   const kept = [...written];
   let retained = 0;
   for (let i = kept.length - 1; i >= 0; i--) {
     const name = kept[i];
-    if (!name.startsWith('auto-') || !name.endsWith(ARCHIVE_FILE_EXTENSION)) continue;
+    if (!/^(backup-)?auto-/.test(name) || !name.endsWith(ARCHIVE_FILE_EXTENSION)) continue;
     try {
       await folder.getFileHandle(name);
     } catch (error) {

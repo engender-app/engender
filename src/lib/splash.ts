@@ -15,6 +15,11 @@ import { isNative } from './platform';
 
 /** Longer than the slowest handover in app.html. */
 const REMOVE_AFTER_MS = 800;
+/** The mark's own fade before a gate (app.html, `.is-leaving-mark`), and a frame more. */
+const MARK_OUT_MS = 280;
+const GATE = '[data-app-root] [data-gate-frame]';
+/** The gate's edge travel (--dur-slow) and its settle, with room to spare. */
+const GATE_ARRIVAL_MS = 700;
 /** Three, because Home kept compiling pipelines over several frames after
     its reads answered (motion/quickFrames.ts says what counts as quick). */
 const QUICK_FRAMES = 3;
@@ -45,6 +50,22 @@ export function answerSplash(doc: Document = document): void {
 }
 
 function leave(doc: Document, splash: HTMLElement): void {
+  /* A gate makes its own entrance, so the two never share the screen: the mark fades off the
+     ground first, with the gate shown under it at full opacity but held closed (screens.css,
+     html[data-splash] .screen-gate), and only once the mark is gone does the field open from
+     the top with the page riding its edge. A crossfade put the whole gate at its destination
+     as one translucent layer, under a mark still leaving. */
+  if (doc.querySelector(GATE)) {
+    splash.classList.add('is-leaving-mark');
+    doc.documentElement.dataset.splash = 'gate';
+    setTimeout(() => {
+      splash.remove();
+      delete doc.documentElement.dataset.splash;
+      doc.documentElement.dataset.gateArriving = '';
+      setTimeout(() => delete doc.documentElement.dataset.gateArriving, GATE_ARRIVAL_MS);
+    }, MARK_OUT_MS);
+    return;
+  }
   splash.classList.add('is-leaving');
   doc.documentElement.dataset.splash = 'leaving';
   setTimeout(() => {
@@ -65,7 +86,7 @@ function whenSettled(doc: Document, view: Window, go: () => void): void {
 /** A held read, or a finite animation still running on the screen; loops
     such as a skeleton's sweep never end, so they do not count, and neither
     does the flag sun's entrance. */
-function stillArriving(doc: Document): boolean {
+export function stillArriving(doc: Document): boolean {
   if (doc.querySelector(HELD_READS)) return true;
   const root = doc.querySelector('[data-app-root]');
   return !!root

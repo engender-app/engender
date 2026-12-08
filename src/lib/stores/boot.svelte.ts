@@ -64,7 +64,7 @@ import { mintRecoveryKeyOwned, openWithRecoveryKeyOwned, verifyRecoveryKey, with
 import { accessModeHasSecret, type JournalAccessMode } from '../data/journal-access-mode';
 import { setPhotoFiles } from './photoFiles';
 import { localStorageCache, readCachedAccessMode, writeCachedAccessMode } from '../data/prefs/boot-cache';
-import { androidResetTargets, clearBrowserMirrors, wipeLocalData } from '../data/reset';
+import { androidResetTargets, clearBrowserMirrors, clearOriginStorage, wipeLocalData } from '../data/reset';
 import { nativePhotos } from '../data/photos/native-bridge';
 import { nativeDeviceReset } from '../data/native-device-reset-bridge';
 import { openPreferences, type Preferences } from '../data/prefs/preferences';
@@ -75,6 +75,7 @@ import { beginSessionUnlock, isLocked, markUnlocked } from './lock.svelte';
 import { UnlockCancelledError } from '../lock/unlock-attempt';
 import { openNativeDataKey, type UnlockRequest } from '../lock/native-key';
 import { nativeKeystore } from '../lock/keystore-bridge';
+import { offerBiometricRearm } from '../lock/biometric-rearm';
 import { demoPreferences, persona } from '../data/demo/persona';
 import { getLocale } from '$lib/paraglide/runtime';
 import { PREFERENCE_DEFAULTS, type PreferenceKey } from '../data/prefs/catalogue';
@@ -576,6 +577,15 @@ async function resetAppOwned(next: keyof typeof RESET_DESTINATION = 'welcome'): 
   await removeEveryPinBinding().catch((error) => {
     console.warn('could not remove the PIN binding key during the reset', error);
   });
+  /* Last of all, after every step that reads or writes this origin's storage: the
+     origin's remaining storage on the web, and the whole WebView store on Android, whose
+     leveldb log would otherwise still hold the text of the keys removed above. A failure
+     is warned, not fatal: the journal and its keys are already gone. */
+  await clearOriginStorage({ localStorage, sessionStorage, indexedDB, caches })
+    .then(() => (isNative() ? nativeDeviceReset.clearWebStorage() : undefined))
+    .catch((error) => {
+      console.warn('could not clear the remaining browser storage during the reset', error);
+    });
   // replace(), so back doesn't return to the lock screen of a journal that
   // is no longer there.
   location.replace(RESET_DESTINATION[next]);
@@ -1034,6 +1044,10 @@ async function changeAccessModeWithoutPending(
     The prompt copy arrives from the component rather than being read here:
     Android draws the dialog, so its words are UI copy and belong in the
     catalogue with the rest of it. */
+/** Set when the unlock went through the screen lock because a fingerprint was enrolled; the
+    offer to turn the sensor back on is raised once the journal is open. */
+let biometricRearmOffered = false;
+
 export async function openAndroidJournal(request: UnlockRequest): Promise<void> {
   const current = beginSessionUnlock();
   let result;
@@ -1049,6 +1063,7 @@ export async function openAndroidJournal(request: UnlockRequest): Promise<void> 
   }
 
   current();
+  if (result.kind === 'key' && result.biometricsChanged) biometricRearmOffered = true;
   dispatch({ type: 'android-key-answered', result });
 }
 
@@ -1071,6 +1086,10 @@ async function perform(effect: BootEffect): Promise<void> {
 
     case 'mark-unlocked':
       markUnlocked();
+      if (biometricRearmOffered) {
+        biometricRearmOffered = false;
+        offerBiometricRearm();
+      }
       return;
 
     /* Not thrown into run()'s net: a reopen that fails is the unlock

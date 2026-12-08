@@ -177,6 +177,10 @@
       #splash svg { display: block; width: 100%; height: 100%; }
       #splash rect { stroke: var(--splash-ink); }
       #splash.is-leaving { opacity: 0; }
+      /* Before a gate only the mark leaves; the ground stays until lib/splash.ts takes the
+         element out, and the gate then opens on that same ground. */
+      #splash i { transition: opacity 200ms var(--ease-out-soft, cubic-bezier(0.38, 0.32, 0.2, 1)); }
+      #splash.is-leaving-mark i { opacity: 0; }
       html[data-disguised] #splash i { display: none; }
       /* Fade the app root in as the splash fades out on the same curve.
          The body keeps the ground opaque. lib/splash.ts marks leaving
@@ -190,6 +194,12 @@
         will-change: opacity;
       }
       html[data-splash=''] [data-app-root] {
+        pointer-events: none;
+      }
+      /* Under the ground while the mark leaves, at full opacity, so the gate is drawn and
+         rastered before it opens: it is held closed until then (screens.css). */
+      html[data-splash='gate'] [data-app-root] {
+        opacity: 1;
         pointer-events: none;
       }
       /* The layout writes transition-property: none inline on the root, so

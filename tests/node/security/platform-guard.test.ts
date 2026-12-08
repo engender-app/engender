@@ -14,6 +14,7 @@ const ANDROID_ONLY: Record<string, string> = {
   'src/lib/components/BootFailureNotice.svelte': 'the notice names Android System WebView',
   'src/lib/components/DisguisePreview.svelte': 'the gap note describes the Android launcher',
   'src/lib/data/archive/folder-sync.ts': 'folder sync is not on iOS yet',
+  'src/lib/motion/appOpening.ts': "the opening's paint hold is the same Android WebView workaround as a tab transition's",
   'src/lib/motion/navigation.ts': 'sheet entrance delay is an Android WebView workaround',
   'src/lib/navigation/navigationTransition.ts': 'tab transition holds are Android WebView workarounds',
   'src/lib/support/lastCrash.svelte.ts': 'native crash reports are Android only for now',

@@ -17,6 +17,7 @@
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
   import { disclose } from '$lib/motion/reveal';
+  import { tweenHeight } from '$lib/motion/textHeight';
 
   let busy = $state(false);
   let resetOpen = $state(false);
@@ -94,7 +95,9 @@
             ? m.ak_unavailable({ appName: appWordmark(prefs.disguise, m.app_name(), m.disguise_name()) })
             : refusal.outcome === 'unenrolled'
               ? m.ak_unenrolled()
-              : m.ak_failed()
+              : refusal.outcome === 'biometricsChanged'
+                ? m.ak_biometrics_changed()
+                : m.ak_failed()
   );
 
   async function confirmReset() {
@@ -159,11 +162,15 @@
     <!-- Polite rather than an alert: the prompt is Android's own dialog and
          takes the focus, so this line is what is waiting underneath when it
          goes, not something that interrupts. -->
-    <p class="gate-body" aria-live="polite" data-key-status>{explanation}</p>
+    <p class="gate-body" aria-live="polite" data-key-status use:tweenHeight={explanation}>{explanation}</p>
 
     <div class="gate-actions">
       {#if refusal === null || refusal.wayForward === 'retry'}
-        <button class="btn btn-primary" data-key-retry disabled={busy} onclick={() => authenticate(false)}>
+        <!-- aria-disabled rather than disabled while Android's own prompt is up: the
+             prompt covers the gate and takes the input, and a disabled button greyed out
+             under it as the prompt opened and closed, so the gate changed state in the
+             frames either side of it. A press while busy does nothing (authenticate). -->
+        <button class="btn btn-primary" data-key-retry aria-disabled={busy} onclick={() => authenticate(false)}>
           <span>{busy ? m.ak_unlocking() : m.ak_unlock_action()}</span>
         </button>
       {/if}
@@ -177,7 +184,7 @@
           class:btn-primary={refusal.wayForward === 'deviceCredential'}
           class:btn-soft={refusal.wayForward !== 'deviceCredential'}
           data-key-device-credential
-          disabled={busy}
+          aria-disabled={busy}
           onclick={() => authenticate(true)}
         >
           <span>{m.ak_use_device_lock()}</span>

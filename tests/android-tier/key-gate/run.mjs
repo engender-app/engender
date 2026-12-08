@@ -68,7 +68,7 @@ async function openHost() {
   }, 'cold gate host', 60_000);
 }
 const snapshot = page => page.evaluate(() => ({ ...window.keyGateProbe.snapshot(),
-  credentialDisabled: document.querySelector('[data-key-device-credential]')?.disabled ?? null }));
+  credentialDisabled: document.querySelector('[data-key-device-credential]')?.getAttribute('aria-disabled') ?? null }));
 const save = () => writeFileSync(join(output, 'summary.json'), JSON.stringify(evidence, null, 2) + '\n');
 async function awaitPrompt() {
   await until(() => {
@@ -136,7 +136,7 @@ try {
     await sleep(1000);
   }
   await page.waitForFunction(() => window.keyGateProbe.snapshot().outcome === 'lockedOut'
-    && document.querySelector('[data-key-device-credential]')?.disabled === false);
+    && document.querySelector('[data-key-device-credential]')?.getAttribute('aria-disabled') === 'false');
   evidence.lockedOut = await snapshot(page);
   evidence.passed = true;
   save();

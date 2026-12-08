@@ -10,9 +10,19 @@ import { tick } from 'svelte';
 
 import { carryBlind } from './fieldBlind';
 import { endScreenArrival } from './reveal';
+import { holdUntilPainted } from './paintHold';
+import { isReducedMotion } from './tokens';
+import { platform } from '../platform';
 
 /** What app.css keys the pattern off, the way a navigation's does. */
 const PATTERN = 'open';
+
+/** An opening whose commit has not run yet, per document. Android answers the key and then
+    opens the journal: two events that each end the gate as far as the drawn state knows,
+    because the first is only published inside the transition. A second transition skipped
+    the first, so the app cut in and the opening then replayed over the app itself. The
+    later commit replaces the earlier one instead, and the one transition commits it. */
+const pending = new WeakMap<Document, { commit: () => void; done: Promise<void> }>();
 
 
 /**
@@ -38,6 +48,11 @@ export function openApp(
     commit();
     return Promise.resolve();
   }
+  const waiting = pending.get(doc);
+  if (waiting) {
+    waiting.commit = commit;
+    return waiting.done;
+  }
 
   /* Before the old side is captured, and released when the transition is
      over: see $lib/motion/fieldBlind for why the name is handed over rather
@@ -52,9 +67,12 @@ export function openApp(
   const root = doc.documentElement;
   root.dataset.nav = PATTERN;
 
+  const opening = { commit, done: Promise.resolve() };
+  pending.set(doc, opening);
   const transition = doc.startViewTransition(async () => {
     try {
-      commit();
+      pending.delete(doc);
+      opening.commit();
       /* The gate is gone and the app has mounted, so the new side can be
          measured where it will be drawn. Before the new capture, which is
          what this callback resolving hands the browser. */
@@ -66,8 +84,15 @@ export function openApp(
 
   /* `ready` rejects too when the transition is skipped, and nothing reads it
      but this. */
-  void transition.ready.catch(() => {});
-  return transition.finished
+  /* Held at its first frame until the WebView has painted it, as a navigation is
+     (navigationTransition.ts): Today's first raster lands a few frames after `ready`, and
+     the compositor ran the wordmark's fade on through it while the field and the pages,
+     pinned to the main thread, stood still, so the word showed on the gate's field before
+     anything else had moved. */
+  void transition.ready.then(() => {
+    if (platform() === 'android' && !isReducedMotion()) holdUntilPainted(doc);
+  }, () => {});
+  opening.done = transition.finished
     /* A transition superseded by another - a lock landing on the frame the
        app opened, which an immediate lock can genuinely do - rejects rather than
        resolves, and that is not a failure. Swallowed here for the reason the
@@ -87,6 +112,7 @@ export function openApp(
          `endScreenArrival`). */
       endScreenArrival();
     });
+  return opening.done;
 }
 
 /**

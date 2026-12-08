@@ -1191,7 +1191,7 @@ describe('the field is a blind over the content', () => {
       .map((m) => m[1])
       .filter((name) => /outline-offset/.test(keyframesOf(app, name)?.body ?? ''));
     expect(carrying.sort()).toEqual(
-      ['blind-lead', 'blind-scroll-in', 'blind-scroll-out', 'blind-slide', 'part-follow']
+      ['blind-lead', 'blind-scroll-in', 'blind-scroll-out', 'blind-slide', 'nav-arrive', 'part-follow']
     );
     for (const name of carrying) {
       const values = frames(keyframesOf(app, name)!.body).map((f) => f.decls['outline-offset']);

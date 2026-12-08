@@ -11,7 +11,7 @@ for (const outcome of ['authenticated', 'cancelled', 'failed']) {
     const unexpected = async () => { throw new Error('confirmation must not use key-storage methods'); };
     const bridge: KeystoreBridge = {
       confirm: () => new Promise((resolve) => { release = resolve; }),
-      status: unexpected, create: unexpected, wrap: unexpected, unlock: unexpected, erase: unexpected
+      status: unexpected, create: unexpected, wrap: unexpected, unlock: unexpected, erase: unexpected, rearmBiometrics: unexpected
     };
     const authentication = confirmWithBiometrics(bridge, {
       title: 'Unlock', subtitle: 'Confirm', cancel: 'Cancel', deviceCredential: false

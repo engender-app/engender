@@ -96,7 +96,7 @@ export async function runNativeAutoExport(
   }
 
   const writtenAt = deps.now?.() ?? Date.now();
-  const fileName = backupFileName(source.preferences.name, writtenAt, source.preferences.disguise);
+  const fileName = backupFileName(writtenAt);
   const derivation: KeyDerivation = async (salt, kdf) => {
     const { key } = await nativeAutoExport.deriveKey({
       salt: toBase64(salt),
