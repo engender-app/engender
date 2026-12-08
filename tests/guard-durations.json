@@ -97,6 +97,7 @@
     "regimen-editor-check": 16.43,
     "document-import-check": 14.12,
     "unplayable-media-pickers": 8,
+    "entry-step-stops-recording": 10,
     "lab-entry-check": 17.73,
     "wear-entry-check": 6,
     "leave-lock-check": 11.66,
@@ -268,6 +269,9 @@
     ],
     "unplayable-media-pickers": [
       8
+    ],
+    "entry-step-stops-recording": [
+      10
     ],
     "lab-entry-check": [
       17.73

@@ -831,6 +831,20 @@
     activeVideo = null;
   });
 
+  /* The recorders live on the writing step, and a step change takes their
+     controls out of the page: a take still running would keep the microphone
+     or camera open with nothing on screen to say so. Leaving the step ends
+     it the way a tapped Stop does, and keeps what was recorded. */
+  let lastStep = untrack(() => step);
+  $effect(() => {
+    if (step === lastStep) return;
+    lastStep = step;
+    untrack(() => {
+      if (activeRecording) void toggleRecording();
+      if (activeVideo && videoOwner) void finishVideo(activeVideo, videoOwner);
+    });
+  });
+
   let mediaPreparing = $derived(
     recordingOwner !== null || videoOwner !== null || compressingVideo ||
     dayPromptQueue.length > 0 || entryPhotoReview.photo !== null

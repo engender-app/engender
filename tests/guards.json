@@ -264,6 +264,11 @@
     "holds": "independent episode and schedule edits, retained drafts, failed writes, pending saves, pause and end actions, route discard and lock concealment"
   },
   {
+    "name": "entry-step-stops-recording",
+    "tier": "built",
+    "holds": "moving to an earlier step of a new entry while recording ends the microphone track and keeps the take as a recording"
+  },
+  {
     "name": "unplayable-media-pickers",
     "tier": "dev",
     "holds": "a picked voice or video file is kept only when a media element reads a finite duration from it: a text file named .mp4, a 0-byte .mp3 and a PNG named .mp3 are refused with the existing toast, a WAV and a MediaRecorder WebM are kept"
