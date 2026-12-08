@@ -90,8 +90,11 @@
     guard.request(after);
   }
 
+  /* The question opens over the editor, so Keep it and Back return to the
+     draft, unsaved change and all; there is nothing to ask about discarding. */
   function requestDelete() {
-    requestDismiss(() => { record.askToDelete(); });
+    if (record.saving) return;
+    record.askToDelete(undefined, true);
   }
 
   $effect(() => {

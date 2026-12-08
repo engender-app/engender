@@ -513,7 +513,9 @@
     const bar = document.querySelector<HTMLElement>('[data-app-nav]');
     const keep = [scrimEl, bar, statusEl].filter((el): el is HTMLElement => !!el);
     const release = lockBackground(fan, { keep, withdraw: false });
-    const unregister = registerOverlay(fan, { dismiss: close });
+    /* No history entry: choosing an action closes the fan and navigates in the
+       same breath, which would leave the entry stranded under the new screen. */
+    const unregister = registerOverlay(fan, { dismiss: close, entry: false });
     return () => {
       unregister();
       release();

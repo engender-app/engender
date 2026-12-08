@@ -201,6 +201,10 @@ try {
   await page.locator('[data-delete-lab]').click();
   await page.locator('[data-confirm-delete-lab]').waitFor();
   await page.getByRole('button', { name: 'Keep it', exact: true }).click();
+  /* The question sat over the lab sheet, which is still there. */
+  await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 1);
+  await page.locator('[data-close-record]').click();
+  await page.waitForSelector('[data-sheet]', { state: 'detached' });
   assert.equal((await stored('shbg')).length, before.length + 1);
   console.log('PASS custom result and optional draw time survive failure, one delayed retry, reopen, note correction and cancelled deletion');
 
@@ -348,7 +352,9 @@ try {
         await capture(`${locale}-${palette}-${theme}-ocr`);
       }
     }
+    /* Edited result rows: Escape asks before dropping them. */
     await page.keyboard.press('Escape');
+    await page.locator('[data-discard-record]').click();
     await page.waitForSelector('[data-sheet]', { state: 'detached' });
     console.log(`PASS ${locale} reading/keyboard order, accessible names and guidance at 390px, 200% zoom and disguise`);
   }

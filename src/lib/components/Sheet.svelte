@@ -3,6 +3,8 @@
   import { sheetEntranceDelay, sheetRise, scrimFade } from '$lib/motion/navigation';
   import { isReducedMotion } from '$lib/motion/tokens';
   import { firstFocusable, hostAppOverlay, lockBackground, registerOverlay } from './overlayLock';
+  import { leaveGuardCore } from './kit/leaveGuard';
+  import DiscardSheet from './kit/DiscardSheet.svelte';
 
   /* Local transitions animate opening and closing, but skip a parent
      unmount. Gates must remove a sheet with its private content immediately. */
@@ -14,6 +16,7 @@
     onClosed,
     children,
     busy = false,
+    unguarded = false,
   }: {
     open?: boolean;
     title?: string;
@@ -31,6 +34,10 @@
         until the write lands, so a sheet never closes over a write that may yet fail and
         need what is in it, and its contents are inert meanwhile. */
     busy?: boolean;
+    /** Skip the Discard / Keep editing question a sheet with typed text asks
+        before it closes. The question's own sheet, and a screen that asks in its
+        own words through `onRequestClose`. */
+    unguarded?: boolean;
   } = $props();
 
   let sheetEl: HTMLElement | null = null;
@@ -47,9 +54,62 @@
       onRequestClose();
       return;
     }
+    if (!unguarded && typedChange()) {
+      dragY = 0;
+      asked = true;
+      discardGuard.request(leave);
+      return;
+    }
+    leave();
+  }
+
+  function leave() {
     open = false;
     onClose?.();
   }
+
+  /* Text typed into the sheet and not saved. A field is compared with what it
+     held when it first took focus, so a value a screen filled in itself is not
+     a change and one the person edited is. Every close path - the scrim, a
+     drag, Escape, Back - comes through close(), so the Discard / Keep editing
+     question is asked here once and a plain sheet needs no code of its own.
+
+     A screen that asks in its own words passes `onRequestClose`, and that
+     branch runs first: RecordSheet does (its draft guard knows about saves
+     and saved-but-unchanged drafts, which a field comparison cannot), so a
+     record sheet is asked by its own guard and never by this one. */
+  const firstSeen = new WeakMap<Element, string>();
+  function noteFocus(event: FocusEvent) {
+    const field = event.target;
+    if ((field instanceof HTMLInputElement && !NON_TEXT_INPUT_TYPES.includes(field.type)) || field instanceof HTMLTextAreaElement) {
+      if (!firstSeen.has(field)) firstSeen.set(field, field.value);
+    }
+  }
+  function typedChange(): boolean {
+    if (!sheetEl) return false;
+    return [...sheetEl.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')]
+      .some((field) => firstSeen.has(field) && field.value !== firstSeen.get(field));
+  }
+  function trackTyping(node: HTMLElement) {
+    node.addEventListener('focusin', noteFocus);
+    return () => node.removeEventListener('focusin', noteFocus);
+  }
+
+  let asked = $state(false);
+  const askState = $state<{ pendingDeparture: (() => void) | null }>({ pendingDeparture: null });
+  const askCore = leaveGuardCore(
+    { holding: typedChange },
+    { go: async () => {}, goto: async () => {} },
+    askState
+  );
+  const discardGuard = {
+    get pendingDeparture() {
+      return askState.pendingDeparture;
+    },
+    request: askCore.request,
+    keep: askCore.keep,
+    discard: askCore.discard
+  };
 
   /* Dismissal follows the drag rather than replaying the entrance backwards.
      The drag offset lives on a wrapper and the
@@ -199,7 +259,7 @@
   }
 
   function ownSheet(node: HTMLElement) {
-    return registerOverlay(node, { dismiss: close });
+    return registerOverlay(node, { dismiss: close, entry: !unguarded });
   }
 
   /* While a write runs (`busy`), everything in the sheet but its handle is inert, so
@@ -255,6 +315,10 @@
   </div>
 {/snippet}
 
+{#if asked && !unguarded}
+  <DiscardSheet guard={discardGuard} />
+{/if}
+
 {#if open}
   {#snippet tintLocal()}
     <div class="sheet-scrim-tint scrim-withdraw" data-sheet-tint transition:scrimFade></div>
@@ -272,6 +336,7 @@
       onoutrostart={() => recedeBackground?.()}
       {@attach focusInitial}
       {@attach ownSheet}
+      {@attach trackTyping}
       {@attach freezeWhileBusy}
     >
       <div class="sheet-handle"></div>

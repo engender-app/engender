@@ -5,6 +5,7 @@
    its history and navigation timestamps cannot count entries. */
 
 import { goto } from '$app/navigation';
+import { historyBack } from '../components/overlayLock';
 import { holdScroll } from './scroll-region';
 
 /** Navigations pushed since the entry the app booted on. */
@@ -86,7 +87,7 @@ export function replaceRoute(
  * ever leaves. Replacing walks the fallbacks up to Home and stops there.
  */
 export function smartBack(fallback: string): void {
-  if (depth > 0) history.back();
+  if (depth > 0) historyBack();
   else void replaceRoute(fallback);
 }
 
@@ -99,7 +100,7 @@ export function smartBack(fallback: string): void {
 export async function smartBackSettled(fallback: string): Promise<void> {
   if (depth === 0) return replaceRoute(fallback);
   const from = location.href;
-  history.back();
+  historyBack();
   for (let frame = 0; frame < 90 && location.href === from; frame += 1) {
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
   }

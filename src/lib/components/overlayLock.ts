@@ -7,6 +7,8 @@
    bar at z-index 30. Query data-app-root and data-app-scroll-region so
    class renames leave the lock wired to the shell. */
 
+import { isNative } from '../platform';
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
 
@@ -55,6 +57,185 @@ export function dismissActiveOverlay(): boolean {
   return true;
 }
 
+/* Browser Back on the web closes the top surface the way Android's Back
+   does. While any surface is open the page holds one extra history entry
+   (the "cover"), stacked on the current page and shared by every surface
+   open at once. Back pops it and dismisses the top surface (which may
+   refuse, or ask first); a fresh cover is pushed straight back, so the
+   stack still matches what is open. When the last surface is gone the
+   cover is taken off again, so no stale entry is left for Forward.
+
+   The cover reuses the current state, SvelteKit's history index included:
+   its router sees a popstate to the index it is already on and ignores it,
+   so no navigation, `beforeNavigate` or page load happens. A screen that
+   leaves by history (smartBack) goes through `historyBack` below so it
+   steps over the cover. Android keeps its own backButton handler and takes
+   no cover. History moves are asynchronous, so they run one at a time.
+
+   leaveGuard (kit/leaveGuard.svelte.ts) replays a held Back with history.go
+   and re-arms when the move settles. The cover never reaches it: the pop
+   that closes a surface is ignored by the router (same index), so
+   `beforeNavigate` does not fire, and a screen leaving by history goes
+   through `historyBack`, whose one popstate is the screen's own.
+
+   Two things here are the router's, and a unit test fails if either moves:
+   the `sveltekit:history` state key and `$app/state`'s `navigating`
+   (overlayLock.test.ts). */
+/* The router's own "a navigation is in flight", read where `$app/state` exists. */
+let routerBusy = (): boolean => false;
+if (typeof window !== 'undefined') {
+  void import('$app/state').then((state) => { routerBusy = () => state.navigating.to !== null; }).catch(() => {});
+}
+const ROUTER_INDEX_KEY = 'sveltekit:history';
+const COVER_KEY = 'engender:overlay';
+type Cover = { id: number; pushed: boolean; closed: boolean; index?: unknown; href?: string; idle: boolean; cleanup?: ReturnType<typeof setTimeout> };
+let cover: Cover | null = null;
+let covering = 0;
+const historyOps: Array<{ kind: 'push' | 'back'; cover: Cover }> = [];
+let nextCoverId = 1;
+/* The screen is leaving by a move that spans the cover: its one popstate is the
+   screen's own. */
+let departing = false;
+let traversing = false;
+let rewriteTo: string | null = null;
+let traverseTimer: ReturnType<typeof setTimeout> | undefined;
+
+function coverId(state: unknown): number | undefined {
+  return (state as Record<string, number> | null)?.[COVER_KEY];
+}
+
+function pushCoverState(id: number): void {
+  history.pushState({ ...(history.state ?? {}), [COVER_KEY]: id }, '');
+}
+
+function runHistoryOps(): void {
+  while (!traversing && historyOps.length) {
+    const { kind, cover: target } = historyOps.shift()!;
+    if (kind === 'push') {
+      if (target.closed) continue;
+      target.index = history.state?.[ROUTER_INDEX_KEY];
+      target.href = location.href;
+      pushCoverState(target.id);
+      target.pushed = true;
+    } else if (target.pushed && history.state?.[ROUTER_INDEX_KEY] === target.index) {
+      /* Still on the router's entry the push was made from: a screen that
+         rewrote the address under the sheet (replaceState) wiped our marker
+         but not the index, and the cover is ours to take off. A router move
+         past it changes the index, and the cover is left alone.
+
+         A screen can rewrite the address while its surface is up (it
+         replaces the state it sees, which is the cover). The entry under the
+         cover holds the old address, so it takes the rewrite over. */
+      if (location.href !== target.href) rewriteTo = location.href;
+      traversing = true;
+      /* A move that goes nowhere raises no popstate. */
+      traverseTimer = setTimeout(settleTraversal, 500);
+      history.back();
+    }
+  }
+}
+
+function settleTraversal(): void {
+  clearTimeout(traverseTimer);
+  traversing = false;
+  if (rewriteTo) {
+    history.replaceState(history.state, '', rewriteTo);
+    rewriteTo = null;
+  }
+  runHistoryOps();
+}
+
+function onOverlayPop(event: PopStateEvent): void {
+  if (departing) {
+    departing = false;
+    return;
+  }
+  if (traversing) {
+    settleTraversal();
+    return;
+  }
+  const landedOn = coverId(event.state);
+  if (!cover || cover.closed) {
+    /* Forward onto a cover whose surfaces are long gone. */
+    if (landedOn !== undefined) history.back();
+    return;
+  }
+  if (landedOn === cover.id) return;
+  if (cover.idle) {
+    /* Back took the cover of surfaces that had already closed: nothing to
+       dismiss, and nothing left to clean up. */
+    clearTimeout(cover.cleanup);
+    cover = null;
+    return;
+  }
+  pushCoverState(cover.id);
+  dismissActiveOverlay();
+}
+
+/* The cover comes off once the last surface is gone and the router has gone
+   quiet. A surface often closes just before the screen navigates (the quick
+   add fan, a save), and a history move issued in that gap lands on the new
+   entry instead of the cover. Waiting also lets a surface that opens as
+   another closes reuse the cover rather than churn it. */
+function releaseCover(): void {
+  const lingering = cover;
+  if (!lingering) return;
+  lingering.idle = true;
+  const settle = () => {
+    if (cover !== lingering) return;
+    if (routerBusy()) {
+      lingering.cleanup = setTimeout(settle, 50);
+      return;
+    }
+    lingering.closed = true;
+    cover = null;
+    historyOps.push({ kind: 'back', cover: lingering });
+    runHistoryOps();
+  };
+  lingering.cleanup = setTimeout(settle, 0);
+}
+
+function claimHistoryCover(): () => void {
+  if (typeof window === 'undefined' || typeof history === 'undefined' || isNative()) return () => {};
+  window.addEventListener('popstate', onOverlayPop);
+  if (covering++ === 0) {
+    /* A lingering cover is reused only while the router is still on the
+       entry it was pushed from; past a navigation it is buried, so left. */
+    if (cover && cover.idle && !cover.closed && history.state?.[ROUTER_INDEX_KEY] === cover.index) {
+      clearTimeout(cover.cleanup);
+      cover.idle = false;
+    } else {
+      if (cover) clearTimeout(cover.cleanup);
+      cover = { id: nextCoverId++, pushed: false, closed: false, idle: false };
+      historyOps.push({ kind: 'push', cover });
+      runHistoryOps();
+    }
+  }
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (--covering === 0) releaseCover();
+  };
+}
+
+/** Back by one screen. With a surface open the cover sits in between, so the
+    move is two entries: the cover, then the screen. */
+export function historyBack(): void {
+  if (!cover?.pushed) {
+    history.back();
+    return;
+  }
+  clearTimeout(cover.cleanup);
+  cover.closed = true;
+  cover = null;
+  departing = true;
+  history.go(-2);
+  /* A move that goes nowhere raises no popstate, and the next real one
+     would then be taken for the screen's own. */
+  setTimeout(() => { departing = false; }, 1000);
+}
+
 function onOverlayKeydown(event: KeyboardEvent): void {
   const owner = topOwner();
   if (!owner) return;
@@ -73,13 +254,20 @@ function onOverlayKeydown(event: KeyboardEvent): void {
     registered surface alone receives Tab and Escape. */
 export function registerOverlay(
   container: HTMLElement,
-  options: { dismiss?: () => void } = {}
+  options: { dismiss?: () => void; entry?: boolean } = {}
 ): () => void {
-  const owner: OverlayOwner = { container, ...options, regions: [container], nested: [] };
+  const { entry = true, ...rest } = options;
+  const owner: OverlayOwner = { container, ...rest, regions: [container], nested: [] };
   overlayOwners.push(owner);
   if (overlayOwners.length === 1) window.addEventListener('keydown', onOverlayKeydown, true);
+  /* `entry: false` for a surface that may open while the router is still
+     restoring history after a cancelled departure (the Discard question): a
+     push then would land in the middle of that move. Back still reaches it
+     as the top surface. */
+  const releaseEntry = entry ? claimHistoryCover() : () => {};
 
   return () => {
+    releaseEntry();
     const index = overlayOwners.indexOf(owner);
     if (index !== -1) overlayOwners.splice(index, 1);
     if (!overlayOwners.length) window.removeEventListener('keydown', onOverlayKeydown, true);
@@ -107,8 +295,10 @@ export function registerOverlayRegion(
   const nested = { region, dismiss };
   owner.regions.push(region);
   owner.nested.push(nested);
+  const releaseEntry = claimHistoryCover();
 
   return () => {
+    releaseEntry();
     const regionIndex = owner.regions.indexOf(region);
     if (regionIndex !== -1) owner.regions.splice(regionIndex, 1);
     const nestedIndex = owner.nested.indexOf(nested);

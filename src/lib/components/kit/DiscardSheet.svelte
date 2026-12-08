@@ -22,7 +22,7 @@
   } = $props();
 </script>
 
-<Sheet open={guard.pendingDeparture !== null} title={m.record_discard_title()} onClose={guard.keep}>
+<Sheet unguarded open={guard.pendingDeparture !== null} title={m.record_discard_title()} onClose={guard.keep}>
   <h3>{m.record_discard_title()}</h3>
   {#if body}<p class="muted">{body}</p>{/if}
   <div class="discard-actions">

@@ -47,9 +47,29 @@
 
   const picker = new PickerField('date', () => ariaLabel, m.date_picker_title, panel);
 
+  /* A picker outlives the sheet it sits in while that sheet closes, and its
+     props are getters into the sheet's draft, which is gone by then
+     (`editor!.day` reads null). Each read keeps the last good value and
+     returns it once the source has gone, so no binding site has to guard. */
+  function holdLast<T>(read: () => T): () => T {
+    let last: T;
+    return () => {
+      try {
+        last = read();
+      } catch {
+        /* the source went away */
+      }
+      return last;
+    };
+  }
+  const heldValue = holdLast(() => value);
+  const heldMin = holdLast(() => min);
+  const heldMax = holdLast(() => max);
+
   let shown = $derived.by(() => {
-    const day = parseIsoDate(value);
-    return day == null ? value : fmtDateValue(day);
+    const current = heldValue();
+    const day = parseIsoDate(current);
+    return day == null ? current : fmtDateValue(day);
   });
 
   function commit(next: string) {
@@ -60,7 +80,7 @@
 </script>
 
 {#snippet panel()}
-  <DatePickerPanel {value} {min} {max} onPick={commit} onClear={() => commit('')} />
+  <DatePickerPanel value={heldValue()} min={heldMin()} max={heldMax()} onPick={commit} onClear={() => commit('')} />
 {/snippet}
 
 <input
@@ -71,7 +91,7 @@
   {id}
   {name}
   value={shown}
-  data-date-value={value}
+  data-date-value={heldValue()}
   aria-label={ariaLabel}
   aria-describedby={describedBy}
   aria-haspopup="dialog"

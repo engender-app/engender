@@ -64,6 +64,7 @@
   "am_change_failed": "Nie udało się potwierdzić zmiany dostępu. Zachowaj oba sposoby otwierania dziennika, dopóki nie sprawdzisz, który działa.",
   "am_change_title": "Jak otwiera się dziennik",
   "am_changed_toast": "Zmienione. Od teraz dziennik otwiera się tak.",
+  "am_choice_needed": "Wybierz, jak ma się otwierać dziennik, żeby iść dalej.",
   "am_confirm_biometric": "Odblokuj urządzeniem",
   "am_confirm_device": "Użyj tego urządzenia",
   "am_confirm_passphrase": "Użyj tego hasła",
