@@ -4,10 +4,12 @@
    report it. This runs off the host, from a scheduled workflow
    (.github/workflows/live-integrity.yml).
 
-   The release is the one the live /release.json names, not blindly the latest:
-   a deploy switches the site after the release is published, and a rollback
-   serves an older one. That release must be a published (not draft) GitHub
-   Release whose tag verifies against .github/release-signers and is on main
+   The release is the one the live /release.json names. It must be the latest
+   published stable release, or the one before it for 2 hours after the latest
+   was published (publish runs before deploy-web switches the site). Anything
+   older fails, so a tampered site cannot steer the check to an old release,
+   and a deliberate rollback fails until a new release ships. That release
+   must have a tag that verifies against .github/release-signers and is on main
    (scripts/resolve-release-tag.mjs). Its web tarball must match its SHA256SUMS.
    Then every code file in the tarball is fetched from the origin and compared
    by SHA-256. A mismatch or a failed fetch fails the run and lists the files.
@@ -25,7 +27,7 @@
    that is how the check runs against a local copy of the site. */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -78,6 +80,7 @@ export async function compareLive({ dir, origin, fetchImpl = fetch, concurrency 
   /** @param {string} file */
   async function check(file) {
     const url = `${origin.replace(/\/$/, '')}/${file.split('/').map(encodeURIComponent).join('/')}`;
+    const expected = sha256(readFileSync(join(dir, file)));
     let failure = '';
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       try {
@@ -89,7 +92,7 @@ export async function compareLive({ dir, origin, fetchImpl = fetch, concurrency 
         });
         if (response.status !== 200) {
           failure = `${file}: HTTP ${response.status}`;
-        } else if (sha256(new Uint8Array(await response.arrayBuffer())) !== sha256(readFileSync(join(dir, file)))) {
+        } else if (sha256(new Uint8Array(await response.arrayBuffer())) !== expected) {
           failure = `${file}: differs from the release`;
           break; // the origin answered; asking again will not change what it holds
         } else return;
@@ -108,25 +111,90 @@ export async function compareLive({ dir, origin, fetchImpl = fetch, concurrency 
 }
 
 /** @param {string} origin @param {typeof fetch} [fetchImpl] */
-async function liveVersion(origin, fetchImpl = fetch) {
-  const response = await fetchImpl(`${origin}/release.json`, { cache: 'no-store', signal: AbortSignal.timeout(30_000) });
-  if (!response.ok) throw new Error(`${origin}/release.json answered HTTP ${response.status}.`);
+export async function liveVersion(origin, fetchImpl = fetch) {
+  const response = await fetchImpl(`${origin}/release.json`, { cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(30_000) });
+  if (response.status !== 200) throw new Error(`${origin}/release.json answered HTTP ${response.status}.`);
   const { version } = await response.json();
   if (typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`${origin}/release.json names no stable version.`);
   return version;
 }
 
-/** Downloads and checks the release `version` names; returns the unpacked web bundle's directory.
-    @param {string} version @param {string} repo @param {string} work */
-function fetchRelease(version, repo, work) {
+/** The release immediately before the latest may still be live this long after
+    the latest was published: publish runs before deploy-web switches the site. */
+export const DEPLOY_WINDOW_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * Which release the live site may be running. A tampered site can name any
+ * older signed release and serve its files, so only the latest published
+ * stable release passes, or the one before it during the deploy window.
+ * A deliberate rollback therefore fails this check until a new release ships.
+ *
+ * @param {string} version the version the live release.json names
+ * @param {{ tagName: string, isDraft: boolean, isPrerelease: boolean, publishedAt: string }[]} releases
+ * @param {number} now
+ */
+export function checkSelectable(version, releases, now) {
   const tag = `v${version}`;
-  resolveReleaseTag(tag); // throws unless the tag is signed by a listed key and on main
-  const gh = (/** @type {string[]} */ ...args) => execFileSync('gh', [...args, '--repo', repo], { encoding: 'utf8' });
-  const release = JSON.parse(gh('release', 'view', tag, '--json', 'isDraft,tagName'));
-  if (release.isDraft) throw new Error(`The release for ${tag} is still a draft.`);
+  const listed = releases.find((release) => release.tagName === tag);
+  if (!listed || listed.isDraft) throw new Error(`${tag} is not a published release.`);
+  const stable = releases
+    .filter((release) => !release.isDraft && !release.isPrerelease)
+    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  const [latest, previous] = stable;
+  if (latest?.tagName === tag) return;
+  const fresh = latest && now - Date.parse(latest.publishedAt) < DEPLOY_WINDOW_MS;
+  if (fresh && previous?.tagName === tag) return;
+  throw new Error(
+    `The live site says it runs ${tag}, but the latest release is ${latest?.tagName ?? 'unknown'}` +
+      `${fresh ? ` (published ${latest.publishedAt}, so only it and ${previous?.tagName ?? 'its predecessor'} may be live)` : ''}. ` +
+      'A rollback or a site naming an older release fails this check on purpose.'
+  );
+}
+
+/**
+ * Checks the release `version` names, downloads its web tarball and SHA256SUMS
+ * into `work`, and returns their paths.
+ * @param {string} version
+ * @param {{ repo: string, work: string, now?: number,
+ *   gh?: (...args: string[]) => string, resolve?: (tag: string) => unknown }} options
+ */
+export function fetchRelease(version, { repo, work, now = Date.now(), gh = (...args) => execFileSync('gh', [...args, '--repo', repo], { encoding: 'utf8' }), resolve = resolveReleaseTag }) {
+  const tag = `v${version}`;
+  resolve(tag); // throws unless the tag is signed by a listed key and on main
+  const releases = JSON.parse(gh('release', 'list', '--limit', '30', '--json', 'tagName,isDraft,isPrerelease,publishedAt'));
+  checkSelectable(version, releases, now);
   const name = `engender-web-${version}.tar.gz`;
   gh('release', 'download', tag, '--pattern', name, '--pattern', 'SHA256SUMS', '--dir', work, '--clobber');
   return { tarball: join(work, name), sums: join(work, 'SHA256SUMS') };
+}
+
+/**
+ * One full check. A deploy can switch the site mid-run, so a mismatch is
+ * looked at once more when the live release changed meanwhile.
+ * @param {{ origin: string, work: string,
+ *   version: () => Promise<string>,
+ *   release: (version: string) => { tarball: string, sums: string },
+ *   compare?: typeof compareLive }} options
+ * @returns {Promise<{ ok: boolean, lines: string[] }>}
+ */
+export async function runCheck({ origin, work, version, release, compare = compareLive }) {
+  /** @type {string[]} */
+  const lines = [];
+  for (let round = 1; ; round += 1) {
+    const live = await version();
+    const { tarball, sums } = release(live);
+    checkTarball(tarball.split('/').pop() ?? tarball, tarball, parseSums(readFileSync(sums, 'utf8')));
+    const dir = join(work, `bundle-${round}`);
+    mkdirSync(dir, { recursive: true });
+    execFileSync('tar', ['-xzf', tarball, '-C', dir]);
+    const { checked, problems } = await compare({ dir, origin });
+    if (!problems.length) return { ok: true, lines: [...lines, `${origin} serves release ${live}: all ${checked} code files match.`] };
+    if (round < 2 && (await version()) !== live) {
+      lines.push(`The live release changed from ${live} during the check; checking again.`);
+      continue;
+    }
+    return { ok: false, lines: [...lines, `${origin} does not match release ${live}: ${problems.length} of ${checked} code files.`, ...problems.map((problem) => `  ${problem}`)] };
+  }
 }
 
 /** @param {string[]} argv */
@@ -137,6 +205,7 @@ function options(argv) {
     if (!argv[i].startsWith('--') || argv[i + 1] === undefined) throw new Error(`Unexpected argument ${argv[i]}.`);
     given[argv[i].slice(2)] = argv[i + 1];
   }
+  if (Boolean(given.tarball) !== Boolean(given.sums)) throw new Error('--tarball and --sums go together.');
   return {
     origin: (given.origin ?? 'https://journal.engender.app').replace(/\/$/, ''),
     repo: given.repo ?? 'engender-app/engender',
@@ -146,34 +215,17 @@ function options(argv) {
 }
 
 async function main() {
-  const { origin, repo, tarball: localTarball, sums: localSums } = options(process.argv.slice(2));
+  const { origin, repo, tarball, sums } = options(process.argv.slice(2));
   const work = mkdtempSync(join(tmpdir(), 'engender-integrity-'));
   try {
-    // A deploy or a rollback can switch the site mid-run; a second look at
-    // which release is live decides whether a mismatch was only that.
-    for (let round = 1; ; round += 1) {
-      const version = localTarball ? 'local' : await liveVersion(origin);
-      const { tarball, sums } = localTarball && localSums ? { tarball: localTarball, sums: localSums } : fetchRelease(version, repo, work);
-      checkTarball(tarball.split('/').pop() ?? tarball, tarball, parseSums(readFileSync(sums, 'utf8')));
-
-      const dir = join(work, `bundle-${round}`);
-      execFileSync('mkdir', ['-p', dir]);
-      execFileSync('tar', ['-xzf', tarball, '-C', dir]);
-      const { checked, problems } = await compareLive({ dir, origin });
-
-      if (!problems.length) {
-        console.log(`${origin} serves release ${version}: all ${checked} code files match.`);
-        return;
-      }
-      if (!localTarball && round < 2 && (await liveVersion(origin)) !== version) {
-        console.log(`The live release changed from ${version} during the check; checking again.`);
-        continue;
-      }
-      console.error(`${origin} does not match release ${version}: ${problems.length} of ${checked} code files.`);
-      for (const problem of problems) console.error(`  ${problem}`);
-      process.exitCode = 1;
-      return;
-    }
+    const { ok, lines } = await runCheck({
+      origin,
+      work,
+      version: tarball ? async () => 'local' : () => liveVersion(origin),
+      release: tarball && sums ? () => ({ tarball, sums }) : (version) => fetchRelease(version, { repo, work })
+    });
+    for (const line of lines) (ok ? console.log : console.error)(line);
+    if (!ok) process.exitCode = 1;
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
