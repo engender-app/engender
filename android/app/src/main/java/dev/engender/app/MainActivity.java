@@ -107,6 +107,9 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
         // After super.onCreate, not before: the WebView this needs does not
         // exist until the bridge builds it there.
         if (bridge != null && bridge.getWebView() != null) {
+            // Before its first frame the WebView is an opaque black view under the system's
+            // launch window, and the launch window's fade-out uncovered that black.
+            bridge.getWebView().setBackgroundColor(ContextCompat.getColor(this, R.color.splash_ground));
             bridge.addWebViewListener(new WebViewListener() {
                 @Override
                 public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {

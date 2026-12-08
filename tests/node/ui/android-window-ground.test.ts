@@ -40,3 +40,11 @@ describe('a return from a leave with a lock set', () => {
     expect(activity).toMatch(/setTaskDescription\([^;]*setBackgroundColor\(LeaveCover\.ground\(\)\)/);
   });
 });
+
+describe('the WebView before its first frame', () => {
+  /* It is opaque black until the page has drawn, and the launch window's fade-out uncovers it:
+     in dark the window dipped from 9,19,23 to 3,9,10 for 3 to 4 frames before the page. */
+  it('is painted with the ground', () => {
+    expect(activity).toContain('getWebView().setBackgroundColor(ContextCompat.getColor(this, R.color.splash_ground))');
+  });
+});
