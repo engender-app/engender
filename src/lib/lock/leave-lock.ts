@@ -4,8 +4,12 @@
    immediate lock engages on leave before the app switcher captures it.
 
    Android gives its own picker, camera and permission screens up to one
-   minute under immediate timing. Screen-off still locks. Use wall-clock
-   time so sleep counts. A backward clock also expires the wait. */
+   minute under immediate timing. Screen-off still locks. The absence is
+   measured twice and either measure expiring the wait locks: on a monotonic
+   clock the user cannot set (Android's elapsed realtime, which counts deep
+   sleep and arrives with each native event; the page's performance clock on
+   the web, which may stop while a device sleeps), and on the wall clock so
+   sleep counts there too. A backward wall clock also expires the wait. */
 
 import type { LockAfter } from '../data/prefs/catalogue.ts';
 
@@ -23,8 +27,8 @@ const OWN_SCREEN_GRACE_MS = 60_000;
 /** Hooks the Android activity calls on every leave and return it judges real. */
 export type NativeLeaveHooks = {
   /** `ownScreen` when the app is covered by a screen it opened itself. */
-  __lockOnLeaveFromNative?: (ownScreen?: boolean) => void;
-  __lockOnReturnFromNative?: () => void;
+  __lockOnLeaveFromNative?: (ownScreen?: boolean, elapsedRealtime?: number) => void;
+  __lockOnReturnFromNative?: (elapsedRealtime?: number) => void;
 };
 
 export function watchLeave({
@@ -34,7 +38,8 @@ export function watchLeave({
   lockAfter,
   lock,
   returned,
-  now = Date.now
+  now = Date.now,
+  monotonic = () => performance.now()
 }: {
   /** The document, or anything with its visibility and its event. */
   page: EventTarget & { readonly visibilityState: DocumentVisibilityState };
@@ -49,19 +54,32 @@ export function watchLeave({
       decided: Android's leave cover comes off from here (leave-cover.ts). */
   returned?: () => void;
   now?: () => number;
+  /** A clock the user cannot set. Android's own reading wins when it comes
+      with the event. */
+  monotonic?: () => number;
 }): () => void {
   let hiddenAt: number | null = null;
+  let hiddenMono = 0;
+  /** Whether the leave carried Android's reading. Readings of the two
+      clocks are not comparable, so a mixed pair skips the monotonic test. */
+  let hiddenNative = false;
   /** Whether every leave since the last return was to the app's own screen. */
   let ownScreenOnly = false;
 
-  const onLeave = (ownScreen = false) => {
+  const onLeave = (ownScreen = false, elapsedRealtime?: number) => {
     ownScreenOnly = hiddenAt === null ? ownScreen : ownScreenOnly && ownScreen;
     if (lockAfter() === 'immediately' && !ownScreen) lock();
-    else hiddenAt ??= now();
+    else if (hiddenAt === null) {
+      hiddenAt = now();
+      hiddenMono = elapsedRealtime ?? monotonic();
+      hiddenNative = elapsedRealtime !== undefined;
+    }
   };
-  const onReturn = () => {
+  const onReturn = (elapsedRealtime?: number) => {
     if (hiddenAt === null) return;
     const away = now() - hiddenAt;
+    const awayMono =
+      (elapsedRealtime !== undefined) === hiddenNative ? (elapsedRealtime ?? monotonic()) - hiddenMono : 0;
     hiddenAt = null;
     const timing = lockAfter();
     if (timing === 'restart') return;
@@ -70,7 +88,7 @@ export function watchLeave({
       : ownScreenOnly ? OWN_SCREEN_GRACE_MS
       /* Changed to immediately while away: the absence already happened. */
       : 0;
-    if (away >= limit || away < 0) lock();
+    if (away >= limit || away < 0 || awayMono >= limit) lock();
   };
   const onVisibility = () => {
     if (page.visibilityState === 'hidden') onLeave(false);
@@ -79,8 +97,8 @@ export function watchLeave({
 
   if (native) {
     native.__lockOnLeaveFromNative = onLeave;
-    native.__lockOnReturnFromNative = () => {
-      onReturn();
+    native.__lockOnReturnFromNative = (elapsedRealtime) => {
+      onReturn(elapsedRealtime);
       returned?.();
     };
     return () => {
