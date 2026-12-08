@@ -59,7 +59,7 @@ const probe = {
     return {
       status: bootState.status,
       outcome: bootState.androidKey?.kind === 'refused' ? bootState.androidKey.authentication.outcome : null,
-      disabled: button?.disabled ?? null,
+      disabled: button ? button.getAttribute('aria-disabled') === 'true' : null,
       button: button?.textContent?.trim() ?? '',
       error: probe.error
     };

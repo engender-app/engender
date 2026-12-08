@@ -55,10 +55,10 @@ try {
     // The initial native biometric prompt is separate from app Back.
     const nativePrompt = () => adb('shell', 'dumpsys', 'window', 'windows').split('\n')
       .some(line => line.includes('mCurrentFocus') && line.includes('com.android.systemui'));
-    await until(async () => nativePrompt() || await page.locator('[data-key-retry]:enabled, [data-key-device-credential]:enabled').count(), 'authentication outcome');
+    await until(async () => nativePrompt() || await page.locator('[data-key-retry][aria-disabled="false"], [data-key-device-credential][aria-disabled="false"]').count(), 'authentication outcome');
     if (nativePrompt()) back();
     await until(() => foreground(), 'return from authentication');
-    await page.locator('[data-key-retry]:enabled, [data-key-device-credential]:enabled').first().waitFor();
+    await page.locator('[data-key-retry][aria-disabled="false"], [data-key-device-credential][aria-disabled="false"]').first().waitFor();
   }
   assert.equal(await page.locator('[data-nav-item="home"]:visible, [data-rail-item="home"]:visible').count(), 0);
   const coldRoute = route();
