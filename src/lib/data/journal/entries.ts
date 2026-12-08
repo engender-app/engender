@@ -274,8 +274,10 @@ export interface EntriesArea {
       purgeExpiredTrash reclaims it for good. */
   deleteEntry(id: number): Promise<void>;
   /** Brings a trashed entry back, photos and recordings included. A no-op
-      on an unknown id or one that is not trashed. */
-  restoreEntry(id: number): Promise<void>;
+      on an entry that is not trashed. Says 'not-found' when no such entry
+      exists any more (the purge took it), so the caller does not report a
+      restore that did not happen. */
+  restoreEntry(id: number): Promise<'restored' | 'not-found'>;
   /** Delete forever: purges a trashed entry
       now instead of after TRASH_WINDOW_DAYS, every row and file of it, the
       way purgeExpiredTrash does. A no-op on an entry that is not in Trash,
@@ -1255,14 +1257,24 @@ export function makeEntriesArea(
     },
 
     async restoreEntry(id) {
-      const current = (await driver.query<{ note: string | null }>(
-        'SELECT note FROM entry WHERE id = ? AND trashed_at IS NOT NULL',
+      const current = (await driver.query<{ note: string | null; trashed_at: number | null }>(
+        'SELECT note, trashed_at FROM entry WHERE id = ?',
         [id]
       ))[0];
-      if (!current) return;
-      await driver.transaction(async (driver) => {
-        await driver.run('UPDATE entry SET trashed_at = NULL, updated_at = ? WHERE id = ?', [now(), id]);
+      if (!current) return 'not-found';
+      if (current.trashed_at === null) return 'restored';
+      return await driver.transaction(async (driver) => {
+        const result = await driver.run(
+          'UPDATE entry SET trashed_at = NULL, updated_at = ? WHERE id = ? AND trashed_at IS NOT NULL',
+          [now(), id]
+        );
+        if (result.changes === 0) {
+          // Someone else restored it, or the purge took it, since the read above.
+          const row = await driver.query<{ id: number }>('SELECT id FROM entry WHERE id = ?', [id]);
+          return row.length > 0 ? ('restored' as const) : ('not-found' as const);
+        }
         await indexEntry(driver, id, current.note ?? '');
+        return 'restored' as const;
       });
     },
 
@@ -1350,14 +1362,26 @@ async function purgeTrashedBefore(
     [cutoff]
   );
   if (expired.length === 0) return 0;
-  const ids = expired.map((row) => row.id);
-  const owned = await filesOfEntries(driver, ids);
+  const listed = expired.map((row) => row.id);
 
   // The last moment before this is irreversible.
   if (sawWrite()) return 0;
-  await driver.transaction((driver) => deleteEntryRows(driver, ids));
-  await removeFilesOfEntries(driver, files, owned);
-  return ids.length;
+  /* Re-checked inside the delete's own transaction, the way purgeEntry does:
+     a restore that landed after the read above must win. */
+  const taken = await driver.transaction(async (driver) => {
+    const still = await driver.query<{ id: number }>(
+      `SELECT id FROM entry WHERE id IN (${listed.map(() => '?').join(', ')}) AND trashed_at IS NOT NULL AND trashed_at <= ?`,
+      [...listed, cutoff]
+    );
+    if (still.length === 0) return null;
+    const ids = still.map((row) => row.id);
+    const owned = await filesOfEntries(driver, ids);
+    await deleteEntryRows(driver, ids);
+    return { ids, owned };
+  });
+  if (!taken) return 0;
+  await removeFilesOfEntries(driver, files, taken.owned);
+  return taken.ids.length;
 }
 
 type EntryFiles = Record<'photos' | 'recordings' | 'videos', { file_path: string }[]>;

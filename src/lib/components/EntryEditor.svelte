@@ -1057,8 +1057,8 @@
       actionLabel: m.trash_restore(),
       onAction: async () => {
         try {
-          await journal.entries.restoreEntry(id);
-          toast(m.trash_restored_toast(), { kind: 'saved' });
+          const result = await journal.entries.restoreEntry(id);
+          toast(result === 'not-found' ? m.trash_restore_gone_toast() : m.trash_restored_toast(), { kind: 'saved' });
         } catch (error) {
           console.error('could not restore the entry', error);
           toast(m.entry_restore_failed());

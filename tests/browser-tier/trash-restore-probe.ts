@@ -22,7 +22,7 @@ f.journal.entries.restoreEntry = async (id: number) => {
   calls += 1;
   if (mode === 'fail') throw new Error('probe: restore refused');
   if (mode === 'hold') await new Promise<void>((resolve) => held.push(resolve));
-  await realRestore(id);
+  return await realRestore(id);
 };
 
 let mounted: { remove: () => Promise<void> } | undefined;
