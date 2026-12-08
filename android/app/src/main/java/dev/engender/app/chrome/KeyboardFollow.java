@@ -71,9 +71,18 @@ public final class KeyboardFollow {
         // listener there runs after Capacitor's, in the same pass and before
         // the layout, and puts the frame's padding back.
         View content = decor instanceof ViewGroup ? ((ViewGroup) decor).getChildAt(0) : null;
+        // The padding the window rests at with no keyboard of its own, for the case below.
+        final int[] ownRest = {-1};
         if (content != null) {
             ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
-                int padding = track.reapply(decor.getPaddingBottom());
+                // A keyboard raised while this window has no focus belongs to the window in
+                // front: Android's own PIN screen opened over the lock gate. Capacitor padded
+                // the WebView by it all the same, so the page shrank from 842 to 574 CSS px
+                // behind that screen, the gate's field closed to fit and opened again when
+                // the screen went. The page keeps its own height instead.
+                boolean foreign = insets.isVisible(WindowInsetsCompat.Type.ime()) && !decor.hasWindowFocus();
+                if (!insets.isVisible(WindowInsetsCompat.Type.ime())) ownRest[0] = decor.getPaddingBottom();
+                int padding = foreign && ownRest[0] >= 0 ? ownRest[0] : track.reapply(decor.getPaddingBottom());
                 setBottom(decor, padding);
                 // The padding already makes room for the keyboard. The WebView
                 // is told the keyboard is only as tall as the navigation bar:
@@ -95,6 +104,7 @@ public final class KeyboardFollow {
             @Override
             public void onPrepare(@NonNull WindowInsetsAnimationCompat animation) {
                 if ((animation.getTypeMask() & WindowInsetsCompat.Type.ime()) == 0) return;
+                if (!decor.hasWindowFocus()) return;
                 keyboard = animation;
                 track.prepare(decor.getPaddingBottom());
             }
