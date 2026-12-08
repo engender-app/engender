@@ -96,6 +96,7 @@ const write = (op) =>
         drug: 'estradiol', ester: null, dose: 2, doseUnit: 'mg', route: 'oral', interval: 'daily',
         startEpochDay: 20000, endEpochDay: null, endReason: null
       });
+    if (op === 'addMilestone') return journal.milestones.upsertMilestone({ name: 'First day', epochDay: 20000 });
     if (op === 'deleteLetters') {
       for (const letter of await journal.letters.getLetters(10)) await journal.letters.deleteLetter(letter.id);
     }
@@ -236,6 +237,70 @@ try {
   await write('deleteLetters');
   await page.waitForSelector(`${ROW('letters')}:not([data-done])`);
   console.log('PASS deleting the last letter un-crosses the row');
+
+  /* Every task done: the last row crosses in full, and then the whole
+     section folds away. Photos is pinned here, so its offer is left out
+     and the three left are writable from this page. */
+  await page.evaluate(async () => {
+    const { prefs } = await import('/src/lib/data/prefs/store.svelte.ts');
+    prefs.pinnedRows = ['tryouts', 'photos'];
+  });
+  await page.waitForTimeout(300);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-getting-started]');
+  assert.deepEqual(
+    await page.$$eval('[data-getting-started] [data-list-row]', (rows) => rows.map((r) => r.dataset.listRow)),
+    ['milestones', 'regimen', 'letters', 'more']
+  );
+  await write('addLetter');
+  await page.waitForSelector(`${ROW('letters')}[data-done]`);
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('[data-getting-started]').count(), 1, 'one task left keeps the section');
+  /* The section's bottom edge, in page coordinates, on every frame from the
+     last write until it is gone. The fold gives the height back from the
+     bottom, so the edge only rises, and a section cut in one frame has no
+     frames between full and gone. Its box height is not the measure:
+     `disclose` pulls the box up and makes it taller by the heading's
+     swallowed margin in the fold's first frame, with nothing painted
+     moving. */
+  const leaving = page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const out = [];
+        const tick = () => {
+          const el = document.querySelector('[data-getting-started]');
+          const heading = el?.firstElementChild;
+          out.push(el ? { bottom: el.getBoundingClientRect().bottom + scrollY, head: heading.getBoundingClientRect().top + scrollY } : null);
+          if (out.length < 3 || out.at(-1) || out.at(-2)) requestAnimationFrame(tick);
+          else resolve(out);
+        };
+        requestAnimationFrame(tick);
+      })
+  );
+  const last = await sample('milestones', 500, () => write('addMilestone'));
+  expectCrossingDrawn(last, 'the last task while Home is up');
+  await page.waitForSelector('[data-getting-started]', { state: 'detached', timeout: 3000 });
+  const frames = (await leaving).filter(Boolean);
+  const series = frames.map((f) => `${Math.round(f.bottom)}/${Math.round(f.head)}`).join(' ');
+  const folding = frames.filter((f) => f.bottom < frames[0].bottom - 1 && f.bottom > f.head + 1);
+  assert(folding.length >= 4, `the section folds over at least four frames (${series})`);
+  for (let i = 1; i < frames.length; i++)
+    assert(frames[i].bottom <= frames[i - 1].bottom + 0.5, `the section's edge drops back at frame ${i} (${series})`);
+  console.log('PASS fold:', frames.length, 'frames,', folding.length, 'between full and gone');
+  console.log('PASS the last task crosses, then Getting started leaves');
+
+  // Cold arrival with every task done: the section is never drawn.
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-home-hello]');
+  await page.waitForTimeout(800);
+  assert.equal(await page.evaluate(() => window.__cold.length), 0, 'no frame drew the section');
+  assert.equal(await page.locator('[data-getting-started]').count(), 0, 'a finished list stays gone');
+  console.log('PASS cold arrival with everything done draws no Getting started');
+
+  // Undoing a task brings it back.
+  await write('deleteLetters');
+  await page.waitForSelector(`${ROW('letters')}:not([data-done])`);
+  console.log('PASS deleting the last letter brings Getting started back');
 
   assert.equal(errors.length, 0, `Page errors encountered: ${errors.join(', ')}`);
   console.log('PASS Getting started crossing check');
