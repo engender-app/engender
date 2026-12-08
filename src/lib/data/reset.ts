@@ -11,6 +11,7 @@ import { KEYSTORE_FILE } from './keystore-file';
 import { DEVICE_BOUND_FILE } from './journal-initialization';
 import { PENDING_RECOVERY_KEY_FILE, RECOVERY_KEY_FILE } from './recovery-key-file';
 import { BOOT_MIRROR_KEYS } from './prefs/boot-cache.ts';
+import { SHELL_CACHE_PREFIX } from '../pwa/shell-assets.ts';
 import type { ListableDirectory } from './photos/opfs-file-store.ts';
 
 /* LocalDataTargets stays exported only for its own test. */
@@ -128,7 +129,8 @@ export async function wipeLocalData(targets: LocalDataTargets): Promise<void> {
 
 /** What the origin's storage still holds once the reset's named steps are done: every
     localStorage and sessionStorage key, every IndexedDB database, every Cache Storage
-    cache. The named steps cannot cover what a later build starts writing, and on Android
+    cache except the service worker's app-shell ones (SHELL_CACHE_PREFIX: code, never user data,
+    and an offline reset needs them to land on first-run). The named steps cannot cover what a later build starts writing, and on Android
     the WebView's leveldb keeps the text of keys it has since removed (the boot mirror's
     palette and lock timing sat in its log after a reset), so the whole origin goes, last.
     OPFS was emptied above. A database with an open connection answers `blocked`; that is
@@ -153,6 +155,6 @@ export async function clearOriginStorage(origin: {
             })
     )
   );
-  const names = (await origin.caches?.keys()) ?? [];
+  const names = ((await origin.caches?.keys()) ?? []).filter((name) => !name.startsWith(SHELL_CACHE_PREFIX));
   await Promise.all(names.map((name) => origin.caches!.delete(name)));
 }

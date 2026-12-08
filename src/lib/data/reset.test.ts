@@ -319,7 +319,7 @@ test.each([KEYSTORE_FILE, DEVICE_BOUND_FILE, RECOVERY_KEY_FILE, PENDING_RECOVERY
   }
 );
 
-test('the origin sweep empties localStorage, sessionStorage, every IndexedDB database and every cache', async () => {
+test('the origin sweep empties localStorage, sessionStorage, every IndexedDB database and every cache but the app shell', async () => {
   const cleared: string[] = [];
   const dbs = ['engender-keys', 'something-new'];
   const deleted: string[] = [];
@@ -337,10 +337,11 @@ test('the origin sweep empties localStorage, sessionStorage, every IndexedDB dat
       }
     },
     caches: {
-      keys: async () => ['pages', 'assets'],
+      keys: async () => ['pages', 'engender-shell-v12', 'assets'],
       delete: async (name: string) => (cleared.push(`cache ${name}`), true)
     }
   });
   expect(cleared).toEqual(['local', 'session', 'cache pages', 'cache assets']);
   expect(deleted).toEqual(dbs);
+  expect(cleared).not.toContain('cache engender-shell-v12');
 });
