@@ -20,6 +20,7 @@
              crossfaded over. -->
         <item name="android:windowBackground">@color/splash_ground</item>
         <item name="windowSplashScreenBackground">@color/splash_ground</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
 
 

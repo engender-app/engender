@@ -30,6 +30,12 @@ describe('the running theme', () => {
     expect(running).toContain('<item name="android:windowBackground">@color/splash_ground</item>');
     expect(running).toContain('<item name="windowSplashScreenBackground">@color/splash_ground</item>');
   });
+  /* targetSdk 36 draws the window under the status bar, and AppCompat's colorPrimaryDark
+     (#757575 in day, #212121 in night) is the status bar colour unless the theme says
+     otherwise: a grey band, 117 to 130, over the cover for the first frames of a return. */
+  it('draws the status bar transparent, not in the AppCompat primary dark', () => {
+    expect(running).toContain('<item name="android:statusBarColor">@android:color/transparent</item>');
+  });
   it('names the same ground as the launch theme', () => {
     expect(themeBlock('AppTheme.NoActionBarLaunch')).toContain('<item name="windowSplashScreenBackground">@color/splash_ground</item>');
   });
