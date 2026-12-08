@@ -15,6 +15,7 @@ import { newCapabilityContext, createReporter, launchBrowser, launchPersistentBr
 import { serveBuild } from '../serve-build.mjs';
 import { observeBuildRequests } from '../build-requests.mjs';
 import { appVersion } from '../../scripts/app-version.mjs';
+import { scanBuiltUrls } from '../../scripts/scan-build-urls.mjs';
 import { choosePassphrase, firstRun } from './built-flow.mjs';
 
 // The generation manifest comes from the same recipe as the worker and APK.
@@ -233,6 +234,13 @@ try {
   const persona = ['Nina', 'Coffee with Marta', 'Voice workshop weekend'].filter((s) => bundle.includes(s));
   if (persona.length === 0) ok('production build contains no demo persona');
   else fail('production build contains no demo persona', `found ${persona.join(', ')}`);
+
+  /* Every emitted JS, CSS and wasm file, not only the paths this run drives:
+     a remote address on a code path nobody exercises would pass the request
+     log above and be stopped only by the CSP. ADR-0100. */
+  const remote = scanBuiltUrls('build');
+  if (remote.length === 0) ok('the built JS, CSS and wasm contain no remote URL outside the allowlist');
+  else fail('the built JS, CSS and wasm contain no remote URL outside the allowlist', remote.map(({ url, file }) => `${url} in ${file}`).join('; '));
 
   /* The public bar's line too: its copy is in the message catalogue, and only
      the demo bar asks for it. */
