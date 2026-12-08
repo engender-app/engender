@@ -135,7 +135,7 @@ Two policies apply to dependencies. [scripts/check-licences.mjs](scripts/check-l
 ├── android/             Capacitor project, Java sources under app/src/main
 ├── tests/               non-unit tiers, guards, galleries, harness
 ├── scripts/             build, release, CI and check scripts (.mjs)
-├── deploy/              nginx config, self-host Dockerfile, hosting docs
+├── deploy/              nginx config, host monitor, self-host Dockerfile, hosting docs
 ├── brand/mark/          the logo in svg/png/jpg + README
 ├── fixtures/released/   Archives and SQLite journals from released versions (format guard)
 ├── docs/adr/            architecture decision records

@@ -291,7 +291,10 @@ Update these scripts as an administrator when deployment logic changes;
 uploads contain only static build files. The receiver rejects an archive whose
 digest is not the one passed with the upload, then links, special files, paths
 that leave the release directory and top-level directories a web build does not
-have (scripts/, for one), before anything is switched. Reinstall
+have (scripts/, for one), before anything is switched. It also refuses an
+upload over 100 MiB, and one that unpacks to more than 256 MiB or 10000
+entries (the 1.3.2 bundle is 25 MB packed, 37 MB and 1090 entries unpacked);
+raise the limits in the script if the bundle grows near them. Reinstall
 the receiver after this change: the old one expects a `build/` prefix and no
 digest.
 Give `journal` a Bash login
@@ -364,6 +367,21 @@ For explicit non-release checks only:
 ```bash
 node scripts/journal-release.mjs deploy /path/to/uploaded/build --allow-development-version
 ```
+
+## Host monitor
+
+`deploy/monitor/` holds the operator monitor that runs on the VPS every
+minute. It checks the journal's `release.json`, the stats dashboard and the
+co-hosted app's health endpoint, certificate expiry, disk use, failed units
+and a pending reboot, mails only what changed since the last run, and pings
+Healthchecks so a host that stops running it is noticed from outside. It does
+not check what the live files contain; that check runs off the host.
+
+Install `engender-monitor.py` as root-owned, mode 644 under
+`/usr/local/lib/engender/`, and the two units under `/etc/systemd/system/`,
+then `systemctl daemon-reload` and `systemctl enable --now
+engender-monitor.timer`. Its settings live in `/etc/engender/monitor.env`
+(root-only, mode 600); the script's docstring lists the variables.
 
 ## Rollback command
 
