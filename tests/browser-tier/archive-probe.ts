@@ -170,7 +170,7 @@ async function run() {
     const now = new Date();
     const localDay = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     deliverFile({
-      fileName: exportFileName('Alicja', ARCHIVE_FILE_EXTENSION),
+      fileName: exportFileName(ARCHIVE_FILE_EXTENSION),
       type: 'application/octet-stream',
       body: oneShot(archive)
     }).then((delivery) => {

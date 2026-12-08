@@ -8,18 +8,7 @@ import { exportFileName } from './deliver.ts';
    can be tested here is the name that file arrives under, which is the part
    a person reads. */
 
-test('the file name carries the journal name and the day', () => {
-  assert.equal(exportFileName('Alicja', ARCHIVE_FILE_EXTENSION, 20676), 'alicja-journal-2026-08-11.gnd');
-});
-
-test('a name with Polish letterforms or spaces folds to something a filesystem will take', () => {
-  assert.equal(exportFileName('Zażółć Gęślą', ARCHIVE_FILE_EXTENSION, 20676), 'zazolc-gesla-journal-2026-08-11.gnd');
-});
-
-test('a journal with no name still gets a name', () => {
-  assert.equal(exportFileName('', ARCHIVE_FILE_EXTENSION, 20676), 'journal-2026-08-11.gnd');
-});
-
-test('a name that is nothing but punctuation is treated as no name', () => {
-  assert.equal(exportFileName('!!! ???', ARCHIVE_FILE_EXTENSION, 20676), 'journal-2026-08-11.gnd');
+test('the file name is backup and the day, whatever the journal is called', () => {
+  assert.equal(exportFileName(ARCHIVE_FILE_EXTENSION, 20676), 'backup-2026-08-11.gnd');
+  assert.equal(exportFileName('.csv', 20676), 'backup-2026-08-11.csv');
 });

@@ -26,7 +26,7 @@ final class BackupRetention {
                 continue;
             }
             String name = document.name();
-            if (!FolderArchives.isArchiveName(name) || !name.startsWith("auto-")) continue;
+            if (!FolderArchives.isArchiveName(name) || !(name.startsWith("auto-") || name.startsWith("backup-auto-"))) continue;
             if (++retained > KEEP && document.delete()) verified.remove(i);
         }
     }

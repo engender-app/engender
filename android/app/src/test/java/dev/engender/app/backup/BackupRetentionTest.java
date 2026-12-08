@@ -42,6 +42,19 @@ public class BackupRetentionTest {
         assertFalse(manual.deleted);
     }
 
+    @Test public void countsBothTheCurrentAndThePreRenameAutoNames() {
+        List<String> verified = new ArrayList<>();
+        List<Document> documents = new ArrayList<>();
+        for (int i = 0; i < 7; i++) {
+            verified.add("uri-" + i);
+            documents.add(new Document("uri-" + i, (i % 2 == 0 ? "auto-" : "backup-auto-") + i + ".gnd"));
+        }
+        BackupRetention.prune(verified, documents, (uri) -> true);
+        assertEquals(5, verified.size());
+        assertTrue(documents.get(0).deleted);
+        assertTrue(documents.get(1).deleted);
+    }
+
     @Test public void aFailedDeleteKeepsOwnershipSoTheNextVerifiedBackupCanRetry() {
         List<String> verified = new ArrayList<>();
         List<Document> documents = new ArrayList<>();

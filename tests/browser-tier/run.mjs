@@ -599,7 +599,7 @@ await block('backing up to a picked folder on the web', 6, async () => {
     ok('a directory handle keeps its name through IndexedDB and the browser grants it with no prompt');
   else fail('a directory handle survives IndexedDB and is granted', JSON.stringify({ access: r.access, kept: r.keptName }));
 
-  if (r.backup?.outcome === 'ok' && r.listed?.length === 1 && r.listed[0] === r.backup.fileName && /^auto-nina-journal-.*\.gnd$/.test(r.listed[0]))
+  if (r.backup?.outcome === 'ok' && r.listed?.length === 1 && r.listed[0] === r.backup.fileName && /^backup-auto-.*\.gnd$/.test(r.listed[0]))
     ok(`the backup is written, read back and opened, and lands as ${r.listed[0]}`);
   else fail('the backup is written, read back and opened', JSON.stringify({ backup: r.backup, listed: r.listed }));
 
@@ -744,7 +744,7 @@ await block('packing and downloading an archive', 10, async () => {
   const bytes = await readFile(saved);
   const delivery = await page.evaluate(() => window.__deliveryResult);
 
-  if (download.suggestedFilename() === `alicja-journal-${delivery.localDay}.gnd` && delivery.delivery === 'downloaded')
+  if (download.suggestedFilename() === `backup-${delivery.localDay}.gnd` && delivery.delivery === 'downloaded')
     ok(`the archive downloads as ${download.suggestedFilename()}`);
   else fail('the archive downloads under a dated name', `${download.suggestedFilename()}, ${JSON.stringify(delivery)}`);
 
