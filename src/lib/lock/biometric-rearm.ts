@@ -6,17 +6,31 @@ import { m } from '$lib/paraglide/messages';
 import { toast } from '../stores/toasts.svelte';
 import { motionDuration } from '../motion/tokens';
 import { nativeKeystore } from './keystore-bridge';
+import { ui } from '../stores/ui.svelte';
+import { afterQuickFrames } from '../motion/quickFrames';
+import { stillArriving } from '../splash';
 
 /** The offer stays up long enough to read and decide; a lock clears it, and the next
     unlock through the screen lock raises it again. */
 const OFFER_MS = 15_000;
+/** Raised anyway after this long, if the screen never settles. */
+const SETTLE_CAP_MS = 3_000;
 
-export function offerBiometricRearm(): void {
-  toast(m.ak_biometrics_off(), {
-    actionLabel: m.ak_biometrics_turn_on(),
-    duration: OFFER_MS,
-    kind: 'biometrics-rearm',
-    onAction: () => void turnBiometricsOn()
+/** Raised once the journal is on screen and has stopped arriving: the unlock asks for it as
+    the key is taken, while the gate is still on screen, and the offer rose over the gate. */
+export function offerBiometricRearm(view: Window | undefined = globalThis.window): void {
+  const offer = () =>
+    toast(m.ak_biometrics_off(), {
+      actionLabel: m.ak_biometrics_turn_on(),
+      duration: OFFER_MS,
+      kind: 'biometrics-rearm',
+      onAction: () => void turnBiometricsOn()
+    });
+  if (!view) return void offer();
+  afterQuickFrames(view, offer, {
+    count: 3,
+    capMs: SETTLE_CAP_MS,
+    busy: () => ui.appOpening || stillArriving(view.document)
   });
 }
 
