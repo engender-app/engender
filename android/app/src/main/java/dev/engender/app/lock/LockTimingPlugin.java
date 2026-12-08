@@ -43,11 +43,16 @@ public class LockTimingPlugin extends Plugin {
     /** The page's mirror for the leave cover (LeaveCover, leave-cover.ts). */
     @PluginMethod
     public void setLeaveCover(PluginCall call) {
-        LeaveCover.set(Boolean.TRUE.equals(call.getBoolean("cover", false)), call.getString("ground"));
+        boolean cover = Boolean.TRUE.equals(call.getBoolean("cover", false));
+        LeaveCover.set(cover, call.getString("ground"));
+        LeaveCover.remember(getContext(), call.getString("ground"));
         Activity activity = getActivity();
         if (activity != null) {
             // The Recents preview follows whether a lock is set.
-            activity.runOnUiThread(() -> ScreenCapturePlugin.applyWindowFlags(activity));
+            activity.runOnUiThread(() -> {
+                ScreenCapturePlugin.applyWindowFlags(activity);
+                if (activity instanceof LeaveCoverHost) ((LeaveCoverHost) activity).setTaskGround(cover);
+            });
         }
         call.resolve();
     }
@@ -67,6 +72,9 @@ public class LockTimingPlugin extends Plugin {
     /** What MainActivity offers, named so the plugin need not import it. */
     public interface LeaveCoverHost {
         void revealLeaveCover();
+
+        /** The task's background colour follows whether a lock is set (MainActivity). */
+        void setTaskGround(boolean covering);
     }
 
     @PluginMethod
