@@ -994,12 +994,17 @@ html[data-blind-scroll='enter']::view-transition-new(blind) {
   from { opacity: var(--nil-opacity); transform: translateY(calc(-1 * var(--part-travel, 12px))); }
 }
 
-/* The same three rules by name, for a WebView without view-transition-class (before
-   Chromium 125, which is the emulator's 124 and above the app's floor of 104). There a
-   rule written for *.field-part is dropped whole, so the parts had no z-index and fell
-   under the blind: on the unlock into Today the wordmark was hidden under the field for
-   the whole opening and appeared in one frame at its end. fieldBlind names at most
-   CARRIED_PARTS parts per side. */
+/* Every rule written for a view-transition-class, by name, for a WebView without that
+   property (before Chromium 125: the emulator's 124, above the app's floor of 104). There a
+   rule written for *.field-part, *.sun-ring or *.sun-shared-ring is dropped whole. Parts
+   fell under the blind (the wordmark was hidden for the whole unlock into Today and
+   appeared in one frame at its end), and the gate's rings had no z-index and no close
+   animation, so the sun vanished in one frame. This block repeats the normal-path rules for
+   the field parts, the sun rings and the shared sun; fieldBlind names at most CARRIED_PARTS
+   parts and CARRIED_RINGS rings per side. The reduced-motion copies sit in a second block
+   after the reduced-motion rules, because at equal specificity the later rule wins.
+   tests/node/ui/motion-system.test.ts fails if a class rule has no copy here, or a copy
+   has no class rule. */
 @supports not (view-transition-class: a) {
   ::view-transition-group(fp-a-0),
   ::view-transition-group(fp-a-1),
@@ -1056,6 +1061,106 @@ html[data-blind-scroll='enter']::view-transition-new(blind) {
     animation:
       field-part-in var(--dur-fast) var(--ease-in-out) var(--dur-fast) both,
       part-follow var(--blind-dur, var(--dur-slow)) var(--blind-ease, var(--ease-out)) both;
+  }
+
+  ::view-transition-group(sun-a-0),
+  ::view-transition-group(sun-a-1),
+  ::view-transition-group(sun-a-2),
+  ::view-transition-group(sun-a-3),
+  ::view-transition-group(sun-a-4),
+  ::view-transition-group(sun-a-5),
+  ::view-transition-group(sun-a-6),
+  ::view-transition-group(sun-a-7),
+  ::view-transition-group(sun-b-0),
+  ::view-transition-group(sun-b-1),
+  ::view-transition-group(sun-b-2),
+  ::view-transition-group(sun-b-3),
+  ::view-transition-group(sun-b-4),
+  ::view-transition-group(sun-b-5),
+  ::view-transition-group(sun-b-6),
+  ::view-transition-group(sun-b-7) { z-index: 5; }
+  ::view-transition-old(sun-a-0),
+  ::view-transition-old(sun-a-1),
+  ::view-transition-old(sun-a-2),
+  ::view-transition-old(sun-a-3),
+  ::view-transition-old(sun-a-4),
+  ::view-transition-old(sun-a-5),
+  ::view-transition-old(sun-a-6),
+  ::view-transition-old(sun-a-7) {
+    animation:
+      sun-ring-close var(--dur-fast) var(--ease-in-out) both,
+      blind-lead var(--blind-dur, var(--dur-slow)) var(--blind-ease, var(--ease-out)) both;
+  }
+  ::view-transition-new(sun-b-0),
+  ::view-transition-new(sun-b-1),
+  ::view-transition-new(sun-b-2),
+  ::view-transition-new(sun-b-3),
+  ::view-transition-new(sun-b-4),
+  ::view-transition-new(sun-b-5),
+  ::view-transition-new(sun-b-6),
+  ::view-transition-new(sun-b-7) {
+    animation: sun-ring-open var(--dur-sun-open) var(--ease-out) both;
+  }
+  html[data-blind-scroll='enter']::view-transition-new(sun-b-0),
+  html[data-blind-scroll='enter']::view-transition-new(sun-b-1),
+  html[data-blind-scroll='enter']::view-transition-new(sun-b-2),
+  html[data-blind-scroll='enter']::view-transition-new(sun-b-3),
+  html[data-blind-scroll='enter']::view-transition-new(sun-b-4),
+  html[data-blind-scroll='enter']::view-transition-new(sun-b-5),
+  html[data-blind-scroll='enter']::view-transition-new(sun-b-6),
+  html[data-blind-scroll='enter']::view-transition-new(sun-b-7) {
+    animation-name: sun-ring-open, part-follow;
+    animation-duration: var(--dur-sun-open), var(--blind-dur, var(--dur-slow));
+    animation-timing-function: var(--ease-out), var(--blind-ease, var(--ease-out));
+  }
+  ::view-transition-group(sun-shared-0),
+  ::view-transition-group(sun-shared-1),
+  ::view-transition-group(sun-shared-2),
+  ::view-transition-group(sun-shared-3),
+  ::view-transition-group(sun-shared-4),
+  ::view-transition-group(sun-shared-5),
+  ::view-transition-group(sun-shared-6),
+  ::view-transition-group(sun-shared-7) {
+    z-index: 5;
+    animation-duration: var(--blind-dur, var(--dur-slow));
+    animation-timing-function: var(--ease-out);
+  }
+  ::view-transition-old(sun-shared-0),
+  ::view-transition-old(sun-shared-1),
+  ::view-transition-old(sun-shared-2),
+  ::view-transition-old(sun-shared-3),
+  ::view-transition-old(sun-shared-4),
+  ::view-transition-old(sun-shared-5),
+  ::view-transition-old(sun-shared-6),
+  ::view-transition-old(sun-shared-7) { opacity: 0; animation: none; }
+  ::view-transition-new(sun-shared-0),
+  ::view-transition-new(sun-shared-1),
+  ::view-transition-new(sun-shared-2),
+  ::view-transition-new(sun-shared-3),
+  ::view-transition-new(sun-shared-4),
+  ::view-transition-new(sun-shared-5),
+  ::view-transition-new(sun-shared-6),
+  ::view-transition-new(sun-shared-7) { opacity: 1; animation: none; }
+  html[data-blind-scroll='enter']::view-transition-new(sun-shared-0),
+  html[data-blind-scroll='enter']::view-transition-new(sun-shared-1),
+  html[data-blind-scroll='enter']::view-transition-new(sun-shared-2),
+  html[data-blind-scroll='enter']::view-transition-new(sun-shared-3),
+  html[data-blind-scroll='enter']::view-transition-new(sun-shared-4),
+  html[data-blind-scroll='enter']::view-transition-new(sun-shared-5),
+  html[data-blind-scroll='enter']::view-transition-new(sun-shared-6),
+  html[data-blind-scroll='enter']::view-transition-new(sun-shared-7) {
+    animation: blind-scroll-in var(--blind-dur, var(--dur-slow)) var(--blind-ease, var(--ease-out)) both;
+  }
+  html[data-blind-scroll='exit']::view-transition-old(sun-shared-0),
+  html[data-blind-scroll='exit']::view-transition-old(sun-shared-1),
+  html[data-blind-scroll='exit']::view-transition-old(sun-shared-2),
+  html[data-blind-scroll='exit']::view-transition-old(sun-shared-3),
+  html[data-blind-scroll='exit']::view-transition-old(sun-shared-4),
+  html[data-blind-scroll='exit']::view-transition-old(sun-shared-5),
+  html[data-blind-scroll='exit']::view-transition-old(sun-shared-6),
+  html[data-blind-scroll='exit']::view-transition-old(sun-shared-7) {
+    opacity: 1;
+    animation: blind-scroll-out var(--blind-dur, var(--dur-slow)) var(--blind-ease, var(--ease-out)) both;
   }
 }
 
@@ -1329,6 +1434,79 @@ html[data-a11y-motion='reduce']::view-transition-new(*.field-part) {
     animation-delay: var(--dur-crossfade), 0s;
     animation-fill-mode: both;
     animation-timing-function: linear, linear;
+  }
+}
+/* The reduced-motion field-part rules above, by name, for the same reason. */
+@supports not (view-transition-class: a) {
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-0),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-1),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-2),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-3),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-4),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-5),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-6),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-7),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-8),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-9),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-10),
+  html[data-a11y-motion='reduce']::view-transition-old(fp-a-11) {
+    animation-name: screen-fade-away, blind-lead;
+    animation-duration: var(--dur-crossfade), var(--dur-slow) !important;
+    animation-timing-function: linear, linear;
+  }
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-0),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-1),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-2),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-3),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-4),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-5),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-6),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-7),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-8),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-9),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-10),
+  html[data-a11y-motion='reduce']::view-transition-new(fp-b-11) {
+    animation-name: screen-crossfade, part-follow;
+    animation-duration: var(--dur-crossfade), var(--dur-slow) !important;
+    animation-delay: var(--dur-crossfade), 0s;
+    animation-fill-mode: both;
+    animation-timing-function: linear, linear;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(fp-a-0),
+    ::view-transition-old(fp-a-1),
+    ::view-transition-old(fp-a-2),
+    ::view-transition-old(fp-a-3),
+    ::view-transition-old(fp-a-4),
+    ::view-transition-old(fp-a-5),
+    ::view-transition-old(fp-a-6),
+    ::view-transition-old(fp-a-7),
+    ::view-transition-old(fp-a-8),
+    ::view-transition-old(fp-a-9),
+    ::view-transition-old(fp-a-10),
+    ::view-transition-old(fp-a-11) {
+      animation-name: screen-fade-away, blind-lead;
+      animation-duration: var(--dur-crossfade), var(--dur-slow) !important;
+      animation-timing-function: linear, linear;
+    }
+    ::view-transition-new(fp-b-0),
+    ::view-transition-new(fp-b-1),
+    ::view-transition-new(fp-b-2),
+    ::view-transition-new(fp-b-3),
+    ::view-transition-new(fp-b-4),
+    ::view-transition-new(fp-b-5),
+    ::view-transition-new(fp-b-6),
+    ::view-transition-new(fp-b-7),
+    ::view-transition-new(fp-b-8),
+    ::view-transition-new(fp-b-9),
+    ::view-transition-new(fp-b-10),
+    ::view-transition-new(fp-b-11) {
+      animation-name: screen-crossfade, part-follow;
+      animation-duration: var(--dur-crossfade), var(--dur-slow) !important;
+      animation-delay: var(--dur-crossfade), 0s;
+      animation-fill-mode: both;
+      animation-timing-function: linear, linear;
+    }
   }
 }
 @keyframes screen-crossfade { from { opacity: var(--nil-opacity); } }
