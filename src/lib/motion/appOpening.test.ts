@@ -94,6 +94,22 @@ describe('the app opening', () => {
     expect(committed).toBe(true);
   });
 
+  /* Android answers the key and then opens the journal, two events that each end the gate as
+     far as the screen knows, because the first is published only inside the transition. A
+     second transition skipped the first: the app cut in, then the opening replayed over it. */
+  it('folds a second opening into the one whose commit has not run yet', async () => {
+    const doc = fakeDocument();
+    const order: string[] = [];
+    void openApp(() => order.push('first'), doc.as);
+    void openApp(() => order.push('second'), doc.as);
+    expect(doc.started).toHaveLength(1);
+    await doc.update();
+    expect(order).toEqual(['second']);
+    /* Once the commit has run, the next opening is a transition of its own. */
+    void openApp(() => order.push('third'), doc.as);
+    expect(doc.started).toHaveLength(2);
+  });
+
   it('names the gate\'s blind before the old side is captured', () => {
     const doc = fakeDocument();
     openApp(() => {}, doc.as);
