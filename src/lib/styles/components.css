@@ -2201,9 +2201,12 @@ html[data-a11y-motion='reduce'] .sun i { animation: none; }
    the pad from 280px to the width of three digits and this rail, whose only
    child is 100% of it, to nothing at all. */
 .pin-wait {
-  height: 3px; width: 100%; max-width: 200px; margin: var(--space-5) auto var(--space-3);
-  /* Always in the layout, so a wait starting or ending moves nothing; only its opacity says
-     there is one. */
+  /* Always present, so a wait starting or ending moves nothing; only its opacity says there
+     is one. It takes no room either: it sits in the gap above the status line and its bottom
+     margin gives its own height back, or the idle pad would carry 27px for a wait that is
+     not happening and overflow a 568px-tall phone. */
+  height: 3px; width: 100%; max-width: 200px;
+  margin: var(--space-2) auto calc(-1 * (var(--space-2) + 3px));
   opacity: 0; transition: opacity var(--dur-fast) var(--ease-out);
 }
 .pin-wait.is-on { opacity: 1; }
@@ -2285,7 +2288,6 @@ html[data-a11y-motion='reduce'] .pin-wait { visibility: hidden; transition: none
    reads as one answer rather than as two things under the pad. */
 .pin-status { display: grid; align-items: center; min-height: calc(var(--text-sm) * var(--leading-body)); text-align: center; color: var(--danger); margin: var(--space-5) 0 var(--space-3); }
 .pin-status > span { grid-area: 1 / 1; }
-.pin-wait + .pin-status { margin-top: var(--space-3); }
 
 /* A failed reset, inside the sheet that asked for it. Spaced by padding rather than margin, so the line's own disclose
    travels the space it takes instead of the space arriving in one frame. */
