@@ -14,14 +14,14 @@
    (tests/node/journal/today-capture.test.ts). */
 
 import { createSubscriber } from 'svelte/reactivity';
-import { msUntilNextLocalMidnight, todayEpochDay } from '../data/epochDay';
+import { msUntilNextLocalMidnight, todayEpochDay, zoneKey } from '../data/epochDay';
 
 /** How often a visible page checks for a zone change or clock jump. The check is one
     Date read, so it can be frequent; a jump shows within this long. */
 const WATCH_MS = 5000;
 
 /** What the local day hangs on: the day itself and the zone offset it was read in. */
-const dayKey = () => `${todayEpochDay()}|${new Date().getTimezoneOffset()}`;
+const dayKey = () => `${todayEpochDay()}|${zoneKey()}`;
 
 /** Calls `update` at local midnight, when the page becomes visible, and when a visible page
     finds the day or zone offset changed under it (a zone change, a clock jump), then
@@ -29,13 +29,19 @@ const dayKey = () => `${todayEpochDay()}|${new Date().getTimezoneOffset()}`;
 export function startDayWatch(update: () => void): () => void {
   let timer: ReturnType<typeof setTimeout>;
   let key = dayKey();
+  let armedFor = NaN;
   const arm = () => {
+    const now = new Date();
+    const wait = msUntilNextLocalMidnight(now);
+    if (now.getTime() + wait === armedFor) return;
+    armedFor = now.getTime() + wait;
     clearTimeout(timer);
     timer = setTimeout(() => {
       key = dayKey();
       update();
+      armedFor = NaN;
       arm();
-    }, msUntilNextLocalMidnight());
+    }, wait);
   };
   const onVisible = () => {
     if (document.visibilityState !== 'visible') return;
@@ -66,4 +72,12 @@ const subscribe = createSubscriber(startDayWatch);
 export function currentDay(): number {
   subscribe();
   return todayEpochDay();
+}
+
+/** The zone the device is in, re-read when it changes. Read it beside any time of day that is
+    formatted for display: the day number stays the same across a same-day zone change, so
+    `currentDay()` alone would not wake it. */
+export function currentZone(): string {
+  subscribe();
+  return zoneKey();
 }

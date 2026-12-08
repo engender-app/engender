@@ -22,6 +22,12 @@ export function msUntilNextLocalMidnight(now: Date = new Date()): number {
   return Math.max(1, next.getTime() - now.getTime());
 }
 
+/** The zone the device is in now: its name and its offset. Changes on a zone change, and on
+    a DST step inside one. */
+export function zoneKey(): string {
+  return `${Intl.DateTimeFormat().resolvedOptions().timeZone}|${new Date().getTimezoneOffset()}`;
+}
+
 export function epochDayFromLocalDate(date: Date): number {
   return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY);
 }

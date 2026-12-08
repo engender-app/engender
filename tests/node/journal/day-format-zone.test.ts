@@ -10,8 +10,12 @@ import { fmtDay } from '../../../src/lib/data/dates';
 import { todayEpochDay } from '../../../src/lib/data/epochDay';
 
 const realTz = process.env.TZ;
+const restoreTz = () => {
+  if (realTz === undefined) delete process.env.TZ;
+  else process.env.TZ = realTz;
+};
 afterEach(() => {
-  process.env.TZ = realTz;
+  restoreTz();
 });
 
 it('formats the local day in the zone the device is in now', () => {

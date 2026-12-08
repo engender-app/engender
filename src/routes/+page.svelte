@@ -17,7 +17,7 @@
   import { m } from '$lib/paraglide/messages';
   import { TODAY_PHOTO_HREF } from '$lib/data/entrySections';
   import { todayEpochDay } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
+  import { currentDay, currentZone } from '$lib/stores/today.svelte';
   import { backupAgeDays, backupIsStale, storageNoticeShows, safariInstallationTarget } from '$lib/data/backupHealth';
   import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
   import { storageRisk } from '$lib/stores/boot.svelte';
@@ -622,6 +622,8 @@
      the strip stays the way to add another. */
   let todayEntriesQuery = liveQuery((j) => j.entries.entriesForDay(today));
   let latestToday = $derived(latestMood(todayEntriesQuery.value ?? []));
+  /* Written in the zone read by currentZone(), so a same-day zone change redraws the time. */
+  let loggedTime = $derived(latestToday ? (currentZone(), fmtTime(latestToday.timestamp)) : '');
   const loggedFade = (_node: Element) =>
     stillArriving() ? { duration: 0 } : fadeOnly(crossfadeDuration());
 
@@ -908,7 +910,7 @@
       <span class="home-log-logged">
         {#if latestToday}
           {#key latestToday.timestamp}
-            <span data-home-log-logged transition:loggedFade>{m.home_log_logged({ time: fmtTime(latestToday.timestamp) })}</span>
+            <span data-home-log-logged transition:loggedFade>{m.home_log_logged({ time: loggedTime })}</span>
           {/key}
         {/if}
       </span>

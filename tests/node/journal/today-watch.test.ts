@@ -2,10 +2,14 @@
    The midnight timer and visibilitychange alone left the heading on the old day
    (break test WE-01). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { startDayWatch } from '../../../src/lib/stores/today.svelte';
+import { currentZone, startDayWatch } from '../../../src/lib/stores/today.svelte';
 import { todayEpochDay } from '../../../src/lib/data/epochDay';
 
 const realTz = process.env.TZ;
+const restoreTz = () => {
+  if (realTz === undefined) delete process.env.TZ;
+  else process.env.TZ = realTz;
+};
 let visibility: string;
 const listeners = new Map<string, () => void>();
 
@@ -27,10 +31,25 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  process.env.TZ = realTz;
+  restoreTz();
 });
 
 describe('startDayWatch', () => {
+  it('wakes on an offset change that keeps the same day, and currentZone reads fresh', () => {
+    process.env.TZ = 'Europe/Warsaw';
+    vi.setSystemTime(new Date('2026-12-08T10:00:00Z')); // 11:00 Warsaw
+    const update = vi.fn();
+    const stop = startDayWatch(update);
+    const day = todayEpochDay();
+    const zone = currentZone();
+    process.env.TZ = 'Europe/London'; // 10:00, same day
+    vi.advanceTimersByTime(10_000);
+    expect(todayEpochDay()).toBe(day);
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(currentZone()).not.toBe(zone);
+    stop();
+  });
+
   it('wakes when the zone changes while visible', () => {
     const update = vi.fn();
     const stop = startDayWatch(update);
