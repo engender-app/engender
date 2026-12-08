@@ -74,6 +74,22 @@ function leave(doc: Document, splash: HTMLElement): void {
   }, REMOVE_AFTER_MS);
 }
 
+/** Resolves once the first frame is gone and a gate's opening has finished (or after `capMs`,
+    for a hidden tab that never hands over). The Android gate waits on it before it fires
+    Keystore's prompt, so the prompt does not open over the mark, or over a gate that is
+    still opening, and the person sees the gate before they are asked anything. Polled rather than observed: a
+    handover ends in a timer anyway, and this runs once per cold start. */
+export function splashGone(doc: Document = document, capMs = HOLD_CAP_MS + REMOVE_AFTER_MS): Promise<void> {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const poll = () => {
+      if ((!doc.getElementById('splash') && doc.documentElement.dataset.gateArriving === undefined) || Date.now() - started >= capMs) resolve();
+      else setTimeout(poll, 40);
+    };
+    poll();
+  });
+}
+
 /** The web lets the arrivals play as the screen fades in. Android waits
     for them: with a full Home its WebView dropped frames inside the fade
     when they overlapped it, gaps of 18 and 34 ms in 2 of 5 cold starts

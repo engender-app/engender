@@ -18,6 +18,10 @@
   import Sheet from './Sheet.svelte';
   import { disclose } from '$lib/motion/reveal';
   import { tweenHeight } from '$lib/motion/textHeight';
+  import { lineIn, lineOut } from '$lib/motion/statusLine';
+  import { discloseOrFade } from '$lib/motion/gateSlot';
+  import SwapLabel from './SwapLabel.svelte';
+  import { splashGone } from '$lib/splash';
 
   let busy = $state(false);
   let resetOpen = $state(false);
@@ -48,6 +52,8 @@
       mount below. A cancel is an answer, so the mount does not fire again
       over it. */
   let fired = false;
+  /** The mount's prompt is queued behind the splash; once only. */
+  let armed = false;
 
   async function authenticate(deviceCredential: boolean) {
     if (busy) return;
@@ -81,7 +87,11 @@
     if (fired) return;
     if (invalidated) return;
     if (refusal?.wayForward === 'setDeviceLock') return;
-    void authenticate(false);
+    /* Not before the first frame has gone: the prompt opened over the mark with this gate
+       not yet drawn, so the first thing anyone saw of the gate was after they cancelled. */
+    if (armed) return;
+    armed = true;
+    void splashGone().then(() => { if (!fired) void authenticate(false); });
   });
 
   let explanation = $derived(
@@ -162,16 +172,18 @@
     <!-- Polite rather than an alert: the prompt is Android's own dialog and
          takes the focus, so this line is what is waiting underneath when it
          goes, not something that interrupts. -->
-    <p class="gate-body" aria-live="polite" data-key-status use:tweenHeight={explanation}>{explanation}</p>
+    <p class="gate-body key-status" aria-live="polite" data-key-status use:tweenHeight={explanation}>
+      {#key explanation}<span in:lineIn out:lineOut>{explanation}</span>{/key}
+    </p>
 
-    <div class="gate-actions">
+    <div class="gate-actions device-actions">
       {#if refusal === null || refusal.wayForward === 'retry'}
         <!-- aria-disabled rather than disabled while Android's own prompt is up: the
              prompt covers the gate and takes the input, and a disabled button greyed out
              under it as the prompt opened and closed, so the gate changed state in the
              frames either side of it. A press while busy does nothing (authenticate). -->
         <button class="btn btn-primary" data-key-retry aria-disabled={busy} onclick={() => authenticate(false)}>
-          <span>{busy ? m.ak_unlocking() : m.ak_unlock_action()}</span>
+          <SwapLabel text={busy ? m.ak_unlocking() : m.ak_unlock_action()} />
         </button>
       {/if}
       {#if refusal !== null}
@@ -179,16 +191,18 @@
              forward names it: a sensor that just said no is a reason to
              reach for the device credential whatever the reason was, and
              this is the button that is never wrong to have. -->
-        <button
-          class="btn"
-          class:btn-primary={refusal.wayForward === 'deviceCredential'}
-          class:btn-soft={refusal.wayForward !== 'deviceCredential'}
-          data-key-device-credential
-          aria-disabled={busy}
-          onclick={() => authenticate(true)}
-        >
-          <span>{m.ak_use_device_lock()}</span>
-        </button>
+        <div class="device-credential-slot" transition:discloseOrFade>
+          <button
+            class="btn"
+            class:btn-primary={refusal.wayForward === 'deviceCredential'}
+            class:btn-soft={refusal.wayForward !== 'deviceCredential'}
+            data-key-device-credential
+            aria-disabled={busy}
+            onclick={() => authenticate(true)}
+          >
+            <span>{m.ak_use_device_lock()}</span>
+          </button>
+        </div>
       {/if}
     </div>
 
@@ -230,3 +244,12 @@
     </button>
   </div>
 </Sheet>
+
+<style>
+  /* The sentence's words crossfade in one grid cell; tweenHeight carries the height. */
+  .key-status { display: grid; }
+  .key-status > span { grid-area: 1 / 1; }
+  .device-actions { gap: 0; }
+  .device-credential-slot { padding-top: var(--space-2); }
+  .device-credential-slot > :global(.btn) { width: 100%; }
+</style>
