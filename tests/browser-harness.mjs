@@ -168,6 +168,16 @@ export async function untilSplashLets(page) {
   }, null, { timeout: 30000 });
 }
 
+/** Hides the demo bar and waits for it to be there first. The layout loads
+    the bar in a chunk of its own, so it can mount after boot is ready and
+    after the splash lets go; a guard that asked whether it was visible and
+    carried on when it was not kept the bar for the whole run. A dev or demo
+    server always draws it, so this waits rather than asks. */
+/** @param {import('playwright-core').Page} page */
+export async function hideDemoBar(page) {
+  await page.getByRole('button', { name: 'Hide this bar', exact: true }).click();
+}
+
 /** A new entry walks steps: how is
  *  today, what marked it, the body, then the note and the attachments, and a
  *  step with nothing to show is skipped. Walks forward through the steps
