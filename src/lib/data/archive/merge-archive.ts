@@ -23,10 +23,11 @@ interface MergeDeps {
 export async function mergeArchive(
   source: AsyncIterable<Uint8Array>,
   key: string | KeyDerivation,
-  deps: MergeDeps
+  deps: MergeDeps,
+  asSavedKey?: KeyDerivation
 ): Promise<FolderSyncOutcome> {
   try {
-    const { payload, files } = await openArchive(source, key);
+    const { payload, files } = await openArchive(source, key, asSavedKey);
     deps.signal?.throwIfAborted();
     await deps.merge({
       journal: payload.journal,

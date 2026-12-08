@@ -43,6 +43,13 @@ const savedPassword: KeyDerivation = async (salt, kdf) => {
   return fromBase64(key);
 };
 
+/* Backups an older build sealed from the password exactly as saved. */
+const savedPasswordAsSaved: KeyDerivation = async (salt, kdf) => {
+  const { key } = await nativeAutoExport.deriveKey({ salt: toBase64(salt), kdf, raw: true });
+  if (!key) throw new Error('no-password');
+  return fromBase64(key);
+};
+
 /** Whether this device would look in the folder at all. */
 export function folderSyncReady(status: Pick<AutoExportStatus, 'folderSync' | 'destinationUri' | 'hasPassword'>): boolean {
   return !!status.folderSync && !!status.destinationUri && status.hasPassword;
@@ -69,7 +76,7 @@ export async function runFolderSync(status: AutoExportStatus, deps: FolderSyncDe
 
   let outcome: FolderSyncOutcome | 'cancelled' = 'cancelled';
   try {
-    outcome = await mergeArchive(deps.read(staged.path), savedPassword, deps);
+    outcome = await mergeArchive(deps.read(staged.path), savedPassword, deps, savedPasswordAsSaved);
     return { outcome, modifiedAt };
   } finally {
     await nativeAutoExport.finishFolderArchive({ modifiedAt, outcome })
