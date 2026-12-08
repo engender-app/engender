@@ -1226,6 +1226,7 @@ flowchart LR
 
 - **[ci.yml](.github/workflows/ci.yml) ("Checks")** runs on pushes, pull requests and `workflow_call`. The Node suite runs under UTC and Europe/Warsaw, with each duration recorded in the job summary. The Node and Android jobs run their check lists through [scripts/run-ci-checks.mjs](scripts/run-ci-checks.mjs), which keeps going after a failure and reports checks whose prerequisites failed as blocked. The `results` job, "All required checks", runs with `if: always()` and fails unless every upstream tier succeeded. The main ruleset requires that job, in strict mode with no bypass ([CONTRIBUTING.md](CONTRIBUTING.md)).
 - **[guard-recovery-proof.yml](.github/workflows/guard-recovery-proof.yml)** is a manual, synthetic check of the guard runner's retry evidence.
+- **[live-integrity.yml](.github/workflows/live-integrity.yml)** runs hourly, off the VPS, through [scripts/check-live-integrity.mjs](scripts/check-live-integrity.mjs): every code file journal.engender.app serves must equal the latest published release's web tarball. A rollback fails it until the next release, on purpose ([deploy/README.md](deploy/README.md#live-integrity-check)).
 
 ```mermaid
 flowchart LR
@@ -1234,9 +1235,12 @@ flowchart LR
   Checks --> Build["build: unsigned APK + AAB,<br/>no secrets, digests out"]
   Build --> Sign["sign: release environment,<br/>no repository code"]
   Sign --> Pack["package: check-release-artifacts,<br/>web bundle built twice,<br/>same digest"]
-  Pack --> GH[publish: GitHub Release<br/>+ SHA256SUMS]
+  Res --> Re["rebuild-web: second build on its own<br/>runner, no shared cache or artifact"]
+  Pack --> Ver["verify-web: both digests equal"]
+  Re --> Ver
+  Ver --> GH[publish: GitHub Release<br/>+ SHA256SUMS]
   GH -. optional .-> Play[Play closed testing,<br/>to testers]
-  Pack --> Web["deploy-web: run's bundle, digest from<br/>package output, receiver checks it too"]
+  Ver --> Web["deploy-web: run's bundle, digest from<br/>package output, receiver checks it too"]
 ```
 
 - **Versioning.** The public version comes only from a signed `v<semver>` tag (ADR-0022), signed by a key in [.github/release-signers](.github/release-signers) and released only through a manual dispatch on main. [scripts/app-version.mjs](scripts/app-version.mjs) reads it once, and an ordinary checkout builds as `0.0.0-dev`. [scripts/cut-release-tag.mjs](scripts/cut-release-tag.mjs) refuses to tag unless `main` is clean and [CHANGELOG.md](CHANGELOG.md) has a section for the version. [scripts/release-notes.mjs](scripts/release-notes.mjs) requires the four call-outs: schema, archive format, security migrations and minimum version.

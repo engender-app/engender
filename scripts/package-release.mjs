@@ -3,8 +3,9 @@
    Checksum all output files, including signed Android artifacts
    already in the output directory.
 
-   Run `node scripts/package-release.mjs`. On an untagged checkout, set
-   `ENGENDER_VERSION=<version>` to exercise the packaging path. */
+   Run `node scripts/package-release.mjs`; with `--web-only` it builds and
+   packs just the web bundle and prints its digest. On an untagged checkout,
+   set `ENGENDER_VERSION=<version>` to exercise the packaging path. */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -56,27 +57,14 @@ function build() {
   run('npm', ['run', 'build'], { ENGENDER_VERSION: version });
 }
 
-/**
- * `build/` as one file, with every field tar records about the filesystem
- * either sorted or flattened - names in order, no owner, one fixed
- * timestamp - and gzip told not to stamp the time either. Left to itself, tar
- * writes the moment of the build into the archive and no two runs agree.
- */
+/** `build/` as one file, packed the one way every bundle is (pack-bundle.sh). */
 function packWebBundle(path) {
-  run('sh', [
-    '-c',
-    `tar --create --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 --format=gnu ` +
-      `--directory=build . | gzip --no-name --best > ${JSON.stringify(path)}`
-  ]);
+  run('bash', ['scripts/pack-bundle.sh', 'build', path]);
 }
 
 /** The build's source maps (source-maps.mjs), packed the same reproducible way. */
 function packSourceMaps(path) {
-  run('sh', [
-    '-c',
-    `tar --create --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 --format=gnu ` +
-      `--directory=sourcemaps . | gzip --no-name --best > ${JSON.stringify(path)}`
-  ]);
+  run('bash', ['scripts/pack-bundle.sh', 'sourcemaps', path]);
 }
 
 /** The tagged tree as `git archive` writes it, which is the commit's contents
@@ -119,6 +107,17 @@ for (const name of readdirSync(out)) {
 const webBundle = join(out, `engender-web-${version}.tar.gz`);
 const sourceArchive = join(out, `engender-src-${version}.tar.gz`);
 const sourceMaps = join(out, `engender-web-sourcemaps-${version}.tar.gz`);
+
+/* --web-only is the release workflow's independent rebuild: the same build and
+   the same packing as below, on a runner that shares nothing with the package
+   job, printing the bundle's digest for deploy-web to compare. */
+if (process.argv.includes('--web-only')) {
+  console.log(`\n=== Building ${version}, web bundle only ===`);
+  build();
+  packWebBundle(webBundle);
+  console.log(`web_sha256=${sha256(webBundle)}`);
+  process.exit(0);
+}
 
 console.log(`\n=== Building ${version} ===`);
 build();

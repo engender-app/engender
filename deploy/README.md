@@ -264,7 +264,21 @@ Play upload remains non-blocking. The existing `release` environment approval
 still applies.
 
 The package job records the SHA-256 of the web bundle it built as a job
-output. The deploy job takes the bundle from the run's own artifacts and that
+output, and `rebuild-web` builds the same tagged commit again on a runner that
+shares nothing with it: its own WebAssembly build, a fresh `npm ci`, no cache,
+no artifact, no secret. `verify-web` refuses to let `publish` run unless the
+two digests are equal, so a bundle that a compromised dependency changed in
+`package` never becomes a release asset or a deploy. `deploy-web` compares the
+two again before it touches the VPS, and `deploy-demo` does the same for the
+demo bundle against `build-demo`. A mismatch means one build ran code the tag
+does not name, or the build stopped being reproducible; either way look before
+rerunning. The first release after this change is the first real test of
+`rebuild-web`'s reproducibility with a fresh WebAssembly build in each job
+(`package` uses the checks job's wasm, `rebuild-web` builds its own). If
+`verify-web` refuses, compare the two wasm builds before anything else. The
+extra runner takes about 25 minutes, in parallel with the checks.
+
+The deploy job takes the bundle from the run's own artifacts and that
 digest from `needs.package.outputs`, never from the GitHub Release, whose
 assets anyone with release access can replace together with `SHA256SUMS`. It
 refuses a bundle that does not hash to the digest, uploads the bundle over SSH
@@ -275,6 +289,40 @@ job then calls `journal-release.mjs` on the VPS and compares the public
 the bundle before reporting success. No build runs on the VPS, and nginx
 configuration is not part of deployment. The demo goes up the same way in a
 second job after this one (see "The public demo").
+
+### Live integrity check
+
+`.github/workflows/live-integrity.yml` runs every hour from GitHub, off the
+VPS. `scripts/check-live-integrity.mjs` reads the live `release.json` and
+requires the version it names to be the latest published stable GitHub
+Release, or the one before it for 2 hours after the latest was published
+(publish runs before `deploy-web` switches the site). Otherwise a tampered site
+could name any older signed release and serve its files. The release's tag must
+verify against `.github/release-signers` and be on main. The check then
+verifies the web tarball against that release's `SHA256SUMS`, fetches every code
+file in the tarball (js, mjs, css, html, wasm, json, webmanifest, svg) from
+journal.engender.app and compares SHA-256. Any mismatch or failed fetch fails
+the run, and the failure message lists the files.
+
+A deliberate rollback (`deploy:rollback`) makes the site name an older release,
+so the check fails every hour until a new release ships. That is intended: a
+rollback is rare and worth the noise. Rotating `.github/release-signers` on
+main makes it refuse older tags the same way, so rotate right before a new
+release.
+
+What it proves is "live equals the published release assets". Anyone with
+release write access could replace the tarball and `SHA256SUMS` together;
+`verify-web` is what anchors the release content to an independent build.
+
+GitHub mails a failed scheduled run to the user who last edited the cron line
+in the workflow file, and only if that user has Actions notifications on
+(Settings, Notifications, Actions: failed workflows). Check that setting;
+nobody else is notified. Scheduled workflows run only from the default branch,
+so nothing runs until this reaches main, and GitHub disables them after 60 days
+without repository activity; re-enable from the Actions tab if that happens.
+Run the check by hand with `node scripts/check-live-integrity.mjs`; add
+`--origin http://127.0.0.1:<port> --tarball <file> --sums <file>` to point it at
+a local copy.
 
 Configure these secrets in GitHub's `release` environment: `VPS_HOST`,
 `VPS_PORT`, `VPS_USER`, `VPS_DEPLOY_KEY`, and `VPS_KNOWN_HOSTS`. Use the

@@ -10,6 +10,8 @@ import { describe, expect, it } from 'vitest';
 const root = resolve(__dirname, '..');
 const dir = join(root, '.github/workflows');
 const files = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).sort();
+/** Comments may name what a job does not have. */
+const uncommented = (source: string) => source.replace(/^\s*#.*$/gm, '');
 const text = (f: string) => readFileSync(join(dir, f), 'utf8');
 
 function jobsOf(source: string): Record<string, string> {
@@ -38,7 +40,7 @@ function triggers(source: string): string {
 const SECRET_FINDINGS = ['SCREENSHOTS_TOKEN'];
 
 describe('red-team C1: workflow policy', () => {
-  it('finds the workflows', () => expect(files).toEqual(['ci.yml', 'guard-recovery-proof.yml', 'release.yml']));
+  it('finds the workflows', () => expect(files).toEqual(['ci.yml', 'guard-recovery-proof.yml', 'live-integrity.yml', 'release.yml']));
 
   it.each(files)('%s has no pull_request_target, workflow_run or issue_comment trigger', (f) => {
     expect(triggers(text(f))).not.toMatch(/pull_request_target|workflow_run|issue_comment|issues:|discussion|repository_dispatch/);
@@ -111,6 +113,22 @@ describe('red-team C1: workflow policy', () => {
       const list = checkouts(f);
       expect(list.length, f).toBeGreaterThan(0);
       for (const { name, st } of list) expect(st, `${f}:${name}`).toContain('persist-credentials: false');
+    }
+  });
+
+  it('red-team E3: live-integrity.yml runs only on a schedule or by hand, with no secret and no environment', () => {
+    const source = uncommented(text('live-integrity.yml'));
+    expect(triggers(source)).toMatch(/schedule:/);
+    expect(triggers(source)).toMatch(/workflow_dispatch:/);
+    expect(triggers(source)).not.toMatch(/pull_request|push:/);
+    expect(source).not.toMatch(/secrets\.|environment:|contents: write/);
+  });
+
+  it('red-team C2: rebuild-web and verify-web hold no secret, no environment and no cache', () => {
+    const jobs = jobsOf(text('release.yml'));
+    for (const name of ['rebuild-web', 'verify-web']) {
+      expect(jobs[name], name).toBeDefined();
+      expect(uncommented(jobs[name]), name).not.toMatch(/secrets\.|environment:|cache:|actions\/cache|contents: write/);
     }
   });
 });
