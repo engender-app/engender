@@ -30,7 +30,7 @@ export function firstFocusable(container: ParentNode): HTMLElement | null {
 
 type OverlayOwner = {
   container: HTMLElement;
-  dismiss?: (by?: 'back') => void;
+  dismiss?: () => void;
   regions: HTMLElement[];
   nested: Array<{ region: HTMLElement; dismiss: () => void }>;
 };
@@ -48,12 +48,12 @@ export function hasActiveOverlay(): boolean {
 
 /** Escape and native Back consume the same top surface, including one that
     cannot currently close. The caller navigates only when no owner remains. */
-export function dismissActiveOverlay(by?: 'back'): boolean {
+export function dismissActiveOverlay(): boolean {
   const owner = topOwner();
   if (!owner) return false;
   const nested = owner.nested[owner.nested.length - 1];
   if (nested) nested.dismiss();
-  else owner.dismiss?.(by);
+  else owner.dismiss?.();
   return true;
 }
 
@@ -70,7 +70,17 @@ export function dismissActiveOverlay(by?: 'back'): boolean {
    so no navigation, `beforeNavigate` or page load happens. A screen that
    leaves by history (smartBack) goes through `historyBack` below so it
    steps over the cover. Android keeps its own backButton handler and takes
-   no cover. History moves are asynchronous, so they run one at a time. */
+   no cover. History moves are asynchronous, so they run one at a time.
+
+   leaveGuard (kit/leaveGuard.svelte.ts) replays a held Back with history.go
+   and re-arms when the move settles. The cover never reaches it: the pop
+   that closes a surface is ignored by the router (same index), so
+   `beforeNavigate` does not fire, and a screen leaving by history goes
+   through `historyBack`, whose one popstate is the screen's own.
+
+   Two things here are the router's, and a unit test fails if either moves:
+   the `sveltekit:history` state key and `$app/state`'s `navigating`
+   (overlayLock.test.ts). */
 /* The router's own "a navigation is in flight", read where `$app/state` exists. */
 let routerBusy = (): boolean => false;
 if (typeof window !== 'undefined') {
@@ -107,12 +117,13 @@ function runHistoryOps(): void {
       target.href = location.href;
       pushCoverState(target.id);
       target.pushed = true;
-    /* Still on the router's entry the push was made from: a screen that
-       rewrote the address under the sheet (replaceState) wiped our marker
-       but not the index, and the cover is ours to take off. A router move
-       past it changes the index, and the cover is left alone. */
     } else if (target.pushed && history.state?.[ROUTER_INDEX_KEY] === target.index) {
-      /* A screen can rewrite the address while its surface is up (it
+      /* Still on the router's entry the push was made from: a screen that
+         rewrote the address under the sheet (replaceState) wiped our marker
+         but not the index, and the cover is ours to take off. A router move
+         past it changes the index, and the cover is left alone.
+
+         A screen can rewrite the address while its surface is up (it
          replaces the state it sees, which is the cover). The entry under the
          cover holds the old address, so it takes the rewrite over. */
       if (location.href !== target.href) rewriteTo = location.href;
@@ -158,7 +169,7 @@ function onOverlayPop(event: PopStateEvent): void {
     return;
   }
   pushCoverState(cover.id);
-  dismissActiveOverlay('back');
+  dismissActiveOverlay();
 }
 
 /* The cover comes off once the last surface is gone and the router has gone
@@ -220,6 +231,9 @@ export function historyBack(): void {
   cover = null;
   departing = true;
   history.go(-2);
+  /* A move that goes nowhere raises no popstate, and the next real one
+     would then be taken for the screen's own. */
+  setTimeout(() => { departing = false; }, 1000);
 }
 
 function onOverlayKeydown(event: KeyboardEvent): void {
@@ -240,7 +254,7 @@ function onOverlayKeydown(event: KeyboardEvent): void {
     registered surface alone receives Tab and Escape. */
 export function registerOverlay(
   container: HTMLElement,
-  options: { dismiss?: (by?: 'back') => void; entry?: boolean } = {}
+  options: { dismiss?: () => void; entry?: boolean } = {}
 ): () => void {
   const { entry = true, ...rest } = options;
   const owner: OverlayOwner = { container, ...rest, regions: [container], nested: [] };

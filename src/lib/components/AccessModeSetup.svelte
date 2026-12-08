@@ -238,10 +238,10 @@
     attempted = null;
   }
 
-  /** Screen two back to screen one, the mode still chosen - only
-      the typed-so-far secret is thrown away, not the choice that led here. */
-  /** Delegate setup's external Back to the same controls this module draws.
-      False on the bare list, where there is nothing to go back to. */
+  /** Delegate setup's external Back to the same controls this module draws:
+      the secret screen goes back to the detail screen (only the typed-so-far
+      secret is thrown away, not the choice) and the detail screen to the
+      list. False on the bare list, where there is nothing to go back to. */
   export function back(): boolean {
     if (busy) return true;
     if (screen.screen === 'secret') backFromSecret();

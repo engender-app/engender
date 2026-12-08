@@ -352,7 +352,9 @@ try {
         await capture(`${locale}-${palette}-${theme}-ocr`);
       }
     }
+    /* Edited result rows: Escape asks before dropping them. */
     await page.keyboard.press('Escape');
+    await page.locator('[data-discard-record]').click();
     await page.waitForSelector('[data-sheet]', { state: 'detached' });
     console.log(`PASS ${locale} reading/keyboard order, accessible names and guidance at 390px, 200% zoom and disguise`);
   }

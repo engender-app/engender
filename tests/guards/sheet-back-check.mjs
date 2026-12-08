@@ -175,6 +175,26 @@ try {
     if (!inSheet) throw new Error('focus left the sheet');
   });
 
+  await check('Escape and the scrim over typed text ask too; Keep keeps it', async () => {
+    await page.goto(`${base}/transition/roadmap`, { waitUntil: 'networkidle' });
+    for (const how of ['escape', 'scrim']) {
+      await page.locator('[data-add-category]').click();
+      await page.waitForSelector('#newcategory-input');
+      await page.waitForFunction(() => document.activeElement?.closest('[data-sheet]'));
+      await page.locator('#newcategory-input').fill('Typed');
+      if (how === 'escape') await page.keyboard.press('Escape');
+      else await page.mouse.click(8, 400);
+      await page.waitForSelector('[data-keep-editing]', { timeout: 3000 });
+      await page.locator('[data-keep-editing]').click();
+      await page.waitForSelector('[data-keep-editing]', { state: 'detached' });
+      if ((await page.locator('#newcategory-input').inputValue()) !== 'Typed') throw new Error(`${how}: text lost`);
+      if (how === 'escape') await page.keyboard.press('Escape');
+      else await page.mouse.click(8, 400);
+      await page.locator('[data-discard-record]').click();
+      await settled(page);
+    }
+  });
+
   await check('no page errors', async () => {
     if (errors.length) throw new Error(errors.join(' | '));
   });

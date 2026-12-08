@@ -42,7 +42,7 @@
 
   let sheetEl: HTMLElement | null = null;
 
-  function close(byBack = false) {
+  function close() {
     // The outgoing sheet still owns Back until its transition removes it.
     if (!open) return;
     if (busy) {
@@ -54,7 +54,7 @@
       onRequestClose();
       return;
     }
-    if (byBack && !unguarded && typedChange()) {
+    if (!unguarded && typedChange()) {
       dragY = 0;
       asked = true;
       discardGuard.request(leave);
@@ -70,9 +70,14 @@
 
   /* Text typed into the sheet and not saved. A field is compared with what it
      held when it first took focus, so a value a screen filled in itself is not
-     a change and one the person edited is. Only Back asks, on the web and on
-     Android alike: it is the gesture people reach for by habit, where the
-     scrim, a drag and Escape are deliberate. */
+     a change and one the person edited is. Every close path - the scrim, a
+     drag, Escape, Back - comes through close(), so the Discard / Keep editing
+     question is asked here once and a plain sheet needs no code of its own.
+
+     A screen that asks in its own words passes `onRequestClose`, and that
+     branch runs first: RecordSheet does (its draft guard knows about saves
+     and saved-but-unchanged drafts, which a field comparison cannot), so a
+     record sheet is asked by its own guard and never by this one. */
   const firstSeen = new WeakMap<Element, string>();
   function noteFocus(event: FocusEvent) {
     const field = event.target;
@@ -254,7 +259,7 @@
   }
 
   function ownSheet(node: HTMLElement) {
-    return registerOverlay(node, { dismiss: (by) => close(by === 'back'), entry: !unguarded });
+    return registerOverlay(node, { dismiss: close, entry: !unguarded });
   }
 
   /* While a write runs (`busy`), everything in the sheet but its handle is inert, so

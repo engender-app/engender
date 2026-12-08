@@ -45,7 +45,7 @@ describe('Sheet initial focus contract', () => {
     // to the module that carries them.
     expect(sheetFile).toContain("from './overlayLock'");
     expect(sheetFile).toContain('lockBackground');
-    expect(sheetFile).toContain("registerOverlay(node, { dismiss: (by) => close(by === 'back'), entry: !unguarded })");
+    expect(sheetFile).toContain("registerOverlay(node, { dismiss: close, entry: !unguarded })");
   });
 });
 
