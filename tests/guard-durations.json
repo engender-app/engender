@@ -37,7 +37,8 @@
     "public-demo-check": "Provisional 60-second estimate pending hosted measurement; build estimated from the demo build",
     "name-refusals-check": "Provisional 60-second estimate pending hosted measurement; one local Chromium run on 2026-12-08",
     "long-names-check": "Provisional 90-second estimate pending hosted measurement; one local Chromium run on 2026-12-08",
-    "gate-retry-other-tab": "Local measurement 2026-12-08, one passing run, pending hosted measurement"
+    "gate-retry-other-tab": "Local measurement 2026-12-08, one passing run, pending hosted measurement",
+    "unlock-sun-check": "Local measurement 2026-12-08, three passing runs (25.3, 24.6, 24.3 s), pending hosted measurement"
   },
   "method": "Sum observed attempts, excluding builds; retain retry costs. Build estimates round the largest observed build cost up to whole seconds. demo-worker-startup uses a provisional 10-second estimate pending hosted measurement. pending-unlock-lock-check uses a provisional 60-second estimate pending hosted measurement. bfcache-journal-check uses a provisional 60-second estimate pending hosted measurement.",
   "builds": {
@@ -169,7 +170,8 @@
     "pin-credential-contention": 438,
     "restore-preferences-check": 70,
     "search-return-privacy": 6,
-    "reset-restart-check": 403
+    "reset-restart-check": 403,
+    "unlock-sun-check": 25
   },
   "attempts": {
     "blind-edge-padding-check": [
