@@ -81,7 +81,9 @@
   const firstSeen = new WeakMap<Element, string>();
   function noteFocus(event: FocusEvent) {
     const field = event.target;
-    if ((field instanceof HTMLInputElement && !NON_TEXT_INPUT_TYPES.includes(field.type)) || field instanceof HTMLTextAreaElement) {
+    /* A search box narrows what the sheet shows; what was typed there is not work to lose. */
+    if ((field instanceof HTMLInputElement && !NON_TEXT_INPUT_TYPES.includes(field.type) && field.type !== 'search') ||
+        field instanceof HTMLTextAreaElement) {
       if (!firstSeen.has(field)) firstSeen.set(field, field.value);
     }
   }
