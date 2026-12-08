@@ -258,7 +258,7 @@ async function decryptedBody(archive: Uint8Array): Promise<Uint8Array<ArrayBuffe
   return collect(unframeArchive(reader, header, headerBytes, key));
 }
 
-test('a truncated archive fails authentication rather than importing part of it', async () => {
+test('a truncated archive is a damaged file rather than importing part of it', async () => {
   const { contents } = await contentsOf();
   const archive = await pack(contents);
 
@@ -269,13 +269,13 @@ test('a truncated archive fails authentication rather than importing part of it'
   );
 });
 
-test('an archive with a byte flipped in its body fails authentication', async () => {
+test('an archive with a byte flipped in its body is a damaged file', async () => {
   const { contents } = await contentsOf();
   const archive = await pack(contents);
   const corrupted = new Uint8Array(archive);
   corrupted[corrupted.length - 100] ^= 0xff;
 
-  await assert.rejects(unpack(corrupted), DecryptionFailedError);
+  await assert.rejects(unpack(corrupted), CorruptArchiveError);
 });
 
 test('an archive from a newer format version is refused before the password is used', async () => {
@@ -330,7 +330,7 @@ test('verifying notices a corrupt second chunk that opening alone never reads', 
   corrupted[corrupted.length - 100] ^= 0xff;
 
   await assert.doesNotReject(openArchive(oneShot(corrupted), 'correct horse'));
-  await assert.rejects(verifyArchive(oneShot(corrupted), 'correct horse'), DecryptionFailedError);
+  await assert.rejects(verifyArchive(oneShot(corrupted), 'correct horse'), CorruptArchiveError);
 });
 
 test('verifying a truncated archive fails rather than passing on a silently short one', async () => {

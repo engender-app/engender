@@ -7,9 +7,9 @@
    reordered or relabeled chunks. `codec.ts` versions the body and
    `pack.ts` selects its codec. Streaming bounds buffering per chunk. */
 
-import { open, seal, SEAL_OVERHEAD } from '../../crypto/aesGcm';
+import { DecryptionFailedError, open, seal, SEAL_OVERHEAD } from '../../crypto/aesGcm';
 import { ARCHIVE_ARGON2_MAX_PARAMS, type Argon2Params } from '../../crypto/params';
-import { ARCHIVE_FORMAT_VERSION } from './codec';
+import { ARCHIVE_FORMAT_VERSION, MAX_PAYLOAD_JSON_BYTES } from './codec';
 import { CorruptArchiveError, u32 } from './wire';
 
 /** "GDIARY". Ahead of the version, so a file from a format that changes
@@ -332,6 +332,44 @@ export async function* unframeArchive(
     if (framed.length <= SEAL_OVERHEAD) {
       throw new CorruptArchiveError(`the archive ends before chunk ${index + 1} of ${header.totalChunks}`);
     }
-    yield open(key, framed, aadFor(headerBytes, index));
+    try {
+      yield await open(key, framed, aadFor(headerBytes, index));
+    } catch (error) {
+      if (error instanceof DecryptionFailedError && (await keyIsRight(key, framed, index))) {
+        throw new CorruptArchiveError(`chunk ${index + 1} of ${header.totalChunks} is damaged`);
+      }
+      throw error;
+    }
   }
+}
+
+/** A failed tag check means a wrong key or a damaged file (cut short, flipped
+    byte), and GCM cannot tell which. The key can be checked on its own. An
+    earlier chunk that opened proves it. For the first chunk, the first six
+    bytes read without the tag check (CTR, the keystream GCM uses from
+    counter 2) are the body's u32 JSON length and `{"` only under the right
+    key. */
+/** `seal` puts a 12-byte nonce first. */
+const NONCE_LENGTH = 12;
+/** The u32 JSON length, `{` and `"`. */
+const PROBE_LENGTH = 6;
+
+async function keyIsRight(key: Uint8Array<ArrayBuffer>, framed: Uint8Array<ArrayBuffer>, index: number): Promise<boolean> {
+  if (index > 0) return true;
+  if (framed.length - SEAL_OVERHEAD < PROBE_LENGTH) return false;
+  const counter = new Uint8Array(16);
+  counter.set(framed.subarray(0, NONCE_LENGTH));
+  counter[15] = 2;
+  let head: Uint8Array<ArrayBuffer>;
+  try {
+    // A key of the wrong length is a header that lied, which reads as a wrong password like it does in decrypt().
+    const cryptoKey = await crypto.subtle.importKey('raw', key, 'AES-CTR', false, ['decrypt']);
+    head = new Uint8Array(
+      await crypto.subtle.decrypt({ name: 'AES-CTR', counter, length: 32 }, cryptoKey, framed.subarray(NONCE_LENGTH, NONCE_LENGTH + PROBE_LENGTH))
+    );
+  } catch {
+    return false;
+  }
+  const jsonLength = new DataView(head.buffer).getUint32(0);
+  return head[4] === 0x7b && head[5] === 0x22 && jsonLength <= MAX_PAYLOAD_JSON_BYTES;
 }

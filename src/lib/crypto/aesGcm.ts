@@ -25,8 +25,8 @@ interface Encrypted {
 
 /** Thrown on any decryption failure - a wrong key and a corrupted file fail AES-GCM's
     authentication tag check identically, so this class can't and doesn't distinguish them.
-    Callers show the user only "wrong password", never a more specific diagnosis that would
-    help an attacker probe for corruption vs a bad guess. */
+    Callers show "wrong password" for it, except the archive reader, which checks the key
+    on its own first and reports a damaged file when the key proves right. */
 export class DecryptionFailedError extends Error {
   constructor(cause: unknown) {
     super('wrong password');

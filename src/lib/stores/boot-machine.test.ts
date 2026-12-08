@@ -430,6 +430,15 @@ test('a browser engine without private file storage is named, not filed as unkno
   }
 });
 
+test('a window that cannot keep a journal is named only when nothing else named the failure', () => {
+  const unnamed = 'UnknownError: The operation failed for an unknown transient reason';
+  expect(walk(started('web'), { type: 'boot-failed', message: unnamed, windowCannotKeep: true }).machine.boot.failure).toBe('private-window');
+  expect(walk(started('web'), { type: 'boot-failed', message: unnamed }).machine.boot.failure).toBe('unknown');
+  expect(
+    walk(started('web'), { type: 'boot-failed', message: 'NoModificationAllowedError: File already in use', windowCannotKeep: true }).machine.boot.failure
+  ).toBe('open-elsewhere');
+});
+
 test('a failure nobody has named yet is unknown, and still keeps its text for the bug report', () => {
   const failed = failedOpen(new Error('no such table: entry'));
   expect(failed.machine.boot).toMatchObject({ failure: 'unknown', error: 'no such table: entry' });

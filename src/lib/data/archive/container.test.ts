@@ -278,9 +278,9 @@ test('a higher format version is refused, without deriving a key or decrypting',
   );
 });
 
-test('truncating the last chunk mid-way fails authentication', async () => {
+test('truncating the last chunk mid-way is a damaged file, the key is right', async () => {
   const { k, bytes } = await framed(CHUNK * 4 + 904, CHUNK);
-  await assert.rejects(unframe(k, bytes.subarray(0, bytes.length - 200)), DecryptionFailedError);
+  await assert.rejects(unframe(k, bytes.subarray(0, bytes.length - 200)), CorruptArchiveError);
 });
 
 test('dropping a whole chunk fails, rather than yielding a short body', async () => {
@@ -291,11 +291,11 @@ test('dropping a whole chunk fails, rather than yielding a short body', async ()
   await assert.rejects(unframe(k, short), (error: Error) => error instanceof CorruptArchiveError || error instanceof DecryptionFailedError);
 });
 
-test('bytes appended to the end fail authentication', async () => {
+test('bytes appended to the end are a damaged file, the key is right', async () => {
   const { k, bytes } = await framed(CHUNK * 4 + 904, CHUNK);
   const longer = new Uint8Array(bytes.length + 32);
   longer.set(bytes);
-  await assert.rejects(unframe(k, longer), DecryptionFailedError);
+  await assert.rejects(unframe(k, longer), CorruptArchiveError);
 });
 
 test('an oversized final frame is refused without pulling its 8 MiB tail', async () => {
@@ -486,4 +486,38 @@ test('a header with a one-byte chunk and millions of chunks is refused before a 
     await assert.rejects(openArchive(oneShot(rawHeader(validHeaderJson({ chunkSize: 1, totalChunks: 4_000_000 }))), 'synthetic-password'), CorruptArchiveError);
     assert.equal(derive.mock.calls.length, 0);
   } finally { derive.mockRestore(); }
+});
+
+/** A body that starts like a real one: a u32 JSON length, then the JSON. */
+async function* realBody(length: number): AsyncGenerator<Uint8Array> {
+  const json = new TextEncoder().encode('{"a":"' + 'x'.repeat(length - 4 - 8) + '"}');
+  yield u32(json.length);
+  yield json;
+}
+
+async function framedReal(length: number, chunkSize = CHUNK) {
+  const k = key();
+  return { k, bytes: await collect(frameArchive(k, headerFor(length, chunkSize), realBody(length))) };
+}
+
+test('a final frame cut short is damaged when the key is right', async () => {
+  const { k, bytes } = await framedReal(5000);
+  await assert.rejects(unframe(k, bytes.subarray(0, bytes.length - 1200)), CorruptArchiveError);
+});
+
+test('a final frame cut short still reads as a wrong key when the key is wrong', async () => {
+  const { bytes } = await framedReal(5000);
+  await assert.rejects(unframe(key(), bytes.subarray(0, bytes.length - 1200)), DecryptionFailedError);
+});
+
+test('a flipped byte under the right key is a damaged file', async () => {
+  const { k, bytes } = await framedReal(5000);
+  const flipped = bytes.slice();
+  flipped[flipped.length - 20] ^= 1;
+  await assert.rejects(unframe(k, flipped), CorruptArchiveError);
+});
+
+test('a later final frame cut short is damaged, the earlier chunk proved the key', async () => {
+  const { k, bytes } = await framedReal(CHUNK + 5000);
+  await assert.rejects(unframe(k, bytes.subarray(0, bytes.length - 1200)), CorruptArchiveError);
 });

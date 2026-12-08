@@ -35,6 +35,7 @@
     'engine-too-old': () => (platform() === 'android' ? m.boot_failed_engine_too_old_android() : m.boot_failed_engine_too_old_web()),
     'storage-full': m.boot_failed_storage_full,
     'open-elsewhere': m.boot_failed_open_elsewhere,
+    'private-window': m.boot_failed_private_window,
     unknown: m.boot_failed_unknown
   };
 
@@ -97,7 +98,7 @@
 <div class="notice notice-danger" role="alert" style="margin:var(--space-3)" data-boot-failure={failure}>
   <Icon name="alert" size={20} />
   <div class="notice-body">
-    <span class="notice-title">{m.boot_db_failed_title()}</span>
+    <span class="notice-title">{failure === 'private-window' ? m.boot_failed_private_title() : m.boot_db_failed_title()}</span>
     <span data-boot-failure-sentence>{SENTENCE[failure]()}</span>
     <!-- The way back out of a migration that could not finish (ADR-0006): the copy taken before it started is still on the device,
          and this puts it back. Offered only when there is one, so the button
@@ -127,7 +128,7 @@
         {/if}
       </div>
     {/if}
-    {#if failure !== 'below-baseline' && failure !== 'engine-too-old'}
+    {#if failure !== 'below-baseline' && failure !== 'engine-too-old' && failure !== 'private-window'}
       <div style="margin-top:var(--space-2)">
         <button class="btn btn-soft" data-retry-boot disabled={retrying} onclick={retry}>
           <span>{m.boot_retry_action()}</span>
@@ -144,11 +145,13 @@
         <UnreadableJournalWayOut />
       {/await}
     {/if}
-    <div style="margin-top:var(--space-2)">
-      <button class="btn btn-ghost" data-copy-boot-details onclick={copyDetails}>
-        <span>{m.boot_copy_details()}</span>
-      </button>
-    </div>
+    {#if failure !== 'private-window'}
+      <div style="margin-top:var(--space-2)">
+        <button class="btn btn-ghost" data-copy-boot-details onclick={copyDetails}>
+          <span>{m.boot_copy_details()}</span>
+        </button>
+      </div>
+    {/if}
     {#if detailsShown}
       <div class="boot-details-wrap" transition:disclose>
         <p class="small" data-boot-details-fallback>{m.boot_details_copy_failed()}</p>
