@@ -544,6 +544,7 @@
     margin-top: var(--space-2);
     font-size: var(--text-sm);
     color: var(--text-2);
+    overflow-wrap: anywhere;
   }
 
   .tl-photo {
@@ -598,6 +599,7 @@
     font-weight: var(--weight-bold);
     line-height: 1.1;
     color: var(--text);
+    overflow-wrap: anywhere;
   }
   .tl-ahead-day {
     display: block;

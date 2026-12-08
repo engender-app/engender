@@ -60,8 +60,10 @@
   /* Inset to the lane, so the two endpoint words line up under the two
      positions the thumb can actually reach. */
   .dim-ends {
-    display: flex; justify-content: space-between;
+    display: flex; justify-content: space-between; gap: var(--space-3);
     padding: 0 var(--slider-inset);
     font-size: var(--text-xs); color: var(--text-2); margin-top: 2px;
   }
+  .dim-ends span { min-width: 0; overflow-wrap: anywhere; }
+  .dim-ends span:last-child { text-align: end; }
 </style>
