@@ -23,6 +23,8 @@
   import AccessModeSetup, { accessModeSetupErrorMessage, accessModeTitle, type AccessSetupMode } from './AccessModeSetup.svelte';
   import PinEntry, { type PinAttempt } from './PinEntry.svelte';
   import Icon from './Icon.svelte';
+  import StatusLine from './StatusLine.svelte';
+  import SwapLabel from './SwapLabel.svelte';
   import Sheet from './Sheet.svelte';
   import { disclose } from '$lib/motion/reveal';
 
@@ -180,10 +182,10 @@
       {:else if unlockingBiometric}
         <div class="gate-actions">
           <button class="btn btn-primary" data-biometric-submit disabled={busy} onclick={useBiometric}>
-            <span>{busy ? m.pp_decrypting() : m.bm_unlock_action()}</span>
+            <SwapLabel text={busy ? m.pp_decrypting() : m.bm_unlock_action()} />
           </button>
         </div>
-        <p class="pin-status small" role="alert" data-passphrase-status>{error}</p>
+        <StatusLine text={error} data-passphrase-status />
       {:else}
         <form class="gate-form" onsubmit={submitPassphrase}>
           <!-- A typed answer sits on the rule (rule 13), and a passphrase is
@@ -204,13 +206,11 @@
               disabled={busy}
             />
           </div>
-          <p class="pin-status small" role="alert" data-passphrase-status>{error}</p>
+          <StatusLine text={error} data-passphrase-status />
           <button class="btn btn-primary" type="submit" data-passphrase-submit disabled={busy}>
-            <span>
-              {#if busy}{mode === 'setup' ? m.encrypting() : m.pp_decrypting()}
-              {:else if mode === 'setup'}{m.pp_submit_setup()}
-              {:else}{m.pp_submit_unlock()}{/if}
-            </span>
+            <SwapLabel
+              text={busy ? (mode === 'setup' ? m.encrypting() : m.pp_decrypting()) : mode === 'setup' ? m.pp_submit_setup() : m.pp_submit_unlock()}
+            />
           </button>
         </form>
       {/if}

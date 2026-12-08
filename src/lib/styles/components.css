@@ -2275,12 +2275,14 @@ html[data-a11y-motion='reduce'] .pin-wait { visibility: hidden; transition: none
   .pin-dots { gap: var(--space-3); margin: var(--space-3) 0 var(--space-2); }
 }
 /* Holds its line whether or not there is anything to say, so the pad does not jump down the
-   screen on a wrong PIN.
+   screen on a wrong PIN. The height is one line of the line's own size and leading: it was
+   1.25rem, 2.5px short of a line, so the first sentence grew the row and moved the form
+   under it.
 
    20 under the pad rather than sitting against it. Where the wait's own rail is between
    them the rail takes that 20 and the line closes up to 12 behind it, so the pair still
    reads as one answer rather than as two things under the pad. */
-.pin-status { display: grid; align-items: center; min-height: 1.25rem; text-align: center; color: var(--danger); margin: var(--space-5) 0 var(--space-3); }
+.pin-status { display: grid; align-items: center; min-height: calc(var(--text-sm) * var(--leading-body)); text-align: center; color: var(--danger); margin: var(--space-5) 0 var(--space-3); }
 .pin-status > span { grid-area: 1 / 1; }
 .pin-wait + .pin-status { margin-top: var(--space-3); }
 

@@ -23,3 +23,13 @@ export function statusOut(_node: Element): TransitionConfig {
   if (isReducedMotion()) return { duration: 0 };
   return { duration: motionDuration('--dur-fast'), easing: EASE_OUT, css: (t) => `opacity: ${t}` };
 }
+
+/** `in:` for a button's label when it changes ("Unlock" to "Decrypting..."): opacity alone,
+    since a label has no business travelling. */
+export function labelIn(_node: Element): TransitionConfig {
+  if (isReducedMotion()) return { duration: 0 };
+  return { duration: motionDuration('--dur-fast'), easing: EASE_OUT, css: (t) => `opacity: ${NIL_OPACITY + (1 - NIL_OPACITY) * t}` };
+}
+
+/** `out:` for the label it replaces. */
+export const labelOut = statusOut;
