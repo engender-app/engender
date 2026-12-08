@@ -4,6 +4,7 @@
 
 import { m } from '$lib/paraglide/messages';
 import { toast } from '../stores/toasts.svelte';
+import { motionDuration } from '../motion/tokens';
 import { nativeKeystore } from './keystore-bridge';
 
 /** The offer stays up long enough to read and decide; a lock clears it, and the next
@@ -21,5 +22,8 @@ export function offerBiometricRearm(): void {
 
 async function turnBiometricsOn(): Promise<void> {
   const answer = await nativeKeystore.rearmBiometrics().catch(() => null);
+  /* After the offer has finished leaving: with both up, the one leaving is pushed up a toast's
+     height in a single frame by the one arriving. */
+  await new Promise((resolve) => setTimeout(resolve, motionDuration('--dur-med') + 50));
   toast(answer?.outcome === 'armed' ? m.ak_biometrics_on() : answer?.outcome === 'unenrolled' ? m.ak_unenrolled() : m.ak_failed());
 }
