@@ -17,6 +17,7 @@
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
   import { disclose } from '$lib/motion/reveal';
+  import { tweenHeight } from '$lib/motion/textHeight';
 
   let busy = $state(false);
   let resetOpen = $state(false);
@@ -90,13 +91,13 @@
         ? m.ak_cancelled()
         : refusal.outcome === 'lockedOut'
           ? m.ak_locked_out()
-          : refusal.outcome === 'biometricsChanged'
-            ? m.ak_biometrics_changed()
           : refusal.outcome === 'unavailable'
             ? m.ak_unavailable({ appName: appWordmark(prefs.disguise, m.app_name(), m.disguise_name()) })
             : refusal.outcome === 'unenrolled'
               ? m.ak_unenrolled()
-              : m.ak_failed()
+              : refusal.outcome === 'biometricsChanged'
+                ? m.ak_biometrics_changed()
+                : m.ak_failed()
   );
 
   async function confirmReset() {
@@ -161,13 +162,7 @@
     <!-- Polite rather than an alert: the prompt is Android's own dialog and
          takes the focus, so this line is what is waiting underneath when it
          goes, not something that interrupts. -->
-    {#if refusal?.outcome === 'biometricsChanged'}
-      <!-- Arrives by opening its height, like the rest of the app's changes inside a screen:
-           the line above the buttons is the one thing that is new on this screen. -->
-      <p class="gate-body" aria-live="polite" data-key-status data-biometrics-changed in:disclose>{explanation}</p>
-    {:else}
-      <p class="gate-body" aria-live="polite" data-key-status>{explanation}</p>
-    {/if}
+    <p class="gate-body" aria-live="polite" data-key-status use:tweenHeight={explanation}>{explanation}</p>
 
     <div class="gate-actions">
       {#if refusal === null || refusal.wayForward === 'retry'}
