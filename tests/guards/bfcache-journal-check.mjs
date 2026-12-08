@@ -51,17 +51,22 @@ await page.addInitScript(() => {
   for (const type of ['pagehide', 'pageshow']) window.addEventListener(type, (event) => {
     window.historyProof.events.push([type, event.persisted]);
   });
-  // Per-frame look at the app root for 1.5 s after each restore: how it comes back.
+  // Per-frame look at the app root for 1.5 s after each restore: how it comes back, and which
+  // CSS entrances actually played (past their first frame) while it did.
   window.addEventListener('pageshow', (event) => {
     if (!event.persisted) return;
     const samples = window.historyProof.returnSamples = [];
+    const played = window.historyProof.returnPlayed = new Set();
     const end = performance.now() + 1500;
+    window.historyProof.returnT0 = performance.now();
     const frame = () => {
       const root = document.querySelector('[data-app-root]');
-      const running = root ? root.getAnimations({ subtree: true }).filter((animation) =>
-        animation.constructor.name !== 'CSSTransition' && animation.animationName !== 'app-return' &&
-        animation.playState === 'running' && animation.effect.getComputedTiming().iterations !== Infinity) : [];
-      samples.push({ opacity: root ? Number(getComputedStyle(root).opacity) : 1, running: running.length });
+      if (root) for (const animation of root.getAnimations({ subtree: true })) {
+        const target = animation.effect?.target;
+        if (animation.constructor.name === 'CSSAnimation' && animation.playState === 'running' && target !== root && !target?.closest('dialog, [role="dialog"], [data-sheet], [aria-live]') &&
+          animation.effect.getComputedTiming().iterations !== Infinity && Number(animation.currentTime) > 20) played.add(animation.animationName + '@' + Math.round(window.historyProof.returnT0 ? performance.now() - window.historyProof.returnT0 : 0) + ':' + Math.round(Number(animation.currentTime)));
+      }
+      samples.push({ opacity: root ? Number(getComputedStyle(root).opacity) : 1 });
       if (performance.now() < end) requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
@@ -188,18 +193,23 @@ async function restore({ forward = false, elapsed = 0 } = {}) {
   assert.ok(proof.events.some(([type, persisted]) => type === 'pagehide' && persisted));
   console.log('PASS actual BFCache restoration', JSON.stringify(proof));
 }
-/* An unlocked return arrives once: the root fades in (no frame steps its opacity by more than
-   0.6), and no screen replays its own entrance over the visible app. */
-async function assertQuietReturn() {
+/* A return arrives once, as a single fade of the root: no frame steps its opacity by more than
+   0.6, and no screen plays a CSS entrance of its own (before, during or after the fade).
+   `cut` is the reduced-motion return: the root comes back without a half state. */
+async function assertQuietReturn(kind) {
   await page.waitForTimeout(1600);
-  const samples = await page.evaluate(() => window.historyProof.returnSamples);
+  const { samples, played } = await page.evaluate(() => ({ samples: window.historyProof.returnSamples, played: [...window.historyProof.returnPlayed] }));
   assert.ok(samples.length > 30, 'the return was sampled');
   let step = 0;
   for (let i = 1; i < samples.length; i++) step = Math.max(step, Math.abs(samples[i].opacity - samples[i - 1].opacity));
-  assert.ok(step <= 0.6, `the app fades back in instead of cutting in (largest opacity step ${step.toFixed(2)})`);
-  const replayed = samples.filter((sample) => sample.opacity > 0.99 && sample.running > 0).length;
-  assert.equal(replayed, 0, 'no screen plays its entrance over the restored app');
-  console.log('PASS unlocked return fades in once and replays nothing', JSON.stringify({ step: +step.toFixed(2), replayed }));
+  const half = samples.filter((sample) => sample.opacity > 0.05 && sample.opacity < 0.95).length;
+  if (kind === 'cut') assert.ok(half <= 1, `reduced motion cuts the app back in (${half} half-faded frames)`);
+  else {
+    assert.ok(step <= 0.6, `the app fades back in instead of cutting in (largest opacity step ${step.toFixed(2)})`);
+    assert.ok(half >= 3, `the fade is drawn (${half} half-faded frames)`);
+  }
+  assert.deepEqual(played, [], 'no screen plays its entrance over the restored app');
+  console.log(`PASS ${kind} return replays nothing`, JSON.stringify({ step: +step.toFixed(2), half, played: played.length }));
 }
 async function unlock() {
   await page.locator('[data-applock]').waitFor();
@@ -277,9 +287,13 @@ try {
     await page.reload(); if (production) await coldUnlock(page); await ready(); await calendar();
   }
   await timing('one-minute');
-  await restore(); await ready(); await assertQuietReturn(); await calendar();
-  await restore({ elapsed: 61_000 }); await unlock(); await calendar();
+  await restore(); await ready(); await assertQuietReturn('fade'); await calendar();
+  await restore({ elapsed: 61_000 }); await assertQuietReturn('fade'); await unlock(); await calendar();
   console.log('PASS real navigation respects timed lock; elapsed clock advanced at real pagehide');
+  // Reduced motion: the same return is a clean cut.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await restore(); await ready(); await assertQuietReturn('cut'); await calendar();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await timing('five-minutes');
   await restore({ elapsed: 61_000 }); await ready(); await calendar();
   await restore({ elapsed: 301_000 }); await unlock(); await calendar();

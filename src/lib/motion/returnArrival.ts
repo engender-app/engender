@@ -1,26 +1,35 @@
-/* A history return arrives as one fade of the whole app (app.css, app-return).
+/* A history return arrives as one fade of the whole app (app.css, is-returning).
    The screens remount for the reopened journal, and each would play its own
-   entrance (rings, heading rules, tile clips) on top of an app that is already
-   visible. Their entrances are the arrival the fade replaces, so every finite
-   animation under the root goes to its rest state as it starts, until the fade
-   has ended. Breathing and other endless animations are left running. */
+   CSS entrance (rings, heading rules, tile clips) on top of an app that is
+   already visible. Those entrances are the arrival the fade replaces, so for
+   the length of the fade every CSS animation that starts goes to its rest
+   state. Only CSS animations: transitions and scripted motion (sheets, the
+   fan, toasts, presses) are something the person started and keep playing, as
+   do overlays and endless loops such as breathing. */
 
-const OWN = 'app-return';
-/** Past the fade and the reads that answer behind it; a stuck window must not sweep for ever. */
-const LIMIT_MS = 1000;
+import { motionDuration } from './tokens';
 
-export function settleReturnArrival(root: HTMLElement): () => void {
+/** Past the fade itself, for the reads that answer behind it. */
+const SLACK_MS = 100;
+const OVERLAY = 'dialog, [role="dialog"], [data-sheet], [aria-live]';
+
+/** Settles the return's entrances until the fade is over, then calls `done`. */
+export function settleReturnArrival(root: HTMLElement, done: () => void): () => void {
+  const ms = motionDuration('--dur-med') + SLACK_MS;
+  const until = performance.now() + ms;
   let frame = 0;
-  const until = performance.now() + LIMIT_MS;
   const sweep = () => {
     for (const animation of root.getAnimations({ subtree: true })) {
-      if ((animation as CSSAnimation).animationName === OWN) continue;
+      if (!(animation instanceof CSSAnimation) || animation.playState === 'finished') continue;
       if (animation.effect?.getComputedTiming().iterations === Infinity) continue;
-      if (animation.playState === 'finished') continue;
+      const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+      if (target === root || target?.closest(OVERLAY)) continue;
       animation.finish();
     }
     if (performance.now() < until) frame = requestAnimationFrame(sweep);
   };
   sweep();
-  return () => cancelAnimationFrame(frame);
+  // A timer as well: frames stop in a hidden tab, and the flag must still clear.
+  const timer = setTimeout(done, ms);
+  return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
 }

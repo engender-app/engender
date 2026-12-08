@@ -214,7 +214,7 @@
   });
   let appRoot = $state<HTMLElement | null>(null);
   $effect(() => {
-    if (appRoot && browserSession.returning && !browserSession.recovering) return settleReturnArrival(appRoot);
+    if (appRoot && browserSession.returning && !browserSession.recovering) return settleReturnArrival(appRoot, () => (browserSession.returning = false));
   });
   $effect(() => {
     if (locked) dropJournalScreens();
@@ -737,9 +737,6 @@
     class:is-barless={barless && !chromeless}
     data-boot={bootState.status}
     class:is-returning={browserSession.returning && !browserSession.recovering}
-    onanimationend={(event) => {
-      if (event.target === event.currentTarget && event.animationName === 'app-return') browserSession.returning = false;
-    }}
     inert={browserSession.recovering}
     style:opacity={browserSession.recovering ? '0' : undefined}
     style:transition-property="none"

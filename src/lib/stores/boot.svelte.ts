@@ -327,7 +327,12 @@ export function watchBrowserSession(): () => void {
     if (!event.persisted || !browserSession.recovering) return;
     // An unfinished cold boot cannot reuse workers retired by pagehide.
     if (incompleteBoot) { location.reload(); return; }
-    if (isLocked(bootState.accessMode)) { browserSession.returning = true; browserSession.recovering = false; return; }
+    if (isLocked(bootState.accessMode)) {
+      // A frame later: a class added in the restore's own task starts no animation.
+      const mine = generation;
+      requestAnimationFrame(() => { if (mine === generation) { browserSession.returning = true; browserSession.recovering = false; } });
+      return;
+    }
     const mine = generation;
     const current = () => {
       if (mine !== generation || isLocked(bootState.accessMode)) {
