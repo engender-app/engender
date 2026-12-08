@@ -202,9 +202,9 @@
     return {
       id: row.entry.id,
       drug: row.entry.drug,
-      quantity: String(row.entry.quantity),
+      quantity: fmtAmountText(row.entry.quantity),
       unit: row.entry.unit,
-      dosesPerUnit: row.entry.dosesPerUnit === null ? '' : String(row.entry.dosesPerUnit),
+      dosesPerUnit: row.entry.dosesPerUnit === null ? '' : fmtAmountText(row.entry.dosesPerUnit),
       leadTimeDays: row.entry.leadTimeDays === null ? '' : String(row.entry.leadTimeDays),
       recordedDate: dateInputValueFromEpochDay(row.entry.recordedEpochDay),
       openedDate: row.entry.openedEpochDay === null ? '' : dateInputValueFromEpochDay(row.entry.openedEpochDay),

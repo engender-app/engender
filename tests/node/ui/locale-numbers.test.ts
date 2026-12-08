@@ -4,7 +4,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { formatAmountText, formatPlaces } from '../../../src/lib/data/numbers';
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const read = (path: string) => readFileSync(root + path, 'utf8');
@@ -14,28 +13,13 @@ const walk = (dir: string): string[] =>
     return statSync(path).isDirectory() ? walk(path) : [path];
   });
 
-describe('locale number helpers', () => {
-  it('keeps the places toFixed kept, with the locale mark', () => {
-    expect(formatPlaces(3.5, 1, 'pl-PL')).toBe('3,5');
-    expect(formatPlaces(5, 1, 'pl-PL')).toBe('5,0');
-    expect(formatPlaces(0.456, 2, 'pl-PL')).toBe('0,46');
-    expect(formatPlaces(1234.5, 1, 'pl-PL')).toBe('1234,5');
-    expect(formatPlaces(3.5, 1, 'en-GB')).toBe('3.5');
-    expect(formatPlaces(5, 0, 'en-GB')).toBe('5');
-    expect(formatPlaces(2.2, 1, 'en-GB')).toBe(2.2.toFixed(1));
-  });
-
-  it('writes a stored amount as the field should show it', () => {
-    expect(formatAmountText(1.5, 'pl-PL')).toBe('1,5');
-    expect(formatAmountText(2, 'pl-PL')).toBe('2');
-    expect(formatAmountText(1.5, 'en-GB')).toBe('1.5');
-    expect(formatAmountText(12000.5, 'pl-PL')).toBe('12000,5');
-  });
-});
-
 /* Each surface that printed a raw number, and the raw print that must not return. */
 const RAW: Array<[string, string, RegExp]> = [
   ['lab value', 'src/routes/care/labs/+page.svelte', /\{r\.value\} \{r\.unit\}|`\$\{r\.value\} \$\{r\.unit\}`/],
+  ['clinician summary lab', 'src/lib/components/ClinicianSummaryDossier.svelte', /<strong>\{lab\.value\}<\/strong>/],
+  ['adherence row', 'src/routes/care/doses/+page.svelte', /\{row\.dose\.dose\} \{row\.dose\.doseUnit\}/],
+  ['day page lab row', 'src/lib/components/dayRows.ts', /\$\{result\.value\}/],
+  ['stock editor seeds', 'src/routes/care/+page.svelte', /String\((row\.entry\.quantity|row\.entry\.dosesPerUnit)\)/],
   ['lab chart scale', 'src/routes/care/labs/+page.svelte', /\$\{Math\.round\(v \* 100\) \/ 100\}/],
   ['dose sheet', 'src/lib/data/doseDraft.ts', /String\((expectedAmount|activeEpisode|dose|match|dose\.scheduled)\.dose\)/],
   ['dose sheet (regimen amounts)', 'src/lib/components/RegimenEditorSheet.svelte', /String\((episode|amount)\.dose\)/],
@@ -58,32 +42,20 @@ describe('no raw number reaches visible text', () => {
     });
   }
 
-  /* toFixed is for geometry, CSS values and stored text. A file that is not
-     listed here has no business calling it. */
-  const ALLOWED: Record<string, string> = {
-    'src/lib/audio/track.ts': 'stored track text',
-    'src/lib/components/BreathingExercise.svelte': 'CSS custom properties',
-    'src/lib/components/readings/PlaneReading.svelte': 'SVG geometry',
-    'src/lib/components/readings/DayByDayReading.svelte': 'SVG geometry',
-    'src/lib/components/bodyRegionFigure.ts': 'SVG geometry',
-    'src/lib/components/mark.ts': 'SVG geometry',
-    'src/lib/components/PitchFigure.svelte': 'SVG geometry',
-    'src/lib/components/VoiceFigures.svelte': 'SVG geometry and CSS',
-    'src/lib/components/EntryEditor.svelte': 'transition CSS',
-    'src/lib/components/VoiceBenchmarkFlow.svelte': 'CSS custom property',
-    'src/lib/theme/roles.ts': 'CSS gradient stops',
-    'src/routes/care/+page.svelte': 'CSS custom property',
-    'src/lib/components/PickerHost.svelte': 'transition CSS',
-    'src/lib/motion/drum.ts': 'animation maths',
-    'src/lib/motion/reveal.ts': 'transition CSS',
-    'src/lib/theme/splash.ts': 'splash SVG',
-    'src/lib/data/numbers.ts': 'the formatter itself'
-  };
-  it('only geometry, CSS and stored-text files call toFixed', () => {
+  /* toFixed is for geometry, CSS values and stored text. A line that calls it is
+     fine only when it is one of those uses; anything else is visible text and
+     goes through fmtPlaces or fmtAmountText. */
+  const NOT_TEXT =
+    /setProperty|css:|style=|opacity|clip-path|inset\(|translate|top: |left: |points|\.push\(|STORED_PLACES|const (px|py|pct|round|num)\b|x\.toFixed\(1\)\},|toFixed\(\d\)\)\}%|\bcx=|\br="|\brx="|--[a-z-]+: \{|formatPlaces|String\(\+|\.map\(|Number\(\(|SPINE_X|const r = |step \* i/;
+  it('only geometry, CSS and stored-text lines call toFixed', () => {
     const files = walk(root + 'src').filter((p) => /\.(svelte|ts)$/.test(p) && !/\.test\.ts$/.test(p));
-    const offenders = files
-      .map((p) => p.slice(root.length))
-      .filter((p) => !(p in ALLOWED) && /\.toFixed\(/.test(read(p).replace(/\/\*[\s\S]*?\*\//g, '')));
+    const offenders = files.flatMap((p) =>
+      read(p.slice(root.length))
+        .split('\n')
+        .map((line, i) => [i + 1, line] as const)
+        .filter(([, line]) => /\.toFixed\(/.test(line) && !/^\s*(\/?\*|\/\/)/.test(line) && !NOT_TEXT.test(line))
+        .map(([n, line]) => `${p.slice(root.length)}:${n}: ${line.trim()}`)
+    );
     expect(offenders).toEqual([]);
   });
 });

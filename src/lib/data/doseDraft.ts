@@ -72,6 +72,9 @@ export function draftTimestamp(dayValue: string, timeValue: string): number {
   return timestampAtLocalTime(epochDay, `${hours || 0}:${minutes || 0}`);
 }
 
+/** A stored amount as the draft's text. */
+type AmountText = (value: number) => string;
+
 /** Seed a new dose from the active episode. When multiple episodes are
     active and none is resolved, wait for the drug picker to fill the
     amount and unit.
@@ -80,9 +83,6 @@ export function draftTimestamp(dayValue: string, timeValue: string): number {
     oral for an absent or ambiguous match. Prefer today's outstanding
     scheduled amount so alternating doses seed correctly. Use the last
     injection's vehicle across drugs because episodes do not store it. */
-/** A stored amount as the draft's text. */
-type AmountText = (value: number) => string;
-
 export function newDoseDraft(known: {
   today: number;
   now: number;

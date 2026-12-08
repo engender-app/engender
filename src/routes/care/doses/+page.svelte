@@ -654,7 +654,7 @@
                 >
                   {#snippet trailing()}
                     {#if row.dose}
-                      {row.dose.dose} {row.dose.doseUnit} · {statusLabel(row.dose.status)}
+                      {fmtAmountText(row.dose.dose)} {row.dose.doseUnit} · {statusLabel(row.dose.status)}
                     {:else}
                       {m.adherence_nothing_logged()}
                     {/if}

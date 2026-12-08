@@ -489,7 +489,7 @@
                 </td>
                 <td data-label={m.labs_analyte_label()}><strong>{lab.analyte}</strong></td>
                 <td data-label={m.labs_value_label()} class="num">
-                  <strong>{lab.value}</strong> <span class="muted small">{lab.unit}</span>
+                  <strong>{fmtAmountText(lab.value)}</strong> <span class="muted small">{lab.unit}</span>
                 </td>
                 <td data-label={m.clinician_summary_timing_header()}>
                   {#if lab.timing}
