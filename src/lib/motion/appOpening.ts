@@ -17,6 +17,10 @@ import { platform } from '../platform';
 /** What app.css keys the pattern off, the way a navigation's does. */
 const PATTERN = 'open';
 
+/** The screens whose field draws the gate's sun in the gate's corner at the gate's size:
+    Today's, and Settings', which shares it (navigationTransition's `shareSun`). */
+const SUN_ROUTES = new Set(['/', '/settings']);
+
 /** An opening whose commit has not run yet, per document. Android answers the key and then
     opens the journal: two events that each end the gate as far as the drawn state knows,
     because the first is only published inside the transition. A second transition skipped
@@ -61,8 +65,16 @@ export function openApp(
      Held, its rings stay unnamed on both sides and ride each side's blind capture, so the
      two photographs of the sun are the same picture in the same place and the field opens
      around one sun - rather than the gate's closing ring by ring while Today's opens. Read
-     before the gate goes. */
-  const holdSun = !!doc.querySelector('[data-gate-frame][data-gate-sun]');
+     before the gate goes.
+
+     Only where the unlock lands on a screen that draws that sun, though: the incoming blind
+     paints over the gate's, so on Journal, Look back or the editor a held sun was gone on
+     the opening's first frame and the field shrank plain. There the gate's rings are named
+     and close outermost first, as they do when Today is left for one of those screens. A
+     lock keeps the address it was taken on, so the address is the landing. */
+  const holdSun =
+    !!doc.querySelector('[data-gate-frame][data-gate-sun]') &&
+    SUN_ROUTES.has(doc.defaultView?.location.pathname ?? '');
   const blind = carryBlind(doc, { holdSun });
   const root = doc.documentElement;
   root.dataset.nav = PATTERN;

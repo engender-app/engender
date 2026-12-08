@@ -20,7 +20,7 @@ const el = () => {
 /** A document with one field, a root that records what is stamped on it, and
     a `startViewTransition` that hands back the callback so a test can drive
     the frames itself. */
-function fakeDocument({ present = true, readyRejects = false, gateSun = false } = {}) {
+function fakeDocument({ present = true, readyRejects = false, gateSun = false, landing = '/' } = {}) {
   const blind = el();
   const ring = { ...el(), getBoundingClientRect: () => ({ bottom: 0 }) };
   const field = {
@@ -46,6 +46,8 @@ function fakeDocument({ present = true, readyRejects = false, gateSun = false } 
   const started: Array<() => Promise<void>> = [];
   const doc = {
     documentElement: root,
+    /* The URL the unlock lands on: a lock keeps the address it was taken on. */
+    defaultView: { location: { pathname: landing }, getComputedStyle: () => ({ clipPath: 'none' }) },
     querySelectorAll: () => [field],
     querySelector: (selector: string) =>
       selector.includes('data-gate-sun')
@@ -148,6 +150,24 @@ describe('the app opening', () => {
     openApp(() => {}, doc.as);
     expect(doc.ring.style.viewTransitionName ?? '').toBe('');
   });
+
+  it('holds the sun on Settings, which draws the same sun in the same corner', () => {
+    const doc = fakeDocument({ gateSun: true, landing: '/settings' });
+    openApp(() => {}, doc.as);
+    expect(doc.ring.style.viewTransitionName ?? '').toBe('');
+  });
+
+  /* Every other screen has no sun to carry the held one, so a held sun was gone from the
+     first frame of the opening: the incoming blind paints over the gate's and has no rings
+     on it. Named, the gate's rings close outermost first on the opening's own clock. */
+  it.each(['/calendar', '/stats', '/settings/security', '/entry/new/today', '/care', '/more'])(
+    'closes the gate\'s sun when the unlock lands on %s',
+    (landing) => {
+      const doc = fakeDocument({ gateSun: true, landing });
+      openApp(() => {}, doc.as);
+      expect(doc.ring.style.viewTransitionName).toBe('sun-a-0');
+    }
+  );
 
   it('names the rings per side when the gate drew no sun', () => {
     const doc = fakeDocument();
