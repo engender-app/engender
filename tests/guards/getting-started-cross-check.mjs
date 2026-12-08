@@ -225,9 +225,37 @@ try {
   await page.waitForSelector(`${ROW('letters')}[data-done]`);
   await page.waitForTimeout(400);
   assert.equal(await page.locator('[data-getting-started]').count(), 1, 'one task left keeps the section');
+  /* The section's bottom edge, in page coordinates, on every frame from the
+     last write until it is gone. The fold gives the height back from the
+     bottom, so the edge only rises, and a section cut in one frame has no
+     frames between full and gone. Its box height is not the measure:
+     `disclose` pulls the box up and makes it taller by the heading's
+     swallowed margin in the fold's first frame, with nothing painted
+     moving. */
+  const leaving = page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const out = [];
+        const tick = () => {
+          const el = document.querySelector('[data-getting-started]');
+          const heading = el?.firstElementChild;
+          out.push(el ? { bottom: el.getBoundingClientRect().bottom + scrollY, head: heading.getBoundingClientRect().top + scrollY } : null);
+          if (out.length < 3 || out.at(-1) || out.at(-2)) requestAnimationFrame(tick);
+          else resolve(out);
+        };
+        requestAnimationFrame(tick);
+      })
+  );
   const last = await sample('milestones', 500, () => write('addMilestone'));
   expectCrossingDrawn(last, 'the last task while Home is up');
   await page.waitForSelector('[data-getting-started]', { state: 'detached', timeout: 3000 });
+  const frames = (await leaving).filter(Boolean);
+  const series = frames.map((f) => `${Math.round(f.bottom)}/${Math.round(f.head)}`).join(' ');
+  const folding = frames.filter((f) => f.bottom < frames[0].bottom - 1 && f.bottom > f.head + 1);
+  assert(folding.length >= 4, `the section folds over at least four frames (${series})`);
+  for (let i = 1; i < frames.length; i++)
+    assert(frames[i].bottom <= frames[i - 1].bottom + 0.5, `the section's edge drops back at frame ${i} (${series})`);
+  console.log('PASS fold:', frames.length, 'frames,', folding.length, 'between full and gone');
   console.log('PASS the last task crosses, then Getting started leaves');
 
   // Cold arrival with every task done: the section is never drawn.
