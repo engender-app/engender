@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { androidResetTargets, clearBrowserMirrors, wipeAndroidJournalFiles, wipeLocalData, type LocalDataTargets } from './reset.ts';
+import { androidResetTargets, clearBrowserMirrors, clearOriginStorage, wipeAndroidJournalFiles, wipeLocalData, type LocalDataTargets } from './reset.ts';
 import { PENDING_RECOVERY_KEY_FILE, RECOVERY_KEY_FILE } from './recovery-key-file.ts';
 import { KEYSTORE_FILE } from './keystore-file.ts';
 import { DEVICE_BOUND_FILE } from './journal-initialization.ts';
@@ -318,3 +318,29 @@ test.each([KEYSTORE_FILE, DEVICE_BOUND_FILE, RECOVERY_KEY_FILE, PENDING_RECOVERY
     expect(log).not.toContain('clear cache');
   }
 );
+
+test('the origin sweep empties localStorage, sessionStorage, every IndexedDB database and every cache', async () => {
+  const cleared: string[] = [];
+  const dbs = ['engender-keys', 'something-new'];
+  const deleted: string[] = [];
+  await clearOriginStorage({
+    localStorage: { clear: () => cleared.push('local') },
+    sessionStorage: { clear: () => cleared.push('session') },
+    indexedDB: {
+      databases: async () => dbs.map((name) => ({ name, version: 1 })),
+      deleteDatabase: (name: string) => {
+        deleted.push(name);
+        const request = {} as IDBOpenDBRequest;
+        // A database with an open connection says blocked, never success.
+        queueMicrotask(() => (name === 'something-new' ? request.onblocked : request.onsuccess)?.call(request, null as never));
+        return request;
+      }
+    },
+    caches: {
+      keys: async () => ['pages', 'assets'],
+      delete: async (name: string) => (cleared.push(`cache ${name}`), true)
+    }
+  });
+  expect(cleared).toEqual(['local', 'session', 'cache pages', 'cache assets']);
+  expect(deleted).toEqual(dbs);
+});

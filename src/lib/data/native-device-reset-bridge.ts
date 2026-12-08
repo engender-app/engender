@@ -10,6 +10,8 @@ import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-reg
 
 interface NativeDeviceResetBridge {
   wipe(): Promise<void>;
+  /** The WebView's own storage, which holds no journal but keeps what the page cached. */
+  clearWebStorage(): Promise<void>;
 }
 
 export const nativeDeviceReset = registerNativePlugin<NativeDeviceResetBridge>(

@@ -62,7 +62,7 @@ import { mintRecoveryKeyOwned, openWithRecoveryKeyOwned, verifyRecoveryKey, with
 import { accessModeHasSecret, type JournalAccessMode } from '../data/journal-access-mode';
 import { setPhotoFiles } from './photoFiles';
 import { localStorageCache, readCachedAccessMode, writeCachedAccessMode } from '../data/prefs/boot-cache';
-import { androidResetTargets, clearBrowserMirrors, wipeLocalData } from '../data/reset';
+import { androidResetTargets, clearBrowserMirrors, clearOriginStorage, wipeLocalData } from '../data/reset';
 import { nativePhotos } from '../data/photos/native-bridge';
 import { nativeDeviceReset } from '../data/native-device-reset-bridge';
 import { openPreferences, type Preferences } from '../data/prefs/preferences';
@@ -565,6 +565,15 @@ async function resetAppOwned(next: keyof typeof RESET_DESTINATION = 'welcome'): 
   await removeEveryPinBinding().catch((error) => {
     console.warn('could not remove the PIN binding key during the reset', error);
   });
+  /* Last of all, after every step that reads or writes this origin's storage: the
+     origin's remaining storage on the web, and the whole WebView store on Android, whose
+     leveldb log would otherwise still hold the text of the keys removed above. A failure
+     is warned, not fatal: the journal and its keys are already gone. */
+  await clearOriginStorage({ localStorage, sessionStorage, indexedDB, caches })
+    .then(() => (isNative() ? nativeDeviceReset.clearWebStorage() : undefined))
+    .catch((error) => {
+      console.warn('could not clear the remaining browser storage during the reset', error);
+    });
   // replace(), so back doesn't return to the lock screen of a journal that
   // is no longer there.
   location.replace(RESET_DESTINATION[next]);
