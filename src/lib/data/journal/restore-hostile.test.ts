@@ -49,7 +49,7 @@ const REFUSED: [string, Edit][] = [
   ['dose Infinity', (j) => { (j.doseEvents[0] as unknown as { dose: number }).dose = Infinity; }]
 ];
 
-describe('red-team J2: hostile restore payloads', () => {
+describe('hostile restore payloads', () => {
   it('sanity: the unmodified snapshot restores, so the refusals below are the mutation\'s doing', async () => {
     const d = await device();
     await expect(d.journal.archive.replace(contents(structuredClone(d.snapshot.journal)))).resolves.not.toThrow();
@@ -69,7 +69,7 @@ describe('red-team J2: hostile restore payloads', () => {
     }
   }
 
-  it('__proto__ / constructor keys at section and row level do not pollute', async () => {
+  it('guard: __proto__ / constructor keys at section and row level do not pollute', async () => {
     const d = await device();
     const raw = JSON.stringify(d.snapshot.journal).replace('{"', '{"__proto__":{"polluted":"yes"},"constructor":{"prototype":{"polluted":"yes"}},"');
     const hostile = JSON.parse(raw) as ArchiveJournal;
@@ -78,14 +78,14 @@ describe('red-team J2: hostile restore payloads', () => {
     expect((Object.prototype as Record<string, unknown>).polluted).toBeUndefined();
   });
 
-  it('red-team gap J2: negative dose value is refused', async () => {
+  it('a negative dose value is refused', async () => {
     const d = await device();
     const hostile = structuredClone(d.snapshot.journal);
     hostile.doseEvents[0].dose = -5;
     await expect(d.journal.archive.merge(contents(hostile))).rejects.toThrow();
   });
 
-  it('red-team gap J2: 10 MB file name is refused before any write', async () => {
+  it('a 10 MB file name is refused before any write', async () => {
     const d = await device();
     const hostile = structuredClone(d.snapshot.journal);
     firstPhoto(hostile).fileName = 'a'.repeat(10 * 1024 * 1024) + '.jpg';
@@ -94,7 +94,7 @@ describe('red-team J2: hostile restore payloads', () => {
     expect(d.disk.names()).toEqual(before);
   });
 
-  it('10 MB note string either refused or stored without hanging', async () => {
+  it('guard: a 10 MB note string is either refused or stored without hanging', async () => {
     const d = await device();
     const hostile = structuredClone(d.snapshot.journal);
     hostile.entries[0].uuid = 'big-note';

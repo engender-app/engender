@@ -17,7 +17,7 @@ const HOSTILE = [
   ' //evil.example', '///evil.example', '/@evil.example', '/..//evil.example', '', 'evil.example', '/media/photos\\..\\x'
 ];
 
-describe('red-team J7: hostile links', () => {
+describe('hostile links', () => {
   for (const value of HOSTILE) {
     it(`returnTo ${JSON.stringify(value)} yields null or a same-origin path`, () => {
       const out = sourceReturnTo(at('returnTo', value));

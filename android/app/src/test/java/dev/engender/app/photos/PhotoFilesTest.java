@@ -42,4 +42,12 @@ public class PhotoFilesTest {
             assertFalse(name, PhotoFiles.isCanonicalName(name));
         }
     }
+
+    @Test
+    public void aNameLongerThan200BytesIsRefused() {
+        String stem = "a".repeat(196);
+        assertTrue(PhotoFiles.isCanonicalName(stem + ".jpg"));
+        assertFalse(PhotoFiles.isCanonicalName(stem + "a.jpg"));
+        assertFalse(PhotoFiles.isCanonicalName("\u00e9".repeat(98) + ".jpg"));
+    }
 }

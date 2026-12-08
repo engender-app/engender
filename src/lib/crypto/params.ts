@@ -27,7 +27,8 @@ export const ARCHIVE_ARGON2_PARAMS: Argon2Params = {
 
 /** Import admission ceiling (ADR-0013). Fixed memory and lanes with twice the
     default passes bound the combined cost; doubling both dimensions would
-    cost four times as much. Export retains its released default above. */
+    cost four times as much. Export retains its released default above. Stored
+    keystore and recovery-key wraps share this as their ceiling (wrapEncoding.ts). */
 export const ARCHIVE_ARGON2_MAX_PARAMS: Argon2Params = {
   memorySize: 65536,
   iterations: 6,

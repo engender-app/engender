@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { createKeystore, serializeKeystore, parseKeystore } from './keystore.ts';
 import { parseRecoveryWrap } from './recoveryWrap.ts';
 
-/* red-team H1: a keystore.json or recovery-key.json comes off disk or out of
+/* A keystore.json or recovery-key.json comes off disk or out of
    a restore, and its KDF parameters are allocated against before any
    passphrase is checked. The archive header bounds them; the wraps must too. */
 
+// JSON has no Infinity: this sentinel is swapped for 1e999 in the text, which parses to Infinity.
 const INF = '__INF__';
 const HOSTILE: [string, string, unknown][] = [
   ['memorySize 2^31', 'memorySize', 2 ** 31],
@@ -24,11 +25,11 @@ const HOSTILE: [string, string, unknown][] = [
 const text = (o: object) => JSON.stringify(o).replace(`"${INF}"`, '1e999');
 
 async function baseWrap(): Promise<Record<string, unknown>> {
-  const { metadata } = await createKeystore('red-team passphrase');
+  const { metadata } = await createKeystore('test passphrase');
   return JSON.parse(serializeKeystore(metadata));
 }
 
-describe('red-team gap H1: persisted KDF parameters are bounded before the KDF runs', () => {
+describe('persisted KDF parameters are bounded before the KDF runs', () => {
   it('sanity: untouched wraps still parse', async () => {
     const raw = await baseWrap();
     expect(() => parseKeystore(text(raw))).not.toThrow();
