@@ -184,6 +184,33 @@ export async function verifyGatesSayWhatHappened(report = (line) => console.log(
     assert.match(await page.evaluate(() => localStorage.getItem('engender-pin-attempts')), /"wrongAttempts":1/);
     report('wrong PIN keeps its message and records one attempt');
 
+    /* A wrong PIN disables the pad while it is judged, which drops the focus the pressed key
+       held; the pad takes it back. */
+    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute('data-key')), true, 'focus left the pad after a wrong PIN');
+    report('focus stays on the pad after a wrong PIN');
+
+    /* The wait's rail is always in the layout, so a throttle notice arriving moves nothing. */
+    const railHeight = await page.evaluate(() => document.querySelector('[data-pin-pad] ~ .pin-wait')?.getBoundingClientRect().height ?? 0);
+    assert.ok(railHeight >= 3, `the wait's room is not reserved on an idle pad (rail ${railHeight}px)`);
+    report("an idle PIN gate already holds the wait notice's room");
+
+    /* A gate arrives with its pad at full ink: a pad that mounts greyed and darkens is a colour step on every lock. */
+    await scene(page, 'boot-failure-unknown');
+    await page.evaluate(() => {
+      window.padOpacity = [];
+      const tick = () => {
+        const key = document.querySelector('[data-key="1"]');
+        if (key) window.padOpacity.push(+getComputedStyle(key).opacity);
+        if (window.padOpacity.length < 90) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await scene(page, 'unlock-pin');
+    await page.waitForFunction(() => window.padOpacity.length >= 90);
+    const dimmest = await page.evaluate(() => Math.min(...window.padOpacity));
+    assert.ok(dimmest >= 0.99, `the pad arrived dimmed (lowest key opacity ${dimmest})`);
+    report('a PIN pad arrives at full ink, not greyed');
+
     assert.deepEqual(errors, [], 'no page errors');
     report('no page errors');
     await page.close();
