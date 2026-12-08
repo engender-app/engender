@@ -132,12 +132,17 @@ git -C openjpeg apply ../pdfjs-openjpeg/0001-Add-support-for-buffer-based-stream
 
 # hash-wasm 4.12.0, built by its own makefile with clang 17 as its releases
 # are, which gives the same bytes as the base64 copies in its dist. The
-# makefile names the /app directory of upstream's Docker image.
+# makefile names the /app directory of upstream's Docker image. clang runs
+# wasm-opt over its output whenever PATH has one, and binaryen above puts
+# one in /usr/bin while upstream's image has none. So make gets a PATH of
+# clang 17, the linker under the name Debian's clang calls it by, and the
+# two other tools the makefile runs.
 cd "$work"
 clone https://github.com/Daninet/hash-wasm.git 373b796205ab55fb4a657374dad6ea589bf75815 hash-wasm
 sed -i "s#/app/#$work/hash-wasm/#g" hash-wasm/scripts/Makefile-clang
-mkdir -p hash-wasm/wasm
-PATH=/usr/lib/llvm-17/bin:$PATH make -C hash-wasm -f scripts/Makefile-clang all \
+mkdir -p hash-wasm/wasm "$work/hash-wasm-bin"
+ln -s /usr/bin/wasm-ld-17 /usr/bin/sha1sum /usr/bin/stat "$work/hash-wasm-bin/"
+PATH=/usr/lib/llvm-17/bin:$work/hash-wasm-bin /usr/bin/make -C hash-wasm -f scripts/Makefile-clang all \
   > "$work/hash-wasm.log" 2>&1 || { tail -n 40 "$work/hash-wasm.log"; exit 1; }
 cp -r hash-wasm/wasm "$out/hash-wasm"
 
