@@ -698,6 +698,32 @@
 .gate-page:has(.pin-pad) .gate-foot { margin-top: 0; }
 .gate-note { color: var(--text-2); font-size: var(--text-sm); margin: var(--space-3) 0 0; }
 
+/* A gate met at a cold start sits under the first frame (app.html) while the mark leaves,
+   held closed: the edge at nothing and the page as far up as the field is tall, unseen.
+   When the mark has gone, html[data-splash] comes off and the field opens from the top on
+   the edge's own clock with the page riding the edge and fading in as it travels, so nothing
+   is painted where it lands before it has travelled there and the mark and the gate are
+   never on screen together. A gate shown at any other time does not match and cuts in. */
+@property --gate-arrive {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+html[data-splash] .screen-gate > .gate { --blind-edge: 0px !important; --gate-arrive: 0; }
+.screen-gate > .gate:not([data-blind-hold]) { transition-property: --blind-edge, --gate-arrive; }
+/* The page is placed and faded off the edge's own clock rather than given transitions of
+   its own: composited, its translate ran up to 30px ahead of the clip the main thread
+   draws and its fade a frame ahead of the edge, so the words showed at the top of the
+   window before the field had begun. lib/splash.ts keeps data-gate-arriving on for the
+   length of the travel. The nil opacity keeps it painted under the first frame. */
+html[data-splash] .screen-gate > .gate > .step-field-below,
+html[data-gate-arriving] .screen-gate > .gate > .step-field-below {
+  translate: 0 calc(var(--blind-edge) - var(--blind-rest, 0px));
+  opacity: max(var(--nil-opacity), var(--gate-arrive));
+  /* Its own translate transition would chase the edge a frame behind. */
+  transition: none;
+}
+
 /* An undisguised unlock uses Today's sun at the same size and position.
    Fit the scaled 175px outer radius plus 16px below it. Set the field height
    before it draws so appOpening can keep the sun still during unlock. */

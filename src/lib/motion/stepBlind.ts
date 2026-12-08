@@ -206,6 +206,9 @@ export const blindEdge: Action<HTMLElement> = (node) => {
        that interrupts another continues it. */
     host.style.setProperty('--part-delta', `${askRide + (askFrom - ask)}px`);
     host.style.setProperty('--blind-delta', `${belowRide - (to - boxFrom)}px`);
+    /* Where the edge rests, for a gate held closed under the first frame (screens.css):
+       its page waits that far up, riding the edge in from nothing. */
+    host.style.setProperty('--blind-rest', `${to}px`);
 
     /* The first measurement is where the field starts, not a move: there is
        no earlier frame for the edge to have travelled from. */
@@ -296,7 +299,7 @@ export const blindEdge: Action<HTMLElement> = (node) => {
          element it no longer watches is one an unrelated screen can
          inherit, and the two properties this file writes itself are not
          in `blindVariables`'s list. */
-      for (const property of [...VARIABLES, '--blind-edge', '--part-delta']) {
+      for (const property of [...VARIABLES, '--blind-edge', '--part-delta', '--blind-rest']) {
         host.style.removeProperty(property);
       }
     }

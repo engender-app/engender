@@ -102,7 +102,7 @@ describe('the handover', () => {
      `screen.reads` holds a read; `screen.arriving` is the end time of a
      finite animation still running on the screen (0 for none);
      `screen.sun` is the same for the flag sun's entrance. */
-  function handoverDoc(screen: { reads: boolean; arriving: number; sun?: number } = { reads: false, arriving: 0 }, withView = true) {
+  function handoverDoc(screen: { reads: boolean; arriving: number; sun?: number; gate?: boolean } = { reads: false, arriving: 0 }, withView = true) {
     const classes = new Set<string>();
     const splash = {
       classes,
@@ -132,7 +132,11 @@ describe('the handover', () => {
     const doc = {
       getElementById: () => splash,
       querySelector: (selector: string) =>
-        selector === '[data-app-root]' ? root : screen.reads && selector.includes('data-read-reserve-hold') ? {} : null,
+        selector === '[data-app-root]'
+          ? root
+          : screen.gate && selector === '[data-app-root] [data-gate-frame]'
+            ? {}
+            : screen.reads && selector.includes('data-read-reserve-hold') ? {} : null,
       documentElement,
       defaultView: withView ? { requestAnimationFrame: (cb: (now: number) => void) => frames.push(cb) } : null
     } as unknown as Document;
@@ -172,6 +176,33 @@ describe('the handover', () => {
     expect(splash.removed).toBe(true);
     expect('splash' in documentElement.dataset).toBe(false);
     vi.useRealTimers();
+  });
+
+  /* A gate opens on its own, after the mark: crossed, the whole gate arrived as one
+     translucent layer at its destination while the mark was still fading over it. */
+  it('before a gate, takes the mark off the ground first and only then lets the gate open', () => {
+    vi.useFakeTimers();
+    const { doc, splash, classes, documentElement, play } = handoverDoc({ reads: false, arriving: 0, gate: true });
+    answerSplash(doc);
+    play(0, 16, 33, 50);
+    expect(classes.has('is-leaving-mark')).toBe(true);
+    expect(classes.has('is-leaving')).toBe(false);
+    /* The gate is shown under the ground, held closed while html[data-splash] is on. */
+    expect(documentElement.dataset.splash).toBe('gate');
+    vi.advanceTimersByTime(279);
+    expect(splash.removed).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(splash.removed).toBe(true);
+    expect('splash' in documentElement.dataset).toBe(false);
+    /* The page rides the edge off --blind-edge for the length of the travel. */
+    expect(documentElement.dataset.gateArriving).toBe('');
+    vi.advanceTimersByTime(700);
+    expect('gateArriving' in documentElement.dataset).toBe(false);
+    vi.useRealTimers();
+    expect(handwritten).toContain('#splash.is-leaving-mark i { opacity: 0; }');
+    expect(handwritten).toMatch(/html\[data-splash='gate'\] \[data-app-root\] \{\s*opacity: 1;/);
+    const screens = readFileSync(new URL('../../../src/lib/styles/screens.css', import.meta.url), 'utf8');
+    expect(screens).toContain('html[data-splash] .screen-gate > .gate { --blind-edge: 0px !important; --gate-arrive: 0; }');
   });
 
   /* Blink does not paint a subtree at opacity 0, and nothing under an opaque layer is
