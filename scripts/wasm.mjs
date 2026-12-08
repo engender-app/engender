@@ -111,7 +111,8 @@ export function spliceHashWasm(dist, built) {
     throw new Error(`hash-wasm's dist no longer has the shape spliceHashWasm expects (dist: ${names.join(', ')}; built: ${[...built.keys()].join(', ')})`);
   }
   return dist.replace(HASH_WASM_BLOB, (_, suffix = '', name) => {
-    const bytes = built.get(name);
+    /* The shape check above has seen every name in `built`. */
+    const bytes = /** @type {Buffer} */ (built.get(name));
     const hash = createHash('sha1').update(bytes).digest('hex').slice(0, 8);
     return `var name${suffix} = "${name}";\nvar data${suffix} = "${bytes.toString('base64')}";\nvar hash${suffix} = "${hash}";`;
   });
