@@ -161,7 +161,13 @@
     <!-- Polite rather than an alert: the prompt is Android's own dialog and
          takes the focus, so this line is what is waiting underneath when it
          goes, not something that interrupts. -->
-    <p class="gate-body" aria-live="polite" data-key-status>{explanation}</p>
+    {#if refusal?.outcome === 'biometricsChanged'}
+      <!-- Arrives by opening its height, like the rest of the app's changes inside a screen:
+           the line above the buttons is the one thing that is new on this screen. -->
+      <p class="gate-body" aria-live="polite" data-key-status data-biometrics-changed in:disclose>{explanation}</p>
+    {:else}
+      <p class="gate-body" aria-live="polite" data-key-status>{explanation}</p>
+    {/if}
 
     <div class="gate-actions">
       {#if refusal === null || refusal.wayForward === 'retry'}
