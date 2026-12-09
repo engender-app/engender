@@ -223,6 +223,9 @@ describe('release publication contract', () => {
     expect(build).toBeDefined();
     expect(build).not.toContain('secrets.');
     expect(build).toContain('app-release-unsigned.apk');
+    // The APK leaves the emulator ABIs out; the App Bundle keeps all four.
+    expect(build).toMatch(/gradlew :app:assembleRelease (?![^\n]*engenderAllAbis)/);
+    expect(build).toMatch(/gradlew :app:bundleRelease -PengenderAllAbis /);
   });
 
   it('validates the trigger tag and main ancestry without interpolating the tag into shell code', () => {

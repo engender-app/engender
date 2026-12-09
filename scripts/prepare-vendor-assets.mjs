@@ -13,9 +13,12 @@ const ocr = [
   ['tesseract.js/dist/worker.min.js', 'worker.min.js'],
   ['tesseract.js/dist/worker.min.js.LICENSE.txt', 'worker.min.js.LICENSE.txt'],
   ['tesseract.js-core/tesseract-core.wasm.js', 'tesseract-core.wasm.js'],
-  ['@tesseract.js-data/eng/4.0.0/eng.traineddata.gz', 'lang-data/eng.traineddata'],
-  ['@tesseract.js-data/pol/4.0.0/pol.traineddata.gz', 'lang-data/pol.traineddata']
+  ['@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz', 'lang-data/eng.traineddata'],
+  ['@tesseract.js-data/pol/4.0.0_best_int/pol.traineddata.gz', 'lang-data/pol.traineddata']
 ];
+/* The LSTM-only models: ocr-engine.ts runs OEM 1, so the 4.0.0 files' legacy
+   engine data was 13.7 MB of the APK nobody read. Both sets gave the same
+   text and word confidences on the OCR probe's fixtures (2026-12-09). */
 /* tesseract.js falls back to jsdelivr for any path its caller leaves out.
    ocr-engine.ts passes them all, so the fallbacks never load, but they would
    still ship in the APK; stripped, they are paths on the app's own origin.

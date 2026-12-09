@@ -76,6 +76,13 @@ android {
             // still be byte-identical with the pinned AGP/R8 toolchain.
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'native-test-api.pro', 'native-test-runtime-api.pro'
+            // x86 and x86_64 are emulator ABIs, and their libsqlcipher.so was
+            // 10.7 MB of the published APK. The App Bundle keeps all four
+            // (-PengenderAllAbis, release.yml): Play splits it per ABI and
+            // serves x86_64 Chromebooks from it.
+            if (!project.hasProperty('engenderAllAbis')) {
+                ndk { abiFilters 'armeabi-v7a', 'arm64-v8a' }
+            }
         }
     }
 }
