@@ -26,6 +26,7 @@ import { freshOrigin, PROBE_DATA_KEY } from './fresh-origin.ts';
 import { failNextNavigation } from './app-navigation-stub.ts';
 import { toasts } from '../../src/lib/stores/toasts.svelte.ts';
 import { m } from '../../src/lib/paraglide/messages.js';
+import { beginStepPreview, cancelStepPreview, stepBack, stepPreviewProgress } from '../../src/lib/navigation/stepBack.ts';
 
 import '../../src/lib/theme/fonts.css';
 import '../../src/lib/theme/base.css';
@@ -410,6 +411,120 @@ async function firstStepWithEveryScaleHidden(journal: Journal): Promise<FirstSte
   }
 }
 
+type StepBackLeftover = { steps: (string | null)[]; previews: number; styled: number };
+type StepBackCase = { aheadAtStart: boolean; began: boolean; mountsDuring: number; mountsTotal: number; after: StepBackLeftover };
+
+/** What a step back leaves: the steps shown, any drawing left over, and any
+    inline motion style left on a step, the field's heading or the way on. */
+function stepBackLeftover(root: ParentNode): StepBackLeftover {
+  const moved = (el: HTMLElement) => ['opacity', 'transform', 'translate', 'display'].some((p) => el.style.getPropertyValue(p) !== '');
+  return {
+    steps: [...root.querySelectorAll('[data-entry-step]')].map((el) => el.getAttribute('data-entry-step')),
+    previews: document.querySelectorAll('[data-entry-step-preview], [data-step-heading-preview]').length,
+    styled: [...document.querySelectorAll<HTMLElement>('.entry-step, [data-step-heading], .entry-continue')].filter(moved).length
+  };
+}
+
+const frames = (n: number) =>
+  new Promise<void>((done) => {
+    const next = () => (n-- <= 0 ? done() : requestAnimationFrame(next));
+    requestAnimationFrame(next);
+  });
+
+/** Polls like `until`, but answers null rather than throwing when `get` never answers. */
+async function within<T>(get: () => T | null | undefined, ms: number): Promise<T | null> {
+  const started = performance.now();
+  while (performance.now() - started < ms) {
+    flushSync();
+    const found = get();
+    if (found) return found;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  return null;
+}
+
+/** Android's back gesture over a new entry's later steps, driven through the
+    same calls the native bridge makes (step-preview.ts): began, progress, then
+    the release's ordinary Back or a cancel. Counts every step element put in
+    the stage while each runs, so a step mounted for the drawing and mounted
+    again on release shows as two. `ahead` waits for the step Back leads to
+    first; without it the gesture starts the moment the step has arrived. */
+async function backGestures(): Promise<{
+  aheadHidden: { inert: boolean; ariaHidden: boolean; visibility: string; height: number; focusable: boolean; stageHeightIsStep: boolean } | null;
+  commit: StepBackCase;
+  cancel: StepBackCase;
+  commitAtOnce: StepBackCase;
+  backKey: { mountsTotal: number; after: StepBackLeftover };
+}> {
+  const target = document.createElement('div');
+  document.querySelector('#editor')!.replaceChildren(target);
+  const screen = mountInto(EntryEditor, { epochDay: 19_011 }, target);
+  let added = 0;
+  const observer = new MutationObserver((records) => {
+    for (const record of records)
+      for (const node of record.addedNodes) if (node instanceof HTMLElement && node.classList.contains('entry-step')) added++;
+  });
+  const settledOn = (step: string) => until(() => {
+    const left = stepBackLeftover(target);
+    return left.steps.length === 1 && left.steps[0] === step && left.previews === 0 ? true : null;
+  }, `the ${step} step at rest`);
+  const ahead = () => within(() => target.querySelector<HTMLElement>('[data-entry-step-ahead]'), 3000);
+  const gesture = async (release: 'commit' | 'cancel', from: string, to: string): Promise<StepBackCase> => {
+    added = 0;
+    const aheadAtStart = !!target.querySelector('[data-entry-step-ahead]');
+    const began = beginStepPreview();
+    for (const p of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+      stepPreviewProgress(p);
+      await frames(2);
+    }
+    const mountsDuring = added;
+    if (release === 'commit') stepBack();
+    else cancelStepPreview();
+    await settledOn(release === 'commit' ? to : from);
+    await frames(4);
+    return { aheadAtStart, began, mountsDuring, mountsTotal: added, after: stepBackLeftover(target) };
+  };
+  try {
+    await until(() => target.querySelector('[data-entry-step="today"]'), 'the first step');
+    (await until(() => target.querySelector<HTMLButtonElement>('[data-entry-step="today"] [data-mood="3"]'), 'a face')).click();
+    await toStepWith(target, '[data-editor-section="body"]');
+    observer.observe(target.querySelector('.entry-stage')!, { childList: true });
+
+    const hidden = await ahead();
+    const shownStep = target.querySelector<HTMLElement>('[data-entry-step]')!;
+    const control = hidden?.querySelector<HTMLElement>('button, [tabindex]');
+    control?.focus();
+    const aheadHidden = hidden && {
+      inert: hidden.inert,
+      ariaHidden: hidden.getAttribute('aria-hidden') === 'true',
+      visibility: getComputedStyle(hidden).visibility,
+      height: hidden.getBoundingClientRect().height,
+      focusable: !!control && document.activeElement === control,
+      stageHeightIsStep:
+        Math.abs(target.querySelector('.entry-stage')!.getBoundingClientRect().height - shownStep.getBoundingClientRect().height) < 0.5
+    };
+    const commit = await gesture('commit', 'body', 'marks');
+    await ahead();
+    const cancel = await gesture('cancel', 'marks', 'today');
+
+    // Forward again and straight back, before the step behind is mounted.
+    (await until(() => target.querySelector<HTMLButtonElement>('[data-entry-continue]'), 'the way on')).click();
+    await settledOn('body');
+    const commitAtOnce = await gesture('commit', 'body', 'marks');
+
+    await ahead();
+    added = 0;
+    stepBack();
+    await settledOn('today');
+    await frames(4);
+    const backKey = { mountsTotal: added, after: stepBackLeftover(target) };
+    return { aheadHidden, commit, cancel, commitAtOnce, backKey };
+  } finally {
+    observer.disconnect();
+    await screen.remove();
+  }
+}
+
 async function run() {
   await freshOrigin();
   refreshActiveFlag();
@@ -436,6 +551,9 @@ async function run() {
 
   /* The scales-hidden case runs on its own page load (?hideScales=1), in a
      360x640 window, so hiding every scale here cannot reach the cases below. */
+  if (new URLSearchParams(location.search).has('gesture')) {
+    return { backGestures: await backGestures() };
+  }
   if (new URLSearchParams(location.search).has('skipBody')) {
     return { bodyStepEmpty: await walkWithTheBodyStepEmpty(journal) };
   }

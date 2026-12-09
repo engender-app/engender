@@ -2623,6 +2623,33 @@ await block('a step with nothing to show is skipped', 2, async () => {
   eq('the progress counts the three steps shown', v?.segments, ['today', 'marks', 'writing']);
 });
 
+/* Android's back gesture between entry steps (performance ticket 02). The step Back leads
+   to is mounted ahead, hidden, inert and out of the layout, so the gesture draws it without
+   mounting anything and the release keeps it as the real step. A commit used to mount the
+   step twice, once for the drawing and once on release; a gesture that starts before the
+   step is mounted ahead mounts it once. Every release, and the Back key, leaves one step,
+   no drawing and no inline motion style. On its own page load (?gesture=1). */
+await block('back gesture mounts the step once', 9, async () => {
+  const r = await load('/entry-editor.html?gesture=1', 'entry-editor-probe', 60_000);
+  if (r.error) throw new Error(r.error);
+  const v = r.backGestures;
+  const eq = (label, actual, expected) => {
+    if (JSON.stringify(actual) === JSON.stringify(expected)) ok(label);
+    else fail(label, `got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
+  };
+  eq('the step Back leads to is mounted ahead: inert, hidden from screen readers, invisible, no height, unfocusable', v.aheadHidden, {
+    inert: true, ariaHidden: true, visibility: 'hidden', height: 0, focusable: false, stageHeightIsStep: true
+  });
+  eq('a committed gesture mounts nothing while it runs and nothing on release', v.commit && [v.commit.began, v.commit.mountsDuring, v.commit.mountsTotal], [true, 0, 0]);
+  eq('a commit leaves one step, no drawing, no inline styles', v.commit?.after, { steps: ['marks'], previews: 0, styled: 0 });
+  eq('a cancelled gesture mounts nothing', v.cancel && [v.cancel.began, v.cancel.mountsDuring, v.cancel.mountsTotal], [true, 0, 0]);
+  eq('a cancel leaves the step it started on, no drawing, no inline styles', v.cancel?.after, { steps: ['marks'], previews: 0, styled: 0 });
+  eq('a gesture before the step behind is mounted mounts it once, never twice', v.commitAtOnce && [v.commitAtOnce.aheadAtStart, v.commitAtOnce.began, v.commitAtOnce.mountsTotal], [false, true, 1]);
+  eq('that commit leaves one step, no drawing, no inline styles', v.commitAtOnce?.after, { steps: ['marks'], previews: 0, styled: 0 });
+  eq('the Back key mounts the step it plays in once', v.backKey?.mountsTotal, 1);
+  eq('the Back key leaves one step, no drawing, no inline styles', v.backKey?.after, { steps: ['today'], previews: 0, styled: 0 });
+});
+
 /* Box 5: a person who has unticked every scale gets the faces alone on a new entry's first
    step, with both ways on in view at 360x640. It is its own page load (?hideScales=1) in a
    phone-sized window, so unticking the scales cannot reach the cases above. It fails when
