@@ -30,8 +30,8 @@ type Tracked = {
   origin: number;
   /** The time frozen by the row's gaze, a cover or Home at rest. */
   heldAt: number | null;
-  /** Home at rest holds until a touch; a gaze or a cover until it lifts. */
-  heldBy: 'rest' | 'freeze' | null;
+  /** Home at rest holds until a touch; a cover or the row's gaze until it lifts. */
+  heldBy: 'rest' | 'cover' | 'gaze' | null;
   timer: ReturnType<typeof setTimeout> | null;
 };
 
@@ -68,12 +68,14 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
     return { duration: Number(computed.duration), delay: Number(animation.effect!.getTiming().delay ?? 0) };
   };
 
-  const isFrozen = (entry: Tracked) =>
-    isBehindCover(face) ||
-    entry.animation.animationName === 'face-glance' && face.classList.contains('is-held');
+  /* What holds a clock where it stands right now, if anything. */
+  const standingHold = (entry: Tracked): 'cover' | 'gaze' | null =>
+    isBehindCover(face) ? 'cover'
+      : entry.animation.animationName === 'face-glance' && face.classList.contains('is-held') ? 'gaze'
+      : null;
   const atRest = () => home?.dataset.homeAmbient === 'still';
 
-  function hold(entry: Tracked, by: 'rest' | 'freeze', at?: number) {
+  function hold(entry: Tracked, by: 'rest' | 'cover' | 'gaze', at?: number) {
     const { animation } = entry;
     if (entry.heldAt === null) {
       /* Where the running glance is now, not where this controller last
@@ -97,8 +99,9 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
       tracked.delete(animation);
       return;
     }
-    if (isFrozen(entry)) {
-      hold(entry, 'freeze');
+    const standing = standingHold(entry);
+    if (standing) {
+      hold(entry, standing);
       return; // released by the gaze or cover observer
     }
     if (entry.heldAt !== null) {

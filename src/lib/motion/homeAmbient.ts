@@ -1,13 +1,15 @@
 import type { Attachment } from 'svelte/attachments';
 import { isDoorActive } from '../navigation/doorActivity';
-import { isBehindCover, onCoverChange } from './coverLoops';
+import { isBehindCover, onCoverChange, settlingLoop } from './coverLoops';
+import { breathDuration } from './tokens';
 
 /* Today's loops rest when nobody is touching the screen. Left running they
    cost style, layout and paint about 29 times a second and 18ms of main
    thread per second, forever, and every action that starts on Today starts
    with that work in flight.
 
-   Seven seconds without input, one breath of the sun (--dur-breathe): long
+   One breath of the sun without input (--dur-breathe, 7s, read from the
+   token so the two cannot drift apart): long
    enough that every arrival or touch is answered by a whole breath and at
    least one blink and one glance of every face (blink 4.6s, first glance
    4.3s in), short enough that Today is still for most of the time it sits
@@ -25,7 +27,6 @@ import { isBehindCover, onCoverChange } from './coverLoops';
 
    Input while an overlay covers Today is not a touch on Today: the cover
    holds the loops, and its clearing counts as the return. */
-export const HOME_IDLE_MS = 7_000;
 
 const EVENTS = ['pointerdown', 'pointermove', 'keydown', 'click', 'focusin', 'wheel', 'scroll'] as const;
 
@@ -37,7 +38,12 @@ function breaths(home: HTMLElement): CSSAnimation[] {
 }
 
 export const homeAmbient: Attachment<HTMLElement> = (home) => {
+  const idleMs = breathDuration();
   let timer: ReturnType<typeof setTimeout> | null = null;
+  /* Input only stamps the time while a deadline is pending; the deadline
+     re-arms itself for whatever is left, so a pointermove or scroll costs no
+     timer churn. */
+  let lastInput = 0;
   /* Rings told to finish their breath. A finished animation leaves
      getAnimations(), so waking needs the handles. */
   let resting: CSSAnimation[] = [];
@@ -53,6 +59,7 @@ export const homeAmbient: Attachment<HTMLElement> = (home) => {
     home.dataset.homeAmbient = 'still';
     resting = breaths(home);
     for (const breath of resting) {
+      settlingLoop(breath);
       const { currentIteration } = breath.effect!.getComputedTiming();
       /* Still in its opening delay (null): no breath begins. */
       breath.effect!.updateTiming({ iterations: currentIteration == null ? 0 : currentIteration + 1 });
@@ -73,11 +80,19 @@ export const homeAmbient: Attachment<HTMLElement> = (home) => {
     if (home.dataset.homeAmbient !== 'running') home.dataset.homeAmbient = 'running';
   };
 
+  const deadline = () => {
+    timer = null;
+    const left = lastInput + idleMs - Date.now();
+    if (left > 0) timer = setTimeout(deadline, left);
+    else settle();
+  };
+
   const touched = () => {
     if (!isDoorActive(home) || document.hidden || isBehindCover(home)) return;
-    clear();
+    lastInput = Date.now();
+    if (timer !== null) return;
     wake();
-    timer = setTimeout(settle, HOME_IDLE_MS);
+    timer = setTimeout(deadline, idleMs);
   };
 
   const sync = () => {

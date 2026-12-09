@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { coverLoops } from './coverLoops';
-import { HOME_IDLE_MS, homeAmbient } from './homeAmbient';
+import { homeAmbient } from './homeAmbient';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -46,8 +46,7 @@ function attachHome(rings: Breath[] = []) {
 }
 
 describe('Today at rest', () => {
-  it('settles one breath after the last input and starts a fresh deadline on input', () => {
-    expect(HOME_IDLE_MS).toBe(7_000);
+  it('settles one breath (--dur-breathe, 7s) after the last input and starts a fresh deadline on input', () => {
     const { home, doc, detach } = attachHome();
     vi.advanceTimersByTime(6_999);
     expect(home.dataset.homeAmbient).toBe('running');
@@ -60,6 +59,16 @@ describe('Today at rest', () => {
     expect(home.dataset.homeAmbient).toBe('running');
     vi.advanceTimersByTime(7_000);
     expect(home.dataset.homeAmbient).toBe('still');
+    detach();
+  });
+
+  it('takes input while awake without touching a timer', () => {
+    const { doc, detach } = attachHome();
+    const set = vi.spyOn(globalThis, 'setTimeout');
+    const cleared = vi.spyOn(globalThis, 'clearTimeout');
+    for (let i = 0; i < 50; i++) doc.dispatchEvent(new Event('pointermove'));
+    expect(set).not.toHaveBeenCalled();
+    expect(cleared).not.toHaveBeenCalled();
     detach();
   });
 

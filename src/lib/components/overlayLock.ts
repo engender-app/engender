@@ -8,7 +8,7 @@
    class renames leave the lock wired to the shell. */
 
 import { isNative } from '../platform';
-import { coverLoops } from '../motion/coverLoops';
+import { coverLoops, untilCovering } from '../motion/coverLoops';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
@@ -375,8 +375,8 @@ export function hostAppOverlay(node: HTMLElement): () => void {
     inert children, for an overlay whose own scrim already blurs them.
 
     `scrim` is the layer whose arrival covers the background (the overlay
-    itself if not given). Once its own animations have finished, the endless
-    loops in the background pause (coverLoops.ts); `recede()` or `uncover()`,
+    itself if not given). Once it is fully opaque with its arrival over, the
+    endless loops in the background pause (coverLoops.ts); `recede()` or `uncover()`,
     whichever an overlay calls as its exit starts, plays them on, and the
     release does if neither was called. */
 export function lockBackground(
@@ -419,19 +419,10 @@ export function lockBackground(
           withdrawRaf = undefined;
           for (const child of restoreInert) child.classList.add('is-withdrawn');
         });
-  /* The scrim's arrival is started by the overlay's transition once this has
-     run, so it is read a frame later; an arrival already over by then (or none
-     at all) covers at once. An arrival cancelled by an early close rejects,
-     and that close has uncovered already. */
   const loops = coverLoops(restoreInert);
-  let arrivalRaf: ReturnType<typeof requestAnimationFrame> | undefined = requestAnimationFrame(() => {
-    arrivalRaf = undefined;
-    const arriving = (options.scrim ?? node).getAnimations().map((animation) => animation.finished);
-    Promise.all(arriving).then(loops.cover, () => {});
-  });
+  const stopWaiting = untilCovering(options.scrim ?? node, loops.cover);
   const uncover = () => {
-    if (arrivalRaf !== undefined) cancelAnimationFrame(arrivalRaf);
-    arrivalRaf = undefined;
+    stopWaiting();
     loops.uncover();
   };
   const mainEl = document.querySelector<HTMLElement>('[data-app-scroll-region]');

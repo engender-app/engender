@@ -147,3 +147,10 @@ export function motionDistance(token: DistanceToken): number {
 export function crossfadeDuration(): number {
   return readCssMs('--dur-crossfade', 120);
 }
+
+/** One breath of the flag sun, --dur-breathe. Not motionDuration(): under reduced
+    motion the breathing stops rather than shortens, and base.css leaves this token
+    out of its clamp for the same reason. */
+export function breathDuration(): number {
+  return readCssMs('--dur-breathe', 7000);
+}
