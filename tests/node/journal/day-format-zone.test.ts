@@ -50,3 +50,19 @@ it('builds no formatter per date it writes', () => {
   process.env.TZ = 'Pacific/Auckland';
   expect(zoneKey()).toMatch(/^Pacific\/Auckland\|/);
 });
+
+/* With nothing watching the day, a move between two zones on one offset still reaches the
+   key within a second. */
+it('names a zone on the same offset within a second', () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date('2026-12-08T10:00:00Z'));
+    process.env.TZ = 'Europe/Warsaw';
+    expect(zoneKey()).toMatch(/^Europe\/Warsaw\|/);
+    process.env.TZ = 'Europe/Berlin';
+    vi.setSystemTime(new Date('2026-12-08T10:00:01.500Z'));
+    expect(zoneKey()).toMatch(/^Europe\/Berlin\|/);
+  } finally {
+    vi.useRealTimers();
+  }
+});

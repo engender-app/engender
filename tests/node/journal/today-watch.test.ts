@@ -50,8 +50,8 @@ describe('startDayWatch', () => {
     stop();
   });
 
-  /* zoneKey() reads the zone's name again only when the offset moves or the watch asks, so a
-     move between two zones on one offset is this poll's to find. */
+  /* The poll reads the zone's name fresh, so a move between two zones on one offset wakes
+     the screen at the poll. */
   it('wakes on a move to another zone on the same offset, and currentZone names it', () => {
     const update = vi.fn();
     const stop = startDayWatch(update);

@@ -14,7 +14,7 @@
    (tests/node/journal/today-capture.test.ts). */
 
 import { createSubscriber } from 'svelte/reactivity';
-import { msUntilNextLocalMidnight, todayEpochDay, zoneKey } from '../data/epochDay';
+import { msUntilNextLocalMidnight, todayEpochDay, zoneKey, zoneKeyFresh } from '../data/epochDay';
 
 /** How often a visible page checks for a zone change or clock jump. The check is one
     Date read, so it can be frequent; a jump shows within this long. */
@@ -22,7 +22,7 @@ const WATCH_MS = 5000;
 
 /** What the local day hangs on: the day itself and the zone it was read in, the name read
     fresh so a move between two zones on one offset is found here too. */
-const dayKey = () => `${todayEpochDay()}|${zoneKey(true)}`;
+const dayKey = () => `${todayEpochDay()}|${zoneKeyFresh()}`;
 
 /** Calls `update` at local midnight, when the page becomes visible, and when a visible page
     finds the day or zone offset changed under it (a zone change, a clock jump), then

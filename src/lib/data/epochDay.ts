@@ -22,17 +22,31 @@ export function msUntilNextLocalMidnight(now: Date = new Date()): number {
   return Math.max(1, next.getTime() - now.getTime());
 }
 
-let zone = { name: '', offset: NaN };
+/** How long a zone name read is trusted while the offset stays put. */
+const ZONE_NAME_MS = 1000;
+
+let zone = { name: '', offset: NaN, readAt: NaN };
+
+/** Reads the zone's name off a new Intl formatter, which costs about 40 times the cached
+    format dates.ts keys with zoneKey(). */
+function readZone(now: Date): void {
+  zone = { name: Intl.DateTimeFormat().resolvedOptions().timeZone, offset: now.getTimezoneOffset(), readAt: now.getTime() };
+}
 
 /** The zone the device is in now: its name and its offset. Changes on a zone change, and on
-    a DST step inside one. The name costs a new Intl formatter to read, about 40 times the
-    cached format dates.ts keys with this, so it is read again only when the offset moves or
-    `fresh` asks; the day watch asks on its poll, which is what finds a move between two zones
-    on the same offset. */
-export function zoneKey(fresh = false): string {
-  const offset = new Date().getTimezoneOffset();
-  if (fresh || offset !== zone.offset) zone = { name: Intl.DateTimeFormat().resolvedOptions().timeZone, offset };
-  return `${zone.name}|${offset}`;
+    a DST step inside one. The name is read again when the offset moves, at once, and at most
+    once a second otherwise, which is how a move between two zones on the same offset shows
+    up whether or not anything is watching the day. */
+export function zoneKey(): string {
+  const now = new Date();
+  if (now.getTimezoneOffset() !== zone.offset || !(Math.abs(now.getTime() - zone.readAt) < ZONE_NAME_MS)) readZone(now);
+  return `${zone.name}|${zone.offset}`;
+}
+
+/** zoneKey() with the name read now, for a check that must not trust a cached name. */
+export function zoneKeyFresh(): string {
+  readZone(new Date());
+  return `${zone.name}|${zone.offset}`;
 }
 
 export function epochDayFromLocalDate(date: Date): number {
