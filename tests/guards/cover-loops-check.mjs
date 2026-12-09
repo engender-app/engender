@@ -5,8 +5,10 @@
    must be paused, and after the overlay closes each must be the same
    animation playing on from the time it was paused at, not restarted.
 
-   Covered: Quick add over Today, the backdate sheet over Today, and a sheet
-   over Settings, whose sun breathes too. Light and dark.
+   Covered: Quick add over Today, the backdate
+   sheet over Today, and a sheet over Settings, whose sun breathes too. Every
+   frame is sampled, so a ring paused before the scrim fully covers it, or
+   still paused once it starts to clear, fails. Light and dark.
 
    VITE_DEMO=1 npm run build
    node tests/guards/cover-loops-check.mjs [--root <built tree>] */
@@ -38,8 +40,10 @@ function ok(cond, label, detail = '') {
 /* Every endless animation whose element sits in the inert background, kept on
    window so the same objects can be read again after the overlay closes. */
 const COLLECT_BEHIND = `(() => {
+  /* A sun ring settling toward rest has a finite iteration count and is still a loop. */
   const endless = document.getAnimations().filter((animation) =>
-    animation.effect?.getComputedTiming().iterations === Infinity && animation.effect.target?.closest?.('[inert]'));
+    (animation.effect?.getComputedTiming().iterations === Infinity || animation.animationName === 'breathe') &&
+    animation.effect.target?.closest?.('[inert]'));
   globalThis.__behind = endless.map((animation) => ({ animation, time: animation.currentTime }));
   return endless.map((animation) => ({
     name: animation.animationName ?? animation.id, state: animation.playState, time: animation.currentTime
@@ -60,7 +64,35 @@ async function untilScrimArrived(page, scrim) {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 }
 
+/* Every frame from before the overlay opens until after it has gone: the
+   scrims' opacity and how many visible sun rings are paused. A ring paused on
+   a frame where no scrim fully covers it is a stop someone could see. */
+function startSampling(page) {
+  return page.evaluate(() => {
+    const rows = [];
+    globalThis.__coverSamples = rows;
+    const tick = () => {
+      if (globalThis.__coverSamples !== rows) return;
+      const scrims = [...document.querySelectorAll('[data-quick-add], [data-sheet-tint]')];
+      const rings = [...document.querySelectorAll('[data-flag-sun] i')].filter((ring) => ring.getClientRects().length > 0);
+      rows.push({
+        scrim: Math.max(0, ...scrims.map((element) => Number(getComputedStyle(element).opacity))),
+        paused: rings.filter((ring) => ring.getAnimations().some((animation) =>
+          animation.animationName === 'breathe' && animation.playState === 'paused')).length
+      });
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+const stopSampling = (page) => page.evaluate(() => {
+  const rows = globalThis.__coverSamples;
+  globalThis.__coverSamples = null;
+  return rows;
+});
+
 async function checkCover(page, label, open, scrim, close, closed) {
+  await startSampling(page);
   await open();
   await untilScrimArrived(page, scrim);
   const behind = await page.evaluate(COLLECT_BEHIND);
@@ -101,6 +133,11 @@ async function checkCover(page, label, open, scrim, close, closed) {
     .filter(({ animation }) => animation.animationName === 'breathe' && animation.playState !== 'running')
     .map(({ animation }) => animation.playState));
   ok(stillPaused.length === 0, `${label}: the sun breathes again`, stillPaused.join(', '));
+  const rows = await stopSampling(page);
+  const seen = rows.filter((row) => row.paused > 0 && row.scrim < 0.999);
+  ok(rows.some((row) => row.paused > 0), `${label}: the sampler saw the rings paused`);
+  ok(seen.length === 0, `${label}: no ring is paused on a frame the scrim does not fully cover`,
+    `${seen.length} of ${rows.length} frames, scrim ${seen.map((row) => row.scrim.toFixed(2)).join(' ')}`);
 }
 
 try {
