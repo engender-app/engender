@@ -1512,6 +1512,19 @@ html[data-a11y-motion='reduce']::view-transition-new(*.field-part) {
 @keyframes screen-crossfade { from { opacity: var(--nil-opacity); } }
 @keyframes screen-fade-away { to { opacity: 0; } }
 
+/* ---------- tablet: a reading measure ----------
+   Below 1024px the phone layout stretches to the window, so on a tablet in portrait
+   (600 to 1023px) a paragraph or a row's second line ran to 100 characters. The text is
+   capped, not the screen: blocks, rows and fields keep the window's width. 55ch, because a
+   `ch` is the width of a zero and Nunito's running text is narrower: measured at 15px it
+   sets 74 characters a line, where 65ch set 87. Zero specificity, so a screen's own
+   measure (the welcome's 60ch, an empty state's 34ch) still wins. On a phone 55ch is wider
+   than the column, so nothing there changes; the desktop column is left as it is. A
+   paragraph that is itself a block (a panel, a notice) keeps the block's width. */
+@container app (max-width: 1023px) {
+  :where(.screen, .sheet) :where(p:not(.kit-panel, .notice), .kit-row-sub) { max-inline-size: 55ch; }
+}
+
 /* ---------- desktop: left rail + centred column ---------- */
 .app-rail { display: none; }
 @container app (min-width: 1024px) {

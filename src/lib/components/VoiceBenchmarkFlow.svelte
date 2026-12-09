@@ -708,6 +708,13 @@
     text-align: justify;
     hyphens: auto;
   }
+  /* A tablet's column is 560 to 980px, and at 17px the passage ran to 90 characters a
+     line. A larger face keeps it the column's width and brings the line back under 75. */
+  @container app (min-width: 600px) and (max-width: 1023px) {
+    .vb-passage {
+      font-size: var(--text-xl);
+    }
+  }
 
   .vb-passage-own {
     margin-top: var(--space-3);
