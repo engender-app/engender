@@ -85,7 +85,6 @@
   import SessionUnlock from '$lib/components/SessionUnlock.svelte';
   import JournalGate from '$lib/components/JournalGate.svelte';
   import Toasts from '$lib/components/Toasts.svelte';
-  import { webcamPhoto } from '$lib/stores/webcamPhoto.svelte';
   import { arriveInApp } from '$lib/support/lastCrash.svelte';
 
   let { children } = $props();
@@ -857,14 +856,6 @@
       {/await}
     {/if}
     </div>
-
-    <!-- The web's camera for an ordinary photo (ADR-0033), loaded the first
-         time a photo is taken. -->
-    {#if !isNative() && webcamPhoto.loaded}
-      {#await import('$lib/components/WebcamPhotoSheet.svelte') then { default: WebcamPhotoSheet }}
-        <WebcamPhotoSheet />
-      {/await}
-    {/if}
 
     <Toasts />
   </div>
