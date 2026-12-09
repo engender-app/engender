@@ -1050,9 +1050,17 @@ describe('tier 3, a box resizing under its own content', () => {
     let settle: (() => void) | undefined;
     let cancelPending: (() => void) | undefined;
     let measurements = 0;
+    /* What the content measures past the box's held height; the box itself
+       while the content fits inside it. */
+    let content: number | undefined;
+    let childAnimations: Animation[] = [];
     const node = {
       style: { overflow: '' },
+      get scrollHeight() { return Math.max(content ?? height, height); },
+      get offsetHeight() { return height; },
+      get clientHeight() { return height; },
       getBoundingClientRect: () => { measurements++; return { height, top } as DOMRect; },
+      getAnimations: () => childAnimations,
       animate: (keyframes: Keyframe[], options?: KeyframeAnimationOptions) => {
         if (keyframes[0].marginTop !== undefined) {
           margins.push([parseFloat(String(keyframes[0].marginTop)), parseFloat(String(keyframes[1].marginTop))]);
@@ -1076,6 +1084,11 @@ describe('tier 3, a box resizing under its own content', () => {
       easings,
       measurements: () => measurements,
       setHeight: (h: number) => (height = h),
+      setContent: (h: number | undefined) => (content = h),
+      /** A child running its own height or margin travel, or none. */
+      setChildTravel: (on: boolean) => (childAnimations = on
+        ? [{ playState: 'running', effect: { target: {}, getKeyframes: () => [{ marginTop: '-200px' }, { marginTop: '0px' }] } } as unknown as Animation]
+        : []),
       setTop: (t: number) => (top = t),
       trigger: () => notify(),
       finish: async () => {
@@ -1166,6 +1179,74 @@ describe('tier 3, a box resizing under its own content', () => {
       expect(calls).toEqual([[900, 700]]);
     } finally {
       delete g.requestAnimationFrame;
+      restore();
+    }
+  });
+
+  /* A row opening its own height inside the box (a video note landing above
+     the editor's capture controls) outgrows the travel's far end while it
+     runs. Waiting for the travel to end left the controls cut off under the
+     box's edge for 550 ms; the box takes the new far end from where its edge
+     is, and the superseded travel's end changes nothing. */
+  it('retargets at once when its content outgrows the travel mid-flight', async () => {
+    stubDocument(false);
+    const { node, calls, setHeight, setContent, trigger, finish, restore } = resizingNode(100);
+    try {
+      resize(node);
+      setHeight(240);
+      trigger();
+      expect(calls).toEqual([[100, 240]]);
+
+      // Mid-travel: the edge is at 170, held, and the content now needs 300.
+      setHeight(170);
+      setContent(300);
+      trigger();
+      expect(calls).toEqual([[100, 240], [170, 300]]);
+
+      // Content still inside the new far end: nothing to do yet.
+      setHeight(200);
+      setContent(290);
+      trigger();
+      expect(calls).toHaveLength(2);
+
+      setContent(undefined);
+      setHeight(300);
+      await finish();
+      expect(calls).toHaveLength(2);
+    } finally {
+      restore();
+    }
+  });
+
+  /* A child that opens its own height (collapse, disclose) already moves
+     what is under it frame by frame. A box holding a height against it cut
+     the controls under the arriving row off; it follows its content instead,
+     and a travel of its own under way is dropped where it stands. */
+  it('follows its content while a child travels its own height', async () => {
+    stubDocument(false);
+    const { node, calls, setHeight, setChildTravel, trigger, finish, restore } = resizingNode(100);
+    try {
+      resize(node);
+      setHeight(140);
+      trigger();
+      expect(calls).toEqual([[100, 140]]);
+
+      setChildTravel(true);
+      setHeight(180);
+      trigger();
+      setHeight(260);
+      trigger();
+      expect(calls).toHaveLength(1);
+      expect(node.style.height || '').toBe('');
+      await finish();
+      expect(calls).toHaveLength(1);
+
+      // Once the child has arrived the box travels again on its own.
+      setChildTravel(false);
+      setHeight(200);
+      trigger();
+      expect(calls).toEqual([[100, 140], [260, 200]]);
+    } finally {
       restore();
     }
   });

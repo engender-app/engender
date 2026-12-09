@@ -962,6 +962,11 @@ export const resize: Action<HTMLElement, unknown> = (node) => {
   let animating = false;
   let destroyed = false;
   let current: Animation | undefined;
+  /* The far end of the travel under way, as the viewport sees it, and which
+     travel is the live one: a retarget (below) supersedes a travel whose own
+     end must then change nothing. */
+  let travelEnd = 0;
+  let generation = 0;
   /* A height the box reached before it was ever painted is where it starts, not a change:
      nobody saw the height it was mounted at. A warm revisit swaps a group's placeholder for
      its content in the flush that mounts it, and travelling from the placeholder's height
@@ -1031,6 +1036,8 @@ export const resize: Action<HTMLElement, unknown> = (node) => {
       return;
     }
     animating = true;
+    travelEnd = to;
+    const mine = ++generation;
     // Android can paint before a pending Web Animation owns the height.
     // Its underlying box keeps the previous height until the handover.
     hold(from);
@@ -1067,6 +1074,7 @@ export const resize: Action<HTMLElement, unknown> = (node) => {
         // quietly is what stops the two fighting over it.
       })
       .finally(() => {
+        if (mine !== generation) return;
         /* Releasing the hold to measure the content lays the box out at its real height,
            and a scroller whose end that box sits at clamps its scroll position to the
            shorter extent in that same layout. When the content shrank mid-travel, the
@@ -1115,6 +1123,16 @@ export const resize: Action<HTMLElement, unknown> = (node) => {
       });
   };
 
+  /* A child opening or closing its own height (collapse, disclose) moves
+     what is under it frame by frame already. */
+  const childTravels = () =>
+    typeof node.getAnimations === 'function' &&
+    node.getAnimations({ subtree: true }).some((animation) => {
+      const effect = animation.effect as KeyframeEffect | null;
+      if (!effect || effect.target === node || animation.playState !== 'running') return false;
+      return effect.getKeyframes().some((frame) => 'height' in frame || 'marginTop' in frame || 'marginBottom' in frame);
+    });
+
   const changed = () => {
     if (destroyed) return;
     if (!isDoorActive(node)) {
@@ -1122,11 +1140,42 @@ export const resize: Action<HTMLElement, unknown> = (node) => {
       current?.cancel();
       return;
     }
+    /* Holding a height against such a child cut off whatever sat under it -
+       a video note landing above the editor's capture controls hid them
+       for 550 ms - so the box follows its content instead, dropping a travel
+       of its own where it stands. */
+    if (childTravels()) {
+      if (animating) {
+        generation++;
+        animating = false;
+        const travel = current;
+        current = undefined;
+        travel?.cancel();
+      }
+      release();
+      lastHeight = node.getBoundingClientRect().height;
+      return;
+    }
     // The animation's own frames are themselves resizes; ignored rather than
     // measured, or the box would chase its own tail mid-travel. One that
     // lands while an animation is already running is picked up once that
-    // animation's `finally` reads the node's real height, above.
-    if (animating) return;
+    // animation's `finally` reads the node's real height, above - unless the
+    // content has outgrown the travel's far end. Then what overflows is cut
+    // off under the box's edge until the travel ends: a video note opening
+    // its own height above the editor's capture controls hid them for 550 ms.
+    // The travel is retargeted from where the edge is instead. The held box
+    // clips, so its scroll height is the content's own once that is taller.
+    if (animating) {
+      const content = node.scrollHeight + (node.offsetHeight - node.clientHeight);
+      if (Number.isFinite(content) && onScreen(content) > travelEnd + 1) {
+        const at = node.getBoundingClientRect().height;
+        const superseded = current;
+        lastHeight = content;
+        animateTo(at, content, at);
+        superseded?.cancel();
+      }
+      return;
+    }
 
     const newHeight = node.getBoundingClientRect().height;
     const oldHeight = lastHeight;
