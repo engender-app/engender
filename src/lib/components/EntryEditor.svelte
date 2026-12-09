@@ -77,6 +77,7 @@
   import { moodToApply } from '$lib/components/seedMoodArrival';
   import { cssPart, footContinue, stepScrub, stepTravel } from '$lib/motion/entryStep';
   import type { ScrubPart, StepScrub } from '$lib/motion/entryStep';
+  import { whenIdle } from '$lib/idle';
   import { armStepPreview, onStepPreviewDrawable, registerStepBack } from '$lib/navigation/stepBack';
   import { focusNamedTarget } from '$lib/navigation/arrivalFocus';
   import { collapse, crossfade, disclose, discloseWidth, resize } from '$lib/motion/reveal';
@@ -937,7 +938,7 @@
     });
   }
 
-  let stepping = false;
+  let stepping = $state(false);
   async function goToStep(next: EntryStep) {
     if (!stepped || step === next || stepping || saving) return;
     stepping = true;
@@ -988,23 +989,21 @@
     { key: `${step}:${stageGen}`, name: step, ahead: false }
   ]);
   $effect(() => {
-    const want = stepped && canDrawPreview ? stepBehind : null;
-    if (want === aheadStep) return;
-    if (want === null) {
+    const toMount = stepped && canDrawPreview ? stepBehind : null;
+    if (toMount === aheadStep) return;
+    if (toMount === null) {
       aheadStep = null;
       return;
     }
-    let idle = 0;
+    // A step change in flight reruns this when it ends; one that starts takes the mount back.
+    if (stepping) return;
+    let cancelIdle: (() => void) | undefined;
     const timer = setTimeout(() => {
-      const mount = () => {
-        if (!stepping) aheadStep = want;
-      };
-      if ('requestIdleCallback' in window) idle = requestIdleCallback(mount, { timeout: 1000 });
-      else mount();
+      cancelIdle = whenIdle(() => (aheadStep = toMount));
     }, motionDuration('--dur-med'));
     return () => {
       clearTimeout(timer);
-      if (idle) cancelIdleCallback(idle);
+      cancelIdle?.();
     };
   });
 

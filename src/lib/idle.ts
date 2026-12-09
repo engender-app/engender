@@ -1,7 +1,9 @@
 /* When the browser next has nothing better to do.
 
-   Two callers: boot's two housekeeping passes, which no screen waits for,
-   and the service-worker registration (pwa/register.ts).
+   Three callers: boot's two housekeeping passes, which no screen waits for,
+   the service-worker registration (pwa/register.ts), and the entry editor
+   mounting the step Back leads to ahead of a back gesture, which takes the
+   work back when a step change starts first.
    requestIdleCallback is what the platform offers for exactly this, and both platforms have it - Chromium since 47, and the
    Android shell is a Chromium WebView (the app's floor is Chrome 104). The
    fallback is there for a browser that has withheld it, not for a platform
@@ -15,15 +17,21 @@
 
 interface IdleWindow {
   requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+  cancelIdleCallback?: (handle: number) => void;
 }
 
 /** How long the work may be held back before it runs anyway. */
 const IDLE_TIMEOUT_MS = 3000;
 
-export function whenIdle(run: () => void): void {
+/** Returns a cancel that takes the work back if it has not run yet. */
+export function whenIdle(run: () => void): () => void {
   // Called as a method rather than through a saved reference: a detached
   // platform function is an illegal invocation in some engines.
   const idle = globalThis as IdleWindow;
-  if (idle.requestIdleCallback) idle.requestIdleCallback(() => run(), { timeout: IDLE_TIMEOUT_MS });
-  else setTimeout(run, IDLE_TIMEOUT_MS);
+  if (idle.requestIdleCallback) {
+    const handle = idle.requestIdleCallback(() => run(), { timeout: IDLE_TIMEOUT_MS });
+    return () => idle.cancelIdleCallback?.(handle);
+  }
+  const timer = setTimeout(run, IDLE_TIMEOUT_MS);
+  return () => clearTimeout(timer);
 }
