@@ -73,7 +73,9 @@ export function groupCatalogue(catalogue) {
 /** A catalogue in the old inlang message format, as the same words in the new
  * flat i18next shape, so a branch point from before the format change still
  * compares by words. Plural inputs were named `n`, `days` or `count`; they are
- * `count` now, and the one select message (`tag_icon_name`) is a key per icon, hyphens written as underscores.
+ * `count` now, and the one select message, `tag_icon_name`, became a key per
+ * icon (`tag_icon_leaf`) plus `tag_icon_unavailable` for its catch-all.
+ * Delete this once no branch the tool compares against predates that change.
  * @param {Record<string, any>} old @returns {Record<string, string>} */
 export function fromInlang(old) {
   /** @type {Record<string, string>} */
@@ -84,20 +86,24 @@ export function fromInlang(old) {
     const input = value[0].selectors[0].replace(/Plural$/, '');
     for (const [form, text] of Object.entries(/** @type {Record<string, string>} */ (value[0].match))) {
       const [selector, option] = form.split('=');
-      const name = selector.endsWith('Plural') ? `${key}_${option}` : `${key.replace(/_name$/, '')}_${option === '*' ? 'unavailable' : option.replaceAll('-', '_')}`;
+      const name = selector.endsWith('Plural') ? `${key}_${option}`
+        : option === '*' ? 'tag_icon_unavailable' : `tag_icon_${option.replaceAll('-', '_')}`;
       flat[name] = text.replace(/\{([^{}]+)\}/g, (_, variable) => `{{${variable === input ? 'count' : variable}}}`);
     }
   }
   return flat;
 }
 
-/** @param {string} root @param {string} locale @returns {Record<string, string>} */
-const readRaw = (root, locale) => JSON.parse(readFileSync(join(root, `messages/${locale}.json`), 'utf8'));
+/** The catalogue file as stored, from the disk or from a git ref.
+ * @param {string} root @param {string} locale @param {string | null} [ref]
+ * @returns {Record<string, any>} */
+const readRaw = (root, locale, ref = null) => JSON.parse(ref
+  ? execFileSync('git', ['show', `${ref}:messages/${locale}.json`], { cwd: root, encoding: 'utf8' })
+  : readFileSync(join(root, `messages/${locale}.json`), 'utf8'));
 
 /** @param {string} root @param {string} locale @param {string | null} [ref] git ref to read instead of the disk */
 function readCatalogue(root, locale, ref = null) {
-  const catalogue = ref ? JSON.parse(execFileSync('git', ['show', `${ref}:messages/${locale}.json`], { cwd: root, encoding: 'utf8' }))
-    : readRaw(root, locale);
+  const catalogue = readRaw(root, locale, ref);
   return groupCatalogue('$schema' in catalogue ? fromInlang(catalogue) : catalogue);
 }
 
@@ -149,8 +155,7 @@ export function writeReviews(root, review) {
  * @returns {{ approved: number, carried: number }} */
 export function migrateReviews(root, ref) {
   const approved = readReviews(root);
-  const raw = Object.fromEntries(['en', 'pl'].map((locale) =>
-    [locale, JSON.parse(execFileSync('git', ['show', `${ref}:messages/${locale}.json`], { cwd: root, encoding: 'utf8' }))]));
+  const raw = { en: readRaw(root, 'en', ref), pl: readRaw(root, 'pl', ref) };
   const [oldEn, oldPl, en, pl] = [readCatalogue(root, 'en', ref), readCatalogue(root, 'pl', ref), readCatalogue(root, 'en'), readCatalogue(root, 'pl')];
   let carried = 0;
   for (const [key, value] of Object.entries(approved)) {
@@ -233,8 +238,9 @@ export function writeString(root, edit) {
   if (pluralPart(key).category !== null) throw new RequestError(400, 'Key does not exist.');
   // A plural message is one row of the page, with one form per plural key.
   const field = form === null ? key : `${key}_${form}`;
-  if (form === null ? variant !== null : variant !== 0 || typeof form !== 'string' || !PLURAL_CATEGORIES.includes(form)) {
-    throw new RequestError(400, form === null ? 'Plain values have no form.' : 'Form does not exist.');
+  if (form === null && variant !== null) throw new RequestError(400, 'Plain values have no form.');
+  if (form !== null && (variant !== 0 || typeof form !== 'string' || !PLURAL_CATEGORIES.includes(form))) {
+    throw new RequestError(400, 'Form does not exist.');
   }
   if (!Object.hasOwn(catalogue, field)) throw new RequestError(400, form === null ? 'Key does not exist.' : 'Form does not exist.');
   if (typeof catalogue[field] !== 'string') throw new RequestError(400, 'Value is not editable text.');

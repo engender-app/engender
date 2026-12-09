@@ -245,8 +245,9 @@ export function catalogueFindings(en, pl, referenced) {
 export function coverageProblems(coverage, catalogue, readSource) {
   /** @type {string[]} */
   const problems = [];
+  const keys = new Set(messageKeys(catalogue));
   for (const [key, entry] of Object.entries(coverage)) {
-    if (!messageKeys(catalogue).includes(key)) {
+    if (!keys.has(key)) {
       problems.push(`copy-coverage-50.json lists ${key}, which messages/en.json no longer has`);
       continue;
     }
