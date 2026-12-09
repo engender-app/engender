@@ -956,9 +956,9 @@
       steppingBack = ENTRY_STEPS.indexOf(next) < ENTRY_STEPS.indexOf(step);
       /* The hidden step goes in an update of its own: an each item whose outro ends at
          once, leaving in the same update as one with a timed outro, is never destroyed
-         (Svelte 5.57.0's pause_effects waits on it forever). Drop this flushSync once a
-         Svelte release destroys such a mixed batch; the browser tier's back gesture block
-         times out on a tap forward from an adopted step while it does not. */
+         (sveltejs/svelte#19041: pause_effects waits on it forever, up to 5.59.1). Drop
+         this flushSync once the app is on svelte >= 5.59.2; until then the browser tier's
+         back gesture block times out on a tap forward from an adopted step without it. */
       aheadStep = null;
       flushSync();
       mountEpoch++;
