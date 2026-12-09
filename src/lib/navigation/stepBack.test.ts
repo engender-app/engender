@@ -78,14 +78,19 @@ describe('the step back drawn under the gesture', () => {
 });
 
 /* The entry editor mounts the step Back leads to ahead only where a gesture can draw it:
-   the Android bridge listens for arming, and on the web nothing does. */
+   the Android bridge listens for arming, and on the web nothing does. The bridge can
+   connect after the editor has mounted, so the editor is told when that changes. */
 describe('whether anything draws the step back', () => {
-  test('only while something listens for arming', async () => {
-    const { canDrawStepPreview, onStepPreviewArmed } = await import('./stepBack');
-    expect(canDrawStepPreview()).toBe(false);
-    const stop = onStepPreviewArmed(() => {});
-    expect(canDrawStepPreview()).toBe(true);
-    stop();
-    expect(canDrawStepPreview()).toBe(false);
+  test('is told at once, then when the first drawer connects and the last one goes', async () => {
+    const { onStepPreviewDrawable, onStepPreviewArmed } = await import('./stepBack');
+    const seen: boolean[] = [];
+    const stopWatching = onStepPreviewDrawable((on) => seen.push(on));
+    const first = onStepPreviewArmed(() => {});
+    const second = onStepPreviewArmed(() => {});
+    first();
+    second();
+    stopWatching();
+    onStepPreviewArmed(() => {})();
+    expect(seen).toEqual([false, true, false]);
   });
 });

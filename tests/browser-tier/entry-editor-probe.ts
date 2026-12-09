@@ -451,9 +451,11 @@ async function within<T>(get: () => T | null | undefined, ms: number): Promise<T
     step mounted for the drawing and mounted again on release shows as two.
     `ahead` waits for the step Back leads to first; without it the gesture
     starts the moment the step has arrived. Before the bridge is connected,
-    as on the web, nothing is mounted ahead. */
+    as on the web, nothing is mounted ahead; once it connects, the step behind
+    is mounted ahead without waiting for a step change. */
 async function backGestures(): Promise<{
   aheadOnTheWeb: boolean;
+  aheadOnceConnected: boolean;
   aheadHidden: { inert: boolean; ariaHidden: boolean; visibility: string; height: number; focusable: boolean; stageHeightIsStep: boolean } | null;
   commit: StepBackCase;
   cancel: StepBackCase;
@@ -506,6 +508,7 @@ async function backGestures(): Promise<{
     await toStepWith(target, '[data-editor-section="tags"]');
     const aheadOnTheWeb = !!(await ahead());
     disconnect = connectStepPreview(bridge, { isGateActive: () => false, hasActiveOverlay: () => false });
+    const aheadOnceConnected = !!(await ahead());
     await toStepWith(target, '[data-editor-section="body"]');
     observer.observe(target.querySelector('.entry-stage')!, { childList: true });
 
@@ -537,7 +540,7 @@ async function backGestures(): Promise<{
     await settledOn('today');
     await frames(4);
     const backKey = { mountsTotal: added, after: stepBackLeftover(target) };
-    return { aheadOnTheWeb, aheadHidden, commit, cancel, commitAtOnce, backKey };
+    return { aheadOnTheWeb, aheadOnceConnected, aheadHidden, commit, cancel, commitAtOnce, backKey };
   } finally {
     disconnect?.();
     observer.disconnect();

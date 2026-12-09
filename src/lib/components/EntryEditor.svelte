@@ -77,7 +77,7 @@
   import { moodToApply } from '$lib/components/seedMoodArrival';
   import { cssPart, footContinue, stepScrub, stepTravel } from '$lib/motion/entryStep';
   import type { ScrubPart, StepScrub } from '$lib/motion/entryStep';
-  import { armStepPreview, canDrawStepPreview, registerStepBack } from '$lib/navigation/stepBack';
+  import { armStepPreview, onStepPreviewDrawable, registerStepBack } from '$lib/navigation/stepBack';
   import { focusNamedTarget } from '$lib/navigation/arrivalFocus';
   import { collapse, crossfade, disclose, discloseWidth, resize } from '$lib/motion/reveal';
   import { EASE_OUT, motionDuration, scrollBehavior } from '$lib/motion/tokens';
@@ -981,14 +981,14 @@
      the step it lands on is a new mount with its own intro. */
   let aheadStep = $state<EntryStep | null>(null);
   let stageGen = $state(0);
+  let canDrawPreview = $state(false);
+  onMount(() => onStepPreviewDrawable((on) => (canDrawPreview = on)));
   let stage = $derived([
     ...(aheadStep && aheadStep !== step ? [{ key: `${aheadStep}:${stageGen}`, name: aheadStep, ahead: true }] : []),
     { key: `${step}:${stageGen}`, name: step, ahead: false }
   ]);
   $effect(() => {
-    // Read first, so a step change reruns this while nothing can draw the gesture yet.
-    const behind = stepBehind;
-    const want = stepped && canDrawStepPreview() ? behind : null;
+    const want = stepped && canDrawPreview ? stepBehind : null;
     if (want === aheadStep) return;
     if (want === null) {
       aheadStep = null;
