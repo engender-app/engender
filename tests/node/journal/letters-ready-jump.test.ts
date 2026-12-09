@@ -115,8 +115,8 @@ describe('Localization keys for ready letters jump', () => {
   });
 
   it('includes count placeholder and readable copy', () => {
-    expect(enMessages.letters_ready_jump).toContain('{count}');
-    expect(plMessages.letters_ready_jump).toContain('{count}');
+    expect(enMessages.letters_ready_jump).toContain('{{count}}');
+    expect(plMessages.letters_ready_jump).toContain('{{count}}');
     expect(enMessages.letters_ready_jump).toMatch(/Ready to read/i);
     expect(plMessages.letters_ready_jump).toMatch(/Do przeczytania/i);
   });

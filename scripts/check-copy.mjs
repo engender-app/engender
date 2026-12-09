@@ -14,7 +14,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'svelte/compiler';
-import { isSerialized, serializeCatalogue } from './catalogue.mjs';
+import { isSerialized, pluralPart, serializeCatalogue } from './catalogue.mjs';
 
 const BASELINE = 'messages/untranslated-literals.txt';
 const CATALOGUES = ['messages/en.json', 'messages/pl.json'];
@@ -47,6 +47,14 @@ const GENDERED_READER_ENDINGS = ['łaś', 'łeś', 'łabyś', 'łbyś'];
  * purpose - see the file header.
  */
 const GENDERED_READER_ADJECTIVES = new Set(['dumna', 'zauważona']);
+
+/**
+ * Polish keys the reader check flags wrongly: the word agrees with a noun in the
+ * sentence, not with the reader. Every entry needs a reason.
+ */
+const GENDERED_ALLOW = new Map([
+  ['effects_axis_summary_one', '"zauważona" agrees with "zmiana", the counted change']
+]);
 
 /**
  * Catalogue keys the text scan below cannot see a caller for, kept anyway.
@@ -86,13 +94,16 @@ export function catalogueProblems(en, pl) {
   return missingKeyFindings(en, pl).map(({ message }) => message);
 }
 
+/** The messages a catalogue holds: a plural group counts once, under its base key.
+ * @param {Record<string, unknown>} catalogue @returns {string[]} */
+function messageKeys(catalogue) {
+  return [...new Set(Object.keys(catalogue).map((key) => pluralPart(key).base))];
+}
+
 /** @param {Record<string, unknown>} en @param {Record<string, unknown>} pl */
 function missingKeyFindings(en, pl) {
-  // The inlang schema pointer sits alongside the messages and is not one.
-  /** @type {(catalogue: Record<string, unknown>) => string[]} */
-  const keys = (catalogue) => Object.keys(catalogue).filter((key) => !key.startsWith('$'));
-  const enKeys = keys(en);
-  const plKeys = keys(pl);
+  const enKeys = messageKeys(en);
+  const plKeys = messageKeys(pl);
 
   return [
     ...enKeys.filter((key) => !plKeys.includes(key)).map((key) => ({ key, message: `${key} is missing from messages/pl.json` })),
@@ -142,7 +153,7 @@ export function genderedReaderProblems(pl) {
 function genderedReaderFindings(pl) {
   const problems = [];
   for (const [key, value] of Object.entries(pl)) {
-    if (key.startsWith('$') || typeof value !== 'string') continue;
+    if (typeof value !== 'string' || GENDERED_ALLOW.has(key)) continue;
     const words = value.match(/\p{L}+/gu) ?? [];
     for (const word of words) {
       const lower = word.toLowerCase();
@@ -204,8 +215,8 @@ export function deadKeyProblems(catalogue, referenced, allowList) {
 /** @param {Record<string, unknown>} catalogue @param {Set<string>} referenced
  * @param {Map<string, string>} allowList */
 function deadKeyFindings(catalogue, referenced, allowList) {
-  return Object.keys(catalogue)
-    .filter((key) => !key.startsWith('$') && !referenced.has(key) && !allowList.has(key))
+  return messageKeys(catalogue)
+    .filter((key) => !referenced.has(key) && !allowList.has(key))
     .map((key) => ({ key, message: `${key} is in the catalogues but nothing calls m.${key} or messages.${key}` }));
 }
 
@@ -221,7 +232,7 @@ export function catalogueFindings(en, pl, referenced) {
 }
 
 /**
- * Entries of messages/copy-coverage-50.json that point at nothing: a key the
+ * Entries of messages/copy-coverage-50.json that point at nothing: a message the
  * catalogue no longer has, or a source file that is gone or no longer names
  * the key. The file only feeds the strings page, so a stale entry misleads
  * a reader and nothing else, which is why it is easy to leave behind.
@@ -234,8 +245,9 @@ export function catalogueFindings(en, pl, referenced) {
 export function coverageProblems(coverage, catalogue, readSource) {
   /** @type {string[]} */
   const problems = [];
+  const keys = new Set(messageKeys(catalogue));
   for (const [key, entry] of Object.entries(coverage)) {
-    if (!(key in catalogue)) {
+    if (!keys.has(key)) {
       problems.push(`copy-coverage-50.json lists ${key}, which messages/en.json no longer has`);
       continue;
     }

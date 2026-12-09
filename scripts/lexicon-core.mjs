@@ -11,7 +11,8 @@ export const PHRASE_SLOTS = { en: ['base'], pl: ['base'] };
 /** @param {{ kind: string }} term @param {'en' | 'pl'} locale */
 export const slotsOf = (term, locale) => (term.kind === 'noun' ? NOUN_SLOTS : PHRASE_SLOTS)[locale];
 
-/** Every editable text of a catalogue value: a plain string or match forms.
+/** Every editable text of a catalogue value: a plain string, or the forms of
+ * a plural message (`[{ match: { one, few, ... } }]`, see groupCatalogue).
  * @param {unknown} value @returns {{ variant: number | null, form: string | null, text: string }[]} */
 export function fields(value) {
   if (typeof value === 'string') return [{ variant: null, form: null, text: value }];
@@ -23,7 +24,7 @@ export function fields(value) {
 const escape = (/** @type {string} */ text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const LETTER = '[\\p{L}\\p{N}_]';
 
-/** Whole-word occurrences of `forms` in `text`, skipping `{placeholder}`
+/** Whole-word occurrences of `forms` in `text`, skipping `{{placeholder}}`
  * spans. Longer forms win where two overlap. Case-insensitive unless `exact`.
  * @param {string} text @param {string[]} forms @param {boolean} [exact] */
 export function findForms(text, forms, exact = false) {

@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { get, request } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
 import { serializeCatalogue } from '../../../scripts/catalogue.mjs';
-import { createStringsServer, readStrings, writeReviews, writeString } from '../../../scripts/strings.mjs';
+import { createStringsServer, fromInlang, migrateReviews, readStrings, removeString, writeReviews, writeString } from '../../../scripts/strings.mjs';
+import { createHash } from 'node:crypto';
 
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
@@ -19,17 +20,13 @@ function fixture() {
     greeting: { owner: 38 }, readings: { owner: 39 }
   }));
   const en = {
-    $schema: 'schema', greeting: 'Hello', missing: 'Only English', orphan: 'Unused',
-    readings: [{ declarations: ['input count'], selectors: ['countPlural'], match: {
-      'countPlural=one': 'One reading', 'countPlural=other': '{count} readings'
-    } }]
+    greeting: 'Hello', missing: 'Only English', orphan: 'Unused',
+    readings_one: 'One reading', readings_other: '{{count}} readings'
   };
   const pl = {
-    $schema: 'schema', greeting: 'Dzień dobry', orphan: 'Zapisałaś',
-    readings: [{ declarations: ['input count'], selectors: ['countPlural'], match: {
-      'countPlural=one': 'Jeden odczyt', 'countPlural=few': '{count} odczyty',
-      'countPlural=many': '{count} odczytów', 'countPlural=other': '{count} odczytu'
-    } }]
+    greeting: 'Dzień dobry', orphan: 'Zapisałaś',
+    readings_one: 'Jeden odczyt', readings_few: '{{count}} odczyty',
+    readings_many: '{{count}} odczytów', readings_other: '{{count}} odczytu'
   };
   writeFileSync(join(root, 'messages/en.json'), serializeCatalogue(en));
   writeFileSync(join(root, 'messages/pl.json'), serializeCatalogue(pl));
@@ -107,9 +104,9 @@ describe('strings read/write', () => {
       file: 'src/page.ts', line, href: `vscode://file${root}/src/page.ts:${line}`
     })));
     expect(greeting.findings).toEqual([]);
-    expect(Object.keys(rows.find((row) => row.key === 'readings')!.pl[0].match)).toEqual([
-      'countPlural=one', 'countPlural=few', 'countPlural=many', 'countPlural=other'
-    ]);
+    // One row per message: Polish shows four forms, English two.
+    expect(Object.keys(rows.find((row) => row.key === 'readings')!.pl[0].match)).toEqual(['one', 'few', 'many', 'other']);
+    expect(Object.keys(rows.find((row) => row.key === 'readings')!.en[0].match)).toEqual(['one', 'other']);
     expect(rows.find((row) => row.key === 'missing')!.findings).toContain('missing is missing from messages/pl.json');
     expect(rows.find((row) => row.key === 'orphan')!.findings).toEqual([
       'orphan genders the reader: "Zapisałaś" in messages/pl.json',
@@ -131,10 +128,10 @@ describe('strings read/write', () => {
     writeString(root, plainEdit());
     expect(readFileSync(enFile, 'utf8')).toBe(enBefore.replace('"greeting": "Hello"', '"greeting": "Welcome"'));
     expect(readFileSync(plFile, 'utf8')).toBe(plBefore);
-    writeString(root, { locale: 'pl', key: 'readings', variant: 0, form: 'countPlural=few',
-      previous: '{count} odczyty', text: 'Odczyty: {count}' });
+    writeString(root, { locale: 'pl', key: 'readings', variant: 0, form: 'few',
+      previous: '{{count}} odczyty', text: 'Odczyty: {{count}}' });
     expect(readFileSync(plFile, 'utf8')).toBe(plBefore.replace(
-      '"countPlural=few": "{count} odczyty"', '"countPlural=few": "Odczyty: {count}"'
+      '"readings_few": "{{count}} odczyty"', '"readings_few": "Odczyty: {{count}}"'
     ));
     expect(readFileSync(enFile, 'utf8')).toBe(enBefore.replace('"greeting": "Hello"', '"greeting": "Welcome"'));
     const changes = readStrings(root).filter((row) => row.change);
@@ -142,8 +139,8 @@ describe('strings read/write', () => {
       { key: 'greeting', change: 'changed' }, { key: 'readings', change: 'changed' }
     ]);
     const readings = changes.find((row) => row.key === 'readings')!;
-    expect(readings.previous.pl[0].match['countPlural=few']).toBe('{count} odczyty');
-    expect(readings.pl[0].match['countPlural=few']).toBe('Odczyty: {count}');
+    expect(readings.previous.pl[0].match.few).toBe('{{count}} odczyty');
+    expect(readings.pl[0].match.few).toBe('Odczyty: {{count}}');
   });
 
   it('preserves independent edits and rejects a stale same-field save', () => {
@@ -159,8 +156,10 @@ describe('strings read/write', () => {
   it.each([
     { locale: '../pl' }, { key: '$schema' }, { key: 'new_key' }, { key: '__proto__' },
     { text: null }, { previous: null }, { variant: 0 },
-    { key: 'readings', variant: 0, form: 'countPlural=few' },
-    { key: 'readings', variant: -1, form: 'countPlural=one' }
+    { key: 'readings', variant: 0, form: 'few' },
+    { key: 'readings', variant: -1, form: 'one' },
+    { key: 'readings', variant: 0, form: 'one_other' },
+    { key: 'readings_one', previous: 'One reading' }, { key: 'readings' }
   ])('rejects invalid edits without changing bytes: %j', (edit) => {
     const root = fixture();
     const before = readFileSync(join(root, 'messages/en.json'), 'utf8');
@@ -175,6 +174,84 @@ describe('strings read/write', () => {
     expect(readStrings(root).find((row) => row.key === 'greeting')!.findings).toEqual([
       'greeting genders the reader: "Zapisałaś" in messages/pl.json'
     ]);
+  });
+});
+
+describe('a plural message', () => {
+  it('is removed with every form in both languages', () => {
+    const root = fixture();
+    for (const [locale, forms] of [['en', ['one', 'other']], ['pl', ['one', 'few', 'many', 'other']]] as const) {
+      const file = join(root, `messages/${locale}.json`);
+      const catalogue = JSON.parse(readFileSync(file, 'utf8'));
+      for (const form of forms) catalogue[`spare_${form}`] = `${locale} ${form}`;
+      writeFileSync(file, serializeCatalogue(catalogue));
+    }
+    const spare = readStrings(root).find((row) => row.key === 'spare')!;
+    expect(Object.keys(spare.pl[0].match)).toEqual(['one', 'few', 'many', 'other']);
+    removeString(root, { key: 'spare', en: spare.en, pl: spare.pl });
+    for (const locale of ['en', 'pl']) {
+      expect(Object.keys(JSON.parse(readFileSync(join(root, `messages/${locale}.json`), 'utf8'))).filter((key) => key.startsWith('spare')))
+        .toEqual([]);
+    }
+  });
+});
+
+describe('a branch point from before the i18next format', () => {
+  const oldPlural = (input: string, forms: Record<string, string>) => [{
+    declarations: [`input ${input}`, `local ${input}Plural = ${input}: plural`], selectors: [`${input}Plural`],
+    match: Object.fromEntries(Object.entries(forms).map(([form, text]) => [`${input}Plural=${form}`, text]))
+  }];
+  const old = {
+    en: { $schema: 'schema', orphan: 'Unused', greeting: 'Hello {name}', readings: oldPlural('n', { one: 'One reading', other: '{n} readings' }) },
+    pl: { $schema: 'schema', orphan: 'Zapisałaś', greeting: 'Cześć {name}', readings: oldPlural('n', { one: 'Jeden odczyt', few: '{n} odczyty', many: '{n} odczytów', other: '{n} odczytu' }) }
+  };
+  const now = {
+    en: { orphan: 'Unused', greeting: 'Hello {{name}}', readings_one: 'One reading', readings_other: '{{count}} readings' },
+    pl: { orphan: 'Zapisałaś', greeting: 'Cześć {{name}}', readings_one: 'Jeden odczyt', readings_few: '{{count}} odczyty',
+      readings_many: '{{count}} odczytów', readings_other: '{{count}} odczytu' }
+  };
+  const write = (root: string, files: Record<'en' | 'pl', Record<string, unknown>>, text: (catalogue: Record<string, unknown>) => string) => {
+    for (const locale of ['en', 'pl'] as const) writeFileSync(join(root, `messages/${locale}.json`), text(files[locale]));
+    commit(root, 'Catalogues');
+  };
+  function converted() {
+    const root = fixture();
+    write(root, old, (catalogue) => JSON.stringify(catalogue, null, 2) + '\n');
+    execFileSync('git', ['-C', root, 'branch', 'before']);
+    execFileSync('git', ['-C', root, 'checkout', '-qb', 'convert']);
+    write(root, now, serializeCatalogue);
+    return root;
+  }
+
+  it('compares by words, not by format', () => {
+    const root = converted();
+    expect(readStrings(root).filter((row) => row.change).map((row) => row.key)).toEqual([]);
+    writeString(root, { locale: 'pl', key: 'readings', variant: 0, form: 'many', previous: '{{count}} odczytów', text: '{{count}} razy' });
+    const changed = readStrings(root).filter((row) => row.change);
+    expect(changed.map((row) => row.key)).toEqual(['readings']);
+    expect(changed[0].previous.pl[0].match.many).toBe('{{count}} odczytów');
+  });
+
+  it('carries an approval over when the words did not change, and only then', () => {
+    const root = converted();
+    const hash = (en: unknown, pl: unknown) => createHash('sha256').update(JSON.stringify([en, pl])).digest('hex');
+    mkdirSync(join(root, '.scratch'));
+    writeFileSync(join(root, '.scratch/copy-review.json'), JSON.stringify({
+      greeting: hash(old.en.greeting, old.pl.greeting), readings: hash(old.en.readings, old.pl.readings),
+      orphan: hash('Unused', 'Zapisałaś')
+    }));
+    // Text with no placeholder hashes the same in both formats and needs nothing.
+    expect(readStrings(root).filter((row) => row.reviewed).map((row) => row.key)).toEqual(['orphan']);
+    writeString(root, { locale: 'en', key: 'orphan', variant: null, form: null, previous: 'Unused', text: 'Reworded' });
+    expect(migrateReviews(root, 'before')).toEqual({ approved: 3, carried: 2 });
+    expect(readStrings(root).filter((row) => row.reviewed).map((row) => row.key)).toEqual(['greeting', 'readings']);
+  });
+});
+
+describe('fromInlang', () => {
+  it('turns the select message into a key per icon, hyphens as underscores', () => {
+    const select = [{ selectors: ['icon'], match: { 'icon=book-open': 'Book', 'icon=*': 'Unavailable' } }];
+    expect(fromInlang({ $schema: 'x', tag_icon_name: select })).toEqual({ tag_icon_book_open: 'Book', tag_icon_unavailable: 'Unavailable' });
   });
 });
 
@@ -257,8 +334,8 @@ describe('copy review memory', () => {
     const root = fixture();
     writeReviews(root, { keys: readStrings(root), reviewed: true });
     writeString(root, plainEdit());
-    writeString(root, { locale: 'pl', key: 'readings', variant: 0, form: 'countPlural=few',
-      previous: '{count} odczyty', text: 'Odczyty: {count}' });
+    writeString(root, { locale: 'pl', key: 'readings', variant: 0, form: 'few',
+      previous: '{{count}} odczyty', text: 'Odczyty: {{count}}' });
     expect(readStrings(root).filter((row) => !row.reviewed).map((row) => row.key)).toEqual(['greeting', 'readings']);
   });
 
@@ -274,7 +351,7 @@ describe('copy review memory', () => {
 
   it.each([null, {}, { reviewed: true, keys: [] }, { reviewed: 'yes', keys: [] },
     { reviewed: true, keys: [null] }, { reviewed: true, keys: [{ key: '__proto__' }] },
-    { reviewed: true, keys: [{ key: '$schema' }] }, { reviewed: true, keys: [{ key: 'unknown' }] }
+    { reviewed: true, keys: [{ key: '$schema' }] }, { reviewed: true, keys: [{ key: 'readings_one' }] }, { reviewed: true, keys: [{ key: 'unknown' }] }
   ])('rejects invalid review requests: %j', (review) => {
     const root = fixture();
     expect(() => writeReviews(root, review)).toThrow();

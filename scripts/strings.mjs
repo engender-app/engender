@@ -6,7 +6,7 @@ import { networkInterfaces } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import { serializeCatalogue } from './catalogue.mjs';
+import { PLURAL_CATEGORIES, pluralPart, serializeCatalogue } from './catalogue.mjs';
 import { catalogueFindings, collectReferenceSites, copySourceFiles } from './check-copy.mjs';
 import { isOutside, readOutside, replaceOutside } from './strings-outside.mjs';
 import { lexiconProblem } from './lexicon-core.mjs';
@@ -54,6 +54,59 @@ function readReviews(root) {
 /** @param {unknown} en @param {unknown} pl */
 const revision = (en, pl) => createHash('sha256').update(JSON.stringify([en, pl])).digest('hex');
 
+/** One entry per message: a plural group's forms (`n_one`, `n_other`, ...)
+ * come together as `[{ match: { one, other } }]`, which is the shape the page
+ * edits; every other key stays a string.
+ * @param {Record<string, string>} catalogue
+ * @returns {Record<string, any>} */
+export function groupCatalogue(catalogue) {
+  /** @type {Record<string, any>} */
+  const grouped = {};
+  for (const [key, text] of Object.entries(catalogue)) {
+    const { base, category } = pluralPart(key);
+    if (category === null) grouped[key] = text;
+    else (grouped[base] ??= [{ match: {} }])[0].match[category] = text;
+  }
+  return grouped;
+}
+
+/** A catalogue in the old inlang message format, as the same words in the new
+ * flat i18next shape, so a branch point from before the format change still
+ * compares by words. Plural inputs were named `n`, `days` or `count`; they are
+ * `count` now, and the one select message, `tag_icon_name`, became a key per
+ * icon (`tag_icon_leaf`) plus `tag_icon_unavailable` for its catch-all.
+ * Delete this once no branch the tool compares against predates that change.
+ * @param {Record<string, any>} old @returns {Record<string, string>} */
+export function fromInlang(old) {
+  /** @type {Record<string, string>} */
+  const flat = {};
+  for (const [key, value] of Object.entries(old)) {
+    if (key.startsWith('$')) continue;
+    if (typeof value === 'string') { flat[key] = value.replace(/\{([^{}]+)\}/g, '{{$1}}'); continue; }
+    const input = value[0].selectors[0].replace(/Plural$/, '');
+    for (const [form, text] of Object.entries(/** @type {Record<string, string>} */ (value[0].match))) {
+      const [selector, option] = form.split('=');
+      const name = selector.endsWith('Plural') ? `${key}_${option}`
+        : option === '*' ? 'tag_icon_unavailable' : `tag_icon_${option.replaceAll('-', '_')}`;
+      flat[name] = text.replace(/\{([^{}]+)\}/g, (_, variable) => `{{${variable === input ? 'count' : variable}}}`);
+    }
+  }
+  return flat;
+}
+
+/** The catalogue file as stored, from the disk or from a git ref.
+ * @param {string} root @param {string} locale @param {string | null} [ref]
+ * @returns {Record<string, any>} */
+const readRaw = (root, locale, ref = null) => JSON.parse(ref
+  ? execFileSync('git', ['show', `${ref}:messages/${locale}.json`], { cwd: root, encoding: 'utf8' })
+  : readFileSync(join(root, `messages/${locale}.json`), 'utf8'));
+
+/** @param {string} root @param {string} locale @param {string | null} [ref] git ref to read instead of the disk */
+function readCatalogue(root, locale, ref = null) {
+  const catalogue = readRaw(root, locale, ref);
+  return groupCatalogue('$schema' in catalogue ? fromInlang(catalogue) : catalogue);
+}
+
 /** @param {string} file @param {string} text */
 function writeAtomic(file, text) {
   const temporary = join(dirname(file), `.strings-${randomUUID()}.tmp`);
@@ -68,8 +121,8 @@ export function writeReviews(root, review) {
   if (!review || typeof review !== 'object') throw new RequestError(400, 'Invalid review.');
   const { reviewed, keys } = /** @type {{ reviewed?: unknown, keys?: unknown }} */ (review);
   if (typeof reviewed !== 'boolean' || !Array.isArray(keys) || !keys.length) throw new RequestError(400, 'Invalid review.');
-  const en = JSON.parse(readFileSync(join(root, 'messages/en.json'), 'utf8'));
-  const pl = JSON.parse(readFileSync(join(root, 'messages/pl.json'), 'utf8'));
+  const en = readCatalogue(root, 'en');
+  const pl = readCatalogue(root, 'pl');
   const approved = readReviews(root);
   const outside = readOutside(root);
   for (const entry of keys) {
@@ -92,18 +145,42 @@ export function writeReviews(root, review) {
   writeAtomic(file, JSON.stringify(approved, null, 2) + '\n');
 }
 
+/** One-off, for the move to the i18next format: that change rewrote placeholders
+ * and plural messages, so every approval of such a message stopped matching
+ * though its words did not change. For each approved key whose approval fits
+ * the catalogues at `ref` (before the change) and whose words are the same
+ * now, record the approval again under today's format. Anything else is left
+ * as it is, so a renamed or reworded message stays unreviewed.
+ * @param {string} root @param {string} ref
+ * @returns {{ approved: number, carried: number }} */
+export function migrateReviews(root, ref) {
+  const approved = readReviews(root);
+  const raw = { en: readRaw(root, 'en', ref), pl: readRaw(root, 'pl', ref) };
+  const [oldEn, oldPl, en, pl] = [readCatalogue(root, 'en', ref), readCatalogue(root, 'pl', ref), readCatalogue(root, 'en'), readCatalogue(root, 'pl')];
+  let carried = 0;
+  for (const [key, value] of Object.entries(approved)) {
+    if (value !== revision(raw.en[key] ?? null, raw.pl[key] ?? null) || (en[key] ?? pl[key]) === undefined ||
+        !isDeepStrictEqual([oldEn[key], oldPl[key]], [en[key], pl[key]])) continue;
+    approved[key] = revision(en[key] ?? null, pl[key] ?? null);
+    carried++;
+  }
+  writeAtomic(join(root, REVIEW_FILE), JSON.stringify(approved, null, 2) + '\n');
+  return { approved: Object.keys(approved).length, carried };
+}
+
 /** @param {string} root */
 export function readStrings(root = ROOT) {
-  const en = JSON.parse(readFileSync(join(root, 'messages/en.json'), 'utf8'));
-  const pl = JSON.parse(readFileSync(join(root, 'messages/pl.json'), 'utf8'));
+  const en = readCatalogue(root, 'en');
+  const pl = readCatalogue(root, 'pl');
   const approved = readReviews(root);
   const removals = readRemovals(root);
   const coverage = JSON.parse(readFileSync(join(root, 'messages/copy-coverage-50.json'), 'utf8'));
   const base = execFileSync('git', ['merge-base', 'HEAD', 'main'], { cwd: root, encoding: 'utf8' }).trim();
-  const previousEn = JSON.parse(execFileSync('git', ['show', `${base}:messages/en.json`], { cwd: root, encoding: 'utf8' }));
-  const previousPl = JSON.parse(execFileSync('git', ['show', `${base}:messages/pl.json`], { cwd: root, encoding: 'utf8' }));
+  const previousEn = readCatalogue(root, 'en', base);
+  const previousPl = readCatalogue(root, 'pl', base);
   const sites = collectReferenceSites(copySourceFiles(root));
-  const findings = catalogueFindings(en, pl, new Set(sites.keys()));
+  const findings = catalogueFindings(readRaw(root, 'en'), readRaw(root, 'pl'), new Set(sites.keys()))
+    .map((finding) => ({ ...finding, key: pluralPart(finding.key).base }));
   const site = (/** @type {{ file: string, line: number }} */ { file, line }) => ({
     file, line, href: `vscode://file${pathToFileURL(join(root, file)).pathname}:${line}`
   });
@@ -157,24 +234,18 @@ export function writeString(root, edit) {
     return;
   }
   const file = join(root, `messages/${locale}.json`);
-  const catalogue = JSON.parse(readFileSync(file, 'utf8'));
-  if (!Object.hasOwn(catalogue, key)) throw new RequestError(400, 'Key does not exist.');
-  let target = catalogue;
-  let field = key;
-  if (typeof catalogue[key] === 'string') {
-    if (variant !== null || form !== null) throw new RequestError(400, 'Plain values have no form.');
-  } else {
-    if (!Array.isArray(catalogue[key]) || typeof variant !== 'number' || !Number.isInteger(variant) ||
-        typeof form !== 'string' || !catalogue[key][variant]?.match ||
-        !Object.hasOwn(catalogue[key][variant].match, form)) {
-      throw new RequestError(400, 'Form does not exist.');
-    }
-    target = catalogue[key][variant].match;
-    field = form;
+  const catalogue = readRaw(root, locale);
+  if (pluralPart(key).category !== null) throw new RequestError(400, 'Key does not exist.');
+  // A plural message is one row of the page, with one form per plural key.
+  const field = form === null ? key : `${key}_${form}`;
+  if (form === null && variant !== null) throw new RequestError(400, 'Plain values have no form.');
+  if (form !== null && (variant !== 0 || typeof form !== 'string' || !PLURAL_CATEGORIES.includes(form))) {
+    throw new RequestError(400, 'Form does not exist.');
   }
-  if (typeof target[field] !== 'string') throw new RequestError(400, 'Value is not editable text.');
-  if (target[field] !== previous) throw new RequestError(409, 'Value changed on disk. Reload before saving.');
-  target[field] = text;
+  if (!Object.hasOwn(catalogue, field)) throw new RequestError(400, form === null ? 'Key does not exist.' : 'Form does not exist.');
+  if (typeof catalogue[field] !== 'string') throw new RequestError(400, 'Value is not editable text.');
+  if (catalogue[field] !== previous) throw new RequestError(409, 'Value changed on disk. Reload before saving.');
+  catalogue[field] = text;
   writeAtomic(file, serializeCatalogue(catalogue));
 }
 
@@ -209,7 +280,7 @@ export function removeString(root, removal) {
     throw new RequestError(400, 'Only message catalogue keys can be removed.');
   }
   const files = ['en', 'pl'].map((locale) => join(root, `messages/${locale}.json`));
-  const [en, pl] = files.map((file) => JSON.parse(readFileSync(file, 'utf8')));
+  const [en, pl] = ['en', 'pl'].map((locale) => readCatalogue(root, locale));
   if (!Object.hasOwn(en, key) && !Object.hasOwn(pl, key)) throw new RequestError(400, 'Key does not exist.');
   if (!isDeepStrictEqual(shownEn, en[key] ?? null) || !isDeepStrictEqual(shownPl, pl[key] ?? null)) {
     throw new RequestError(409, `Copy changed for ${key}. Reload before removing.`);
@@ -224,10 +295,11 @@ export function removeString(root, removal) {
     writeAtomic(file, JSON.stringify(queue, null, 2) + '\n');
     return { queued: true, uses: used.length };
   }
-  delete en[key];
-  delete pl[key];
-  writeAtomic(files[0], serializeCatalogue(en));
-  writeAtomic(files[1], serializeCatalogue(pl));
+  ['en', 'pl'].forEach((locale, at) => {
+    const catalogue = readRaw(root, locale);
+    for (const name of Object.keys(catalogue)) if (pluralPart(name).base === key) delete catalogue[name];
+    writeAtomic(files[at], serializeCatalogue(catalogue));
+  });
   const approved = readReviews(root);
   if (Object.hasOwn(approved, key)) {
     delete approved[key];
@@ -328,6 +400,12 @@ export function createStringsServer(root = ROOT, { key = null } = {}) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv[2] === 'migrate-reviews') {
+    if (!process.argv[3]) { console.error('Usage: node scripts/strings.mjs migrate-reviews <ref from before the i18next change>'); process.exit(1); }
+    const { approved, carried } = migrateReviews(ROOT, process.argv[3]);
+    console.log(`${carried} of ${approved} approvals carried over.`);
+    process.exit(0);
+  }
   // `--lan`: reachable from a phone at a fixed port, behind a key kept in
   // .scratch so a restart does not log the phone out.
   const lan = process.argv.includes('--lan');

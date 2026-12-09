@@ -190,7 +190,7 @@ describe('catalogued app names', () => {
     });
 
     it(`${locale}: every named sentence receives the wordmark at its call site`, () => {
-      const keys = Object.keys(catalogue).filter(key => catalogue[key].includes('{appName}'));
+      const keys = Object.keys(catalogue).filter(key => catalogue[key].includes('{{appName}}'));
       expect(keys.length).toBeGreaterThan(0);
       for (const key of keys) {
         const uses = sources.flatMap(({ path, text }) => [...text.matchAll(new RegExp(`m\\.${key}\\b`, 'g'))]

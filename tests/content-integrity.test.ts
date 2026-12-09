@@ -42,7 +42,6 @@ describe('red-team K1: crisis and support resources are pinned', () => {
 /** Message key -> the exact matches it may carry. Vetted 2026-12-08: every
     match in en.json and pl.json today. */
 const MESSAGE_ALLOWLIST: Record<string, string[]> = {
-  $schema: ['https://inlang.com/schema/inlang-message-format'],
   roadmap_sources_pl: ['tranzycja.pl', 'gov.pl'],
   clinician_summary_dob_placeholder: ['1995-04-12']
 };

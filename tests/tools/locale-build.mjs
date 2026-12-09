@@ -128,7 +128,7 @@ try {
       const csv = `full_date,date,weekday,time,mood,activities,note_title,note\n2026-01-15,January 15,Thursday,09:00,Rad,${other.tag_a_exercise},,locale proof`;
       await (await chooser).setFiles({ name: 'opposite-language.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
       await page.waitForSelector('[data-confirm-daylio]');
-      const expected = messages.daylio_tag_counts.replace('{matched}', '1').replace('{new}', '0');
+      const expected = messages.daylio_tag_counts.replace('{{matched}}', '1').replace('{{new}}', '0');
       assert.ok((await page.locator('[data-sheet]').innerText()).includes(expected));
       passed(`${offline ? 'offline' : 'online'} ${locale} import matches opposite-language built-in tag`);
     }
