@@ -48,10 +48,16 @@ public class PhotosPlugin extends Plugin {
         before a token for that file is ever handed out. */
     private static final long DOCUMENT_SIZE_CEILING = 25L * 1024 * 1024;
     static final long PHOTO_SIZE_CEILING = 50L * 1024 * 1024;
+    /** videoNotes/limits.ts's VIDEO_SIZE_CEILING: a stored note's first
+        minute, checked before it is read. */
+    static final long VIDEO_SIZE_CEILING = 50L * 1024 * 1024;
+    /** How much of a picked video is copied to cache to be cut. */
+    private static final long VIDEO_SOURCE_CEILING = 1024L * 1024 * 1024;
 
     @Override
     public void load() {
         CameraCapture.cancel(getContext());
+        VideoCapture.cancel(getContext());
     }
 
     /**
@@ -106,6 +112,50 @@ public class PhotosPlugin extends Plugin {
     private void cameraPermissionResult(PluginCall call) {
         if (getPermissionState("camera") == PermissionState.GRANTED) captureImage(call);
         else call.reject("camera permission denied");
+    }
+
+    /** A video note through the system camera app, as {@link #captureImage}
+        takes a photo: the app declares CAMERA, so the system will not start
+        another app's camera for it until that is granted. */
+    @PluginMethod
+    public void captureVideo(PluginCall call) {
+        if (getPermissionState("camera") != PermissionState.GRANTED) {
+            requestPermissionForAlias("camera", call, "videoCameraPermissionResult");
+            return;
+        }
+        Intent intent = new Intent(MediaStore.ACTION_VIDEO_CAPTURE);
+        if (intent.resolveActivity(getContext().getPackageManager()) == null) {
+            call.reject("camera unavailable");
+            return;
+        }
+        try {
+            startActivityForResult(call, VideoCapture.prepare(getContext()), "capturedVideo");
+        } catch (Exception e) {
+            VideoCapture.cancel(getContext());
+            call.reject(message(e), e);
+        }
+    }
+
+    @PermissionCallback
+    private void videoCameraPermissionResult(PluginCall call) {
+        if (getPermissionState("camera") == PermissionState.GRANTED) captureVideo(call);
+        else call.reject("camera permission denied");
+    }
+
+    /** A video the person already has, cut to its first minute here rather than
+        in the page, where a cut means playing the clip through in real time. */
+    @PluginMethod
+    public void pickVideo(PluginCall call) {
+        Intent intent;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent = new Intent(MediaStore.ACTION_PICK_IMAGES);
+            intent.setType("video/*");
+        } else {
+            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("video/*");
+        }
+        openPicker(call, intent, "pickedVideo");
     }
 
     /**
@@ -190,6 +240,54 @@ public class PhotosPlugin extends Plugin {
             call.reject(PhotoFiles.message(e));
         } finally {
             CameraCapture.cancel(getContext());
+        }
+    }
+
+    @ActivityCallback
+    private void capturedVideo(PluginCall call, ActivityResult activityResult) {
+        if (call == null) {
+            VideoCapture.cancel(getContext());
+            return;
+        }
+        try {
+            JSObject result = new JSObject();
+            if (activityResult == null || activityResult.getResultCode() != Activity.RESULT_OK) {
+                result.put("token", JSObject.NULL);
+            } else {
+                result.put("token", PickedFiles.hold(Collections.singletonList(
+                    PickedFiles.ofBytes(VideoCapture.consume(getContext(), VIDEO_SIZE_CEILING)))).get(0));
+            }
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject(message(e), e);
+        } catch (OutOfMemoryError e) {
+            call.reject(PhotoFiles.message(e));
+        } finally {
+            VideoCapture.cancel(getContext());
+        }
+    }
+
+    @ActivityCallback
+    private void pickedVideo(PluginCall call, ActivityResult activityResult) {
+        if (call == null) return;
+        try {
+            JSObject result = new JSObject();
+            Intent data = activityResult == null || activityResult.getResultCode() != Activity.RESULT_OK
+                ? null : activityResult.getData();
+            Uri uri = data == null ? null : data.getData();
+            if (uri == null) {
+                result.put("token", JSObject.NULL);
+            } else {
+                result.put("token", PickedFiles.hold(Collections.singletonList(PickedFiles.ofBytes(
+                    VideoCapture.consumePicked(getContext(), uri, VIDEO_SOURCE_CEILING, VIDEO_SIZE_CEILING)))).get(0));
+            }
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject(message(e), e);
+        } catch (OutOfMemoryError e) {
+            call.reject(PhotoFiles.message(e));
+        } finally {
+            VideoCapture.cancel(getContext());
         }
     }
 
