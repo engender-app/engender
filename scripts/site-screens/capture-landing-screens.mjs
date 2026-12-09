@@ -31,23 +31,25 @@ const screens = [
 ].filter(() => !only || only === 'tour');
 
 /* One detail per Features cell, shot at the full 432px width of the phone so
-   the screen's own margins frame it: the cell's name, its route, the element
-   the detail starts at, and where it ends - the bottom of the nth match of a
-   selector, so a crop ends on a whole element in both languages however their
-   words wrap, or the start element's own bottom when left out. The page sets
-   each crop in a panel of the app's background, so crops of different heights
-   still line up in a row. Voice is the pitch of every benchmark over time,
-   where the tour shows one pair of takes. */
+   the screen's own margins frame it: the cell's name, its route and the
+   element the detail starts at. Every crop is CROP_HEIGHT tall, the rest of
+   the screen running on below the detail, so the cells' panels on the landing
+   page are all filled with the app rather than padded out to the tallest one.
+   Journal's whole first step is shorter than that, so it starts at the
+   screen's own header.
+   Voice is the pitch of every benchmark over time, where the tour shows one
+   pair of takes. */
 const CROP_MARGIN = 6;
+const CROP_HEIGHT = 580;
 const crops = [
-  ['journal', '/entry/new/today?seedMood=4', '[data-entry-step="today"]'],
-  ['lookback', '/stats', '[data-lookback-readings]', ['[data-reading="body-map"]', 0]],
-  ['hrt', '/care', '[data-care-rail]', ['[data-care-lane]', 1]],
+  ['journal', '/entry/new/today?seedMood=4', '[data-screen-field]'],
+  ['lookback', '/stats', '[data-lookback-readings]'],
+  ['hrt', '/care', '[data-care-rail]'],
   ['surgeries', '/health/surgery', '[data-procedure-card][data-phase="pre_op"]'],
   ['tryouts', '/transition/tryouts', '[data-tryout-card]'],
-  ['eras', '/transition/milestones', '[data-milestone-rail]', ['[data-tl-item]', 1]],
+  ['eras', '/transition/milestones', '[data-milestone-rail]'],
   ['voice', '/voice?tab=compare', '[data-chart-card^="voice-benchmark"]'],
-  ['summary', '/health/clinician-summary', '[data-dossier-section="regimen"]', ['[data-dossier-section="regimen"] tbody tr', 0]],
+  ['summary', '/health/clinician-summary', '[data-dossier-section="regimen"]'],
 ].filter(() => !only || only === 'crops');
 
 async function open(page, route, locale) {
@@ -200,7 +202,11 @@ try {
         await page.waitForURL((url) => !url.pathname.startsWith('/entry/'));
       }
     }
-    for (const [name, route, start, end] of crops) {
+    // A crop runs further down the screen than the phone's 768px shows from
+    // where its detail lands, so give it a taller window to keep the bottom
+    // bar out of it.
+    if (crops.length) await page.setViewportSize({ width: 432, height: 1400 });
+    for (const [name, route, start] of crops) {
       await open(page, route, locale);
       if (name === 'journal') {
         for (const slider of await page.locator('.dim-slider [role="slider"]').all()) await slider.press('ArrowRight');
@@ -216,11 +222,7 @@ try {
       await page.locator('[data-toast]').waitFor({ state: 'detached', timeout: 15000 });
       await pause(300);
       const box = await target.boundingBox();
-      const bottom = end
-        ? await page.locator(end[0]).nth(end[1]).boundingBox().then((last) => last.y + last.height)
-        : box.y + box.height;
-      const top = Math.round(box.y) - CROP_MARGIN;
-      const clip = { x: 0, y: top, width: 432, height: Math.round(bottom) + CROP_MARGIN - top };
+      const clip = { x: 0, y: Math.max(0, Math.round(box.y) - CROP_MARGIN), width: 432, height: CROP_HEIGHT };
       const png = `${out}${locale}-cell-${name}.png`;
       await capture(page, png, clip);
       cropSizes[locale][name] = [clip.width * 2, clip.height * 2];
