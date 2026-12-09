@@ -996,6 +996,10 @@
   let ahead = $state<{ name: EntryStep; key: number } | null>(null);
   let canDrawPreview = $state(false);
   onMount(() => onStepPreviewDrawable((on) => (canDrawPreview = on)));
+  /* How long a step change runs, read once: reading a motion token forces a style
+     recalculation, and in the effect below that landed in every tap's own work. */
+  let stepChangeMs = 0;
+  onMount(() => (stepChangeMs = motionDuration('--dur-med')));
   let stage = $derived([
     ...(ahead && ahead.key !== shownKey ? [{ key: ahead.key, name: ahead.name, ahead: true }] : []),
     { key: shownKey, name: step, ahead: false }
@@ -1010,7 +1014,7 @@
     let cancelIdle: (() => void) | undefined;
     const timer = setTimeout(() => {
       cancelIdle = whenIdle(() => (ahead = toMount ? { name: toMount, key: ++stepKeys } : null));
-    }, motionDuration('--dur-med'));
+    }, stepChangeMs);
     return () => {
       clearTimeout(timer);
       cancelIdle?.();
