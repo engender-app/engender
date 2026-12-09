@@ -100,6 +100,14 @@ describe('the web app manifest', () => {
     expect(manifest.background_color).toBe(firstFrame![1]);
   });
 
+  it('locks the installed app to portrait in both languages and under disguise', () => {
+    /* A browser tab cannot be locked; an installed window can. Landscape is not designed
+       anywhere (Alicja, 2026-12-09). */
+    for (const candidate of [manifest, polish, disguised, disguisedPolish]) {
+      expect(candidate.orientation, `${candidate.lang}: ${candidate.name}`).toBe('portrait');
+    }
+  });
+
   it('points at local icons that are in the repository', () => {
     expect(manifest.icons.length).toBeGreaterThan(0);
     for (const icon of manifest.icons) {
