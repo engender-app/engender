@@ -979,10 +979,14 @@
   /** The step drawn under the gesture: the one Back leads to. */
   let previewTarget = $state<EntryStep>('today');
 
-  /* Where a gesture can draw it (the Android bridge is connected), the step Back leads to
-     is mounted ahead, hidden and inert, once a step change has finished and the page is
-     idle, so the gesture draws it without mounting anything and its release keeps that
-     node as the real step: the shown step takes the hidden one's key. A tap on the way on
+  /* On the last step, where a gesture can draw it (the Android bridge is connected), the
+     step Back leads to is mounted ahead, hidden and inert, once a step change has finished
+     and the page is idle, so the gesture draws it without mounting anything and its
+     release keeps that node as the real step: the shown step takes the hidden one's key.
+     Only the last step: with a step mounted ahead, every tap to another step cost more
+     style work (about +8 ms to paint on the tablet AVD at 4x, a long frame on most taps),
+     and taps between the earlier steps are far more common than a back gesture there. A
+     gesture from an earlier step mounts the step once, at its start. A tap on the way on
      or on Back plays both sides' own motion instead, with a new key for the step it lands
      on, and leaves the hidden step alone.
 
@@ -1005,7 +1009,7 @@
     { key: shownKey, name: step, ahead: false }
   ]);
   $effect(() => {
-    const toMount = stepped && canDrawPreview ? stepBehind : null;
+    const toMount = stepped && canDrawPreview && nextStep(shown, step) === null ? stepBehind : null;
     // One a commit made the shown step is no longer hidden.
     const hidden = ahead && ahead.key !== shownKey ? ahead.name : null;
     if (toMount === hidden) return;
