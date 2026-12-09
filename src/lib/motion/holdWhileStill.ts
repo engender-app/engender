@@ -25,6 +25,8 @@ type Tracked = {
   origin: number;
   /** The time frozen by the row's gaze or Home's idle policy. */
   heldAt: number | null;
+  /** Whether this controller has it paused. */
+  paused: boolean;
   timer: ReturnType<typeof setTimeout> | null;
 };
 
@@ -53,8 +55,23 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
   let stopped = false;
   let frame: number | null = null;
 
-  const live = (animation: CSSAnimation) =>
-    animation.playState !== 'idle' && face.getAnimations({ subtree: true }).includes(animation);
+  /* What the steps ask of an animation is answered without a style recalc. A CSS
+     animation's playState, like the face's getAnimations(), brings the document's style up
+     to date first, and the steps run on timers whenever a hold starts or ends. A cancelled
+     animation has no current time, and a cancel still waiting on a recalc lands over
+     whatever a step did meanwhile. A running one has a start time; paused, by this
+     controller or by the gaze's animation-play-state, it has none. */
+  const live = (animation: CSSAnimation) => animation.currentTime !== null;
+  const paused = (entry: Tracked) => entry.paused || entry.animation.startTime === null;
+  const pause = (entry: Tracked, at: number) => {
+    entry.animation.pause();
+    entry.animation.currentTime = at;
+    entry.paused = true;
+  };
+  const resume = (entry: Tracked) => {
+    entry.animation.startTime = entry.origin;
+    entry.paused = false;
+  };
 
   const timing = (animation: CSSAnimation) => {
     const computed = animation.effect!.getComputedTiming();
@@ -79,11 +96,10 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
            paused it: a glance already paused inside a hold has a current time
            frozen at the start of that hold, and resuming from there would
            move its phase on by the whole hold as well as by the gaze. */
-        entry.heldAt = animation.playState === 'running' && typeof animation.currentTime === 'number'
+        entry.heldAt = !paused(entry) && typeof animation.currentTime === 'number'
           ? animation.currentTime
           : now() - entry.origin;
-        animation.pause();
-        animation.currentTime = entry.heldAt;
+        pause(entry, entry.heldAt);
       }
       return; // released by the gaze or Home observer
     }
@@ -91,14 +107,11 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
     if (!(duration > 0)) return;
     const elapsed = now() - entry.origin;
     if (isMoving(elapsed, duration, delay, entry.windows, MARGIN_MS)) {
-      if (animation.playState === 'paused') animation.startTime = entry.origin;
+      if (paused(entry)) resume(entry);
       entry.timer = setTimeout(() => step(entry), untilWindowEnds(elapsed, duration, delay, entry.windows, MARGIN_MS) + 1);
     } else {
-      if (animation.playState !== 'paused') {
-        animation.pause();
-        /* Paused at the exact time it would show now, inside the hold. */
-        animation.currentTime = elapsed;
-      }
+      /* Paused at the exact time it would show now, inside the hold. */
+      if (!paused(entry)) pause(entry, elapsed);
       entry.timer = setTimeout(() => step(entry), untilNextWindow(elapsed, duration, delay, entry.windows, MARGIN_MS));
     }
   }
@@ -112,6 +125,7 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
       windows: windowsOf(animation),
       origin: animation.startTime as number,
       heldAt: null,
+      paused: false,
       timer: null
     };
     tracked.set(animation, entry);
@@ -139,7 +153,7 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
       if (!isHeld(entry) && entry.heldAt !== null) {
         entry.origin = now() - entry.heldAt;
         entry.heldAt = null;
-        entry.animation.startTime = entry.origin;
+        resume(entry);
       }
       step(entry);
     }

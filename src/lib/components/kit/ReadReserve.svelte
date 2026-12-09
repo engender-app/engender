@@ -73,7 +73,7 @@
       }
       return;
     }
-    fitReadArrival(node.getAnimations({ subtree: true }));
+    fitReadArrival(node);
     const duration = readRevealDuration('--dur-fast');
     if (duration === 0) return;
     const animation = node.animate([{ opacity: NIL_OPACITY }, { opacity: 1 }], { duration, easing: EASE_OUT_CSS });

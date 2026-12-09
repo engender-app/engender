@@ -12,6 +12,8 @@ vi.mock('./tokens', () => ({
   motionDuration: (token: string) => ({ '--dur-fast': 150, '--dur-med': 240 })[token] ?? 380
 }));
 
+const owning = (...animations: object[]) => ({ getAnimations: () => animations }) as unknown as Element;
+
 afterEach(() => {
   endTabArrival();
   vi.restoreAllMocks();
@@ -57,7 +59,7 @@ it.each([350, 390])('never squeezes a reveal below --dur-fast when paint resumes
   };
   beginTabArrival();
   now.mockReturnValue(300);
-  fitReadArrival([animation as unknown as Animation]);
+  fitReadArrival(owning(animation));
   playAfterPaint({ isConnected: true } as HTMLElement, [animation as unknown as Animation], { fitArrival: true });
   expect(animation.play).not.toHaveBeenCalled();
   frames.shift()!(320);
@@ -70,6 +72,15 @@ it.each([350, 390])('never squeezes a reveal below --dur-fast when paint resumes
   expect(animation.play).toHaveBeenCalledOnce();
 });
 
+it('asks for the entrances only inside a tab arrival', () => {
+  const getAnimations = vi.fn(() => []);
+  fitReadArrival({ getAnimations } as unknown as Element);
+  expect(getAnimations).not.toHaveBeenCalled();
+  beginTabArrival();
+  fitReadArrival({ getAnimations } as unknown as Element);
+  expect(getAnimations).toHaveBeenCalledWith({ subtree: true });
+});
+
 it('fits a staggered entrance into the arrival, its movement no shorter than --dur-fast', () => {
   const now = vi.spyOn(performance, 'now').mockReturnValue(0);
   const animation = {
@@ -79,11 +90,11 @@ it('fits a staggered entrance into the arrival, its movement no shorter than --d
   };
   beginTabArrival();
   now.mockReturnValue(165);
-  fitReadArrival([animation as unknown as Animation]);
+  fitReadArrival(owning(animation));
   expect(animation.playbackRate).toBe(2);
   now.mockReturnValue(370);
   animation.playbackRate = 1;
-  fitReadArrival([animation as unknown as Animation]);
+  fitReadArrival(owning(animation));
   // The delay may run late; the movement itself still takes 150ms.
   expect(animation.playbackRate).toBeCloseTo(380 / 150);
   expect(animation.finish).not.toHaveBeenCalled();
@@ -97,7 +108,7 @@ it('spends excess stagger delay while keeping the entrance at full length', () =
   };
   beginTabArrival();
   now.mockReturnValue(230);
-  fitReadArrival([animation as unknown as Animation]);
+  fitReadArrival(owning(animation));
   expect((430 - animation.currentTime) / animation.playbackRate).toBeLessThanOrEqual(150);
   expect(380 / animation.playbackRate).toBeGreaterThanOrEqual(150);
 });

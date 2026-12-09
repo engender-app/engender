@@ -40,10 +40,12 @@ export function readRevealDuration(token: '--dur-fast' | '--dur-med'): number {
     : Math.min(duration, Math.max(revealFloor(), tabRevealBy - performance.now()));
 }
 
-/** Fit nested entrances, including their stagger, into the field's remaining movement. */
-export function fitReadArrival(animations: Animation[]): void {
+/** Fit `owner`'s nested entrances, including their stagger, into the field's remaining
+    movement. Asks for them only inside a tab arrival: getAnimations() brings style up to
+    date first, and a read answering is the moment the DOM under it has just changed. */
+export function fitReadArrival(owner: Element): void {
   if (tabRevealBy === undefined) return;
-  fitBefore(animations, tabRevealBy);
+  fitBefore(owner.getAnimations({ subtree: true }), tabRevealBy);
 }
 
 function fitBefore(animations: Animation[], deadline: number): void {

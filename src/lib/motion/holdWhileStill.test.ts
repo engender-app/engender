@@ -99,6 +99,36 @@ describe('face motion teardown', () => {
   });
 });
 
+/* A CSS animation's playState and the face's getAnimations() both bring the document's style
+   up to date first, and these steps run on timers, whenever a hold starts or ends: 11 forced
+   recalcs while Today's face opened the editor (fdroid-review ticket 03). */
+describe('stepping through the holds', () => {
+  it('asks neither the face nor the animation for its state', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(100);
+    const face = attachedFace();
+    let state = 'running';
+    let stateReads = 0;
+    Object.defineProperty(face.animation, 'playState', {
+      get: () => (stateReads++, state),
+      set: (value: string) => { state = value; }
+    });
+    face.frame();
+    await face.settleReady();
+    const scans = face.getAnimations.mock.calls.length;
+    stateReads = 0;
+    const pauses = face.animation.pause.mock.calls.length;
+    for (let t = 150; t <= 5000; t += 50) {
+      clock.mockReturnValue(t);
+      vi.advanceTimersByTime(50);
+    }
+    expect(face.animation.pause.mock.calls.length).toBeGreaterThan(pauses);
+    expect(face.getAnimations).toHaveBeenCalledTimes(scans);
+    expect(stateReads).toBe(0);
+    face.detach();
+  });
+});
+
 describe('Home face idle holds', () => {
   it.each(['face-glance', 'face-blink'])('freezes %s in motion and resumes from the same phase', async (name) => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
