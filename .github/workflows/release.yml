@@ -79,9 +79,14 @@ jobs:
           node scripts/resolve-release-tag.mjs "$RELEASE_TAG" | tee -a "$GITHUB_OUTPUT"
 
   # The same checks a pull request runs, against the tagged commit. A release
-  # nobody verified is worse than a late release.
+  # nobody verified is worse than a late release. When that commit already
+  # passed them on main, the tiers are skipped (ci.yml's verified job) and
+  # this builds only the fresh wasm the jobs below install.
   checks:
     needs: resolve
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ needs.resolve.outputs.sha }}

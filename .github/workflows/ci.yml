@@ -42,6 +42,49 @@ defaults:
     shell: bash
 
 jobs:
+  # What this workflow has already passed is not tested a second time. A pull
+  # request always runs every tier and, once they all pass, records the tree
+  # it tested (its merge with main). The push to main that merges it skips the
+  # tiers when its tree is that same tree, which it is whenever the branch was
+  # up to date. A release skips them when the tagged commit already passed on
+  # main. Only this repository's runs count: a fork's pull request runs its
+  # own copy of this file, so whatever it records proves nothing. Screenshots
+  # and wasm still run, since a release builds from this run's wasm artifact.
+  # A failed lookup means no reuse, never a failed run.
+  verified:
+    name: Already verified
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      reuse: ${{ steps.look.outputs.reuse }}
+      tree: ${{ steps.look.outputs.tree }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          RELEASE_REF: ${{ inputs.ref }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          found=0
+          if [ -n "$RELEASE_REF" ]; then
+            found=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$(git rev-parse HEAD)&event=push&branch=main&status=success" \
+              --jq '.total_count') || found=0
+          elif [ "$EVENT" = push ]; then
+            found=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=verified-tree-$tree" \
+              --jq '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id)] | length') || found=0
+          fi
+          if [ "${found:-0}" -gt 0 ]; then reuse=true; else reuse=false; fi
+          echo "reuse=$reuse" | tee -a "$GITHUB_OUTPUT"
+
   # Runs first and alone: stale screenshots fail the run in seconds, before
   # the tiers below spend their hour on a branch that cannot merge anyway.
   # `npm run screenshots` reshoots on the branch and rewrites the lock this
@@ -95,7 +138,8 @@ jobs:
 
   node:
     name: Checks, Node tier, catalogues and licences
-    needs: [screenshots, wasm]
+    needs: [screenshots, wasm, verified]
+    if: needs.verified.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -173,7 +217,8 @@ jobs:
 
   android:
     name: Android debug artifact and F-Droid checks
-    needs: [screenshots, wasm]
+    needs: [screenshots, wasm, verified]
+    if: needs.verified.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -232,7 +277,8 @@ jobs:
 
   browser:
     name: Browser verification (${{ matrix.name }})
-    needs: [screenshots, wasm]
+    needs: [screenshots, wasm, verified]
+    if: needs.verified.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     # Each tier owns its build and journal. A failed walkthrough cannot skip
     # installed-PWA or nginx verification.
@@ -347,7 +393,8 @@ jobs:
 
   guards:
     name: Regression guards (${{ matrix.tier }} ${{ matrix.shard }})
-    needs: [screenshots, wasm]
+    needs: [screenshots, wasm, verified]
+    if: needs.verified.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     # Separate hosted jobs isolate browser storage, fixtures and build outputs.
     # Duration estimates and build costs live in tests/guard-durations.json.
@@ -440,7 +487,8 @@ jobs:
 
   benchmark:
     name: Ten-year Journal, against the regression budget
-    needs: [screenshots, wasm]
+    needs: [screenshots, wasm, verified]
+    if: needs.verified.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     # Its own job rather than another step in the browser one. The run takes
     # 44 seconds and leaves 340MB in the origin's storage, and it gates on
@@ -494,24 +542,40 @@ jobs:
 
   results:
     name: All required checks
-    needs: [screenshots, wasm, node, android, browser, guards, benchmark]
+    needs: [screenshots, wasm, verified, node, android, browser, guards, benchmark]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - name: Report every required tier
         env:
           RESULTS: ${{ toJSON(needs) }}
+          REUSE: ${{ needs.verified.outputs.reuse }}
         run: |
           node --input-type=module <<'JS'
           import { appendFileSync } from 'node:fs';
           const jobs = JSON.parse(process.env.RESULTS);
+          // A tier skipped because this tree or commit already passed counts as passed.
+          const passed = (job) => job.result === 'success' || (process.env.REUSE === 'true' && job.result === 'skipped');
           const lines = ['| Required tier | Result |', '| --- | --- |'];
           let failed = false;
           for (const [name, job] of Object.entries(jobs)) {
             lines.push(`| ${name} | ${job.result} |`);
-            console.log(`${job.result === 'success' ? 'PASS' : 'FAIL'} ${name}: ${job.result}`);
-            if (job.result !== 'success') failed = true;
+            console.log(`${passed(job) ? 'PASS' : 'FAIL'} ${name}: ${job.result}`);
+            if (!passed(job)) failed = true;
           }
           appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
           process.exitCode = failed ? 1 : 0;
           JS
+      # The record the push to main looks for (see verified). Only a pull
+      # request leaves one, and only when every tier above passed.
+      - if: ${{ github.event_name == 'pull_request' && success() }}
+        env:
+          TREE: ${{ needs.verified.outputs.tree }}
+        run: echo "$TREE" > verified-tree
+      - if: ${{ github.event_name == 'pull_request' && success() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: verified-tree-${{ needs.verified.outputs.tree }}
+          path: verified-tree
+          retention-days: 30
+          overwrite: true

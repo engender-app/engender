@@ -251,9 +251,35 @@ describe('walkthrough CI coverage', () => {
     expect(browser).toContain('fail-fast: false');
     expect(browser).toContain("startsWith(matrix.name, 'walkthrough-') && '1'");
     expect(browser).toContain("startsWith(matrix.name, 'walkthrough-') && '9.9.9-walkthrough'");
-    expect(checks).toMatch(/needs: \[screenshots, wasm, node, android, browser, guards, benchmark\]/);
-    expect(checks).toContain("if (job.result !== 'success') failed = true");
+    expect(checks).toMatch(/needs: \[screenshots, wasm, verified, node, android, browser, guards, benchmark\]/);
+    expect(checks).toContain("if (!passed(job)) failed = true");
     expect(workflow).toContain('uses: ./.github/workflows/ci.yml');
+  });
+});
+
+describe('checks already passed are not run again', () => {
+  const ciJobs = jobsOf(checks);
+
+  it('skips only the test tiers, and only on a reuse the verified job found', () => {
+    for (const name of ['node', 'android', 'browser', 'guards', 'benchmark']) {
+      expect(ciJobs[name], name).toContain("if: needs.verified.outputs.reuse != 'true'");
+    }
+    // A release installs this run's wasm, so neither it nor the screenshot check is skipped.
+    expect(ciJobs.wasm).not.toContain('needs.verified');
+    expect(ciJobs.screenshots).not.toContain('needs.verified');
+    expect(ciJobs.results).toContain("process.env.REUSE === 'true' && job.result === 'skipped'");
+  });
+
+  it('trusts a release commit only to a passed push to main, and a tree only to this repository', () => {
+    expect(ciJobs.verified).toContain('event=push&branch=main&status=success');
+    expect(ciJobs.verified).toContain('select(.workflow_run.head_repository_id == .workflow_run.repository_id)');
+    expect(ciJobs.verified).toContain('|| found=0');
+    expect(jobsOf(workflow).checks).toContain('actions: read');
+  });
+
+  it('records a tree only from a pull request that passed every tier', () => {
+    expect(ciJobs.results).toContain("if: ${{ github.event_name == 'pull_request' && success() }}");
+    expect(ciJobs.results).toContain('name: verified-tree-${{ needs.verified.outputs.tree }}');
   });
 });
 
