@@ -9,9 +9,11 @@ const { tagIconLabel } = await import('./tagIconLabels');
 const en = JSON.parse(readFileSync('messages/en.json', 'utf8')) as Record<string, string>;
 
 describe('tagIconLabel', () => {
-  it("reads each icon's own message, and unavailable for an icon without one", () => {
+  it("reads each icon's own message", () => {
     for (const icon of TAG_ICON_NAMES) {
-      expect(tagIconLabel(icon), icon).toBe(en[`tag_icon_${icon.replaceAll('-', '_')}`] ?? en.tag_icon_unavailable);
+      const name = en[`tag_icon_${icon.replaceAll('-', '_')}`];
+      expect(name, icon).toBeTruthy();
+      expect(tagIconLabel(icon), icon).toBe(name);
     }
   });
 

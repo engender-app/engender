@@ -1,10 +1,10 @@
 /* Each tag icon's spoken name, for the icon picker. One message per icon,
-   so translators see each name as its own string; an icon without a name
-   reads as unavailable. */
+   so translators see each name as its own string. A stored name that is no
+   longer an icon reads as unavailable. */
 import { m } from '$lib/paraglide/messages';
 import type { TagIconName } from './tagIcons';
 
-const NAMES: Partial<Record<TagIconName, () => string>> = {
+const NAMES: Record<TagIconName, () => string> = {
   'face-slightly-smiling': m.tag_icon_face_slightly_smiling, leaf: m.tag_icon_leaf, tornado: m.tag_icon_tornado,
   'cloud-rain': m.tag_icon_cloud_rain, flame: m.tag_icon_flame, bed: m.tag_icon_bed, sunrise: m.tag_icon_sunrise,
   award: m.tag_icon_award, 'hand-heart': m.tag_icon_hand_heart, 'party-popper': m.tag_icon_party_popper,
@@ -13,6 +13,10 @@ const NAMES: Partial<Record<TagIconName, () => string>> = {
   activity: m.tag_icon_activity, siren: m.tag_icon_siren, 'user-round': m.tag_icon_user_round,
   'face-slightly-frowning': m.tag_icon_face_slightly_frowning, 'heart-crack': m.tag_icon_heart_crack,
   'eye-closed': m.tag_icon_eye_closed, 'circle-dashed': m.tag_icon_circle_dashed, 'brick-wall': m.tag_icon_brick_wall,
+  'user-round-check': m.tag_icon_user_round_check, balloon: m.tag_icon_balloon, feather: m.tag_icon_feather,
+  ghost: m.tag_icon_ghost, 'scan-eye': m.tag_icon_scan_eye, 'shield-off': m.tag_icon_shield_off,
+  'flower-2': m.tag_icon_flower_2, 'cloud-off': m.tag_icon_cloud_off, 'battery-warning': m.tag_icon_battery_warning,
+  shuffle: m.tag_icon_shuffle, signpost: m.tag_icon_signpost, split: m.tag_icon_split, compass: m.tag_icon_compass,
   zap: m.tag_icon_zap, 'cloud-lightning': m.tag_icon_cloud_lightning, 'flame-kindling': m.tag_icon_flame_kindling,
   'battery-low': m.tag_icon_battery_low, snowflake: m.tag_icon_snowflake, hourglass: m.tag_icon_hourglass,
   'circle-slash': m.tag_icon_circle_slash, 'message-circle-heart': m.tag_icon_message_circle_heart,
