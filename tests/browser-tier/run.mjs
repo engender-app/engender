@@ -1112,17 +1112,17 @@ await block('photo journey export', 20, async () => {
 });
 
 // --- the video note re-encode ---------------------------
-await block('video note re-encode', 9, async () => {
+await block('video note re-encode', 10, async () => {
   const r = await load('/video-notes.html', 'video-note-probe');
   if (r.error) throw new Error(r.error);
 
-  if (r.fileName === '11111111-2222-3333-4444-555555555555.webm')
-    ok('a video note is stored under an opaque <uuid>.webm, resolvable on either platform');
-  else fail('a video note is stored under an opaque <uuid>.webm', r.fileName);
+  if (r.fileName === '11111111-2222-3333-4444-555555555555.webm' && r.mp4FileName === '11111111-2222-3333-4444-555555555555.mp4')
+    ok('a video note is stored under an opaque <uuid> named for its container, .webm or .mp4');
+  else fail('a video note is named for its container', `${r.fileName} ${r.mp4FileName}`);
 
   if (r.captured && r.sourceSize > 0)
-    ok(`startVideoRecording() produces a real capture off the fake camera (${(r.sourceSize / 1024) | 0}KB)`);
-  else fail('startVideoRecording() produces a real capture', `captured: ${r.captured}, ${r.sourceSize} bytes`);
+    ok(`the fake camera gives a real clip to work on (${(r.sourceSize / 1024) | 0}KB)`);
+  else fail('the fake camera gives a real clip', `captured: ${r.captured}, ${r.sourceSize} bytes`);
 
   /* A file over the ceiling is compressed further rather than accepted as-is. Size is the
      whole point, so this is the assertion that matters. */
@@ -1168,6 +1168,10 @@ await block('video note re-encode', 9, async () => {
       'the re-encode carries the audio over',
       `source had audio: ${r.sourceHasAudio}, re-encode had audio: ${r.reencodedHasAudio}`
     );
+
+  if (r.cutMs !== null && r.sourceMs > 1500 && r.cutMs <= 1200)
+    ok(`a clip past the limit keeps only what plays before it (${Math.round(r.sourceMs)} ms to ${Math.round(r.cutMs)} ms)`);
+  else fail('the web re-encode cuts at the limit', `${r.sourceMs} ms to ${r.cutMs} ms`);
 
   if (r.undecodableGivesNull)
     ok('and a file the browser cannot decode yields null, so an oversized capture is kept rather than lost');
@@ -2204,8 +2208,8 @@ await block('voice figure', 7, async () => {
 });
 
 await block('entry capture ownership', 14, async () => {
-  // This probe waits for the real 30-second video cap after its other capture cases.
-  const r = await load('/entry-capture.html', 'entry-capture-probe', 60_000);
+  // This probe waits for the real one-minute video cap on the web recorder after its other capture cases.
+  const r = await load('/entry-capture.html', 'entry-capture-probe', 120_000);
   if (r.error) throw new Error(r.error);
   for (const row of r.late) {
     const closed = row.refusal || (row.tracks.length > 0 && row.tracks.every(state => state === 'ended'));
@@ -2229,7 +2233,7 @@ await block('entry capture ownership', 14, async () => {
   if (r.intervals === 0 && r.capTimers === 0) ok('entry capture leaves no countdown or cap timer');
   else fail('entry capture timers stop', JSON.stringify({ intervals: r.intervals, capTimers: r.capTimers }));
   if (r.cap.bytes > 0 && r.cap.tracks.length === 2 && r.cap.tracks.every(state => state === 'ended'))
-    ok('the actual 30-second video cap stops every track and retains capture bytes');
+    ok('the actual one-minute video cap stops every track and retains capture bytes');
   else fail('actual video duration cap', JSON.stringify(r.cap));
 });
 

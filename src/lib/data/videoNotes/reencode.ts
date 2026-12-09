@@ -1,6 +1,7 @@
 /* limits.ts decides the bitrate. Here, play the video into a canvas
    and record it with MediaRecorder at that bitrate, carrying the
-   audio track through. Re-encoding takes the clip's full duration.
+   audio track through, and stop at the note's minute. Re-encoding takes
+   as long as what it keeps.
    If the browser cannot decode it, return null so the caller keeps
    the original capture. */
 
@@ -42,7 +43,8 @@ async function loadSource(blob: Blob): Promise<{ video: HTMLVideoElement; url: s
 export async function reencodeVideo(
   captured: Blob,
   target: VideoBitrates,
-  mimeType: string
+  mimeType: string,
+  limitMs: number = VIDEO_MAX_DURATION_MS
 ): Promise<Blob | null> {
   const loaded = await loadSource(captured);
   if (!loaded) return null;
@@ -85,8 +87,8 @@ export async function reencodeVideo(
 
   let timedOut = false;
   let frame: { id: number; video: boolean } | undefined;
-  const durationMs = Number.isFinite(video.duration) && video.duration > 0
-    ? video.duration * 1000 : VIDEO_MAX_DURATION_MS;
+  const durationMs = Math.min(Number.isFinite(video.duration) && video.duration > 0
+    ? video.duration * 1000 : limitMs, limitMs);
   let timer: ReturnType<typeof setTimeout>;
   const deadline = new Promise<null>((resolve) => {
     timer = setTimeout(() => { timedOut = true; resolve(null); }, durationMs * 2 + 5000);
@@ -96,7 +98,9 @@ export async function reencodeVideo(
        requestVideoFrameCallback fires once per decoded frame, so the canvas
        never shows a frame twice and never misses one. Playback is the clock,
        the way it is in recordTimelapse. */
+    let end!: () => void;
     const ended = new Promise<void>((resolve) => {
+      end = resolve;
       video.onended = () => resolve();
     });
     recorder.start();
@@ -104,7 +108,11 @@ export async function reencodeVideo(
 
     const draw = () => {
       context.drawImage(video, 0, 0, size.width, size.height);
-      if (!video.ended && !timedOut) frame = requestFrame(video, draw);
+      // A clip longer than the limit is cut here: its first minute is the note.
+      if (video.currentTime * 1000 >= limitMs) {
+        video.pause();
+        end();
+      } else if (!video.ended && !timedOut) frame = requestFrame(video, draw);
     };
     frame = requestFrame(video, draw);
     if (await Promise.race([ended.then(() => true), deadline]) === null) return null;

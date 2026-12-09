@@ -140,15 +140,16 @@ correction and new failures after success or destination changes.
 `catalogue.test.ts` keeps the receipt out of Archives and the boot mirror.
 
 `node tests/tools/entry-capture-check.mjs` drives the real entry routes and lock
-shell in Chromium with synthetic camera and microphone tracks. EN/PL keyboard
+shell in Chromium with a synthetic microphone track. EN/PL keyboard
 activation, duplicate taps, navigation and actual visibility-triggered PIN
-concealment must leave no recorder, live track, preview or delayed feedback.
+concealment must leave no recorder, live track or delayed feedback.
 `--gallery` records the pending controls beside their idle state in the trans
 palette, light and dark. It checks stable control geometry and retained focus.
 The browser tier's `entry-capture-probe.ts` mounts production EntryEditor over
 encrypted SQLite and attachment storage. It checks cancelled late opens,
-recorder failures, refusal retries, saved playback and the actual 30-second
-video cap. Node capture tests check failure cleanup and cap timer ownership.
+refusal retries and saved playback of a voice recording. Video notes come from
+the system camera (`VideoCaptureTest`, `VideoTrimTest` and `VideoTranscodeTest`
+on a device, `videoRecording.test.ts` in Node).
 
 `src/lib/data/sqlite/migration-runner.test.ts` checks that the FTS5 probe
 actually attempts a virtual-table creation before reading versions or copying

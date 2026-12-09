@@ -43,7 +43,7 @@ const LICENCE_TEXT_BY_HAND = {
   '@tesseract.js-data/eng': {
     file: APACHE,
     licence: 'Apache-2.0',
-    read: 'package.json says MIT, but the repository it names, github.com/naptha/tessdata, carries an Apache-2.0 LICENSE (the Apache text, no named holder) and says its 4.0.0 models are the upstream github.com/tesseract-ocr/tessdata, also Apache-2.0. The tarball has no LICENSE. The Apache text is what ships.'
+    read: 'package.json says MIT, but the repository it names, github.com/naptha/tessdata, carries an Apache-2.0 LICENSE (the Apache text, no named holder) and says its 4.0.0_best_int models are an integerized version of the upstream github.com/tesseract-ocr/tessdata_best, also Apache-2.0. The tarball has no LICENSE. The Apache text is what ships.'
   },
   '@tesseract.js-data/pol': {
     file: APACHE,

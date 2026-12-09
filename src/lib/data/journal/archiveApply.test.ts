@@ -297,7 +297,8 @@ test('applyEntries inserts an entry with its dims, tags, body regions and files'
     tags: ['t1'],
     photos: [{ id: 'p1', fileName: 'p1.jpg', starred: true, epochDayOverride: null }],
     recordings: [{ id: 'r1', fileName: 'r1.webm' }],
-    videos: [{ id: 'v1', fileName: 'v1.webm' }],
+    // An older note's .webm and a system-camera note's .mp4 travel alike.
+    videos: [{ id: 'v1', fileName: 'v1.webm' }, { id: 'v2', fileName: 'v2.mp4' }],
     bodyRegions: { chest: 2 },
     starred: false,
     presentationId: null
@@ -337,7 +338,10 @@ test('applyEntries inserts an entry with its dims, tags, body regions and files'
   assert.deepEqual(await select(driver, 'SELECT uuid, file_path FROM voice_recording'), [
     { uuid: 'r1', file_path: 'r1.webm' }
   ]);
-  assert.deepEqual(await select(driver, 'SELECT uuid, file_path FROM video_note'), [{ uuid: 'v1', file_path: 'v1.webm' }]);
+  assert.deepEqual(await select(driver, 'SELECT uuid, file_path FROM video_note ORDER BY order_index'), [
+    { uuid: 'v1', file_path: 'v1.webm' },
+    { uuid: 'v2', file_path: 'v2.mp4' }
+  ]);
   // A contentless FTS5 table stores no column to read back - MATCH is the
   // only way to prove the folded text actually landed (search.test.ts's own
   // convention).

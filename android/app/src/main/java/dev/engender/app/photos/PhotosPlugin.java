@@ -30,6 +30,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Android half of the photo seam: one picker call and one
@@ -48,10 +51,16 @@ public class PhotosPlugin extends Plugin {
         before a token for that file is ever handed out. */
     private static final long DOCUMENT_SIZE_CEILING = 25L * 1024 * 1024;
     static final long PHOTO_SIZE_CEILING = 50L * 1024 * 1024;
+    /** videoNotes/limits.ts's VIDEO_SIZE_CEILING: a stored note's first
+        minute, checked before it is read. */
+    static final long VIDEO_SIZE_CEILING = 20L * 1024 * 1024;
+    /** How much of a picked video is copied to cache to be cut. */
+    private static final long VIDEO_SOURCE_CEILING = 1024L * 1024 * 1024;
 
     @Override
     public void load() {
         CameraCapture.cancel(getContext());
+        VideoCapture.cancel(getContext());
     }
 
     /**
@@ -106,6 +115,64 @@ public class PhotosPlugin extends Plugin {
     private void cameraPermissionResult(PluginCall call) {
         if (getPermissionState("camera") == PermissionState.GRANTED) captureImage(call);
         else call.reject("camera permission denied");
+    }
+
+    /** A video note through the system camera app, as {@link #captureImage}
+        takes a photo: the app declares CAMERA, so the system will not start
+        another app's camera for it until that is granted. */
+    @PluginMethod
+    public void captureVideo(PluginCall call) {
+        if (getPermissionState("camera") != PermissionState.GRANTED) {
+            requestPermissionForAlias("camera", call, "videoCameraPermissionResult");
+            return;
+        }
+        Intent intent = new Intent(MediaStore.ACTION_VIDEO_CAPTURE);
+        if (intent.resolveActivity(getContext().getPackageManager()) == null) {
+            call.reject("camera unavailable");
+            return;
+        }
+        if (!videoBusy.compareAndSet(false, true)) {
+            call.reject("video-busy");
+            return;
+        }
+        try {
+            startActivityForResult(call, VideoCapture.prepare(getContext()), "capturedVideo");
+        } catch (Exception e) {
+            VideoCapture.cancel(getContext());
+            videoBusy.set(false);
+            call.reject(message(e), e);
+        }
+    }
+
+    @PermissionCallback
+    private void videoCameraPermissionResult(PluginCall call) {
+        if (getPermissionState("camera") == PermissionState.GRANTED) captureVideo(call);
+        else call.reject("camera permission denied");
+    }
+
+    /** A video the person already has, cut to its first minute here rather than
+        in the page, where a cut means playing the clip through in real time. */
+    @PluginMethod
+    public void pickVideo(PluginCall call) {
+        Intent intent;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent = new Intent(MediaStore.ACTION_PICK_IMAGES);
+            intent.setType("video/*");
+        } else {
+            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("video/*");
+        }
+        if (!videoBusy.compareAndSet(false, true)) {
+            call.reject("video-busy");
+            return;
+        }
+        try {
+            startActivityForResult(call, intent, "pickedVideo");
+        } catch (RuntimeException e) {
+            videoBusy.set(false);
+            call.reject(message(e), e);
+        }
     }
 
     /**
@@ -191,6 +258,83 @@ public class PhotosPlugin extends Plugin {
         } finally {
             CameraCapture.cancel(getContext());
         }
+    }
+
+    /** Cutting and re-encoding take seconds (VideoTranscode.java), longer
+        than the main thread may be held, so a clip is made ready on a thread
+        of its own and the call answered from there. */
+    private static final ExecutorService VIDEO_WORK = Executors.newSingleThreadExecutor();
+
+    /** One video at a time from the camera's launch to the clip's token: the
+        work uses fixed names in the capture cache, and a second capture
+        started while the first is still being cut would delete them under it. */
+    private final AtomicBoolean videoBusy = new AtomicBoolean(false);
+
+    private void videoDone(PluginCall call, JSObject result) {
+        VideoCapture.cancel(getContext());
+        videoBusy.set(false);
+        call.resolve(result);
+    }
+
+    private interface VideoWork {
+        VideoCapture.Clip clip() throws Exception;
+    }
+
+    private void answerWithVideo(PluginCall call, VideoWork work) {
+        Context context = getContext();
+        VIDEO_WORK.execute(() -> {
+            try {
+                JSObject result = new JSObject();
+                VideoCapture.Clip clip = work.clip();
+                result.put("token", PickedFiles.hold(Collections.singletonList(PickedFiles.ofBytes(clip.bytes))).get(0));
+                // Whether the clip was cut to its first minute, for the page to say so.
+                result.put("trimmed", clip.trimmed);
+                call.resolve(result);
+            } catch (Exception e) {
+                call.reject(message(e), e);
+            } catch (OutOfMemoryError e) {
+                call.reject(PhotoFiles.message(e));
+            } finally {
+                VideoCapture.cancel(context);
+                videoBusy.set(false);
+            }
+        });
+    }
+
+    @ActivityCallback
+    private void capturedVideo(PluginCall call, ActivityResult activityResult) {
+        if (call == null) {
+            VideoCapture.cancel(getContext());
+            videoBusy.set(false);
+            return;
+        }
+        if (activityResult == null || activityResult.getResultCode() != Activity.RESULT_OK) {
+            JSObject result = new JSObject();
+            result.put("token", JSObject.NULL);
+            videoDone(call, result);
+            return;
+        }
+        Context context = getContext();
+        answerWithVideo(call, () -> VideoCapture.consume(context, VIDEO_SIZE_CEILING));
+    }
+
+    @ActivityCallback
+    private void pickedVideo(PluginCall call, ActivityResult activityResult) {
+        if (call == null) {
+            videoBusy.set(false);
+            return;
+        }
+        Intent data = activityResult == null || activityResult.getResultCode() != Activity.RESULT_OK
+            ? null : activityResult.getData();
+        Uri uri = data == null ? null : data.getData();
+        if (uri == null) {
+            JSObject result = new JSObject();
+            result.put("token", JSObject.NULL);
+            videoDone(call, result);
+            return;
+        }
+        Context context = getContext();
+        answerWithVideo(call, () -> VideoCapture.consumePicked(context, uri, VIDEO_SOURCE_CEILING, VIDEO_SIZE_CEILING));
     }
 
     /** A returned URI the content provider will not open (an unmounted SD

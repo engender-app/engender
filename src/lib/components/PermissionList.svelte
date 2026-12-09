@@ -97,8 +97,9 @@
   const GRANT_COPY: Record<GrantKey, { title: () => string; why: () => string }> = {
     notifications: { title: m.perm_notifications, why: m.perm_notifications_why },
     exactAlarms: { title: m.perm_exact_alarms, why: m.perm_exact_alarms_why },
-    microphone: { title: m.perm_microphone, why: m.perm_microphone_why },
-    camera: { title: m.perm_camera, why: m.perm_camera_why }
+    /* The web records photos and video notes in the page; Android hands both to the system camera (ADR-0033). */
+    microphone: { title: m.perm_microphone, why: () => (isNative() ? m.perm_microphone_why() : m.perm_microphone_why_web()) },
+    camera: { title: m.perm_camera, why: () => (isNative() ? m.perm_camera_why() : m.perm_camera_why_web()) }
   };
 
   const AMBIENT_COPY: Record<AmbientKey, { title: () => string; why: () => string }> = {

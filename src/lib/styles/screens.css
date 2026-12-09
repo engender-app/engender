@@ -40,15 +40,6 @@
   .photo-add:hover { background: var(--accent-soft); }
 }
 
-/* The live preview's box. The stored note shared this rule, which gave the note a
-   transport, a frame and a full-screen state of its own - one shape in two states is one
-   component's business, and what is left here belongs to the preview alone. */
-.video-preview video {
-  width: 100%; max-height: 40vh;
-  border-radius: var(--r-block);
-  background: #000;
-}
-
 /* .ob-text styles explanatory copy in Settings and gate sheets.
    The old .ob-dot, .ob-actions and .recap-progress selectors are retired. */
 .ob-text { color: var(--text-2); margin-bottom: var(--space-5); }

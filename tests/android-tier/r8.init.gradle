@@ -5,6 +5,8 @@ gradle.beforeProject { project ->
             def android = project.extensions.getByName('android')
             def variant = android.buildTypes.create('r8Instrumented')
             variant.initWith(android.buildTypes.release)
+            // Release ships ARM only; this variant runs on x86_64 emulators too.
+            variant.ndk.abiFilters.clear()
             variant.matchingFallbacks = ['release']
             variant.signingConfig = android.signingConfigs.debug
             variant.debuggable = false

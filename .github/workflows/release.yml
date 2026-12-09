@@ -161,7 +161,10 @@ jobs:
         run: |
           npm run build
           npx cap sync android
-          (cd android && ./gradlew :app:assembleRelease :app:bundleRelease --max-workers=2 --no-daemon)
+          # Two runs: the APK carries the ARM ABIs only, the App Bundle all
+          # four (build.gradle's release ndk block).
+          (cd android && ./gradlew :app:assembleRelease --max-workers=2 --no-daemon)
+          (cd android && ./gradlew :app:bundleRelease -PengenderAllAbis --max-workers=2 --no-daemon)
           test -f android/app/build/outputs/apk/release/app-release-unsigned.apk
           test -f android/app/build/outputs/bundle/release/app-release.aab
           test -s android/app/build/outputs/mapping/release/mapping.txt

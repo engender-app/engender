@@ -31,7 +31,6 @@ settings-unit-row
 starred-photo-cell
 starred-photo-unstar
 value-row
-video-preview
 wrapped-card
 wrapped-card-art
 wrapped-cover
