@@ -1,5 +1,6 @@
 {
   "sources": {
+    "setup-tablet-fit": "Provisional 60-second estimate pending hosted measurement; one local Chromium run of 34 seconds on 2026-12-09",
     "home-ambient-check": "Provisional 90-second estimate pending hosted measurement; two real 30-second idle deadlines",
     "dose-amount-check": "Provisional 60-second estimate pending hosted measurement",
     "margin-note-dismissal-check": "Provisional 60-second estimate pending hosted measurement",
@@ -135,6 +136,7 @@
     "prep-context-check": 48.49,
     "debrief-offer-check": 82.59,
     "home-fold-reserve": 233.82,
+    "setup-tablet-fit": 60,
     "cold-screen-moves": 522.03,
     "screen-part-last-row": 55.85,
     "more-search-nothing-found": 76.67,
@@ -379,6 +381,9 @@
     ],
     "home-fold-reserve": [
       233.82
+    ],
+    "setup-tablet-fit": [
+      60
     ],
     "cold-screen-moves": [
       260.92,

@@ -560,6 +560,11 @@
     ]
   },
   {
+    "name": "setup-tablet-fit",
+    "tier": "built",
+    "holds": "setup fills the window at phone and tablet widths, the finish leaves the field where Home draws it, and the welcome's language switch sits 10px under the field's top edge"
+  },
+  {
     "name": "cold-screen-moves",
     "tier": "built",
     "holds": "no top-level block steps in one frame after a cold open's first paint, on the sixteen screens where one did (a heading-led ReadGate's margin, a late block cut in); `--routes` sweeps any others",

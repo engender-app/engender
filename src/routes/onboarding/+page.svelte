@@ -807,7 +807,7 @@
            in one cell as the field collapses into the first step. -->
       <div class="setup-head">
         {#if hero}
-          <div data-opening="sign" in:fieldPart out:fieldPart>
+          <div class="setup-language" data-opening="sign" in:fieldPart out:fieldPart>
             <Segmented
               bind:this={languageSwitch}
               name={m.language()}
@@ -1276,7 +1276,6 @@
     display: flex;
     flex-direction: column;
     width: 100%;
-    max-width: 420px;
     margin: 0 auto;
     position: relative;
     /* Where the edge rests before the first measurement, and the only frame
@@ -1361,6 +1360,11 @@
   }
   .setup-head > * {
     grid-area: 1 / 1;
+  }
+  /* The switch's edge sat on the field's top edge (Alicja, 2026-12-09). A margin rather
+     than a shift, so the head makes room for it and the sun's quarter keeps its distance. */
+  .setup-language {
+    margin-top: 10px;
   }
   .setup-head .icon-btn {
     color: inherit;
@@ -1491,6 +1495,14 @@
   @media (max-width: 399px) {
     .setup.is-hero {
       --sun-mult: 0.8;
+    }
+  }
+  /* A tablet in portrait gives the field the window's width, as Today does, and the phone's
+     quarter left two thirds of it empty; the desktop column's larger quarter fits it. Before
+     the height steps below, so a short frame still shrinks it. */
+  @container app (min-width: 600px) {
+    .setup.is-hero {
+      --sun-mult: 1.25;
     }
   }
   /* Each step keeps the quarter's reach under where the wordmark starts,
