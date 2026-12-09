@@ -171,7 +171,7 @@ const STATUS_WORD: Record<(typeof INSTITUTION_STATUSES)[number], Message> = {
     column has no CHECK) reads as "changed", the CHECK policy's "other";
     writes and archive import both refuse one. */
 export const institutionStatusWord = (status: string): string =>
-  isOneOf(INSTITUTION_STATUSES, status) ? STATUS_WORD[status]() : m.roadmap_institution_status_other();
+  isOneOf(INSTITUTION_STATUSES, status) ? STATUS_WORD[status]() : m.roadmap_institution_status_changed();
 
 /** Where an institution stands, as the line under its name. */
 export function institutionStateLine(state: { status: string | null; epochDay: number | null }, day: (epochDay: number) => string): string {

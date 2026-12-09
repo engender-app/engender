@@ -509,7 +509,7 @@
   let summaryReading = $derived(
     m.care_row_summary({
       start: fmtDay(summaryRange.start, { day: 'numeric', month: 'long' }),
-      sections: m.clinician_summary_settings_sections({ n: CLINICIAN_SUMMARY_SECTION_KEYS.length })
+      sections: m.clinician_summary_settings_sections({ count: CLINICIAN_SUMMARY_SECTION_KEYS.length })
     })
   );
 

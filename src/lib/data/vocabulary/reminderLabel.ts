@@ -21,9 +21,9 @@ function relativeDayLabel(r: Reminder): string {
     case 'tomorrow':
       return m.reminder_tomorrow();
     case 'in':
-      return m.reminder_in_days({ days: m.n_days({ n: rel.days }) });
+      return m.reminder_in_days({ days: m.n_days({ count: rel.days }) });
     case 'passed':
-      return m.reminder_passed_days_ago({ days: m.n_days({ n: rel.days }) });
+      return m.reminder_passed_days_ago({ days: m.n_days({ count: rel.days }) });
   }
 }
 

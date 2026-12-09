@@ -68,8 +68,8 @@
      own rule for a block with nothing to report (kit.css, a tile with no
      value). Surgery day and a procedure with no date yet are the two. */
   let reading = $derived.by<{ n: number | null; unit: string }>(() => {
-    if (recDay.type === 'upcoming') return { n: recDay.days, unit: m.surgery_unit_to_go({ n: recDay.days }) };
-    if (recDay.type === 'since') return { n: recDay.days, unit: m.surgery_unit_post_op({ n: recDay.days }) };
+    if (recDay.type === 'upcoming') return { n: recDay.days, unit: m.surgery_unit_to_go({ count: recDay.days }) };
+    if (recDay.type === 'since') return { n: recDay.days, unit: m.surgery_unit_post_op({ count: recDay.days }) };
     /* `Today` rather than `Surgery day`, which is what the pill beside it
        already says: the pill names the phase and the block is the reading,
        and a card that writes one fact twice in two type sizes is the
@@ -207,7 +207,7 @@
         </figure>
       {/each}
       {#if stripMore > 0}
-        <p class="proc-shot-more">{m.surgery_photo_more({ n: stripMore })}</p>
+        <p class="proc-shot-more">{m.surgery_photo_more({ count: stripMore })}</p>
       {/if}
     </div>
   {/if}
@@ -231,21 +231,21 @@
         <span class="proc-badge-tag">
           <Icon name="appointment" size={13} />
           <span aria-hidden="true">{procedure.consults.length}</span>
-          <span class="visually-hidden">{m.surgery_badge_consults({ n: procedure.consults.length })}</span>
+          <span class="visually-hidden">{m.surgery_badge_consults({ count: procedure.consults.length })}</span>
         </span>
       {/if}
       {#if !open && photos.length > 0}
         <span class="proc-badge-tag">
           <Icon name="image" size={13} />
           <span aria-hidden="true">{photos.length}</span>
-          <span class="visually-hidden">{m.n_photos({ n: photos.length })}</span>
+          <span class="visually-hidden">{m.n_photos({ count: photos.length })}</span>
         </span>
       {/if}
       {#if checklistCount > 0}
         <span class="proc-badge-tag">
           <Icon name="check" size={13} />
           <span aria-hidden="true">{checklistCount}</span>
-          <span class="visually-hidden">{m.surgery_badge_checklist({ n: checklistCount })}</span>
+          <span class="visually-hidden">{m.surgery_badge_checklist({ count: checklistCount })}</span>
         </span>
       {/if}
       <!-- What it cost, as words: no glyph in

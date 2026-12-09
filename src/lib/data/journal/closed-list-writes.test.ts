@@ -51,10 +51,10 @@ test('an unknown word already stored reads back and renders as other', async () 
   const [tryout] = await journal.tryouts.getTryouts();
   const [cycle] = await journal.cycleEvents.getCycleEvents();
   const [session] = await journal.hairRemoval.getSessions();
-  assert.equal(labels.tryoutKindName(tryout.kind), m.tryout_kind_other());
-  assert.equal(labels.cycleEventKindName(cycle.kind), m.cycle_event_kind_other());
-  assert.equal(labels.hairRemovalAreaName(session.area), m.hair_removal_area_other());
-  assert.equal(labels.hairRemovalMethodName(session.method), m.hair_removal_method_other());
+  assert.equal(labels.tryoutKindName(tryout.kind), m.tryout_kind_misc());
+  assert.equal(labels.cycleEventKindName(cycle.kind), m.cycle_event_kind_misc());
+  assert.equal(labels.hairRemovalAreaName(session.area), m.hair_removal_area_misc());
+  assert.equal(labels.hairRemovalMethodName(session.method), m.hair_removal_method_misc());
   assert.equal(session.painRating, null);
   // A word the code knows still gets its own name.
   assert.equal(labels.tryoutKindName('name'), m.tryout_kind_name());

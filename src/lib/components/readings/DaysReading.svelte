@@ -31,7 +31,7 @@
     <OrderedStrip
       steps={moodSteps}
       countShort={(n) => m.strip_days_short({ n })}
-      countFull={(n) => m.n_days({ n })}
+      countFull={(n) => m.n_days({ count: n })}
     />
   </ChartCard>
 {/if}

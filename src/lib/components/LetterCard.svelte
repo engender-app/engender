@@ -54,9 +54,9 @@
   let parts = $derived(durationParts(calendarDuration(today, letter.unlockEpochDay)));
 
   const UNIT_WORD: Record<DurationUnit, (n: number) => string> = {
-    years: (n) => m.unit_years({ n }),
-    months: (n) => m.unit_months({ n }),
-    days: (n) => m.unit_days({ n })
+    years: (n) => m.unit_years({ count: n }),
+    months: (n) => m.unit_months({ count: n }),
+    days: (n) => m.unit_days({ count: n })
   };
 
   /** Whether this card folds at all. A caller that handed over neither an

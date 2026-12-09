@@ -88,7 +88,7 @@
   <!-- The drawing is aria-hidden, so its count and last reading are also in text. -->
   {#if reading.marks.length}
     <div class="tc-foot">
-      <p class="tc-felt" data-tryout-felt>{m.tryout_felt_count({ n: reading.marks.length })}</p>
+      <p class="tc-felt" data-tryout-felt>{m.tryout_felt_count({ count: reading.marks.length })}</p>
     </div>
   {/if}
 </div>

@@ -3,6 +3,7 @@
      count in screen readers. */
   import { m } from '$lib/paraglide/messages';
   import { TAG_ICON_NAMES, tagIconSvg } from './tagIcons';
+  import { tagIconLabel } from './tagIconLabels';
 
   let { value = $bindable(null), name }: { value: string | null; name: string } = $props();
 
@@ -14,7 +15,7 @@
 
 <fieldset class="icon-choice" data-tag-icon-choice>
   <legend class="tag-group-name">
-    {value === null ? m.tags_icon() : m.tags_icon_selected({ name: m.tag_icon_name({ icon: value }) })}
+    {value === null ? m.tags_icon() : m.tags_icon_selected({ name: tagIconLabel(value) })}
   </legend>
   <div class="icon-choice-grid" use:showChecked data-sheet-no-drag>
     <label class="icon-choice-cell" class:is-selected={value === null} title={m.tags_icon_none()}>
@@ -23,7 +24,7 @@
       <span class="visually-hidden">{m.tags_icon_none()}</span>
     </label>
     {#each TAG_ICON_NAMES as icon (icon)}
-      {@const label = m.tag_icon_name({ icon })}
+      {@const label = tagIconLabel(icon)}
       <label class="icon-choice-cell" class:is-selected={value === icon} title={label}>
         <input class="visually-hidden" type="radio" {name} checked={value === icon} onchange={() => (value = icon)} data-icon={icon} />
         {@html tagIconSvg(icon, 22)}

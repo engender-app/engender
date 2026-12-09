@@ -3,9 +3,10 @@
   "baseLocale": "en",
   "locales": ["en", "pl"],
   "modules": [
-    "https://cdn.jsdelivr.net/npm/@inlang/plugin-message-format@4/dist/index.js"
+    "https://cdn.jsdelivr.net/npm/@inlang/plugin-i18next@6.5.7/dist/index.js"
   ],
-  "plugin.inlang.messageFormat": {
-    "pathPattern": "./messages/{locale}.json"
+  "plugin.inlang.i18next": {
+    "pathPattern": "./messages/{locale}.json",
+    "contextValues": []
   }
 }

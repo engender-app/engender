@@ -109,9 +109,9 @@ export function fmtMonthYear(year: number, month: number): string {
     Which units those are is `durationParts`' decision, not this function's -
     a sealed letter's card draws the same parts as numbers on blocks and the two must agree. This is only the rendering. */
 const DURATION_WORD: Record<DurationUnit, (n: number) => string> = {
-  years: (n) => m.n_years({ n }),
-  months: (n) => m.n_months({ n }),
-  days: (n) => m.n_days({ n })
+  years: (n) => m.n_years({ count: n }),
+  months: (n) => m.n_months({ count: n }),
+  days: (n) => m.n_days({ count: n })
 };
 
 export function fmtDuration(d: CalendarDuration): string {

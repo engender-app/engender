@@ -742,7 +742,7 @@
         {#if entryCount && journalBoundsQuery.value}
           <p class="home-count" data-home-count in:countFade>
             {m.home_count_since({
-              entries: m.n_entries({ n: entryCount }),
+              entries: m.n_entries({ count: entryCount }),
               date: fmtDay(journalBoundsQuery.value.firstEpochDay, { month: 'short', year: 'numeric' })
             })}
           </p>
@@ -824,7 +824,7 @@
           title={landing?.s.years
             ? m.home_anniv_years({
                 name: landing.m.name,
-                years: m.n_years({ n: landing.s.years ?? 0 })
+                years: m.n_years({ count: landing.s.years ?? 0 })
               })
             : m.home_anniv_today({ name: landing?.m.name ?? m.ms_default_name() })}
         />
