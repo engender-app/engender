@@ -219,7 +219,7 @@ for (const file of ['messages/en.json', 'messages/pl.json']) {
     const catalogue = JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>;
     const sentence = catalogue.scheduled_dose_on;
     assert.ok(sentence, `${file} has no scheduled_dose_on`);
-    assert.ok(sentence.includes('{date}'), `${file} states no date`);
+    assert.ok(sentence.includes('{{date}}'), `${file} states no date`);
     assert.doesNotMatch(sentence, FAILURE_WORDS);
   });
 }
