@@ -222,6 +222,10 @@
     if (bodyRevealed || episodesQuery.loading || markersQuery.loading || effectsQuery.loading || milestonesQuery.loading) return;
     bodyRevealed = true;
   });
+  /* The foot's finish row waits for the body's swap to stop moving: it sits
+     under the whole body, so it travelled the body's height (1400px on a
+     first visit, with no remembered height) through the screen in 12 frames. */
+  let bodySettled = $state(false);
   const bodyEstimate = readReserve('care-changes');
   const rememberBody = (px: number) => rememberReserve('care-changes', px);
   let effects = $derived(effectsQuery.rows);
@@ -437,7 +441,7 @@
        skeleton inside a resize wrapper: cut in at full opacity, and the
        effects gate inside it could still be answering, its rows one wrapper
        too deep for the screen's spacing. -->
-  <ReadReserve ready={bodyRevealed} estimate={bodyEstimate} onrest={rememberBody} data-changes-body>
+  <ReadReserve ready={bodyRevealed} estimate={bodyEstimate} onrest={rememberBody} onsettled={() => (bodySettled = true)} data-changes-body>
     <!-- What is true now, before the records: every
          change already marked, at the month it was noticed, on one line. -->
     <NoticedAxis
@@ -758,7 +762,7 @@
   {/snippet}
 
   <!-- Saying you are done with this area. -->
-  <AreaFinish group="effects" />
+  <AreaFinish group="effects" held={!bodySettled} />
 
   <Sheet busy={effectTypeWrite.busy} open={manageOpen} title={m.effect_manage_types()} onClose={() => (manageOpen = false)}>
     <h3>{m.effects_categories_heading()}</h3>
