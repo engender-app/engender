@@ -250,8 +250,17 @@
     else if (!next.shown && arriving[shape.key]) arriving[shape.key] = null;
   }
 
+  /* A route change measures at the start of the next frame, before its layout. Read
+     straight away, the tabs' offsets forced a layout of the screen still being mounted
+     inside the route swap (38 ms entering Journal at 4x CPU), and the browser laid it out
+     again before painting. A frame callback runs ahead of that frame's style, so the pill
+     still sets off in the frame it did. */
   $effect(() => {
-    for (const shape of SHAPES) measure(shape, true);
+    for (const shape of SHAPES) void [navs[shape.key], tabs[shape.key][litKey[shape.key]]];
+    const frame = requestAnimationFrame(() => {
+      for (const shape of SHAPES) measure(shape, true);
+    });
+    return () => cancelAnimationFrame(frame);
   });
 
   /* Both navs, and the rail is the one that needs it most: it goes from
