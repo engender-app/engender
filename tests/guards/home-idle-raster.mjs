@@ -1,10 +1,11 @@
 /* Trace five seconds on Home after the entrance over a filled journal.
-   Sample the first 30 seconds after input, while the sun breathes.
+   Sample the seconds after a touch, while the sun breathes (Home rests
+   7 seconds after the last input).
    FlagSun drops the entrance transform animation to let the breath
    composite without raster work. holdWhileStill.ts pauses the faces'
    SVG animation between movements to avoid main frames. Count raster
    tasks and main frames per run. A running timer can paint once a second.
-   home-ambient-check covers the later idle pause.
+   home-ambient-check covers the rest that follows.
 
    VITE_DEMO=1 npm run build
    node tests/guards/home-idle-raster.mjs [--runs 3] [--root <built tree>] */
@@ -50,6 +51,8 @@ for (let run = 1; run <= RUNS; run++) {
   // Past every ring's entrance (the last ends ~1.4s in) and Home's arrivals.
   await page.waitForTimeout(4000);
   const rings = await page.evaluate(() => document.querySelectorAll('[data-flag-sun] i').length);
+  // Wakes Home for the window below, which would otherwise straddle its rest.
+  await page.mouse.move(20, 80);
 
   const events = [];
   const onData = (e) => events.push(...e.value);

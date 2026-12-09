@@ -8,6 +8,7 @@
    class renames leave the lock wired to the shell. */
 
 import { isNative } from '../platform';
+import { coverLoops } from '../motion/coverLoops';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
@@ -371,11 +372,17 @@ export function hostAppOverlay(node: HTMLElement): () => void {
     `keep` names shell children that stay live beside the overlay because it
     is drawn over them on purpose - quick add's scrim, and the bar its add
     button sits in. `withdraw: false` skips the blurred crossfade over the
-    inert children, for an overlay whose own scrim already blurs them. */
+    inert children, for an overlay whose own scrim already blurs them.
+
+    `scrim` is the layer whose arrival covers the background (the overlay
+    itself if not given). Once its own animations have finished, the endless
+    loops in the background pause (coverLoops.ts); `recede()` or `uncover()`,
+    whichever an overlay calls as its exit starts, plays them on, and the
+    release does if neither was called. */
 export function lockBackground(
   node: HTMLElement,
-  options: { keep?: HTMLElement[]; withdraw?: boolean } = {}
-): (() => void) & { recede(): void } {
+  options: { keep?: HTMLElement[]; withdraw?: boolean; scrim?: Element } = {}
+): (() => void) & { recede(): void; uncover(): void } {
   const keep = options.keep ?? [];
   const previouslyFocused = document.activeElement as HTMLElement | null;
   const root = document.querySelector('[data-app-root]');
@@ -412,6 +419,21 @@ export function lockBackground(
           withdrawRaf = undefined;
           for (const child of restoreInert) child.classList.add('is-withdrawn');
         });
+  /* The scrim's arrival is started by the overlay's transition once this has
+     run, so it is read a frame later; an arrival already over by then (or none
+     at all) covers at once. An arrival cancelled by an early close rejects,
+     and that close has uncovered already. */
+  const loops = coverLoops(restoreInert);
+  let arrivalRaf: ReturnType<typeof requestAnimationFrame> | undefined = requestAnimationFrame(() => {
+    arrivalRaf = undefined;
+    const arriving = (options.scrim ?? node).getAnimations().map((animation) => animation.finished);
+    Promise.all(arriving).then(loops.cover, () => {});
+  });
+  const uncover = () => {
+    if (arrivalRaf !== undefined) cancelAnimationFrame(arrivalRaf);
+    arrivalRaf = undefined;
+    loops.uncover();
+  };
   const mainEl = document.querySelector<HTMLElement>('[data-app-scroll-region]');
   if (mainEl) {
     if (scrollHolds++ === 0) unlockedOverflow = mainEl.style.overflow;
@@ -424,12 +446,14 @@ export function lockBackground(
      other open overlay still holds is let go, so a sheet closing over another leaves the
      background withdrawn. */
   const recede = () => {
+    uncover();
     if (withdrawRaf !== undefined) cancelAnimationFrame(withdrawRaf);
     withdrawRaf = undefined;
     for (const el of restoreInert) if ((inertHolds.get(el) ?? 1) <= 1) el.classList.remove('is-withdrawn');
   };
 
   const release = () => {
+    uncover();
     if (withdrawRaf !== undefined) cancelAnimationFrame(withdrawRaf);
     restoreInert.forEach((el) => {
       const holds = (inertHolds.get(el) ?? 1) - 1;
@@ -453,7 +477,7 @@ export function lockBackground(
         ?.focus({ preventScroll: true });
     });
   };
-  return Object.assign(release, { recede });
+  return Object.assign(release, { recede, uncover });
 }
 
 /** Keeps Tab and Shift+Tab inside `container`. Call from a `keydown` handler

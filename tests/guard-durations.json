@@ -1,6 +1,6 @@
 {
   "sources": {
-    "home-ambient-check": "Provisional 90-second estimate pending hosted measurement; two real 30-second idle deadlines",
+    "home-ambient-check": "Provisional 60-second estimate pending hosted measurement; two 7-second idle deadlines and up to a breath each to settle",
     "dose-amount-check": "Provisional 60-second estimate pending hosted measurement",
     "margin-note-dismissal-check": "Provisional 60-second estimate pending hosted measurement",
     "range-editors-check": "Provisional 120-second estimate pending hosted measurement; EN/PL Chromium proof on 2026-10-15",
@@ -38,7 +38,8 @@
     "name-refusals-check": "Provisional 60-second estimate pending hosted measurement; one local Chromium run on 2026-12-08",
     "long-names-check": "Provisional 90-second estimate pending hosted measurement; one local Chromium run on 2026-12-08",
     "gate-retry-other-tab": "Local measurement 2026-12-08, one passing run, pending hosted measurement",
-    "unlock-opening-check": "Local measurement 2026-12-08, three passing runs (47.7, 48.0, 47.7 s), pending hosted measurement"
+    "unlock-opening-check": "Local measurement 2026-12-08, three passing runs (47.7, 48.0, 47.7 s), pending hosted measurement",
+    "cover-loops-check": "Provisional 60-second estimate pending hosted measurement; local runs 2026-12-09"
   },
   "method": "Sum observed attempts, excluding builds; retain retry costs. Build estimates round the largest observed build cost up to whole seconds. demo-worker-startup uses a provisional 10-second estimate pending hosted measurement. pending-unlock-lock-check uses a provisional 60-second estimate pending hosted measurement. bfcache-journal-check uses a provisional 60-second estimate pending hosted measurement.",
   "builds": {
@@ -141,7 +142,8 @@
     "documents-rows-settle": 109.92,
     "tile-arrival-timing": 291.1,
     "home-idle-raster": 93.07,
-    "home-ambient-check": 90,
+    "cover-loops-check": 60,
+    "home-ambient-check": 60,
     "demo-worker-startup": 10,
     "boot-error-alone": 15.04,
     "restore-previous-journal": 41.98,

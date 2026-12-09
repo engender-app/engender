@@ -593,12 +593,17 @@
   {
     "name": "home-ambient-check",
     "tier": "built",
-    "holds": "Home pauses its ambient loops after 30 seconds, keeps their clocks frozen, resumes on touch without replacement or phase reset, and respects reduced motion in light and dark"
+    "holds": "Today settles 7 seconds after the last touch: each sun ring finishes its breath at scale 1 and each face holds a still pose with open eyes, nothing then animates, restyles, lays out or paints, and a touch wakes the rings from rest and the faces from their held phase; reduced motion, light and dark"
   },
   {
     "name": "home-idle-raster",
     "tier": "built",
-    "holds": "During Home's first 30 seconds after input, sun breath runs on the compositor and faces wake only while moving; raster work stays within the timer-tick budget"
+    "holds": "In the seconds after a touch on Home, sun breath runs on the compositor and faces wake only while moving; raster work stays within the timer-tick budget"
+  },
+  {
+    "name": "cover-loops-check",
+    "tier": "built",
+    "holds": "once a sheet's or Quick add's scrim has arrived over Today or Settings, no endless animation behind it runs, and as it clears each carries on from the time it was paused at, light and dark"
   },
   {
     "name": "demo-worker-startup",
