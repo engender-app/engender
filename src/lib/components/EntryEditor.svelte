@@ -434,7 +434,7 @@
       sized to the pane. Set before the first paint, while mediaIn still
       holds it at nil, so it never shows at one height and then another. */
   function revealVideo() {
-    const sectionEl = shownPart()?.querySelector<HTMLElement>('[data-editor-section="video"]');
+    const sectionEl = stepScreen?.querySelector<HTMLElement>('[data-editor-section="video"]');
     const region = stepScreen?.closest<HTMLElement>('[data-app-scroll-region]');
     const video = sectionEl?.querySelector<HTMLElement>('.video-preview video');
     if (!sectionEl || !region || !video) return;
