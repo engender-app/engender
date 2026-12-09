@@ -719,6 +719,7 @@ To run one on its own, use
 | `documents-rows-settle` | the documents list's first group never changes height after it paints on a cold load (row link lines and the size line land with the list), at 4x CPU |
 | `tile-arrival-timing` | Today's and Look back's tiles land within 250ms of a warm tab switch and 300ms of a cold shell, and a revisit paints them in its first frame with no placeholder and nothing moving, on the web tier (the Android bridge is ADR-0089's device record, not this) |
 | `home-ambient-check` | Today settles 7 seconds after the last touch: each sun ring finishes its breath at scale 1 and each face holds a still pose with open eyes, nothing then animates, restyles, lays out or paints, and a touch wakes the rings from rest and the faces from their held phase; reduced motion, light and dark |
+| `route-swap-nav-reads` | no door change reads the bar's or the rail's layout while the route swap's View Transition update callback is pending, at 390x844 and 1280x800 |
 | `home-idle-raster` | In the seconds after a touch on Home, sun breath runs on the compositor and faces wake only while moving; raster work stays within the timer-tick budget |
 | `cover-loops-check` | once a sheet's or Quick add's scrim has arrived over Today or Settings, no endless animation behind it runs, and as it clears each carries on from the time it was paused at, light and dark |
 | `demo-worker-startup` | a fresh demo seed draws its photos, while returning startup opens the existing journal without unused photo preparation |

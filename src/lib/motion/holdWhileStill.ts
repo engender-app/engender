@@ -32,6 +32,8 @@ type Tracked = {
   heldAt: number | null;
   /** Home at rest holds until a touch; a cover or the row's gaze until it lifts. */
   heldBy: 'rest' | 'cover' | 'gaze' | null;
+  /** Whether this controller has it paused. */
+  paused: boolean;
   timer: ReturnType<typeof setTimeout> | null;
 };
 
@@ -60,8 +62,24 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
   let stopped = false;
   let frame: number | null = null;
 
-  const live = (animation: CSSAnimation) =>
-    animation.playState !== 'idle' && face.getAnimations({ subtree: true }).includes(animation);
+  /* What the steps ask of an animation is answered without a style recalc. A CSS
+     animation's playState, like the face's getAnimations(), brings the document's style up
+     to date first, and the steps run on timers whenever a hold starts or ends. A cancelled
+     animation has no current time: one whose element left the document is cancelled at
+     once, and one whose animation-name went is cancelled at the next recalc, landing over
+     whatever a step did meanwhile. A running one has a start time; paused, by this
+     controller or by the gaze's animation-play-state, it has none. */
+  const live = (animation: CSSAnimation) => animation.currentTime !== null;
+  const isPaused = (entry: Tracked) => entry.paused || entry.animation.startTime === null;
+  const pause = (entry: Tracked, at: number) => {
+    entry.animation.pause();
+    entry.animation.currentTime = at;
+    entry.paused = true;
+  };
+  const resume = (entry: Tracked) => {
+    entry.animation.startTime = entry.origin;
+    entry.paused = false;
+  };
 
   const timing = (animation: CSSAnimation) => {
     const computed = animation.effect!.getComputedTiming();
@@ -82,11 +100,10 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
          paused it: a glance already paused inside a hold has a current time
          frozen at the start of that hold, and resuming from there would
          move its phase on by the whole hold as well as by the gaze. */
-      entry.heldAt = at ?? (animation.playState === 'running' && typeof animation.currentTime === 'number'
+      entry.heldAt = at ?? (!isPaused(entry) && typeof animation.currentTime === 'number'
         ? animation.currentTime
         : now() - entry.origin);
-      animation.pause();
-      animation.currentTime = entry.heldAt;
+      pause(entry, entry.heldAt);
     }
     entry.heldBy = by;
   }
@@ -109,23 +126,20 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
       entry.origin = now() - entry.heldAt;
       entry.heldAt = null;
       entry.heldBy = null;
-      animation.startTime = entry.origin;
+      resume(entry);
     }
     const { duration, delay } = timing(animation);
     if (!(duration > 0)) return;
     const elapsed = now() - entry.origin;
     if (isMoving(elapsed, duration, delay, entry.windows, MARGIN_MS)) {
-      if (animation.playState === 'paused') animation.startTime = entry.origin;
+      if (isPaused(entry)) resume(entry);
       entry.timer = setTimeout(() => step(entry), untilWindowEnds(elapsed, duration, delay, entry.windows, MARGIN_MS) + 1);
     } else if (atRest()) {
       /* A still pose: Home at rest keeps it until the next touch. */
       hold(entry, 'rest', elapsed);
     } else {
-      if (animation.playState !== 'paused') {
-        animation.pause();
-        /* Paused at the exact time it would show now, inside the hold. */
-        animation.currentTime = elapsed;
-      }
+      /* Paused at the exact time it would show now, inside the hold. */
+      if (!isPaused(entry)) pause(entry, elapsed);
       entry.timer = setTimeout(() => step(entry), untilNextWindow(elapsed, duration, delay, entry.windows, MARGIN_MS));
     }
   }
@@ -140,6 +154,7 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
       origin: animation.startTime as number,
       heldAt: null,
       heldBy: null,
+      paused: false,
       timer: null
     };
     ownLoop(animation);

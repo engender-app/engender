@@ -80,7 +80,7 @@
       for (const animation of exits) animation.finish();
       await Promise.allSettled(exits.map((animation) => animation.finished));
       if (!cancelled) {
-        fitReadArrival(members.getAnimations({ subtree: true }));
+        fitReadArrival(members);
         members.style.setProperty('--read-fade-duration', `${readRevealDuration('--dur-med')}ms`);
         group.show();
       }

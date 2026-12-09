@@ -7,7 +7,7 @@ vi.mock('$lib/paraglide/runtime', () => ({ getLocale: () => 'en' }));
 vi.mock('$lib/paraglide/messages', () => ({ m: {} }));
 
 import { fmtDay } from '../../../src/lib/data/dates';
-import { todayEpochDay } from '../../../src/lib/data/epochDay';
+import { todayEpochDay, zoneKey } from '../../../src/lib/data/epochDay';
 
 const realTz = process.env.TZ;
 const restoreTz = () => {
@@ -16,6 +16,7 @@ const restoreTz = () => {
 };
 afterEach(() => {
   restoreTz();
+  vi.unstubAllGlobals();
 });
 
 it('formats the local day in the zone the device is in now', () => {
@@ -27,4 +28,41 @@ it('formats the local day in the zone the device is in now', () => {
   const next = todayEpochDay();
   expect(next).toBe(day + 1);
   expect(fmtDay(next, opts)).not.toBe(first);
+});
+
+/* zoneKey() keys the formatter cache, and it used to build an Intl.DateTimeFormat() of its own
+   to read the zone's name: 38.5 us a date against 0.9 us for the cached format it guards, 20 ms
+   of Journal's mount and 33 ms of Photos' at 4x CPU. */
+it('builds no formatter per date it writes', () => {
+  process.env.TZ = 'Europe/Warsaw';
+  const day = todayEpochDay();
+  const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' };
+  fmtDay(day, opts);
+  let built = 0;
+  const Real = Intl.DateTimeFormat;
+  const counted = new Proxy(Real, {
+    apply: (target, self, args) => (built++, Reflect.apply(target, self, args)),
+    construct: (target, args) => (built++, Reflect.construct(target, args))
+  });
+  vi.stubGlobal('Intl', { ...Intl, DateTimeFormat: counted });
+  for (let i = 0; i < 100; i++) fmtDay(day - (i % 3), opts);
+  expect(built).toBe(0);
+  process.env.TZ = 'Pacific/Auckland';
+  expect(zoneKey()).toMatch(/^Pacific\/Auckland\|/);
+});
+
+/* With nothing watching the day, a move between two zones on one offset still reaches the
+   key within a second. */
+it('names a zone on the same offset within a second', () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date('2026-12-08T10:00:00Z'));
+    process.env.TZ = 'Europe/Warsaw';
+    expect(zoneKey()).toMatch(/^Europe\/Warsaw\|/);
+    process.env.TZ = 'Europe/Berlin';
+    vi.setSystemTime(new Date('2026-12-08T10:00:01.500Z'));
+    expect(zoneKey()).toMatch(/^Europe\/Berlin\|/);
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -70,13 +70,6 @@ export function scrollBehavior(): 'auto' | 'smooth' {
   return isReducedMotion() ? 'auto' : 'smooth';
 }
 
-function readCssNumber(token: string, fallback: number): number {
-  if (typeof document === 'undefined' || typeof getComputedStyle === 'undefined') return fallback;
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  const parsed = parseFloat(raw);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
-
 export type DurationToken = '--dur-fast' | '--dur-med' | '--dur-slow' | '--dur-press' | '--dur-authored' | '--dur-sun-open' | '--dur-bloom' | '--dur-rail-draw';
 type DistanceToken = '--motion-distance-xs' | '--motion-distance-sm' | '--motion-distance-md';
 
@@ -102,14 +95,43 @@ export const DISTANCE_FALLBACK: Record<DistanceToken, number> = {
   '--motion-distance-md': 24
 };
 
+/* Every token this module reads, so one read of the root's computed style serves them all. */
+const TOKENS = [...Object.keys(DURATION_FALLBACK), '--dur-crossfade', ...Object.keys(DISTANCE_FALLBACK)];
+const tokenValues = new Map<string | undefined, Map<string, string>>();
+
+/** A token as the root's computed style has it, read once per reduced-motion state.
+    getComputedStyle().getPropertyValue() brings the whole document's style up to date
+    first, and a transition is built right after Svelte has inserted new DOM, so a read per
+    transition was a style recalculation in the middle of every update. The values change
+    only with the reduced-motion state (base.css), which html[data-a11y-motion] carries for
+    both the system setting and the app's own, so that is what the cache is keyed on. */
+function readToken(token: string): string | undefined {
+  if (typeof document === 'undefined' || typeof getComputedStyle === 'undefined') return undefined;
+  const state = document.documentElement.dataset.a11yMotion;
+  let values = tokenValues.get(state);
+  if (!values) {
+    const style = getComputedStyle(document.documentElement);
+    values = new Map(TOKENS.map((name) => [name, style.getPropertyValue(name).trim()]));
+    /* No --dur-med means the stylesheet has not applied yet: answer from this read, but
+       keep it out of the cache, or the fallbacks would stand in for the tokens for good. */
+    if (values.get('--dur-med')) tokenValues.set(state, values);
+  }
+  return values.get(token);
+}
+
+function readCssNumber(token: string, fallback: number): number {
+  const parsed = parseFloat(readToken(token) ?? '');
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
 /**
   * Return the duration in milliseconds. Production CSS minifiers
   * can rewrite 240ms as .24s. Parse the unit so both yield 240
   * instead of running JavaScript animations a thousand times faster.
   */
 function readCssMs(token: string, fallback: number): number {
-  if (typeof document === 'undefined' || typeof getComputedStyle === 'undefined') return fallback;
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  const raw = readToken(token);
+  if (raw === undefined) return fallback;
   const parsed = parseFloat(raw);
   if (!Number.isFinite(parsed)) return fallback;
   /* `ms` first: `.endsWith('s')` is true of both units, and that ordering is
