@@ -41,8 +41,12 @@ public class VideoCaptureTest {
 
     /** What a camera app does with EXTRA_OUTPUT: write the 90 s fixture to it. */
     private void cameraWrites(Uri output) throws Exception {
+        cameraWrites(output, "ninety-seconds.mp4");
+    }
+
+    private void cameraWrites(Uri output, String fixture) throws Exception {
         Context test = InstrumentationRegistry.getInstrumentation().getContext();
-        try (InputStream in = test.getAssets().open("video/ninety-seconds.mp4");
+        try (InputStream in = test.getAssets().open("video/" + fixture);
              OutputStream out = context.getContentResolver().openOutputStream(output)) {
             byte[] buffer = new byte[64 * 1024];
             for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
@@ -92,8 +96,9 @@ public class VideoCaptureTest {
         assertEquals(0, new File(context.getCacheDir(), "camera-capture").list().length);
     }
 
-    /* The ceiling applies to the cut clip, before it is read: one byte under
-       what the cut weighs is refused and leaves nothing behind. */
+    /* The ceiling applies to the cut clip, before it is read. A clip over it is
+       re-encoded to fit; one that still does not, at the lowest rate worth
+       keeping, is refused and leaves nothing behind. */
     @Test
     public void aCutClipOverTheCeilingIsRefusedAndRemoved() throws Exception {
         Intent intent = VideoCapture.prepare(context);
@@ -102,6 +107,27 @@ public class VideoCaptureTest {
         IOException refused = assertThrows(IOException.class, () -> VideoCapture.consume(context, 600_000));
 
         assertEquals("too-large", refused.getMessage());
+        assertEquals(0, new File(context.getCacheDir(), "camera-capture").list().length);
+    }
+
+    /* An emulator's camera, and a camcorder profile on some phones, records
+       AMR audio, which the WebView cannot decode: the note would play silent. */
+    @Test
+    public void amrAudioComesBackAsAac() throws Exception {
+        Intent intent = VideoCapture.prepare(context);
+        cameraWrites(intent.getParcelableExtra(MediaStore.EXTRA_OUTPUT), "twenty-seconds-amr.3gp");
+
+        File file = written(context, VideoCapture.consume(context, PhotosPlugin.VIDEO_SIZE_CEILING));
+        android.media.MediaExtractor extractor = new android.media.MediaExtractor();
+        try {
+            extractor.setDataSource(file.getPath());
+            assertEquals(2, extractor.getTrackCount());
+            assertEquals("video/avc", extractor.getTrackFormat(0).getString(android.media.MediaFormat.KEY_MIME));
+            assertEquals("audio/mp4a-latm", extractor.getTrackFormat(1).getString(android.media.MediaFormat.KEY_MIME));
+        } finally {
+            extractor.release();
+            file.delete();
+        }
         assertEquals(0, new File(context.getCacheDir(), "camera-capture").list().length);
     }
 

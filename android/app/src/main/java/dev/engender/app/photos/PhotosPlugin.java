@@ -50,7 +50,7 @@ public class PhotosPlugin extends Plugin {
     static final long PHOTO_SIZE_CEILING = 50L * 1024 * 1024;
     /** videoNotes/limits.ts's VIDEO_SIZE_CEILING: a stored note's first
         minute, checked before it is read. */
-    static final long VIDEO_SIZE_CEILING = 50L * 1024 * 1024;
+    static final long VIDEO_SIZE_CEILING = 20L * 1024 * 1024;
     /** How much of a picked video is copied to cache to be cut. */
     private static final long VIDEO_SOURCE_CEILING = 1024L * 1024 * 1024;
 
@@ -243,52 +243,64 @@ public class PhotosPlugin extends Plugin {
         }
     }
 
+    /** Cutting and re-encoding take seconds (VideoTranscode.java), longer
+        than the main thread may be held, so a clip is made ready on a thread
+        of its own and the call answered from there. */
+    private static final java.util.concurrent.ExecutorService VIDEO_WORK =
+        java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    private interface VideoWork {
+        byte[] bytes() throws Exception;
+    }
+
+    private void answerWithVideo(PluginCall call, VideoWork work) {
+        Context context = getContext();
+        VIDEO_WORK.execute(() -> {
+            try {
+                JSObject result = new JSObject();
+                result.put("token", PickedFiles.hold(Collections.singletonList(PickedFiles.ofBytes(work.bytes()))).get(0));
+                call.resolve(result);
+            } catch (Exception e) {
+                call.reject(message(e), e);
+            } catch (OutOfMemoryError e) {
+                call.reject(PhotoFiles.message(e));
+            } finally {
+                VideoCapture.cancel(context);
+            }
+        });
+    }
+
     @ActivityCallback
     private void capturedVideo(PluginCall call, ActivityResult activityResult) {
         if (call == null) {
             VideoCapture.cancel(getContext());
             return;
         }
-        try {
-            JSObject result = new JSObject();
-            if (activityResult == null || activityResult.getResultCode() != Activity.RESULT_OK) {
-                result.put("token", JSObject.NULL);
-            } else {
-                result.put("token", PickedFiles.hold(Collections.singletonList(
-                    PickedFiles.ofBytes(VideoCapture.consume(getContext(), VIDEO_SIZE_CEILING)))).get(0));
-            }
-            call.resolve(result);
-        } catch (Exception e) {
-            call.reject(message(e), e);
-        } catch (OutOfMemoryError e) {
-            call.reject(PhotoFiles.message(e));
-        } finally {
+        if (activityResult == null || activityResult.getResultCode() != Activity.RESULT_OK) {
             VideoCapture.cancel(getContext());
+            JSObject result = new JSObject();
+            result.put("token", JSObject.NULL);
+            call.resolve(result);
+            return;
         }
+        Context context = getContext();
+        answerWithVideo(call, () -> VideoCapture.consume(context, VIDEO_SIZE_CEILING));
     }
 
     @ActivityCallback
     private void pickedVideo(PluginCall call, ActivityResult activityResult) {
         if (call == null) return;
-        try {
+        Intent data = activityResult == null || activityResult.getResultCode() != Activity.RESULT_OK
+            ? null : activityResult.getData();
+        Uri uri = data == null ? null : data.getData();
+        if (uri == null) {
             JSObject result = new JSObject();
-            Intent data = activityResult == null || activityResult.getResultCode() != Activity.RESULT_OK
-                ? null : activityResult.getData();
-            Uri uri = data == null ? null : data.getData();
-            if (uri == null) {
-                result.put("token", JSObject.NULL);
-            } else {
-                result.put("token", PickedFiles.hold(Collections.singletonList(PickedFiles.ofBytes(
-                    VideoCapture.consumePicked(getContext(), uri, VIDEO_SOURCE_CEILING, VIDEO_SIZE_CEILING)))).get(0));
-            }
+            result.put("token", JSObject.NULL);
             call.resolve(result);
-        } catch (Exception e) {
-            call.reject(message(e), e);
-        } catch (OutOfMemoryError e) {
-            call.reject(PhotoFiles.message(e));
-        } finally {
-            VideoCapture.cancel(getContext());
+            return;
         }
+        Context context = getContext();
+        answerWithVideo(call, () -> VideoCapture.consumePicked(context, uri, VIDEO_SOURCE_CEILING, VIDEO_SIZE_CEILING));
     }
 
     /** A returned URI the content provider will not open (an unmounted SD

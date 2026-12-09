@@ -47,6 +47,10 @@ public final class VideoCapture {
         return new File(directory(context), "cut-video");
     }
 
+    private static File reencoded(Context context) {
+        return new File(directory(context), "reencoded-video");
+    }
+
     private static Uri uri(Context context) {
         return FileProvider.getUriForFile(context, context.getPackageName() + ".camera-files", output(context));
     }
@@ -104,14 +108,12 @@ public final class VideoCapture {
     }
 
     /** {@link VideoTrim}'s copy of {@code source} when the muxer can write its
-        tracks; otherwise the source as it is, for the page to cut. */
+        tracks, otherwise the source as it is, for the page to cut; then
+        {@link VideoTranscode} where its audio would play silent or the cut is
+        over {@code ceiling}. Refused with {@code too-large} when even that is
+        over it. */
     private static byte[] firstMinute(Context context, File source, long ceiling) throws IOException {
-        File kept;
-        try {
-            kept = VideoTrim.toLimit(source, cut(context), LIMIT_US);
-        } catch (IOException e) {
-            kept = source;
-        }
+        File kept = storable(context, source, ceiling);
         if (kept.length() > ceiling) throw new IOException("too-large");
         try (InputStream stream = PhotoPickChannel.limit(new FileInputStream(kept), ceiling)) {
             byte[] bytes = PhotoPickChannel.readFully(stream);
@@ -124,11 +126,42 @@ public final class VideoCapture {
         }
     }
 
+    static File storable(Context context, File source, long ceiling) throws IOException {
+        File kept;
+        try {
+            kept = VideoTrim.toLimit(source, cut(context), LIMIT_US);
+        } catch (IOException e) {
+            return source;
+        }
+        boolean[] needs = VideoTranscode.needs(kept, ceiling);
+        if (!needs[0] && !needs[1]) return kept;
+        int videoBits = needs[0] ? VideoTranscode.videoBitsFor(ceiling, Math.min(LIMIT_US, durationUs(kept))) : 0;
+        return VideoTranscode.run(kept, reencoded(context), videoBits, needs[1]);
+    }
+
+    private static long durationUs(File file) throws IOException {
+        android.media.MediaExtractor extractor = new android.media.MediaExtractor();
+        try {
+            extractor.setDataSource(file.getPath());
+            long duration = 0;
+            for (int i = 0; i < extractor.getTrackCount(); i++) {
+                android.media.MediaFormat format = extractor.getTrackFormat(i);
+                if (format.containsKey(android.media.MediaFormat.KEY_DURATION)) {
+                    duration = Math.max(duration, format.getLong(android.media.MediaFormat.KEY_DURATION));
+                }
+            }
+            return duration;
+        } finally {
+            extractor.release();
+        }
+    }
+
     public static void cancel(Context context) {
         context.revokeUriPermission(uri(context),
             Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         output(context).delete();
         picked(context).delete();
         cut(context).delete();
+        reencoded(context).delete();
     }
 }
