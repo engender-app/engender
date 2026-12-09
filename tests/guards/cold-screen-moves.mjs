@@ -7,7 +7,14 @@
    and view-transition snapshots. Stub storage.persist to avoid a toast.
 
    VITE_DEMO=1 npm run build
-   node tests/guards/cold-screen-moves.mjs [--runs 3] [--theme light|dark] [--routes /a,/b] [--dump <dir>] [--root <built tree>] */
+   node tests/guards/cold-screen-moves.mjs [--runs 3] [--theme light|dark] [--routes /a,/b] [--dump <dir>] [--root <built tree>] [--cpu 4] [--read-delay 400] [--max-step 100]
+   --cpu throttles the cold load only (CDP rate), for runners slower than this PC.
+   --read-delay holds every request to the database worker for that many ms once the
+   boot is ready, so a screen's reads answer after its arrival the way they do on a slow
+   runner. --max-step flags any step on screen above that many px at visible opacity even
+   inside a long run of frames: a slow runner drops frames out of such a run, and the same
+   travel then fails the plain rule (/care/changes' foot block, 408px in one frame at 566ms
+   on CI). Use both together: --read-delay 600 --max-step 100. */
 import { COLD_SCREEN_SAMPLER, COLD_SAMPLE_MS } from '../cold-screen-sampler.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -28,6 +35,9 @@ const flag = (name, fallback) => {
 };
 const RUNS = Number(flag('runs', '3'));
 const THEME = flag('theme', 'light');
+const CPU = Number(flag('cpu', '1'));
+const READ_DELAY = Number(flag('read-delay', '0'));
+const MAX_STEP = Number(flag('max-step', '0'));
 const DUMP = flag('dump', '') && resolve(flag('dump', ''));
 /* Default routes cover heading-led ReadGate and late ungated blocks.
    Use --routes to supply a different list. */
@@ -59,7 +69,7 @@ function teleports(series, samples) {
     let run = 1;
     for (let j = i - 1; j > 0 && Math.sign(step(j)) === Math.sign(d) && Math.abs(step(j)) >= 1; j--) run++;
     for (let j = i + 1; j < series.length && Math.sign(step(j)) === Math.sign(d) && Math.abs(step(j)) >= 1; j++) run++;
-    if ((Math.abs(d) > JUMP_PX && run < TRAVEL_FRAMES) || run === 1)
+    if ((Math.abs(d) > JUMP_PX && run < TRAVEL_FRAMES) || run === 1 || (MAX_STEP > 0 && Math.abs(d) > MAX_STEP))
       out.push({ i, px: Math.round(d), at: Math.round(samples[i].at), run });
   }
   return out;
@@ -98,6 +108,7 @@ const browser = await launchChromium();
 const app = await previewBuild(resolve(flag('root', resolve(here, '../..'))));
 const base = `http://localhost:${app.httpServer.address().port}`;
 const page = await browser.newPage({ viewport: { width: VIEWPORT_W, height: VIEWPORT_H }, deviceScaleFactor: 1 });
+const cdp = await page.context().newCDPSession(page);
 const errors = [];
 page.on('pageerror', (err) => errors.push(String(err)));
 await page.addInitScript(INIT_HIDE_DEMO_SCRIPT);
@@ -110,6 +121,14 @@ await settlePage(page, base, '/', THEME);
 await page.evaluate(DEMO_THEME_EXPRESSION(THEME));
 await page.waitForTimeout(1500);
 await page.addInitScript(COLD_SCREEN_SAMPLER);
+if (READ_DELAY > 0)
+  await page.addInitScript(`(() => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (...a) {
+      if (!document.querySelector('[data-app-root][data-boot="ready"]')) return post.apply(this, a);
+      setTimeout(() => post.apply(this, a), ${READ_DELAY});
+    };
+  })()`);
 
 let failed = false;
 const failedSamples = [];
@@ -120,6 +139,7 @@ for (const route of ROUTES) {
       await page.waitForSelector('[data-app-root][data-boot="ready"]', { timeout: 40000 });
       await page.waitForTimeout(800);
     }
+    if (CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
     await page.goto(`${base}${route}`, { waitUntil: 'commit' });
     await page.waitForSelector('[data-app-root][data-boot="ready"]', { timeout: 40000 });
     let incomplete = '';
@@ -129,6 +149,7 @@ for (const route of ROUTES) {
       if (error.name !== 'TimeoutError') throw error;
       incomplete = 'cold-load observation incomplete: sampler did not finish';
     }
+    if (CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     const samples = await page.evaluate(() => window.__coldSamples ?? []);
     if (DUMP) {
       await mkdir(DUMP, { recursive: true });
