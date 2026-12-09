@@ -2,7 +2,7 @@
   /* Reserve the caller's last resting height until its reads settle, then
      fade in the content. Zero reserves no space. Once ready is true, keep
      it true to prevent the placeholder returning. onrest stores the new
-     height for the next visit.
+     height for the next visit. onsettled says the swap's travel has ended.
 
      out:crossfade lifts the placeholder out of flow beneath the arriving
      content, which fades in at the same top while staying in flow.
@@ -23,6 +23,7 @@
     ready: answered,
     estimate,
     onrest,
+    onsettled,
     children,
     ...rest
   }: {
@@ -30,6 +31,10 @@
     /** Pixels to hold while not ready. */
     estimate: number;
     onrest?: (px: number) => void;
+    /** Called when the content is in and its arrival travel is over, or at
+        once when there is none to play. Lets a block below the reserve wait
+        to appear until the height it sits under has stopped moving. */
+    onsettled?: () => void;
     children: Snippet;
     id?: string;
     [attr: `data-${string}`]: unknown;
@@ -131,13 +136,16 @@
   });
   $effect(() => {
     if (!isDoorActive()) return;
-    if (!ready || before === null || before < 0) return;
+    if (!ready || before === null || before < 0) {
+      if (ready) onsettled?.();
+      return;
+    }
     const from = before;
     before = -1;
-    if (!painted) return;
+    if (!painted) return onsettled?.();
     const box = wrapper.getBoundingClientRect();
     const to = box.height;
-    if (isReducedMotion()) return;
+    if (isReducedMotion()) return onsettled?.();
     const duration = readRevealDuration('--dur-med');
     /* Hold each animated margin with fill: 'forwards'. Otherwise the
        compositor can reset it before the main thread removes maskHeight's
@@ -194,8 +202,12 @@
         })
       );
     }
-    if (!travels) return cleanup;
+    if (!travels) {
+      onsettled?.();
+      return cleanup;
+    }
     travel = maskHeight(wrapper, from, duration, { signal: owner.signal });
+    travel.then(() => onsettled?.());
     /* A block that had nothing in it, or is left with nothing, also gains
        or loses its own margin: empty, its margins collapse through it into
        its neighbours'; holding a height, they do not. That is the screen's
