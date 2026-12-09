@@ -2630,27 +2630,39 @@ await block('a step with nothing to show is skipped', 2, async () => {
    step twice, once for the drawing and once on release; a gesture that starts before the
    step is mounted ahead mounts it once. Every release, and the Back key, leaves one step,
    no drawing and no inline motion style. On its own page load (?gesture=1). */
-await block('back gesture mounts the step once', 11, async () => {
-  const r = await load('/entry-editor.html?gesture=1', 'entry-editor-probe', 60_000);
-  if (r.error) throw new Error(r.error);
-  const v = r.backGestures;
-  const eq = (label, actual, expected) => {
-    if (JSON.stringify(actual) === JSON.stringify(expected)) ok(label);
-    else fail(label, `got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
-  };
-  eq('on the web, with no bridge to draw a gesture, nothing is mounted ahead', v.aheadOnTheWeb, false);
-  eq('once the bridge connects, the step behind is mounted ahead without a step change', v.aheadOnceConnected, true);
-  eq('the step Back leads to is mounted ahead: inert, hidden from screen readers, invisible, no height, unfocusable', v.aheadHidden, {
-    inert: true, ariaHidden: true, visibility: 'hidden', height: 0, focusable: false, stageHeightIsStep: true
-  });
-  eq('a committed gesture mounts nothing while it runs and nothing on release', v.commit && [v.commit.began, v.commit.mountsDuring, v.commit.mountsTotal], [true, 0, 0]);
-  eq('a commit leaves one step, no drawing, no inline styles', v.commit?.after, { steps: ['marks'], previews: 0, styled: 0 });
-  eq('a cancelled gesture mounts nothing', v.cancel && [v.cancel.began, v.cancel.mountsDuring, v.cancel.mountsTotal], [true, 0, 0]);
-  eq('a cancel leaves the step it started on, no drawing, no inline styles', v.cancel?.after, { steps: ['marks'], previews: 0, styled: 0 });
-  eq('a gesture before the step behind is mounted mounts it once, never twice', v.commitAtOnce && [v.commitAtOnce.aheadAtStart, v.commitAtOnce.began, v.commitAtOnce.mountsTotal], [false, true, 1]);
-  eq('that commit leaves one step, no drawing, no inline styles', v.commitAtOnce?.after, { steps: ['marks'], previews: 0, styled: 0 });
-  eq('the Back key mounts the step it plays in once', v.backKey?.mountsTotal, 1);
-  eq('the Back key leaves one step, no drawing, no inline styles', v.backKey?.after, { steps: ['today'], previews: 0, styled: 0 });
+await block('back gesture mounts the step once', 15, async () => {
+  const previous = page.viewportSize();
+  try {
+    // A short window, so every step is taller than it and a moved scroll would show.
+    await page.setViewportSize({ width: 390, height: 420 });
+    const r = await load('/entry-editor.html?gesture=1', 'entry-editor-probe', 60_000);
+    if (r.error) throw new Error(r.error);
+    const v = r.backGestures;
+    const eq = (label, actual, expected) => {
+      if (JSON.stringify(actual) === JSON.stringify(expected)) ok(label);
+      else fail(label, `got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
+    };
+    eq('on the web, with no bridge to draw a gesture, nothing is mounted ahead', v.aheadOnTheWeb, false);
+    eq('once the bridge connects, the step behind is mounted ahead without a step change', v.aheadOnceConnected, true);
+    eq('the step Back leads to is mounted ahead: inert, hidden from screen readers, invisible, no height, unfocusable', v.aheadHidden, {
+      inert: true, ariaHidden: true, visibility: 'hidden', height: 0, focusable: false, stageHeightIsStep: true
+    });
+    eq('mounting it ahead moves neither the scroll nor the focus of the shown step', v.aheadMountKept, { scrolled: true, scroll: true, focus: true });
+    eq('a committed gesture mounts nothing while it runs and nothing on release', v.commit && [v.commit.began, v.commit.mountsDuring, v.commit.mountsTotal], [true, 0, 0]);
+    eq('a commit leaves one step, no drawing, no inline styles', v.commit?.after, { steps: ['marks'], previews: 0, styled: 0 });
+    eq('a commit takes the focus to the arriving step and leaves the scroll where it was', v.commit && [v.commit.focus, v.commit.scrollKept], ['title', true]);
+    eq('a cancelled gesture mounts nothing', v.cancel && [v.cancel.began, v.cancel.mountsDuring, v.cancel.mountsTotal], [true, 0, 0]);
+    eq('a cancel leaves the step it started on, no drawing, no inline styles', v.cancel?.after, { steps: ['marks'], previews: 0, styled: 0 });
+    eq('a cancel keeps the focus and the scroll where they were', v.cancel && [v.cancel.focus, v.cancel.scrollKept], ['kept', true]);
+    eq('a gesture before the step behind is mounted mounts it once, never twice', v.commitAtOnce && [v.commitAtOnce.aheadAtStart, v.commitAtOnce.began, v.commitAtOnce.mountsTotal], [false, true, 1]);
+    eq('that commit leaves one step, no drawing, no inline styles', v.commitAtOnce?.after, { steps: ['marks'], previews: 0, styled: 0 });
+    eq('that commit takes the focus to the arriving step and leaves the scroll where it was', v.commitAtOnce && [v.commitAtOnce.focus, v.commitAtOnce.scrollKept], ['title', true]);
+    // A regression check rather than a fix: the Back key plays its own motion and mounted the step once before too.
+    eq('the Back key mounts the step it plays in once', v.backKey?.mountsTotal, 1);
+    eq('the Back key leaves one step, no drawing, no inline styles', v.backKey?.after, { steps: ['today'], previews: 0, styled: 0 });
+  } finally {
+    await page.setViewportSize(previous ?? { width: 1280, height: 720 });
+  }
 });
 
 /* Box 5: a person who has unticked every scale gets the faces alone on a new entry's first

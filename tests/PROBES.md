@@ -60,6 +60,18 @@ step back keeps the face and the note, and the finish control is one element
 across both steps. The walkthrough's `second step of a new entry` flow holds
 the same through the built app.
 
+Its back gesture case (`entry-editor.html?gesture=1`) drives Android's
+predictive Back through a stand-in bridge wired with `connectStepPreview`, the
+way platform-sync wires the real one, and counts every step element put in the
+stage. With no bridge, as on the web, nothing is mounted ahead. With one, the
+step Back leads to is mounted ahead: inert, hidden from screen readers,
+invisible, no height, unfocusable, and mounting it moves neither the scroll nor
+the focus. A committed gesture and a cancelled one mount nothing, a gesture
+that starts before the step is mounted ahead mounts it once, and every release
+leaves one step, no drawing, no inline motion style, the focus on the arriving
+step's title (or where it was, after a cancel) and the scroll where it was. The
+Back key line is a regression check: it mounts the step once, as before.
+
 `src/lib/permissions/watchStatus.test.ts` checks the permission-status watcher
 that Reminders, Notifications and the permissions list share: a re-read when
 the page becomes visible, a refused read shown as the caller's unreadable

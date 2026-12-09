@@ -413,7 +413,24 @@ async function firstStepWithEveryScaleHidden(journal: Journal): Promise<FirstSte
 }
 
 type StepBackLeftover = { steps: (string | null)[]; previews: number; styled: number };
-type StepBackCase = { aheadAtStart: boolean; began: boolean; mountsDuring: number; mountsTotal: number; after: StepBackLeftover };
+type StepBackCase = {
+  aheadAtStart: boolean;
+  began: boolean;
+  mountsDuring: number;
+  mountsTotal: number;
+  after: StepBackLeftover;
+  /** Where the focus is after the release: on the arriving step's title, still where it was, or elsewhere. */
+  focus: 'title' | 'kept' | 'moved';
+  /** The page was scrolled part way before the gesture and is still there after it. */
+  scrollKept: boolean;
+};
+
+/** Scrolls the page part way down where it can scroll, so a release that moved it would show. */
+function scrollPartWay(): number {
+  const page = document.scrollingElement!;
+  page.scrollTop = Math.min(120, page.scrollHeight - page.clientHeight);
+  return page.scrollTop;
+}
 
 /** What a step back leaves: the steps shown, any drawing left over, and any
     inline motion style left on a step, the field's heading or the way on. */
@@ -457,6 +474,7 @@ async function backGestures(): Promise<{
   aheadOnTheWeb: boolean;
   aheadOnceConnected: boolean;
   aheadHidden: { inert: boolean; ariaHidden: boolean; visibility: string; height: number; focusable: boolean; stageHeightIsStep: boolean } | null;
+  aheadMountKept: { scrolled: boolean; scroll: boolean; focus: boolean };
   commit: StepBackCase;
   cancel: StepBackCase;
   commitAtOnce: StepBackCase;
@@ -489,6 +507,10 @@ async function backGestures(): Promise<{
   const gesture = async (release: 'commit' | 'cancel', from: string, to: string): Promise<StepBackCase> => {
     added = 0;
     const aheadAtStart = !!target.querySelector('[data-entry-step-ahead]');
+    const control = target.querySelector<HTMLElement>('[data-entry-step] button');
+    control?.focus();
+    const focusedBefore = document.activeElement;
+    const scrollBefore = scrollPartWay();
     fire.backStarted();
     const began = !!target.querySelector('[data-entry-step-preview]');
     for (const p of [0.1, 0.3, 0.5, 0.7, 0.9]) {
@@ -500,7 +522,10 @@ async function backGestures(): Promise<{
     else fire.backCancelled();
     await settledOn(release === 'commit' ? to : from);
     await frames(4);
-    return { aheadAtStart, began, mountsDuring, mountsTotal: added, after: stepBackLeftover(target) };
+    const active = document.activeElement;
+    const focus = active?.hasAttribute('data-screen-title') ? 'title' : active === focusedBefore ? 'kept' : 'moved';
+    const scrollKept = scrollBefore > 0 && document.scrollingElement!.scrollTop === scrollBefore;
+    return { aheadAtStart, began, mountsDuring, mountsTotal: added, after: stepBackLeftover(target), focus, scrollKept };
   };
   try {
     await until(() => target.querySelector('[data-entry-step="today"]'), 'the first step');
@@ -512,7 +537,16 @@ async function backGestures(): Promise<{
     await toStepWith(target, '[data-editor-section="body"]');
     observer.observe(target.querySelector('.entry-stage')!, { childList: true });
 
+    // The step behind mounts a moment after the step arrives; set the scroll and the focus first.
+    const before = target.querySelector<HTMLElement>('[data-entry-step] button');
+    before?.focus();
+    const scrollBeforeMount = scrollPartWay();
     const hidden = await ahead();
+    const aheadMountKept = {
+      scrolled: scrollBeforeMount > 0,
+      scroll: document.scrollingElement!.scrollTop === scrollBeforeMount,
+      focus: !!before && document.activeElement === before
+    };
     const shownStep = target.querySelector<HTMLElement>('[data-entry-step]')!;
     const control = hidden?.querySelector<HTMLElement>('button, [tabindex]');
     control?.focus();
@@ -540,7 +574,7 @@ async function backGestures(): Promise<{
     await settledOn('today');
     await frames(4);
     const backKey = { mountsTotal: added, after: stepBackLeftover(target) };
-    return { aheadOnTheWeb, aheadOnceConnected, aheadHidden, commit, cancel, commitAtOnce, backKey };
+    return { aheadOnTheWeb, aheadOnceConnected, aheadHidden, aheadMountKept, commit, cancel, commitAtOnce, backKey };
   } finally {
     disconnect?.();
     observer.disconnect();
