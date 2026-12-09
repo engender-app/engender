@@ -36,11 +36,12 @@ describe('mergeCatalogues', () => {
     expect(mergeCatalogues(base, { ...base, b: 'B2' }, withoutB).conflicts).toEqual(['b']);
   });
 
-  it('merges a variant value as a whole', () => {
-    const v = (other: string) => [{ declarations: ['input count'], match: { 'count=one': 'one', 'count=other': other } }];
-    const agreed = mergeCatalogues({ n: v('x') }, { n: v('y') }, { n: v('x') });
-    expect(agreed).toEqual({ merged: { n: v('y') }, conflicts: [] });
-    expect(mergeCatalogues({ n: v('x') }, { n: v('y') }, { n: v('z') }).conflicts).toEqual(['n']);
+  it('merges the forms of a plural group one key at a time', () => {
+    const group = { n_one: 'one', n_other: 'other' };
+    const ours = { ...group, n_other: 'ours' };
+    const theirs = { ...group, n_few: 'few' };
+    expect(mergeCatalogues(group, ours, theirs)).toEqual({ merged: { ...ours, n_few: 'few' }, conflicts: [] });
+    expect(mergeCatalogues(group, ours, { ...group, n_other: 'theirs' }).conflicts).toEqual(['n_other']);
   });
 });
 
@@ -63,7 +64,7 @@ describe('the driver inside git', () => {
     git('config', 'user.name', 't');
     git('config', 'merge.catalogue.driver', `node ${script} %O %A %B %P`);
     writeFileSync(join(dir, '.gitattributes'), readFileSync(resolve(__dirname, '../../../.gitattributes'), 'utf8'));
-    writeFileSync(file, serializeCatalogue({ $schema: 'x', pre_a: 'A', pre_z: 'Z' }));
+    writeFileSync(file, serializeCatalogue({ pre_a: 'A', pre_z: 'Z' }));
     git('add', '-A');
     git('commit', '-qm', 'base');
     git('checkout', '-qb', 'other');
@@ -71,20 +72,33 @@ describe('the driver inside git', () => {
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
   it('merges two branches adding different keys under one prefix, sorted', () => {
-    commit('other', { $schema: 'x', pre_a: 'A', pre_b: 'B', pre_z: 'Z' });
+    commit('other', { pre_a: 'A', pre_b: 'B', pre_z: 'Z' });
     git('checkout', '-q', 'main');
-    commit('main', { $schema: 'x', pre_a: 'A', pre_c: 'C', pre_z: 'Z' });
+    commit('main', { pre_a: 'A', pre_c: 'C', pre_z: 'Z' });
     const merge = git('merge', '--no-edit', 'other');
     expect(merge.status).toBe(0);
     const text = readFileSync(file, 'utf8');
-    expect(Object.keys(JSON.parse(text))).toEqual(['$schema', 'pre_a', 'pre_b', 'pre_c', 'pre_z']);
+    expect(Object.keys(JSON.parse(text))).toEqual(['pre_a', 'pre_b', 'pre_c', 'pre_z']);
+    expect(text).toBe(serializeCatalogue(JSON.parse(text)));
+  });
+
+  it('merges two branches adding different plural groups, keeping each group together', () => {
+    commit('other', { pre_a: 'A', pre_days_one: '1 day', pre_days_other: '{{count}} days', pre_z: 'Z' });
+    git('checkout', '-q', 'main');
+    commit('main', { pre_a: 'A', pre_items_one: '1 item', pre_items_other: '{{count}} items', pre_z: 'Z' });
+    const merge = git('merge', '--no-edit', 'other');
+    expect(merge.status).toBe(0);
+    const text = readFileSync(file, 'utf8');
+    expect(Object.keys(JSON.parse(text))).toEqual([
+      'pre_a', 'pre_days_one', 'pre_days_other', 'pre_items_one', 'pre_items_other', 'pre_z'
+    ]);
     expect(text).toBe(serializeCatalogue(JSON.parse(text)));
   });
 
   it('reports a conflict naming the key both branches changed differently', () => {
-    commit('other', { $schema: 'x', pre_a: 'theirs', pre_z: 'Z' });
+    commit('other', { pre_a: 'theirs', pre_z: 'Z' });
     git('checkout', '-q', 'main');
-    commit('main', { $schema: 'x', pre_a: 'ours', pre_z: 'Z2' });
+    commit('main', { pre_a: 'ours', pre_z: 'Z2' });
     const merge = git('merge', '--no-edit', 'other');
     expect(merge.status).not.toBe(0);
     expect(merge.stderr + merge.stdout).toContain('pre_a');
