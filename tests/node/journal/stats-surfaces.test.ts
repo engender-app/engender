@@ -154,7 +154,7 @@ describe('the Look back door leads with the rail, and the span is the range', ()
   it('crossfades the written span instead of cutting it, with the day count riding along', () => {
     expect(timeline).toContain("import { crossfade } from '$lib/motion/reveal';");
     expect(timeline).toMatch(
-      /\{#key spanDates\}<span class="span-tl-reading" out:crossfade use:dateFadeIn>\{spanDates\}\{`, \$\{m\.n_days\(\{ n: shownDays \}\)\}`\}/
+      /\{#key spanDates\}<span class="span-tl-reading" out:crossfade use:dateFadeIn>\{spanDates\}\{`, \$\{m\.n_days\(\{ count: shownDays \}\)\}`\}/
     );
     expect(timeline).not.toMatch(/transition:dateFade/);
   });
