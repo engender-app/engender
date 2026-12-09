@@ -1,6 +1,7 @@
 {
   "sources": {
     "home-ambient-check": "Provisional 90-second estimate pending hosted measurement; two real 30-second idle deadlines",
+    "route-swap-nav-reads": "Provisional 45-second estimate pending hosted measurement; 32 seconds locally on 2026-12-09",
     "dose-amount-check": "Provisional 60-second estimate pending hosted measurement",
     "margin-note-dismissal-check": "Provisional 60-second estimate pending hosted measurement",
     "range-editors-check": "Provisional 120-second estimate pending hosted measurement; EN/PL Chromium proof on 2026-10-15",
@@ -142,6 +143,7 @@
     "tile-arrival-timing": 291.1,
     "home-idle-raster": 93.07,
     "home-ambient-check": 90,
+    "route-swap-nav-reads": 45,
     "demo-worker-startup": 10,
     "boot-error-alone": 15.04,
     "restore-previous-journal": 41.98,

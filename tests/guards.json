@@ -596,6 +596,11 @@
     "holds": "Home pauses its ambient loops after 30 seconds, keeps their clocks frozen, resumes on touch without replacement or phase reset, and respects reduced motion in light and dark"
   },
   {
+    "name": "route-swap-nav-reads",
+    "tier": "built",
+    "holds": "no door change reads the bar's or the rail's layout while the route swap's View Transition update callback is pending, at 390x844 and 1280x800"
+  },
+  {
     "name": "home-idle-raster",
     "tier": "built",
     "holds": "During Home's first 30 seconds after input, sun breath runs on the compositor and faces wake only while moving; raster work stays within the timer-tick budget"
