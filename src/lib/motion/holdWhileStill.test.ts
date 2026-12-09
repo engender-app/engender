@@ -129,6 +129,24 @@ describe('stepping through the holds', () => {
   });
 });
 
+describe('a cancelled animation', () => {
+  it('is let go at its next step, with no timer left behind', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(100);
+    const face = attachedFace();
+    face.frame();
+    await face.settleReady();
+    expect(vi.getTimerCount()).toBe(1);
+    const pauses = face.animation.pause.mock.calls.length;
+    (face.animation as { currentTime: number | null }).currentTime = null;
+    clock.mockReturnValue(2000);
+    vi.advanceTimersByTime(2000);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(face.animation.pause.mock.calls.length).toBe(pauses);
+    face.detach();
+  });
+});
+
 describe('Home face idle holds', () => {
   it.each(['face-glance', 'face-blink'])('freezes %s in motion and resumes from the same phase', async (name) => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });

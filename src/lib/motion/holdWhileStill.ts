@@ -58,11 +58,12 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
   /* What the steps ask of an animation is answered without a style recalc. A CSS
      animation's playState, like the face's getAnimations(), brings the document's style up
      to date first, and the steps run on timers whenever a hold starts or ends. A cancelled
-     animation has no current time, and a cancel still waiting on a recalc lands over
+     animation has no current time: one whose element left the document is cancelled at
+     once, and one whose animation-name went is cancelled at the next recalc, landing over
      whatever a step did meanwhile. A running one has a start time; paused, by this
      controller or by the gaze's animation-play-state, it has none. */
   const live = (animation: CSSAnimation) => animation.currentTime !== null;
-  const paused = (entry: Tracked) => entry.paused || entry.animation.startTime === null;
+  const isPaused = (entry: Tracked) => entry.paused || entry.animation.startTime === null;
   const pause = (entry: Tracked, at: number) => {
     entry.animation.pause();
     entry.animation.currentTime = at;
@@ -96,7 +97,7 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
            paused it: a glance already paused inside a hold has a current time
            frozen at the start of that hold, and resuming from there would
            move its phase on by the whole hold as well as by the gaze. */
-        entry.heldAt = !paused(entry) && typeof animation.currentTime === 'number'
+        entry.heldAt = !isPaused(entry) && typeof animation.currentTime === 'number'
           ? animation.currentTime
           : now() - entry.origin;
         pause(entry, entry.heldAt);
@@ -107,11 +108,11 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
     if (!(duration > 0)) return;
     const elapsed = now() - entry.origin;
     if (isMoving(elapsed, duration, delay, entry.windows, MARGIN_MS)) {
-      if (paused(entry)) resume(entry);
+      if (isPaused(entry)) resume(entry);
       entry.timer = setTimeout(() => step(entry), untilWindowEnds(elapsed, duration, delay, entry.windows, MARGIN_MS) + 1);
     } else {
       /* Paused at the exact time it would show now, inside the hold. */
-      if (!paused(entry)) pause(entry, elapsed);
+      if (!isPaused(entry)) pause(entry, elapsed);
       entry.timer = setTimeout(() => step(entry), untilNextWindow(elapsed, duration, delay, entry.windows, MARGIN_MS));
     }
   }
