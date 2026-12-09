@@ -32,7 +32,7 @@ it('formats the local day in the zone the device is in now', () => {
 
 /* zoneKey() keys the formatter cache, and it used to build an Intl.DateTimeFormat() of its own
    to read the zone's name: 38.5 us a date against 0.9 us for the cached format it guards, 20 ms
-   of Journal's mount and 33 ms of Photos' at 4x CPU (fdroid-review ticket 03). */
+   of Journal's mount and 33 ms of Photos' at 4x CPU. */
 it('builds no formatter per date it writes', () => {
   process.env.TZ = 'Europe/Warsaw';
   const day = todayEpochDay();

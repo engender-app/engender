@@ -101,7 +101,7 @@ describe('face motion teardown', () => {
 
 /* A CSS animation's playState and the face's getAnimations() both bring the document's style
    up to date first, and these steps run on timers, whenever a hold starts or ends: 11 forced
-   recalcs while Today's face opened the editor (fdroid-review ticket 03). */
+   recalcs while Today's face opened the editor. */
 describe('stepping through the holds', () => {
   it('asks neither the face nor the animation for its state', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
