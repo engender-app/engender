@@ -54,6 +54,12 @@ export function onStepPreviewArmed(listener: (on: boolean) => void): () => void 
   return () => void armedListeners.delete(listener);
 }
 
+/** Whether anything draws a step back under a gesture: the Android bridge
+    (step-preview.ts) listens for arming. On the web nothing does. */
+export function canDrawStepPreview(): boolean {
+  return armedListeners.size > 0;
+}
+
 export function beginStepPreview(): boolean {
   return armed && (owner?.preview?.begin() ?? false);
 }

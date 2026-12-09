@@ -2623,13 +2623,14 @@ await block('a step with nothing to show is skipped', 2, async () => {
   eq('the progress counts the three steps shown', v?.segments, ['today', 'marks', 'writing']);
 });
 
-/* Android's back gesture between entry steps (performance ticket 02). The step Back leads
+/* Android's back gesture between entry steps (performance ticket 02). Where a gesture can
+   draw it (the Android bridge is connected; never on the web) the step Back leads
    to is mounted ahead, hidden, inert and out of the layout, so the gesture draws it without
    mounting anything and the release keeps it as the real step. A commit used to mount the
    step twice, once for the drawing and once on release; a gesture that starts before the
    step is mounted ahead mounts it once. Every release, and the Back key, leaves one step,
    no drawing and no inline motion style. On its own page load (?gesture=1). */
-await block('back gesture mounts the step once', 9, async () => {
+await block('back gesture mounts the step once', 10, async () => {
   const r = await load('/entry-editor.html?gesture=1', 'entry-editor-probe', 60_000);
   if (r.error) throw new Error(r.error);
   const v = r.backGestures;
@@ -2637,6 +2638,7 @@ await block('back gesture mounts the step once', 9, async () => {
     if (JSON.stringify(actual) === JSON.stringify(expected)) ok(label);
     else fail(label, `got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
   };
+  eq('on the web, with no bridge to draw a gesture, nothing is mounted ahead', v.aheadOnTheWeb, false);
   eq('the step Back leads to is mounted ahead: inert, hidden from screen readers, invisible, no height, unfocusable', v.aheadHidden, {
     inert: true, ariaHidden: true, visibility: 'hidden', height: 0, focusable: false, stageHeightIsStep: true
   });

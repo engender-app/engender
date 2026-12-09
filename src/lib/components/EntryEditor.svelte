@@ -77,7 +77,7 @@
   import { moodToApply } from '$lib/components/seedMoodArrival';
   import { cssPart, footContinue, stepScrub, stepTravel } from '$lib/motion/entryStep';
   import type { ScrubPart, StepScrub } from '$lib/motion/entryStep';
-  import { armStepPreview, registerStepBack } from '$lib/navigation/stepBack';
+  import { armStepPreview, canDrawStepPreview, registerStepBack } from '$lib/navigation/stepBack';
   import { focusNamedTarget } from '$lib/navigation/arrivalFocus';
   import { collapse, crossfade, disclose, discloseWidth, resize } from '$lib/motion/reveal';
   import { EASE_OUT, motionDuration, scrollBehavior } from '$lib/motion/tokens';
@@ -973,9 +973,10 @@
   /** The step drawn under the gesture: the one Back leads to. */
   let previewTarget = $state<EntryStep>('today');
 
-  /* The step Back leads to is mounted ahead, hidden and inert, once a step change has
-     finished and the page is idle, so the gesture draws it without mounting anything and
-     its release keeps that node as the real step. A tap on the way on or on Back plays
+  /* Where a gesture can draw it (the Android bridge is connected), the step Back leads to
+     is mounted ahead, hidden and inert, once a step change has finished and the page is
+     idle, so the gesture draws it without mounting anything and its release keeps that
+     node as the real step. A tap on the way on or on Back plays
      both sides' own motion instead: it lets the hidden step go and bumps `stageGen`, so
      the step it lands on is a new mount with its own intro. */
   let aheadStep = $state<EntryStep | null>(null);
@@ -985,7 +986,9 @@
     { key: `${step}:${stageGen}`, name: step, ahead: false }
   ]);
   $effect(() => {
-    const want = stepped ? stepBehind : null;
+    // Read first, so a step change reruns this while nothing can draw the gesture yet.
+    const behind = stepBehind;
+    const want = stepped && canDrawStepPreview() ? behind : null;
     if (want === aheadStep) return;
     if (want === null) {
       aheadStep = null;

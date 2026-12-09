@@ -26,7 +26,8 @@ import { freshOrigin, PROBE_DATA_KEY } from './fresh-origin.ts';
 import { failNextNavigation } from './app-navigation-stub.ts';
 import { toasts } from '../../src/lib/stores/toasts.svelte.ts';
 import { m } from '../../src/lib/paraglide/messages.js';
-import { beginStepPreview, cancelStepPreview, stepBack, stepPreviewProgress } from '../../src/lib/navigation/stepBack.ts';
+import { stepBack } from '../../src/lib/navigation/stepBack.ts';
+import { connectStepPreview, type StepBackBridge } from '../../src/lib/native/step-preview.ts';
 
 import '../../src/lib/theme/fonts.css';
 import '../../src/lib/theme/base.css';
@@ -443,13 +444,16 @@ async function within<T>(get: () => T | null | undefined, ms: number): Promise<T
   return null;
 }
 
-/** Android's back gesture over a new entry's later steps, driven through the
-    same calls the native bridge makes (step-preview.ts): began, progress, then
-    the release's ordinary Back or a cancel. Counts every step element put in
-    the stage while each runs, so a step mounted for the drawing and mounted
-    again on release shows as two. `ahead` waits for the step Back leads to
-    first; without it the gesture starts the moment the step has arrived. */
+/** Android's back gesture over a new entry's later steps, through a stand-in
+    for the native bridge wired the way platform-sync wires the real one
+    (step-preview.ts): began, progress, then the release's ordinary Back or a
+    cancel. Counts every step element put in the stage while each runs, so a
+    step mounted for the drawing and mounted again on release shows as two.
+    `ahead` waits for the step Back leads to first; without it the gesture
+    starts the moment the step has arrived. Before the bridge is connected,
+    as on the web, nothing is mounted ahead. */
 async function backGestures(): Promise<{
+  aheadOnTheWeb: boolean;
   aheadHidden: { inert: boolean; ariaHidden: boolean; visibility: string; height: number; focusable: boolean; stageHeightIsStep: boolean } | null;
   commit: StepBackCase;
   cancel: StepBackCase;
@@ -471,17 +475,27 @@ async function backGestures(): Promise<{
     throw new Error(`${error.message}; the stage holds ${JSON.stringify(stepBackLeftover(target))}`);
   });
   const ahead = () => within(() => target.querySelector<HTMLElement>('[data-entry-step-ahead]'), 3000);
+  const fire: Record<string, (event?: { progress: number }) => void> = {};
+  const bridge = {
+    setArmed: async () => {},
+    addListener: async (name: string, listener: (event?: { progress: number }) => void) => {
+      fire[name] = listener;
+      return { remove: async () => {} };
+    }
+  } as unknown as StepBackBridge;
+  let disconnect: (() => void) | undefined;
   const gesture = async (release: 'commit' | 'cancel', from: string, to: string): Promise<StepBackCase> => {
     added = 0;
     const aheadAtStart = !!target.querySelector('[data-entry-step-ahead]');
-    const began = beginStepPreview();
+    fire.backStarted();
+    const began = !!target.querySelector('[data-entry-step-preview]');
     for (const p of [0.1, 0.3, 0.5, 0.7, 0.9]) {
-      stepPreviewProgress(p);
+      fire.backProgress({ progress: p });
       await frames(2);
     }
     const mountsDuring = added;
     if (release === 'commit') stepBack();
-    else cancelStepPreview();
+    else fire.backCancelled();
     await settledOn(release === 'commit' ? to : from);
     await frames(4);
     return { aheadAtStart, began, mountsDuring, mountsTotal: added, after: stepBackLeftover(target) };
@@ -489,6 +503,9 @@ async function backGestures(): Promise<{
   try {
     await until(() => target.querySelector('[data-entry-step="today"]'), 'the first step');
     (await until(() => target.querySelector<HTMLButtonElement>('[data-entry-step="today"] [data-mood="3"]'), 'a face')).click();
+    await toStepWith(target, '[data-editor-section="tags"]');
+    const aheadOnTheWeb = !!(await ahead());
+    disconnect = connectStepPreview(bridge, { isGateActive: () => false, hasActiveOverlay: () => false });
     await toStepWith(target, '[data-editor-section="body"]');
     observer.observe(target.querySelector('.entry-stage')!, { childList: true });
 
@@ -520,8 +537,9 @@ async function backGestures(): Promise<{
     await settledOn('today');
     await frames(4);
     const backKey = { mountsTotal: added, after: stepBackLeftover(target) };
-    return { aheadHidden, commit, cancel, commitAtOnce, backKey };
+    return { aheadOnTheWeb, aheadHidden, commit, cancel, commitAtOnce, backKey };
   } finally {
+    disconnect?.();
     observer.disconnect();
     await screen.remove();
   }

@@ -76,3 +76,16 @@ describe('the step back drawn under the gesture', () => {
     unregister();
   });
 });
+
+/* The entry editor mounts the step Back leads to ahead only where a gesture can draw it:
+   the Android bridge listens for arming, and on the web nothing does. */
+describe('whether anything draws the step back', () => {
+  test('only while something listens for arming', async () => {
+    const { canDrawStepPreview, onStepPreviewArmed } = await import('./stepBack');
+    expect(canDrawStepPreview()).toBe(false);
+    const stop = onStepPreviewArmed(() => {});
+    expect(canDrawStepPreview()).toBe(true);
+    stop();
+    expect(canDrawStepPreview()).toBe(false);
+  });
+});
