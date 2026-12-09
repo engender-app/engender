@@ -50,6 +50,19 @@ describe('startDayWatch', () => {
     stop();
   });
 
+  /* zoneKey() reads the zone's name again only when the offset moves or the watch asks, so a
+     move between two zones on one offset is this poll's to find. */
+  it('wakes on a move to another zone on the same offset, and currentZone names it', () => {
+    const update = vi.fn();
+    const stop = startDayWatch(update);
+    expect(currentZone()).toMatch(/^Europe\/Warsaw\|/);
+    process.env.TZ = 'Europe/Berlin';
+    vi.advanceTimersByTime(10_000);
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(currentZone()).toMatch(/^Europe\/Berlin\|/);
+    stop();
+  });
+
   it('wakes when the zone changes while visible', () => {
     const update = vi.fn();
     const stop = startDayWatch(update);

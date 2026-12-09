@@ -22,10 +22,17 @@ export function msUntilNextLocalMidnight(now: Date = new Date()): number {
   return Math.max(1, next.getTime() - now.getTime());
 }
 
+let zone = { name: '', offset: NaN };
+
 /** The zone the device is in now: its name and its offset. Changes on a zone change, and on
-    a DST step inside one. */
-export function zoneKey(): string {
-  return `${Intl.DateTimeFormat().resolvedOptions().timeZone}|${new Date().getTimezoneOffset()}`;
+    a DST step inside one. The name costs a new Intl formatter to read, about 40 times the
+    cached format dates.ts keys with this, so it is read again only when the offset moves or
+    `fresh` asks; the day watch asks on its poll, which is what finds a move between two zones
+    on the same offset. */
+export function zoneKey(fresh = false): string {
+  const offset = new Date().getTimezoneOffset();
+  if (fresh || offset !== zone.offset) zone = { name: Intl.DateTimeFormat().resolvedOptions().timeZone, offset };
+  return `${zone.name}|${offset}`;
 }
 
 export function epochDayFromLocalDate(date: Date): number {
