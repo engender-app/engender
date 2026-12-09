@@ -36,12 +36,11 @@ const file = (size = 10, type = 'video/mp4') =>
 const lasting = (durationMs: number | null) =>
   vi.mocked(checkPlayable).mockResolvedValue({ playable: true, durationMs });
 
-test('the web camera is a file input that asks for the rear camera', async () => {
+// The web records in the page (startVideoRecording); its pick is a plain file input.
+test('a pick on the web is a plain file input, with no capture hint', async () => {
   vi.mocked(chooseFiles).mockResolvedValue([]);
-  expect(await takeVideo('camera')).toBeNull();
-  expect(chooseFiles).toHaveBeenCalledWith('video/*', { capture: 'environment' });
-  await takeVideo('file');
-  expect(chooseFiles).toHaveBeenLastCalledWith('video/*', {});
+  expect(await takeVideo('file')).toBeNull();
+  expect(chooseFiles).toHaveBeenCalledWith('video/*');
 });
 
 test('a clip inside both caps is kept as it is', async () => {

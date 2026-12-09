@@ -12,7 +12,12 @@
 
      Where the camera cannot be opened - no getUserMedia, permission
      refused, no camera - the same box says so and the OS camera or a file
-     takes its place, without a ghost. */
+     takes its place, without a ghost.
+
+     `quick` is the web's camera for an ordinary photo (WebcamPhotoSheet):
+     no ghost, no review of its own - the shot goes straight back for
+     photoReview() to review - and a file as the only way round a missing
+     camera, since on the web the OS camera is a file picker. */
   import { untrack } from 'svelte';
   import { fade } from 'svelte/transition';
   import { m } from '$lib/paraglide/messages';
@@ -22,6 +27,7 @@
   import { capturePhoto, pickPhotos } from '$lib/stores/photoPicking';
   import {
     captureFrame,
+    captureFrameJpeg,
     openCameraStream,
     stopCameraStream,
     type CameraFacing
@@ -35,7 +41,8 @@
     title,
     ghost,
     onSave,
-    onClose
+    onClose,
+    quick
   }: {
     open: boolean;
     title: string;
@@ -45,6 +52,8 @@
         write can be tried again. */
     onSave: (photo: NormalizedPhoto) => Promise<boolean | void>;
     onClose: () => void;
+    /** Hands the shot back as taken instead of reviewing and saving it here. */
+    quick?: { onShot: (bytes: Uint8Array) => void; onFile: () => void };
   } = $props();
 
   type Mode = 'starting' | 'live' | 'shot' | 'unavailable';
@@ -128,6 +137,14 @@
 
   async function take() {
     if (!video || mode !== 'live') return;
+    if (quick) {
+      try {
+        quick.onShot(await captureFrameJpeg(video));
+      } catch (error) {
+        console.error('a photo frame could not be taken', error);
+      }
+      return;
+    }
     try {
       shot = await captureFrame(video);
       mode = 'shot';
@@ -182,7 +199,7 @@
      camera is live, nothing once a shot is taken or when there is no
      camera (the frame itself says so then). */
   let hint = $derived(
-    mode === 'shot' || mode === 'unavailable' ? '' : ghost ? m.pph_ghost_hint() : m.pph_first_hint()
+    quick || mode === 'shot' || mode === 'unavailable' ? '' : ghost ? m.pph_ghost_hint() : m.pph_first_hint()
   );
 
   const fast = () => motionDuration('--dur-fast');
@@ -232,7 +249,7 @@
         />
       {/each}
       {#if mode === 'unavailable'}
-        <p class="unavailable" role="status" transition:fade={{ duration: fast() }}>{m.pph_camera_unavailable()}</p>
+        <p class="unavailable" role="status" transition:fade={{ duration: fast() }}>{quick ? m.camera_failed() : m.pph_camera_unavailable()}</p>
       {/if}
     </div>
 
@@ -246,6 +263,10 @@
           {#if mode === 'shot' && shot}
             <button class="btn btn-soft press" data-progress-retake onclick={retake}>{m.photo_review_retake()}</button>
             <button class="btn btn-primary press" data-progress-save disabled={saving} onclick={() => save(shot!)}>{m.pph_save()}</button>
+          {:else if mode === 'unavailable' && quick}
+            <button class="btn btn-primary press" data-progress-file onclick={quick.onFile}>
+              <Icon name="image" size={20} /><span>{m.add_a_file()}</span>
+            </button>
           {:else if mode === 'unavailable'}
             <button class="btn btn-soft press" data-progress-file onclick={fallbackFile}>
               <Icon name="image" size={20} /><span>{m.add()}</span>

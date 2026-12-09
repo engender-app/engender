@@ -2207,8 +2207,9 @@ await block('voice figure', 7, async () => {
 
 });
 
-await block('entry capture ownership', 5, async () => {
-  const r = await load('/entry-capture.html', 'entry-capture-probe', 60_000);
+await block('entry capture ownership', 14, async () => {
+  // This probe waits for the real one-minute video cap on the web recorder after its other capture cases.
+  const r = await load('/entry-capture.html', 'entry-capture-probe', 120_000);
   if (r.error) throw new Error(r.error);
   for (const row of r.late) {
     const closed = row.refusal || (row.tracks.length > 0 && row.tracks.every(state => state === 'ended'));
@@ -2217,13 +2218,23 @@ await block('entry capture ownership', 5, async () => {
       ok(`${row.kind}: ${row.taps} pending taps and late ${row.refusal ? 'refusal' : 'permission'} leave no detached capture`);
     else fail('pending entry capture owns its late result', JSON.stringify(row));
   }
+  for (const row of r.failures) {
+    if (row.tracks.length >= 2 && row.tracks.every(state => state === 'ended') && row.retryEnabled &&
+        row.feedback === (row.failure === 'teardown-stop' ? 0 : 1) &&
+        (row.failure === 'teardown-stop' || row.retried))
+      ok(`video ${row.failure}: tracks close, current owner can retry, teardown reports no delayed feedback`);
+    else fail('video failure releases ownership', JSON.stringify(row));
+  }
   for (const row of r.healthy) {
     if (row.count === 1 && row.bytes > 0 && row.encrypted && row.storedPlayback && row.tracks.every(state => state === 'ended'))
       ok(`${row.kind}: refusal retries into capture, playback, encrypted save and stored playback`);
     else fail('healthy entry capture and save', JSON.stringify(row));
   }
-  if (r.intervals === 0) ok('entry capture leaves no countdown timer');
-  else fail('entry capture timers stop', JSON.stringify({ intervals: r.intervals }));
+  if (r.intervals === 0 && r.capTimers === 0) ok('entry capture leaves no countdown or cap timer');
+  else fail('entry capture timers stop', JSON.stringify({ intervals: r.intervals, capTimers: r.capTimers }));
+  if (r.cap.bytes > 0 && r.cap.tracks.length === 2 && r.cap.tracks.every(state => state === 'ended'))
+    ok('the actual one-minute video cap stops every track and retains capture bytes');
+  else fail('actual video duration cap', JSON.stringify(r.cap));
 });
 
 // --- closing the microphone when the screen goes -

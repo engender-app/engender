@@ -1,8 +1,9 @@
-/* A video note from the system camera app or from the videos the person
-   already has, the way photos come in (ADR-0033). On Android both arrive
+/* A video note, three ways (ADR-0033). On Android the system camera app
+   records it and a pick takes one the person already has; both arrive
    through PhotosPlugin, already cut to their first minute by MediaMuxer
    without re-encoding (VideoCapture.java), behind a token like a photo. On
-   the web they are a file input's file, `capture` for the camera.
+   the web the page records from the webcam (startVideoRecording, below),
+   and a pick is a file input's file.
 
    A note answers to the caps in limits.ts wherever it came from, because the
    caps exist to keep the archive exportable. What still arrives longer than
@@ -18,7 +19,13 @@ import { isNative } from '$lib/platform';
 import { nativePhotos } from '$lib/data/photos/native-bridge';
 import { androidPickedBytes } from '$lib/data/photos/picker';
 import { reencodeVideo } from '$lib/data/videoNotes/reencode';
-import { VIDEO_MAX_DURATION_MS, VIDEO_SIZE_CEILING, reencodeRates } from '$lib/data/videoNotes/limits';
+import {
+  VIDEO_CAPTURE_BITS,
+  VIDEO_MAX_DURATION_MS,
+  VIDEO_SIZE_CEILING,
+  reencodeRates,
+  videoCaptureConstraints
+} from '$lib/data/videoNotes/limits';
 import { toast } from './toasts.svelte';
 
 /** A video note in an editor: one its entry already has, or one just made
@@ -27,7 +34,7 @@ export type EditorVideo =
   | { kind: 'stored'; video: { id: string; fileName: string } }
   | { kind: 'recorded'; bytes: Uint8Array };
 
-/** The system camera, or the videos already on the device. */
+/** The system camera (Android), or the videos already on the device. */
 export type VideoSource = 'camera' | 'file';
 
 /** A clip that came back while the app was locked: only its token is kept
@@ -62,7 +69,7 @@ export async function takeVideo(
       if (deferIf()) throw new VideoDeferredError(token);
       return await admit(new Blob([(await androidPickedBytes(token)) as BlobPart]), onCut);
     }
-    const [file] = await chooseFiles('video/*', source === 'camera' ? { capture: 'environment' } : {});
+    const [file] = await chooseFiles('video/*');
     return file ? await admit(file, onCut) : null;
   } catch (error) {
     if (error instanceof VideoDeferredError) throw error;
@@ -119,3 +126,139 @@ async function admit(file: Blob, onCut: () => void = () => {}): Promise<Uint8Arr
   }
   return new Uint8Array(await smaller.arrayBuffer());
 }
+
+export interface ActiveVideoRecording {
+  /** The live stream, for the editor's preview - recording video without
+      seeing the frame is not something to ask of anyone. Muted playback
+      only: routing the microphone back to the speaker would howl. */
+  readonly stream: MediaStream;
+  /** Resolves on its own when the minute is up, so the caller does not have
+      to run a timer of its own to notice. */
+  readonly capped: Promise<void>;
+  /** Stops capture and returns the stored bytes - re-encoded first if the
+      capture came out over the size ceiling - or null if nothing was
+      captured. An empty recording is not useful content to attach. */
+  stop(): Promise<Uint8Array | null>;
+}
+
+/** Why the webcam would not record, for the editor to say so and offer a
+    file instead. */
+export type CameraRefusal = 'unsupported' | 'camera';
+
+/** The web's own recorder: opens the webcam and microphone and starts
+    capturing. Null with `onRefused` told why when the browser refused -
+    no getUserMedia or no WebM encoder, permission denied, no camera - which
+    is an ordinary outcome, not an error. A cancelled owner closes a late
+    stream before any recorder or feedback is created. */
+export async function startVideoRecording(
+  signal?: AbortSignal,
+  onRefused: (why: CameraRefusal) => void = () => {}
+): Promise<ActiveVideoRecording | null> {
+  if (signal?.aborted) return null;
+  const mimeType = supportedMimeType();
+  if (typeof MediaRecorder === 'undefined' || !mimeType || !navigator.mediaDevices?.getUserMedia) {
+    onRefused('unsupported');
+    return null;
+  }
+
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia(videoCaptureConstraints());
+  } catch (error) {
+    console.error('the camera could not be opened', error);
+    if (!signal?.aborted) onRefused('camera');
+    return null;
+  }
+  const stopTracks = () => {
+    for (const track of stream.getTracks()) track.stop();
+  };
+  if (signal?.aborted) {
+    stopTracks();
+    return null;
+  }
+
+  const chunks: Blob[] = [];
+  let recorder: MediaRecorder;
+  try {
+    recorder = new MediaRecorder(stream, {
+      mimeType,
+      videoBitsPerSecond: VIDEO_CAPTURE_BITS.video,
+      audioBitsPerSecond: VIDEO_CAPTURE_BITS.audio
+    });
+  } catch (error) {
+    stopTracks();
+    throw error;
+  }
+  recorder.ondataavailable = (event) => {
+    if (event.data.size > 0) chunks.push(event.data);
+  };
+  let cap: ReturnType<typeof setTimeout> | undefined;
+  let failure: unknown;
+  let failed = false;
+  let settle!: () => void;
+  const stopped = new Promise<void>((resolve) => { settle = resolve; });
+  const release = () => {
+    clearTimeout(cap);
+    stopTracks();
+    settle();
+  };
+  recorder.onstop = release;
+  recorder.onerror = (event) => {
+    failed = true;
+    failure = (event as Event & { error: DOMException }).error;
+    release();
+  };
+  const stopRecorder = () => {
+    try {
+      if (recorder.state !== 'inactive') recorder.stop();
+    } catch (error) {
+      failed = true;
+      failure = error;
+      release();
+    } finally {
+      clearTimeout(cap);
+      stopTracks();
+    }
+  };
+
+  const startedAt = performance.now();
+  try {
+    recorder.start();
+  } catch (error) {
+    release();
+    throw error;
+  }
+
+  /* The minute, enforced here rather than trusted to the caller: the ceiling
+     only holds if a minute is the most that can ever be captured. Stopping
+     the recorder is enough - `stop()` below awaits the same promise whether
+     the timer or the person got there first. */
+  cap = setTimeout(stopRecorder, VIDEO_MAX_DURATION_MS);
+
+  const finish = async (): Promise<Uint8Array | null> => {
+    if (!failed) stopRecorder();
+    await stopped;
+    if (failed) throw failure;
+    const durationMs = performance.now() - startedAt;
+    if (chunks.length === 0) return null;
+
+    const captured = new Blob(chunks, { type: mimeType });
+    if (captured.size <= VIDEO_SIZE_CEILING) return new Uint8Array(await captured.arrayBuffer());
+    /* Over the ceiling despite the bitrate hint: compressed further rather
+       than accepted as-is (ADR-0008's photo rule applied to video), keeping
+       whichever came out smaller. */
+    const smaller = await reencodeVideo(captured, reencodeRates(durationMs), mimeType);
+    const stored = smaller && smaller.size < captured.size ? smaller : captured;
+    return new Uint8Array(await stored.arrayBuffer());
+  };
+
+  let result: Promise<Uint8Array | null> | undefined;
+  return {
+    stream,
+    capped: stopped,
+    stop() {
+      return result ??= finish();
+    }
+  };
+}
+

@@ -36,7 +36,9 @@
   import { claimPendingPhotos, pickPhotos, type ReferencePhoto } from '$lib/stores/photoPicking';
   import { photoReview } from '$lib/stores/photoReview.svelte';
   import { pickRecording, startRecording, type ActiveRecording } from '$lib/stores/voiceRecording';
-  import { claimVideo, takeVideo, VideoDeferredError, type VideoSource } from '$lib/stores/videoRecording';
+  import { claimVideo, startVideoRecording, takeVideo, VideoDeferredError, type ActiveVideoRecording, type CameraRefusal, type VideoSource } from '$lib/stores/videoRecording';
+  import { VIDEO_MAX_DURATION_MS } from '$lib/data/videoNotes/limits';
+  import { isNative } from '$lib/platform';
   import { claimPending, holdPending } from '$lib/stores/pendingPick';
   import { isSessionLocked } from '$lib/stores/lock.svelte';
   import { prefs } from '$lib/data/prefs/store.svelte';
@@ -49,7 +51,7 @@
   import { entryContainerName } from '$lib/motion/container.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import { followReveal } from '$lib/components/sectionReveal';
+  import { fitHeight, followReveal } from '$lib/components/sectionReveal';
   import Field from '$lib/components/kit/Field.svelte';
   import PhotoDayPromptSheet from '$lib/components/kit/PhotoDayPromptSheet.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
@@ -81,7 +83,7 @@
   import { armStepPreview, registerStepBack } from '$lib/navigation/stepBack';
   import { focusNamedTarget } from '$lib/navigation/arrivalFocus';
   import { collapse, crossfade, disclose, discloseWidth, resize } from '$lib/motion/reveal';
-  import { EASE_OUT, motionDuration, scrollBehavior } from '$lib/motion/tokens';
+  import { crossfadeDuration, EASE_OUT, fadeOnly, isReducedMotion, motionDuration, scrollBehavior } from '$lib/motion/tokens';
   import { vocabulary } from '$lib/data/vocabulary/vocabulary';
 
   let {
@@ -425,6 +427,38 @@
     followReveal(sectionEl, region, chipRow);
   }
 
+  /** The web's live preview opens under the Record button that was just
+      tapped, so the button stays under the finger as Stop and stays on
+      screen: the follow keeps the controls in view, and where the pane is
+      shorter than a 40vh preview plus the controls, the preview is sized to
+      the pane. Measured against the hint it replaces, before it mounts. */
+  function videoPreviewHeight(): number | null {
+    const sectionEl = stepScreen?.querySelector<HTMLElement>('[data-editor-section="video"]');
+    const region = stepScreen?.closest<HTMLElement>('[data-app-scroll-region]');
+    const controls = sectionEl?.querySelector<HTMLElement>('.photo-row');
+    const hint = sectionEl?.querySelector<HTMLElement>('.video-hint');
+    if (!region || !controls || !hint) return null;
+    const fit = fitHeight(controls, region, hint);
+    return fit < innerHeight * 0.4 ? Math.max(VIDEO_MIN_HEIGHT, fit) : null;
+  }
+
+  /* Follows the media surface rather than the section: the section is at its
+     full height in the frame the preview mounts, and the surface is what
+     travels to it (`resize`). */
+  function revealVideo() {
+    const media = stepScreen?.querySelector<HTMLElement>('.editor-media');
+    const controls = media?.querySelector<HTMLElement>('[data-editor-section="video"] .photo-row');
+    const region = stepScreen?.closest<HTMLElement>('[data-app-scroll-region]');
+    if (media && controls && region) followReveal(media, region, controls);
+  }
+
+  /* The preview arrives whole and is uncovered by the surface's edge as it
+     grows; under reduced motion the surface cuts to its height, so the
+     preview fades in over --dur-crossfade instead. */
+  function previewIn(_node: Element) {
+    return isReducedMotion() ? fadeOnly(crossfadeDuration()) : { duration: 0 };
+  }
+
   /* Contextual Inline Cards */
   let tryoutsQuery = liveQuery((j) => j.tryouts.getTryouts());
   let activeTryout = $derived(
@@ -736,13 +770,131 @@
     }
   }
 
+  /* On the web the page records from the webcam itself (ADR-0033): the
+     capture control is Record, then Stop, with the live picture under it.
+     The preview stays, its label saying Compressing, until the take is a
+     note, so the surface makes one movement at a time. */
+  const recordsInPage = !isNative();
+  let activeVideo = $state<ActiveVideoRecording | null>(null);
+  let videoOwner = $state<AbortController | null>(null);
+  let videoStarting = false;
+  let previewStream = $state<MediaStream | null>(null);
+  let videoPending = $derived(videoOwner !== null && activeVideo === null && previewStream === null);
+  let videoSecondsLeft = $state(0);
+  let videoHeight = $state<number | null>(null);
+  const VIDEO_MAX_SECONDS = Math.round(VIDEO_MAX_DURATION_MS / 1000);
+  /** Below this a preview is too small to see a face in; a pane that short scrolls instead. */
+  const VIDEO_MIN_HEIGHT = 120;
+
+  /* No camera, a refusal or no recorder at all: said plainly, with the file
+     the person can still add. */
+  function offerVideoFile(why: CameraRefusal) {
+    toast(why === 'unsupported' ? m.video_unsupported() : m.camera_failed(), {
+      actionLabel: m.add_a_file(),
+      onAction: () => prepareDraft(() => addVideo('file'))
+    });
+  }
+
+  async function finishVideo(active: ActiveVideoRecording, owner: AbortController) {
+    activeVideo = null;
+    takingVideo = true;
+    cuttingVideo = true;
+    try {
+      const bytes = await active.stop();
+      if (!owner.signal.aborted && bytes) {
+        entryDraft.addVideo(bytes);
+        await new Promise((resolve) => setTimeout(resolve, motionDuration('--dur-slow')));
+      }
+    } catch (error) {
+      console.error('the video note could not be finished', error);
+      if (!owner.signal.aborted) toast(m.video_recording_failed());
+    } finally {
+      takingVideo = false;
+      cuttingVideo = false;
+      previewStream = null;
+      if (videoOwner === owner) videoOwner = null;
+    }
+  }
+
+  async function toggleVideo() {
+    if (activeVideo) {
+      if (videoOwner) await finishVideo(activeVideo, videoOwner);
+      return;
+    }
+    if (videoOwner || takingVideo) return;
+    const owner = new AbortController();
+    videoOwner = owner;
+    videoStarting = true;
+    try {
+      videoHeight = videoPreviewHeight();
+      const started = await startVideoRecording(owner.signal, offerVideoFile);
+      if (!started) return;
+      if (owner.signal.aborted) {
+        await started.stop();
+        return;
+      }
+      activeVideo = started;
+      previewStream = started.stream;
+      videoSecondsLeft = VIDEO_MAX_SECONDS;
+      await tick();
+      revealVideo();
+      /* The store enforces the minute; the editor collects it through the
+         same owner as a tapped Stop. */
+      started.capped.then(() => {
+        if (activeVideo === started) void finishVideo(started, owner);
+      });
+    } catch (error) {
+      console.error('the video note could not be started', error);
+      if (!owner.signal.aborted) toast(m.video_recording_failed());
+    } finally {
+      videoStarting = false;
+      if (!activeVideo && videoOwner === owner) videoOwner = null;
+    }
+  }
+
+  /* The countdown, which exists only while something is recording. */
+  $effect(() => {
+    if (!activeVideo) return;
+    const timer = setInterval(() => {
+      videoSecondsLeft = Math.max(0, videoSecondsLeft - 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  });
+
+  /* srcObject cannot be set as an attribute, so it takes an action. */
+  function bindStream(node: HTMLVideoElement, stream: MediaStream) {
+    node.srcObject = stream;
+    return {
+      destroy() {
+        node.srcObject = null;
+      }
+    };
+  }
+
+  /* The capture controls left the page: a take ends the way a tapped Stop
+     does and keeps what was recorded; a camera still waiting on the
+     permission prompt is cancelled, so the stream opens into nothing. */
+  function leaveVideo() {
+    if (activeVideo && videoOwner) void finishVideo(activeVideo, videoOwner);
+    else if (videoStarting) videoOwner?.abort();
+  }
+
+  $effect(() => {
+    if (entryDraft.openSection !== 'video') untrack(leaveVideo);
+  });
+
   // A recording still running when the editor unmounts (navigating away
-  // mid-recording) must not leave the microphone open behind the screen.
+  // mid-recording) must not leave the microphone or the camera open behind
+  // the screen.
   onDestroy(() => {
     recordingOwner?.abort();
+    videoOwner?.abort();
     void activeRecording?.stop().catch((error) => console.error('the voice recording could not be stopped', error));
+    void activeVideo?.stop().catch((error) => console.error('the video note could not be stopped', error));
     activeRecording = null;
+    activeVideo = null;
   });
+
 
   /* The voice recorder lives on the writing step, and a step change takes
      its controls out of the page: a take still running would keep the
@@ -757,11 +909,12 @@
     untrack(() => {
       if (activeRecording) void toggleRecording();
       else if (recordingStarting) recordingOwner?.abort();
+      leaveVideo();
     });
   });
 
   let mediaPreparing = $derived(
-    recordingOwner !== null || takingVideo ||
+    recordingOwner !== null || takingVideo || videoOwner !== null ||
     dayPromptQueue.length > 0 || entryPhotoReview.photo !== null
   );
   let draftPreparing = $derived(session.preparing);
@@ -1340,24 +1493,34 @@
               {/each}
             </div>
           {/if}
-          {#if cuttingVideo}
-            <p class="video-hint" in:mediaIn out:crossfade>{m.video_compressing()}</p>
-          {:else}
-            <p class="video-hint" in:mediaIn out:crossfade>{m.video_recording_hint()}</p>
-          {/if}
           <div class="photo-row">
-            <button
-              class="photo-add press"
-              aria-disabled={takingVideo}
-              aria-busy={takingVideo}
-              aria-label={m.video_open_camera()}
-              onclick={() => prepareDraft(() => addVideo('camera'))}
-            >
-              <Icon name="video" size={22} /><span>{m.video_open_camera()}</span>
-            </button>
+            {#if recordsInPage}
+              <button
+                class="photo-add press"
+                disabled={takingVideo}
+                aria-disabled={videoPending || takingVideo}
+                aria-busy={videoPending}
+                aria-label={activeVideo ? m.stop_recording() : m.record()}
+                onclick={() => prepareDraft(toggleVideo)}
+              >
+                <Icon name={activeVideo ? 'stop' : 'video'} size={22} />
+                <span>{activeVideo ? m.stop_recording() : m.record()}</span>
+              </button>
+            {:else}
+              <button
+                class="photo-add press"
+                aria-disabled={takingVideo}
+                aria-busy={takingVideo}
+                aria-label={m.video_open_camera()}
+                onclick={() => prepareDraft(() => addVideo('camera'))}
+              >
+                <Icon name="video" size={22} /><span>{m.video_open_camera()}</span>
+              </button>
+            {/if}
             <button
               class="photo-add press"
               data-add-video-file
+              disabled={videoOwner !== null}
               aria-disabled={takingVideo}
               aria-label={m.add()}
               onclick={() => prepareDraft(() => addVideo('file'))}
@@ -1365,6 +1528,21 @@
               <Icon name="upload" size={22} /><span>{m.add()}</span>
             </button>
           </div>
+          <!-- Under the controls, so Record stays under the finger as Stop and
+               stays on screen, and the picture is uncovered downward by the
+               surface's own edge as it grows. -->
+          {#if previewStream}
+            <div class="video-preview" in:previewIn out:crossfade>
+              <!-- Muted: routing the microphone back to the speaker would howl. -->
+              <!-- svelte-ignore a11y_media_has_caption -->
+              <video use:bindStream={previewStream} style:height={videoHeight == null ? undefined : `${videoHeight}px`} muted autoplay playsinline></video>
+              <span class="video-countdown">{cuttingVideo ? m.video_compressing() : `${Math.floor(videoSecondsLeft / 60)}:${(videoSecondsLeft % 60).toString().padStart(2, '0')}`}</span>
+            </div>
+          {:else if cuttingVideo}
+            <p class="video-hint" in:mediaIn out:crossfade>{m.video_compressing()}</p>
+          {:else}
+            <p class="video-hint" in:mediaIn out:crossfade>{m.video_recording_hint()}</p>
+          {/if}
         </div>
       {/if}
       </div>
@@ -2269,5 +2447,22 @@
      player. The list wrapper is .recording-list either way - the gap and the column are the
      same, and a second class with the same rules would only drift. */
   .video-row { display: flex; align-items: flex-start; gap: var(--space-2); }
-  .video-hint { margin: 0 0 var(--space-3); color: var(--text-2); font-size: 0.85rem; }
+  .video-hint { margin: var(--space-3) 0 0; color: var(--text-2); font-size: 0.85rem; }
+  .video-preview { position: relative; margin-top: var(--space-3); }
+  .video-preview video {
+    width: 100%; height: 40vh;
+    border-radius: var(--r-block);
+    background: #000;
+    /* Mirrored, because a preview of your own face that moves the wrong way
+       when you do is disorienting. The recording itself is not flipped. */
+    transform: scaleX(-1);
+  }
+  .video-countdown {
+    position: absolute; top: var(--space-2); right: var(--space-2);
+    padding: 2px 8px; border-radius: var(--r-block);
+    /* A label on a picture is a solid strip of the surface (DIRECTION Rule 10). */
+    background: var(--surface); color: var(--text);
+    font-size: 0.8rem; font-variant-numeric: tabular-nums;
+  }
+
 </style>

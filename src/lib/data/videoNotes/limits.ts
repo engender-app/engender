@@ -1,6 +1,7 @@
 /* What a video note is allowed to be.
 
-   Pure arithmetic, no browser: the caps videoRecording.ts holds a note to,
+   Pure arithmetic, no browser: the caps videoRecording.ts holds a note to
+   and asks getUserMedia and MediaRecorder for,
    and reencode.ts's rates worked out here so the decision to re-encode is
    under Node-tier tests rather than only observable in a file somebody has
    to measure. PhotosPlugin.java repeats the ceiling and VideoCapture.java
@@ -38,6 +39,14 @@ export const VIDEO_MAX_LONG_EDGE = 1920;
     Android, reencode.ts on the web), not a refusal. */
 export const VIDEO_SIZE_CEILING = 20 * 1024 * 1024;
 
+/** What the web's recorder asks MediaRecorder for. 2 Mbps at 1080p is a
+    plain talking-head note rather than a good picture, which is the trade
+    this file exists to make: a minute of it lands near 15.7 MB, under the
+    ceiling, so the re-encode stays the exceptional path. Both are hints -
+    MediaRecorder is free to overshoot, which is why there is a check after
+    capture at all. */
+export const VIDEO_CAPTURE_BITS = { video: 2_000_000, audio: 96_000 } as const;
+
 /** The audio a re-encode keeps whatever else it gives up. Fixed rather than
     scaled with the video: a video note of a person talking is worth less
     with a soft picture than with mangled speech, so the picture is what
@@ -52,6 +61,22 @@ const REENCODE_HEADROOM = 0.85;
 export interface VideoBitrates {
   videoBitsPerSecond: number;
   audioBitsPerSecond: number;
+}
+
+/** What the web's recorder asks getUserMedia for. `max` rather than `ideal`
+    or an exact value: 1080p is a ceiling, and a camera that only does 720p
+    should be used at 720p rather than refused.
+
+    Both dimensions are capped at the long edge rather than one at each,
+    because a constraint cannot say "short edge 1080, long edge 1920" and a
+    per-dimension cap would refuse one orientation or squash the other.
+    frameSize below is what enforces the real rule on anything that slips
+    past. */
+export function videoCaptureConstraints(): { video: MediaTrackConstraints; audio: true } {
+  return {
+    video: { width: { max: VIDEO_MAX_LONG_EDGE }, height: { max: VIDEO_MAX_LONG_EDGE } },
+    audio: true
+  };
 }
 
 /** The size a stored frame is drawn at: inside both caps, in whichever

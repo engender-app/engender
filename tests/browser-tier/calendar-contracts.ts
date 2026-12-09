@@ -330,16 +330,14 @@ export async function calendarContracts(): Promise<Result[]> {
       () => root().querySelector(`[data-editor-section="${section}"]`),
       `${section} editor section`
     );
-    // Voice records here; video goes to the system camera.
+    // The web records both in the page; Android hands video to the system camera.
     await check(
-      `Editor offers both file and capture controls for ${section}`,
+      `Editor offers both file and record controls for ${section}`,
       () =>
         root().querySelector(
           section === 'voice' ? '[data-add-recording-file]' : '[data-add-video-file]'
         ) &&
-        root().querySelector(
-          `[aria-label="${section === 'voice' ? m.record() : m.video_open_camera()}"]`
-        )
+        root().querySelector(`[aria-label="${m.record()}"]`)
     );
   }
   await check(
