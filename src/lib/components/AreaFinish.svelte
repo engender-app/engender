@@ -30,7 +30,7 @@
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
   import { resize } from '$lib/motion/reveal';
-  import { EASE_OUT_CSS, motionDuration } from '$lib/motion/tokens';
+  import { EASE_OUT_CSS, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
   import DatePicker from '$lib/components/DatePicker.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
   import Field from '$lib/components/kit/Field.svelte';
@@ -56,7 +56,8 @@
   let wasHeld: boolean | undefined;
   $effect(() => {
     if (wasHeld === true && !held && root) {
-      const duration = motionDuration('--dur-fast');
+      // Opacity alone, so reduced motion keeps it as a crossfade rather than a cut.
+      const duration = isReducedMotion() ? crossfadeDuration() : motionDuration('--dur-fast');
       if (duration > 0) root.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: EASE_OUT_CSS });
     }
     wasHeld = held;

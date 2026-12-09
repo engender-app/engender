@@ -31,7 +31,7 @@
     /** Pixels to hold while not ready. */
     estimate: number;
     onrest?: (px: number) => void;
-    /** Called once the content is in and its arrival travel is over, or at
+    /** Called when the content is in and its arrival travel is over, or at
         once when there is none to play. Lets a block below the reserve wait
         to appear until the height it sits under has stopped moving. */
     onsettled?: () => void;
