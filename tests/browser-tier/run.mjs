@@ -2623,7 +2623,7 @@ await block('a step with nothing to show is skipped', 2, async () => {
   eq('the progress counts the three steps shown', v?.segments, ['today', 'marks', 'writing']);
 });
 
-/* Android's back gesture between entry steps (performance ticket 02). Where a gesture can
+/* Android's back gesture between entry steps. Where a gesture can
    draw it (the Android bridge is connected; never on the web) the step Back leads
    to is mounted ahead, hidden, inert and out of the layout, so the gesture draws it without
    mounting anything and the release keeps it as the real step. A commit used to mount the
