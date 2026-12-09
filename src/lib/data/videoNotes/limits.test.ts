@@ -7,8 +7,7 @@ import {
   VIDEO_MAX_SHORT_EDGE,
   VIDEO_SIZE_CEILING,
   frameSize,
-  reencodeRates,
-  reencodeTarget
+  reencodeRates
 } from './limits.ts';
 
 const bytesFor = (bitsPerSecond: number, seconds: number) => Math.round((bitsPerSecond * seconds) / 8);
@@ -21,51 +20,40 @@ describe('video note limits', () => {
   });
 });
 
-describe('reencodeTarget', () => {
-  test('leaves a file under the ceiling alone', () => {
-    expect(reencodeTarget(VIDEO_SIZE_CEILING - 1, 30_000)).toBeNull();
+describe('reencodeRates', () => {
+  test('a re-encode at the rates fits inside the ceiling', () => {
+    const rates = reencodeRates(30_000);
+    expect(bytesFor(rates.videoBitsPerSecond + rates.audioBitsPerSecond, 30)).toBeLessThan(VIDEO_SIZE_CEILING);
   });
 
-  test('leaves a file exactly at the ceiling alone - the ceiling is what fits, not what is too big', () => {
-    expect(reencodeTarget(VIDEO_SIZE_CEILING, 30_000)).toBeNull();
-  });
-
-  test('a file over the ceiling gets a target whose bits fit inside the ceiling', () => {
-    const target = reencodeTarget(VIDEO_SIZE_CEILING * 2, 30_000);
-    expect(target).not.toBeNull();
-    const predicted = bytesFor(target!.videoBitsPerSecond + target!.audioBitsPerSecond, 30);
-    expect(predicted).toBeLessThan(VIDEO_SIZE_CEILING);
-  });
-
-  test('the target is always below the rate the oversized file was actually written at', () => {
+  test('the rates are always below the rate an oversized file was actually written at', () => {
     // Any file over the ceiling at duration D was written above CEILING*8/D,
     // which is what makes one pass enough - no iteration, no measuring twice.
-    for (const durationMs of [5_000, 12_500, 30_000]) {
-      const oversized = VIDEO_SIZE_CEILING + 1;
-      const actual = (oversized * 8) / (durationMs / 1000);
-      const target = reencodeTarget(oversized, durationMs)!;
-      expect(target.videoBitsPerSecond + target.audioBitsPerSecond).toBeLessThan(actual);
+    for (const durationMs of [5_000, 12_500, 30_000, 60_000]) {
+      const actual = ((VIDEO_SIZE_CEILING + 1) * 8) / (durationMs / 1000);
+      const rates = reencodeRates(durationMs);
+      expect(rates.videoBitsPerSecond + rates.audioBitsPerSecond).toBeLessThan(actual);
     }
   });
 
   test('speech keeps a fixed audio budget and video takes the rest', () => {
-    const target = reencodeTarget(VIDEO_SIZE_CEILING * 3, 30_000)!;
-    expect(target.audioBitsPerSecond).toBe(REENCODE_AUDIO_BITS);
-    expect(target.videoBitsPerSecond).toBeGreaterThan(0);
+    const rates = reencodeRates(30_000);
+    expect(rates.audioBitsPerSecond).toBe(REENCODE_AUDIO_BITS);
+    expect(rates.videoBitsPerSecond).toBeGreaterThan(0);
   });
 
-  test('a longer recording gets a lower target, because the same ceiling covers more seconds', () => {
-    const short = reencodeTarget(VIDEO_SIZE_CEILING * 2, 10_000)!;
-    const long = reencodeTarget(VIDEO_SIZE_CEILING * 2, 30_000)!;
-    expect(long.videoBitsPerSecond).toBeLessThan(short.videoBitsPerSecond);
+  test('a longer clip gets lower rates, because the same ceiling covers more seconds', () => {
+    expect(reencodeRates(60_000).videoBitsPerSecond).toBeLessThan(reencodeRates(10_000).videoBitsPerSecond);
   });
 
-  test('an unknown duration is treated as the full 30 seconds, the most conservative reading', () => {
-    // WebM out of MediaRecorder carries no duration (tests/browser-tier
-    // journey-probe.ts says so), so a caller that lost its own timing gets
-    // the lowest target rather than a division by zero.
-    const unknown = reencodeTarget(VIDEO_SIZE_CEILING * 2, 0);
-    expect(unknown).toEqual(reencodeTarget(VIDEO_SIZE_CEILING * 2, VIDEO_MAX_DURATION_MS));
+  test('an unknown duration is treated as the full minute, the most conservative reading', () => {
+    // A MediaRecorder WebM carries no duration, so a caller with none gets
+    // the lowest rates rather than a division by zero.
+    expect(reencodeRates(0)).toEqual(reencodeRates(VIDEO_MAX_DURATION_MS));
+  });
+
+  test('a clip past the minute is budgeted as the minute it is cut to', () => {
+    expect(reencodeRates(90_000)).toEqual(reencodeRates(VIDEO_MAX_DURATION_MS));
   });
 });
 
@@ -105,13 +93,6 @@ describe('frameSize', () => {
   });
 });
 
-describe('reencodeRates', () => {
-  test('a clip past the minute is budgeted as the minute it is cut to', () => {
-    expect(reencodeRates(90_000)).toEqual(reencodeRates(VIDEO_MAX_DURATION_MS));
-    const rates = reencodeRates(90_000);
-    expect(bytesFor(rates.videoBitsPerSecond + rates.audioBitsPerSecond, 60)).toBeLessThan(VIDEO_SIZE_CEILING);
-  });
-});
 
 test('the Android cut holds a note to the same ceiling and minute', () => {
   const photos = readFileSync('android/app/src/main/java/dev/engender/app/photos/PhotosPlugin.java', 'utf8');

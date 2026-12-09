@@ -6,7 +6,7 @@
 
 import { reencodeVideo } from '../../src/lib/data/videoNotes/reencode.ts';
 import {
-  reencodeTarget,
+  reencodeRates,
   VIDEO_MAX_SHORT_EDGE,
   VIDEO_SIZE_CEILING
 } from '../../src/lib/data/videoNotes/limits.ts';
@@ -156,11 +156,10 @@ async function run() {
      the ordinary path and worth stating, because it is what keeps the
      real-time re-encode off the common case. */
   result.capturedIsUnderCeiling = source.size <= VIDEO_SIZE_CEILING;
-  result.targetForCapture = reencodeTarget(source.size, 2000);
 
   /* The target the store would use for a file that had overshot, taken from
      limits.ts rather than invented here. */
-  result.targetForOversized = reencodeTarget(VIDEO_SIZE_CEILING + 1, 2000);
+  result.targetForOversized = reencodeRates(2000);
 
   /* A deliberately punishing target over the real capture, to prove the
      re-encode both shrinks the file and keeps both of its tracks. */

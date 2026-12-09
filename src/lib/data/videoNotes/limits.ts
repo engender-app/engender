@@ -1,7 +1,7 @@
 /* What a video note is allowed to be.
 
    Pure arithmetic, no browser: the caps videoRecording.ts holds a note to,
-   and reencode.ts's target worked out here so the decision to re-encode is
+   and reencode.ts's rates worked out here so the decision to re-encode is
    under Node-tier tests rather than only observable in a file somebody has
    to measure. PhotosPlugin.java repeats the ceiling and VideoCapture.java
    the minute for the Android cut.
@@ -68,25 +68,16 @@ export function frameSize(width: number, height: number): { width: number; heigh
   return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }
 
-/** The rates to re-encode at, or null when the captured file already fits.
+/** The rates that put `durationMs` of video under the ceiling: what a clip
+    over it, or past the minute, is re-encoded at (videoRecording.ts).
 
     One pass is enough, and the arithmetic is why. A file over the ceiling at
-    duration D was necessarily written at more than CEILING*8/D bits per
-    second, so a target of CEILING*8/D scaled by the headroom is always
-    strictly below the rate that produced the oversized file - there is no
-    input for which this asks the encoder to make the file bigger, and
-    nothing to iterate on.
-
-    `durationMs` is how long the stored note will be: the clip's own length,
-    or the minute it is cut to. A caller that has none gets the full minute
-    assumed, which is the lowest target and so the safest guess. */
-export function reencodeTarget(byteLength: number, durationMs: number): VideoBitrates | null {
-  if (byteLength <= VIDEO_SIZE_CEILING) return null;
-  return reencodeRates(durationMs);
-}
-
-/** The rates that put `durationMs` of video under the ceiling, whatever it
-    weighs now: also what a cut to the first minute is re-encoded at. */
+    duration D was written at more than CEILING*8/D bits per second, so these
+    rates, CEILING*8/D scaled by the headroom, are always strictly below the
+    rate that produced it: there is no input for which this asks the encoder
+    to make the file bigger, and nothing to iterate on. A caller with no
+    duration gets the full minute assumed, the lowest rates and so the
+    safest guess. */
 export function reencodeRates(durationMs: number): VideoBitrates {
   const seconds = Math.min(durationMs > 0 ? durationMs : VIDEO_MAX_DURATION_MS, VIDEO_MAX_DURATION_MS) / 1000;
   const total = Math.floor((VIDEO_SIZE_CEILING * 8 * REENCODE_HEADROOM) / seconds);

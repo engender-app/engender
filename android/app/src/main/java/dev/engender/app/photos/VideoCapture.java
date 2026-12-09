@@ -131,29 +131,20 @@ public final class VideoCapture {
         try {
             kept = VideoTrim.toLimit(source, cut(context), LIMIT_US);
         } catch (IOException e) {
-            return source;
-        }
-        boolean[] needs = VideoTranscode.needs(kept, ceiling);
-        if (!needs[0] && !needs[1]) return kept;
-        int videoBits = needs[0] ? VideoTranscode.videoBitsFor(ceiling, Math.min(LIMIT_US, durationUs(kept))) : 0;
-        return VideoTranscode.run(kept, reencoded(context), videoBits, needs[1]);
-    }
-
-    private static long durationUs(File file) throws IOException {
-        android.media.MediaExtractor extractor = new android.media.MediaExtractor();
-        try {
-            extractor.setDataSource(file.getPath());
-            long duration = 0;
-            for (int i = 0; i < extractor.getTrackCount(); i++) {
-                android.media.MediaFormat format = extractor.getTrackFormat(i);
-                if (format.containsKey(android.media.MediaFormat.KEY_DURATION)) {
-                    duration = Math.max(duration, format.getLong(android.media.MediaFormat.KEY_DURATION));
-                }
+            /* Tracks the muxer cannot copy: re-encode them all, which keeps only
+               the first minute too, or leave the clip to the page if even that fails. */
+            try {
+                VideoTranscode.Needs whole = VideoTranscode.needs(source, ceiling);
+                int bits = VideoTranscode.videoBitsFor(ceiling, Math.min(LIMIT_US, whole.durationUs));
+                return VideoTranscode.run(source, reencoded(context), bits, true, LIMIT_US);
+            } catch (IOException again) {
+                return source;
             }
-            return duration;
-        } finally {
-            extractor.release();
         }
+        VideoTranscode.Needs needs = VideoTranscode.needs(kept, ceiling);
+        if (!needs.any()) return kept;
+        int videoBits = needs.picture ? VideoTranscode.videoBitsFor(ceiling, Math.min(LIMIT_US, needs.durationUs)) : 0;
+        return VideoTranscode.run(kept, reencoded(context), videoBits, needs.audio);
     }
 
     public static void cancel(Context context) {

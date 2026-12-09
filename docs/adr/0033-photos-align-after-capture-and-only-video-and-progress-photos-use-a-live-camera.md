@@ -36,8 +36,7 @@ after capture.
 
 For a posed body shot the review does not give the same outcome. Lining up
 after the fact means retaking through the OS camera until the review looks
-right, with the ghost nowhere in sight while posing. The preview infrastructure
-from the old video recorder carried over, and the camera permission is
+right, with the ghost nowhere in sight while posing. The camera permission is
 already declared. Progress photos (`/transition/progress-photos`) open an
 in-app camera through `getUserMedia`, without the microphone
 (`src/lib/stores/progressCamera.ts`,

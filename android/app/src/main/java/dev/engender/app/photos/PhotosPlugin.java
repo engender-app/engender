@@ -30,6 +30,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Android half of the photo seam: one picker call and one
@@ -128,10 +131,15 @@ public class PhotosPlugin extends Plugin {
             call.reject("camera unavailable");
             return;
         }
+        if (!videoBusy.compareAndSet(false, true)) {
+            call.reject("video-busy");
+            return;
+        }
         try {
             startActivityForResult(call, VideoCapture.prepare(getContext()), "capturedVideo");
         } catch (Exception e) {
             VideoCapture.cancel(getContext());
+            videoBusy.set(false);
             call.reject(message(e), e);
         }
     }
@@ -155,7 +163,16 @@ public class PhotosPlugin extends Plugin {
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("video/*");
         }
-        openPicker(call, intent, "pickedVideo");
+        if (!videoBusy.compareAndSet(false, true)) {
+            call.reject("video-busy");
+            return;
+        }
+        try {
+            startActivityForResult(call, intent, "pickedVideo");
+        } catch (RuntimeException e) {
+            videoBusy.set(false);
+            call.reject(message(e), e);
+        }
     }
 
     /**
@@ -246,8 +263,18 @@ public class PhotosPlugin extends Plugin {
     /** Cutting and re-encoding take seconds (VideoTranscode.java), longer
         than the main thread may be held, so a clip is made ready on a thread
         of its own and the call answered from there. */
-    private static final java.util.concurrent.ExecutorService VIDEO_WORK =
-        java.util.concurrent.Executors.newSingleThreadExecutor();
+    private static final ExecutorService VIDEO_WORK = Executors.newSingleThreadExecutor();
+
+    /** One video at a time from the camera's launch to the clip's token: the
+        work uses fixed names in the capture cache, and a second capture
+        started while the first is still being cut would delete them under it. */
+    private final AtomicBoolean videoBusy = new AtomicBoolean(false);
+
+    private void videoDone(PluginCall call, JSObject result) {
+        VideoCapture.cancel(getContext());
+        videoBusy.set(false);
+        call.resolve(result);
+    }
 
     private interface VideoWork {
         byte[] bytes() throws Exception;
@@ -266,6 +293,7 @@ public class PhotosPlugin extends Plugin {
                 call.reject(PhotoFiles.message(e));
             } finally {
                 VideoCapture.cancel(context);
+                videoBusy.set(false);
             }
         });
     }
@@ -274,13 +302,13 @@ public class PhotosPlugin extends Plugin {
     private void capturedVideo(PluginCall call, ActivityResult activityResult) {
         if (call == null) {
             VideoCapture.cancel(getContext());
+            videoBusy.set(false);
             return;
         }
         if (activityResult == null || activityResult.getResultCode() != Activity.RESULT_OK) {
-            VideoCapture.cancel(getContext());
             JSObject result = new JSObject();
             result.put("token", JSObject.NULL);
-            call.resolve(result);
+            videoDone(call, result);
             return;
         }
         Context context = getContext();
@@ -289,14 +317,17 @@ public class PhotosPlugin extends Plugin {
 
     @ActivityCallback
     private void pickedVideo(PluginCall call, ActivityResult activityResult) {
-        if (call == null) return;
+        if (call == null) {
+            videoBusy.set(false);
+            return;
+        }
         Intent data = activityResult == null || activityResult.getResultCode() != Activity.RESULT_OK
             ? null : activityResult.getData();
         Uri uri = data == null ? null : data.getData();
         if (uri == null) {
             JSObject result = new JSObject();
             result.put("token", JSObject.NULL);
-            call.resolve(result);
+            videoDone(call, result);
             return;
         }
         Context context = getContext();

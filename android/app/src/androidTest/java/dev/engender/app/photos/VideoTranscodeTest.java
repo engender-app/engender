@@ -100,6 +100,17 @@ public class VideoTranscodeTest {
         assertTrue(after.toString(), after.get(1).startsWith("audio/mp4a-latm@19"));
     }
 
+    /* A clip whose tracks the muxer cannot copy is re-encoded whole, and the
+       limit holds there too. */
+    @Test
+    public void aWholeReencodeKeepsOnlyWhatPlaysBeforeTheLimit() throws Exception {
+        File source = fixture("twenty-seconds-amr.3gp");
+        File out = VideoTranscode.run(source, new File(dir, "out.mp4"), 300_000, true, 5_000_000L);
+        List<String> after = tracks(out);
+        assertTrue(after.toString(), after.get(0).matches("video/avc@4\\d"));
+        assertTrue(after.toString(), after.get(1).matches("audio/mp4a-latm@4\\d"));
+    }
+
     @Test
     public void theRateFitsTheCeilingWithAacBesideIt() {
         int bits = VideoTranscode.videoBitsFor(20L * 1024 * 1024, 60_000_000L);
@@ -110,12 +121,12 @@ public class VideoTranscodeTest {
     @Test
     public void onlyWhatTheWebViewCannotPlayIsAskedFor() throws Exception {
         File amr = fixture("twenty-seconds-amr.3gp");
-        boolean[] needs = VideoTranscode.needs(amr, amr.length() + 1);
-        assertEquals(false, needs[0]);
-        assertEquals(true, needs[1]);
+        VideoTranscode.Needs needs = VideoTranscode.needs(amr, amr.length() + 1);
+        assertEquals(false, needs.picture);
+        assertEquals(true, needs.audio);
         File aac = fixture("ninety-seconds.mp4");
         needs = VideoTranscode.needs(aac, aac.length() - 1);
-        assertEquals(true, needs[0]);
-        assertEquals(false, needs[1]);
+        assertEquals(true, needs.picture);
+        assertEquals(false, needs.audio);
     }
 }

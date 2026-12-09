@@ -121,12 +121,11 @@ try {
               const probe = window.captureProbe;
               return { requests: probe.requests, recorders: probe.recorders,
                 tracks: probe.streams.flatMap(stream => stream.getTracks().map(track => track.readyState)),
-                feedback: toasts.length, preview: document.querySelectorAll('.video-preview').length };
+                feedback: toasts.length };
             });
             assert.equal(result.requests, 1);
             assert.equal(result.recorders, phase === 'pending' ? 0 : 1);
             assert.equal(result.feedback, 0);
-            assert.equal(result.preview, 0);
             rows.push({ language, theme, kind, departure, refusal, phase, ...result });
             if (departure === 'lock') {
               await page.evaluate(() => {
@@ -137,7 +136,7 @@ try {
               // The unlocked editor is back on its first step; the chips are one step on.
               await continueToTheRest(page);
               await page.waitForSelector('[data-editor-chips]');
-              assert.equal(await page.locator('.recording-row,.video-row,.video-preview').count(), 0);
+              assert.equal(await page.locator('.recording-row').count(), 0);
             }
           }
         }
