@@ -73,7 +73,7 @@ export function groupCatalogue(catalogue) {
 /** A catalogue in the old inlang message format, as the same words in the new
  * flat i18next shape, so a branch point from before the format change still
  * compares by words. Plural inputs were named `n`, `days` or `count`; they are
- * `count` now, and the one select message (`tag_icon_name`) is a key per icon.
+ * `count` now, and the one select message (`tag_icon_name`) is a key per icon, hyphens written as underscores.
  * @param {Record<string, any>} old @returns {Record<string, string>} */
 export function fromInlang(old) {
   /** @type {Record<string, string>} */
@@ -84,7 +84,7 @@ export function fromInlang(old) {
     const input = value[0].selectors[0].replace(/Plural$/, '');
     for (const [form, text] of Object.entries(/** @type {Record<string, string>} */ (value[0].match))) {
       const [selector, option] = form.split('=');
-      const name = selector.endsWith('Plural') ? `${key}_${option}` : `${key.replace(/_name$/, '')}_${option === '*' ? 'unavailable' : option}`;
+      const name = selector.endsWith('Plural') ? `${key}_${option}` : `${key.replace(/_name$/, '')}_${option === '*' ? 'unavailable' : option.replaceAll('-', '_')}`;
       flat[name] = text.replace(/\{([^{}]+)\}/g, (_, variable) => `{{${variable === input ? 'count' : variable}}}`);
     }
   }
@@ -154,7 +154,7 @@ export function migrateReviews(root, ref) {
   const [oldEn, oldPl, en, pl] = [readCatalogue(root, 'en', ref), readCatalogue(root, 'pl', ref), readCatalogue(root, 'en'), readCatalogue(root, 'pl')];
   let carried = 0;
   for (const [key, value] of Object.entries(approved)) {
-    if (value !== revision(raw.en[key] ?? null, raw.pl[key] ?? null) ||
+    if (value !== revision(raw.en[key] ?? null, raw.pl[key] ?? null) || (en[key] ?? pl[key]) === undefined ||
         !isDeepStrictEqual([oldEn[key], oldPl[key]], [en[key], pl[key]])) continue;
     approved[key] = revision(en[key] ?? null, pl[key] ?? null);
     carried++;

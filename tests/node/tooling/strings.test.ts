@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { get, request } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
 import { serializeCatalogue } from '../../../scripts/catalogue.mjs';
-import { createStringsServer, migrateReviews, readStrings, removeString, writeReviews, writeString } from '../../../scripts/strings.mjs';
+import { createStringsServer, fromInlang, migrateReviews, readStrings, removeString, writeReviews, writeString } from '../../../scripts/strings.mjs';
 import { createHash } from 'node:crypto';
 
 const roots: string[] = [];
@@ -210,7 +210,7 @@ describe('a branch point from before the i18next format', () => {
     pl: { orphan: 'Zapisałaś', greeting: 'Cześć {{name}}', readings_one: 'Jeden odczyt', readings_few: '{{count}} odczyty',
       readings_many: '{{count}} odczytów', readings_other: '{{count}} odczytu' }
   };
-  const write = (root: string, files: Record<'en' | 'pl', object>, text: (catalogue: object) => string) => {
+  const write = (root: string, files: Record<'en' | 'pl', Record<string, unknown>>, text: (catalogue: Record<string, unknown>) => string) => {
     for (const locale of ['en', 'pl'] as const) writeFileSync(join(root, `messages/${locale}.json`), text(files[locale]));
     commit(root, 'Catalogues');
   };
@@ -245,6 +245,13 @@ describe('a branch point from before the i18next format', () => {
     writeString(root, { locale: 'en', key: 'orphan', variant: null, form: null, previous: 'Unused', text: 'Reworded' });
     expect(migrateReviews(root, 'before')).toEqual({ approved: 3, carried: 2 });
     expect(readStrings(root).filter((row) => row.reviewed).map((row) => row.key)).toEqual(['greeting', 'readings']);
+  });
+});
+
+describe('fromInlang', () => {
+  it('turns the select message into a key per icon, hyphens as underscores', () => {
+    const select = [{ selectors: ['icon'], match: { 'icon=book-open': 'Book', 'icon=*': 'Unavailable' } }];
+    expect(fromInlang({ $schema: 'x', tag_icon_name: select })).toEqual({ tag_icon_book_open: 'Book', tag_icon_unavailable: 'Unavailable' });
   });
 });
 
