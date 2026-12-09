@@ -956,10 +956,12 @@
       steppingBack = ENTRY_STEPS.indexOf(next) < ENTRY_STEPS.indexOf(step);
       /* The hidden step goes in an update of its own: an each item whose outro ends at
          once, leaving in the same update as one with a timed outro, is never destroyed
-         (Svelte 5.57's pause_effects waits on it forever). */
+         (Svelte 5.57.0's pause_effects waits on it forever). Drop this flushSync once a
+         Svelte release destroys such a mixed batch; the browser tier's back gesture block
+         times out on a tap forward from an adopted step while it does not. */
       aheadStep = null;
       flushSync();
-      stageGen++;
+      mountEpoch++;
       step = next;
       await tick();
       /* The step's heading takes the focus, as a screen's does on arrival,
@@ -987,15 +989,15 @@
      is mounted ahead, hidden and inert, once a step change has finished and the page is
      idle, so the gesture draws it without mounting anything and its release keeps that
      node as the real step. A tap on the way on or on Back plays
-     both sides' own motion instead: it lets the hidden step go and bumps `stageGen`, so
+     both sides' own motion instead: it lets the hidden step go and bumps `mountEpoch`, so
      the step it lands on is a new mount with its own intro. */
   let aheadStep = $state<EntryStep | null>(null);
-  let stageGen = $state(0);
+  let mountEpoch = $state(0);
   let canDrawPreview = $state(false);
   onMount(() => onStepPreviewDrawable((on) => (canDrawPreview = on)));
   let stage = $derived([
-    ...(aheadStep && aheadStep !== step ? [{ key: `${aheadStep}:${stageGen}`, name: aheadStep, ahead: true }] : []),
-    { key: `${step}:${stageGen}`, name: step, ahead: false }
+    ...(aheadStep && aheadStep !== step ? [{ key: `${aheadStep}:${mountEpoch}`, name: aheadStep, ahead: true }] : []),
+    { key: `${step}:${mountEpoch}`, name: step, ahead: false }
   ]);
   $effect(() => {
     const toMount = stepped && canDrawPreview ? stepBehind : null;
