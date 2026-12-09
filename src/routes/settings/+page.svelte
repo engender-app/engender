@@ -447,7 +447,7 @@
     </ListRow>
   </ListCard>
 
-  <p class="muted small" style="text-align:center;margin-top:var(--space-5)">
+  <p class="muted small" style="text-align:center;margin-top:var(--space-5);max-inline-size:none">
     <span translate="no">{m.app_name()}</span>
   </p>
 

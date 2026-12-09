@@ -1361,8 +1361,8 @@
   .setup-head > * {
     grid-area: 1 / 1;
   }
-  /* The switch's edge sat on the field's top edge (Alicja, 2026-12-09). A margin rather
-     than a shift, so the head makes room for it and the sun's quarter keeps its distance. */
+  /* 10px below the field's padding, or the switch's border sits on the field's top edge.
+     A margin rather than a shift, so the head makes room for it. */
   .setup-language {
     margin-top: 10px;
   }

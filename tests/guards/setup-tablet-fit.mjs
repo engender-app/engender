@@ -25,8 +25,11 @@ const SIZES = [
   [390, 844],
   [600, 960],
   [711, 1138],
-  [800, 1280]
+  [800, 1280],
+  [1280, 800]
 ];
+/** At 1024 and wider setup is the desktop column, so only the switch is checked there. */
+const DESKTOP = 1024;
 
 const app = await previewBuild(root);
 const base = `http://localhost:${app.httpServer.address().port}`;
@@ -78,6 +81,11 @@ try {
       };
     });
     check(() => assert.equal(sign.offset, sign.padding + 10, `${tag}: the language switch sits ${sign.offset}px under the field's top, not ${sign.padding + 10}`));
+    if (width >= DESKTOP) {
+      console.log(`${tag}: checked`);
+      await page.close();
+      continue;
+    }
 
     let last = null;
     for (let step = 0; step < 12; step++) {
@@ -142,4 +150,4 @@ if (failures.length) {
   for (const failure of failures) console.error('FAIL', failure);
   process.exit(1);
 }
-console.log('PASS setup fills the window at 390, 600, 711 and 800 wide, the finish keeps the field in place, and reading text keeps to 80 characters a line');
+console.log('PASS setup fills the window at 390, 600, 711 and 800 wide, the finish keeps the field in place, reading text keeps to 80 characters a line, and the switch clears the field edge by 10px up to 1280');

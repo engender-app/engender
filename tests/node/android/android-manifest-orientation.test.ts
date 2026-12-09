@@ -1,7 +1,7 @@
-/* The app is portrait only, on every device (Alicja, 2026-12-09): landscape is not
-   designed or tested anywhere. Android 16 ignores screenOrientation on screens 600dp and
-   wider for apps targeting API 36 unless the activity or application carries the
-   restricted-resizability opt-out, so the lock is the attribute and the property together. */
+/* The app is portrait only, on every device: it has no landscape layout. Android 16
+   ignores screenOrientation on screens 600dp and wider for apps targeting API 36 unless
+   the activity or application carries the restricted-resizability opt-out, so the lock is
+   the attribute and the property together. */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 

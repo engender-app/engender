@@ -101,8 +101,8 @@ describe('the web app manifest', () => {
   });
 
   it('locks the installed app to portrait in both languages and under disguise', () => {
-    /* A browser tab cannot be locked; an installed window can. Landscape is not designed
-       anywhere (Alicja, 2026-12-09). */
+    /* A browser tab cannot be locked; an installed window can. The app has no landscape
+       layout. */
     for (const candidate of [manifest, polish, disguised, disguisedPolish]) {
       expect(candidate.orientation, `${candidate.lang}: ${candidate.name}`).toBe('portrait');
     }
