@@ -803,7 +803,15 @@
       const bytes = await active.stop();
       if (!owner.signal.aborted && bytes) {
         entryDraft.addVideo(bytes);
-        await new Promise((resolve) => setTimeout(resolve, motionDuration('--dur-slow')));
+        /* The preview leaves once the note has finished arriving, not on a
+           clock: leaving while the note still opened its height, the surface
+           dropped the preview's height at once and the page jumped 86px when
+           it went. */
+        await tick();
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const notes = stepScreen?.querySelectorAll('[data-editor-section="video"] .video-row');
+        const note = notes?.[notes.length - 1];
+        await Promise.allSettled(note?.getAnimations().map((animation) => animation.finished) ?? []);
       }
     } catch (error) {
       console.error('the video note could not be finished', error);
@@ -1532,7 +1540,9 @@
                stays on screen, and the picture is uncovered downward by the
                surface's own edge as it grows. -->
           {#if previewStream}
-            <div class="video-preview" in:previewIn out:crossfade>
+            <!-- It leaves by closing its own height: faded out of the flow, it held
+                 the page's length until it went and the scroll fell 86px in one frame. -->
+            <div class="video-preview" in:previewIn out:collapse>
               <!-- Muted: routing the microphone back to the speaker would howl. -->
               <!-- svelte-ignore a11y_media_has_caption -->
               <video use:bindStream={previewStream} style:height={videoHeight == null ? undefined : `${videoHeight}px`} muted autoplay playsinline></video>
