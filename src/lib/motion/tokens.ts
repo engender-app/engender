@@ -112,7 +112,9 @@ function readToken(token: string): string | undefined {
   if (!values) {
     const style = getComputedStyle(document.documentElement);
     values = new Map(TOKENS.map((name) => [name, style.getPropertyValue(name).trim()]));
-    tokenValues.set(state, values);
+    /* No --dur-med means the stylesheet has not applied yet: answer from this read, but
+       keep it out of the cache, or the fallbacks would stand in for the tokens for good. */
+    if (values.get('--dur-med')) tokenValues.set(state, values);
   }
   return values.get(token);
 }
