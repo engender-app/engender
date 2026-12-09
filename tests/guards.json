@@ -562,7 +562,7 @@
   {
     "name": "setup-tablet-fit",
     "tier": "built",
-    "holds": "setup fills the window at phone and tablet widths, the finish leaves the field where Home draws it, and the welcome's language switch sits 10px under the field's top edge"
+    "holds": "setup fills the window at phone and tablet widths, the finish leaves the field where Home draws it, no line of reading text runs past 80 characters at tablet widths, and the welcome's language switch sits 10px under the field's top edge"
   },
   {
     "name": "cold-screen-moves",

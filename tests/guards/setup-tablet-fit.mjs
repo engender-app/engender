@@ -5,6 +5,9 @@
    field fills the window, the foot sits on the screen's own inset, and the field Home
    draws after the finish is in the same place across.
 
+   The rest of the app at those widths keeps its reading text to a measure: no line of a
+   paragraph or a row's second line past 80 characters.
+
    Also the welcome's language switch: 10px clear of the field's top edge, at every width.
 
    VITE_DEMO=1 npm run build
@@ -97,6 +100,37 @@ try {
     await quiet(page);
     const home = await page.evaluate(`(${BOX})('[data-home-field]')`);
     check(() => assert.deepEqual([home.x, home.w], [last.x, last.w], `${tag}: setup's last field ${last.x}+${last.w} and Home's ${home.x}+${home.w} differ, so the finish moves sideways`));
+    /* The same stretch everywhere else: a paragraph or a row's second line ran to 100
+       characters at 711. Counted per rendered line, character by character, since a `ch` is
+       a zero's width and says little about a line of Nunito. */
+    if (width >= 600) {
+      for (const route of ['/settings/licences', '/support/resources', '/settings/permissions']) {
+        await page.goto(base + route, { waitUntil: 'networkidle' });
+        await page.waitForSelector('[data-app-root][data-boot="ready"]');
+        await quiet(page);
+        const longest = await page.evaluate(() => {
+          let most = { chars: 0, text: '' };
+          for (const el of document.querySelectorAll('.screen p, .screen .kit-row-sub')) {
+            const range = document.createRange();
+            const lines = new Map();
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              for (let i = 0; i < node.length; i++) {
+                range.setStart(node, i);
+                range.setEnd(node, i + 1);
+                const rect = range.getBoundingClientRect();
+                if (!rect.height) continue;
+                const y = Math.round(rect.top);
+                lines.set(y, (lines.get(y) ?? 0) + 1);
+              }
+            }
+            for (const chars of lines.values()) if (chars > most.chars) most = { chars, text: el.textContent.trim().slice(0, 40) };
+          }
+          return most;
+        });
+        check(() => assert.ok(longest.chars <= 80, `${tag} ${route}: "${longest.text}" sets ${longest.chars} characters on one line`));
+      }
+    }
     console.log(`${tag}: checked`);
     await page.close();
   }
@@ -108,4 +142,4 @@ if (failures.length) {
   for (const failure of failures) console.error('FAIL', failure);
   process.exit(1);
 }
-console.log('PASS setup fills the window at 390, 600, 711 and 800 wide, and the finish keeps the field in place');
+console.log('PASS setup fills the window at 390, 600, 711 and 800 wide, the finish keeps the field in place, and reading text keeps to 80 characters a line');
