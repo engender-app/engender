@@ -24,9 +24,11 @@ node scripts/site-screens/capture-guide-screens.mjs http://localhost:5199
 `/usr/bin/chromium-browser`.
 
 They show the built-in demo on 12 October 2026, with a 42-minute binder
-timer and a dose logged that evening. The tour and hero switch the dose panel
-off; the guide keeps both. Both languages use fresh Chromium profiles. The
-tour uses 864 × 1536 WebPs, the crops are 864 px wide and as tall as their
-detail, and the guide and hero use the 390 × 844 phone frame. The hero has
-transparent corners so the landing page's background shows through, in light
-and dark.
+timer and a dose logged that evening. The tour switches the dose panel off;
+the guide keeps both. The hero is that day's new entry with three gender
+scales ticked and set apart from each other, and nothing below the last one
+down to the save button: the landing page cuts the phone in that gap. Both
+languages use fresh Chromium profiles. The tour uses 864 × 1536 WebPs, the
+crops are 864 px wide and as tall as their detail, and the guide and hero use
+the 390 × 844 phone frame. The hero has transparent corners so the landing
+page's background shows through, in light and dark.

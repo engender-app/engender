@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process';
 import { mkdir, unlink } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { demoTime, startDemoTimer, toggleDosePanel, waitForDemoPanels } from './demo-live-panels.mjs';
+import { demoTime, startDemoTimer, waitForDemoPanels } from './demo-live-panels.mjs';
 
 const run = promisify(execFile);
 const origin = process.argv[2] ?? 'http://localhost:5199';
@@ -26,6 +26,12 @@ const screens = [
   ['privacy-controls', '/settings'],
   ['privacy-export', '/settings/export']
 ];
+
+/* The hero's scales, in the order the entry draws them, and where each is
+   set. Spread out on purpose: two scales on the same value read as a
+   default nobody touched. Three, so the screen is empty from the last one
+   down to the save button, which is where the landing page cuts it. */
+const HERO_SCALES = { euphoria_dysphoria: 75, binary_nonbinary: 85, agender_gendered: 30 };
 
 await mkdir(out, { recursive: true });
 await mkdir(splash, { recursive: true });
@@ -160,25 +166,40 @@ try {
       }
       await save(page, locale, name);
       if (name === 'home') {
-        // The hero shows one live panel, in both of the site's themes.
-        const dosePanel = async () => {
-          await open(page, '/', locale);
-          await toggleDosePanel(page);
-        };
-        await dosePanel();
-        for (const [theme, file] of [['light', 'home'], ['dark', 'home-dark']]) {
-          await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-          await open(page, '/', locale);
-          await page.locator('[data-wear-running-tile]').waitFor();
-          await page.locator('[data-dose-panel-tile]').waitFor({ state: 'detached' });
-          await save(page, locale, file, splash);
-        }
-        await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
-        await dosePanel();
-        await open(page, '/', locale);
         await page.locator('[data-wear-stop]').click();
         await page.locator('[data-wear-running-tile]').waitFor({ state: 'detached' });
       }
+    }
+
+    // The hero is today's entry with a spread of gender scales, in both of
+    // the site's themes. Last, because ticking scales changes what every
+    // screen above draws.
+    await open(page, '/settings', locale);
+    await page.locator('[data-list-row="scales"]').click();
+    await page.locator('[data-list-row^="scale-"]').first().waitFor();
+    for (const row of await page.locator('[data-list-row^="scale-"]').all()) {
+      const key = (await row.getAttribute('data-list-row')).slice('scale-'.length);
+      const wanted = String(key in HERO_SCALES);
+      if (await row.getAttribute('aria-checked') !== wanted) await row.click();
+      await page.locator(`[data-list-row="scale-${key}"][aria-checked="${wanted}"]`).waitFor();
+    }
+    await open(page, '/entry/new/today?seedMood=4', locale);
+    await page.locator('[data-entry-step="today"] .dim-slider').first().waitFor();
+    const sliders = page.locator('.dim-slider [role="slider"]');
+    const names = await page.locator('[data-dim-name]').allTextContents();
+    if (names.length !== Object.keys(HERO_SCALES).length) throw new Error(`${locale}/entry: draws ${names}`);
+    for (const [index, value] of Object.values(HERO_SCALES).entries()) {
+      const slider = sliders.nth(index);
+      await slider.press('Home');
+      for (let at = 0; at < value; at += 5) await slider.press('ArrowRight');
+    }
+    const shown = await page.locator('[data-dim-value]').allTextContents();
+    if (shown.join() !== Object.values(HERO_SCALES).join()) throw new Error(`${locale}/entry: sliders read ${shown}`);
+    // A focused slider draws its held readout and halo.
+    await page.evaluate(() => document.activeElement?.blur());
+    for (const [theme, file] of [['light', 'entry'], ['dark', 'entry-dark']]) {
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+      await save(page, locale, file, splash);
     }
     await context.close();
   }
