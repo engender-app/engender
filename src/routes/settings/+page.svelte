@@ -61,7 +61,7 @@
   let backupAge = $derived(backupAgeDays(prefs.lastBackupAt));
   /* The Export row's reading, which the erase sheet's backup row repeats. */
   let backupLine = $derived(
-    backupAge != null ? m.settings_backup_age({ days: m.n_days({ n: backupAge }) }) : m.settings_backup_none()
+    backupAge != null ? m.settings_backup_age({ days: m.n_days({ count: backupAge }) }) : m.settings_backup_none()
   );
 
   /* Reminders are not mirrored (ADR-0004 lists what is), and this row shows a

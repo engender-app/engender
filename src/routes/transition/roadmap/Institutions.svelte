@@ -237,7 +237,7 @@
       {#snippet action()}
         <span class="inst-left" data-institutions-left>
           {#key left}
-            <span transition:fadeCount>{m.roadmap_institutions_left({ n: left })}</span>
+            <span transition:fadeCount>{m.roadmap_institutions_left({ count: left })}</span>
           {/key}
         </span>
       {/snippet}

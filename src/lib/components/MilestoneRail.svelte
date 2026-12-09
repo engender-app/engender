@@ -64,9 +64,9 @@
 
   const statusOf = (milestone: Milestone) => {
     const s = milestoneStatus(milestone, today);
-    if (s.type === 'countdown') return m.ms_status_in_days({ days: m.n_days({ n: s.days ?? 0 }) });
+    if (s.type === 'countdown') return m.ms_status_in_days({ days: m.n_days({ count: s.days ?? 0 }) });
     if (s.type === 'today') return m.today_status();
-    return m.ms_status_years_ago({ years: m.n_years({ n: s.years ?? 0 }) });
+    return m.ms_status_years_ago({ years: m.n_years({ count: s.years ?? 0 }) });
   };
   const monthYear = (day: number) => fmtDay(day, { month: 'short', year: 'numeric' });
   const entriesIn = (start: number, end: number) =>
@@ -339,7 +339,7 @@
         <span class="tl-era-range">
           {anchor.era.end >= today
             ? m.tl_era_range_open({ from: monthYear(anchor.era.start) })
-            : m.tl_era_range({ from: monthYear(anchor.era.start), to: monthYear(anchor.era.end) })}{#if entriesIn(anchor.era.start, anchor.era.end)}{` · ${m.n_entries({ n: entriesIn(anchor.era.start, anchor.era.end) })}`}{/if}
+            : m.tl_era_range({ from: monthYear(anchor.era.start), to: monthYear(anchor.era.end) })}{#if entriesIn(anchor.era.start, anchor.era.end)}{` · ${m.n_entries({ count: entriesIn(anchor.era.start, anchor.era.end) })}`}{/if}
         </span>
       </button>
     {:else if anchor.kind === 'today'}
@@ -354,8 +354,8 @@
         <button type="button" class="tl-open" data-tl-open onclick={() => onOpen(milestone)}>
           {#if anchor.future}
             {@const days = milestone.epochDay - today}
-            <span class="tl-count" data-line aria-hidden="true"><span data-arrive="count" data-count={days} data-y={lineY}>{days}</span><small>{m.tl_days_unit({ n: days })}</small></span>
-            <span class="visually-hidden">{m.n_days({ n: days })}</span>
+            <span class="tl-count" data-line aria-hidden="true"><span data-arrive="count" data-count={days} data-y={lineY}>{days}</span><small>{m.tl_days_unit({ count: days })}</small></span>
+            <span class="visually-hidden">{m.n_days({ count: days })}</span>
             <span class="tl-ahead-name" data-tl-name>{milestone.name}</span>
             <span class="tl-ahead-day">{fmtDay(milestone.epochDay, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
           {:else}

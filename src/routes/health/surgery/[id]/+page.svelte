@@ -144,9 +144,9 @@
   function recoveryText(procedure: Procedure): string {
     const day = recoveryDay(procedure.surgeryEpochDay, today);
     if (day.type === 'unscheduled') return m.no_date_yet();
-    if (day.type === 'upcoming') return m.surgery_day_upcoming({ days: m.n_days({ n: day.days }) });
+    if (day.type === 'upcoming') return m.surgery_day_upcoming({ days: m.n_days({ count: day.days }) });
     if (day.type === 'surgeryDay') return m.surgery_day();
-    return m.surgery_day_since({ days: m.n_days({ n: day.days }) });
+    return m.surgery_day_since({ days: m.n_days({ count: day.days }) });
   }
 
   /* The procedure's own facts, saved together by one button. The notes are

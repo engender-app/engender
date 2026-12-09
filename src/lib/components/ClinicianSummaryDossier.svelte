@@ -412,7 +412,7 @@
             {#each exposure.routeDays as rd, i (rd.route)}
               <tr class:dossier-row-overflow={i >= PREVIEW_ROW_FLOOR}>
                 <td data-label={m.route_label()}>{episodeRoute(rd.route)}</td>
-                <td data-label={m.exposure_route_days_title()} class="num">{m.exposure_medication_days_count({ days: rd.days })}</td>
+                <td data-label={m.exposure_route_days_title()} class="num">{m.exposure_medication_days_count({ count: rd.days })}</td>
               </tr>
             {/each}
           </tbody>
@@ -444,7 +444,7 @@
                 <td data-label={m.drug_label()}><strong>{regd.drug}</strong></td>
                 <td data-label={m.dose_label()} class="num">{fmtAmountText(regd.dose)} {regd.doseUnit}</td>
                 <td data-label={m.route_label()}>{episodeRoute(regd.route)}</td>
-                <td data-label={m.exposure_regimen_days_title()} class="num">{m.exposure_medication_days_count({ days: regd.days })}</td>
+                <td data-label={m.exposure_regimen_days_title()} class="num">{m.exposure_medication_days_count({ count: regd.days })}</td>
               </tr>
             {/each}
           </tbody>
@@ -727,9 +727,9 @@
                   {#if proc.surgeryEpochDay !== null}
                     <span class="num">{@render date(proc.surgeryEpochDay)}</span>
                     {#if day.type === 'since'}
-                      <span class="muted small">· {m.surgery_day_since({ days: m.n_days({ n: day.days }) })}</span>
+                      <span class="muted small">· {m.surgery_day_since({ days: m.n_days({ count: day.days }) })}</span>
                     {:else if day.type === 'upcoming'}
-                      <span class="muted small">· {m.surgery_day_upcoming({ days: m.n_days({ n: day.days }) })}</span>
+                      <span class="muted small">· {m.surgery_day_upcoming({ days: m.n_days({ count: day.days }) })}</span>
                     {:else if day.type === 'surgeryDay'}
                       <span class="muted small">· {m.surgery_day()}</span>
                     {/if}

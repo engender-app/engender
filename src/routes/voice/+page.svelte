@@ -508,7 +508,7 @@
           {/if}
           <p class="muted small" style="margin-bottom:var(--space-4)">
             {orderedSelected.length === 0
-              ? m.vc_benchmarks_pick_two()
+              ? m.vc_benchmarks_pick_pair()
               : orderedSelected.length === 1
                 ? m.vc_one_selected()
                 : m.vc_two_selected()}

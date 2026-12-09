@@ -220,7 +220,7 @@
           title={hairRemovalAreaName(area)}
           subtitle={days === null
             ? m.hair_removal_area_never_used()
-            : m.days_ago({ days: m.n_days({ n: days }) })}
+            : m.days_ago({ days: m.n_days({ count: days }) })}
           onclick={() => openSessionForArea(area)}
         />
       {/each}

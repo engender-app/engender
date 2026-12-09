@@ -728,7 +728,7 @@
           {#snippet action()}
             <span class="roadmap-steps" data-roadmap-social-steps-left>
               {#key socialLeft}
-                <span transition:fadeCount>{m.roadmap_track_steps_left({ n: socialLeft })}</span>
+                <span transition:fadeCount>{m.roadmap_track_steps_left({ count: socialLeft })}</span>
               {/key}
             </span>
           {/snippet}
@@ -759,7 +759,7 @@
             <span class="roadmap-steps" data-roadmap-steps-left>
               {#if anySteps}
                 {#key stepsLeft}
-                  <span transition:fadeCount>{m.roadmap_track_steps_left({ n: stepsLeft })}</span>
+                  <span transition:fadeCount>{m.roadmap_track_steps_left({ count: stepsLeft })}</span>
                 {/key}
               {/if}
             </span>
@@ -826,7 +826,7 @@
           <SectionHeading
             text={roadmapCategoryName(category)}
             crossfade
-            sub={goals.length > 0 ? m.roadmap_track_steps_left({ n: left }) : ''}
+            sub={goals.length > 0 ? m.roadmap_track_steps_left({ count: left }) : ''}
           >
             {#snippet action()}
               <button

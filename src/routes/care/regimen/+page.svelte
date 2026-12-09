@@ -127,7 +127,7 @@
                 id={episode.id}
                 icon="pill"
                 title={episode.drug}
-                subtitle={(episode.drugClass === 'hrt' ? m.regimen_episode_sub : m.regimen_episode_sub_other)({ dose: fmtNumber(episode.dose), unit: episode.doseUnit, route: routeLabel(episode.route as DoseRoute), interval: regimenIntervalLabel(episode.interval), period: regimenPeriodLabel(episode.startEpochDay, episode.endEpochDay) })}
+                subtitle={(episode.drugClass === 'hrt' ? m.regimen_episode_sub : m.regimen_episode_sub_not_hrt)({ dose: fmtNumber(episode.dose), unit: episode.doseUnit, route: routeLabel(episode.route as DoseRoute), interval: regimenIntervalLabel(episode.interval), period: regimenPeriodLabel(episode.startEpochDay, episode.endEpochDay) })}
                 chevron={false}
                 onclick={() => openEditor(episode)}
               >

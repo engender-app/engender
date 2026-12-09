@@ -61,9 +61,9 @@ the door hands in `onOpen` and prevents the
   let distance = $derived.by(() => {
     const furthest = qualifying[0];
     if (!furthest) return undefined;
-    if (furthest.years) return m.n_years({ n: furthest.years });
-    if (furthest.key === 'year') return m.n_years({ n: 1 });
-    return m.n_months({ n: furthest.key === 'sixMonths' ? 6 : 1 });
+    if (furthest.years) return m.n_years({ count: furthest.years });
+    if (furthest.key === 'year') return m.n_years({ count: 1 });
+    return m.n_months({ count: furthest.key === 'sixMonths' ? 6 : 1 });
   });
 </script>
 
