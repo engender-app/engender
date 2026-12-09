@@ -254,8 +254,11 @@
      straight away, the tabs' offsets forced a layout of the screen still being mounted
      inside the route swap (38 ms entering Journal at 4x CPU), and the browser laid it out
      again before painting. A frame callback runs ahead of that frame's style, so the pill
-     still sets off in the frame it did. */
+     still sets off in the frame it did. A hidden tab runs no frames, and the first one it
+     runs once shown measures before it paints. */
   $effect(() => {
+    /* What measure() reads, read here so the effect still reruns on a route change: inside
+       the frame callback nothing is tracked. */
     for (const shape of SHAPES) void [navs[shape.key], tabs[shape.key][litKey[shape.key]]];
     const frame = requestAnimationFrame(() => {
       for (const shape of SHAPES) measure(shape, true);
