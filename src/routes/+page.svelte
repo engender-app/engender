@@ -1327,10 +1327,6 @@
 </div>
 
 <style>
-  .home[data-home-ambient="paused"] {
-    --sun-breathe-state: paused;
-  }
-
   /* The pinned block owns the 20px below it. Its reserve's list margin
      collapses into that space at rest, but the closing wrapper's clipping
      holds another 20px inside for the first painted frame. */

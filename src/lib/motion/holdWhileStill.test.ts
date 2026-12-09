@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { coverLoops } from './coverLoops';
 import { holdFacesWhileStill } from './holdWhileStill';
 
 afterEach(() => {
@@ -48,12 +49,13 @@ function attachedFace(name = 'face-glance', inHome = false) {
     observe(target: object) { callbacks.set(target, this.callback); }
     disconnect() {}
   });
-  vi.stubGlobal('document', { documentElement: {} });
+  vi.stubGlobal('document', { documentElement: {}, getAnimations: () => [], addEventListener() {}, removeEventListener() {} });
   vi.stubGlobal('matchMedia', () => ({ addEventListener() {}, removeEventListener() {} }));
   const detach = holdFacesWhileStill(row);
   return {
     animation,
-    setIdle(value: boolean) { home.dataset.homeAmbient = value ? 'paused' : 'running'; callbacks.get(home)?.(); },
+    face,
+    setIdle(value: boolean) { home.dataset.homeAmbient = value ? 'still' : 'running'; callbacks.get(home)?.(); },
     setGaze(value: boolean) { gazeHeld = value; callbacks.get(face)?.(); },
     getAnimations,
     cancelFrame,
@@ -99,8 +101,8 @@ describe('face motion teardown', () => {
   });
 });
 
-describe('Home face idle holds', () => {
-  it.each(['face-glance', 'face-blink'])('freezes %s in motion and resumes from the same phase', async (name) => {
+describe('Face holds', () => {
+  it.each(['face-glance', 'face-blink'])('freezes %s in motion behind a cover and resumes from the same phase', async (name) => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const clock = vi.spyOn(performance, 'now').mockReturnValue(750);
     const face = attachedFace(name, true);
@@ -108,12 +110,13 @@ describe('Home face idle holds', () => {
     face.frame();
     await face.settleReady();
     expect(vi.getTimerCount()).toBe(1);
-    face.setIdle(true);
+    const loops = coverLoops([{ contains: (element: unknown) => element === face.face } as unknown as Element]);
+    loops.cover();
     expect(face.animation.playState).toBe('paused');
     expect(face.animation.currentTime).toBe(750);
     expect(vi.getTimerCount()).toBe(0);
     clock.mockReturnValue(10_750);
-    face.setIdle(false);
+    loops.uncover();
     expect(face.animation.startTime).toBe(10_000);
     expect(face.animation.currentTime).toBe(750);
     expect(face.animation.playState).toBe('running');
@@ -121,7 +124,44 @@ describe('Home face idle holds', () => {
     face.detach();
   });
 
-  it('keeps a gaze-held glance paused when Home resumes, then releases its original phase', async () => {
+  it('at rest, finishes a movement in progress before holding, and a touch carries on from the held phase', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(750);
+    const face = attachedFace('face-blink', true);
+    face.animation.currentTime = 750;
+    face.frame();
+    await face.settleReady();
+    face.setIdle(true);
+    // Mid-movement (the second half of the cycle moves): it keeps moving.
+    expect(face.animation.playState).toBe('running');
+    expect(vi.getTimerCount()).toBe(1);
+    // The cycle's still half: held there, with no timer left to wake it.
+    clock.mockReturnValue(1_100);
+    vi.runOnlyPendingTimers();
+    expect(face.animation.playState).toBe('paused');
+    expect(face.animation.currentTime).toBe(1_100);
+    expect(vi.getTimerCount()).toBe(0);
+    clock.mockReturnValue(20_000);
+    face.setIdle(false);
+    expect(face.animation.startTime).toBe(18_900);
+    expect(vi.getTimerCount()).toBe(1);
+    face.detach();
+  });
+
+  it('holds a face already in its still pose where it is', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.spyOn(performance, 'now').mockReturnValue(200);
+    const face = attachedFace('face-blink', true);
+    face.frame();
+    await face.settleReady();
+    face.setIdle(true);
+    expect(face.animation.playState).toBe('paused');
+    expect(face.animation.currentTime).toBe(200);
+    expect(vi.getTimerCount()).toBe(0);
+    face.detach();
+  });
+
+  it('keeps a gaze-held glance paused when Home wakes, then releases its original phase', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const clock = vi.spyOn(performance, 'now').mockReturnValue(750);
     const face = attachedFace('face-glance', true);

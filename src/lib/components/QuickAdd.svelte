@@ -512,7 +512,7 @@
     if (!ui.chooserOpen || !fan) return;
     const bar = document.querySelector<HTMLElement>('[data-app-nav]');
     const keep = [scrimEl, bar, statusEl].filter((el): el is HTMLElement => !!el);
-    const release = lockBackground(fan, { keep, withdraw: false });
+    const release = lockBackground(fan, { keep, withdraw: false, scrim: scrimEl });
     /* No history entry: choosing an action closes the fan and navigates in the
        same breath, which would leave the entry stranded under the new screen. */
     const unregister = registerOverlay(fan, { dismiss: close, entry: false });

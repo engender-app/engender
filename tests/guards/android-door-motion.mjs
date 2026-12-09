@@ -49,7 +49,7 @@ async function settled() {
       fields: fields.length, activeOwnsFields: fields.every((field) => active[0]?.contains(field)),
       hiddenSafe: hidden.every((door) => door.inert && getComputedStyle(door).display === 'none'),
       hiddenHomePaused: hidden.every((door) => !door.querySelector('.home') ||
-        door.querySelector('.home').dataset.homeAmbient === 'paused'),
+        door.querySelector('.home').dataset.homeAmbient === 'still'),
       hiddenFocus: !!document.activeElement?.closest('[data-retained-door]:not([data-retained-active])'),
       hiddenAnimations: document.getAnimations().filter((animation) =>
         animation.playState === 'running' && animation.effect?.target instanceof Element &&
