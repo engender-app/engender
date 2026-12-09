@@ -18,7 +18,7 @@ const ocr = [
 ];
 /* The LSTM-only models: ocr-engine.ts runs OEM 1, so the 4.0.0 files' legacy
    engine data was 13.7 MB of the APK nobody read. Both sets gave the same
-   text and word confidences on the OCR probe's fixtures (2026-12-09). */
+   text and word confidences on the OCR probe's fixtures. */
 /* tesseract.js falls back to jsdelivr for any path its caller leaves out.
    ocr-engine.ts passes them all, so the fallbacks never load, but they would
    still ship in the APK; stripped, they are paths on the app's own origin.

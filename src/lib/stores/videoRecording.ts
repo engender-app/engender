@@ -51,8 +51,7 @@ const supportedMimeType = (): string | null =>
     MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type)) ?? null;
 
 /** The camera open on its preview, before anything is recorded: a person
-    sees the frame first and decides when to start (the F-Droid tester asked
-    for it, 2026-12-09). */
+    sees the frame first and decides when to start. */
 export interface VideoCamera {
   readonly stream: MediaStream;
   /** Starts capturing on the open stream. A second call returns the same

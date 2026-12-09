@@ -126,6 +126,8 @@ export function androidOcrAssetProblems(apk, webBuildDir = 'build') {
   return problems;
 }
 
+const ARM_ABIS = ['armeabi-v7a', 'arm64-v8a'];
+
 /** The published APK carries the ARM ABIs only (build.gradle's release ndk block):
  * x86 and x86_64 are emulator ABIs, and their libsqlcipher.so was 10.7 MB of it.
  * @param {string} apk */
@@ -136,10 +138,10 @@ export function androidAbiProblems(apk) {
   } catch {
     return [`Cannot inspect APK native libraries: ${apk}`];
   }
-  const abis = new Set(entries.map(entry => /^lib\/([^/]+)\//.exec(entry)?.[1]).filter(Boolean));
+  const abis = new Set(entries.flatMap(entry => /^lib\/([^/]+)\//.exec(entry)?.[1] ?? []));
   return [
-    ...['armeabi-v7a', 'arm64-v8a'].filter(abi => !abis.has(abi)).map(abi => `APK has no native libraries for ${abi}`),
-    ...[...abis].filter(abi => abi !== 'armeabi-v7a' && abi !== 'arm64-v8a').sort()
+    ...ARM_ABIS.filter(abi => !abis.has(abi)).map(abi => `APK has no native libraries for ${abi}`),
+    ...[...abis].filter(abi => !ARM_ABIS.includes(abi)).sort()
       .map(abi => `APK carries native libraries for ${abi}, which the published APK leaves out`)
   ];
 }
