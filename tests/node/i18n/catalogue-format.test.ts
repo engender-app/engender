@@ -33,6 +33,20 @@ describe.each(settings.locales)('messages/%s.json', (locale) => {
     expect(groups.size).toBeGreaterThan(30);
   });
 
+  // Weblate's monolingual base is English: a Polish plural group needs an
+  // English group to hang its forms on, and the other way round.
+  it('makes a message plural in every locale or in none', () => {
+    const plural = (file: string) => new Set(Object.keys(JSON.parse(readFileSync(file, 'utf8')))
+      .filter((key) => SUFFIX.test(key)).map((key) => key.replace(SUFFIX, '')));
+    const mine = plural(`messages/${locale}.json`);
+    const mismatched = settings.locales.filter((other) => other !== locale).flatMap((other) => {
+      const theirs = plural(`messages/${other}.json`);
+      return [...mine].filter((base) => !theirs.has(base) && base in JSON.parse(readFileSync(`messages/${other}.json`, 'utf8')))
+        .map((base) => `${base}: plural here, plain in ${other}`);
+    });
+    expect(mismatched).toEqual([]);
+  });
+
   it('writes placeholders as {{var}}', () => {
     const single = keys.filter((key) => /(?<!\{)\{[A-Za-z_]\w*\}(?!\})/.test(String(catalogue[key])));
     expect(single).toEqual([]);
