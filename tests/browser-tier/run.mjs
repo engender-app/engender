@@ -2203,7 +2203,7 @@ await block('voice figure', 7, async () => {
 
 });
 
-await block('entry capture ownership', 14, async () => {
+await block('entry capture ownership', 15, async () => {
   // This probe waits for the real 30-second video cap after its other capture cases.
   const r = await load('/entry-capture.html', 'entry-capture-probe', 60_000);
   if (r.error) throw new Error(r.error);
@@ -2221,6 +2221,12 @@ await block('entry capture ownership', 14, async () => {
       ok(`video ${row.failure}: tracks close, current owner can retry, teardown reports no delayed feedback`);
     else fail('video failure releases ownership', JSON.stringify(row));
   }
+  const ready = r.ready;
+  if (ready.previewing.recorders === 0 && ready.previewing.live && ready.closed.recorders === 0 &&
+      ready.closed.rows === 0 && ready.closed.feedback === 0 && ready.beforeRecord === 0 && ready.afterRecord === 1 &&
+      ready.rows === 1 && ready.tracks.every(state => state === 'ended'))
+    ok('video: the camera opens on a preview, records only on Record, and closing it adds nothing');
+  else fail('video ready step', JSON.stringify(ready));
   for (const row of r.healthy) {
     if (row.count === 1 && row.bytes > 0 && row.encrypted && row.storedPlayback && row.tracks.every(state => state === 'ended'))
       ok(`${row.kind}: refusal retries into capture, playback, encrypted save and stored playback`);

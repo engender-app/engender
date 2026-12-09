@@ -3248,6 +3248,7 @@
   "video_not_a_video": "That file isn’t a video.",
   "video_notes_empty_title": "No video notes yet",
   "video_notes_label": "Videos",
+  "video_open_camera": "Camera",
   "video_recording_failed": "Couldn't finish that video note. Try again.",
   "video_recording_hint": "Up to 30 seconds.",
   "video_remove": "Remove video note",

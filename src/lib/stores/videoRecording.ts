@@ -50,12 +50,24 @@ const supportedMimeType = (): string | null =>
   typeof MediaRecorder === 'undefined' ? null :
     MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type)) ?? null;
 
-/** Opens the camera and microphone and starts capturing. Null if the browser
+/** The camera open on its preview, before anything is recorded: a person
+    sees the frame first and decides when to start (the F-Droid tester asked
+    for it, 2026-12-09). */
+export interface VideoCamera {
+  readonly stream: MediaStream;
+  /** Starts capturing on the open stream. A second call returns the same
+      recording. A recorder that will not start closes the camera and throws. */
+  record(): ActiveVideoRecording;
+  /** Closes the camera without recording anything. */
+  close(): void;
+}
+
+/** Opens the camera and microphone for the preview. Null if the browser
     refused - permission denied, no camera, or no WebM encoder - which is
     reported with a toast and treated as an ordinary outcome rather than an
     error, the treatment startRecording gives the same refusals. A cancelled
-    owner closes a late stream before any recorder or feedback is created. */
-export async function startVideoRecording(signal?: AbortSignal): Promise<ActiveVideoRecording | null> {
+    owner closes a late stream before anything else is created. */
+export async function openVideoCamera(signal?: AbortSignal): Promise<VideoCamera | null> {
   if (signal?.aborted) return null;
   const mimeType = supportedMimeType();
   if (typeof MediaRecorder === 'undefined' || !mimeType) {
@@ -78,7 +90,15 @@ export async function startVideoRecording(signal?: AbortSignal): Promise<ActiveV
     stopTracks();
     return null;
   }
+  let recording: ActiveVideoRecording | undefined;
+  return {
+    stream,
+    record: () => (recording ??= startRecorder(stream, mimeType, stopTracks)),
+    close: stopTracks
+  };
+}
 
+function startRecorder(stream: MediaStream, mimeType: string, stopTracks: () => void): ActiveVideoRecording {
   const chunks: Blob[] = [];
   let recorder: MediaRecorder;
   try {

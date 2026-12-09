@@ -16,7 +16,7 @@ import { localStorageCache } from '../../src/lib/data/prefs/boot-cache';
 import { refreshActiveFlag } from '../../src/lib/theme/activeFlag.svelte';
 import { setPhotoFiles } from '../../src/lib/stores/photoFiles';
 import { clearToasts, toasts } from '../../src/lib/stores/toasts.svelte';
-import { startVideoRecording } from '../../src/lib/stores/videoRecording';
+import { openVideoCamera } from '../../src/lib/stores/videoRecording';
 import { VIDEO_MAX_DURATION_MS } from '../../src/lib/data/videoNotes/limits';
 import { mountInto, publishFixture } from './mount';
 import { freshOrigin, PROBE_DATA_KEY } from './fresh-origin';
@@ -38,6 +38,9 @@ const RealRecorder = window.MediaRecorder;
 const states = (streams: MediaStream[]) => streams.flatMap(stream => stream.getTracks().map(track => track.readyState));
 const ended = (streams: MediaStream[]) => states(streams).length > 0 && states(streams).every(state => state === 'ended');
 const buttonFor = (kind: Kind) => target.querySelector<HTMLButtonElement>(`[data-editor-section="${kind}"] .photo-add`);
+/* The camera open on its preview: its Close control exists only then, while a
+   preview element can still be on its way out from the take before. */
+const cameraReady = () => target.querySelector('[data-close-camera]');
 let day = 20_000;
 async function editor(kind: Kind) {
   localStorage.removeItem('engender-entry-draft');
@@ -143,11 +146,10 @@ async function run() {
       window.MediaRecorder = FailingRecorder as unknown as typeof MediaRecorder;
       const screen = await editor('video');
       screen.button.click();
-      if (failure === 'stop' || failure === 'teardown-stop') {
-        await until(() => target.querySelector('.video-preview'), 'video preview');
-        if (failure === 'stop') screen.button.click();
-        else await screen.remove();
-      }
+      await until(cameraReady, 'video preview');
+      screen.button.click();
+      if (failure === 'stop') screen.button.click();
+      else if (failure === 'teardown-stop') await screen.remove();
       await until(() => ended(streams), 'failed recorder tracks');
       if (failure !== 'teardown-stop') await until(() => toasts.length > 0 && !screen.button.disabled && screen.button.getAttribute('aria-disabled') !== 'true', 'failure feedback and retry');
       flushSync();
@@ -157,7 +159,8 @@ async function run() {
       if (failure !== 'teardown-stop') {
         window.MediaRecorder = RealRecorder;
         screen.button.click();
-        await until(() => target.querySelector('.video-preview'), 'retry preview');
+        await until(cameraReady, 'retry preview');
+        screen.button.click();
         await delay(700);
         screen.button.click();
         await until(() => target.querySelector('.video-row'), 'retry captured video');
@@ -168,6 +171,40 @@ async function run() {
       window.MediaRecorder = RealRecorder;
       navigator.mediaDevices.getUserMedia = realOpen;
     }
+
+    /* The camera opens on its preview and records nothing until Record is
+       pressed; closing it there leaves the draft as it was. */
+    const ready = await (async () => {
+      const streams: MediaStream[] = [];
+      let recorders = 0;
+      navigator.mediaDevices.getUserMedia = async constraints => {
+        const stream = await realOpen(constraints); streams.push(stream); return stream;
+      };
+      window.MediaRecorder = new Proxy(RealRecorder, {
+        construct(Type, args) { recorders++; return Reflect.construct(Type, args); }
+      });
+      const screen = await editor('video');
+      screen.button.click();
+      await until(cameraReady, 'ready preview');
+      await delay(300);
+      const previewing = { recorders, live: states(streams).every(state => state === 'live') };
+      target.querySelector<HTMLButtonElement>('[data-close-camera]')!.click();
+      await until(() => ended(streams) && !target.querySelector('.video-preview'), 'closed preview');
+      const closed = { recorders, rows: target.querySelectorAll('.video-row').length, feedback: toasts.length };
+      screen.button.click();
+      await until(() => cameraReady() && streams.length === 2, 'second preview');
+      const beforeRecord = recorders;
+      screen.button.click();
+      const afterRecord = recorders;
+      await delay(700);
+      screen.button.click();
+      await until(() => target.querySelector('.video-row'), 'recorded video');
+      const result = { previewing, closed, beforeRecord, afterRecord, rows: target.querySelectorAll('.video-row').length, tracks: states(streams) };
+      await screen.remove();
+      navigator.mediaDevices.getUserMedia = realOpen;
+      window.MediaRecorder = RealRecorder;
+      return result;
+    })();
 
     const healthy = [];
     for (const kind of ['voice', 'video'] as const) {
@@ -184,6 +221,7 @@ async function run() {
       const idleLabel = screen.button.getAttribute('aria-label');
       screen.button.click();
       await until(() => streams.length === 1 && screen.button.getAttribute('aria-label') !== idleLabel, 'capture');
+      if (kind === 'video') screen.button.click();
       await delay(700);
       screen.button.click();
       const media = await until(() => target.querySelector<HTMLMediaElement>(kind === 'voice' ? '.recording-row audio' : '.video-row video'), 'recorded playback');
@@ -214,10 +252,10 @@ async function run() {
       navigator.mediaDevices.getUserMedia = realOpen;
     }
 
-    const capped = (await startVideoRecording())!;
+    const capped = (await openVideoCamera())!.record();
     await capped.capped;
     const cap = { tracks: states([capped.stream]), bytes: (await capped.stop())!.length };
-    return { late, failures, healthy, cap, intervals: intervals.size, capTimers: caps.size };
+    return { late, failures, ready, healthy, cap, intervals: intervals.size, capTimers: caps.size };
   } finally {
     window.setInterval = setInterval; window.clearInterval = clearInterval;
     window.setTimeout = setTimeout; window.clearTimeout = clearTimeout;

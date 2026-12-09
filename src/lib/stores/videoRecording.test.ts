@@ -8,7 +8,7 @@ vi.mock('$lib/paraglide/messages', () => ({ m: {
 vi.mock('./toasts.svelte', () => ({ toast: vi.fn() }));
 vi.mock('$lib/data/videoNotes/reencode', () => ({ reencodeVideo: vi.fn() }));
 vi.mock('$lib/data/videoNotes/limits', async () => import('../data/videoNotes/limits'));
-import { pickVideo, startVideoRecording } from './videoRecording';
+import { openVideoCamera, pickVideo } from './videoRecording';
 import { chooseFiles } from '$lib/data/fileDialog';
 import { checkPlayable } from '$lib/data/media/playable';
 import { VIDEO_MAX_DURATION_MS } from '../data/videoNotes/limits';
@@ -50,6 +50,9 @@ beforeEach(() => {
   vi.stubGlobal('MediaRecorder', FakeRecorder);
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+/** Opens the camera and records at once, for the cases about the recorder itself. */
+const startVideoRecording = async (signal?: AbortSignal) => (await openVideoCamera(signal))?.record() ?? null;
 
 const expectReleased = () => {
   for (const stop of tracks) expect(stop).toHaveBeenCalled();
@@ -128,6 +131,43 @@ test('a cancelled request acquires no camera', async () => {
   controller.abort();
   expect(await startVideoRecording(controller.signal)).toBeNull();
   expect(getUserMedia).not.toHaveBeenCalled();
+});
+
+test('opening the camera shows the stream and records nothing until asked', async () => {
+  const construct = vi.fn();
+  vi.stubGlobal('MediaRecorder', class extends FakeRecorder {
+    constructor() { super(); construct(); }
+  });
+  const camera = (await openVideoCamera())!;
+  expect(camera.stream).toBe(stream);
+  expect(construct).not.toHaveBeenCalled();
+  expect(vi.getTimerCount()).toBe(0);
+  for (const stop of tracks) expect(stop).not.toHaveBeenCalled();
+  const active = camera.record();
+  expect(construct).toHaveBeenCalledOnce();
+  expect(recorder.state).toBe('recording');
+  expect(active.stream).toBe(stream);
+  expect(vi.getTimerCount()).toBe(1);
+  expect(await active.stop()).toEqual(new TextEncoder().encode('captured'));
+  expectReleased();
+});
+
+test('closing the camera unrecorded releases every track and starts no recorder', async () => {
+  const construct = vi.fn();
+  vi.stubGlobal('MediaRecorder', class extends FakeRecorder {
+    constructor() { super(); construct(); }
+  });
+  const camera = (await openVideoCamera())!;
+  camera.close();
+  expectReleased();
+  expect(construct).not.toHaveBeenCalled();
+});
+
+test('a camera that has started recording does not start a second recorder', async () => {
+  const camera = (await openVideoCamera())!;
+  const first = camera.record();
+  expect(camera.record()).toBe(first);
+  await first.stop();
 });
 
 const picked = (size = 10) =>

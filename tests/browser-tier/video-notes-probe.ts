@@ -12,7 +12,7 @@ import {
   VIDEO_SIZE_CEILING
 } from '../../src/lib/data/videoNotes/limits.ts';
 import { videoFileName } from '../../src/lib/data/videoNotes/names.ts';
-import { startVideoRecording } from '../../src/lib/stores/videoRecording.ts';
+import { openVideoCamera } from '../../src/lib/stores/videoRecording.ts';
 import { publish } from '../probe-handshake.mjs';
 
 const NAME = 'video-note-probe';
@@ -26,7 +26,7 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
     audio track, so the bytes that come back have both halves a video note is
     supposed to have, and the re-encode has something real to carry over. */
 async function captureThroughTheApp(ms: number): Promise<Uint8Array | null> {
-  const active = await startVideoRecording();
+  const active = (await openVideoCamera())?.record();
   if (!active) return null;
   await delay(ms);
   return active.stop();
@@ -117,7 +117,7 @@ async function run() {
   const captured = await captureThroughTheApp(2000);
   result.captured = captured !== null;
   if (!captured) {
-    publish(NAME, { ...result, error: 'startVideoRecording() refused, so there is nothing to re-encode' });
+    publish(NAME, { ...result, error: 'openVideoCamera() refused, so there is nothing to re-encode' });
     return;
   }
 
