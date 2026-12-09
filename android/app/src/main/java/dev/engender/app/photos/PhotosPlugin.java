@@ -277,7 +277,7 @@ public class PhotosPlugin extends Plugin {
     }
 
     private interface VideoWork {
-        byte[] bytes() throws Exception;
+        VideoCapture.Clip clip() throws Exception;
     }
 
     private void answerWithVideo(PluginCall call, VideoWork work) {
@@ -285,7 +285,10 @@ public class PhotosPlugin extends Plugin {
         VIDEO_WORK.execute(() -> {
             try {
                 JSObject result = new JSObject();
-                result.put("token", PickedFiles.hold(Collections.singletonList(PickedFiles.ofBytes(work.bytes()))).get(0));
+                VideoCapture.Clip clip = work.clip();
+                result.put("token", PickedFiles.hold(Collections.singletonList(PickedFiles.ofBytes(clip.bytes))).get(0));
+                // Whether the clip was cut to its first minute, for the page to say so.
+                result.put("trimmed", clip.trimmed);
                 call.resolve(result);
             } catch (Exception e) {
                 call.reject(message(e), e);

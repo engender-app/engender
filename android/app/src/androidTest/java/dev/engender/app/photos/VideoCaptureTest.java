@@ -81,9 +81,10 @@ public class VideoCaptureTest {
         Intent intent = VideoCapture.prepare(context);
         cameraWrites(intent.getParcelableExtra(MediaStore.EXTRA_OUTPUT));
 
-        byte[] bytes = VideoCapture.consume(context, PhotosPlugin.VIDEO_SIZE_CEILING);
+        VideoCapture.Clip clip = VideoCapture.consume(context, PhotosPlugin.VIDEO_SIZE_CEILING);
+        assertTrue("a 90 s clip is said to be cut", clip.trimmed);
 
-        File file = written(context, bytes);
+        File file = written(context, clip.bytes);
         try {
             long[] kept = VideoTrimTest.lastSampleAndTracks(file);
             assertTrue("last sample at " + kept[0], kept[0] < VideoCapture.LIMIT_US);
@@ -117,7 +118,9 @@ public class VideoCaptureTest {
         Intent intent = VideoCapture.prepare(context);
         cameraWrites(intent.getParcelableExtra(MediaStore.EXTRA_OUTPUT), "twenty-seconds-amr.3gp");
 
-        File file = written(context, VideoCapture.consume(context, PhotosPlugin.VIDEO_SIZE_CEILING));
+        VideoCapture.Clip clip = VideoCapture.consume(context, PhotosPlugin.VIDEO_SIZE_CEILING);
+        assertFalse("a 20 s clip is not cut", clip.trimmed);
+        File file = written(context, clip.bytes);
         android.media.MediaExtractor extractor = new android.media.MediaExtractor();
         try {
             extractor.setDataSource(file.getPath());

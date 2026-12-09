@@ -28,6 +28,21 @@ import java.io.OutputStream;
 public final class VideoCapture {
     static final int LIMIT_SECONDS = 60;
     static final long LIMIT_US = LIMIT_SECONDS * 1_000_000L;
+    /** A clip this far past the minute still counts as a minute, the page's
+        half-second of slack (videoRecording.ts): a camera stopped at the limit
+        writes a few milliseconds over it, and that is not a cut worth saying. */
+    private static final long SLACK_US = 500_000L;
+
+    /** A note's bytes, and whether they are a longer clip's first minute. */
+    static final class Clip {
+        final byte[] bytes;
+        final boolean trimmed;
+
+        Clip(byte[] bytes, boolean trimmed) {
+            this.bytes = bytes;
+            this.trimmed = trimmed;
+        }
+    }
 
     private VideoCapture() {}
 
@@ -73,7 +88,7 @@ public final class VideoCapture {
 
     /** The captured clip's first minute, refused with {@code too-large} when
         that is still over {@code ceiling}. */
-    static byte[] consume(Context context, long ceiling) throws IOException {
+    static Clip consume(Context context, long ceiling) throws IOException {
         try {
             context.revokeUriPermission(uri(context),
                 Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
@@ -88,7 +103,7 @@ public final class VideoCapture {
     /** A picked clip, copied out of its provider first: the extractor needs a
         file it can seek in. The copy stops at {@code sourceCeiling}, so a pick
         cannot fill the cache. */
-    static byte[] consumePicked(Context context, Uri uri, long sourceCeiling, long ceiling) throws IOException {
+    static Clip consumePicked(Context context, Uri uri, long sourceCeiling, long ceiling) throws IOException {
         try {
             File file = picked(context);
             if (!directory(context).isDirectory() && !directory(context).mkdirs()) {
@@ -112,17 +127,27 @@ public final class VideoCapture {
         {@link VideoTranscode} where its audio would play silent or the cut is
         over {@code ceiling}. Refused with {@code too-large} when even that is
         over it. */
-    private static byte[] firstMinute(Context context, File source, long ceiling) throws IOException {
+    private static Clip firstMinute(Context context, File source, long ceiling) throws IOException {
+        boolean trimmed = durationUs(source) > LIMIT_US + SLACK_US;
         File kept = storable(context, source, ceiling);
         if (kept.length() > ceiling) throw new IOException("too-large");
         try (InputStream stream = PhotoPickChannel.limit(new FileInputStream(kept), ceiling)) {
             byte[] bytes = PhotoPickChannel.readFully(stream);
             if (bytes.length == 0) throw new IOException("camera returned no video");
-            return bytes;
+            return new Clip(bytes, trimmed && kept != source);
         } catch (IOException e) {
             throw e;
         } catch (Exception e) {
             throw new IOException(e);
+        }
+    }
+
+    /** The longest track's length, or 0 where the file will not say. */
+    private static long durationUs(File file) {
+        try {
+            return VideoTranscode.needs(file, Long.MAX_VALUE).durationUs;
+        } catch (IOException e) {
+            return 0;
         }
     }
 

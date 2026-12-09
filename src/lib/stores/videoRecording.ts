@@ -64,13 +64,13 @@ export async function takeVideo(
 ): Promise<Uint8Array | null> {
   try {
     if (isNative()) {
-      const { token } = await (source === 'camera' ? nativePhotos.captureVideo() : nativePhotos.pickVideo());
+      const { token, trimmed } = await (source === 'camera' ? nativePhotos.captureVideo() : nativePhotos.pickVideo());
       if (!token) return null;
       if (deferIf()) throw new VideoDeferredError(token);
-      return await admit(new Blob([(await androidPickedBytes(token)) as BlobPart]), onCut);
+      return told(await admit(new Blob([(await androidPickedBytes(token)) as BlobPart]), onCut), trimmed === true);
     }
     const [file] = await chooseFiles('video/*');
-    return file ? await admit(file, onCut) : null;
+    return file ? told(await admit(file, onCut)) : null;
   } catch (error) {
     if (error instanceof VideoDeferredError) throw error;
     const message = error instanceof Error ? error.message : '';
@@ -88,12 +88,25 @@ export async function takeVideo(
 /** The bytes of a clip the token kept for the editor. */
 export async function claimVideo(token: string): Promise<Uint8Array | null> {
   try {
-    return await admit(new Blob([(await androidPickedBytes(token)) as BlobPart]));
+    return told(await admit(new Blob([(await androidPickedBytes(token)) as BlobPart])));
   } catch (error) {
     console.error('a deferred video note could not be read', error);
     toast(m.picked_while_locked_lost());
     return null;
   }
+}
+
+/** A note's bytes, and whether they are a longer clip's first minute. */
+interface Kept {
+  bytes: Uint8Array;
+  trimmed: boolean;
+}
+
+/** The bytes, having said so when the clip was cut to its first minute -
+    here (`kept.trimmed`) or natively before it arrived (`cutNatively`). */
+function told(kept: Kept | null, cutNatively = false): Uint8Array | null {
+  if (kept && (kept.trimmed || cutNatively)) toast(m.video_trimmed());
+  return kept?.bytes ?? null;
 }
 
 /** `file` held to the caps, or null with the refusal toasted.
@@ -103,7 +116,7 @@ export async function claimVideo(token: string): Promise<Uint8Array | null> {
     it through with the length unknown. The half-second of slack is for a
     clip recorded at exactly the limit: a container that rounds up is not
     cut for it. */
-async function admit(file: Blob, onCut: () => void = () => {}): Promise<Uint8Array | null> {
+async function admit(file: Blob, onCut: () => void = () => {}): Promise<Kept | null> {
   if (file.type && !file.type.startsWith('video/')) {
     toast(m.video_not_a_video());
     return null;
@@ -115,7 +128,7 @@ async function admit(file: Blob, onCut: () => void = () => {}): Promise<Uint8Arr
   }
   const durationMs = playable.durationMs;
   const tooLong = durationMs != null && durationMs > VIDEO_MAX_DURATION_MS + 500;
-  if (!tooLong && file.size <= VIDEO_SIZE_CEILING) return new Uint8Array(await file.arrayBuffer());
+  if (!tooLong && file.size <= VIDEO_SIZE_CEILING) return { bytes: new Uint8Array(await file.arrayBuffer()), trimmed: false };
 
   onCut();
   const mimeType = supportedMimeType();
@@ -124,7 +137,7 @@ async function admit(file: Blob, onCut: () => void = () => {}): Promise<Uint8Arr
     toast(m.video_too_large());
     return null;
   }
-  return new Uint8Array(await smaller.arrayBuffer());
+  return { bytes: new Uint8Array(await smaller.arrayBuffer()), trimmed: tooLong };
 }
 
 export interface ActiveVideoRecording {

@@ -3256,6 +3256,7 @@
   "video_recording_hint": "Up to a minute.",
   "video_remove": "Remove video note",
   "video_too_large": "That video is too large to store, and it couldn’t be made smaller.",
+  "video_trimmed": "Video shortened to its first minute.",
   "video_unreadable": "That video couldn’t be read.",
   "video_unsupported": "Video recording isn't supported in this browser.",
   "vm_distance": "Microphone distance affects recording quality. Takes recorded at different distances may differ for that reason.",

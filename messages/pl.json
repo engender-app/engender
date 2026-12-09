@@ -3348,6 +3348,7 @@
   "video_recording_hint": "Najwyżej minuta.",
   "video_remove": "Usuń notatkę wideo",
   "video_too_large": "To wideo jest za duże, żeby je zapisać, i nie udało się go zmniejszyć.",
+  "video_trimmed": "Wideo skrócono do pierwszej minuty.",
   "video_unreadable": "Nie udało się odczytać tego filmu.",
   "video_unsupported": "Ta przeglądarka nie obsługuje nagrywania wideo.",
   "vm_distance": "Odległość od mikrofonu wpływa na jakość nagrania. Różnice między nagraniami mogą wynikać ze zmiany tej odległości.",

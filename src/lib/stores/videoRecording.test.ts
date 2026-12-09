@@ -6,7 +6,8 @@ vi.mock('$lib/data/photos/native-bridge', () => ({ nativePhotos: { captureVideo:
 vi.mock('$lib/data/photos/picker', () => ({ androidPickedBytes: vi.fn() }));
 vi.mock('$lib/paraglide/messages', () => ({ m: {
   video_not_a_video: () => 'not a video', media_format_unsupported: () => 'format', video_too_large: () => 'too large',
-  photo_camera_denied: () => 'camera denied', picker_failed: () => 'picker failed', picked_while_locked_lost: () => 'lost'
+  photo_camera_denied: () => 'camera denied', picker_failed: () => 'picker failed', picked_while_locked_lost: () => 'lost',
+  video_trimmed: () => 'shortened'
 } }));
 vi.mock('./toasts.svelte', () => ({ toast: vi.fn() }));
 vi.mock('$lib/data/videoNotes/reencode', () => ({ reencodeVideo: vi.fn() }));
@@ -48,9 +49,10 @@ test('a clip inside both caps is kept as it is', async () => {
   lasting(45_000);
   expect(await takeVideo('file')).toEqual(new Uint8Array(10));
   expect(reencodeVideo).not.toHaveBeenCalled();
+  expect(toast).not.toHaveBeenCalled();
 });
 
-test('a 90-second clip is kept as its first minute, not refused', async () => {
+test('a 90-second clip is kept as its first minute, not refused, and says so', async () => {
   const onCut = vi.fn();
   vi.mocked(chooseFiles).mockResolvedValue([file(10)]);
   lasting(90_000);
@@ -58,7 +60,7 @@ test('a 90-second clip is kept as its first minute, not refused', async () => {
   expect(await takeVideo('camera', () => false, onCut)).toEqual(new Uint8Array(7));
   expect(reencodeVideo).toHaveBeenCalledWith(expect.anything(), reencodeRates(60_000), expect.any(String));
   expect(onCut).toHaveBeenCalledOnce();
-  expect(toast).not.toHaveBeenCalled();
+  expect(vi.mocked(toast).mock.calls).toEqual([['shortened']]);
 });
 
 test('the half-second of slack keeps a clip recorded at exactly the minute whole', async () => {
@@ -66,6 +68,7 @@ test('the half-second of slack keeps a clip recorded at exactly the minute whole
   lasting(60_400);
   expect(await takeVideo('file')).toEqual(new Uint8Array(10));
   expect(reencodeVideo).not.toHaveBeenCalled();
+  expect(toast).not.toHaveBeenCalled();
 });
 
 test('over the size ceiling is re-encoded down, and refused when that cannot be done', async () => {
@@ -95,6 +98,20 @@ test('on Android the camera hands back a token, already cut, read like a photo',
   expect(await takeVideo('camera')).toEqual(new Uint8Array(12));
   expect(androidPickedBytes).toHaveBeenCalledWith('clip');
   expect(reencodeVideo).not.toHaveBeenCalled();
+  expect(toast).not.toHaveBeenCalled();
+});
+
+/* VideoCapture.java cuts a long camera clip or pick before the page sees it,
+   and says so in `trimmed`: the person is told, the same as for a cut here. */
+test('a clip Android cut to its first minute says so; one under a minute does not', async () => {
+  vi.mocked(isNative).mockReturnValue(true);
+  vi.mocked(androidPickedBytes).mockResolvedValue(new Uint8Array(12));
+  lasting(60_000);
+  vi.mocked(nativePhotos.captureVideo).mockResolvedValueOnce({ token: 'long', trimmed: true });
+  expect(await takeVideo('camera')).toEqual(new Uint8Array(12));
+  vi.mocked(nativePhotos.pickVideo).mockResolvedValueOnce({ token: 'short', trimmed: false });
+  expect(await takeVideo('file')).toEqual(new Uint8Array(12));
+  expect(vi.mocked(toast).mock.calls).toEqual([['shortened']]);
 });
 
 test('a camera closed without a clip adds nothing and says nothing', async () => {
