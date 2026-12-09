@@ -1112,17 +1112,17 @@ await block('photo journey export', 20, async () => {
 });
 
 // --- the video note re-encode ---------------------------
-await block('video note re-encode', 9, async () => {
+await block('video note re-encode', 10, async () => {
   const r = await load('/video-notes.html', 'video-note-probe');
   if (r.error) throw new Error(r.error);
 
-  if (r.fileName === '11111111-2222-3333-4444-555555555555.webm')
-    ok('a video note is stored under an opaque <uuid>.webm, resolvable on either platform');
-  else fail('a video note is stored under an opaque <uuid>.webm', r.fileName);
+  if (r.fileName === '11111111-2222-3333-4444-555555555555.webm' && r.mp4FileName === '11111111-2222-3333-4444-555555555555.mp4')
+    ok('a video note is stored under an opaque <uuid> named for its container, .webm or .mp4');
+  else fail('a video note is named for its container', `${r.fileName} ${r.mp4FileName}`);
 
   if (r.captured && r.sourceSize > 0)
-    ok(`startVideoRecording() produces a real capture off the fake camera (${(r.sourceSize / 1024) | 0}KB)`);
-  else fail('startVideoRecording() produces a real capture', `captured: ${r.captured}, ${r.sourceSize} bytes`);
+    ok(`the fake camera gives a real clip to work on (${(r.sourceSize / 1024) | 0}KB)`);
+  else fail('the fake camera gives a real clip', `captured: ${r.captured}, ${r.sourceSize} bytes`);
 
   /* A file over the ceiling is compressed further rather than accepted as-is. Size is the
      whole point, so this is the assertion that matters. */
@@ -1168,6 +1168,10 @@ await block('video note re-encode', 9, async () => {
       'the re-encode carries the audio over',
       `source had audio: ${r.sourceHasAudio}, re-encode had audio: ${r.reencodedHasAudio}`
     );
+
+  if (r.cutMs !== null && r.sourceMs > 1500 && r.cutMs <= 1200)
+    ok(`a clip past the limit keeps only what plays before it (${Math.round(r.sourceMs)} ms to ${Math.round(r.cutMs)} ms)`);
+  else fail('the web re-encode cuts at the limit', `${r.sourceMs} ms to ${r.cutMs} ms`);
 
   if (r.undecodableGivesNull)
     ok('and a file the browser cannot decode yields null, so an oversized capture is kept rather than lost');
@@ -2203,8 +2207,7 @@ await block('voice figure', 7, async () => {
 
 });
 
-await block('entry capture ownership', 15, async () => {
-  // This probe waits for the real 30-second video cap after its other capture cases.
+await block('entry capture ownership', 5, async () => {
   const r = await load('/entry-capture.html', 'entry-capture-probe', 60_000);
   if (r.error) throw new Error(r.error);
   for (const row of r.late) {
@@ -2214,29 +2217,13 @@ await block('entry capture ownership', 15, async () => {
       ok(`${row.kind}: ${row.taps} pending taps and late ${row.refusal ? 'refusal' : 'permission'} leave no detached capture`);
     else fail('pending entry capture owns its late result', JSON.stringify(row));
   }
-  for (const row of r.failures) {
-    if (row.tracks.length >= 2 && row.tracks.every(state => state === 'ended') && row.retryEnabled &&
-        row.feedback === (row.failure === 'teardown-stop' ? 0 : 1) &&
-        (row.failure === 'teardown-stop' || row.retried))
-      ok(`video ${row.failure}: tracks close, current owner can retry, teardown reports no delayed feedback`);
-    else fail('video failure releases ownership', JSON.stringify(row));
-  }
-  const ready = r.ready;
-  if (ready.previewing.recorders === 0 && ready.previewing.live && ready.closed.recorders === 0 &&
-      ready.closed.rows === 0 && ready.closed.feedback === 0 && ready.beforeRecord === 0 && ready.afterRecord === 1 &&
-      ready.rows === 1 && ready.tracks.every(state => state === 'ended'))
-    ok('video: the camera opens on a preview, records only on Record, and closing it adds nothing');
-  else fail('video ready step', JSON.stringify(ready));
   for (const row of r.healthy) {
     if (row.count === 1 && row.bytes > 0 && row.encrypted && row.storedPlayback && row.tracks.every(state => state === 'ended'))
       ok(`${row.kind}: refusal retries into capture, playback, encrypted save and stored playback`);
     else fail('healthy entry capture and save', JSON.stringify(row));
   }
-  if (r.intervals === 0 && r.capTimers === 0) ok('entry capture leaves no countdown or cap timer');
-  else fail('entry capture timers stop', JSON.stringify({ intervals: r.intervals, capTimers: r.capTimers }));
-  if (r.cap.bytes > 0 && r.cap.tracks.length === 2 && r.cap.tracks.every(state => state === 'ended'))
-    ok('the actual 30-second video cap stops every track and retains capture bytes');
-  else fail('actual video duration cap', JSON.stringify(r.cap));
+  if (r.intervals === 0) ok('entry capture leaves no countdown timer');
+  else fail('entry capture timers stop', JSON.stringify({ intervals: r.intervals }));
 });
 
 // --- closing the microphone when the screen goes -

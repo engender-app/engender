@@ -50,7 +50,8 @@ try {
           return stream;
         };
       }, language);
-      for (const kind of ['voice', 'video']) {
+      // Voice only: video notes come from the system camera and record nothing in the page.
+      for (const kind of ['voice']) {
         for (const departure of ['navigation', 'lock']) {
           for (const { refusal, phase } of [
             { refusal: false, phase: 'pending' }, { refusal: true, phase: 'pending' },
@@ -91,11 +92,6 @@ try {
             if (gallery && departure === 'navigation' && phase === 'pending') await section.screenshot({ path: `${out}/${language}-${kind}-${theme}-pending.png` });
             if (phase === 'active') {
               await page.evaluate(() => window.captureProbe.release());
-              // Video opens on its preview first; Record starts the take.
-              if (kind === 'video') {
-                await section.locator('[data-close-camera]').waitFor();
-                await capture.click();
-              }
               await page.waitForFunction(() => window.captureProbe.recorders === 1);
               await page.waitForFunction(() => document.querySelector('[data-editor-section] .photo-add')?.getAttribute('aria-busy') === 'false');
             }

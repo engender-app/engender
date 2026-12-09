@@ -21,10 +21,9 @@ import type { GrantKey, GrantState, GrantStates, SettingsTarget } from './catalo
     OS recording indicator lit over an app that is not recording, which on a
     journal is a worse lie than a missing feature.
 
-    The camera asks for video alone rather than the constraints a video note
-    records under (`videoCaptureConstraints`), which ask for the microphone in
-    the same breath. One row, one permission: somebody who wants the camera
-    and not the microphone gets exactly that, and the microphone's own row is
+    The camera asks for video alone, never with the microphone in the same
+    breath. One row, one permission: somebody who wants the camera and not
+    the microphone gets exactly that, and the microphone's own row is
     directly above it.
 
     Two calls with the constraints written out, rather than one call reading

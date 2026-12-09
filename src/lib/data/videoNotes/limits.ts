@@ -1,13 +1,14 @@
 /* What a video note is allowed to be.
 
-   Pure arithmetic, no browser: the caps are what videoRecording.ts asks
-   getUserMedia and MediaRecorder for, and reencode.ts's target is worked
-   out here so the decision to re-encode is under Node-tier tests rather
-   than only observable in a file somebody has to measure.
+   Pure arithmetic, no browser: the caps videoRecording.ts holds a note to,
+   and reencode.ts's target worked out here so the decision to re-encode is
+   under Node-tier tests rather than only observable in a file somebody has
+   to measure. PhotosPlugin.java repeats the ceiling and VideoCapture.java
+   the minute for the Android cut.
 
    ADR-0008's photo reasoning applied to video, and harder. A photo is
    re-encoded on the way in because a few years of 4-12MB shots make the
-   encrypted archive impractical to produce; 30 seconds of video is an
+   encrypted archive impractical to produce; a minute of video is an
    order of magnitude worse per item, and there is no original kept to go
    back to either way. So the caps are fixed with no setting: nothing the
    user can turn up, because the thing being protected is the backup, not
@@ -20,7 +21,7 @@
     1080 would squash it to 608x1080 - half the picture thrown away to honour a number that
     already described it. So the pair of caps is short edge 1080, long edge 1920, in
     whichever orientation the camera hands them over. */
-export const VIDEO_MAX_DURATION_MS = 30_000;
+export const VIDEO_MAX_DURATION_MS = 60_000;
 /* VIDEO_MAX_SHORT_EDGE stays exported for its own test, and cross-checked in
    video-notes-probe.ts. */
 export const VIDEO_MAX_SHORT_EDGE = 1080;
@@ -29,19 +30,13 @@ export const VIDEO_MAX_LONG_EDGE = 1920;
 
 /** The size a stored video note may not exceed.
 
-    10 MiB, which is roughly 20 normalized photos - accepted deliberately,
-    the way ADR-0008 accepted lossiness, and weighed the same way: against
-    archives becoming too large to export. It is the ceiling the capture
-    rates below are chosen to sit under, not a limit that fires routinely. */
-export const VIDEO_SIZE_CEILING = 10 * 1024 * 1024;
-
-/** What MediaRecorder is asked for at capture. 2 Mbps at 1080p is a plain
-    talking-head note rather than a good picture, which is the trade this
-    file exists to make: 30 seconds of it lands near 7.9 MB, a quarter under
-    the ceiling, so the re-encode below stays the exceptional path. Both are
-    hints - MediaRecorder is free to overshoot, which is exactly why there
-    is a post-capture check at all. */
-export const VIDEO_CAPTURE_BITS = { video: 2_000_000, audio: 96_000 } as const;
+    20 MiB for a minute: the same bits per second as the 10 MiB the
+    30-second cap had, roughly 40 normalized photos a note, weighed as
+    ADR-0008 weighed lossiness, against archives too large to export. A
+    camera app's default is often several times this rate, so this is the
+    rate a clip over it is re-encoded down to (VideoTranscode.java on
+    Android, reencode.ts on the web), not a refusal. */
+export const VIDEO_SIZE_CEILING = 20 * 1024 * 1024;
 
 /** The audio a re-encode keeps whatever else it gives up. Fixed rather than
     scaled with the video: a video note of a person talking is worth less
@@ -57,23 +52,6 @@ const REENCODE_HEADROOM = 0.85;
 export interface VideoBitrates {
   videoBitsPerSecond: number;
   audioBitsPerSecond: number;
-}
-
-/** What getUserMedia is asked for. `max` rather than `ideal` or an exact
-    value: 1080p is a ceiling, and a camera that only does 720p should be
-    used at 720p rather than refused.
-
-    Both dimensions are capped at the long edge rather than one at each,
-    because a constraint cannot say "short edge 1080, long edge 1920" and a
-    per-dimension cap would refuse one orientation or squash the other. In
-    practice no camera offers a mode between 1920x1080 and 1080x1920, so this
-    admits exactly the two 1080p orientations; frameSize below is what
-    enforces the real rule on anything that slips past. */
-export function videoCaptureConstraints(): { video: MediaTrackConstraints; audio: true } {
-  return {
-    video: { width: { max: VIDEO_MAX_LONG_EDGE }, height: { max: VIDEO_MAX_LONG_EDGE } },
-    audio: true
-  };
 }
 
 /** The size a stored frame is drawn at: inside both caps, in whichever
@@ -99,13 +77,18 @@ export function frameSize(width: number, height: number): { width: number; heigh
     input for which this asks the encoder to make the file bigger, and
     nothing to iterate on.
 
-    `durationMs` is the caller's own wall-clock measurement, not the file's:
-    WebM out of MediaRecorder carries no duration at all. A caller that has
-    none gets the full 30 seconds assumed, which is the lowest target and so
-    the safest guess. */
+    `durationMs` is how long the stored note will be: the clip's own length,
+    or the minute it is cut to. A caller that has none gets the full minute
+    assumed, which is the lowest target and so the safest guess. */
 export function reencodeTarget(byteLength: number, durationMs: number): VideoBitrates | null {
   if (byteLength <= VIDEO_SIZE_CEILING) return null;
-  const seconds = (durationMs > 0 ? durationMs : VIDEO_MAX_DURATION_MS) / 1000;
+  return reencodeRates(durationMs);
+}
+
+/** The rates that put `durationMs` of video under the ceiling, whatever it
+    weighs now: also what a cut to the first minute is re-encoded at. */
+export function reencodeRates(durationMs: number): VideoBitrates {
+  const seconds = Math.min(durationMs > 0 ? durationMs : VIDEO_MAX_DURATION_MS, VIDEO_MAX_DURATION_MS) / 1000;
   const total = Math.floor((VIDEO_SIZE_CEILING * 8 * REENCODE_HEADROOM) / seconds);
   return {
     videoBitsPerSecond: total - REENCODE_AUDIO_BITS,

@@ -1,42 +1,23 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import {
   REENCODE_AUDIO_BITS,
-  VIDEO_CAPTURE_BITS,
   VIDEO_MAX_DURATION_MS,
   VIDEO_MAX_LONG_EDGE,
   VIDEO_MAX_SHORT_EDGE,
   VIDEO_SIZE_CEILING,
   frameSize,
-  reencodeTarget,
-  videoCaptureConstraints
+  reencodeRates,
+  reencodeTarget
 } from './limits.ts';
 
 const bytesFor = (bitsPerSecond: number, seconds: number) => Math.round((bitsPerSecond * seconds) / 8);
 
 describe('video note limits', () => {
-  test('are 30 seconds and 1080p, with no setting to read them from', () => {
-    expect(VIDEO_MAX_DURATION_MS).toBe(30_000);
+  test('are a minute and 1080p, with no setting to read them from', () => {
+    expect(VIDEO_MAX_DURATION_MS).toBe(60_000);
     expect(VIDEO_MAX_SHORT_EDGE).toBe(1080);
     expect(VIDEO_MAX_LONG_EDGE).toBe(1920);
-  });
-
-  test('ask getUserMedia for audio, and cap both dimensions rather than requesting either exactly', () => {
-    const constraints = videoCaptureConstraints();
-    expect(constraints.audio).toBe(true);
-    // `max` on both, not `height: 1080`: a phone held upright reports its
-    // track as 1080x1920, and capping height alone would squash that to
-    // 608x1080 - throwing away half the picture to honour a number that
-    // already described it.
-    expect(constraints.video).toEqual({
-      width: { max: VIDEO_MAX_LONG_EDGE },
-      height: { max: VIDEO_MAX_LONG_EDGE }
-    });
-  });
-
-  test('capture aims below the ceiling, so a nominal recording never needs re-encoding', () => {
-    const nominal = bytesFor(VIDEO_CAPTURE_BITS.video + VIDEO_CAPTURE_BITS.audio, VIDEO_MAX_DURATION_MS / 1000);
-    expect(nominal).toBeLessThan(VIDEO_SIZE_CEILING);
-    expect(reencodeTarget(nominal, VIDEO_MAX_DURATION_MS)).toBeNull();
   });
 });
 
@@ -123,3 +104,20 @@ describe('frameSize', () => {
     expect(size.width / size.height).toBeCloseTo(4, 1);
   });
 });
+
+describe('reencodeRates', () => {
+  test('a clip past the minute is budgeted as the minute it is cut to', () => {
+    expect(reencodeRates(90_000)).toEqual(reencodeRates(VIDEO_MAX_DURATION_MS));
+    const rates = reencodeRates(90_000);
+    expect(bytesFor(rates.videoBitsPerSecond + rates.audioBitsPerSecond, 60)).toBeLessThan(VIDEO_SIZE_CEILING);
+  });
+});
+
+test('the Android cut holds a note to the same ceiling and minute', () => {
+  const photos = readFileSync('android/app/src/main/java/dev/engender/app/photos/PhotosPlugin.java', 'utf8');
+  const capture = readFileSync('android/app/src/main/java/dev/engender/app/photos/VideoCapture.java', 'utf8');
+  const ceiling = /VIDEO_SIZE_CEILING = (\d+)L \* 1024 \* 1024;/.exec(photos);
+  expect(Number(ceiling?.[1]) * 1024 * 1024).toBe(VIDEO_SIZE_CEILING);
+  expect(Number(/LIMIT_SECONDS = (\d+);/.exec(capture)?.[1]) * 1000).toBe(VIDEO_MAX_DURATION_MS);
+});
+

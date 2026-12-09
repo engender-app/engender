@@ -7,12 +7,10 @@
 import { reencodeVideo } from '../../src/lib/data/videoNotes/reencode.ts';
 import {
   reencodeTarget,
-  videoCaptureConstraints,
   VIDEO_MAX_SHORT_EDGE,
   VIDEO_SIZE_CEILING
 } from '../../src/lib/data/videoNotes/limits.ts';
 import { videoFileName } from '../../src/lib/data/videoNotes/names.ts';
-import { openVideoCamera } from '../../src/lib/stores/videoRecording.ts';
 import { publish } from '../probe-handshake.mjs';
 
 const NAME = 'video-note-probe';
@@ -20,16 +18,46 @@ const MIME = 'video/webm';
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** A real capture through the app's own store, against Chromium's fake camera
-    and microphone (run.mjs supplies the flags). This is the whole point of
-    doing it here: the fake device gives a moving pattern plus a tone on the
-    audio track, so the bytes that come back have both halves a video note is
-    supposed to have, and the re-encode has something real to carry over. */
-async function captureThroughTheApp(ms: number): Promise<Uint8Array | null> {
-  const active = (await openVideoCamera())?.record();
-  if (!active) return null;
+/** A real clip off Chromium's fake camera and microphone (run.mjs supplies
+    the flags): a moving pattern plus a tone, so the bytes have both halves a
+    video note is supposed to have and the re-encode has something real to
+    carry over. Recorded here because the app no longer records video itself:
+    notes come from the system camera. */
+async function fakeCameraClip(ms: number): Promise<Uint8Array | null> {
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { max: 640 } }, audio: true });
+  const recorder = new MediaRecorder(stream, { mimeType: MIME });
+  const chunks: Blob[] = [];
+  recorder.ondataavailable = (event) => { if (event.data.size > 0) chunks.push(event.data); };
+  const stopped = new Promise<void>((resolve) => { recorder.onstop = () => resolve(); });
+  recorder.start();
   await delay(ms);
-  return active.stop();
+  recorder.stop();
+  await stopped;
+  for (const track of stream.getTracks()) track.stop();
+  return chunks.length ? new Uint8Array(await new Blob(chunks).arrayBuffer()) : null;
+}
+
+/** How long `blob` plays for, worked out the way playable.ts does for a
+    MediaRecorder file with no length in its header. */
+async function lengthMs(blob: Blob): Promise<number> {
+  const url = URL.createObjectURL(blob);
+  const video = document.createElement('video');
+  video.muted = true;
+  video.preload = 'metadata';
+  try {
+    return await new Promise<number>((resolve) => {
+      const answer = () => { if (Number.isFinite(video.duration)) resolve(video.duration * 1000); };
+      video.onloadedmetadata = () => {
+        if (Number.isFinite(video.duration)) return answer();
+        video.ondurationchange = answer;
+        video.currentTime = 1e101;
+      };
+      video.src = url;
+    });
+  } finally {
+    video.src = '';
+    URL.revokeObjectURL(url);
+  }
 }
 
 /** The centre of the marker quadrant in the video's first presented frame.
@@ -106,20 +134,16 @@ async function run() {
   const result: Record<string, unknown> = {};
   const step = (name: string) => console.log('STEP', name);
 
-  result.fileName = videoFileName('11111111-2222-3333-4444-555555555555');
-  result.constraints = videoCaptureConstraints();
-
-  /* The real capture path: getUserMedia, MediaRecorder, the store's own caps
-     and its own bitrate hints. Two seconds, so the run stays short - the
-     30-second cap is a setTimeout in the same function and waiting it out
-     would add half a minute to every browser-tier run for one assertion. */
   step('capture');
-  const captured = await captureThroughTheApp(2000);
+  const captured = await fakeCameraClip(2000);
   result.captured = captured !== null;
   if (!captured) {
-    publish(NAME, { ...result, error: 'openVideoCamera() refused, so there is nothing to re-encode' });
+    publish(NAME, { ...result, error: 'the fake camera gave no clip, so there is nothing to re-encode' });
     return;
   }
+  const uuid = '11111111-2222-3333-4444-555555555555';
+  result.fileName = videoFileName(uuid, captured);
+  result.mp4FileName = videoFileName(uuid, new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]));
 
   const source = new Blob([captured as BlobPart], { type: MIME });
   result.sourceSize = source.size;
@@ -160,6 +184,13 @@ async function run() {
   }
 
   result.maxShortEdge = VIDEO_MAX_SHORT_EDGE;
+
+  /* The web's cut: what plays past the limit is not kept. The limit is a
+     second here rather than the minute, which would hold every run for one. */
+  step('cut');
+  const cut = await reencodeVideo(source, { videoBitsPerSecond: 400_000, audioBitsPerSecond: 64_000 }, MIME, 1000);
+  result.sourceMs = await lengthMs(source);
+  result.cutMs = cut ? await lengthMs(cut) : null;
 
   // Nothing to decode: the caller keeps its capture rather than losing it.
   const rubbish = new Blob([new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8])], { type: MIME });

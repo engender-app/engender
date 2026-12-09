@@ -8,6 +8,10 @@ interface NativePhotosBridge {
      the platform's own limit; without it the picker hands back one. */
   pickImages(options?: { multiple?: boolean }): Promise<{ tokens: string[] }>;
   captureImage(): Promise<{ token: string | null }>;
+  /* A video note from the system camera or a pick, cut to its first minute
+     natively (VideoCapture.java) and handed back behind a token like a photo. */
+  captureVideo(): Promise<{ token: string | null }>;
+  pickVideo(): Promise<{ token: string | null }>;
   pickDocument(): Promise<{ token: string | null }>;
   /* One piece of a picked file per call, `done` on the last of them: a
      plugin response is one JSON string by construction, so a whole 25 MB

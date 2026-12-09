@@ -1,196 +1,122 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 vi.mock('$lib/data/fileDialog', () => ({ chooseFiles: vi.fn() }));
 vi.mock('$lib/data/media/playable', () => ({ checkPlayable: vi.fn() }));
+vi.mock('$lib/platform', () => ({ isNative: vi.fn() }));
+vi.mock('$lib/data/photos/native-bridge', () => ({ nativePhotos: { captureVideo: vi.fn(), pickVideo: vi.fn() } }));
+vi.mock('$lib/data/photos/picker', () => ({ androidPickedBytes: vi.fn() }));
 vi.mock('$lib/paraglide/messages', () => ({ m: {
-  video_unsupported: () => 'unsupported', video_camera_failed: () => 'camera failed',
-  video_not_a_video: () => 'not a video', media_format_unsupported: () => 'format', video_too_long: () => 'too long'
+  video_not_a_video: () => 'not a video', media_format_unsupported: () => 'format', video_too_large: () => 'too large',
+  photo_camera_denied: () => 'camera denied', picker_failed: () => 'picker failed', picked_while_locked_lost: () => 'lost'
 } }));
 vi.mock('./toasts.svelte', () => ({ toast: vi.fn() }));
 vi.mock('$lib/data/videoNotes/reencode', () => ({ reencodeVideo: vi.fn() }));
 vi.mock('$lib/data/videoNotes/limits', async () => import('../data/videoNotes/limits'));
-import { openVideoCamera, pickVideo } from './videoRecording';
+import { takeVideo, VideoDeferredError } from './videoRecording';
 import { chooseFiles } from '$lib/data/fileDialog';
 import { checkPlayable } from '$lib/data/media/playable';
-import { VIDEO_MAX_DURATION_MS } from '../data/videoNotes/limits';
+import { isNative } from '$lib/platform';
+import { nativePhotos } from '$lib/data/photos/native-bridge';
+import { androidPickedBytes } from '$lib/data/photos/picker';
+import { reencodeVideo } from '$lib/data/videoNotes/reencode';
+import { VIDEO_SIZE_CEILING, reencodeRates } from '../data/videoNotes/limits';
 import { toast } from './toasts.svelte';
 
-let failure: 'constructor' | 'start' | 'stop' | undefined;
-let recorder: FakeRecorder;
-class FakeRecorder {
+class Recorder {
   static isTypeSupported() { return true; }
-  state = 'inactive';
-  ondataavailable: ((event: { data: Blob }) => void) | null = null;
-  onstop: (() => void) | null = null;
-  onerror: ((event: { error: Error }) => void) | null = null;
-  constructor() {
-    if (failure === 'constructor') throw new Error('synthetic constructor failure');
-    recorder = this;
-  }
-  start() {
-    if (failure === 'start') throw new Error('synthetic start failure');
-    this.state = 'recording';
-  }
-  stop() {
-    if (failure === 'stop') throw new Error('synthetic stop failure');
-    this.state = 'inactive';
-    this.ondataavailable?.({ data: new Blob(['captured']) });
-    this.onstop?.();
-  }
 }
-const tracks = [vi.fn(), vi.fn()];
-const stream = { getTracks: () => tracks.map(stop => ({ stop })) } as unknown as MediaStream;
-const getUserMedia = vi.fn();
 
 beforeEach(() => {
-  vi.useFakeTimers();
   vi.clearAllMocks();
-  failure = undefined;
-  getUserMedia.mockResolvedValue(stream);
-  vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
-  vi.stubGlobal('MediaRecorder', FakeRecorder);
-});
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
-
-/** Opens the camera and records at once, for the cases about the recorder itself. */
-const startVideoRecording = async (signal?: AbortSignal) => (await openVideoCamera(signal))?.record() ?? null;
-
-const expectReleased = () => {
-  for (const stop of tracks) expect(stop).toHaveBeenCalled();
-  expect(vi.getTimerCount()).toBe(0);
-};
-
-test('a missing MediaRecorder refuses video without throwing', async () => {
-  vi.stubGlobal('MediaRecorder', undefined);
-  expect(await startVideoRecording()).toBeNull();
+  vi.stubGlobal('MediaRecorder', Recorder);
+  vi.mocked(isNative).mockReturnValue(false);
 });
 
-for (const phase of ['constructor', 'start', 'stop'] as const) {
-  test(`a video recorder ${phase} failure releases every track and timer`, async () => {
-    failure = phase;
-    await expect((async () => {
-      const active = await startVideoRecording();
-      if (phase === 'stop') await active!.stop();
-    })()).rejects.toThrow(`synthetic ${phase} failure`);
-    expectReleased();
-  });
-}
+const file = (size = 10, type = 'video/mp4') =>
+  ({ type, size, arrayBuffer: async () => new ArrayBuffer(size) }) as unknown as File;
+const lasting = (durationMs: number | null) =>
+  vi.mocked(checkPlayable).mockResolvedValue({ playable: true, durationMs });
 
-test('a throwing duration cap releases tracks and preserves the stop error', async () => {
-  failure = 'stop';
-  const active = (await startVideoRecording())!;
-  vi.advanceTimersByTime(VIDEO_MAX_DURATION_MS);
-  await active.capped;
-  expectReleased();
-  await expect(active.stop()).rejects.toThrow('synthetic stop failure');
+test('the web camera is a file input that asks for the rear camera', async () => {
+  vi.mocked(chooseFiles).mockResolvedValue([]);
+  expect(await takeVideo('camera')).toBeNull();
+  expect(chooseFiles).toHaveBeenCalledWith('video/*', { capture: 'environment' });
+  await takeVideo('file');
+  expect(chooseFiles).toHaveBeenLastCalledWith('video/*', {});
 });
 
-test('a recorder error releases tracks and preserves the error for its owner', async () => {
-  const active = (await startVideoRecording())!;
-  const error = new Error('synthetic recording failure');
-  recorder.onerror!({ error });
-  await active.capped;
-  expectReleased();
-  await expect(active.stop()).rejects.toBe(error);
+test('a clip inside both caps is kept as it is', async () => {
+  vi.mocked(chooseFiles).mockResolvedValue([file(10)]);
+  lasting(45_000);
+  expect(await takeVideo('file')).toEqual(new Uint8Array(10));
+  expect(reencodeVideo).not.toHaveBeenCalled();
 });
 
-test('stop returns one collection promise and retains captured bytes', async () => {
-  const active = (await startVideoRecording())!;
-  const first = active.stop();
-  expect(active.stop()).toBe(first);
-  expect(await first).toEqual(new TextEncoder().encode('captured'));
-  expectReleased();
+test('a 90-second clip is kept as its first minute, not refused', async () => {
+  const onCut = vi.fn();
+  vi.mocked(chooseFiles).mockResolvedValue([file(10)]);
+  lasting(90_000);
+  vi.mocked(reencodeVideo).mockResolvedValue(new Blob([new Uint8Array(7)]));
+  expect(await takeVideo('camera', () => false, onCut)).toEqual(new Uint8Array(7));
+  expect(reencodeVideo).toHaveBeenCalledWith(expect.anything(), reencodeRates(60_000), expect.any(String));
+  expect(onCut).toHaveBeenCalledOnce();
+  expect(toast).not.toHaveBeenCalled();
 });
 
-test('the duration cap stops tracks before its owner collects bytes', async () => {
-  const active = (await startVideoRecording())!;
-  vi.advanceTimersByTime(VIDEO_MAX_DURATION_MS);
-  await active.capped;
-  expectReleased();
-  expect(await active.stop()).toEqual(new TextEncoder().encode('captured'));
+test('the half-second of slack keeps a clip recorded at exactly the minute whole', async () => {
+  vi.mocked(chooseFiles).mockResolvedValue([file(10)]);
+  lasting(60_400);
+  expect(await takeVideo('file')).toEqual(new Uint8Array(10));
+  expect(reencodeVideo).not.toHaveBeenCalled();
 });
 
-for (const outcome of ['success', 'refusal'] as const) {
-  test(`a cancelled late video ${outcome} starts no recorder or feedback`, async () => {
-    let release!: (stream: MediaStream) => void;
-    let refuse!: (error: Error) => void;
-    getUserMedia.mockImplementation(() => new Promise((resolve, reject) => { release = resolve; refuse = reject; }));
-    const controller = new AbortController();
-    const active = startVideoRecording(controller.signal);
-    controller.abort();
-    if (outcome === 'success') release(stream);
-    else refuse(new DOMException('synthetic permission refusal', 'NotAllowedError'));
-    expect(await active).toBeNull();
-    expect(toast).not.toHaveBeenCalled();
-    expect(vi.getTimerCount()).toBe(0);
-    if (outcome === 'success') expectReleased();
-  });
-}
-
-test('a cancelled request acquires no camera', async () => {
-  const controller = new AbortController();
-  controller.abort();
-  expect(await startVideoRecording(controller.signal)).toBeNull();
-  expect(getUserMedia).not.toHaveBeenCalled();
+test('over the size ceiling is re-encoded down, and refused when that cannot be done', async () => {
+  vi.mocked(chooseFiles).mockResolvedValue([file(VIDEO_SIZE_CEILING + 1)]);
+  lasting(20_000);
+  vi.mocked(reencodeVideo).mockResolvedValueOnce(new Blob([new Uint8Array(5)]));
+  expect(await takeVideo('file')).toEqual(new Uint8Array(5));
+  vi.mocked(reencodeVideo).mockResolvedValueOnce(null);
+  expect(await takeVideo('file')).toBeNull();
+  expect(toast).toHaveBeenCalledWith('too large');
 });
 
-test('opening the camera shows the stream and records nothing until asked', async () => {
-  const construct = vi.fn();
-  vi.stubGlobal('MediaRecorder', class extends FakeRecorder {
-    constructor() { super(); construct(); }
-  });
-  const camera = (await openVideoCamera())!;
-  expect(camera.stream).toBe(stream);
-  expect(construct).not.toHaveBeenCalled();
-  expect(vi.getTimerCount()).toBe(0);
-  for (const stop of tracks) expect(stop).not.toHaveBeenCalled();
-  const active = camera.record();
-  expect(construct).toHaveBeenCalledOnce();
-  expect(recorder.state).toBe('recording');
-  expect(active.stream).toBe(stream);
-  expect(vi.getTimerCount()).toBe(1);
-  expect(await active.stop()).toEqual(new TextEncoder().encode('captured'));
-  expectReleased();
+test('a file that is not a video is refused by what it is', async () => {
+  vi.mocked(chooseFiles).mockResolvedValue([file(10, 'text/plain')]);
+  expect(await takeVideo('file')).toBeNull();
+  vi.mocked(chooseFiles).mockResolvedValue([file(10)]);
+  vi.mocked(checkPlayable).mockResolvedValue({ playable: false, reason: 'unsupported-format' });
+  expect(await takeVideo('file')).toBeNull();
+  expect(vi.mocked(toast).mock.calls).toEqual([['not a video'], ['format']]);
 });
 
-test('closing the camera unrecorded releases every track and starts no recorder', async () => {
-  const construct = vi.fn();
-  vi.stubGlobal('MediaRecorder', class extends FakeRecorder {
-    constructor() { super(); construct(); }
-  });
-  const camera = (await openVideoCamera())!;
-  camera.close();
-  expectReleased();
-  expect(construct).not.toHaveBeenCalled();
+test('on Android the camera hands back a token, already cut, read like a photo', async () => {
+  vi.mocked(isNative).mockReturnValue(true);
+  vi.mocked(nativePhotos.captureVideo).mockResolvedValue({ token: 'clip' });
+  vi.mocked(androidPickedBytes).mockResolvedValue(new Uint8Array(12));
+  lasting(59_990);
+  expect(await takeVideo('camera')).toEqual(new Uint8Array(12));
+  expect(androidPickedBytes).toHaveBeenCalledWith('clip');
+  expect(reencodeVideo).not.toHaveBeenCalled();
 });
 
-test('a camera that has started recording does not start a second recorder', async () => {
-  const camera = (await openVideoCamera())!;
-  const first = camera.record();
-  expect(camera.record()).toBe(first);
-  await first.stop();
+test('a camera closed without a clip adds nothing and says nothing', async () => {
+  vi.mocked(isNative).mockReturnValue(true);
+  vi.mocked(nativePhotos.captureVideo).mockResolvedValue({ token: null });
+  expect(await takeVideo('camera')).toBeNull();
+  expect(toast).not.toHaveBeenCalled();
 });
 
-const picked = (size = 10) =>
-  vi.mocked(chooseFiles).mockResolvedValue([
-    { type: 'video/mp4', size, arrayBuffer: async () => new ArrayBuffer(size) } as unknown as File
-  ]);
-
-test('a picked file in a container the device cannot decode gets the format message', async () => {
-  picked();
-  vi.mocked(checkPlayable).mockResolvedValueOnce({ playable: false, reason: 'unsupported-format' });
-  expect(await pickVideo()).toBeNull();
-  expect(toast).toHaveBeenCalledWith('format');
+test("the native refusals are told apart: the camera permission, and a cut clip over the ceiling", async () => {
+  vi.mocked(isNative).mockReturnValue(true);
+  vi.mocked(nativePhotos.captureVideo).mockRejectedValueOnce(new Error('camera permission denied'));
+  expect(await takeVideo('camera')).toBeNull();
+  vi.mocked(nativePhotos.pickVideo).mockRejectedValueOnce(new Error('too-large'));
+  expect(await takeVideo('file')).toBeNull();
+  expect(vi.mocked(toast).mock.calls).toEqual([['camera denied'], ['too large']]);
 });
 
-test('a picked file with no media container is refused as not a video', async () => {
-  picked();
-  vi.mocked(checkPlayable).mockResolvedValueOnce({ playable: false, reason: 'not-media' });
-  expect(await pickVideo()).toBeNull();
-  expect(toast).toHaveBeenCalledWith('not a video');
-});
-
-test('a probe that gave no answer lets the file through with its length unknown', async () => {
-  picked();
-  vi.mocked(checkPlayable).mockResolvedValueOnce({ playable: true, durationMs: null });
-  expect(await pickVideo()).toEqual(new Uint8Array(10));
+test('a clip that comes back while the app is locked is deferred unread', async () => {
+  vi.mocked(isNative).mockReturnValue(true);
+  vi.mocked(nativePhotos.captureVideo).mockResolvedValue({ token: 'clip' });
+  await expect(takeVideo('camera', () => true)).rejects.toEqual(new VideoDeferredError('clip'));
+  expect(androidPickedBytes).not.toHaveBeenCalled();
 });

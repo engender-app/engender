@@ -10,11 +10,14 @@
    at another address, is forgotten, and the native side drops the file when the
    next pick replaces it or the device is reset.
 
+   A video note from the system camera waits here the same way, for the
+   entry editor that asked ('entry-video', stores/videoRecording.ts).
+
    Photos shared from another app wait here the same way, held for Photos by
    platform-sync.ts once the journal is open, and marked as shared so Photos
    does not tell the person a lock was involved. */
 
-export type ClaimBy = 'entry' | 'document' | 'photos';
+export type ClaimBy = 'entry' | 'entry-video' | 'document' | 'photos';
 
 const HOLD_MS = 10 * 60_000;
 

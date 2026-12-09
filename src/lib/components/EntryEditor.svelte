@@ -36,8 +36,9 @@
   import { claimPendingPhotos, pickPhotos, type ReferencePhoto } from '$lib/stores/photoPicking';
   import { photoReview } from '$lib/stores/photoReview.svelte';
   import { pickRecording, startRecording, type ActiveRecording } from '$lib/stores/voiceRecording';
-  import { openVideoCamera, pickVideo, type ActiveVideoRecording, type VideoCamera } from '$lib/stores/videoRecording';
-  import { VIDEO_MAX_DURATION_MS } from '$lib/data/videoNotes/limits';
+  import { claimVideo, takeVideo, VideoDeferredError, type VideoSource } from '$lib/stores/videoRecording';
+  import { claimPending, holdPending } from '$lib/stores/pendingPick';
+  import { isSessionLocked } from '$lib/stores/lock.svelte';
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { toast } from '$lib/stores/toasts.svelte';
   import { spaceShortage } from '$lib/data/spaceShortage';
@@ -48,7 +49,7 @@
   import { entryContainerName } from '$lib/motion/container.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import { fitHeight, followReveal } from '$lib/components/sectionReveal';
+  import { followReveal } from '$lib/components/sectionReveal';
   import Field from '$lib/components/kit/Field.svelte';
   import PhotoDayPromptSheet from '$lib/components/kit/PhotoDayPromptSheet.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
@@ -80,7 +81,7 @@
   import { armStepPreview, registerStepBack } from '$lib/navigation/stepBack';
   import { focusNamedTarget } from '$lib/navigation/arrivalFocus';
   import { collapse, crossfade, disclose, discloseWidth, resize } from '$lib/motion/reveal';
-  import { crossfadeDuration, EASE_OUT, fadeOnly, isReducedMotion, motionDuration, scrollBehavior } from '$lib/motion/tokens';
+  import { EASE_OUT, motionDuration, scrollBehavior } from '$lib/motion/tokens';
   import { vocabulary } from '$lib/data/vocabulary/vocabulary';
 
   let {
@@ -424,42 +425,6 @@
     followReveal(sectionEl, region, chipRow);
   }
 
-  /** The live preview opens above the Camera button that was just tapped,
-      so on a short screen it opened below the fold and the person had to
-      scroll to see themselves. The preview and Record are what must be on
-      screen now, not the chip row above them, so the follow is anchored on
-      the section; and where the editor's pane is shorter than a 40vh
-      preview plus Record (248px against 347 at 360x640), the preview is
-      sized to the pane. Measured against the hint the preview replaces,
-      before it mounts: its opening travels the height it has when it
-      mounts, so a height set afterwards would land in one frame. */
-  function videoPreviewHeight(): number | null {
-    const sectionEl = stepScreen?.querySelector<HTMLElement>('[data-editor-section="video"]');
-    const region = stepScreen?.closest<HTMLElement>('[data-app-scroll-region]');
-    const controls = sectionEl?.querySelector<HTMLElement>('.photo-row');
-    const hint = sectionEl?.querySelector<HTMLElement>('.video-hint');
-    if (!region || !controls || !hint) return null;
-    const fit = fitHeight(controls, region, hint);
-    return fit < innerHeight * 0.4 ? Math.max(VIDEO_MIN_HEIGHT, fit) : null;
-  }
-
-  /* Follows the media surface rather than the section: the section is at its
-     full height in the frame the preview mounts, and the surface is what
-     travels to it (`resize`). */
-  function revealVideo() {
-    const media = stepScreen?.querySelector<HTMLElement>('.editor-media');
-    const controls = media?.querySelector<HTMLElement>('[data-editor-section="video"] .photo-row');
-    const region = stepScreen?.closest<HTMLElement>('[data-app-scroll-region]');
-    if (media && controls && region) followReveal(media, region, controls);
-  }
-
-  /* The preview arrives whole and is uncovered by the surface's edge as it
-     grows; under reduced motion the surface cuts to its height, so the
-     preview fades in over --dur-crossfade instead. */
-  function previewIn(_node: Element) {
-    return isReducedMotion() ? fadeOnly(crossfadeDuration()) : { duration: 0 };
-  }
-
   /* Contextual Inline Cards */
   let tryoutsQuery = liveQuery((j) => j.tryouts.getTryouts());
   let activeTryout = $derived(
@@ -651,6 +616,12 @@
   let editorMounted = true;
   onDestroy(() => { editorMounted = false; });
   onMount(() => {
+    const [heldVideo] = claimPending('entry-video', location.pathname)?.tokens ?? [];
+    if (heldVideo) {
+      void claimVideo(heldVideo).then((bytes) => {
+        if (bytes && editorMounted) entryDraft.addVideo(bytes);
+      });
+    }
     void claimPendingPhotos('entry', () => editorMounted).then((photos) => {
       if (editorMounted) queueForDayPrompt(photos);
     });
@@ -742,174 +713,43 @@
     }
   }
 
-  /* The open camera supplies the preview, and the take on it the countdown.
-     Compressing an oversized note can take another 30 seconds
-     (videoNotes/reencode.ts), so its own flag keeps that wait visible. */
-  let videoCamera = $state<VideoCamera | null>(null);
-  let activeVideo = $state<ActiveVideoRecording | null>(null);
-  let videoOwner = $state<AbortController | null>(null);
-  let videoStarting = false;
-  let videoPending = $derived(videoOwner !== null && videoCamera === null);
-  let videoSecondsLeft = $state(0);
-  let compressingVideo = $state(false);
-  let videoHeight = $state<number | null>(null);
+  /* A video note comes from the system camera app or the device's videos
+     (stores/videoRecording.ts). The trip there leaves the page, and a clip
+     the web has to cut or shrink takes as long as the minute it keeps, so
+     its own flag keeps both visible and refuses a second trip. */
+  let takingVideo = $state(false);
+  let cuttingVideo = $state(false);
 
-  const VIDEO_MAX_SECONDS = Math.round(VIDEO_MAX_DURATION_MS / 1000);
-  /** Below this a preview is too small to see a face in; a pane that short scrolls instead. */
-  const VIDEO_MIN_HEIGHT = 120;
-
-  /* The preview stays, saying Compressing, until the take is a note: the
-     note opens above the controls first and the preview under them closes
-     after it, so the surface makes one movement at a time. Together, the
-     surface shrank towards the controls while the note pushed them down,
-     and they sat cut off under its edge for 300ms. */
-  async function finishVideo(active: ActiveVideoRecording, owner: AbortController) {
-    activeVideo = null;
-    compressingVideo = true;
+  async function addVideo(source: VideoSource) {
+    if (takingVideo) return;
+    takingVideo = true;
     try {
-      const bytes = await active.stop();
-      if (!owner.signal.aborted && bytes) {
-        entryDraft.addVideo(bytes);
-        await new Promise((resolve) => setTimeout(resolve, motionDuration('--dur-slow')));
-      }
+      const bytes = await takeVideo(source, isSessionLocked, () => (cuttingVideo = true));
+      if (bytes && editorMounted) entryDraft.addVideo(bytes);
     } catch (error) {
-      console.error('the video note could not be finished', error);
-      if (!owner.signal.aborted) toast(m.video_recording_failed());
+      // The lock unmounts this editor: the clip waits for it behind its token.
+      if (error instanceof VideoDeferredError) holdPending('entry-video', location.pathname, [error.token]);
+      else throw error;
     } finally {
-      compressingVideo = false;
-      videoCamera = null;
-      if (videoOwner === owner) videoOwner = null;
+      takingVideo = false;
+      cuttingVideo = false;
     }
-  }
-
-  /* The same, for a video, and it borrows the compressing flag: an oversized
-     pick goes through the same real-time re-encode a capture does, so a
-     30-second file takes another 30 seconds and a silent editor would look
-     broken. */
-  async function addVideoFile() {
-    compressingVideo = true;
-    try {
-      const bytes = await pickVideo();
-      if (bytes) entryDraft.addVideo(bytes);
-    } catch (error) {
-      console.error('a video could not be added from a file', error);
-      toast(m.picker_failed());
-    } finally {
-      compressingVideo = false;
-    }
-  }
-
-  /* The capture control's three taps: open the camera, record, stop. The
-     camera opens on its preview first so the person sees the frame before
-     anything is recorded. */
-  async function toggleVideo() {
-    if (compressingVideo) return;
-    if (activeVideo) {
-      if (videoOwner) await finishVideo(activeVideo, videoOwner);
-      return;
-    }
-    if (videoCamera && videoOwner) return recordVideo(videoCamera, videoOwner);
-    if (videoOwner) return;
-    const owner = new AbortController();
-    videoOwner = owner;
-    videoStarting = true;
-    try {
-      const camera = await openVideoCamera(owner.signal);
-      if (!camera) return;
-      if (owner.signal.aborted) {
-        camera.close();
-        return;
-      }
-      videoHeight = videoPreviewHeight();
-      videoSecondsLeft = VIDEO_MAX_SECONDS;
-      videoCamera = camera;
-      await tick();
-      revealVideo();
-    } finally {
-      videoStarting = false;
-      if (!videoCamera && videoOwner === owner) videoOwner = null;
-    }
-  }
-
-  function recordVideo(camera: VideoCamera, owner: AbortController) {
-    let started: ActiveVideoRecording;
-    try {
-      started = camera.record();
-    } catch (error) {
-      console.error('the video note could not be started', error);
-      toast(m.video_recording_failed());
-      videoCamera = null;
-      videoOwner = null;
-      return;
-    }
-    activeVideo = started;
-    /* The store enforces the cap; the editor collects it through the same
-       owner as a tapped Stop. */
-    started.capped.then(() => {
-      if (activeVideo === started) void finishVideo(started, owner);
-    });
-  }
-
-  /** Closing the preview without recording: nothing reaches the draft. */
-  function closeVideoCamera() {
-    videoCamera?.close();
-    videoCamera = null;
-    videoOwner = null;
-  }
-
-  /* The camera's controls left the page. A take ends the way a tapped Stop
-     does and keeps what was recorded; an open preview closes, and a camera
-     still waiting on the permission prompt is cancelled, so the stream opens
-     into nothing and is closed at once. */
-  function leaveVideo() {
-    if (activeVideo && videoOwner) void finishVideo(activeVideo, videoOwner);
-    else if (videoStarting) videoOwner?.abort();
-    else if (videoCamera) closeVideoCamera();
-  }
-
-  /* The countdown, which exists only while something is recording - an
-     interval that outlived the capture would keep the editor re-rendering
-     for nothing. */
-  $effect(() => {
-    if (!activeVideo) return;
-    const tick = setInterval(() => {
-      videoSecondsLeft = Math.max(0, videoSecondsLeft - 1);
-    }, 1000);
-    return () => clearInterval(tick);
-  });
-
-  /* Binds the live stream to the preview element. srcObject cannot be set as
-     an attribute, so it takes an effect rather than markup. */
-  function previewStream(node: HTMLVideoElement, stream: MediaStream) {
-    node.srcObject = stream;
-    return {
-      destroy() {
-        node.srcObject = null;
-      }
-    };
   }
 
   // A recording still running when the editor unmounts (navigating away
-  // mid-recording) must not leave the microphone or the camera open behind
-  // the screen.
+  // mid-recording) must not leave the microphone open behind the screen.
   onDestroy(() => {
     recordingOwner?.abort();
-    videoOwner?.abort();
     void activeRecording?.stop().catch((error) => console.error('the voice recording could not be stopped', error));
-    void activeVideo?.stop().catch((error) => console.error('the video note could not be stopped', error));
-    videoCamera?.close();
     activeRecording = null;
-    activeVideo = null;
-    videoCamera = null;
   });
 
-  /* The recorders live on the writing step, and a step change takes their
-     controls out of the page: a take still running would keep the microphone
-     or camera open with nothing on screen to say so. Leaving the step ends
+  /* The voice recorder lives on the writing step, and a step change takes
+     its controls out of the page: a take still running would keep the
+     microphone open with nothing on screen to say so. Leaving the step ends
      it the way a tapped Stop does, and keeps what was recorded. A take
      still waiting on the permission prompt is cancelled instead, so the
-     stream opens into nothing and is closed at once (leaveVideo, for the
-     camera). */
+     stream opens into nothing and is closed at once. */
   let lastStep = untrack(() => step);
   $effect(() => {
     if (step === lastStep) return;
@@ -917,22 +757,11 @@
     untrack(() => {
       if (activeRecording) void toggleRecording();
       else if (recordingStarting) recordingOwner?.abort();
-      leaveVideo();
     });
   });
 
-  /* Closing the video section takes the camera's controls out of the page
-     the same way. */
-  $effect(() => {
-    if (entryDraft.openSection !== 'video') untrack(leaveVideo);
-  });
-
-  /** The camera open on its preview, nothing recorded yet. */
-  let videoReady = $derived(videoCamera !== null && activeVideo === null && !compressingVideo);
-  let videoCaptureLabel = $derived(activeVideo ? m.stop_recording() : videoReady ? m.record() : m.video_open_camera());
-
   let mediaPreparing = $derived(
-    recordingOwner !== null || videoOwner !== null || compressingVideo ||
+    recordingOwner !== null || takingVideo ||
     dayPromptQueue.length > 0 || entryPhotoReview.photo !== null
   );
   let draftPreparing = $derived(session.preparing);
@@ -1511,48 +1340,31 @@
               {/each}
             </div>
           {/if}
-          <div class="photo-row">
-            <button
-              class="photo-add press"
-              disabled={compressingVideo}
-              aria-disabled={videoPending || compressingVideo}
-              aria-busy={videoPending}
-              aria-label={videoCaptureLabel}
-              onclick={() => prepareDraft(toggleVideo)}
-            >
-              <Icon name={activeVideo ? 'stop' : videoReady ? 'record' : 'video'} size={22} />
-              <span>{videoCaptureLabel}</span>
-            </button>
-            <!-- One button rather than two swapped, so focus stays put when the
-                 camera opens or closes under it. -->
-            <button
-              class="photo-add press"
-              data-add-video-file={videoReady ? undefined : ''}
-              data-close-camera={videoReady ? '' : undefined}
-              disabled={!videoReady && (compressingVideo || videoOwner !== null)}
-              aria-label={videoReady ? m.close() : m.add()}
-              onclick={() => (videoReady ? closeVideoCamera() : prepareDraft(addVideoFile))}
-            >
-              <Icon name={videoReady ? 'x' : 'upload'} size={22} /><span>{videoReady ? m.close() : m.add()}</span>
-            </button>
-          </div>
-          <!-- Under the controls, so the button that opened the camera stays
-               under the finger as Record and then Stop, and the picture is
-               uncovered downward by the surface's own edge as it grows. One
-               preview from the camera opening to the take ending: Record starts
-               the countdown on it rather than replacing it. -->
-          {#if videoCamera}
-            <div class="video-preview" in:previewIn out:crossfade>
-              <!-- Muted: routing the microphone back to the speaker would howl. -->
-              <!-- svelte-ignore a11y_media_has_caption -->
-              <video use:previewStream={videoCamera.stream} style:height={videoHeight == null ? undefined : `${videoHeight}px`} muted autoplay playsinline></video>
-              <span class="video-countdown">{compressingVideo ? m.video_compressing() : `0:${videoSecondsLeft.toString().padStart(2, '0')}`}</span>
-            </div>
-          {:else if compressingVideo}
+          {#if cuttingVideo}
             <p class="video-hint" in:mediaIn out:crossfade>{m.video_compressing()}</p>
           {:else}
             <p class="video-hint" in:mediaIn out:crossfade>{m.video_recording_hint()}</p>
           {/if}
+          <div class="photo-row">
+            <button
+              class="photo-add press"
+              aria-disabled={takingVideo}
+              aria-busy={takingVideo}
+              aria-label={m.video_open_camera()}
+              onclick={() => prepareDraft(() => addVideo('camera'))}
+            >
+              <Icon name="video" size={22} /><span>{m.video_open_camera()}</span>
+            </button>
+            <button
+              class="photo-add press"
+              data-add-video-file
+              aria-disabled={takingVideo}
+              aria-label={m.add()}
+              onclick={() => prepareDraft(() => addVideo('file'))}
+            >
+              <Icon name="upload" size={22} /><span>{m.add()}</span>
+            </button>
+          </div>
         </div>
       {/if}
       </div>
@@ -2457,27 +2269,5 @@
      player. The list wrapper is .recording-list either way - the gap and the column are the
      same, and a second class with the same rules would only drift. */
   .video-row { display: flex; align-items: flex-start; gap: var(--space-2); }
-  .video-hint { margin: var(--space-3) 0 0; color: var(--text-2); font-size: 0.85rem; }
-  .video-preview { position: relative; margin-top: var(--space-3); }
-  .video-preview video {
-    /* A fixed height, not the shared rule's max-height alone: until the
-       stream reports its size the element is 150px tall, and the preview
-       grew under the person's eyes a moment after it appeared. The frame is
-       letterboxed inside the box instead. */
-    height: 40vh;
-    /* Mirrored, because a preview of your own face that moves the wrong way
-       when you do is disorienting. The recording itself is not flipped - only
-       what the person sees while framing it. Sizing and background are
-       screens.css's .video-note-player, .video-preview video rule, shared
-       with VideoNotePlayer.svelte's own stored-note box on purpose - two
-       rules for one shape would only drift. */
-    transform: scaleX(-1);
-  }
-  .video-countdown {
-    position: absolute; top: var(--space-2); right: var(--space-2);
-    padding: 2px 8px; border-radius: var(--r-block);
-    /* A label on a picture is a solid strip of the surface (DIRECTION Rule 10). */
-    background: var(--surface); color: var(--text);
-    font-size: 0.8rem; font-variant-numeric: tabular-nums;
-  }
+  .video-hint { margin: 0 0 var(--space-3); color: var(--text-2); font-size: 0.85rem; }
 </style>

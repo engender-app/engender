@@ -15,12 +15,14 @@ import { prefs, selectMetric } from '$lib/data/prefs/store.svelte';
 import { activeFlag, refreshActiveFlag } from '$lib/theme/activeFlag.svelte';
 import { openEntryContainer, closeEntryContainer } from '$lib/motion/container.svelte';
 import { pickRecording } from '$lib/stores/voiceRecording';
-import { pickVideo } from '$lib/stores/videoRecording';
+import { takeVideo } from '$lib/stores/videoRecording';
 import { VIDEO_SIZE_CEILING } from '$lib/data/videoNotes/limits';
 import { m } from '$lib/paraglide/messages';
 import { MOOD_FACES } from '$lib/components/moodFace';
-import overlongVideo from './screen-contracts/overlong.webm?url';
+import thirtyOneSeconds from './screen-contracts/thirty-one-seconds.webm?url';
 import { fmtDay } from '$lib/data/dates';
+
+const pickVideo = () => takeVideo('file');
 
 async function choose(work: () => Promise<Uint8Array | null>, file: File) {
   const result = work();
@@ -328,14 +330,15 @@ export async function calendarContracts(): Promise<Result[]> {
       () => root().querySelector(`[data-editor-section="${section}"]`),
       `${section} editor section`
     );
+    // Voice records here; video goes to the system camera.
     await check(
-      `Editor offers both file and record controls for ${section}`,
+      `Editor offers both file and capture controls for ${section}`,
       () =>
         root().querySelector(
           section === 'voice' ? '[data-add-recording-file]' : '[data-add-video-file]'
         ) &&
         root().querySelector(
-          `[aria-label="${section === 'voice' ? m.record() : m.record()}"]`
+          `[aria-label="${section === 'voice' ? m.record() : m.video_open_camera()}"]`
         )
     );
   }
@@ -350,11 +353,12 @@ export async function calendarContracts(): Promise<Result[]> {
     async () =>
       (await choose(pickVideo, new File(['wrong'], 'wrong.txt', { type: 'text/plain' }))) === null
   );
-  await check('Video picker rejects real metadata beyond thirty-second limit', async () => {
-    const bytes = await (await fetch(overlongVideo)).arrayBuffer();
-    return (
-      (await choose(pickVideo, new File([bytes], 'overlong.webm', { type: 'video/webm' }))) === null
-    );
+  /* 31 seconds was over the old 30-second cap and refused; the cap is a
+     minute now, and a clip under it is kept as it is. */
+  await check('Video picker keeps a 31-second clip whole', async () => {
+    const bytes = await (await fetch(thirtyOneSeconds)).arrayBuffer();
+    const kept = await choose(pickVideo, new File([bytes], 'thirty-one-seconds.webm', { type: 'video/webm' }));
+    return kept !== null && kept.length === bytes.byteLength;
   });
   await check(
     'Video picker refuses oversized file when re-encoding cannot decode it',
