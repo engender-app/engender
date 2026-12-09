@@ -72,7 +72,7 @@ export interface ArchiveVoiceRecording extends ArchiveStamped {
     pair to carry and no owner but an entry. */
 export interface ArchiveVideoNote extends ArchiveStamped {
   id: string;
-  /** The opaque `<uuid>.webm` of videoNotes/names.ts. Never a path. */
+  /** The opaque `<uuid>.mp4` or `<uuid>.webm` of videoNotes/names.ts. Never a path. */
   fileName: string;
 }
 
