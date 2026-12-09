@@ -475,6 +475,7 @@ async function backGestures(): Promise<{
   aheadOnceConnected: boolean;
   aheadHidden: { inert: boolean; ariaHidden: boolean; visibility: string; height: number; focusable: boolean; stageHeightIsStep: boolean } | null;
   aheadMountKept: { scrolled: boolean; scroll: boolean; focus: boolean };
+  tapKeepsHidden: boolean;
   commit: StepBackCase;
   cancel: StepBackCase;
   commitAtOnce: StepBackCase;
@@ -494,7 +495,7 @@ async function backGestures(): Promise<{
   }, `the ${step} step at rest`).catch((error) => {
     throw new Error(`${error.message}; the stage holds ${JSON.stringify(stepBackLeftover(target))}`);
   });
-  const ahead = () => within(() => target.querySelector<HTMLElement>('[data-entry-step-ahead]'), 3000);
+  const ahead = (step: string) => within(() => target.querySelector<HTMLElement>(`[data-entry-step-ahead="${step}"]`), 3000);
   const fire: Record<string, (event?: { progress: number }) => void> = {};
   const bridge = {
     setArmed: async () => {},
@@ -506,7 +507,7 @@ async function backGestures(): Promise<{
   let disconnect: (() => void) | undefined;
   const gesture = async (release: 'commit' | 'cancel', from: string, to: string): Promise<StepBackCase> => {
     added = 0;
-    const aheadAtStart = !!target.querySelector('[data-entry-step-ahead]');
+    const aheadAtStart = !!target.querySelector(`[data-entry-step-ahead="${to}"]`);
     const control = target.querySelector<HTMLElement>('[data-entry-step] button');
     control?.focus();
     const focusedBefore = document.activeElement;
@@ -531,9 +532,9 @@ async function backGestures(): Promise<{
     await until(() => target.querySelector('[data-entry-step="today"]'), 'the first step');
     (await until(() => target.querySelector<HTMLButtonElement>('[data-entry-step="today"] [data-mood="3"]'), 'a face')).click();
     await toStepWith(target, '[data-editor-section="tags"]');
-    const aheadOnTheWeb = !!(await ahead());
+    const aheadOnTheWeb = !!(await ahead('today'));
     disconnect = connectStepPreview(bridge, { isGateActive: () => false, hasActiveOverlay: () => false });
-    const aheadOnceConnected = !!(await ahead());
+    const aheadOnceConnected = !!(await ahead('today'));
     await toStepWith(target, '[data-editor-section="body"]');
     observer.observe(target.querySelector('.entry-stage')!, { childList: true });
 
@@ -541,7 +542,7 @@ async function backGestures(): Promise<{
     const before = target.querySelector<HTMLElement>('[data-entry-step] button');
     before?.focus();
     const scrollBeforeMount = scrollPartWay();
-    const hidden = await ahead();
+    const hidden = await ahead('marks');
     const aheadMountKept = {
       scrolled: scrollBeforeMount > 0,
       scroll: document.scrollingElement!.scrollTop === scrollBeforeMount,
@@ -560,21 +561,24 @@ async function backGestures(): Promise<{
         Math.abs(target.querySelector('.entry-stage')!.getBoundingClientRect().height - shownStep.getBoundingClientRect().height) < 0.5
     };
     const commit = await gesture('commit', 'body', 'marks');
-    await ahead();
+    await ahead('today');
     const cancel = await gesture('cancel', 'marks', 'today');
 
-    // Forward again and straight back, before the step behind is mounted.
+    // Forward again and straight back, before the step behind is mounted. The tap leaves
+    // the hidden step where it is: taking it away inside the tap would lengthen its frame.
     (await until(() => target.querySelector<HTMLButtonElement>('[data-entry-continue]'), 'the way on')).click();
+    await until(() => target.querySelector('[data-entry-step="body"]'), 'the body step arriving');
+    const tapKeepsHidden = !!target.querySelector('[data-entry-step-ahead="today"]');
     await settledOn('body');
     const commitAtOnce = await gesture('commit', 'body', 'marks');
 
-    await ahead();
+    await ahead('today');
     added = 0;
     stepBack();
     await settledOn('today');
     await frames(4);
     const backKey = { mountsTotal: added, after: stepBackLeftover(target) };
-    return { aheadOnTheWeb, aheadOnceConnected, aheadHidden, aheadMountKept, commit, cancel, commitAtOnce, backKey };
+    return { aheadOnTheWeb, aheadOnceConnected, aheadHidden, aheadMountKept, tapKeepsHidden, commit, cancel, commitAtOnce, backKey };
   } finally {
     disconnect?.();
     observer.disconnect();

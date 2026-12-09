@@ -954,14 +954,8 @@
     try {
       await toTop();
       steppingBack = ENTRY_STEPS.indexOf(next) < ENTRY_STEPS.indexOf(step);
-      /* The hidden step goes in an update of its own: an each item whose outro ends at
-         once, leaving in the same update as one with a timed outro, is never destroyed
-         (sveltejs/svelte#19041: pause_effects waits on it forever, up to 5.59.1). Drop
-         this flushSync once the app is on svelte >= 5.59.2; until then the browser tier's
-         back gesture block times out on a tap forward from an adopted step without it. */
-      aheadStep = null;
-      flushSync();
-      mountEpoch++;
+      // A new key: the step a tap lands on is a new mount with its own intro.
+      shownKey = ++stepKeys;
       step = next;
       await tick();
       /* The step's heading takes the focus, as a screen's does on arrival,
@@ -988,29 +982,34 @@
   /* Where a gesture can draw it (the Android bridge is connected), the step Back leads to
      is mounted ahead, hidden and inert, once a step change has finished and the page is
      idle, so the gesture draws it without mounting anything and its release keeps that
-     node as the real step. A tap on the way on or on Back plays
-     both sides' own motion instead: it lets the hidden step go and bumps `mountEpoch`, so
-     the step it lands on is a new mount with its own intro. */
-  let aheadStep = $state<EntryStep | null>(null);
-  let mountEpoch = $state(0);
+     node as the real step: the shown step takes the hidden one's key. A tap on the way on
+     or on Back plays both sides' own motion instead, with a new key for the step it lands
+     on, and leaves the hidden step alone.
+
+     The hidden step is only ever replaced or taken away here, when idle, or at the
+     gesture's start: never inside a tap, whose frame it would lengthen, and never in the
+     same update as a tap's timed outro. Svelte up to 5.59.1 never destroys an each item
+     whose outro ends at once when it leaves beside one with a timed outro
+     (sveltejs/svelte#19041). */
+  let stepKeys = 0;
+  let shownKey = $state(0);
+  let ahead = $state<{ name: EntryStep; key: number } | null>(null);
   let canDrawPreview = $state(false);
   onMount(() => onStepPreviewDrawable((on) => (canDrawPreview = on)));
   let stage = $derived([
-    ...(aheadStep && aheadStep !== step ? [{ key: `${aheadStep}:${mountEpoch}`, name: aheadStep, ahead: true }] : []),
-    { key: `${step}:${mountEpoch}`, name: step, ahead: false }
+    ...(ahead && ahead.key !== shownKey ? [{ key: ahead.key, name: ahead.name, ahead: true }] : []),
+    { key: shownKey, name: step, ahead: false }
   ]);
   $effect(() => {
     const toMount = stepped && canDrawPreview ? stepBehind : null;
-    if (toMount === aheadStep) return;
-    if (toMount === null) {
-      aheadStep = null;
-      return;
-    }
-    // A step change in flight reruns this when it ends; one that starts takes the mount back.
+    // One a commit made the shown step is no longer hidden.
+    const hidden = ahead && ahead.key !== shownKey ? ahead.name : null;
+    if (toMount === hidden) return;
+    // A step change in flight reruns this when it ends; one that starts takes the change back.
     if (stepping) return;
     let cancelIdle: (() => void) | undefined;
     const timer = setTimeout(() => {
-      cancelIdle = whenIdle(() => (aheadStep = toMount));
+      cancelIdle = whenIdle(() => (ahead = toMount ? { name: toMount, key: ++stepKeys } : null));
     }, motionDuration('--dur-med'));
     return () => {
       clearTimeout(timer);
@@ -1026,7 +1025,7 @@
        the last, which has none; every other step has one already. */
     const wayOnArrives = nextStep(shown, step) === null;
     // Mounted ahead by now, unless the gesture came first.
-    aheadStep = previewTarget;
+    if (ahead?.name !== previewTarget) ahead = { name: previewTarget, key: ++stepKeys };
     previewing = true;
     // The drawing shows and is placed at its start before anything paints.
     flushSync();
@@ -1067,6 +1066,8 @@
     instantStep = true;
     if (to === 1) {
       steppingBack = true;
+      // The drawn step becomes the shown one, by key, with no mount.
+      if (ahead) shownKey = ahead.key;
       step = previewTarget;
     }
     previewing = false;
@@ -1834,7 +1835,7 @@
           class="entry-step"
           data-entry-step={part.ahead ? undefined : part.name}
           data-entry-step-preview={part.ahead && previewing ? '' : undefined}
-          data-entry-step-ahead={part.ahead && !previewing ? '' : undefined}
+          data-entry-step-ahead={part.ahead && !previewing ? part.name : undefined}
           inert={part.ahead}
           aria-hidden={part.ahead ? 'true' : undefined}
           in:stepTravel={{ back: steppingBack, instant: instantStep || part.ahead }}

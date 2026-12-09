@@ -2630,7 +2630,7 @@ await block('a step with nothing to show is skipped', 2, async () => {
    step twice, once for the drawing and once on release; a gesture that starts before the
    step is mounted ahead mounts it once. Every release, and the Back key, leaves one step,
    no drawing and no inline motion style. On its own page load (?gesture=1). */
-await block('back gesture mounts the step once', 15, async () => {
+await block('back gesture mounts the step once', 16, async () => {
   const previous = page.viewportSize();
   try {
     // A short window, so every step is taller than it and a moved scroll would show.
@@ -2654,6 +2654,7 @@ await block('back gesture mounts the step once', 15, async () => {
     eq('a cancelled gesture mounts nothing', v.cancel && [v.cancel.began, v.cancel.mountsDuring, v.cancel.mountsTotal], [true, 0, 0]);
     eq('a cancel leaves the step it started on, no drawing, no inline styles', v.cancel?.after, { steps: ['marks'], previews: 0, styled: 0 });
     eq('a cancel keeps the focus and the scroll where they were', v.cancel && [v.cancel.focus, v.cancel.scrollKept], ['kept', true]);
+    eq('a tap to the next step leaves the hidden step in place in its own task', v.tapKeepsHidden, true);
     eq('a gesture before the step behind is mounted mounts it once, never twice', v.commitAtOnce && [v.commitAtOnce.aheadAtStart, v.commitAtOnce.began, v.commitAtOnce.mountsTotal], [false, true, 1]);
     eq('that commit leaves one step, no drawing, no inline styles', v.commitAtOnce?.after, { steps: ['marks'], previews: 0, styled: 0 });
     eq('that commit takes the focus to the arriving step and leaves the scroll where it was', v.commitAtOnce && [v.commitAtOnce.focus, v.commitAtOnce.scrollKept], ['title', true]);
