@@ -199,7 +199,7 @@
   let revealFromAddress = entryId == null && openSection ? openSection : null;
   $effect(() => {
     if (!revealFromAddress || !stepScreen || entryDraft.openSection !== revealFromAddress) return;
-    const section = stepScreen.querySelector<HTMLElement>(`[data-editor-section="${revealFromAddress}"]`);
+    const section = shownPart()?.querySelector<HTMLElement>(`[data-editor-section="${revealFromAddress}"]`);
     if (!section) return;
     revealFromAddress = null;
     const region = stepScreen.closest<HTMLElement>('[data-app-scroll-region]');
@@ -418,8 +418,8 @@
      tapped, and a section that scrolled its own chip away would be a
      section with no visible way to close it. */
   function revealSection(section: EntrySection) {
-    const sectionEl = stepScreen?.querySelector<HTMLElement>(`[data-editor-section="${section}"]`);
-    const chipRow = stepScreen?.querySelector<HTMLElement>(`[data-section-chip="${section}"]`)?.parentElement;
+    const sectionEl = shownPart()?.querySelector<HTMLElement>(`[data-editor-section="${section}"]`);
+    const chipRow = shownPart()?.querySelector<HTMLElement>(`[data-section-chip="${section}"]`)?.parentElement;
     const region = stepScreen?.closest<HTMLElement>('[data-app-scroll-region]');
     if (!sectionEl || !region || !chipRow) return;
     followReveal(sectionEl, region, chipRow);
@@ -434,7 +434,7 @@
       sized to the pane. Set before the first paint, while mediaIn still
       holds it at nil, so it never shows at one height and then another. */
   function revealVideo() {
-    const sectionEl = stepScreen?.querySelector<HTMLElement>('[data-editor-section="video"]');
+    const sectionEl = shownPart()?.querySelector<HTMLElement>('[data-editor-section="video"]');
     const region = stepScreen?.closest<HTMLElement>('[data-app-scroll-region]');
     const video = sectionEl?.querySelector<HTMLElement>('.video-preview video');
     if (!sectionEl || !region || !video) return;
@@ -872,7 +872,7 @@
       /* The faces live on the first step: from a later one, finishing without
          one takes the person back to them rather than saving a moodless entry. */
       if (stepped && step !== 'today') await goToStep('today');
-      moodsEl?.querySelector<HTMLElement>('[data-mood]')?.focus();
+      faces()?.querySelector<HTMLElement>('[data-mood]')?.focus();
       return;
     }
     let result;
@@ -900,7 +900,7 @@
     if (!stepAhead) return;
     if (step === 'today' && moodMissing) {
       wayOnNotice = m.entry_mood_first();
-      moodsEl?.querySelector<HTMLElement>('[data-mood]')?.focus();
+      faces()?.querySelector<HTMLElement>('[data-mood]')?.focus();
       return;
     }
     wayOnNotice = '';
@@ -914,6 +914,15 @@
   }
 
   let stepScreen = $state<HTMLElement | undefined>();
+  /** The part of the page the person is on: on a new entry the step shown, never one
+      mounted ahead for the back gesture; the whole screen on an entry that exists. */
+  function shownPart(): HTMLElement | undefined {
+    return (stepped ? stepScreen?.querySelector<HTMLElement>(`[data-entry-step="${step}"]`) : stepScreen) ?? undefined;
+  }
+  /** The faces an unmet save focuses: the shown first step's on a new entry, the save row's otherwise. */
+  function faces(): HTMLElement | undefined {
+    return (stepped ? shownPart()?.querySelector<HTMLElement>('[data-first-step-moods]') : moodsEl) ?? undefined;
+  }
   /* The window a step scrolls in where it cannot fit (sixteen scales, a
      big vocabulary): the foot says when more of the step is below it. */
   let stepRegion = $derived(stepScreen?.closest<HTMLElement>('[data-app-scroll-region]') ?? null);
@@ -1835,9 +1844,8 @@
               {dims}
               values={entryDraft.dims}
               {saving}
-              onMood={(v) => entryDraft.setMood(v)}
-              onDim={(key, v) => entryDraft.setDim(key, v)}
-              bind:faces={moodsEl}
+              onMood={part.ahead ? () => {} : (v) => entryDraft.setMood(v)}
+              onDim={part.ahead ? () => {} : (key, v) => entryDraft.setDim(key, v)}
             />
           {:else}
             {@render laterStep(part.name)}
