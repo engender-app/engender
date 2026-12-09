@@ -79,8 +79,8 @@
   import type { ScrubPart, StepScrub } from '$lib/motion/entryStep';
   import { armStepPreview, registerStepBack } from '$lib/navigation/stepBack';
   import { focusNamedTarget } from '$lib/navigation/arrivalFocus';
-  import { collapse, crossfade, disclose, discloseOrFade, discloseWidth, resize } from '$lib/motion/reveal';
-  import { EASE_OUT, motionDuration, scrollBehavior } from '$lib/motion/tokens';
+  import { collapse, crossfade, disclose, discloseWidth, resize } from '$lib/motion/reveal';
+  import { crossfadeDuration, EASE_OUT, fadeOnly, isReducedMotion, motionDuration, scrollBehavior } from '$lib/motion/tokens';
   import { vocabulary } from '$lib/data/vocabulary/vocabulary';
 
   let {
@@ -436,16 +436,28 @@
   function videoPreviewHeight(): number | null {
     const sectionEl = stepScreen?.querySelector<HTMLElement>('[data-editor-section="video"]');
     const region = stepScreen?.closest<HTMLElement>('[data-app-scroll-region]');
+    const controls = sectionEl?.querySelector<HTMLElement>('.photo-row');
     const hint = sectionEl?.querySelector<HTMLElement>('.video-hint');
-    if (!sectionEl || !region || !hint) return null;
-    const fit = fitHeight(sectionEl, region, hint);
+    if (!region || !controls || !hint) return null;
+    const fit = fitHeight(controls, region, hint);
     return fit < innerHeight * 0.4 ? Math.max(VIDEO_MIN_HEIGHT, fit) : null;
   }
 
+  /* Follows the media surface rather than the section: the section is at its
+     full height in the frame the preview mounts, and the surface is what
+     travels to it (`resize`). */
   function revealVideo() {
-    const sectionEl = stepScreen?.querySelector<HTMLElement>('[data-editor-section="video"]');
+    const media = stepScreen?.querySelector<HTMLElement>('.editor-media');
+    const controls = media?.querySelector<HTMLElement>('[data-editor-section="video"] .photo-row');
     const region = stepScreen?.closest<HTMLElement>('[data-app-scroll-region]');
-    if (sectionEl && region) followReveal(sectionEl, region, sectionEl);
+    if (media && controls && region) followReveal(media, region, controls);
+  }
+
+  /* The preview arrives whole and is uncovered by the surface's edge as it
+     grows; under reduced motion the surface cuts to its height, so the
+     preview fades in over --dur-crossfade instead. */
+  function previewIn(_node: Element) {
+    return isReducedMotion() ? fadeOnly(crossfadeDuration()) : { duration: 0 };
   }
 
   /* Contextual Inline Cards */
@@ -746,18 +758,26 @@
   /** Below this a preview is too small to see a face in; a pane that short scrolls instead. */
   const VIDEO_MIN_HEIGHT = 120;
 
+  /* The preview stays, saying Compressing, until the take is a note: the
+     note opens above the controls first and the preview under them closes
+     after it, so the surface makes one movement at a time. Together, the
+     surface shrank towards the controls while the note pushed them down,
+     and they sat cut off under its edge for 300ms. */
   async function finishVideo(active: ActiveVideoRecording, owner: AbortController) {
     activeVideo = null;
-    videoCamera = null;
     compressingVideo = true;
     try {
       const bytes = await active.stop();
-      if (!owner.signal.aborted && bytes) entryDraft.addVideo(bytes);
+      if (!owner.signal.aborted && bytes) {
+        entryDraft.addVideo(bytes);
+        await new Promise((resolve) => setTimeout(resolve, motionDuration('--dur-slow')));
+      }
     } catch (error) {
       console.error('the video note could not be finished', error);
       if (!owner.signal.aborted) toast(m.video_recording_failed());
     } finally {
       compressingVideo = false;
+      videoCamera = null;
       if (videoOwner === owner) videoOwner = null;
     }
   }
@@ -783,12 +803,13 @@
      camera opens on its preview first so the person sees the frame before
      anything is recorded. */
   async function toggleVideo() {
+    if (compressingVideo) return;
     if (activeVideo) {
       if (videoOwner) await finishVideo(activeVideo, videoOwner);
       return;
     }
     if (videoCamera && videoOwner) return recordVideo(videoCamera, videoOwner);
-    if (videoOwner || compressingVideo) return;
+    if (videoOwner) return;
     const owner = new AbortController();
     videoOwner = owner;
     videoStarting = true;
@@ -907,8 +928,8 @@
   });
 
   /** The camera open on its preview, nothing recorded yet. */
-  let videoReady = $derived(videoCamera !== null && activeVideo === null);
-  let videoCaptureLabel = $derived(activeVideo ? m.stop_recording() : videoCamera ? m.record() : m.video_open_camera());
+  let videoReady = $derived(videoCamera !== null && activeVideo === null && !compressingVideo);
+  let videoCaptureLabel = $derived(activeVideo ? m.stop_recording() : videoReady ? m.record() : m.video_open_camera());
 
   let mediaPreparing = $derived(
     recordingOwner !== null || videoOwner !== null || compressingVideo ||
@@ -1490,20 +1511,6 @@
               {/each}
             </div>
           {/if}
-          {#if videoCamera}
-            <!-- One preview from the camera opening to the take ending: Record
-                 starts the countdown on it rather than replacing it. -->
-            <div class="video-preview" transition:discloseOrFade>
-              <!-- Muted: routing the microphone back to the speaker would howl. -->
-              <!-- svelte-ignore a11y_media_has_caption -->
-              <video use:previewStream={videoCamera.stream} style:height={videoHeight == null ? undefined : `${videoHeight}px`} muted autoplay playsinline></video>
-              <span class="video-countdown">0:{videoSecondsLeft.toString().padStart(2, '0')}</span>
-            </div>
-          {:else if compressingVideo}
-            <p class="video-hint" in:mediaIn out:crossfade>{m.video_compressing()}</p>
-          {:else}
-            <p class="video-hint" in:mediaIn out:crossfade>{m.video_recording_hint()}</p>
-          {/if}
           <div class="photo-row">
             <button
               class="photo-add press"
@@ -1513,7 +1520,7 @@
               aria-label={videoCaptureLabel}
               onclick={() => prepareDraft(toggleVideo)}
             >
-              <Icon name={activeVideo ? 'stop' : videoCamera ? 'record' : 'video'} size={22} />
+              <Icon name={activeVideo ? 'stop' : videoReady ? 'record' : 'video'} size={22} />
               <span>{videoCaptureLabel}</span>
             </button>
             <!-- One button rather than two swapped, so focus stays put when the
@@ -1529,6 +1536,23 @@
               <Icon name={videoReady ? 'x' : 'upload'} size={22} /><span>{videoReady ? m.close() : m.add()}</span>
             </button>
           </div>
+          <!-- Under the controls, so the button that opened the camera stays
+               under the finger as Record and then Stop, and the picture is
+               uncovered downward by the surface's own edge as it grows. One
+               preview from the camera opening to the take ending: Record starts
+               the countdown on it rather than replacing it. -->
+          {#if videoCamera}
+            <div class="video-preview" in:previewIn out:crossfade>
+              <!-- Muted: routing the microphone back to the speaker would howl. -->
+              <!-- svelte-ignore a11y_media_has_caption -->
+              <video use:previewStream={videoCamera.stream} style:height={videoHeight == null ? undefined : `${videoHeight}px`} muted autoplay playsinline></video>
+              <span class="video-countdown">{compressingVideo ? m.video_compressing() : `0:${videoSecondsLeft.toString().padStart(2, '0')}`}</span>
+            </div>
+          {:else if compressingVideo}
+            <p class="video-hint" in:mediaIn out:crossfade>{m.video_compressing()}</p>
+          {:else}
+            <p class="video-hint" in:mediaIn out:crossfade>{m.video_recording_hint()}</p>
+          {/if}
         </div>
       {/if}
       </div>
@@ -2433,8 +2457,8 @@
      player. The list wrapper is .recording-list either way - the gap and the column are the
      same, and a second class with the same rules would only drift. */
   .video-row { display: flex; align-items: flex-start; gap: var(--space-2); }
-  .video-hint { margin: 0 0 var(--space-3); color: var(--text-2); font-size: 0.85rem; }
-  .video-preview { position: relative; margin-bottom: var(--space-3); }
+  .video-hint { margin: var(--space-3) 0 0; color: var(--text-2); font-size: 0.85rem; }
+  .video-preview { position: relative; margin-top: var(--space-3); }
   .video-preview video {
     /* A fixed height, not the shared rule's max-height alone: until the
        stream reports its size the element is 150px tall, and the preview

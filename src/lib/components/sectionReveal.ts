@@ -23,12 +23,13 @@ export function revealTravel({ sectionBottom, regionTop, regionBottom, anchorTop
   return Math.max(0, Math.min(overflow, room));
 }
 
-/** The height `part` of `section` may take for the whole section to fit
-    inside `region` with the follow's margins: on a short screen the editor's
-    scroll pane can be shorter than a 40vh preview plus its Stop button. */
-export function fitHeight(section: HTMLElement, region: HTMLElement, part: HTMLElement): number {
-  const rest = section.getBoundingClientRect().height - part.getBoundingClientRect().height;
-  return region.clientHeight - KEEP - GAP - rest;
+/** The height `part` may take for everything from `top` down to it, and
+    it, to fit inside `region` with the follow's margins: on a short screen
+    the editor's scroll pane can be shorter than a 40vh preview plus the
+    Record button over it. */
+export function fitHeight(top: HTMLElement, region: HTMLElement, part: HTMLElement): number {
+  const above = part.getBoundingClientRect().top - top.getBoundingClientRect().top;
+  return region.clientHeight - KEEP - GAP - above;
 }
 
 /** Follows `section` open inside `region` until its animations finish,
