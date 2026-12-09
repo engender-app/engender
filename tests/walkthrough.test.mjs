@@ -110,13 +110,24 @@ const page = await (await browser.newContext({ viewport: { width: 440, height: 9
    milliseconds, which no person manages, is cancelled by that back (net::ERR_ABORTED). So
    every goto first waits for the sheet's entry to be gone; a sheet still in its exit
    transition is in the DOM but no longer owns it. At most 2 s, after which it goes ahead as
-   before, which is also what a flow that leaves with a sheet really open pays. */
+   before, which is also what a flow that leaves with a sheet really open pays.
+
+   The entry is known by its Navigation API key, recorded when the cover is pushed, and not by
+   the cover's marker in history.state: a screen that leaves with replaceState while its sheet
+   is closing (deleting an appointment replaces the editor with the list) writes over the
+   marker, and the back that takes the entry off still comes. */
+await page.addInitScript(() => {
+  const covers = new Set();
+  const push = history.pushState.bind(history);
+  history.pushState = (state, ...rest) => {
+    push(state, ...rest);
+    if (state && typeof state === 'object' && 'engender:overlay' in state) covers.add(navigation.currentEntry.key);
+  };
+  window.__onCoverEntry = () => covers.has(navigation.currentEntry?.key);
+});
 const gotoNow = page.goto.bind(page);
 page.goto = async (...args) => {
-  await page.waitForFunction(
-    () => !(history.state && typeof history.state === 'object' && 'engender:overlay' in history.state),
-    null, { timeout: 2000 }
-  ).catch(() => {});
+  await page.waitForFunction(() => !window.__onCoverEntry?.(), null, { timeout: 2000 }).catch(() => {});
   return gotoNow(...args);
 };
 const errors = [];
