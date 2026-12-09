@@ -944,6 +944,12 @@
     try {
       await toTop();
       steppingBack = ENTRY_STEPS.indexOf(next) < ENTRY_STEPS.indexOf(step);
+      /* The hidden step goes in an update of its own: an each item whose outro ends at
+         once, leaving in the same update as one with a timed outro, is never destroyed
+         (Svelte 5.57's pause_effects waits on it forever). */
+      aheadStep = null;
+      flushSync();
+      stageGen++;
       step = next;
       await tick();
       /* The step's heading takes the focus, as a screen's does on arrival,
@@ -959,14 +965,45 @@
      part of the step change - the step, the heading on the field, the way on under the
      finish control and the scroll to the top - follows the gesture's progress through the
      motion a tap on Back plays ($lib/motion/entryStep). Releasing settles it forward from
-     there and then swaps the real steps with nothing left to move; cancelling settles it
-     back and takes the drawing away. The real second step stays the real one until the
-     swap, so a cancel leaves it exactly as it was. */
+     there and keeps the drawn step as the real one, with nothing left to move; cancelling
+     settles it back and hides the drawing again. The real second step stays the real one
+     until the release, so a cancel leaves it exactly as it was. */
   let scrub: StepScrub | undefined;
-  let previewStep = $state<HTMLElement | undefined>();
   let leavingStepEl: HTMLElement | undefined;
   /** The step drawn under the gesture: the one Back leads to. */
   let previewTarget = $state<EntryStep>('today');
+
+  /* The step Back leads to is mounted ahead, hidden and inert, once a step change has
+     finished and the page is idle, so the gesture draws it without mounting anything and
+     its release keeps that node as the real step. A tap on the way on or on Back plays
+     both sides' own motion instead: it lets the hidden step go and bumps `stageGen`, so
+     the step it lands on is a new mount with its own intro. */
+  let aheadStep = $state<EntryStep | null>(null);
+  let stageGen = $state(0);
+  let stage = $derived([
+    ...(aheadStep && aheadStep !== step ? [{ key: `${aheadStep}:${stageGen}`, name: aheadStep, ahead: true }] : []),
+    { key: `${step}:${stageGen}`, name: step, ahead: false }
+  ]);
+  $effect(() => {
+    const want = stepped ? stepBehind : null;
+    if (want === aheadStep) return;
+    if (want === null) {
+      aheadStep = null;
+      return;
+    }
+    let idle = 0;
+    const timer = setTimeout(() => {
+      const mount = () => {
+        if (!stepping) aheadStep = want;
+      };
+      if ('requestIdleCallback' in window) idle = requestIdleCallback(mount, { timeout: 1000 });
+      else mount();
+    }, motionDuration('--dur-med'));
+    return () => {
+      clearTimeout(timer);
+      if (idle) cancelIdleCallback(idle);
+    };
+  });
 
   function beginPreview(): boolean {
     if (!canStepBack() || stepping || previewing || saving) return false;
@@ -975,9 +1012,12 @@
     /* The way on opens under the gesture only when the step being left is
        the last, which has none; every other step has one already. */
     const wayOnArrives = nextStep(shown, step) === null;
+    // Mounted ahead by now, unless the gesture came first.
+    aheadStep = previewTarget;
     previewing = true;
-    // The drawing goes in and is placed at its start before anything paints.
+    // The drawing shows and is placed at its start before anything paints.
     flushSync();
+    const previewStep = stepScreen?.querySelector<HTMLElement>('[data-entry-step-preview]');
     const leavingStep = stepScreen?.querySelector<HTMLElement>(`[data-entry-step="${step}"]`);
     leavingStepEl = leavingStep ?? undefined;
     const leavingHeading = document.querySelector<HTMLElement>('[data-step-heading]:not([data-step-heading-preview])');
@@ -1020,9 +1060,8 @@
     // The swap and the styles coming off land in one frame: every part is
     // at rest where the real element now stands.
     flushSync();
-    // The leaving step stays in the page until its outro ends, and by now
-    // its own keyed block draws the step Back led to in it. The scrub kept
-    // it invisible; taking the scrub's styles off must not show it again.
+    // The leaving step stays in the page until its outro ends. The scrub
+    // kept it invisible; taking the scrub's styles off must not show it again.
     if (to === 1 && leavingStepEl?.isConnected) leavingStepEl.style.display = 'none';
     leavingStepEl = undefined;
     drawn.clear();
@@ -1777,30 +1816,18 @@
          share it for the length of the change and nothing under them moves
          ($lib/motion/entryStep). -->
     <div class="entry-stage">
-      {#if previewing}
-        <div class="entry-step" data-entry-step-preview inert aria-hidden="true" bind:this={previewStep}>
-          {#if previewTarget === 'today'}
-            <EntryFirstStep
-              mood={entryDraft.mood}
-              {dims}
-              values={entryDraft.dims}
-              saving={false}
-              onMood={() => {}}
-              onDim={() => {}}
-            />
-          {:else}
-            {@render laterStep(previewTarget)}
-          {/if}
-        </div>
-      {/if}
-      {#key step}
+      {#each stage as part (part.key)}
         <div
           class="entry-step"
-          data-entry-step={step}
-          in:stepTravel={{ back: steppingBack, instant: instantStep }}
-          out:stepTravel={{ back: steppingBack, instant: instantStep }}
+          data-entry-step={part.ahead ? undefined : part.name}
+          data-entry-step-preview={part.ahead && previewing ? '' : undefined}
+          data-entry-step-ahead={part.ahead && !previewing ? '' : undefined}
+          inert={part.ahead}
+          aria-hidden={part.ahead ? 'true' : undefined}
+          in:stepTravel={{ back: steppingBack, instant: instantStep || part.ahead }}
+          out:stepTravel={{ back: steppingBack, instant: instantStep || part.ahead }}
         >
-          {#if step === 'today'}
+          {#if part.name === 'today'}
             <EntryFirstStep
               mood={entryDraft.mood}
               {dims}
@@ -1811,10 +1838,10 @@
               bind:faces={moodsEl}
             />
           {:else}
-            {@render laterStep(step)}
+            {@render laterStep(part.name)}
           {/if}
         </div>
-      {/key}
+      {/each}
     </div>
   {:else}
     {@render theRest()}
@@ -2005,6 +2032,15 @@
   .entry-step {
     grid-area: 1 / 1;
     min-width: 0;
+  }
+  /* The step Back leads to, mounted ahead: laid out at the step's width but
+     with no height, so the stage, the scroll and the focus stay the shown
+     step's. */
+  .entry-step[data-entry-step-ahead] {
+    visibility: hidden;
+    height: 0;
+    min-height: 0;
+    overflow: clip;
   }
   /* The screen's floor between blocks (app.css, `.screen > *`), one level
      further down because a step wraps its blocks. Written unscoped at the

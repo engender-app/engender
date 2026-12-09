@@ -467,7 +467,9 @@ async function backGestures(): Promise<{
   const settledOn = (step: string) => until(() => {
     const left = stepBackLeftover(target);
     return left.steps.length === 1 && left.steps[0] === step && left.previews === 0 ? true : null;
-  }, `the ${step} step at rest`);
+  }, `the ${step} step at rest`).catch((error) => {
+    throw new Error(`${error.message}; the stage holds ${JSON.stringify(stepBackLeftover(target))}`);
+  });
   const ahead = () => within(() => target.querySelector<HTMLElement>('[data-entry-step-ahead]'), 3000);
   const gesture = async (release: 'commit' | 'cancel', from: string, to: string): Promise<StepBackCase> => {
     added = 0;
