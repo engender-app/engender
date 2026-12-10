@@ -19,15 +19,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/* Auckland in December is 23 hours ahead of Honolulu, so for the hour after
+   Honolulu's midnight (10:00 to 11:00 UTC) both are on the same date. The
+   clock is pinned outside that hour. */
 it('formats the local day in the zone the device is in now', () => {
-  process.env.TZ = 'Pacific/Honolulu';
-  const day = todayEpochDay();
-  const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' };
-  const first = fmtDay(day, opts);
-  process.env.TZ = 'Pacific/Auckland';
-  const next = todayEpochDay();
-  expect(next).toBe(day + 1);
-  expect(fmtDay(next, opts)).not.toBe(first);
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date('2026-12-08T20:00:00Z'));
+    process.env.TZ = 'Pacific/Honolulu';
+    const day = todayEpochDay();
+    const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' };
+    const first = fmtDay(day, opts);
+    process.env.TZ = 'Pacific/Auckland';
+    const next = todayEpochDay();
+    expect(next).toBe(day + 1);
+    expect(fmtDay(next, opts)).not.toBe(first);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 /* zoneKey() keys the formatter cache, and it used to build an Intl.DateTimeFormat() of its own
