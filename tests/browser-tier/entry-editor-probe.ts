@@ -479,6 +479,7 @@ async function backGestures(): Promise<{
   aheadHidden: { inert: boolean; ariaHidden: boolean; visibility: string; height: number; focusable: boolean; stageHeightIsStep: boolean } | null;
   aheadMountKept: { scrolled: boolean; scroll: boolean; focus: boolean };
   commit: StepBackCase;
+  adoptedLeavesAsAStep: boolean;
   cancel: StepBackCase;
   backKey: { mountsTotal: number; after: StepBackLeftover };
 }> {
@@ -574,7 +575,12 @@ async function backGestures(): Promise<{
     };
     const commit = await gesture('commit', 'writing', 'body');
 
-    await toTheRest(target);
+    // A tap away from the step a commit kept plays that step's own outro; it never
+    // goes back to being the hidden step.
+    target.querySelector<HTMLButtonElement>('[data-entry-continue]')!.click();
+    await until(() => target.querySelector('[data-entry-step="writing"]'), 'the last step arriving');
+    const adoptedLeavesAsAStep = !!target.querySelector('[data-entry-step="body"]') && !target.querySelector('[data-entry-step-ahead="body"]');
+    await settledOn('writing');
     await ahead('body');
     const cancel = await gesture('cancel', 'writing', 'body');
 
@@ -585,7 +591,7 @@ async function backGestures(): Promise<{
     const backKey = { mountsTotal: added, after: stepBackLeftover(target) };
     return {
       aheadOnTheWeb, aheadOnceConnected, tapKeepsHidden, nothingAheadOnAnEarlierStep, fromAnEarlierStep,
-      aheadHidden, aheadMountKept, commit, cancel, backKey
+      aheadHidden, aheadMountKept, commit, adoptedLeavesAsAStep, cancel, backKey
     };
   } finally {
     disconnect?.();

@@ -1074,8 +1074,10 @@
     instantStep = true;
     if (to === 1) {
       steppingBack = true;
-      // The drawn step becomes the shown one, by key, with no mount.
+      // The drawn step becomes the shown one, by key, with no mount, and stops being the
+      // hidden one: kept there, the next tap's new key would hide it rather than play its outro.
       if (ahead) shownKey = ahead.key;
+      ahead = null;
       step = previewTarget;
     }
     previewing = false;
