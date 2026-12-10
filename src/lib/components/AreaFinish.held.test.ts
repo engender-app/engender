@@ -1,6 +1,6 @@
 /* The finish row's release from `held` is a fade in place, and only a fade: no movement. So
    reduced motion substitutes a crossfade over --dur-crossfade rather than dropping it to an
-   instant cut (DIRECTION.md, Motion, "Substitute, never delete"). Node cannot mount the
+   instant cut, which would paint the row at full opacity in one frame. Node cannot mount the
    component, so this reads its source. */
 
 import { readFileSync } from 'node:fs';
