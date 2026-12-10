@@ -498,7 +498,7 @@
 
   <Sheet busy={addWrite.busy} open={adding !== null} title={m.ph_add()} onClose={() => (adding = null)}>
     {#if adding}
-      <h3>{adding.length === 1 ? m.photo_day_prompt_title() : m.ph_add_day_title_many()}</h3>
+      <h3>{adding.length === 1 ? m.photo_day_prompt_title() : m.ph_add_day_title_several()}</h3>
       <p class="muted small" style="margin-bottom:var(--space-4)">{m.ph_add_day_hint()}</p>
       <Field label={m.day_label()} id="photos-add-day">
         {#snippet children(id)}

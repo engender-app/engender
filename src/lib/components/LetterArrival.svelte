@@ -41,10 +41,16 @@
   let opened = $state(false);
   let frame: HTMLElement | null = $state(null);
 
+  /* The screen behind shows again from the blind's first closing frame, so its
+     loops play on from there rather than from the node's removal. */
+  let uncoverBackground: (() => void) | null = null;
+
   function holdArrival(node: HTMLElement) {
     const unhost = hostAppOverlay(node);
     const release = lockBackground(node);
+    uncoverBackground = release.uncover;
     return () => {
+      uncoverBackground = null;
       release();
       unhost();
     };
@@ -73,6 +79,7 @@
   class="letter-arrival"
   data-letter-arrival={letter.id}
   transition:blind
+  onoutrostart={() => uncoverBackground?.()}
   {@attach holdArrival}
 >
   <section

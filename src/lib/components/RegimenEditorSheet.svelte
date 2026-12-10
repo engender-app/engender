@@ -75,7 +75,7 @@
   const longDay = (epochDay: number) => fmtDay(epochDay, { day: 'numeric', month: 'long', year: 'numeric' });
 
   const episodeClassLabel = (drugClass: DrugClass) =>
-    drugClass === 'hrt' ? m.regimen_class_hrt() : m.regimen_class_other();
+    drugClass === 'hrt' ? m.regimen_class_hrt() : m.regimen_class_misc();
 
   /* The schedule and the pauses belong to an episode, so they are edited
      here beside it rather than on the dose log: the log holds events, this

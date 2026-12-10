@@ -2086,7 +2086,6 @@ html[data-a11y-motion='reduce'] .fan-flight { display: none; }
   animation:
     ring-in var(--dur-authored) cubic-bezier(0.2, 0.7, 0.3, 1) var(--in-delay) both,
     breathe var(--dur-breathe) ease-in-out var(--breathe-delay) infinite;
-  animation-play-state: running, var(--sun-breathe-state, running);
 }
 @keyframes ring-in {
   from { scale: 0; }
@@ -2109,7 +2108,6 @@ html[data-a11y-motion='reduce'] .fan-flight { display: none; }
      what breathe ends on is the identity scale written out. */
   transform: scale(1) translate(-50%, -50%);
   animation: breathe var(--dur-breathe) ease-in-out var(--breathe-delay) infinite;
-  animation-play-state: var(--sun-breathe-state, running);
 }
 /* MO-001: the global reduce rule clamps every animation's duration to 1ms,
    which turns breathe's infinite loop into a restart-every-millisecond
@@ -2286,7 +2284,8 @@ html[data-a11y-motion='reduce'] .pin-wait { visibility: hidden; transition: none
    20 under the pad rather than sitting against it. Where the wait's own rail is between
    them the rail takes that 20 and the line closes up to 12 behind it, so the pair still
    reads as one answer rather than as two things under the pad. */
-.pin-status { display: grid; align-items: center; min-height: calc(var(--text-sm) * var(--leading-body)); text-align: center; color: var(--danger); margin: var(--space-5) 0 var(--space-3); }
+/* Centred, so the reading measure (app.css) is lifted: it would pull the line off centre. */
+.pin-status { max-inline-size: none; display: grid; align-items: center; min-height: calc(var(--text-sm) * var(--leading-body)); text-align: center; color: var(--danger); margin: var(--space-5) 0 var(--space-3); }
 .pin-status > span { grid-area: 1 / 1; }
 
 /* A failed reset, inside the sheet that asked for it. Spaced by padding rather than margin, so the line's own disclose

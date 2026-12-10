@@ -13,6 +13,7 @@
    a token is an Android type as much as a content:// URI is. */
 
 import { chooseFiles } from '../fileDialog';
+import { takeWebcamPhoto } from '../../stores/webcamPhoto.svelte';
 import { isNative } from '../../platform';
 import { nativePhotos } from './native-bridge';
 import { PhotoChannelTimeoutError } from './channel-timeout';
@@ -322,7 +323,11 @@ export function cameraPhotoPicker(options?: PickerOptions): PhotoPicker {
         }, true);
       }
 
-      return pickOneFile('image/*', { capture: 'environment' });
+      /* The web takes the shot with the webcam in the page (ADR-0033); a file
+         input's `capture` hint opened a file dialog on a desktop. */
+      const shot = await takeWebcamPhoto();
+      if (shot === 'file') return pickOneFile('image/*');
+      return shot ? [shot] : [];
     }
   };
 }

@@ -140,7 +140,8 @@ try {
     else fail('the language switch rebuilds the journal in Polish and keeps the theme', JSON.stringify({ polish, theme }));
 
     await page.locator('[data-reset-demo]').click();
-    await page.waitForURL(`${base}/`);
+    // Start over writes the whole fixture again before it lands on Home: about 30 s on a CI runner.
+    await page.waitForURL(`${base}/`, { timeout: 60000 });
     await page.waitForFunction(() => document.querySelector('[data-home-hello]')?.textContent?.includes('Nina') && !document.querySelector('[data-demo-busy]'), null, { timeout: 60000 });
     ok('Start over returns to Home on Nina\'s journal');
     await everyAreaFilled('Start over');

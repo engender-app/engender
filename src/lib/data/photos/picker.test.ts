@@ -19,6 +19,10 @@ vi.mock('./native-bridge.ts', () => ({
   }
 }));
 
+vi.mock('../../stores/webcamPhoto.svelte', () => ({
+  takeWebcamPhoto: vi.fn()
+}));
+
 vi.mock('./android-pick-channel.ts', () => ({
   readPickedOverChannel: vi.fn()
 }));
@@ -28,6 +32,7 @@ import { isNative } from '../../platform.ts';
 import { nativePhotos } from './native-bridge.ts';
 import { PhotoChannelTimeoutError } from './channel-timeout';
 import { readPickedOverChannel } from './android-pick-channel.ts';
+import { takeWebcamPhoto } from '../../stores/webcamPhoto.svelte';
 import {
   CameraDeniedError,
   PickDeferredError,
@@ -377,38 +382,38 @@ describe('cameraPhotoPicker', () => {
     await expect(cameraPhotoPicker().pick()).rejects.toBe(failure);
   });
 
-  test('opens the file input with a camera capture hint on the web', async () => {
+  /* The web takes the shot with the webcam in the page: a `capture` file
+     input opened a file dialog on a desktop. */
+  test('takes the shot with the webcam on the web, never a file input', async () => {
     vi.mocked(isNative).mockReturnValue(false);
-    vi.mocked(chooseFiles).mockResolvedValue([
-      {
-        arrayBuffer: async () => new Uint8Array([7]).buffer
-      }
-    ] as File[]);
+    vi.mocked(takeWebcamPhoto).mockResolvedValue(new Uint8Array([7]));
 
     const picked = await cameraPhotoPicker().pick();
 
     expect(picked).toEqual([new Uint8Array([7])]);
-    expect(vi.mocked(chooseFiles)).toHaveBeenCalledWith('image/*', { capture: 'environment' });
+    expect(vi.mocked(chooseFiles)).not.toHaveBeenCalled();
     expect(vi.mocked(nativePhotos.captureImage)).not.toHaveBeenCalled();
   });
 
-  test('returns nothing if the web file dialog is dismissed', async () => {
+  test('returns nothing if the webcam sheet is closed', async () => {
     vi.mocked(isNative).mockReturnValue(false);
-    vi.mocked(chooseFiles).mockResolvedValue([]);
+    vi.mocked(takeWebcamPhoto).mockResolvedValue(null);
 
-    const picked = await cameraPhotoPicker().pick();
-
-    expect(picked).toEqual([]);
+    expect(await cameraPhotoPicker().pick()).toEqual([]);
+    expect(vi.mocked(chooseFiles)).not.toHaveBeenCalled();
   });
 
-  test('refuses a shot over the ceiling without reading it', async () => {
+  /* No camera, or a refusal: the sheet offers a file, picked as any other. */
+  test('picks a file when the webcam sheet offers one, refusing one over the ceiling unread', async () => {
     vi.mocked(isNative).mockReturnValue(false);
+    vi.mocked(takeWebcamPhoto).mockResolvedValue('file');
     const oversized = fakeFile(PHOTO_SIZE_CEILING + 1);
     vi.mocked(chooseFiles).mockResolvedValue([oversized]);
 
     await expect(cameraPhotoPicker().pick()).rejects.toMatchObject({
       constructor: PhotoTooLargeError,
     });
+    expect(vi.mocked(chooseFiles)).toHaveBeenCalledWith('image/*');
     expect(oversized.arrayBuffer).not.toHaveBeenCalled();
   });
 });

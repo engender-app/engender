@@ -96,7 +96,7 @@
     <div class="adopt-stats" data-adopt-stats>
       <div class="adopt-stat-row">
         <span class="adopt-stat-icon"><Icon name="clock" size={18} /></span>
-        <span class="adopt-stat-text" data-adopt-duration>{m.tryout_adopt_duration({ days: m.n_days({ n: durationDays }) })}</span>
+        <span class="adopt-stat-text" data-adopt-duration>{m.tryout_adopt_duration({ days: m.n_days({ count: durationDays }) })}</span>
       </div>
       {#if majorityMood !== null}
         <div class="adopt-stat-row" data-adopt-majority-mood>

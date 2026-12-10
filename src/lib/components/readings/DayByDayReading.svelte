@@ -94,7 +94,7 @@
       return {
         key: standing.key,
         name: metric?.name ?? standing.key,
-        note: m.n_days({ n: standing.days }),
+        note: m.n_days({ count: standing.days }),
         /* Leave an unlogged scale blank. */
         value: standing.value === null ? '' : nativeValue(standing.key, standing.value),
         amount: standing.share

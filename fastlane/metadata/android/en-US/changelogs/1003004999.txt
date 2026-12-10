@@ -1,0 +1,1 @@
+Video notes come from your camera app, and a clip over a minute is cut to its first minute instead of refused. The app is half the size, fits a tablet in portrait, and moves between screens and entry steps more smoothly.

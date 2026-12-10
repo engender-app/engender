@@ -33,5 +33,8 @@
     font-size: var(--text-sm);
     text-align: center;
     text-wrap: balance;
+    /* The card's own block, centred in it: the reading measure (app.css) would narrow the
+       block and pull the line off centre. */
+    max-inline-size: none;
   }
 </style>

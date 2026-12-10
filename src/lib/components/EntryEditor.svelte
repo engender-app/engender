@@ -36,8 +36,11 @@
   import { claimPendingPhotos, pickPhotos, type ReferencePhoto } from '$lib/stores/photoPicking';
   import { photoReview } from '$lib/stores/photoReview.svelte';
   import { pickRecording, startRecording, type ActiveRecording } from '$lib/stores/voiceRecording';
-  import { pickVideo, startVideoRecording, type ActiveVideoRecording } from '$lib/stores/videoRecording';
+  import { claimVideo, startVideoRecording, takeVideo, VideoDeferredError, type ActiveVideoRecording, type CameraRefusal, type VideoSource } from '$lib/stores/videoRecording';
   import { VIDEO_MAX_DURATION_MS } from '$lib/data/videoNotes/limits';
+  import { isNative } from '$lib/platform';
+  import { claimPending, holdPending } from '$lib/stores/pendingPick';
+  import { isSessionLocked } from '$lib/stores/lock.svelte';
   import { prefs } from '$lib/data/prefs/store.svelte';
   import { toast } from '$lib/stores/toasts.svelte';
   import { spaceShortage } from '$lib/data/spaceShortage';
@@ -77,10 +80,11 @@
   import { moodToApply } from '$lib/components/seedMoodArrival';
   import { cssPart, footContinue, stepScrub, stepTravel } from '$lib/motion/entryStep';
   import type { ScrubPart, StepScrub } from '$lib/motion/entryStep';
-  import { armStepPreview, registerStepBack } from '$lib/navigation/stepBack';
+  import { whenIdle } from '$lib/idle';
+  import { armStepPreview, onStepPreviewDrawable, registerStepBack } from '$lib/navigation/stepBack';
   import { focusNamedTarget } from '$lib/navigation/arrivalFocus';
   import { collapse, crossfade, disclose, discloseWidth, resize } from '$lib/motion/reveal';
-  import { EASE_OUT, motionDuration, scrollBehavior } from '$lib/motion/tokens';
+  import { crossfadeDuration, EASE_OUT, fadeOnly, isReducedMotion, motionDuration, scrollBehavior } from '$lib/motion/tokens';
   import { vocabulary } from '$lib/data/vocabulary/vocabulary';
 
   let {
@@ -198,7 +202,7 @@
   let revealFromAddress = entryId == null && openSection ? openSection : null;
   $effect(() => {
     if (!revealFromAddress || !stepScreen || entryDraft.openSection !== revealFromAddress) return;
-    const section = stepScreen.querySelector<HTMLElement>(`[data-editor-section="${revealFromAddress}"]`);
+    const section = shownPart()?.querySelector<HTMLElement>(`[data-editor-section="${revealFromAddress}"]`);
     if (!section) return;
     revealFromAddress = null;
     const region = stepScreen.closest<HTMLElement>('[data-app-scroll-region]');
@@ -417,29 +421,43 @@
      tapped, and a section that scrolled its own chip away would be a
      section with no visible way to close it. */
   function revealSection(section: EntrySection) {
-    const sectionEl = stepScreen?.querySelector<HTMLElement>(`[data-editor-section="${section}"]`);
-    const chipRow = stepScreen?.querySelector<HTMLElement>(`[data-section-chip="${section}"]`)?.parentElement;
+    const sectionEl = shownPart()?.querySelector<HTMLElement>(`[data-editor-section="${section}"]`);
+    const chipRow = shownPart()?.querySelector<HTMLElement>(`[data-section-chip="${section}"]`)?.parentElement;
     const region = stepScreen?.closest<HTMLElement>('[data-app-scroll-region]');
     if (!sectionEl || !region || !chipRow) return;
     followReveal(sectionEl, region, chipRow);
   }
 
-  /** The live preview opens above the Record button that was just tapped,
-      so on a short screen it opened below the fold and the person had to
-      scroll to see themselves. The preview and Stop are what must be on
-      screen now, not the chip row above them, so the follow is anchored on
-      the section; and where the editor's pane is shorter than a 40vh
-      preview plus Stop (248px against 347 at 360x640), the preview is
-      sized to the pane. Set before the first paint, while mediaIn still
-      holds it at nil, so it never shows at one height and then another. */
-  function revealVideo() {
+  /** The web's live preview opens under the Record button that was just
+      tapped, so the button stays under the finger as Stop and stays on
+      screen: the follow keeps the controls in view, and where the pane is
+      shorter than a 40vh preview plus the controls, the preview is sized to
+      the pane. Measured against the hint it replaces, before it mounts. */
+  function videoPreviewHeight(): number | null {
     const sectionEl = stepScreen?.querySelector<HTMLElement>('[data-editor-section="video"]');
     const region = stepScreen?.closest<HTMLElement>('[data-app-scroll-region]');
-    const video = sectionEl?.querySelector<HTMLElement>('.video-preview video');
-    if (!sectionEl || !region || !video) return;
-    const fit = fitHeight(sectionEl, region, video);
-    if (fit < video.getBoundingClientRect().height) video.style.height = `${Math.max(VIDEO_MIN_HEIGHT, fit)}px`;
-    followReveal(sectionEl, region, sectionEl);
+    const controls = sectionEl?.querySelector<HTMLElement>('.photo-row');
+    const hint = sectionEl?.querySelector<HTMLElement>('.video-hint');
+    if (!region || !controls || !hint) return null;
+    const fit = fitHeight(controls, region, hint);
+    return fit < innerHeight * 0.4 ? Math.max(VIDEO_MIN_HEIGHT, fit) : null;
+  }
+
+  /* Follows the media surface rather than the section: the section is at its
+     full height in the frame the preview mounts, and the surface is what
+     travels to it (`resize`). */
+  function revealVideo() {
+    const media = stepScreen?.querySelector<HTMLElement>('.editor-media');
+    const controls = media?.querySelector<HTMLElement>('[data-editor-section="video"] .photo-row');
+    const region = stepScreen?.closest<HTMLElement>('[data-app-scroll-region]');
+    if (media && controls && region) followReveal(media, region, controls);
+  }
+
+  /* The preview arrives whole and is uncovered by the surface's edge as it
+     grows; under reduced motion the surface cuts to its height, so the
+     preview fades in over --dur-crossfade instead. */
+  function previewIn(_node: Element) {
+    return isReducedMotion() ? fadeOnly(crossfadeDuration()) : { duration: 0 };
   }
 
   /* Contextual Inline Cards */
@@ -633,6 +651,12 @@
   let editorMounted = true;
   onDestroy(() => { editorMounted = false; });
   onMount(() => {
+    const [heldVideo] = claimPending('entry-video', location.pathname)?.tokens ?? [];
+    if (heldVideo) {
+      void claimVideo(heldVideo).then((bytes) => {
+        if (bytes && editorMounted) entryDraft.addVideo(bytes);
+      });
+    }
     void claimPendingPhotos('entry', () => editorMounted).then((photos) => {
       if (editorMounted) queueForDayPrompt(photos);
     });
@@ -724,74 +748,107 @@
     }
   }
 
-  /* The live video capture supplies the preview and countdown. Compressing
-     an oversized note can take another 30 seconds (videoNotes/reencode.ts),
-     so its own flag keeps that wait visible. */
+  /* A video note comes from the system camera app or the device's videos
+     (stores/videoRecording.ts). The trip there leaves the page, and a clip
+     the web has to cut or shrink takes as long as the minute it keeps, so
+     its own flag keeps both visible and refuses a second trip. */
+  let takingVideo = $state(false);
+  let cuttingVideo = $state(false);
+
+  async function addVideo(source: VideoSource) {
+    if (takingVideo) return;
+    takingVideo = true;
+    try {
+      const bytes = await takeVideo(source, isSessionLocked, () => (cuttingVideo = true));
+      if (bytes && editorMounted) entryDraft.addVideo(bytes);
+    } catch (error) {
+      // The lock unmounts this editor: the clip waits for it behind its token.
+      if (error instanceof VideoDeferredError) holdPending('entry-video', location.pathname, [error.token]);
+      else throw error;
+    } finally {
+      takingVideo = false;
+      cuttingVideo = false;
+    }
+  }
+
+  /* On the web the page records from the webcam itself (ADR-0033): the
+     capture control is Record, then Stop, with the live picture under it.
+     The preview stays, its label saying Compressing, until the take is a
+     note, so the surface makes one movement at a time. */
+  const recordsInPage = !isNative();
   let activeVideo = $state<ActiveVideoRecording | null>(null);
   let videoOwner = $state<AbortController | null>(null);
   let videoStarting = false;
-  let videoPending = $derived(videoOwner !== null && activeVideo === null);
+  let previewStream = $state<MediaStream | null>(null);
+  let videoPending = $derived(videoOwner !== null && activeVideo === null && previewStream === null);
   let videoSecondsLeft = $state(0);
-  let compressingVideo = $state(false);
-
+  let videoHeight = $state<number | null>(null);
   const VIDEO_MAX_SECONDS = Math.round(VIDEO_MAX_DURATION_MS / 1000);
   /** Below this a preview is too small to see a face in; a pane that short scrolls instead. */
   const VIDEO_MIN_HEIGHT = 120;
 
+  /* No camera, a refusal or no recorder at all: said plainly, with the file
+     the person can still add. */
+  function offerVideoFile(why: CameraRefusal) {
+    toast(why === 'unsupported' ? m.video_unsupported() : m.camera_failed(), {
+      actionLabel: m.add_a_file(),
+      onAction: () => prepareDraft(() => addVideo('file'))
+    });
+  }
+
   async function finishVideo(active: ActiveVideoRecording, owner: AbortController) {
     activeVideo = null;
-    compressingVideo = true;
+    takingVideo = true;
+    cuttingVideo = true;
     try {
       const bytes = await active.stop();
-      if (!owner.signal.aborted && bytes) entryDraft.addVideo(bytes);
+      if (!owner.signal.aborted && bytes) {
+        entryDraft.addVideo(bytes);
+        /* The preview leaves once the note has finished arriving, not on a
+           clock: leaving while the note still opened its height, the surface
+           dropped the preview's height at once and the page jumped 86px when
+           it went. */
+        await tick();
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const notes = stepScreen?.querySelectorAll('[data-editor-section="video"] .video-row');
+        const note = notes?.[notes.length - 1];
+        await Promise.allSettled(note?.getAnimations().map((animation) => animation.finished) ?? []);
+      }
     } catch (error) {
       console.error('the video note could not be finished', error);
       if (!owner.signal.aborted) toast(m.video_recording_failed());
     } finally {
-      compressingVideo = false;
+      takingVideo = false;
+      cuttingVideo = false;
+      previewStream = null;
       if (videoOwner === owner) videoOwner = null;
     }
   }
 
-  /* The same, for a video, and it borrows the compressing flag: an oversized
-     pick goes through the same real-time re-encode a capture does, so a
-     30-second file takes another 30 seconds and a silent editor would look
-     broken. */
-  async function addVideoFile() {
-    compressingVideo = true;
-    try {
-      const bytes = await pickVideo();
-      if (bytes) entryDraft.addVideo(bytes);
-    } catch (error) {
-      console.error('a video could not be added from a file', error);
-      toast(m.picker_failed());
-    } finally {
-      compressingVideo = false;
-    }
-  }
-
   async function toggleVideo() {
-    if (videoOwner) {
-      if (activeVideo) await finishVideo(activeVideo, videoOwner);
+    if (activeVideo) {
+      if (videoOwner) await finishVideo(activeVideo, videoOwner);
       return;
     }
-    if (compressingVideo) return;
+    if (videoOwner || takingVideo) return;
     const owner = new AbortController();
     videoOwner = owner;
     videoStarting = true;
     try {
-      const started = await startVideoRecording(owner.signal);
+      videoHeight = videoPreviewHeight();
+      const started = await startVideoRecording(owner.signal, offerVideoFile);
       if (!started) return;
       if (owner.signal.aborted) {
         await started.stop();
         return;
       }
       activeVideo = started;
+      previewStream = started.stream;
       videoSecondsLeft = VIDEO_MAX_SECONDS;
       await tick();
       revealVideo();
-      /* The store enforces the cap; the editor collects it through the same
-         owner as a tapped Stop. */
+      /* The store enforces the minute; the editor collects it through the
+         same owner as a tapped Stop. */
       started.capped.then(() => {
         if (activeVideo === started) void finishVideo(started, owner);
       });
@@ -804,20 +861,17 @@
     }
   }
 
-  /* The countdown, which exists only while something is recording - an
-     interval that outlived the capture would keep the editor re-rendering
-     for nothing. */
+  /* The countdown, which exists only while something is recording. */
   $effect(() => {
     if (!activeVideo) return;
-    const tick = setInterval(() => {
+    const timer = setInterval(() => {
       videoSecondsLeft = Math.max(0, videoSecondsLeft - 1);
     }, 1000);
-    return () => clearInterval(tick);
+    return () => clearInterval(timer);
   });
 
-  /* Binds the live stream to the preview element. srcObject cannot be set as
-     an attribute, so it takes an effect rather than markup. */
-  function previewStream(node: HTMLVideoElement, stream: MediaStream) {
+  /* srcObject cannot be set as an attribute, so it takes an action. */
+  function bindStream(node: HTMLVideoElement, stream: MediaStream) {
     node.srcObject = stream;
     return {
       destroy() {
@@ -825,6 +879,18 @@
       }
     };
   }
+
+  /* The capture controls left the page: a take ends the way a tapped Stop
+     does and keeps what was recorded; a camera still waiting on the
+     permission prompt is cancelled, so the stream opens into nothing. */
+  function leaveVideo() {
+    if (activeVideo && videoOwner) void finishVideo(activeVideo, videoOwner);
+    else if (videoStarting) videoOwner?.abort();
+  }
+
+  $effect(() => {
+    if (entryDraft.openSection !== 'video') untrack(leaveVideo);
+  });
 
   // A recording still running when the editor unmounts (navigating away
   // mid-recording) must not leave the microphone or the camera open behind
@@ -838,9 +904,10 @@
     activeVideo = null;
   });
 
-  /* The recorders live on the writing step, and a step change takes their
-     controls out of the page: a take still running would keep the microphone
-     or camera open with nothing on screen to say so. Leaving the step ends
+
+  /* The voice recorder lives on the writing step, and a step change takes
+     its controls out of the page: a take still running would keep the
+     microphone open with nothing on screen to say so. Leaving the step ends
      it the way a tapped Stop does, and keeps what was recorded. A take
      still waiting on the permission prompt is cancelled instead, so the
      stream opens into nothing and is closed at once. */
@@ -851,13 +918,12 @@
     untrack(() => {
       if (activeRecording) void toggleRecording();
       else if (recordingStarting) recordingOwner?.abort();
-      if (activeVideo && videoOwner) void finishVideo(activeVideo, videoOwner);
-      else if (videoStarting) videoOwner?.abort();
+      leaveVideo();
     });
   });
 
   let mediaPreparing = $derived(
-    recordingOwner !== null || videoOwner !== null || compressingVideo ||
+    recordingOwner !== null || takingVideo || videoOwner !== null ||
     dayPromptQueue.length > 0 || entryPhotoReview.photo !== null
   );
   let draftPreparing = $derived(session.preparing);
@@ -871,7 +937,7 @@
       /* The faces live on the first step: from a later one, finishing without
          one takes the person back to them rather than saving a moodless entry. */
       if (stepped && step !== 'today') await goToStep('today');
-      moodsEl?.querySelector<HTMLElement>('[data-mood]')?.focus();
+      faces()?.querySelector<HTMLElement>('[data-mood]')?.focus();
       return;
     }
     let result;
@@ -899,7 +965,7 @@
     if (!stepAhead) return;
     if (step === 'today' && moodMissing) {
       wayOnNotice = m.entry_mood_first();
-      moodsEl?.querySelector<HTMLElement>('[data-mood]')?.focus();
+      faces()?.querySelector<HTMLElement>('[data-mood]')?.focus();
       return;
     }
     wayOnNotice = '';
@@ -913,6 +979,15 @@
   }
 
   let stepScreen = $state<HTMLElement | undefined>();
+  /** The part of the page the person is on: on a new entry the step shown, never one
+      mounted ahead for the back gesture; the whole screen on an entry that exists. */
+  function shownPart(): HTMLElement | undefined {
+    return (stepped ? stepScreen?.querySelector<HTMLElement>(`[data-entry-step="${step}"]`) : stepScreen) ?? undefined;
+  }
+  /** The faces an unmet save focuses: the shown first step's on a new entry, the save row's otherwise. */
+  function faces(): HTMLElement | undefined {
+    return (stepped ? shownPart()?.querySelector<HTMLElement>('[data-first-step-moods]') : moodsEl) ?? undefined;
+  }
   /* The window a step scrolls in where it cannot fit (sixteen scales, a
      big vocabulary): the foot says when more of the step is below it. */
   let stepRegion = $derived(stepScreen?.closest<HTMLElement>('[data-app-scroll-region]') ?? null);
@@ -937,13 +1012,15 @@
     });
   }
 
-  let stepping = false;
+  let stepping = $state(false);
   async function goToStep(next: EntryStep) {
     if (!stepped || step === next || stepping || saving) return;
     stepping = true;
     try {
       await toTop();
       steppingBack = ENTRY_STEPS.indexOf(next) < ENTRY_STEPS.indexOf(step);
+      // A new key: the step a tap lands on is a new mount with its own intro.
+      shownKey = ++stepKeys;
       step = next;
       await tick();
       /* The step's heading takes the focus, as a screen's does on arrival,
@@ -959,14 +1036,59 @@
      part of the step change - the step, the heading on the field, the way on under the
      finish control and the scroll to the top - follows the gesture's progress through the
      motion a tap on Back plays ($lib/motion/entryStep). Releasing settles it forward from
-     there and then swaps the real steps with nothing left to move; cancelling settles it
-     back and takes the drawing away. The real second step stays the real one until the
-     swap, so a cancel leaves it exactly as it was. */
+     there and keeps the drawn step as the real one, with nothing left to move; cancelling
+     settles it back and hides the drawing again. The real second step stays the real one
+     until the release, so a cancel leaves it exactly as it was. */
   let scrub: StepScrub | undefined;
-  let previewStep = $state<HTMLElement | undefined>();
   let leavingStepEl: HTMLElement | undefined;
   /** The step drawn under the gesture: the one Back leads to. */
   let previewTarget = $state<EntryStep>('today');
+
+  /* On the last step, where a gesture can draw it (the Android bridge is connected), the
+     step Back leads to is mounted ahead, hidden and inert, once a step change has finished
+     and the page is idle, so the gesture draws it without mounting anything and its
+     release keeps that node as the real step: the shown step takes the hidden one's key.
+     Only the last step: with a step mounted ahead, every tap to another step cost more
+     style work (about +8 ms to paint on the tablet AVD at 4x, a long frame on most taps),
+     and taps between the earlier steps are far more common than a back gesture there. A
+     gesture from an earlier step mounts the step once, at its start. A tap on the way on
+     or on Back plays both sides' own motion instead, with a new key for the step it lands
+     on, and leaves the hidden step alone.
+
+     The hidden step is only ever replaced or taken away here, when idle, or at the
+     gesture's start: never inside a tap, whose frame it would lengthen, and never in the
+     same update as a tap's timed outro. Svelte up to 5.59.1 never destroys an each item
+     whose outro ends at once when it leaves beside one with a timed outro
+     (sveltejs/svelte#19041). */
+  let stepKeys = 0;
+  let shownKey = $state(0);
+  let ahead = $state<{ name: EntryStep; key: number } | null>(null);
+  let canDrawPreview = $state(false);
+  onMount(() => onStepPreviewDrawable((on) => (canDrawPreview = on)));
+  /* How long a step change runs, read once: reading a motion token forces a style
+     recalculation, and in the effect below that landed in every tap's own work. */
+  let stepChangeMs = 0;
+  onMount(() => (stepChangeMs = motionDuration('--dur-med')));
+  let stage = $derived([
+    ...(ahead && ahead.key !== shownKey ? [{ key: ahead.key, name: ahead.name, ahead: true }] : []),
+    { key: shownKey, name: step, ahead: false }
+  ]);
+  $effect(() => {
+    const toMount = stepped && canDrawPreview && nextStep(shown, step) === null ? stepBehind : null;
+    // One a commit made the shown step is no longer hidden.
+    const hidden = ahead && ahead.key !== shownKey ? ahead.name : null;
+    if (toMount === hidden) return;
+    // A step change in flight reruns this when it ends; one that starts takes the change back.
+    if (stepping) return;
+    let cancelIdle: (() => void) | undefined;
+    const timer = setTimeout(() => {
+      cancelIdle = whenIdle(() => (ahead = toMount ? { name: toMount, key: ++stepKeys } : null));
+    }, stepChangeMs);
+    return () => {
+      clearTimeout(timer);
+      cancelIdle?.();
+    };
+  });
 
   function beginPreview(): boolean {
     if (!canStepBack() || stepping || previewing || saving) return false;
@@ -975,9 +1097,12 @@
     /* The way on opens under the gesture only when the step being left is
        the last, which has none; every other step has one already. */
     const wayOnArrives = nextStep(shown, step) === null;
+    // Mounted ahead by now, unless the gesture came first.
+    if (ahead?.name !== previewTarget) ahead = { name: previewTarget, key: ++stepKeys };
     previewing = true;
-    // The drawing goes in and is placed at its start before anything paints.
+    // The drawing shows and is placed at its start before anything paints.
     flushSync();
+    const previewStep = stepScreen?.querySelector<HTMLElement>('[data-entry-step-preview]');
     const leavingStep = stepScreen?.querySelector<HTMLElement>(`[data-entry-step="${step}"]`);
     leavingStepEl = leavingStep ?? undefined;
     const leavingHeading = document.querySelector<HTMLElement>('[data-step-heading]:not([data-step-heading-preview])');
@@ -1014,15 +1139,18 @@
     instantStep = true;
     if (to === 1) {
       steppingBack = true;
+      // The drawn step becomes the shown one, by key, with no mount, and stops being the
+      // hidden one: kept there, the next tap's new key would hide it rather than play its outro.
+      if (ahead) shownKey = ahead.key;
+      ahead = null;
       step = previewTarget;
     }
     previewing = false;
     // The swap and the styles coming off land in one frame: every part is
     // at rest where the real element now stands.
     flushSync();
-    // The leaving step stays in the page until its outro ends, and by now
-    // its own keyed block draws the step Back led to in it. The scrub kept
-    // it invisible; taking the scrub's styles off must not show it again.
+    // The leaving step stays in the page until its outro ends. The scrub
+    // kept it invisible; taking the scrub's styles off must not show it again.
     if (to === 1 && leavingStepEl?.isConnected) leavingStepEl.style.display = 'none';
     leavingStepEl = undefined;
     drawn.clear();
@@ -1436,40 +1564,58 @@
               {/each}
             </div>
           {/if}
-          {#if activeVideo}
-            <div class="video-preview" in:mediaIn out:crossfade>
-              <!-- Muted: routing the microphone back to the speaker would howl. -->
-              <!-- svelte-ignore a11y_media_has_caption -->
-              <video use:previewStream={activeVideo.stream} muted autoplay playsinline></video>
-              <span class="video-countdown">0:{videoSecondsLeft.toString().padStart(2, '0')}</span>
-            </div>
-          {:else if compressingVideo}
-            <p class="video-hint" in:mediaIn out:crossfade>{m.video_compressing()}</p>
-          {:else}
-            <p class="video-hint" in:mediaIn out:crossfade>{m.video_recording_hint()}</p>
-          {/if}
           <div class="photo-row">
-            <button
-              class="photo-add press"
-              disabled={compressingVideo}
-              aria-disabled={videoPending || compressingVideo}
-              aria-busy={videoPending}
-              aria-label={activeVideo ? m.stop_recording() : m.record()}
-              onclick={() => prepareDraft(toggleVideo)}
-            >
-              <Icon name={activeVideo ? 'stop' : 'video'} size={22} />
-              <span>{activeVideo ? m.stop_recording() : m.record()}</span>
-            </button>
+            {#if recordsInPage}
+              <button
+                class="photo-add press"
+                disabled={takingVideo}
+                aria-disabled={videoPending || takingVideo}
+                aria-busy={videoPending}
+                aria-label={activeVideo ? m.stop_recording() : m.record()}
+                onclick={() => prepareDraft(toggleVideo)}
+              >
+                <Icon name={activeVideo ? 'stop' : 'video'} size={22} />
+                <span>{activeVideo ? m.stop_recording() : m.record()}</span>
+              </button>
+            {:else}
+              <button
+                class="photo-add press"
+                aria-disabled={takingVideo}
+                aria-busy={takingVideo}
+                aria-label={m.video_open_camera()}
+                onclick={() => prepareDraft(() => addVideo('camera'))}
+              >
+                <Icon name="video" size={22} /><span>{m.video_open_camera()}</span>
+              </button>
+            {/if}
             <button
               class="photo-add press"
               data-add-video-file
-              disabled={compressingVideo || videoOwner !== null}
+              disabled={videoOwner !== null}
+              aria-disabled={takingVideo}
               aria-label={m.add()}
-              onclick={() => prepareDraft(addVideoFile)}
+              onclick={() => prepareDraft(() => addVideo('file'))}
             >
               <Icon name="upload" size={22} /><span>{m.add()}</span>
             </button>
           </div>
+          <!-- Under the controls, so Record stays under the finger as Stop and
+               stays on screen, and the picture is uncovered downward by the
+               surface's own edge as it grows. -->
+          {#if previewStream}
+            <!-- It leaves by closing its own height: faded out of the flow, it held
+                 the page's length until it went and the scroll fell 86px in one frame. -->
+            <div class="video-preview" in:previewIn out:collapse>
+              <!-- Muted: routing the microphone back to the speaker would howl. -->
+              <!-- svelte-ignore a11y_media_has_caption -->
+              <video use:bindStream={previewStream} style:height={videoHeight == null ? undefined : `${videoHeight}px`} muted autoplay playsinline></video>
+              <span class="video-countdown">{cuttingVideo ? m.video_compressing() : `${Math.floor(videoSecondsLeft / 60)}:${(videoSecondsLeft % 60).toString().padStart(2, '0')}`}</span>
+            </div>
+          {:else if cuttingVideo}
+            <p class="video-hint" in:mediaIn out:crossfade>{m.video_compressing()}</p>
+          {:else}
+            <p class="video-hint" in:mediaIn out:crossfade>{m.video_recording_hint()}</p>
+          {/if}
         </div>
       {/if}
       </div>
@@ -1777,44 +1923,31 @@
          share it for the length of the change and nothing under them moves
          ($lib/motion/entryStep). -->
     <div class="entry-stage">
-      {#if previewing}
-        <div class="entry-step" data-entry-step-preview inert aria-hidden="true" bind:this={previewStep}>
-          {#if previewTarget === 'today'}
-            <EntryFirstStep
-              mood={entryDraft.mood}
-              {dims}
-              values={entryDraft.dims}
-              saving={false}
-              onMood={() => {}}
-              onDim={() => {}}
-            />
-          {:else}
-            {@render laterStep(previewTarget)}
-          {/if}
-        </div>
-      {/if}
-      {#key step}
+      {#each stage as part (part.key)}
         <div
           class="entry-step"
-          data-entry-step={step}
-          in:stepTravel={{ back: steppingBack, instant: instantStep }}
-          out:stepTravel={{ back: steppingBack, instant: instantStep }}
+          data-entry-step={part.ahead ? undefined : part.name}
+          data-entry-step-preview={part.ahead && previewing ? '' : undefined}
+          data-entry-step-ahead={part.ahead && !previewing ? part.name : undefined}
+          inert={part.ahead}
+          aria-hidden={part.ahead ? 'true' : undefined}
+          in:stepTravel={{ back: steppingBack, instant: instantStep || part.ahead }}
+          out:stepTravel={{ back: steppingBack, instant: instantStep || part.ahead }}
         >
-          {#if step === 'today'}
+          {#if part.name === 'today'}
             <EntryFirstStep
               mood={entryDraft.mood}
               {dims}
               values={entryDraft.dims}
               {saving}
-              onMood={(v) => entryDraft.setMood(v)}
-              onDim={(key, v) => entryDraft.setDim(key, v)}
-              bind:faces={moodsEl}
+              onMood={part.ahead ? () => {} : (v) => entryDraft.setMood(v)}
+              onDim={part.ahead ? () => {} : (key, v) => entryDraft.setDim(key, v)}
             />
           {:else}
-            {@render laterStep(step)}
+            {@render laterStep(part.name)}
           {/if}
         </div>
-      {/key}
+      {/each}
     </div>
   {:else}
     {@render theRest()}
@@ -2005,6 +2138,15 @@
   .entry-step {
     grid-area: 1 / 1;
     min-width: 0;
+  }
+  /* The step Back leads to, mounted ahead: laid out at the step's width but
+     with no height, so the stage, the scroll and the focus stay the shown
+     step's. */
+  .entry-step[data-entry-step-ahead] {
+    visibility: hidden;
+    height: 0;
+    min-height: 0;
+    overflow: clip;
   }
   /* The screen's floor between blocks (app.css, `.screen > *`), one level
      further down because a step wraps its blocks. Written unscoped at the
@@ -2374,26 +2516,22 @@
      player. The list wrapper is .recording-list either way - the gap and the column are the
      same, and a second class with the same rules would only drift. */
   .video-row { display: flex; align-items: flex-start; gap: var(--space-2); }
-  .video-hint { margin: 0 0 var(--space-3); color: var(--text-2); font-size: 0.85rem; }
-  .video-preview { position: relative; margin-bottom: var(--space-3); }
+  .video-hint { margin: var(--space-3) 0 0; color: var(--text-2); font-size: 0.85rem; }
+  .video-preview { position: relative; margin-top: var(--space-3); }
   .video-preview video {
-    /* A fixed height, not the shared rule's max-height alone: until the
-       stream reports its size the element is 150px tall, and the preview
-       grew under the person's eyes a moment after it appeared. The frame is
-       letterboxed inside the box instead. */
-    height: 40vh;
+    width: 100%; height: 40vh;
+    border-radius: var(--r-block);
+    background: #000;
     /* Mirrored, because a preview of your own face that moves the wrong way
-       when you do is disorienting. The recording itself is not flipped - only
-       what the person sees while framing it. Sizing and background are
-       screens.css's .video-note-player, .video-preview video rule, shared
-       with VideoNotePlayer.svelte's own stored-note box on purpose - two
-       rules for one shape would only drift. */
+       when you do is disorienting. The recording itself is not flipped. */
     transform: scaleX(-1);
   }
   .video-countdown {
     position: absolute; top: var(--space-2); right: var(--space-2);
     padding: 2px 8px; border-radius: var(--r-block);
-    background: rgb(0 0 0 / 0.6); color: #fff;
+    /* A label on a picture is a solid strip of the surface (DIRECTION Rule 10). */
+    background: var(--surface); color: var(--text);
     font-size: 0.8rem; font-variant-numeric: tabular-nums;
   }
+
 </style>

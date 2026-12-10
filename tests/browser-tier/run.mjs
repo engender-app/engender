@@ -1112,17 +1112,17 @@ await block('photo journey export', 20, async () => {
 });
 
 // --- the video note re-encode ---------------------------
-await block('video note re-encode', 9, async () => {
+await block('video note re-encode', 10, async () => {
   const r = await load('/video-notes.html', 'video-note-probe');
   if (r.error) throw new Error(r.error);
 
-  if (r.fileName === '11111111-2222-3333-4444-555555555555.webm')
-    ok('a video note is stored under an opaque <uuid>.webm, resolvable on either platform');
-  else fail('a video note is stored under an opaque <uuid>.webm', r.fileName);
+  if (r.fileName === '11111111-2222-3333-4444-555555555555.webm' && r.mp4FileName === '11111111-2222-3333-4444-555555555555.mp4')
+    ok('a video note is stored under an opaque <uuid> named for its container, .webm or .mp4');
+  else fail('a video note is named for its container', `${r.fileName} ${r.mp4FileName}`);
 
   if (r.captured && r.sourceSize > 0)
-    ok(`startVideoRecording() produces a real capture off the fake camera (${(r.sourceSize / 1024) | 0}KB)`);
-  else fail('startVideoRecording() produces a real capture', `captured: ${r.captured}, ${r.sourceSize} bytes`);
+    ok(`the fake camera gives a real clip to work on (${(r.sourceSize / 1024) | 0}KB)`);
+  else fail('the fake camera gives a real clip', `captured: ${r.captured}, ${r.sourceSize} bytes`);
 
   /* A file over the ceiling is compressed further rather than accepted as-is. Size is the
      whole point, so this is the assertion that matters. */
@@ -1168,6 +1168,10 @@ await block('video note re-encode', 9, async () => {
       'the re-encode carries the audio over',
       `source had audio: ${r.sourceHasAudio}, re-encode had audio: ${r.reencodedHasAudio}`
     );
+
+  if (r.cutMs !== null && r.sourceMs > 1500 && r.cutMs <= 1200)
+    ok(`a clip past the limit keeps only what plays before it (${Math.round(r.sourceMs)} ms to ${Math.round(r.cutMs)} ms)`);
+  else fail('the web re-encode cuts at the limit', `${r.sourceMs} ms to ${r.cutMs} ms`);
 
   if (r.undecodableGivesNull)
     ok('and a file the browser cannot decode yields null, so an oversized capture is kept rather than lost');
@@ -2204,8 +2208,8 @@ await block('voice figure', 7, async () => {
 });
 
 await block('entry capture ownership', 14, async () => {
-  // This probe waits for the real 30-second video cap after its other capture cases.
-  const r = await load('/entry-capture.html', 'entry-capture-probe', 60_000);
+  // This probe waits for the real one-minute video cap on the web recorder after its other capture cases.
+  const r = await load('/entry-capture.html', 'entry-capture-probe', 120_000);
   if (r.error) throw new Error(r.error);
   for (const row of r.late) {
     const closed = row.refusal || (row.tracks.length > 0 && row.tracks.every(state => state === 'ended'));
@@ -2229,7 +2233,7 @@ await block('entry capture ownership', 14, async () => {
   if (r.intervals === 0 && r.capTimers === 0) ok('entry capture leaves no countdown or cap timer');
   else fail('entry capture timers stop', JSON.stringify({ intervals: r.intervals, capTimers: r.capTimers }));
   if (r.cap.bytes > 0 && r.cap.tracks.length === 2 && r.cap.tracks.every(state => state === 'ended'))
-    ok('the actual 30-second video cap stops every track and retains capture bytes');
+    ok('the actual one-minute video cap stops every track and retains capture bytes');
   else fail('actual video duration cap', JSON.stringify(r.cap));
 });
 
@@ -2621,6 +2625,51 @@ await block('a step with nothing to show is skipped', 2, async () => {
   };
   eq('the walk skips the body step', v?.steps, ['today', 'marks', 'writing']);
   eq('the progress counts the three steps shown', v?.segments, ['today', 'marks', 'writing']);
+});
+
+/* Android's back gesture between entry steps. Where a gesture can
+   draw it (the Android bridge is connected; never on the web) the step Back leads
+   to is mounted ahead, hidden, inert and out of the layout, so the gesture draws it without
+   mounting anything and the release keeps it as the real step. A commit used to mount the
+   step twice, once for the drawing and once on release; a gesture that starts before the
+   step is mounted ahead mounts it once. Every release, and the Back key, leaves one step,
+   no drawing and no inline motion style. On its own page load (?gesture=1). */
+await block('back gesture mounts the step once', 18, async () => {
+  const previous = page.viewportSize();
+  try {
+    // A short window, so every step is taller than it and a moved scroll would show.
+    await page.setViewportSize({ width: 390, height: 420 });
+    const r = await load('/entry-editor.html?gesture=1', 'entry-editor-probe', 60_000);
+    if (r.error) throw new Error(r.error);
+    const v = r.backGestures;
+    const eq = (label, actual, expected) => {
+      if (JSON.stringify(actual) === JSON.stringify(expected)) ok(label);
+      else fail(label, `got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
+    };
+    eq('on the web, with no bridge to draw a gesture, nothing is mounted ahead', v.aheadOnTheWeb, false);
+    eq('once the bridge connects, the last step mounts the step behind ahead without a step change', v.aheadOnceConnected, true);
+    eq('a tap leaves the hidden step in place until the step it lands on has arrived', v.tapKeepsHidden, true);
+    eq('an earlier step keeps nothing mounted ahead', v.nothingAheadOnAnEarlierStep, true);
+    eq('a gesture from an earlier step mounts the step once, at its start, never twice', v.fromAnEarlierStep && [v.fromAnEarlierStep.aheadAtStart, v.fromAnEarlierStep.began, v.fromAnEarlierStep.mountsTotal], [false, true, 1]);
+    eq('that commit leaves one step, no drawing, no inline styles', v.fromAnEarlierStep?.after, { steps: ['marks'], previews: 0, styled: 0 });
+    eq('that commit takes the focus to the arriving step and leaves the scroll where it was', v.fromAnEarlierStep && [v.fromAnEarlierStep.focus, v.fromAnEarlierStep.scrollKept], ['title', true]);
+    eq('the step Back leads to is mounted ahead: inert, hidden from screen readers, invisible, no height, unfocusable', v.aheadHidden, {
+      inert: true, ariaHidden: true, visibility: 'hidden', height: 0, focusable: false, stageHeightIsStep: true
+    });
+    eq('mounting it ahead moves neither the scroll nor the focus of the shown step', v.aheadMountKept, { scrolled: true, scroll: true, focus: true });
+    eq('a committed gesture from the last step mounts nothing while it runs and nothing on release', v.commit && [v.commit.aheadAtStart, v.commit.began, v.commit.mountsDuring, v.commit.mountsTotal], [true, true, 0, 0]);
+    eq('a commit leaves one step, no drawing, no inline styles', v.commit?.after, { steps: ['body'], previews: 0, styled: 0 });
+    eq('a commit takes the focus to the arriving step and leaves the scroll where it was', v.commit && [v.commit.focus, v.commit.scrollKept], ['title', true]);
+    eq('a tap away from the step a commit kept plays its outro rather than hiding it', v.adoptedLeavesAsAStep, true);
+    eq('a cancelled gesture mounts nothing', v.cancel && [v.cancel.began, v.cancel.mountsDuring, v.cancel.mountsTotal], [true, 0, 0]);
+    eq('a cancel leaves the step it started on, no drawing, no inline styles', v.cancel?.after, { steps: ['writing'], previews: 0, styled: 0 });
+    eq('a cancel keeps the focus and the scroll where they were', v.cancel && [v.cancel.focus, v.cancel.scrollKept], ['kept', true]);
+    // A regression check rather than a fix: the Back key plays its own motion and mounted the step once before too.
+    eq('the Back key mounts the step it plays in once', v.backKey?.mountsTotal, 1);
+    eq('the Back key leaves one step, no drawing, no inline styles', v.backKey?.after, { steps: ['body'], previews: 0, styled: 0 });
+  } finally {
+    await page.setViewportSize(previous ?? { width: 1280, height: 720 });
+  }
 });
 
 /* Box 5: a person who has unticked every scale gets the faces alone on a new entry's first

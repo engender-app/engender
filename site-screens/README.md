@@ -26,7 +26,7 @@ node scripts/site-screens/capture-guide-screens.mjs http://localhost:5199
 They show the built-in demo on 12 October 2026, with a 42-minute binder
 timer and a dose logged that evening. The tour and hero switch the dose panel
 off; the guide keeps both. Both languages use fresh Chromium profiles. The
-tour uses 864 × 1536 WebPs, the crops are 864 px wide and as tall as their
-detail, and the guide and hero use the 390 × 844 phone frame. The hero has
+tour uses 864 × 1536 WebPs, the crops are 864 × 1160 so every Features panel
+is filled, and the guide and hero use the 390 × 844 phone frame. The hero has
 transparent corners so the landing page's background shows through, in light
 and dark.

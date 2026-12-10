@@ -745,7 +745,7 @@
 
   <!-- Keep the reading next to the rail handles. -->
   <p class="span-tl-state" data-span-state-line>
-    {#key spanDates}<span class="span-tl-reading" out:crossfade use:dateFadeIn>{spanDates}{`, ${m.n_days({ n: shownDays })}`}</span>{/key}
+    {#key spanDates}<span class="span-tl-reading" out:crossfade use:dateFadeIn>{spanDates}{`, ${m.n_days({ count: shownDays })}`}</span>{/key}
   </p>
 
   <!-- The one-time hint, gone on the first move of either handle. Under the rail's own

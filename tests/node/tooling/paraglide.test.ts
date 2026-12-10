@@ -9,9 +9,10 @@ import { promises as fsp } from 'node:fs';
 import * as nodeFs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { compileProject, writeOutput } from '@inlang/paraglide-js';
 import { loadProjectFromDirectory } from '@inlang/sdk';
-import messageFormat from '@inlang/plugin-message-format';
+import i18next from '@inlang/plugin-i18next';
 import { afterAll, describe, expect, it } from 'vitest';
 import { compileMessages, paraglide } from '../../../scripts/paraglide.mjs';
 
@@ -58,10 +59,32 @@ const configs = {
 const files = (root: string, sub = ''): string[] => readdirSync(join(root, sub)).flatMap((name) =>
   statSync(join(root, sub, name)).isDirectory() ? files(root, join(sub, name)) : [join(sub, name)]).sort();
 
+describe('a message missing from a locale', () => {
+  // Weblate leaves an untranslated string out of a new language's file.
+  it('renders the base locale text, plural groups included', async () => {
+    const root = join(dir, 'fallback');
+    mkdirSync(join(root, 'project.inlang'), { recursive: true });
+    mkdirSync(join(root, 'messages'));
+    writeFileSync(join(root, 'project.inlang', 'settings.json'), readFileSync('project.inlang/settings.json'));
+    writeFileSync(join(root, 'messages', 'en.json'), JSON.stringify({
+      both: 'Both', only_en: 'Only {{what}}', n_days_one: '{{count}} day', n_days_other: '{{count}} days'
+    }));
+    writeFileSync(join(root, 'messages', 'pl.json'), JSON.stringify({ both: 'Oba' }));
+    const outdir = join(root, 'out');
+    await compileMessages({ project: join(root, 'project.inlang'), outdir, outputStructure: 'message-modules' });
+
+    const m = await import(pathToFileURL(join(outdir, 'messages.js')).href);
+    expect(m.both({}, { locale: 'pl' })).toBe('Oba');
+    expect(m.only_en({ what: 'English' }, { locale: 'pl' })).toBe('Only English');
+    expect(m.n_days({ count: 5 }, { locale: 'pl' })).toBe('5 days');
+    expect(m.n_days({ count: 1 }, { locale: 'pl' })).toBe('1 day');
+  }, 60_000);
+});
+
 describe('the message compiler', () => {
   for (const [name, { upstream: options, ours: compileOurs }] of Object.entries(configs)) {
     it(`matches Paraglide's own compile for ${name}`, async () => {
-      const project = await loadProjectFromDirectory({ path: offline, fs: nodeFs, providePlugins: [messageFormat as never] });
+      const project = await loadProjectFromDirectory({ path: offline, fs: nodeFs, providePlugins: [i18next as never] });
       const upstream = join(dir, name, 'upstream');
       await writeOutput({
         directory: upstream, fs: fsp, cleanDirectory: true,

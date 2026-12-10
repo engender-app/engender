@@ -92,7 +92,7 @@
   /* The erase sheet's backup row says the same (Settings), in the same
      words. */
   let backupLine = $derived(
-    backupAge != null ? m.settings_backup_age({ days: m.n_days({ n: backupAge }) }) : m.settings_backup_none()
+    backupAge != null ? m.settings_backup_age({ days: m.n_days({ count: backupAge }) }) : m.settings_backup_none()
   );
   const IMPORT_MODES = [
     { value: 'merge', title: m.imp_mode_merge, sub: m.imp_merge_note },
@@ -667,10 +667,10 @@
   };
 
   const IMPORT_LOG_KIND_LABEL: Record<string, (n: number) => string> = {
-    entries: (n) => m.n_entries({ n }),
-    tags: (n) => m.imp_log_n_tags({ n }),
-    milestones: (n) => m.imp_log_n_milestones({ n }),
-    attachments: (n) => m.imp_log_n_attachments({ n })
+    entries: (n) => m.n_entries({ count: n }),
+    tags: (n) => m.imp_log_n_tags({ count: n }),
+    milestones: (n) => m.imp_log_n_milestones({ count: n }),
+    attachments: (n) => m.imp_log_n_attachments({ count: n })
   };
 
   function importLogSourceLabel(source: string): string {
@@ -1079,7 +1079,7 @@ The rows stand from the first frame and only their
               ? m.exp_last_backup_never()
               : backupAge === 0
                 ? m.today_status()
-                : m.days_ago({ days: m.n_days({ n: backupAge }) })}
+                : m.days_ago({ days: m.n_days({ count: backupAge }) })}
           {/if}
         </span>
       </span>
@@ -1113,7 +1113,7 @@ The rows stand from the first frame and only their
               ? m.exp_last_verified_never()
               : verifiedAge === 0
                 ? m.today_status()
-                : m.days_ago({ days: m.n_days({ n: verifiedAge }) })}
+                : m.days_ago({ days: m.n_days({ count: verifiedAge }) })}
           {/if}
         </span>
       </span>

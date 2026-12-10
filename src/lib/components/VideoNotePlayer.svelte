@@ -1,5 +1,6 @@
 <script lang="ts">
   import { readVideoNote } from '$lib/stores/voiceFiles';
+  import { videoMimeOf } from '$lib/data/videoNotes/names';
   import { m } from '$lib/paraglide/messages';
   import { wipe } from '$lib/motion/reveal';
   import { fade } from 'svelte/transition';
@@ -59,7 +60,7 @@
           failed = true;
           return;
         }
-        objectUrl = URL.createObjectURL(new Blob([loaded as BlobPart], { type: 'video/webm' }));
+        objectUrl = URL.createObjectURL(new Blob([loaded as BlobPart], { type: videoMimeOf(loaded) }));
         url = objectUrl;
       },
       (error) => {

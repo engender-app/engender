@@ -71,7 +71,7 @@
   $effect(() => {
     const loading = shown === 'loading';
     if (wasLoading === true && !loading && part) {
-      fitReadArrival(part.getAnimations({ subtree: true }));
+      fitReadArrival(part);
       const duration = readRevealDuration('--dur-fast');
       if (duration > 0) {
         const version = revealVersion;

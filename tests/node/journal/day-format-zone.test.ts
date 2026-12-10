@@ -7,7 +7,7 @@ vi.mock('$lib/paraglide/runtime', () => ({ getLocale: () => 'en' }));
 vi.mock('$lib/paraglide/messages', () => ({ m: {} }));
 
 import { fmtDay } from '../../../src/lib/data/dates';
-import { todayEpochDay } from '../../../src/lib/data/epochDay';
+import { todayEpochDay, zoneKey } from '../../../src/lib/data/epochDay';
 
 const realTz = process.env.TZ;
 const restoreTz = () => {
@@ -16,15 +16,62 @@ const restoreTz = () => {
 };
 afterEach(() => {
   restoreTz();
+  vi.unstubAllGlobals();
 });
 
+/* Auckland in December is 23 hours ahead of Honolulu, so for the hour after
+   Honolulu's midnight (10:00 to 11:00 UTC) both are on the same date. The
+   clock is pinned outside that hour. */
 it('formats the local day in the zone the device is in now', () => {
-  process.env.TZ = 'Pacific/Honolulu';
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date('2026-12-08T20:00:00Z'));
+    process.env.TZ = 'Pacific/Honolulu';
+    const day = todayEpochDay();
+    const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' };
+    const first = fmtDay(day, opts);
+    process.env.TZ = 'Pacific/Auckland';
+    const next = todayEpochDay();
+    expect(next).toBe(day + 1);
+    expect(fmtDay(next, opts)).not.toBe(first);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+/* zoneKey() keys the formatter cache, and it used to build an Intl.DateTimeFormat() of its own
+   to read the zone's name: 38.5 us a date against 0.9 us for the cached format it guards, 20 ms
+   of Journal's mount and 33 ms of Photos' at 4x CPU. */
+it('builds no formatter per date it writes', () => {
+  process.env.TZ = 'Europe/Warsaw';
   const day = todayEpochDay();
   const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' };
-  const first = fmtDay(day, opts);
+  fmtDay(day, opts);
+  let built = 0;
+  const Real = Intl.DateTimeFormat;
+  const counted = new Proxy(Real, {
+    apply: (target, self, args) => (built++, Reflect.apply(target, self, args)),
+    construct: (target, args) => (built++, Reflect.construct(target, args))
+  });
+  vi.stubGlobal('Intl', { ...Intl, DateTimeFormat: counted });
+  for (let i = 0; i < 100; i++) fmtDay(day - (i % 3), opts);
+  expect(built).toBe(0);
   process.env.TZ = 'Pacific/Auckland';
-  const next = todayEpochDay();
-  expect(next).toBe(day + 1);
-  expect(fmtDay(next, opts)).not.toBe(first);
+  expect(zoneKey()).toMatch(/^Pacific\/Auckland\|/);
+});
+
+/* With nothing watching the day, a move between two zones on one offset still reaches the
+   key within a second. */
+it('names a zone on the same offset within a second', () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date('2026-12-08T10:00:00Z'));
+    process.env.TZ = 'Europe/Warsaw';
+    expect(zoneKey()).toMatch(/^Europe\/Warsaw\|/);
+    process.env.TZ = 'Europe/Berlin';
+    vi.setSystemTime(new Date('2026-12-08T10:00:01.500Z'));
+    expect(zoneKey()).toMatch(/^Europe\/Berlin\|/);
+  } finally {
+    vi.useRealTimers();
+  }
 });

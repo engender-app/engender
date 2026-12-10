@@ -8,6 +8,43 @@ update, and "none" is a perfectly good answer to any of them. From 1.3.0, every
 release also needs What changed notes in English and Polish in
 `src/lib/whatChanged/notes/<version>.json`, and the tag cannot be cut without them.
 
+## 1.3.4
+
+Video notes on Android now come from the phone's camera app, the way photos
+already do, so the camera's own preview shows what is being recorded. A clip
+longer than a minute used to be refused. The app now keeps its first minute and
+says so, and a video picked from the gallery is cut the same way. On the web,
+Camera and taking a photo use the webcam inside the page. Before, both opened
+a file dialog, which on a computer meant no camera at all.
+
+The Android APK is half the size: 23.5 MB instead of 47.8 MB. The text
+recognition models now carry only the engine the app runs, and the APK carries
+native libraries only for ARM phones and tablets, so it no longer installs on
+x86 Android devices.
+
+On a tablet, setup now fills the screen instead of a 460px strip down the
+middle, and paragraphs stop at a readable line length. The app stays upright:
+it is locked to portrait on Android and in the installed web app.
+
+Several things got smoother. Android's back gesture between the steps of an
+entry used to draw the step behind twice, which showed as a stutter on a
+tablet. While a sheet is open, the sun and faces on Today behind it stop
+moving, and Today itself comes to rest seven seconds after the last touch, so
+a screen left open does no animation work. On Care's changes screen, the row
+for finishing the area no longer slides down the screen on a first visit.
+
+Thirteen tag icons that the icon picker read out as "Icon unavailable" now have
+names in English and Polish.
+
+The other changes are internal: the translations are stored in the i18next
+format Weblate reads, and CI no longer runs the full test tiers a third time
+for a release whose commit already passed them on main.
+
+- Schema changes: none. This release uses schema 125, the same as 1.3.3.
+- Archive format changes: none.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.3.3
 
 On the web the app opens sooner. The first frame used to stay up until

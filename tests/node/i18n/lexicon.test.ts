@@ -1,11 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  applyRename, findForms, fingerprint, keysToReview, lexiconProblem, matchCase, NOUN_SLOTS, renameMap, renameOccurrences, suggestForms, termUsage
+  applyRename, fields, findForms, fingerprint, keysToReview, lexiconProblem, matchCase, NOUN_SLOTS, renameMap, renameOccurrences, suggestForms, termUsage
 } from '../../../scripts/lexicon-core.mjs';
-import { readLexicon, writeLexicon } from '../../../scripts/strings.mjs';
+import { groupCatalogue, readLexicon, writeLexicon, writeString } from '../../../scripts/strings.mjs';
 
 const schemat = {
   'nom.sg': 'schemat', 'gen.sg': 'schematu', 'dat.sg': 'schematowi', 'acc.sg': 'schemat',
@@ -28,7 +28,7 @@ function rename(text: string, before: Record<string, string>, after: Record<stri
 
 describe('lexicon matching', () => {
   it('matches whole words only, case-insensitively, outside placeholders', () => {
-    expect(findForms('Schemat i schematy, {schemat}, nieschemat, schematu.', ['schemat', 'schematu']).map((f) => f.text))
+    expect(findForms('Schemat i schematy, {{schemat}}, nieschemat, schematu.', ['schemat', 'schematu']).map((f) => f.text))
       .toEqual(['Schemat', 'schematu']);
   });
 
@@ -45,8 +45,8 @@ describe('lexicon matching', () => {
 
 describe('lexicon rename', () => {
   it('rewrites every declined form to the same slot of the new term', () => {
-    expect(rename('Dodaj schemat. Brak schematu. W schemacie {count} dni. Schematy.', schemat, plan))
-      .toBe('Dodaj plan. Brak planu. W planie {count} dni. Plany.');
+    expect(rename('Dodaj schemat. Brak schematu. W schemacie {{count}} dni. Schematy.', schemat, plan))
+      .toBe('Dodaj plan. Brak planu. W planie {{count}} dni. Plany.');
   });
 
   it('offers a choice where one old form fills slots that now differ', () => {
@@ -79,7 +79,7 @@ describe('lexicon usage', () => {
   const records = [
     { key: 'a', en: 'Add a regimen', pl: 'Dodaj schemat' },
     { key: 'b', en: 'Regimens', pl: 'Kuracje' },
-    { key: 'c', en: 'Other', pl: [{ match: { 'n=one': 'Jeden schemat', 'n=other': '{n} schematów' } }] },
+    { key: 'c', en: 'Other', pl: [{ match: { one: 'Jeden schemat', other: '{{count}} schematów' } }] },
     { key: 'd', en: 'Old regimen', pl: 'Stary schemat', change: 'removed' }
   ];
 
@@ -120,6 +120,31 @@ describe('lexicon usage', () => {
     delete (broken.pl.forms as Record<string, string>)['loc.pl'];
     expect(lexiconProblem({ terms: [broken] })).toBe(`regimen: pl forms must be ${NOUN_SLOTS.pl.join(', ')}.`);
     expect(lexiconProblem({ terms: [term()] })).toBeNull();
+  });
+});
+
+describe('lexicon rewrite across plural forms', () => {
+  it('changes every form of a plural message, and leaves the {{count}} placeholder alone', () => {
+    const root = mkdtempSync(join(tmpdir(), 'lexicon-plural-'));
+    try {
+      mkdirSync(join(root, 'messages'));
+      const pl = { n_one: 'Jeden schemat', n_few: '{{count}} schematy', n_many: '{{count}} schematów',
+        n_other: '{{count}} schematu', other: 'Schemat {{schemat}}' };
+      writeFileSync(join(root, 'messages/pl.json'), JSON.stringify(pl));
+      const rows = groupCatalogue(pl);
+      expect(fields(rows.n).map((field) => field.form)).toEqual(['one', 'few', 'many', 'other']);
+      for (const [key, locale] of [['n', 'pl'], ['other', 'pl']] as const) {
+        for (const field of fields(rows[key])) {
+          const occurrences = renameOccurrences(field.text, renameMap(schemat, plan));
+          const text = applyRename(field.text, occurrences, occurrences.map((o) => o.choices[0].text));
+          if (text !== field.text) writeString(root, { locale, key, variant: field.variant, form: field.form, previous: field.text, text });
+        }
+      }
+      expect(JSON.parse(readFileSync(join(root, 'messages/pl.json'), 'utf8'))).toEqual({
+        n_one: 'Jeden plan', n_few: '{{count}} plany', n_many: '{{count}} planów',
+        n_other: '{{count}} planu', other: 'Plan {{schemat}}'
+      });
+    } finally { rmSync(root, { recursive: true, force: true }); }
   });
 });
 

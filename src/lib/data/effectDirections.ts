@@ -22,5 +22,5 @@ export type EffectDirectionGroup = (typeof EFFECT_DIRECTIONS)[number];
 export function effectDirectionLabel(direction: EffectDirectionGroup): string {
   if (direction === 'feminizing') return m.effects_direction_feminizing();
   if (direction === 'masculinizing') return m.effects_direction_masculinizing();
-  return m.effects_direction_other();
+  return m.effects_direction_none();
 }

@@ -25,26 +25,35 @@ const KEYS = [
 describe('the selected region beside the body map (pre-production UI/UX 30)', () => {
   it('carries its words in both catalogues', () => {
     for (const key of KEYS) {
-      expect(en[key], `en missing ${key}`).toBeDefined();
-      expect(pl[key], `pl missing ${key}`).toBeDefined();
+      const hit = (catalogue: Record<string, string>) =>
+        key in catalogue || Object.keys(catalogue).some((k) => k.startsWith(`${key}_`));
+      expect(hit(en), `en missing ${key}`).toBe(true);
+      expect(hit(pl), `pl missing ${key}`).toBe(true);
     }
   });
 
   /* A count is a plural in both languages and neither of them has two forms
-     of it: English has one and other, Polish has one, few and many, and a
-     sentence written as a single string reads "1 readings" in the first and
-     is simply wrong in the second. */
+     of it: English has one and other, Polish has one, few, many and other, and
+     a sentence written as a single string reads "1 readings" in the first and
+     is simply wrong in the second. Every form but the singular takes the count. */
   it('counts readings through the plural machinery, not through one string', () => {
+    const forms = { en: ['one', 'other'], pl: ['one', 'few', 'many', 'other'] } as const;
     for (const [locale, catalogue] of [
       ['en', en],
       ['pl', pl]
     ] as const) {
-      const variants = catalogue.body_map_selected_reading;
-      expect(Array.isArray(variants), `${locale} spells the count out`).toBe(true);
-      expect(Object.keys(variants[0].match)).toContain('countPlural=one');
-      expect(Object.keys(variants[0].match)).toContain('countPlural=other');
+      expect(catalogue.body_map_selected_reading, `${locale} spells the count out`).toBeUndefined();
+      const own = Object.keys(catalogue)
+        .filter((k) => k.startsWith('body_map_selected_reading_'))
+        .map((k) => k.slice('body_map_selected_reading_'.length))
+        .sort();
+      expect(own).toEqual([...forms[locale]].sort());
+      for (const form of forms[locale].filter((f) => f !== 'one')) {
+        expect(catalogue[`body_map_selected_reading_${form}`], `${locale} ${form}`).toContain(
+          '{{count}}'
+        );
+      }
     }
-    expect(Object.keys(pl.body_map_selected_reading[0].match)).toContain('countPlural=few');
   });
 
   it('names the pick beside the figure and sends it to the charts', () => {

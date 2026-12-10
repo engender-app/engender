@@ -560,6 +560,11 @@
     ]
   },
   {
+    "name": "setup-tablet-fit",
+    "tier": "built",
+    "holds": "setup fills the window at phone and tablet widths, the finish leaves the field where Home draws it, no line of reading text runs past 80 characters at tablet widths, and the welcome's language switch sits 10px under the field's top edge"
+  },
+  {
     "name": "cold-screen-moves",
     "tier": "built",
     "holds": "no top-level block steps in one frame after a cold open's first paint, on the sixteen screens where one did (a heading-led ReadGate's margin, a late block cut in); `--routes` sweeps any others",
@@ -593,12 +598,22 @@
   {
     "name": "home-ambient-check",
     "tier": "built",
-    "holds": "Home pauses its ambient loops after 30 seconds, keeps their clocks frozen, resumes on touch without replacement or phase reset, and respects reduced motion in light and dark"
+    "holds": "Today settles 7 seconds after the last touch: each sun ring finishes its breath at scale 1 and each face holds a still pose with open eyes, nothing then animates, restyles, lays out or paints, and a touch wakes the rings from rest and the faces from their held phase; reduced motion, light and dark"
+  },
+  {
+    "name": "route-swap-nav-reads",
+    "tier": "built",
+    "holds": "no door change reads the bar's or the rail's layout while the route swap's View Transition update callback is pending, at 390x844 and 1280x800"
   },
   {
     "name": "home-idle-raster",
     "tier": "built",
-    "holds": "During Home's first 30 seconds after input, sun breath runs on the compositor and faces wake only while moving; raster work stays within the timer-tick budget"
+    "holds": "In the seconds after a touch on Home, sun breath runs on the compositor and faces wake only while moving; raster work stays within the timer-tick budget"
+  },
+  {
+    "name": "cover-loops-check",
+    "tier": "built",
+    "holds": "once a sheet's or Quick add's scrim has arrived over Today or Settings, no endless animation behind it runs, and as it clears each carries on from the time it was paused at, light and dark"
   },
   {
     "name": "demo-worker-startup",

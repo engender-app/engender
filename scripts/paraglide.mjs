@@ -1,10 +1,13 @@
 /* Compiles messages/{locale}.json with Paraglide's own compiler, without
    @inlang/sdk's project loader. That loader keeps the messages in a
    @lix-js/sdk database, a prebuilt Rust binary, and downloads the
-   message-format plugin from a CDN on every build. F-Droid builds from
+   i18next plugin from a CDN on every build. F-Droid builds from
    source and cannot use either, so the plugin is a pinned dependency and
    the messages go to the compiler as the loader would have handed them
    over (tests/node/tooling/paraglide.test.ts compares the two outputs).
+   The catalogues are i18next JSON so Weblate can edit their plurals;
+   settings.json gives the plugin no context values, or `about_license`
+   would be read as a context of `about`.
 
    CLI: node scripts/paraglide.mjs [--outdir ./src/lib/paraglide] */
 import { readFile } from 'node:fs/promises';
@@ -12,7 +15,7 @@ import fs from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileProject, writeOutput } from '@inlang/paraglide-js';
-import messageFormat from '@inlang/plugin-message-format';
+import i18next from '@inlang/plugin-i18next';
 
 const PROJECT = './project.inlang';
 const OUTDIR = './src/lib/paraglide';
@@ -20,12 +23,12 @@ const OUTDIR = './src/lib/paraglide';
 /** @param {string} projectPath */
 async function loadProject(projectPath) {
   const settings = JSON.parse(await readFile(resolve(projectPath, 'settings.json'), 'utf8'));
-  const pattern = settings[messageFormat.key].pathPattern;
+  const pattern = settings[i18next.key].pathPattern;
   const files = await Promise.all(settings.locales.map(async (/** @type {string} */ locale) => {
     const path = resolve(dirname(resolve(projectPath)), pattern.replaceAll('{locale}', locale));
     return { locale, path, content: await readFile(path) };
   }));
-  const imported = await /** @type {NonNullable<typeof messageFormat.importFiles>} */ (messageFormat.importFiles)(
+  const imported = await /** @type {NonNullable<typeof i18next.importFiles>} */ (i18next.importFiles)(
     { files, settings: structuredClone(settings) });
 
   // The rows selectBundleNested reads back from the database: bundles by

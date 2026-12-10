@@ -60,6 +60,21 @@ step back keeps the face and the note, and the finish control is one element
 across both steps. The walkthrough's `second step of a new entry` flow holds
 the same through the built app.
 
+Its back gesture case (`entry-editor.html?gesture=1`, in a 390x420 window)
+drives Android's predictive Back through a stand-in bridge wired with
+`connectStepPreview`, the way platform-sync wires the real one, and counts
+every step element put in the stage. With no bridge, as on the web, nothing is
+mounted ahead. With one, the last step mounts the step Back leads to ahead:
+inert, hidden from screen readers, invisible, no height, unfocusable, and
+mounting it moves neither the scroll nor the focus. An earlier step keeps
+nothing mounted ahead, and a tap leaves the hidden step in place until the step
+it lands on has arrived. A committed gesture and a cancelled one from the last
+step mount nothing; a gesture from an earlier step mounts the step once, at its
+start. Every release leaves one step, no drawing, no inline motion style, the
+focus on the arriving step's title (or where it was, after a cancel) and the
+scroll where it was. The Back key line is a regression check: it mounts the
+step once, as before.
+
 `src/lib/permissions/watchStatus.test.ts` checks the permission-status watcher
 that Reminders, Notifications and the permissions list share: a re-read when
 the page becomes visible, a refused read shown as the caller's unreadable
@@ -140,15 +155,16 @@ correction and new failures after success or destination changes.
 `catalogue.test.ts` keeps the receipt out of Archives and the boot mirror.
 
 `node tests/tools/entry-capture-check.mjs` drives the real entry routes and lock
-shell in Chromium with synthetic camera and microphone tracks. EN/PL keyboard
+shell in Chromium with a synthetic microphone track. EN/PL keyboard
 activation, duplicate taps, navigation and actual visibility-triggered PIN
-concealment must leave no recorder, live track, preview or delayed feedback.
+concealment must leave no recorder, live track or delayed feedback.
 `--gallery` records the pending controls beside their idle state in the trans
 palette, light and dark. It checks stable control geometry and retained focus.
 The browser tier's `entry-capture-probe.ts` mounts production EntryEditor over
 encrypted SQLite and attachment storage. It checks cancelled late opens,
-recorder failures, refusal retries, saved playback and the actual 30-second
-video cap. Node capture tests check failure cleanup and cap timer ownership.
+refusal retries and saved playback of a voice recording. Video notes come from
+the system camera (`VideoCaptureTest`, `VideoTrimTest` and `VideoTranscodeTest`
+on a device, `videoRecording.test.ts` in Node).
 
 `src/lib/data/sqlite/migration-runner.test.ts` checks that the FTS5 probe
 actually attempts a virtual-table creation before reading versions or copying
@@ -711,13 +727,16 @@ To run one on its own, use
 | `prep-context-check` | an empty prep list still shows the next visit and keeps every section |
 | `debrief-offer-check` | the appointment debrief loop, end to end |
 | `home-fold-reserve` | nothing under Home's reserves moves in one frame on a cold open, with a right, wrong or missing guess, or when a notice inside one is dismissed |
+| `setup-tablet-fit` | setup fills the window at phone and tablet widths, the finish leaves the field where Home draws it, no line of reading text runs past 80 characters at tablet widths, and the welcome's language switch sits 10px under the field's top edge |
 | `cold-screen-moves` | no top-level block steps in one frame after a cold open's first paint, on the sixteen screens where one did (a heading-led ReadGate's margin, a late block cut in); `--routes` sweeps any others |
 | `screen-part-last-row` | a row arriving or leaving last in a screen part, on `disclose`'s first frame, moves nothing and leaves the row before it its own margin |
 | `more-search-nothing-found` | typed past its last area or record match, More's search collapses the last card and the "nothing found" notice arrives clipped, with nothing painted vanishing or jumping (a box clipped whole or transparent in both frames of a step is not counted, ticket 224) |
 | `documents-rows-settle` | the documents list's first group never changes height after it paints on a cold load (row link lines and the size line land with the list), at 4x CPU |
 | `tile-arrival-timing` | Today's and Look back's tiles land within 250ms of a warm tab switch and 300ms of a cold shell, and a revisit paints them in its first frame with no placeholder and nothing moving, on the web tier (the Android bridge is ADR-0089's device record, not this) |
-| `home-ambient-check` | Home pauses its ambient loops after 30 seconds, keeps their clocks frozen, resumes on touch without replacement or phase reset, and respects reduced motion in light and dark |
-| `home-idle-raster` | During Home's first 30 seconds after input, sun breath runs on the compositor and faces wake only while moving; raster work stays within the timer-tick budget |
+| `home-ambient-check` | Today settles 7 seconds after the last touch: each sun ring finishes its breath at scale 1 and each face holds a still pose with open eyes, nothing then animates, restyles, lays out or paints, and a touch wakes the rings from rest and the faces from their held phase; reduced motion, light and dark |
+| `route-swap-nav-reads` | no door change reads the bar's or the rail's layout while the route swap's View Transition update callback is pending, at 390x844 and 1280x800 |
+| `home-idle-raster` | In the seconds after a touch on Home, sun breath runs on the compositor and faces wake only while moving; raster work stays within the timer-tick budget |
+| `cover-loops-check` | once a sheet's or Quick add's scrim has arrived over Today or Settings, no endless animation behind it runs, and as it clears each carries on from the time it was paused at, light and dark |
 | `demo-worker-startup` | a fresh demo seed draws its photos, while returning startup opens the existing journal without unused photo preparation |
 | `boot-error-alone` | a boot that fails on an unreadable journal shows its notice and nothing a booted app draws, and Today leaves by crossfade rather than a cut; a refused SQLite wasm and a worker served without COEP reach the same notice; the notice names the failure in words rather than the driver's, and a development build's journal (below the baseline) gets the start-over way out and no retry; a normal boot, and one at 6x CPU, still reach Today |
 | `restore-previous-journal` | after a migration fails past its copy, the failure screen offers the journal from before the update and restoring it boots, on the web (a control retry of the stamped live file must fail); an interrupted restore finishes by itself on the next boot; "Try opening again" pressed the frame it appears boots like a slow retry, 5 of 5 |

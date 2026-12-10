@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { serializeCatalogue } from './catalogue.mjs';
 
-/** A value is a string or a variant array; compared whole, never per variant. */
+/** Values are strings; a plural group is several keys (`n_one`, `n_other`), each merged on its own. */
 const same = (/** @type {unknown} */ a, /** @type {unknown} */ b) => JSON.stringify(a) === JSON.stringify(b);
 
 /**

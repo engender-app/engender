@@ -53,7 +53,7 @@
   "devDependencies": {
     "@capacitor/cli": "^8.5.0",
     "@inlang/paraglide-js": "^2.25.0",
-    "@inlang/plugin-message-format": "4.6.3",
+    "@inlang/plugin-i18next": "6.5.7",
     "@sveltejs/adapter-static": "^3.0.0",
     "@sveltejs/kit": "^2.0.0",
     "@sveltejs/vite-plugin-svelte": "^5.0.0",
@@ -87,7 +87,7 @@
     "tesseract.js": "^7.0.0"
   },
   "overrides": {
-    "@inlang/plugin-message-format": {
+    "@inlang/plugin-i18next": {
       "@inlang/sdk": "3.0.3"
     }
   }

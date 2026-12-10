@@ -99,7 +99,7 @@ async function nextOrderIndex(driver: SqliteDriver, entryId: number): Promise<nu
     before the row that names them - see photos.ts's header). */
 export async function stageVideo(files: PhotoFileStore, bytes: Uint8Array): Promise<StagedVideo> {
   const uuid = mintUuid();
-  const fileName = videoFileName(uuid);
+  const fileName = videoFileName(uuid, bytes);
   await files.write(fileName, bytes);
   return { id: uuid, fileName };
 }

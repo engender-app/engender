@@ -89,7 +89,7 @@
       const local = localDateFromEpochDay(d.epochDay);
       return {
         ...d,
-        title: d.years !== undefined ? m.on_this_day_years_title({ years: m.n_years({ n: d.years }) }) : LOOKBACK_TITLE[d.key as 'year' | 'sixMonths' | 'month'](),
+        title: d.years !== undefined ? m.on_this_day_years_title({ years: m.n_years({ count: d.years }) }) : LOOKBACK_TITLE[d.key as 'year' | 'sixMonths' | 'month'](),
         date: fmtDayBar(d.epochDay, today),
         month: fmtMonthYear(local.getFullYear(), local.getMonth()),
         photos: d.entries.flatMap((entry) => entry.photos)

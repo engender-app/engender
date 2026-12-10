@@ -3,13 +3,18 @@
    supplies hold timing. Once Web Animations controls playback, Chromium
    stops applying CSS animation-play-state, so this module handles gaze too.
 
-   Gaze pauses only the glance. Home inactivity pauses both clocks. Resume
-   moves the clock origins by the held duration. Reduced motion cancels the
-   CSS animations, and new handles are picked up when motion returns.
-   Rows attach one controller per live face, including faces added later. */
+   Gaze pauses only the glance, and an overlay's arrived scrim
+   (coverLoops.ts) both clocks, each where it stands. Home at rest
+   (homeAmbient.ts) holds both too, but only at their next still pose: a
+   blink or a saccade in progress finishes first, so a face never freezes
+   half shut. Resume moves the clock origins by the held duration. Reduced
+   motion cancels the CSS animations, and new handles are picked up when
+   motion returns. Rows attach one controller per live face, including faces
+   added later. */
 
 import type { Attachment } from 'svelte/attachments';
 import { isDoorActive } from '../navigation/doorActivity';
+import { isBehindCover, onCoverChange, ownLoop } from './coverLoops';
 import { isMoving, movingWindows, untilNextWindow, untilWindowEnds, type MovingWindow } from './stillHolds';
 
 const NAMES = new Set(['face-glance', 'face-blink']);
@@ -23,8 +28,12 @@ type Tracked = {
   windows: MovingWindow[];
   /** The timeline time the animation's iteration clock counts from. */
   origin: number;
-  /** The time frozen by the row's gaze or Home's idle policy. */
+  /** The time frozen by the row's gaze, a cover or Home at rest. */
   heldAt: number | null;
+  /** Home at rest holds until a touch; a cover or the row's gaze until it lifts. */
+  heldBy: 'rest' | 'cover' | 'gaze' | null;
+  /** Whether this controller has it paused. */
+  paused: boolean;
   timer: ReturnType<typeof setTimeout> | null;
 };
 
@@ -53,17 +62,51 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
   let stopped = false;
   let frame: number | null = null;
 
-  const live = (animation: CSSAnimation) =>
-    animation.playState !== 'idle' && face.getAnimations({ subtree: true }).includes(animation);
+  /* What the steps ask of an animation is answered without a style recalc. A CSS
+     animation's playState, like the face's getAnimations(), brings the document's style up
+     to date first, and the steps run on timers whenever a hold starts or ends. A cancelled
+     animation has no current time: one whose element left the document is cancelled at
+     once, and one whose animation-name went is cancelled at the next recalc, landing over
+     whatever a step did meanwhile. A running one has a start time; paused, by this
+     controller or by the gaze's animation-play-state, it has none. */
+  const live = (animation: CSSAnimation) => animation.currentTime !== null;
+  const isPaused = (entry: Tracked) => entry.paused || entry.animation.startTime === null;
+  const pause = (entry: Tracked, at: number) => {
+    entry.animation.pause();
+    entry.animation.currentTime = at;
+    entry.paused = true;
+  };
+  const resume = (entry: Tracked) => {
+    entry.animation.startTime = entry.origin;
+    entry.paused = false;
+  };
 
   const timing = (animation: CSSAnimation) => {
     const computed = animation.effect!.getComputedTiming();
     return { duration: Number(computed.duration), delay: Number(animation.effect!.getTiming().delay ?? 0) };
   };
 
-  const isHeld = (entry: Tracked) =>
-    home?.dataset.homeAmbient === 'paused' ||
-    entry.animation.animationName === 'face-glance' && face.classList.contains('is-held');
+  /* What holds a clock where it stands right now, if anything. */
+  const standingHold = (entry: Tracked): 'cover' | 'gaze' | null =>
+    isBehindCover(face) ? 'cover'
+      : entry.animation.animationName === 'face-glance' && face.classList.contains('is-held') ? 'gaze'
+      : null;
+  const atRest = () => home?.dataset.homeAmbient === 'still';
+
+  function hold(entry: Tracked, by: 'rest' | 'cover' | 'gaze', at?: number) {
+    const { animation } = entry;
+    if (entry.heldAt === null) {
+      /* Where the running glance is now, not where this controller last
+         paused it: a glance already paused inside a hold has a current time
+         frozen at the start of that hold, and resuming from there would
+         move its phase on by the whole hold as well as by the gaze. */
+      entry.heldAt = at ?? (!isPaused(entry) && typeof animation.currentTime === 'number'
+        ? animation.currentTime
+        : now() - entry.origin);
+      pause(entry, entry.heldAt);
+    }
+    entry.heldBy = by;
+  }
 
   function step(entry: Tracked) {
     entry.timer = null;
@@ -73,32 +116,30 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
       tracked.delete(animation);
       return;
     }
-    if (isHeld(entry)) {
-      if (entry.heldAt === null) {
-        /* Where the running glance is now, not where this controller last
-           paused it: a glance already paused inside a hold has a current time
-           frozen at the start of that hold, and resuming from there would
-           move its phase on by the whole hold as well as by the gaze. */
-        entry.heldAt = animation.playState === 'running' && typeof animation.currentTime === 'number'
-          ? animation.currentTime
-          : now() - entry.origin;
-        animation.pause();
-        animation.currentTime = entry.heldAt;
-      }
-      return; // released by the gaze or Home observer
+    const standing = standingHold(entry);
+    if (standing) {
+      hold(entry, standing);
+      return; // released by the gaze or cover observer
+    }
+    if (entry.heldAt !== null) {
+      if (entry.heldBy === 'rest' && atRest()) return; // released by Home's observer
+      entry.origin = now() - entry.heldAt;
+      entry.heldAt = null;
+      entry.heldBy = null;
+      resume(entry);
     }
     const { duration, delay } = timing(animation);
     if (!(duration > 0)) return;
     const elapsed = now() - entry.origin;
     if (isMoving(elapsed, duration, delay, entry.windows, MARGIN_MS)) {
-      if (animation.playState === 'paused') animation.startTime = entry.origin;
+      if (isPaused(entry)) resume(entry);
       entry.timer = setTimeout(() => step(entry), untilWindowEnds(elapsed, duration, delay, entry.windows, MARGIN_MS) + 1);
+    } else if (atRest()) {
+      /* A still pose: Home at rest keeps it until the next touch. */
+      hold(entry, 'rest', elapsed);
     } else {
-      if (animation.playState !== 'paused') {
-        animation.pause();
-        /* Paused at the exact time it would show now, inside the hold. */
-        animation.currentTime = elapsed;
-      }
+      /* Paused at the exact time it would show now, inside the hold. */
+      if (!isPaused(entry)) pause(entry, elapsed);
       entry.timer = setTimeout(() => step(entry), untilNextWindow(elapsed, duration, delay, entry.windows, MARGIN_MS));
     }
   }
@@ -112,8 +153,11 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
       windows: windowsOf(animation),
       origin: animation.startTime as number,
       heldAt: null,
+      heldBy: null,
+      paused: false,
       timer: null
     };
+    ownLoop(animation);
     tracked.set(animation, entry);
     step(entry);
   }
@@ -132,15 +176,10 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
     });
   };
 
-  /* Gaze holds only the glance. Home's idle policy holds both clocks. */
+  /* Gaze holds only the glance. A cover and Home at rest hold both clocks. */
   const onHold = () => {
     for (const entry of tracked.values()) {
       if (entry.timer) clearTimeout(entry.timer);
-      if (!isHeld(entry) && entry.heldAt !== null) {
-        entry.origin = now() - entry.heldAt;
-        entry.heldAt = null;
-        entry.animation.startTime = entry.origin;
-      }
       step(entry);
     }
     scan();
@@ -149,6 +188,7 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
   classes.observe(face, { attributes: true, attributeFilter: ['class'] });
   const ambient = home ? new MutationObserver(onHold) : null;
   if (home) ambient?.observe(home, { attributes: true, attributeFilter: ['data-home-ambient'] });
+  const unwatchCover = onCoverChange(onHold);
 
   /* Motion preference changes add or remove the animations themselves. */
   const motion = new MutationObserver(scheduleScan);
@@ -165,6 +205,7 @@ function holdFaceWhileStill(face: SVGSVGElement, home: HTMLElement | null): () =
     if (frame !== null) cancelAnimationFrame(frame);
     classes.disconnect();
     ambient?.disconnect();
+    unwatchCover();
     motion.disconnect();
     media.removeEventListener('change', onMedia);
     for (const entry of tracked.values()) {

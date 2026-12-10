@@ -21,7 +21,13 @@ const body = (name: string) => {
 };
 
 describe('adding a file the editor cannot read', () => {
-  it.each(['addRecordingFile', 'addVideoFile'])('%s catches the failure and tells the person', (name) => {
-    expect(body(name)).toMatch(/catch \(error\) \{[^}]*toast\(m\.picker_failed\(\)\)/);
+  it('addRecordingFile catches the failure and tells the person', () => {
+    expect(body('addRecordingFile')).toMatch(/catch \(error\) \{[^}]*toast\(m\.picker_failed\(\)\)/);
+  });
+
+  // A video comes through the store, which owns the camera and picker refusals.
+  it('a video the store cannot take is told to the person there', () => {
+    const store = readFileSync(root + '/src/lib/stores/videoRecording.ts', 'utf8');
+    expect(store).toMatch(/catch \(error\) \{[\s\S]*?toast\(m\.picker_failed\(\)\)/);
   });
 });

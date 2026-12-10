@@ -77,7 +77,7 @@
   /* An ended tryout's row gains the one fact the two dates only imply:
      how long it ran. The kind and the range stay where they were. */
   const endedSubtitle = (t: Tryout) =>
-    `${tryoutKindName(t.kind)} · ${m.tryout_range({ start: dayLabel(t.startEpochDay), end: dayLabel(t.endEpochDay ?? t.startEpochDay) })} · ${m.tryout_ran_days({ n: tryoutReading(t, [], today).dayCount })}`;
+    `${tryoutKindName(t.kind)} · ${m.tryout_range({ start: dayLabel(t.startEpochDay), end: dayLabel(t.endEpochDay ?? t.startEpochDay) })} · ${m.tryout_ran_days({ count: tryoutReading(t, [], today).dayCount })}`;
 
   const record = recordEditor<Tryout>({
     remove: (id) => undoable((j) => j.tryouts.deleteTryout(id)),

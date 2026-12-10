@@ -105,7 +105,7 @@
               <ListRow
                 static
                 title={dayOf(entry.epochDay)}
-                subtitle={`${entry.note || m.entry()} · ${m.trash_days_left({ days: daysLeft(entry.trashedAt) })}`}
+                subtitle={`${entry.note || m.entry()} · ${m.trash_days_left({ count: daysLeft(entry.trashedAt) })}`}
               >
                 {#snippet trailing()}
                   <span class="managed-actions">

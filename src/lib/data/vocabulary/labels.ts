@@ -211,18 +211,18 @@ const HAIR_REMOVAL_AREA_NAME: Record<HairRemovalAreaKey, Message> = {
 /** The name of a hair-removal treatment area, or "other" for a stored key this build's
     vocabulary does not list. */
 export const hairRemovalAreaName = (area: string): string =>
-  (HAIR_REMOVAL_AREA_NAME as Record<string, Message | undefined>)[area]?.() ?? m.hair_removal_area_other();
+  (HAIR_REMOVAL_AREA_NAME as Record<string, Message | undefined>)[area]?.() ?? m.hair_removal_area_misc();
 
 const HAIR_REMOVAL_METHOD_NAME: Record<HairRemovalMethod, Message> = {
   laser: m.hair_removal_method_laser,
   electrolysis: m.hair_removal_method_electrolysis,
-  other: m.hair_removal_method_other
+  other: m.hair_removal_method_misc
 };
 
 /** The name of a hair-removal method; a stored word the code does not know
     reads as "other". */
 export const hairRemovalMethodName = (method: string): string =>
-  (HAIR_REMOVAL_METHOD_NAME as Record<string, Message | undefined>)[method]?.() ?? m.hair_removal_method_other();
+  (HAIR_REMOVAL_METHOD_NAME as Record<string, Message | undefined>)[method]?.() ?? m.hair_removal_method_misc();
 
 /* A tryout's kind is a fixed set, not a built-in row, the same reasoning
    HAIR_REMOVAL_METHOD_NAME gives. */
@@ -235,7 +235,7 @@ const TRYOUT_KIND_NAME: Record<TryoutKind, Message> = {
 
 /** The name of a tryout's kind; an unknown stored kind reads as "other". */
 export const tryoutKindName = (kind: string): string =>
-  (TRYOUT_KIND_NAME as Record<string, Message | undefined>)[kind]?.() ?? m.tryout_kind_other();
+  (TRYOUT_KIND_NAME as Record<string, Message | undefined>)[kind]?.() ?? m.tryout_kind_misc();
 
 /* A cycle event's three kinds are a fixed set, not a built-in row, the same reasoning fixed
    vocabulary requires. */
@@ -247,7 +247,7 @@ const CYCLE_EVENT_KIND_NAME: Record<CycleEventKind, Message> = {
 
 /** The name of a cycle event kind; an unknown stored kind reads as "other". */
 export const cycleEventKindName = (kind: string): string =>
-  (CYCLE_EVENT_KIND_NAME as Record<string, Message | undefined>)[kind]?.() ?? m.cycle_event_kind_other();
+  (CYCLE_EVENT_KIND_NAME as Record<string, Message | undefined>)[kind]?.() ?? m.cycle_event_kind_misc();
 
 /* A procedure's kind is a fixed set, not a
    built-in row, the same reasoning TRYOUT_KIND_NAME gives - `custom` gets a

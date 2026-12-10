@@ -9,12 +9,12 @@ import { describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { catalogueOrderProblems, catalogueProblems, coverageProblems, fixCatalogues, findLiterals, ratchetProblems } from '../../../scripts/check-copy.mjs';
+import { catalogueFindings, catalogueOrderProblems, catalogueProblems, coverageProblems, fixCatalogues, findLiterals, ratchetProblems } from '../../../scripts/check-copy.mjs';
 import { serializeCatalogue } from '../../../scripts/catalogue.mjs';
 
 describe('catalogueProblems', () => {
   it('passes two catalogues holding the same keys', () => {
-    expect(catalogueProblems({ $schema: 'x', hello: 'Hello' }, { $schema: 'x', hello: 'Dzień dobry' })).toEqual([]);
+    expect(catalogueProblems({ hello: 'Hello' }, { hello: 'Dzień dobry' })).toEqual([]);
   });
 
   it('reports a key the Polish catalogue is missing', () => {
@@ -31,13 +31,20 @@ describe('catalogueProblems', () => {
     expect(problems[0]).toContain('en.json');
   });
 
-  it('ignores the $schema pointer, which is not a message', () => {
-    expect(catalogueProblems({ $schema: 'a' }, {})).toEqual([]);
+  it('compares plural groups, so Polish few and many are not missing from English', () => {
+    const en = { n_days_one: '{{count}} day', n_days_other: '{{count}} days' };
+    const pl = { n_days_one: '{{count}} dzień', n_days_few: '{{count}} dni', n_days_many: '{{count}} dni', n_days_other: '{{count}} dnia' };
+    expect(catalogueProblems(en, pl)).toEqual([]);
+  });
+
+  it('names the message, not a form, when a whole plural group is missing', () => {
+    const problems = catalogueProblems({ n_days_one: 'a', n_days_other: 'b' }, {});
+    expect(problems).toEqual(['n_days is missing from messages/pl.json']);
   });
 });
 
 describe('catalogueOrderProblems', () => {
-  const unsorted = '{\n  "$schema": "x",\n  "b": "B",\n  "a": "A"\n}\n';
+  const unsorted = '{\n  "b": "B",\n  "n_other": "N",\n  "n_one": "1",\n  "a": "A"\n}\n';
 
   it('names a catalogue that is not in serializer order', () => {
     const problems = catalogueOrderProblems({ 'messages/en.json': unsorted });
@@ -54,10 +61,35 @@ describe('catalogueOrderProblems', () => {
       fixCatalogues([file]);
       const fixed = readFileSync(file, 'utf8');
       expect(catalogueOrderProblems({ [file]: fixed })).toEqual([]);
-      expect(Object.keys(JSON.parse(fixed))).toEqual(['$schema', 'a', 'b']);
+      expect(Object.keys(JSON.parse(fixed))).toEqual(['a', 'b', 'n_one', 'n_other']);
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
+  });
+});
+
+describe('plural groups in the other checks', () => {
+  const pl = { n_days_one: '{{count}} dzień', n_days_few: '{{count}} dni', n_days_many: '{{count}} dni', n_days_other: '{{count}} dnia' };
+  const messages = (found: { message: string }[]) => found.map(({ message }) => message);
+
+  it('counts a plural group as called when its base key is called', () => {
+    expect(catalogueFindings(pl, pl, new Set(['n_days']))).toEqual([]);
+  });
+
+  it('reports an uncalled plural group once, by its base key', () => {
+    const found = messages(catalogueFindings(pl, pl, new Set()));
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain('m.n_days ');
+  });
+
+  it('reads plural variants for words that gender the reader', () => {
+    const found = catalogueFindings({ n_one: 'x', n_few: 'x', n_other: 'x' }, { n_one: 'x', n_few: 'Zrobiłaś {{count}}', n_other: 'x' }, new Set(['n', 'n_one', 'n_few', 'n_other']));
+    expect(messages(found)).toEqual(['n_few genders the reader: "Zrobiłaś" in messages/pl.json']);
+  });
+
+  it('skips an allow-listed key whose adjective agrees with a noun', () => {
+    const catalogue = { effects_axis_summary_one: '{{count}} zauważona zmiana' };
+    expect(catalogueFindings(catalogue, catalogue, new Set(['effects_axis_summary']))).toEqual([]);
   });
 });
 
@@ -143,6 +175,11 @@ describe('coverageProblems', () => {
 
   it('passes entries whose key and sources are live', () => {
     expect(coverageProblems({ hello: { sources: ['a.svelte'] } }, { hello: 'Hello' }, read)).toEqual([]);
+  });
+
+  it('accepts a base key whose catalogue entries are a plural group', () => {
+    const catalogue = { hello_one: 'a hello', hello_other: 'hellos' };
+    expect(coverageProblems({ hello: { sources: ['a.svelte'] } }, catalogue, read)).toEqual([]);
   });
 
   it('rejects a key the catalogue no longer has', () => {

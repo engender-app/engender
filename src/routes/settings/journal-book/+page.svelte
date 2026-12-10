@@ -107,9 +107,9 @@
   let summaryText = $derived(
     counts
       ? [
-          counts.entries > 0 ? m.n_entries({ n: counts.entries }) : null,
-          counts.photos > 0 ? m.n_photos({ n: counts.photos }) : null,
-          counts.milestones > 0 ? m.imp_log_n_milestones({ n: counts.milestones }) : null
+          counts.entries > 0 ? m.n_entries({ count: counts.entries }) : null,
+          counts.photos > 0 ? m.n_photos({ count: counts.photos }) : null,
+          counts.milestones > 0 ? m.imp_log_n_milestones({ count: counts.milestones }) : null
         ]
           .filter((part) => part !== null)
           .join(', ')

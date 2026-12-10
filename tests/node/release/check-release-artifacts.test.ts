@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { strToU8, zipSync } from 'fflate';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { androidOcrAssetProblems, androidPermissionSetProblems, androidSignatureProblems, apkSignerFingerprints, RELEASE_SIGNERS, androidMappingProblems, expectedArtifactNames, releaseArtifactProblems, sourceMapProblems, upstreamSignatureProblems } from '../../../scripts/check-release-artifacts.mjs';
+import { androidAbiProblems, androidOcrAssetProblems, androidPermissionSetProblems, androidSignatureProblems, apkSignerFingerprints, RELEASE_SIGNERS, androidMappingProblems, expectedArtifactNames, releaseArtifactProblems, sourceMapProblems, upstreamSignatureProblems } from '../../../scripts/check-release-artifacts.mjs';
 
 // ZIP fixtures have no binary manifest. Supply the platform tool's receipt;
 // candidate verification invokes real aapt2 against the actual APK.
@@ -45,9 +45,9 @@ function ocrApk(root: string, apk: string, packaged = OCR_FILES) {
     mkdirSync(join(path, '..'), { recursive: true });
     writeFileSync(path, `synthetic ${name}`);
   }
-  writeFileSync(apk, zipSync(Object.fromEntries(packaged.map(name => [
+  writeFileSync(apk, zipSync(Object.fromEntries([...packaged.map(name => [
     `assets/public/tesseract/${name}`, strToU8(`synthetic ${name}`)
-  ]))));
+  ]), ...['arm64-v8a', 'armeabi-v7a'].map(abi => [`lib/${abi}/libsqlcipher.so`, strToU8(abi)])])));
   writeFileSync(`${apk}.permissions`, PERMISSION_DUMP);
   return webBuildDir;
 }
@@ -171,6 +171,31 @@ describe('releaseArtifactProblems', () => {
     expect(androidOcrAssetProblems(apk, webBuildDir)).toEqual([`Missing APK OCR asset: assets/public/${current[0]}`, 'Missing APK OCR asset: assets/public/tesseract/assets.json']);
   });
 
+});
+
+describe('published APK ABIs', () => {
+  const roots: string[] = [];
+  afterAll(() => { for (const root of roots) rmSync(root, { recursive: true, force: true }); });
+  const apkWith = (abis: string[]) => {
+    const root = mkdtempSync(join(tmpdir(), 'gd-release-abis-'));
+    roots.push(root);
+    const apk = join(root, 'fixture.apk');
+    writeFileSync(apk, zipSync(Object.fromEntries([['classes.dex', strToU8('dex')],
+      ...abis.map(abi => [`lib/${abi}/libsqlcipher.so`, strToU8(abi)])])));
+    return apk;
+  };
+
+  it('accepts the two ARM ABIs', () => {
+    expect(androidAbiProblems(apkWith(['arm64-v8a', 'armeabi-v7a']))).toEqual([]);
+  });
+
+  it('refuses the emulator ABIs and a missing ARM one', () => {
+    expect(androidAbiProblems(apkWith(['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64']))).toEqual([
+      'APK carries native libraries for x86, which the published APK leaves out',
+      'APK carries native libraries for x86_64, which the published APK leaves out'
+    ]);
+    expect(androidAbiProblems(apkWith(['arm64-v8a']))).toEqual(['APK has no native libraries for armeabi-v7a']);
+  });
 });
 
 describe('apksigner output', () => {

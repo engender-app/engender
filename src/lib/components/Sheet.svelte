@@ -250,7 +250,7 @@
        scrim beside them in the app frame so its layer covers both during
        the whole entrance. */
     const unhost = hostAppOverlay(node);
-    const release = lockBackground(node);
+    const release = lockBackground(node, { scrim: node.querySelector('[data-sheet-tint]') ?? undefined });
     recedeBackground = release.recede;
     return () => {
       recedeBackground = null;
