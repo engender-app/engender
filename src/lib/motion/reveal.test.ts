@@ -1218,6 +1218,35 @@ describe('tier 3, a box resizing under its own content', () => {
     }
   });
 
+  /* Under a CSS zoom getBoundingClientRect reads in zoomed pixels while the
+     height keyframes are layout pixels. A retarget that started from the
+     zoomed height held the box at twice its height, which outgrew the travel
+     again: the hair removal screen at 2x zoom retargeted on every frame and
+     never came to rest. */
+  it('retargets from the held height in layout pixels under a zoom', async () => {
+    stubDocument(false);
+    const { node, calls, setHeight, setContent, trigger, finish, restore } = resizingNode(100);
+    const layout = node as unknown as { offsetHeight: number; getBoundingClientRect: () => DOMRect };
+    layout.getBoundingClientRect = () => ({ height: layout.offsetHeight * 2 }) as DOMRect;
+    try {
+      resize(node);
+      setHeight(240);
+      trigger();
+      expect(calls).toHaveLength(1);
+
+      setHeight(170);
+      setContent(600);
+      trigger();
+      expect(calls[1]).toEqual([170, 600]);
+
+      setContent(undefined);
+      setHeight(600);
+      await finish();
+    } finally {
+      restore();
+    }
+  });
+
   /* A child that opens its own height (collapse, disclose) already moves
      what is under it frame by frame. A box holding a height against it cut
      the controls under the arriving row off; it follows its content instead,
