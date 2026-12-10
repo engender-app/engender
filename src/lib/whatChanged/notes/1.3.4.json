@@ -1,0 +1,14 @@
+{
+  "en": [
+    "On Android, video notes now come from your camera app. A clip longer than a minute is no longer refused: the app keeps its first minute and tells you.",
+    "On the web, Camera and taking a photo use your webcam in the page instead of opening a file.",
+    "On a tablet, setup fills the screen and long paragraphs stop at a readable width. The app now stays in portrait.",
+    "The Android app is half the size it was, and moving between screens and entry steps is smoother."
+  ],
+  "pl": [
+    "Na Androidzie notatki wideo nagrywasz teraz aplikacją aparatu. Film dłuższy niż minuta nie jest już odrzucany: aplikacja zostawia pierwszą minutę i mówi ci o tym.",
+    "W przeglądarce przyciski „Kamera” i zrobienie zdjęcia włączają kamerę internetową na stronie zamiast otwierać wybór pliku.",
+    "Na tablecie konfiguracja wypełnia cały ekran, a długie akapity mają wygodną szerokość. Aplikacja zostaje teraz w pionie.",
+    "Aplikacja na Androida jest o połowę mniejsza, a przechodzenie między ekranami i krokami wpisu jest płynniejsze."
+  ]
+}

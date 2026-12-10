@@ -1,0 +1,1 @@
+Notatki wideo nagrywasz aplikacją aparatu, a film dłuższy niż minuta zostaje skrócony do pierwszej minuty zamiast odrzucony. Aplikacja jest o połowę mniejsza, mieści się na tablecie w pionie i płynniej przechodzi między ekranami i krokami wpisu.
