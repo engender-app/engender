@@ -16,6 +16,11 @@ type Owner = { back: () => boolean; preview?: StepBackPreview };
 let owner: Owner | undefined;
 let armed = false;
 const armedListeners = new Set<(on: boolean) => void>();
+const drawableListeners = new Set<(on: boolean) => void>();
+
+function tellDrawable(): void {
+  for (const listener of drawableListeners) listener(armedListeners.size > 0);
+}
 
 function setArmed(on: boolean): void {
   if (armed === on) return;
@@ -50,8 +55,20 @@ export function armStepPreview(back: () => boolean, on: boolean): void {
 /** Called with the current state at once, then on every change. */
 export function onStepPreviewArmed(listener: (on: boolean) => void): () => void {
   armedListeners.add(listener);
+  if (armedListeners.size === 1) tellDrawable();
   listener(armed);
-  return () => void armedListeners.delete(listener);
+  return () => {
+    if (armedListeners.delete(listener) && armedListeners.size === 0) tellDrawable();
+  };
+}
+
+/** Whether anything draws a step back under a gesture: the Android bridge
+    (step-preview.ts) listens for arming, and on the web nothing does. Called
+    with the current answer at once, then whenever it changes. */
+export function onStepPreviewDrawable(listener: (on: boolean) => void): () => void {
+  drawableListeners.add(listener);
+  listener(armedListeners.size > 0);
+  return () => void drawableListeners.delete(listener);
 }
 
 export function beginStepPreview(): boolean {

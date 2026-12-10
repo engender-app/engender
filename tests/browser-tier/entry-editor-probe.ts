@@ -26,6 +26,8 @@ import { freshOrigin, PROBE_DATA_KEY } from './fresh-origin.ts';
 import { failNextNavigation } from './app-navigation-stub.ts';
 import { toasts } from '../../src/lib/stores/toasts.svelte.ts';
 import { m } from '../../src/lib/paraglide/messages.js';
+import { stepBack } from '../../src/lib/navigation/stepBack.ts';
+import { connectStepPreview, type StepBackBridge } from '../../src/lib/native/step-preview.ts';
 
 import '../../src/lib/theme/fonts.css';
 import '../../src/lib/theme/base.css';
@@ -410,6 +412,194 @@ async function firstStepWithEveryScaleHidden(journal: Journal): Promise<FirstSte
   }
 }
 
+type StepBackLeftover = { steps: (string | null)[]; previews: number; styled: number };
+type StepBackCase = {
+  aheadAtStart: boolean;
+  began: boolean;
+  mountsDuring: number;
+  mountsTotal: number;
+  after: StepBackLeftover;
+  /** Where the focus is after the release: on the arriving step's title, still where it was, or elsewhere. */
+  focus: 'title' | 'kept' | 'moved';
+  /** The page was scrolled part way before the gesture and is still there after it, or as far as the arriving step lets it. */
+  scrollKept: boolean;
+};
+
+/** Scrolls the page part way down where it can scroll, so a release that moved it would show. */
+function scrollPartWay(): number {
+  const page = document.scrollingElement!;
+  page.scrollTop = Math.min(120, page.scrollHeight - page.clientHeight);
+  return page.scrollTop;
+}
+
+/** What a step back leaves: the steps shown, any drawing left over, and any
+    inline motion style left on a step, the field's heading or the way on. */
+function stepBackLeftover(root: ParentNode): StepBackLeftover {
+  const moved = (el: HTMLElement) => ['opacity', 'transform', 'translate', 'display'].some((p) => el.style.getPropertyValue(p) !== '');
+  return {
+    steps: [...root.querySelectorAll('[data-entry-step]')].map((el) => el.getAttribute('data-entry-step')),
+    previews: document.querySelectorAll('[data-entry-step-preview], [data-step-heading-preview]').length,
+    styled: [...document.querySelectorAll<HTMLElement>('.entry-step, [data-step-heading], .entry-continue')].filter(moved).length
+  };
+}
+
+const frames = (n: number) =>
+  new Promise<void>((done) => {
+    const next = () => (n-- <= 0 ? done() : requestAnimationFrame(next));
+    requestAnimationFrame(next);
+  });
+
+/** Polls like `until`, but answers null rather than throwing when `get` never answers. */
+async function within<T>(get: () => T | null | undefined, ms: number): Promise<T | null> {
+  const started = performance.now();
+  while (performance.now() - started < ms) {
+    flushSync();
+    const found = get();
+    if (found) return found;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  return null;
+}
+
+/** Android's back gesture over a new entry's later steps, through a stand-in
+    for the native bridge wired the way platform-sync wires the real one
+    (step-preview.ts): began, progress, then the release's ordinary Back or a
+    cancel. Counts every step element put in the stage while each runs, so a
+    step mounted for the drawing and mounted again on release shows as two.
+    Only the last step mounts the step Back leads to ahead; `ahead` waits for
+    it. Before the bridge is connected, as on the web, nothing is mounted
+    ahead; once it connects, the step behind is mounted ahead without waiting
+    for a step change. */
+async function backGestures(): Promise<{
+  aheadOnTheWeb: boolean;
+  aheadOnceConnected: boolean;
+  tapKeepsHidden: boolean;
+  nothingAheadOnAnEarlierStep: boolean;
+  fromAnEarlierStep: StepBackCase;
+  aheadHidden: { inert: boolean; ariaHidden: boolean; visibility: string; height: number; focusable: boolean; stageHeightIsStep: boolean } | null;
+  aheadMountKept: { scrolled: boolean; scroll: boolean; focus: boolean };
+  commit: StepBackCase;
+  adoptedLeavesAsAStep: boolean;
+  cancel: StepBackCase;
+  backKey: { mountsTotal: number; after: StepBackLeftover };
+}> {
+  const target = document.createElement('div');
+  document.querySelector('#editor')!.replaceChildren(target);
+  const screen = mountInto(EntryEditor, { epochDay: 19_011 }, target);
+  let added = 0;
+  const observer = new MutationObserver((records) => {
+    for (const record of records)
+      for (const node of record.addedNodes) if (node instanceof HTMLElement && node.classList.contains('entry-step')) added++;
+  });
+  const settledOn = (step: string) => until(() => {
+    const left = stepBackLeftover(target);
+    return left.steps.length === 1 && left.steps[0] === step && left.previews === 0 ? true : null;
+  }, `the ${step} step at rest`).catch((error) => {
+    throw new Error(`${error.message}; the stage holds ${JSON.stringify(stepBackLeftover(target))}`);
+  });
+  const ahead = (step: string) => within(() => target.querySelector<HTMLElement>(`[data-entry-step-ahead="${step}"]`), 3000);
+  const fire: Record<string, (event?: { progress: number }) => void> = {};
+  const bridge = {
+    setArmed: async () => {},
+    addListener: async (name: string, listener: (event?: { progress: number }) => void) => {
+      fire[name] = listener;
+      return { remove: async () => {} };
+    }
+  } as unknown as StepBackBridge;
+  let disconnect: (() => void) | undefined;
+  const gesture = async (release: 'commit' | 'cancel', from: string, to: string): Promise<StepBackCase> => {
+    added = 0;
+    const aheadAtStart = !!target.querySelector(`[data-entry-step-ahead="${to}"]`);
+    const control = target.querySelector<HTMLElement>('[data-entry-step] button');
+    control?.focus();
+    const focusedBefore = document.activeElement;
+    const scrollBefore = scrollPartWay();
+    fire.backStarted();
+    const began = !!target.querySelector('[data-entry-step-preview]');
+    for (const p of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+      fire.backProgress({ progress: p });
+      await frames(2);
+    }
+    const mountsDuring = added;
+    if (release === 'commit') stepBack();
+    else fire.backCancelled();
+    await settledOn(release === 'commit' ? to : from);
+    await frames(4);
+    const active = document.activeElement;
+    const focus = active?.hasAttribute('data-screen-title') ? 'title' : active === focusedBefore ? 'kept' : 'moved';
+    // Where it was, or as far as a shorter arriving step lets the page scroll.
+    const page = document.scrollingElement!;
+    const scrollKept = scrollBefore > 0 && page.scrollTop === Math.min(scrollBefore, page.scrollHeight - page.clientHeight);
+    return { aheadAtStart, began, mountsDuring, mountsTotal: added, after: stepBackLeftover(target), focus, scrollKept };
+  };
+  try {
+    await until(() => target.querySelector('[data-entry-step="today"]'), 'the first step');
+    (await until(() => target.querySelector<HTMLButtonElement>('[data-entry-step="today"] [data-mood="3"]'), 'a face')).click();
+    await toTheRest(target);
+    const aheadOnTheWeb = !!(await ahead('body'));
+    disconnect = connectStepPreview(bridge, { isGateActive: () => false, hasActiveOverlay: () => false });
+    const aheadOnceConnected = !!(await ahead('body'));
+    observer.observe(target.querySelector('.entry-stage')!, { childList: true });
+
+    // A tap leaves the hidden step where it is: taking it away inside the tap would
+    // lengthen its frame. It goes when the page is idle, since only the last step keeps one.
+    target.querySelector<HTMLButtonElement>('[data-screen-back]')!.click();
+    await until(() => target.querySelector('[data-entry-step="body"]'), 'the body step arriving');
+    const tapKeepsHidden = !!target.querySelector('[data-entry-step-ahead="body"]');
+    await settledOn('body');
+    const nothingAheadOnAnEarlierStep = !!(await within(() => (target.querySelector('[data-entry-step-ahead]') ? null : true), 3000));
+    const fromAnEarlierStep = await gesture('commit', 'body', 'marks');
+
+    await toTheRest(target);
+    // The step behind mounts a moment after the step arrives; set the scroll and the focus first.
+    const before = target.querySelector<HTMLElement>('[data-entry-step] button');
+    before?.focus();
+    const scrollBeforeMount = scrollPartWay();
+    const hidden = await ahead('body');
+    const aheadMountKept = {
+      scrolled: scrollBeforeMount > 0,
+      scroll: document.scrollingElement!.scrollTop === scrollBeforeMount,
+      focus: !!before && document.activeElement === before
+    };
+    const shownStep = target.querySelector<HTMLElement>('[data-entry-step]')!;
+    const control = hidden?.querySelector<HTMLElement>('button, [tabindex]');
+    control?.focus();
+    const aheadHidden = hidden && {
+      inert: hidden.inert,
+      ariaHidden: hidden.getAttribute('aria-hidden') === 'true',
+      visibility: getComputedStyle(hidden).visibility,
+      height: hidden.getBoundingClientRect().height,
+      focusable: !!control && document.activeElement === control,
+      stageHeightIsStep:
+        Math.abs(target.querySelector('.entry-stage')!.getBoundingClientRect().height - shownStep.getBoundingClientRect().height) < 0.5
+    };
+    const commit = await gesture('commit', 'writing', 'body');
+
+    // A tap away from the step a commit kept plays that step's own outro; it never
+    // goes back to being the hidden step.
+    target.querySelector<HTMLButtonElement>('[data-entry-continue]')!.click();
+    await until(() => target.querySelector('[data-entry-step="writing"]'), 'the last step arriving');
+    const adoptedLeavesAsAStep = !!target.querySelector('[data-entry-step="body"]') && !target.querySelector('[data-entry-step-ahead="body"]');
+    await settledOn('writing');
+    await ahead('body');
+    const cancel = await gesture('cancel', 'writing', 'body');
+
+    added = 0;
+    stepBack();
+    await settledOn('body');
+    await frames(4);
+    const backKey = { mountsTotal: added, after: stepBackLeftover(target) };
+    return {
+      aheadOnTheWeb, aheadOnceConnected, tapKeepsHidden, nothingAheadOnAnEarlierStep, fromAnEarlierStep,
+      aheadHidden, aheadMountKept, commit, adoptedLeavesAsAStep, cancel, backKey
+    };
+  } finally {
+    disconnect?.();
+    observer.disconnect();
+    await screen.remove();
+  }
+}
+
 async function run() {
   await freshOrigin();
   refreshActiveFlag();
@@ -436,6 +626,9 @@ async function run() {
 
   /* The scales-hidden case runs on its own page load (?hideScales=1), in a
      360x640 window, so hiding every scale here cannot reach the cases below. */
+  if (new URLSearchParams(location.search).has('gesture')) {
+    return { backGestures: await backGestures() };
+  }
   if (new URLSearchParams(location.search).has('skipBody')) {
     return { bodyStepEmpty: await walkWithTheBodyStepEmpty(journal) };
   }
