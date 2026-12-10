@@ -1168,7 +1168,11 @@ export const resize: Action<HTMLElement, unknown> = (node) => {
     if (animating) {
       const content = node.scrollHeight + (node.offsetHeight - node.clientHeight);
       if (Number.isFinite(content) && onScreen(content) > travelEnd + 1) {
-        const at = node.getBoundingClientRect().height;
+        // Where the edge is, in the layout pixels the height keyframes are
+        // written in. getBoundingClientRect reads through a CSS zoom: at 2x
+        // it said twice the held height, the box was held there, outgrew
+        // the travel again, and retargeted on every frame.
+        const at = node.offsetHeight;
         const superseded = current;
         lastHeight = content;
         animateTo(at, content, at);
