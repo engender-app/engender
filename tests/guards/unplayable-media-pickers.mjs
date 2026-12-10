@@ -70,7 +70,7 @@ const canvas = document.createElement('canvas'); canvas.width = 64; canvas.heigh
     };
     try {
       const store = await import(kind === 'audio' ? '/src/lib/stores/voiceRecording.ts' : '/src/lib/stores/videoRecording.ts');
-      const result = await (kind === 'audio' ? store.pickRecording() : store.pickVideo());
+      const result = await (kind === 'audio' ? store.pickRecording() : store.takeVideo('file'));
       return { kept: result ? result.length : null, toast: toasts.map((t) => t.message) };
     } finally {
       HTMLInputElement.prototype.click = original;
