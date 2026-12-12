@@ -28,6 +28,9 @@
   import { crossfade, resize } from '$lib/motion/reveal';
   import { crossfadeDuration, fadeOnly } from '$lib/motion/tokens';
   import { resourceDescription, resourceHours } from '$lib/resources/labels';
+  import { openingRegion } from '$lib/resources/region';
+  import { prefs } from '$lib/data/prefs/store.svelte';
+  import { getLocale } from '$lib/paraglide/runtime';
 
   const GROUPS: { region: ResourceRegion; title: () => string }[] = [
     { region: 'pl', title: m.resources_group_pl },
@@ -38,8 +41,12 @@
      name was written twice - on the switch and again as the heading it jumped to - and the
      list ran as one column of identical cards. Within a country, the ways to talk to
      someone come first and the things to read after, each in its own shape: a helpline is a
-     number to call and when it is answered, a site is a link. */
-  let region = $state<ResourceRegion>('pl');
+     number to call and when it is answered, a site is a link.
+
+     It opens on the country last picked here, and before any pick on the one that matches the
+     app's language. The switch keeps both one tap away, so neither a Polish speaker abroad nor
+     an English speaker in Poland is more than that from the other list. */
+  let region = $state<ResourceRegion>(openingRegion(prefs.resourcesRegion, getLocale()));
   let talk = $derived(resourcesFor(region).filter((resource) => resource.kind !== 'info'));
   let read = $derived(resourcesFor(region).filter((resource) => resource.kind === 'info'));
   const panelIn = (_node: Element) => fadeOnly(crossfadeDuration());
@@ -68,7 +75,10 @@
     name={m.resources_jump_label()}
     options={GROUPS.map((group) => ({ value: group.region, label: group.title() }))}
     value={region}
-    onChange={(value) => (region = value as ResourceRegion)}
+    onChange={(value) => {
+      region = value as ResourceRegion;
+      prefs.resourcesRegion = region;
+    }}
     key="resource-groups"
   />
 
