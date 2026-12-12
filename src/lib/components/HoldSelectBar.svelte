@@ -125,7 +125,7 @@
 </script>
 
 {#if selection.active}
-  <div class="hold-bar" bind:this={bar} data-hold-select-bar {@attach hostAppOverlay} in:rise out:rise={{ leaving: true }}>
+  <div class="hold-bar" class:is-crowded={star || share} bind:this={bar} data-hold-select-bar {@attach hostAppOverlay} in:rise out:rise={{ leaving: true }}>
     <button class="btn btn-ghost press" data-hold-select-cancel onclick={() => selection.clear()}>
       <span>{m.cancel()}</span>
     </button>
@@ -139,7 +139,7 @@
         disabled={!plan || starWrite.busy}
         onclick={flipStar}
       >
-        <Icon name="star" size={20} cls={plan?.starred === false ? 'is-starred' : ''} />
+        <span class="bar-star" class:is-filled={plan?.starred === false}><Icon name="star" size={20} /></span>
       </button>
     {/if}
     {#if share}
@@ -205,16 +205,25 @@
     gap: var(--space-2);
     z-index: 31;
   }
-  .hold-count { flex: 1; margin: 0; text-align: center; min-width: 0; }
+  .hold-count { flex: 1; margin: 0; text-align: center; min-width: 0; text-wrap: balance; }
   .hold-bar .btn, .hold-bar .icon-btn { flex-shrink: 0; }
+  /* Four controls and the count share one row at 360px: the words take their own width
+     and no more, so the count keeps two lines rather than three. */
+  .hold-bar.is-crowded .btn { padding-inline: var(--space-3); }
+  .hold-bar.is-crowded { gap: var(--space-1); }
   /* The star fills and the buttons dim as the selection changes under them. Under reduced
      motion those keep a crossfade rather than the clamp's cut. */
-  .hold-bar :global(.icon) { transition: fill var(--dur-fast) var(--ease-out); }
-  :global(html[data-a11y-motion='reduce']) .hold-bar :global(.icon),
+  /* Transparent rather than none: a fill cannot travel from a keyword to a colour. The
+     class goes on a wrapper because Icon redraws its svg when its own class changes, and a
+     redrawn node has nothing to transition from. */
+  .bar-star { display: inline-flex; }
+  .bar-star :global(svg) { fill: transparent; transition: fill var(--dur-fast) var(--ease-out); }
+  .bar-star.is-filled :global(svg) { fill: currentColor; }
+  :global(html[data-a11y-motion='reduce']) .bar-star :global(svg),
   :global(html[data-a11y-motion='reduce']) .hold-bar .icon-btn {
     transition-duration: var(--dur-crossfade) !important;
   }
   @media (prefers-reduced-motion: reduce) {
-    .hold-bar :global(.icon), .hold-bar .icon-btn { transition-duration: var(--dur-crossfade) !important; }
+    .bar-star :global(svg), .hold-bar .icon-btn { transition-duration: var(--dur-crossfade) !important; }
   }
 </style>

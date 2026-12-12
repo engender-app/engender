@@ -5,6 +5,7 @@
   import { m } from '$lib/paraglide/messages';
   import type { PhotoChip } from '$lib/data/photos/library';
   import { photoChipLabel } from '$lib/data/vocabulary/photoLibraryLabels';
+  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
 
   let {
     chips,
@@ -18,6 +19,13 @@
     chip: PhotoChip;
     onPick: (next: PhotoChip) => void;
   } = $props();
+
+  /* A chip appears or goes when the library gains its first starred photograph or loses its
+     last, which the library's own selection bar can now do in front of the person. It fades,
+     and under reduced motion keeps the same short crossfade. */
+  function chipFade(_node: Element) {
+    return fadeOnly(isReducedMotion() ? crossfadeDuration() : motionDuration('--dur-med'));
+  }
 </script>
 
 {#if chips.length}
@@ -29,6 +37,8 @@
         aria-pressed={one === chip}
         data-photo-chip={one}
         onclick={() => onPick(one)}
+        in:chipFade
+        out:chipFade
       >
         {photoChipLabel(one)}
       </button>

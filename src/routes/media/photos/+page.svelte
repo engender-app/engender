@@ -49,6 +49,7 @@
   import Notice from '$lib/components/kit/Notice.svelte';
   import { measureCells, measureFollowers, pinnedOut, tileIn, travelCells, travelFollowers } from '$lib/motion/narrow';
   import { scrollBehavior } from '$lib/motion/tokens';
+  import type { CellBox } from '$lib/motion/regroup';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
   import ReadGate from '$lib/components/kit/ReadGate.svelte';
@@ -105,10 +106,39 @@
   /* Star and share work on the same picks. Both read the photographs back from the library
      rather than trusting the ids: a pick can outlive the row it named. */
   const picked = (ids: string[]) => ids.flatMap((id) => library.find((p) => p.id === id) ?? []);
+  /* Starring changes what the grid shows when the Starred chip is up, and may add or take
+     away the chip itself. The rows arrive from the live read rather than from the press, so
+     the cells are measured before the write and walked once `shown` has changed, the way
+     StarredPhotoGrid does it for its own unstar. */
+  let starring = false;
+  let beforeStar: { cells: CellBox[]; followers: Map<HTMLElement, number> } | null = null;
   const starHeld = {
     plan: (ids: string[]) => starPlan(picked(ids)),
-    write: (ids: string[], starred: boolean) => journal.photos.setStarredMany(ids, starred)
+    async write(ids: string[], starred: boolean) {
+      beforeStar = {
+        cells: measureCells(gridEl, 'data-photo-key'),
+        followers: measureFollowers(screenEl)
+      };
+      starring = true;
+      try {
+        await journal.photos.setStarredMany(ids, starred);
+      } catch (error) {
+        starring = false;
+        throw error;
+      }
+    }
   };
+  $effect(() => {
+    void shown;
+    void chips;
+    if (!starring || !beforeStar) return;
+    const measured = beforeStar;
+    starring = false;
+    requestAnimationFrame(() => {
+      travelCells(measured.cells, gridEl, 'data-photo-key');
+      travelFollowers(measured.followers);
+    });
+  });
   async function shareHeld(ids: string[]) {
     const photos = picked(ids);
     const names = shareFileNames(photos);
@@ -395,7 +425,7 @@
         <PhotoChipRow {chips} {chip} onPick={pickChip} />
         <!-- The number changes with a chip, so it crossfades rather than swapping in the
              frame of the press. -->
-        <div class="photo-count-row">
+        <div class="photo-count-row" data-narrow-follow>
           <p class="photo-count" data-photo-count>
             {#key shown.length}<span in:countIn out:crossfade>{m.ph_count({ count: shown.length })}</span>{/key}
           </p>
