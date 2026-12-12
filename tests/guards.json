@@ -647,6 +647,12 @@
     "build": "public-demo"
   },
   {
+    "name": "setup-offers-check",
+    "tier": "built",
+    "holds": "against a production build, a passphrase setup ends on a recovery key offer and a no-lock setup does not, finishing untouched lands on Today, and the recovery key row finishes setup and opens the key screen over Today",
+    "build": "production"
+  },
+  {
     "name": "device-recovery-check",
     "tier": "built",
     "holds": "recovery after real key loss, against a production build, where the first run is real",

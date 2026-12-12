@@ -29,7 +29,7 @@ export const BACKUP_NOTICE_RETURN_DAYS = 14;
 export const BACKUP_NOTICE_RETURN_MS = BACKUP_NOTICE_RETURN_DAYS * 86_400_000;
 
 /** Whether any backup has ever been made from this device. Home reads it here, and setup's
-    done screen (ticket 03) will too, so there is one way to ask. */
+    done screen asks the same way, so there is one way to ask. */
 export function hasBackup(lastBackupAt: number | null): boolean {
   return lastBackupAt !== null;
 }

@@ -104,7 +104,7 @@ const DAY = 86_400_000;
 const now = startOfDayTimestamp(today) + 10 * 3_600_000;
 const base = { lastBackupAt: null, dismissedAt: null, entryCount: 0, firstEntryDay: null, today, now };
 
-/* The values are a design choice (ticket 01); a change to one is deliberate, so it fails here. */
+/* The values are a design choice; a change to one is deliberate, so it fails here. */
 test('the notice thresholds and return interval are the agreed values', () => {
   assert.equal(BACKUP_FIRST_NOTICE_ENTRIES, 5);
   assert.equal(BACKUP_FIRST_NOTICE_DAYS, 14);
