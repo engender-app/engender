@@ -64,12 +64,14 @@
     focusResult = true;
   }
 
-  /* Empty Trash: Delete forever for everything the list shows. The sheet holds the ids it
+  /* Raw, not a proxy: the ids go to the journal's worker, which cannot clone a state proxy.
+
+     Empty Trash: Delete forever for everything the list shows. The sheet holds the ids it
      counted, so the number in its question is the number it deletes, and an entry
      trashed or restored after the sheet opened is neither counted nor taken
      (purgeEntries re-checks inside its transaction). Nothing is written until the
      confirm button. */
-  let emptyIds = $state<number[] | null>(null);
+  let emptyIds = $state.raw<number[] | null>(null);
   const emptying = deleter();
 
   async function emptyTrash() {

@@ -19,6 +19,7 @@ export async function settingsActions(browser, origin) {
   }
   const call = (page, name, ...args) => page.evaluate(([name, args]) => window.settingsActions[name](...args), [name, args]);
   const settled = (page) => page.waitForFunction(() => window.settingsActions.settled());
+  const arrived = (page) => page.waitForFunction(() => window.settingsActions.arrived());
 
   // Empty Trash: nothing is deleted until the confirmation says so.
   {
@@ -64,7 +65,7 @@ export async function settingsActions(browser, origin) {
     try {
       await call(page, 'showSettings', { palette: 'nonbinary', theme: 'dark', moodPreset: 'plum', a11yTextSizeBoost: true, a11yLegibilityBoost: true, a11yMotionReduce: true, name: 'Reader', language: 'en' });
       await page.locator('[data-reset-appearance]').waitFor();
-      await settled(page);
+      await arrived(page);
       await page.locator('[data-reset-appearance]').click();
       await page.waitForFunction(() => window.settingsActions.prefs().palette === 'trans');
       assert.deepEqual(await call(page, 'prefs'), {
@@ -102,7 +103,7 @@ export async function settingsActions(browser, origin) {
       await call(page, 'showSettings', {});
       await page.locator('[data-list-row="about"]').click();
       await page.locator('[data-about-report]').waitFor();
-      await settled(page);
+      await arrived(page);
       if (shell === 'web') {
         const row = page.locator('[data-check-updates]');
         await row.waitFor();

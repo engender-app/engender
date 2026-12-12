@@ -56,6 +56,9 @@ Object.assign(window, {
   settingsActions: {
     showTrash,
     showSettings,
+    /* Past the screen's arrival window. Settings runs a looping sun, so unlike Trash it never has
+       nothing animating. */
+    arrived: () => !stillArriving(),
     settled: () => !stillArriving() && document.getAnimations().length === 0,
     writes: () => writes,
     toasts: () => toasts.map((item) => ({ message: item.message, kind: item.kind, action: item.actionLabel })),
