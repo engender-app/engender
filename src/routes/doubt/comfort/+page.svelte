@@ -46,7 +46,7 @@
      on the same clock, in normal and reduced motion alike. */
   const doneMotion = (node: Element) => {
     const room = discloseOrFade(node);
-    return { ...room, css: (t: number, u: number) => `${room.css?.(t, u) ?? ''};opacity: ${t};` };
+    return { ...room, css: (t: number, u: number) => `${(room.css?.(t, u) ?? '').replace(/;?\s*$/, ';')} opacity: ${t};` };
   };
   const actionLabel = { call: m.comfort_list_call, text: m.comfort_list_text, email: m.comfort_list_email, open: m.comfort_list_open };
   const actionIcon = { call: 'call', text: 'message', email: 'mail', open: 'external' } as const;
