@@ -18,6 +18,11 @@ without reloading. Enter then applies Polish; Space applies English and a
 touch applies Polish. Each choice is checked again after the resulting reload.
 The check runs in `npm run test:browser`.
 
+`node tests/settings-search-check.mjs` types part of a setting's name into the
+Settings search field, in English and in Polish, and opens the page or sheet the
+result names; a word that matches nothing shows the no-result notice. The check
+runs in `npm run test:browser`.
+
 `VITE_DEMO=1 npm run build && node tests/tools/completed-history-check.mjs` drives
 the built SPA through real links, saves, deletes and browser Back. It checks
 custom scales, existing and new reminders, new and edited tryouts and
