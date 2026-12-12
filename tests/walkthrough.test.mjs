@@ -1748,6 +1748,58 @@ try {
 } catch (e) { fail('tag insight entries', e); }
 });
 
+/* A capped tag sheet hands its tag and stretch to Search, which lists every
+   entry of it rather than twenty; Back returns to the reading with its
+   stretch unchanged, and does so again on a second visit (the Look back door
+   stays mounted). The tag bars in Wrapped and Compare open the same sheet. */
+await flow('tag sheet hands over to Search', async () => {
+try {
+  const ago = (days) => new Date(Date.now() - days * 86400000).toLocaleDateString('sv');
+  const reading = `/stats/tags?from=${ago(400)}&to=${ago(0)}`;
+  for (const visit of ['cold', 'warm']) {
+    if (visit === 'cold') await fresh(reading);
+    else await page.goto(BASE + reading, { waitUntil: 'networkidle' });
+    await page.locator('[data-chart-card="tags-moved"] [data-div-row]').first().click();
+    await page.waitForSelector('[data-sheet] [data-insight-sheet-capped]');
+    await page.locator('[data-sheet] [data-insight-sheet-search]').click();
+    await page.waitForURL((url) => url.pathname === '/search');
+    await page.waitForSelector('[data-entry-card]');
+    await page.waitForSelector('[data-active-filter-chip]');
+    const chips = (await page.locator('[data-active-filter-chip]').allTextContents()).join(' | ');
+    const cards = await page.locator('[data-entry-card]').count();
+    if (cards <= 20) throw new Error(`${visit}: Search listed ${cards} entries, chips: ${chips}`);
+    if (!/From:/.test(chips) || !/To:/.test(chips)) throw new Error(`${visit}: the stretch did not arrive: ${chips}`);
+    /* Into an entry and back: the tag and the stretch ride the snapshot. */
+    await page.locator('[data-entry-card]').first().click();
+    await page.waitForURL((url) => url.pathname.startsWith('/entry/'));
+    await page.locator('[data-screen-back]').first().click();
+    await page.waitForURL((url) => url.pathname === '/search');
+    await page.waitForSelector('[data-entry-card]');
+    await page.waitForSelector('[data-active-filter-chip]');
+    const back = (await page.locator('[data-active-filter-chip]').allTextContents()).join(' | ');
+    if (back !== chips) throw new Error(`${visit}: Search lost its filters on the way back: ${back}`);
+    await page.locator('[data-screen-back]').first().click();
+    await page.waitForURL((url) => url.pathname === '/stats/tags');
+    if (new URL(page.url()).search !== new URL(BASE + reading).search) {
+      throw new Error(`${visit}: the reading's stretch changed: ${page.url()}`);
+    }
+  }
+  ok('a capped tag sheet opens Search with the tag and stretch, and Back keeps the reading\'s stretch, cold and warm');
+
+  await fresh('/compare');
+  await page.locator('[data-compare-tag] [data-compare-tag-bar="a"]').first().click();
+  await page.waitForSelector('[data-sheet] [data-insight-sheet-range]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-sheet]', { state: 'detached' });
+  ok('a tag bar in Compare opens its entries');
+
+  await fresh('/wrapped/year');
+  await page.locator('[data-chart-card="wrapped-insights"] [data-bar-row]').first().click();
+  await page.waitForSelector('[data-sheet] [data-insight-sheet-range]');
+  ok('a tag bar in Wrapped opens its entries');
+} catch (e) { fail('tag sheet hands over to Search', e); }
+});
+
 /* 6b. three view-only screens: chronological milestones with a compressed gap,
    thumbnail-backed photo comparison with both sides step-able, and the on-demand recap
    sequence with its Rive fallback.
