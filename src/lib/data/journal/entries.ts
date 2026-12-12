@@ -284,6 +284,11 @@ export interface EntriesArea {
       checked inside the purge's own transaction so a restore that lands
       first wins. */
   purgeEntry(id: number): Promise<void>;
+  /** Empty Trash: Delete forever for exactly the entries named, in one
+      transaction. An id that is not in Trash by then (restored, or never
+      trashed) is left alone, so an entry restored or trashed after the list
+      was read is never taken. Returns how many it took. */
+  purgeEntries(ids: number[]): Promise<number>;
   /** Every trashed entry, most recently trashed first - the dedicated trash
       view's only read (out of scope: any other screen surfacing them). */
   trashedEntries(): Promise<TrashedEntry[]>;
@@ -1290,6 +1295,23 @@ export function makeEntriesArea(
         return owned;
       });
       if (owned) await removeFilesOfEntries(driver, files, owned);
+    },
+
+    async purgeEntries(ids) {
+      if (ids.length === 0) return 0;
+      const taken = await driver.transaction(async (driver) => {
+        const still = await driver.query<{ id: number }>(
+          `SELECT id FROM entry WHERE id IN (${ids.map(() => '?').join(', ')}) AND trashed_at IS NOT NULL`,
+          ids
+        );
+        if (still.length === 0) return null;
+        const owned = await filesOfEntries(driver, still.map((row) => row.id));
+        await deleteEntryRows(driver, still.map((row) => row.id));
+        return { count: still.length, owned };
+      });
+      if (!taken) return 0;
+      await removeFilesOfEntries(driver, files, taken.owned);
+      return taken.count;
     },
 
     async setEntryStarred(id, starred) {

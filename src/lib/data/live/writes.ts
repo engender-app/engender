@@ -287,6 +287,8 @@ const OPERATIONS: { [Area in keyof Omit<Journal, JournalWideOperation>]: Classif
       // row hanging off it, margin notes included, and a debrief link to it
       // set to null by its foreign key.
       purgeEntry: ['entry', 'photo', 'voiceRecording', 'videoNote', 'marginNote', 'checklist'],
+      // Empty Trash: purgeEntry for every entry named.
+      purgeEntries: ['entry', 'photo', 'voiceRecording', 'videoNote', 'marginNote', 'checklist'],
       setEntryStarred: ['entry']
     },
     reads: {
