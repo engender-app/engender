@@ -66,7 +66,7 @@ try {
     });
     await page.locator(`[data-photo-view="${seeded.entry[0]}"]`).waitFor();
 
-    await block('star together', 3, async () => {
+    await block('star together', 2, async () => {
       await pickAll(page, seeded.entry);
       const star = page.locator('[data-hold-select-star]');
       assert.equal(await star.getAttribute('data-star-next'), 'star');
@@ -78,7 +78,7 @@ try {
       ok('the toast says three were starred');
     });
 
-    await block('unstar together', 2, async () => {
+    await block('unstar together', 1, async () => {
       await pickAll(page, seeded.entry);
       const star = page.locator('[data-hold-select-star]');
       assert.equal(await star.getAttribute('data-star-next'), 'unstar');
@@ -89,7 +89,7 @@ try {
       ok('three photos unstarred together and the toast says so');
     });
 
-    await block('share as three files', 4, async () => {
+    await block('share as three files', 3, async () => {
       await pickAll(page, seeded.entry);
       await page.locator('[data-hold-select-share]').click();
       const sheet = page.locator('[data-photo-share-sheet]');
@@ -111,8 +111,8 @@ try {
 
     await block('a progress photo is not starrable', 1, async () => {
       await pickAll(page, [seeded.progress]);
-      assert.equal(await page.locator('[data-hold-select-star]').count(), 0);
-      ok('no star button when nothing picked can be starred');
+      assert.equal(await page.locator('[data-hold-select-star]').isDisabled(), true);
+      ok('the star waits when nothing picked can be starred');
     });
   } finally { await context.close(); }
 } finally { await browser.close(); await server.close(); }

@@ -1,6 +1,10 @@
 <script lang="ts">
   /* Confirm bulk deletion once and give the batch a 10-second
-     undo. Put the selection bar over the nav's already reserved
+     undo. A screen that can also star and share what is picked passes
+     `star` and `share`: the star flips the whole selection one way
+     (starPlan, photos/library.ts), and share asks once, with the
+     plain-file warning, before the files go to the one share path
+     (deliverBlobs). Put the selection bar over the nav's already reserved
      space. A SaveBar would resize the scroll region and move the
      grid under the held finger.
 
@@ -10,6 +14,11 @@
   import type { Journal } from '$lib/data/journal/journal';
   import { offerUndo, undoable } from '$lib/stores/deleteUndo';
   import { oneAtATime } from '$lib/stores/writeOutcome';
+  import { writer } from '$lib/stores/attempt.svelte';
+  import { toast } from '$lib/stores/toasts.svelte';
+  import type { Delivery } from '$lib/data/archive/deliver';
+  import Icon from './Icon.svelte';
+  import Sheet from './Sheet.svelte';
   import { hostAppOverlay, registerOverlay, registerOverlayRegion } from './overlayLock';
   import { EASE_OUT, crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
   import type { TransitionConfig } from 'svelte/transition';
@@ -19,7 +28,9 @@
   let {
     selection,
     scope,
-    remove
+    remove,
+    star,
+    share
   }: {
     selection: HoldSelection;
     /** The screen the grid is on: what Back closes picking on. */
@@ -27,6 +38,14 @@
     /** Deletes these photographs through `journal`, the deletion's own
         transaction: every write goes through it, none nests another. */
     remove: (journal: Journal, ids: string[]) => Promise<void>;
+    /** What the star does to this selection, or null when nothing in it can
+        carry one, and how to write it. */
+    star?: {
+      plan: (ids: string[]) => { ids: string[]; starred: boolean } | null;
+      write: (ids: string[], starred: boolean) => Promise<void>;
+    };
+    /** Hands the picked photographs to the share path. */
+    share?: (ids: string[]) => Promise<Delivery>;
   } = $props();
 
   let bar = $state<HTMLElement>();
@@ -65,6 +84,30 @@
     };
   }
 
+  let plan = $derived(star?.plan(selection.ids) ?? null);
+  const starWrite = writer();
+  async function flipStar() {
+    if (!star || !plan) return;
+    const { ids, starred } = plan;
+    if (!(await starWrite.run(() => star.write(ids, starred), m.write_failed()))) return;
+    selection.clear();
+    toast(starred ? m.photos_starred({ count: ids.length }) : m.photos_unstarred({ count: ids.length }), { kind: 'saved' });
+  }
+
+  let sharing = $state(false);
+  let sharedCount = $state(0);
+  const shareWrite = writer();
+  async function confirmShare() {
+    if (!share) return;
+    const ids = [...selection.ids];
+    let delivery: Delivery | undefined;
+    if (!(await shareWrite.run(async () => { delivery = await share(ids); }, m.pj_failed()))) return;
+    sharing = false;
+    if (delivery === 'cancelled') return;
+    selection.clear();
+    toast(delivery === 'shared' ? m.pj_shared() : m.pj_downloaded(), { kind: 'saved' });
+  }
+
   const removeOnce = oneAtATime(() => {}, (busy) => (deleting = busy));
   async function confirm() {
     const ids = [...selection.ids];
@@ -87,11 +130,47 @@
       <span>{m.cancel()}</span>
     </button>
     <p class="small hold-count" role="status" data-hold-select-count>{m.pj_selected_count({ count: selection.ids.length })}</p>
+    {#if star}
+      <button
+        class="icon-btn press"
+        data-hold-select-star
+        data-star-next={plan?.starred === false ? 'unstar' : 'star'}
+        aria-label={plan?.starred === false ? m.photos_select_unstar() : m.photos_select_star()}
+        disabled={!plan || starWrite.busy}
+        onclick={flipStar}
+      >
+        <Icon name="star" size={20} cls={plan?.starred === false ? 'is-starred' : ''} />
+      </button>
+    {/if}
+    {#if share}
+      <button
+        class="icon-btn press"
+        data-hold-select-share
+        aria-label={m.photos_select_share()}
+        disabled={selection.ids.length === 0}
+        onclick={() => { sharedCount = selection.ids.length; sharing = true; }}
+      >
+        <Icon name="share" size={20} />
+      </button>
+    {/if}
     <button class="btn btn-danger press" data-hold-select-delete disabled={selection.ids.length === 0} onclick={() => { failed = false; askedCount = selection.ids.length; asking = true; }}>
       <span>{m.delete()}</span>
     </button>
   </div>
 {/if}
+
+<Sheet open={sharing} title={m.photos_select_share_sheet()} onClose={() => (sharing = false)} busy={shareWrite.busy}>
+  <div data-photo-share-sheet>
+    <h3>{m.photos_select_share_q({ count: sharedCount })}</h3>
+    <p class="muted small" style="margin-bottom:var(--space-4)">{m.photos_select_share_hint()}</p>
+    <div class="stack-3">
+      <button class="btn btn-primary press" data-hold-select-share-confirm disabled={shareWrite.busy} aria-busy={shareWrite.busy} onclick={confirmShare}>
+        <Icon name="share" size={20} /><span>{m.share_or_save()}</span>
+      </button>
+      <button class="btn btn-ghost" disabled={shareWrite.busy} onclick={() => (sharing = false)}><span>{m.cancel()}</span></button>
+    </div>
+  </div>
+</Sheet>
 
 <ConfirmDeleteSheet
   open={asking}
@@ -127,5 +206,15 @@
     z-index: 31;
   }
   .hold-count { flex: 1; margin: 0; text-align: center; min-width: 0; }
-  .hold-bar .btn { flex-shrink: 0; }
+  .hold-bar .btn, .hold-bar .icon-btn { flex-shrink: 0; }
+  /* The star fills and the buttons dim as the selection changes under them. Under reduced
+     motion those keep a crossfade rather than the clamp's cut. */
+  .hold-bar :global(.icon) { transition: fill var(--dur-fast) var(--ease-out); }
+  :global(html[data-a11y-motion='reduce']) .hold-bar :global(.icon),
+  :global(html[data-a11y-motion='reduce']) .hold-bar .icon-btn {
+    transition-duration: var(--dur-crossfade) !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hold-bar :global(.icon), .hold-bar .icon-btn { transition-duration: var(--dur-crossfade) !important; }
+  }
 </style>

@@ -22,12 +22,16 @@
   import { dateInputValueFromEpochDay, epochDayFromDateInputValueOrToday, todayEpochDay } from '$lib/data/epochDay';
   import type { NormalizedPhoto } from '$lib/data/journal/photos';
   import { claimPendingPhotos, pickPhotos } from '$lib/stores/photoPicking';
+  import { readPhoto } from '$lib/stores/photoFiles';
+  import { deliverBlobs } from '$lib/data/archive/deliver';
   import { whenHeld } from '$lib/stores/pendingPick';
   import {
     chipsFor,
     deleteFromOwner,
     libraryDeletable,
     narrowTo,
+    shareFileNames,
+    starPlan,
     photoChipFromQuery,
     yearMarks,
     type LibraryPhoto,
@@ -96,6 +100,25 @@
       const photo = library.find((p) => p.id === id);
       if (photo) await deleteFromOwner(j, photo);
     }
+  }
+
+  /* Star and share work on the same picks. Both read the photographs back from the library
+     rather than trusting the ids: a pick can outlive the row it named. */
+  const picked = (ids: string[]) => ids.flatMap((id) => library.find((p) => p.id === id) ?? []);
+  const starHeld = {
+    plan: (ids: string[]) => starPlan(picked(ids)),
+    write: (ids: string[], starred: boolean) => journal.photos.setStarredMany(ids, starred)
+  };
+  async function shareHeld(ids: string[]) {
+    const photos = picked(ids);
+    const names = shareFileNames(photos);
+    const files = [];
+    for (const [i, photo] of photos.entries()) {
+      const bytes = await readPhoto(photo.fileName);
+      if (!bytes) throw new Error(`photo file is gone: ${photo.id}`);
+      files.push({ fileName: names[i], blob: new Blob([bytes as BlobPart], { type: 'image/jpeg' }) });
+    }
+    return deliverBlobs(files);
   }
 
   /* Batches of the grid rendered into the DOM, so a journal with thousands of photos paints
@@ -483,7 +506,7 @@
       {/snippet}
     </ReadGate>
 
-  <HoldSelectBar selection={held} scope={screenEl} remove={removeHeld} />
+  <HoldSelectBar selection={held} scope={screenEl} remove={removeHeld} star={starHeld} share={shareHeld} />
 
   <SourceRecordHandoff id={viewingId} ready={!libraryQuery.loading && !libraryQuery.failed} found={!!viewing} />
   <PhotoViewer caption={viewing ? `${photoSourceLabel(viewing.source)}, ${cellDate(viewing)}` : undefined} photo={viewing?.source !== 'video' ? viewing : null} {ownerHref} onClose={() => viewPhoto(null)} />
