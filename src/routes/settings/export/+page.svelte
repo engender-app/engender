@@ -7,6 +7,7 @@
   import { JOURNAL_BOOK_DEFAULT_INCLUSION, JOURNAL_BOOK_INCLUSION_KEYS } from '$lib/data/journal/journalBook';
   import type { ArchiveJournal } from '$lib/data/archive/payload';
   import PlainScopePicker from '$lib/components/PlainScopePicker.svelte';
+  import SecretInput from '$lib/components/SecretInput.svelte';
   import { runNativeAutoExport } from '$lib/data/archive/native-auto-export';
   import { nativeAutoExport, type AutoExportStatus, type FolderSyncOutcome } from '$lib/data/archive/native-auto-export-bridge';
   import { backupAgeDays, backupStanding } from '$lib/data/backupHealth';
@@ -1202,7 +1203,7 @@ The rows stand from the first frame and only their
        and a password manager should not offer to save it as one. -->
   <Field label={m.backup_password_label()} id="exp-pass">
     {#snippet children(id)}
-      <input class="input" type="password" {id} name="exp-pass" placeholder={m.exp_password_placeholder()}
+      <SecretInput class="input" {id} name="exp-pass" placeholder={m.exp_password_placeholder()}
         autocomplete="off" bind:value={expPass} />
     {/snippet}
   </Field>
@@ -1404,7 +1405,7 @@ The rows stand from the first frame and only their
   </Field>
   <Field label={m.backup_password_label()} id="imp-pass">
     {#snippet children(id)}
-      <input class="input" type="password" {id} name="imp-pass" autocomplete="off"
+      <SecretInput class="input" {id} name="imp-pass" autocomplete="off"
         placeholder={m.imp_password_placeholder()} bind:value={impPass} />
     {/snippet}
   </Field>
@@ -1517,7 +1518,7 @@ The rows stand from the first frame and only their
     <form onsubmit={saveBackupPassword} data-backup-password-form>
       <Field label={m.exp_backup_password_new()}>
         {#snippet children(id)}
-          <input class="input" type="password" {id} name="new-backup-password" autocomplete="off"
+          <SecretInput class="input" {id} name="new-backup-password" autocomplete="off"
             bind:value={newBackupPass} oninput={clearPasswordError} readonly={passwordSaving}
             aria-invalid={passwordErrorAt === 'new'}
             aria-describedby={passwordErrorAt === 'new' ? 'backup-password-error' : undefined}
@@ -1526,7 +1527,7 @@ The rows stand from the first frame and only their
       </Field>
       <Field label={m.exp_backup_password_repeat()}>
         {#snippet children(id)}
-          <input class="input" type="password" {id} name="repeat-backup-password" autocomplete="off"
+          <SecretInput class="input" {id} name="repeat-backup-password" autocomplete="off"
             bind:value={repeatBackupPass} oninput={clearPasswordError} readonly={passwordSaving}
             aria-invalid={passwordErrorAt === 'repeat'}
             aria-describedby={passwordErrorAt === 'repeat' ? 'backup-password-error' : undefined}

@@ -9,6 +9,7 @@
   import { BiometricUnavailableError } from '$lib/data/webauthn-prf';
   import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
   import PinEntry, { type PinAttempt } from './PinEntry.svelte';
+  import SecretInput from './SecretInput.svelte';
 
   let { mode, onVerify, onCancel, allowRecovery = false, recoveryOnly = false }: {
     mode: JournalAccessMode;
@@ -56,10 +57,10 @@
     <form class="stack-3" onsubmit={submit}>
       {#if recoveryInput}
         <label class="field-label" for="current-protection-recovery">{m.rke_label()}</label>
-        <input class="rule-input" id="current-protection-recovery" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" bind:value={secret} disabled={busy} required />
+        <SecretInput class="rule-input" id="current-protection-recovery" autocomplete="off" spellcheck="false" autocapitalize="off" bind:value={secret} disabled={busy} required />
       {:else if mode === 'passphrase'}
         <label class="field-label" for="current-protection-secret">{m.pp_current_label()}</label>
-        <input class="rule-input" id="current-protection-secret" type="password" autocomplete="off" data-private-input bind:value={secret} disabled={busy} required />
+        <SecretInput class="rule-input" id="current-protection-secret" autocomplete="off" data-private-input bind:value={secret} disabled={busy} required />
       {:else if mode === 'device-bound' && !isNative()}
         <p class="ob-text" data-protection-web-exception>{m.protection_web_exception()}</p>
       {:else}

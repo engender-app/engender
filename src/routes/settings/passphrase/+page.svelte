@@ -15,6 +15,7 @@
   import { DecryptionFailedError } from '$lib/crypto/aesGcm';
   import { toast } from '$lib/stores/toasts.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
+  import SecretInput from '$lib/components/SecretInput.svelte';
   import RecoveryKeyOffer from '$lib/components/RecoveryKeyOffer.svelte';
   import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
 
@@ -86,9 +87,8 @@
     <form class="stack-3" onsubmit={submit}>
       <div class="screen-part">
         <label class="field-label" for="current-passphrase">{m.pp_current_label()}</label>
-        <input
+        <SecretInput
           class="input"
-          type="password"
           id="current-passphrase"
           name="current"
           autocomplete="current-password"
@@ -100,9 +100,8 @@
       </div>
       <div>
         <label class="field-label" for="new-passphrase">{m.pp_new_label()}</label>
-        <input
+        <SecretInput
           class="input"
-          type="password"
           id="new-passphrase"
           name="next"
           autocomplete="new-password"
@@ -114,9 +113,8 @@
       </div>
       <div>
         <label class="field-label" for="new-passphrase-confirm">{m.pp_new_confirm_label()}</label>
-        <input
+        <SecretInput
           class="input"
-          type="password"
           id="new-passphrase-confirm"
           name="confirmation"
           autocomplete="new-password"

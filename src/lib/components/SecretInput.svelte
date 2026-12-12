@@ -52,8 +52,8 @@
     const { selectionStart, selectionEnd } = field;
     const out = field.animate([{ color: 'transparent' }], { duration: half, easing: 'ease-in', fill: 'forwards' });
     await out.finished.catch(() => {});
-    /* A leave during the dip already hid it; do not undo that. */
-    if (shown) masked = false;
+    /* A leave during the dip already hid it, and `shown` with it. */
+    masked = !shown;
     await tick();
     field.setSelectionRange(selectionStart, selectionEnd);
     field.animate([{ color: 'transparent' }, {}], { duration: half, easing: 'ease-out' });

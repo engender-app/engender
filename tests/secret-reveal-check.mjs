@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { realpathSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { createReporter, launchChromium } from './browser-harness.mjs';
 
@@ -9,6 +11,10 @@ import { createReporter, launchChromium } from './browser-harness.mjs';
 const server = await createServer({ server: { port: 0, watch: null, fs: { allow: [process.cwd(), realpathSync('node_modules')] } } });
 await server.listen();
 const base = server.resolvedUrls.local[0];
+// The cold gate (JournalGate) cannot be reached in the demo, which never asks for a secret
+// at boot, so it is read from the gates fixture of the browser tier: the real component.
+let gates;
+const gatesConfig = { configFile: `${dirname(fileURLToPath(import.meta.url))}/browser-tier/browser-tier.vite.config.ts`, server: { port: 0 } };
 const browser = await launchChromium();
 const { block, ok, finish } = createReporter();
 
@@ -21,6 +27,9 @@ async function route(page, path) {
     await goto(path);
   }, path);
 }
+
+// The swap is a dip and a rise; a press while it runs is ignored by design, so wait it out.
+const settled = page => page.waitForFunction(() => document.getAnimations().every(a => a.playState === 'finished' || !a.effect?.target?.closest?.('.secret-field')));
 
 async function leave(page, how) {
   // The three ways the window goes: Android's task snapshot follows visibility, pagehide and
@@ -57,11 +66,13 @@ async function exercise(page, name, field) {
     await page.waitForFunction(sel => document.querySelector(sel).type === 'text', field);
     assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
     assert.equal(await input.inputValue(), 'typed secret');
+    await settled(page);
     ok(`${name}: pointer reveals, value kept, pressed`);
 
     await toggle.click();
     await page.waitForFunction(sel => document.querySelector(sel).type === 'password', field);
     assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+    await settled(page);
     ok(`${name}: pointer hides again`);
 
     await input.focus();
@@ -69,6 +80,7 @@ async function exercise(page, name, field) {
     assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute('data-secret-toggle')), true, 'Tab from the field lands on the button');
     await page.keyboard.press('Space');
     await page.waitForFunction(sel => document.querySelector(sel).type === 'text', field);
+    await settled(page);
     ok(`${name}: keyboard reaches the button and reveals`);
 
     await page.evaluate(sel => document.querySelector(sel).setAttribute('data-secret-probe', ''), field);
@@ -86,6 +98,7 @@ async function exercise(page, name, field) {
       await page.keyboard.press('Tab');
       await page.keyboard.press('Space');
       await page.waitForFunction(sel => document.querySelector(sel).type === 'text', field);
+      await settled(page);
       assert.deepEqual(await leave(page, how), ['password'], `hidden on ${how}`);
     }
     await page.evaluate(sel => document.querySelector(sel).removeAttribute('data-secret-probe'), field);
@@ -122,12 +135,6 @@ try {
     await page.locator('[data-make-recovery-key]').click();
     await exercise(page, 'current passphrase before a protection change', '#current-protection-secret');
 
-    await route(page, '/settings/access-mode');
-    await page.locator('[data-list-row="passphrase"]').click();
-    await page.locator('[data-access-continue]').click();
-    await exercise(page, 'passphrase setup', '#am-passphrase');
-    await exercise(page, 'passphrase setup confirmation', '#am-passphrase-confirm');
-
     // Leaving the screen with the field revealed: the next visit starts hidden.
     await route(page, '/settings/passphrase');
     await page.locator('#new-passphrase').waitFor();
@@ -141,7 +148,7 @@ try {
       ok('a revealed field is hidden again when its screen is left and reopened');
     });
 
-    // The session unlock after a lock, then the cold gate after a reload.
+    // The session unlock after a lock.
     await page.evaluate(async () => {
       const { prefs } = await import('/src/lib/data/prefs/store.svelte.ts');
       prefs.lockAfter = 'immediately';
@@ -149,10 +156,38 @@ try {
     await leave(page, 'visibility');
     await back(page);
     await exercise(page, 'session unlock', '#session-passphrase');
+    await page.locator('#session-passphrase').fill('demo');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#session-passphrase', { state: 'detached' });
     await page.evaluate(async () => {
       const { prefs } = await import('/src/lib/data/prefs/store.svelte.ts');
       prefs.lockAfter = 'restart';
     });
+    // Passphrase setup is offered from another mode, so move the journal to a PIN first.
+    await page.evaluate(async () => {
+      const boot = await import('/src/lib/stores/boot.svelte.ts');
+      await boot.prepareAccessModeChange('pin', '1234', { title: 't', subtitle: 's', cancel: 'c' }, () => {})('demo');
+    });
+    await route(page, '/settings/access-mode');
+    await page.locator('[data-list-row="passphrase"]').click();
+    await page.locator('[data-access-continue]').click();
+    await exercise(page, 'passphrase setup', '#am-passphrase');
+    await exercise(page, 'passphrase setup confirmation', '#am-passphrase-confirm');
+
   } finally { await context.close(); }
-} finally { await browser.close(); await server.close(); }
+
+  // One dev server at a time: two share node_modules/.vite and clobber each other's deps.
+  await server.close();
+  gates = await createServer(gatesConfig);
+  await gates.listen();
+  const gateContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const gatePage = await gateContext.newPage();
+  gatePage.setDefaultTimeout(20000);
+  try {
+    await gatePage.goto(`http://localhost:${gates.config.server.port}/gates.html`, { waitUntil: 'networkidle' });
+    await gatePage.waitForSelector('body[data-gates-ready]', { state: 'attached' });
+    await gatePage.selectOption('select[aria-label="Scene"]', 'unlock-passphrase');
+    await exercise(gatePage, 'cold gate unlock', '#journal-passphrase');
+  } finally { await gateContext.close(); }
+} finally { await browser.close(); await server.close(); await gates?.close(); }
 finish('every typed secret field reveals, hides, and is hidden on leave and return');

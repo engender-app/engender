@@ -15,6 +15,7 @@
   import { registerSetupBack } from '$lib/onboarding/back';
   import { m } from '$lib/paraglide/messages';
   import { toast } from '$lib/stores/toasts.svelte';
+  import SecretInput from '$lib/components/SecretInput.svelte';
   import { isNative } from '$lib/platform';
   import { chooseLanguage, flushPreferences, prefs, setPreferenceDurably, type AppLanguage } from '$lib/data/prefs/store.svelte';
   import { getLocale } from '$lib/paraglide/runtime';
@@ -967,9 +968,8 @@
                      what a 3px rule does everywhere else in the app. -->
                 <div class="typed">
                   <label class="field-label" for="ob-restore-pass">{m.backup_password_label()}</label>
-                  <input
+                  <SecretInput
                     class="rule-input"
-                    type="password"
                     id="ob-restore-pass"
                     name="ob-restore-pass"
                     autocomplete="off"
