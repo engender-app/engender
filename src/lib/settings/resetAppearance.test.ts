@@ -1,6 +1,6 @@
 /* Reset appearance returns palette, theme, mood colours and the accessibility pack to the
-   catalogue's defaults, and an undo brings back what was there. The keys are the line ticket
-   08 (text size steps) keeps in step when it replaces a11yTextSizeBoost. */
+   catalogue's defaults, and an undo brings back what was there. The key list is the line
+   that changes with the text-size preference key. */
 
 import { describe, expect, it } from 'vitest';
 import { PREFERENCE_DEFAULTS, type PreferenceValues } from '../data/prefs/catalogue.ts';
