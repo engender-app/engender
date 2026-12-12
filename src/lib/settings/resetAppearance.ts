@@ -3,10 +3,10 @@
    view transition and the toast.
 
    APPEARANCE_KEYS is the one list of what "appearance" is. The text size is part of the
-   accessibility pack, so it is here by its preference key: whoever changes that key (text
-   size steps replace a11yTextSizeBoost) changes it on this line, and `satisfies` fails the
-   typecheck until they do. Language and the launcher icon are not appearance in this sense
-   and are left alone. */
+   accessibility pack: a11yTextSize is the step, and the retired a11yTextSizeBoost stays on
+   the list so a reset writes it back to false too. The reader falls back to that old switch
+   when there is no step row, so leaving it true would bring 112.5% back. Language and the
+   launcher icon are not appearance in this sense and are left alone. */
 
 import { PREFERENCE_DEFAULTS, type PreferenceKey, type PreferenceValues } from '../data/prefs/catalogue.ts';
 
@@ -14,6 +14,7 @@ export const APPEARANCE_KEYS = [
   'palette',
   'theme',
   'moodPreset',
+  'a11yTextSize',
   'a11yTextSizeBoost',
   'a11yLegibilityBoost',
   'a11yMotionReduce'

@@ -11,6 +11,7 @@ const chosen = (): PreferenceValues => ({
   palette: 'nonbinary',
   theme: 'dark',
   moodPreset: 'plum',
+  a11yTextSize: 'largest',
   a11yTextSizeBoost: true,
   a11yLegibilityBoost: true,
   a11yMotionReduce: true,
@@ -52,7 +53,7 @@ describe('Reset appearance', () => {
 
   it('covers exactly the palette, theme, mood colours and the accessibility pack', () => {
     expect([...APPEARANCE_KEYS].sort()).toEqual(
-      ['a11yLegibilityBoost', 'a11yMotionReduce', 'a11yTextSizeBoost', 'moodPreset', 'palette', 'theme']
+      ['a11yLegibilityBoost', 'a11yMotionReduce', 'a11yTextSize', 'a11yTextSizeBoost', 'moodPreset', 'palette', 'theme']
     );
   });
 });
