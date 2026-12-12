@@ -989,6 +989,7 @@
   "entry_procedure_recovery_remove_photo": "Usuń zdjęcie z rekonwalescencji",
   "entry_procedure_recovery_title": "Dzień {{day}} po operacji: {{name}}",
   "entry_restore_failed": "Nie udało się przywrócić tego wpisu.",
+  "entry_row_starred": "Wpis z gwiazdką",
   "entry_save_failed": "Nie udało się zapisać tego wpisu.",
   "entry_saved_continue": "Przejdź do ekranu Dzisiaj",
   "entry_saved_navigation_failed": "Wpis jest zapisany, ale nie udało się otworzyć następnego ekranu.",

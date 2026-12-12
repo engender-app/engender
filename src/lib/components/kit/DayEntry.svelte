@@ -15,6 +15,7 @@
   import { page } from '$app/state';
   import { crossfade, resize } from '$lib/motion/reveal';
   import { withListReturn } from '$lib/navigation/sourceRecord';
+  import { m } from '$lib/paraglide/messages';
   import type { EntryPresentationLabel } from '$lib/data/vocabulary/entryPresentation';
   import type { ExcerptPart } from '$lib/data/searchQuery';
 
@@ -51,8 +52,9 @@
     /** Already resolved to labels by the caller: the vocabulary is what
         turns a built-in tag's key into a word, and it does it once. */
     tags?: string[];
-    /** Icon names for the media the entry holds - a photo, a recording, a
-        video note. */
+    /** Icon names for what the entry holds - a star, a photo, a recording, a
+        video note. The star is drawn on the head line with a text alternative; the
+        rest go on the line under the note. */
     marks?: string[];
     /** The fluidity engine's presentation (ADR-0048), already resolved to a name and an ink colour by the
         caller - the same reason `tags` arrives as labels rather than ids.
@@ -91,6 +93,11 @@
     return transition;
   };
   const noteIn = (node: Element) => crossfade(node, undefined, { direction: 'in' });
+
+  /* The star is the entry's own property, so it sits on the head line beside the hour and
+     the presentation; the media marks stay on the line under the note. */
+  const starred = $derived(marks?.includes('star') ?? false);
+  const media = $derived((marks ?? []).filter((mark) => mark !== 'star'));
 </script>
 
 {#snippet noteText()}
@@ -110,6 +117,9 @@
       {#if presentation}
         <span class="kit-entry-presentation" data-entry-presentation style="color: {presentation.color}">{presentation.name}</span>
       {/if}
+      {#if starred}
+        <Icon name="star" size={14} cls="is-starred kit-entry-star" /><span class="visually-hidden" data-entry-star>{m.entry_row_starred()}</span>
+      {/if}
     </span>
     {#if title}<b class="kit-entry-title">{title}</b>{/if}
     {#if swapNote && (excerpt || note)}
@@ -128,9 +138,9 @@
     {:else if excerpt || note}
       <p class="kit-entry-note" class:is-full={excerpt || !clampNote} data-entry-note data-entry-excerpt={excerpt ? '' : undefined}>{@render noteText()}</p>
     {/if}
-    {#if tags?.length || marks?.length}
+    {#if tags?.length || media.length}
       <span class="kit-entry-meta">
-        {#each marks ?? [] as mark}<Icon name={mark} size={16} />{/each}
+        {#each media as mark}<Icon name={mark} size={16} />{/each}
         {#each tags ?? [] as tag}<span class="kit-pill" data-entry-tag>{tag}</span>{/each}
       </span>
     {/if}
@@ -183,6 +193,23 @@
     margin: var(--row-pull) 0 var(--space-1);
     font-size: var(--text-xs);
     line-height: var(--row-line);
+  }
+
+  /* The star reads as a quiet figure like the hour: same ink, as tall as the hour's figures
+     (0.92em of its box is 0.72em of ink, the height the face's top and the hour's digits
+     share), its top point on that line. The box is no taller than the head line, so the
+     row stays as high as an unstarred one and the face, which centres on it, stays level
+     with the hour. Moved by translate for the same reason as the face (kit.css): it
+     draws where it is computed. 0.123em puts the star's box over the figure line; the
+     star's point is a thin tip, so on screens at 2x and 4x it reads half a pixel above the
+     hour's flat tops and at 1x, where the box snaps to whole pixels, level with them
+     (measured on pixels, 10 rows at three scales). */
+  .kit-entry-head :global(.kit-entry-star) {
+    color: var(--text-2);
+    align-self: baseline;
+    width: 0.92em;
+    height: 0.92em;
+    translate: 0 0.123em;
   }
 
   /* Two lines of the note, then an ellipsis. Here rather than in kit.css:
