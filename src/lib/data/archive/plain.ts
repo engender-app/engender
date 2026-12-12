@@ -145,8 +145,11 @@ const PLAIN_AREAS: { [A in PlainArea]: AreaDef<keyof ArchiveJournal> } = {
   }
 };
 
-/** The areas a CSV can carry, in the picker's order. */
-export const PLAIN_CSV_AREAS = (Object.keys(PLAIN_AREAS) as PlainArea[]).filter((a) => PLAIN_AREAS[a].csv);
+/** Every area a JSON slice can carry. */
+export const PLAIN_AREA_KEYS = Object.keys(PLAIN_AREAS) as PlainArea[];
+
+/** The areas a CSV can carry. */
+export const PLAIN_CSV_AREAS = PLAIN_AREA_KEYS.filter((a) => PLAIN_AREAS[a].csv);
 
 /** The rows of one area that a scope keeps, in the journal's own order. */
 function rowsIn<A extends PlainArea>(journal: ArchiveJournal, area: A, scope: PlainScope): ArchiveJournal[keyof ArchiveJournal] {

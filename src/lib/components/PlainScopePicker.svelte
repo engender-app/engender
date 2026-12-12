@@ -1,0 +1,121 @@
+<script lang="ts">
+  /* The choice a plain export offers before it writes: all of it, as it always was, or a range
+     of days and some of the journal book's own record types. The book's pickers are inline
+     on its screen, so this reuses what they are made of (the date fields, the switch rows,
+     the part list and its names, the default parts) and not their markup. The caller owns
+     the values; this draws them and says what the file will hold. */
+  import { m } from '$lib/paraglide/messages';
+  import { fmtDay, intlLocale } from '$lib/data/dates';
+  import { dayRangeEndMin, dayRangeStartMax, dateInputValueFromEpochDay } from '$lib/data/epochDay';
+  import { JOURNAL_BOOK_INCLUSION_KEYS } from '$lib/data/journal/journalBook';
+  import { journalBookPartName } from '$lib/data/vocabulary/journalBookLabels';
+  import type { PlainArea } from '$lib/data/archive/plain';
+  import { discloseOrFade, resize } from '$lib/motion/reveal';
+  import DatePicker from './DatePicker.svelte';
+  import Field from './kit/Field.svelte';
+  import ListCard from './kit/ListCard.svelte';
+  import ListRow from './kit/ListRow.svelte';
+  import SectionHeading from './kit/SectionHeading.svelte';
+  import Switch from './Switch.svelte';
+
+  let {
+    on = $bindable(false),
+    start = $bindable(''),
+    end = $bindable(''),
+    areas = $bindable({}),
+    available,
+    today,
+    counts,
+    range,
+    format
+  }: {
+    on?: boolean;
+    start?: string;
+    end?: string;
+    areas?: Partial<Record<PlainArea, boolean>>;
+    /** The areas this file format can carry. */
+    available: readonly PlainArea[];
+    /** Epoch day, the latest a range may end. */
+    today: number;
+    /** What the chosen slice holds, or null while that is still being read. */
+    counts: Record<PlainArea, number> | null;
+    /** The chosen range, or null while either end is missing or they run backwards. */
+    range: { start: number; end: number } | null;
+    format: 'csv' | 'json';
+  } = $props();
+
+  const keys = $derived(JOURNAL_BOOK_INCLUSION_KEYS.filter((k): k is PlainArea => (available as readonly string[]).includes(k)));
+  const chosen = $derived(keys.filter((k) => areas[k]));
+
+  const dayLong = (epochDay: number) => fmtDay(epochDay, { day: 'numeric', month: 'long', year: 'numeric' });
+  const AMOUNT: Record<PlainArea, (n: number) => string> = {
+    entries: (count) => m.n_entries({ count }),
+    milestones: (count) => m.imp_log_n_milestones({ count }),
+    sideEffects: (count) => m.plain_scope_n_changes({ count })
+  };
+
+  /* What the file will hold, said before it is written. Areas with nothing in the range are
+     left out of the sentence rather than counted as zero; none at all says so instead. */
+  const summary = $derived.by(() => {
+    if (!on) return format === 'csv' ? m.plain_scope_all_csv() : m.plain_scope_all_json();
+    if (range === null) return m.range_required();
+    if (chosen.length === 0) return m.plain_scope_no_area();
+    if (counts === null) return '';
+    const parts = chosen.filter((k) => counts[k] > 0).map((k) => AMOUNT[k](counts[k]));
+    if (parts.length === 0) return m.plain_scope_empty();
+    const what = new Intl.ListFormat(intlLocale(), { style: 'long', type: 'conjunction' }).format(parts);
+    const line = m.plain_scope_writes({ what, range: m.journal_book_range({ from: dayLong(range.start), to: dayLong(range.end) }) });
+    return format === 'json' ? `${line} ${m.plain_scope_settings_out()}` : line;
+  });
+</script>
+
+<div class="stack-3" data-plain-scope>
+  <ListCard role="chrome">
+    <ListRow static key="plain-scope" title={m.plain_scope_toggle()}>
+      {#snippet trailing()}
+        <Switch checked={on} label={m.plain_scope_toggle()} onChange={(v) => (on = v)} />
+      {/snippet}
+    </ListRow>
+  </ListCard>
+
+  {#if on}
+    <div class="stack-3" transition:discloseOrFade>
+      <div class="plain-endpoints">
+        <Field label={m.start_date_label()} id="plain-scope-start">
+          {#snippet children(id)}
+            <DatePicker max={dayRangeStartMax(end) ?? dateInputValueFromEpochDay(today)} bind:value={start} {id} />
+          {/snippet}
+        </Field>
+        <Field label={m.end_date_label()} id="plain-scope-end">
+          {#snippet children(id)}
+            <DatePicker min={dayRangeEndMin(start)} max={dateInputValueFromEpochDay(today)} bind:value={end} {id} />
+          {/snippet}
+        </Field>
+      </div>
+      <SectionHeading text={m.journal_book_include_title()} />
+      <ListCard role="chrome">
+        {#each keys as key (key)}
+          <ListRow static {key} data-plain-area={key} title={journalBookPartName(key)}>
+            {#snippet trailing()}
+              <Switch checked={!!areas[key]} label={journalBookPartName(key)} onChange={(v) => (areas = { ...areas, [key]: v })} />
+            {/snippet}
+          </ListRow>
+        {/each}
+      </ListCard>
+    </div>
+  {/if}
+
+  <div use:resize role="status">
+    {#if summary}
+      <p class="small" data-plain-summary>{summary}</p>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .plain-endpoints {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: var(--space-3);
+  }
+</style>
