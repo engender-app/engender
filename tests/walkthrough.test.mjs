@@ -2241,7 +2241,12 @@ try {
   await page.locator('[data-plain="csv"]').focus();
   await page.keyboard.press('Enter');
   await page.waitForSelector('[role="dialog"]');
-  await page.keyboard.press('Tab');
+  // The sheet's own controls (the part-of-the-journal switch, its dates and areas) sit between
+  // the opening focus and the confirm, so Tab until the confirm has it, and fail if it never does.
+  for (let tabs = 0; !(await page.evaluate(() => document.activeElement?.hasAttribute('data-confirm-plain'))); tabs++) {
+    if (tabs === 6) throw new Error('six Tabs from the opening focus never reached the confirm button');
+    await page.keyboard.press('Tab');
+  }
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 30000 }),
     page.keyboard.press('Enter')

@@ -10,9 +10,9 @@
 import type { PreferenceValues } from '../prefs/catalogue';
 import type { ArchiveSnapshot } from '../journal/archive';
 import { ARCHIVE_FILE_EXTENSION } from './container';
-import { deliverFile, exportFileName, type Delivery } from './deliver';
+import { deliverFile, exportFileName, sliceFileName, type Delivery } from './deliver';
 import { packArchive, type PackWatch } from './pack';
-import { journalCsv, journalJson, type PlainNaming } from './plain';
+import { journalCsv, journalJson, type PlainNaming, type PlainScope } from './plain';
 import { portablePreferences } from './payload';
 
 export type { Delivery };
@@ -34,6 +34,10 @@ export interface ExportSource {
   password: string;
   /** Wording for built-in rows, for the paths that write words. */
   naming: PlainNaming;
+  /** Limits the two plain paths to a range and some areas (plain.ts). Absent, they write the
+      whole journal as they always did. The encrypted path ignores it: an archive is the
+      journal or it is not a backup. */
+  scope?: PlainScope;
 }
 
 /** A file on its way off the device. The body is a stream so the encrypted
@@ -70,14 +74,14 @@ const PRODUCERS: Record<ExportPath, (source: ExportSource, watch: PackWatch) => 
     )
   }),
   csv: (source) => ({
-    fileName: exportFileName('.csv'),
+    fileName: source.scope ? sliceFileName('.csv', source.scope.range) : exportFileName('.csv'),
     type: 'text/csv',
-    body: onePiece(journalCsv(source.snapshot.journal, source.naming))
+    body: onePiece(journalCsv(source.snapshot.journal, source.naming, source.scope))
   }),
   json: (source) => ({
-    fileName: exportFileName('.json'),
+    fileName: source.scope ? sliceFileName('.json', source.scope.range) : exportFileName('.json'),
     type: 'application/json',
-    body: onePiece(journalJson(source.snapshot.journal, portablePreferences(source.preferences)))
+    body: onePiece(journalJson(source.snapshot.journal, portablePreferences(source.preferences), source.scope))
   })
 };
 
@@ -97,9 +101,12 @@ interface ExportDeps {
 }
 
 export async function runExport(path: ExportPath, source: ExportSource, deps: ExportDeps): Promise<Delivery> {
-  const delivery = await (deps.deliver ?? deliverFile)({ ...PRODUCERS[path](source, deps.watch ?? {}), recordBackup: true });
+  // A slice is never a backup, so it is no copy to stamp.
+  const isSlice = source.scope !== undefined && path !== 'encrypted';
+  const isBackup = !isSlice;
+  const delivery = await (deps.deliver ?? deliverFile)({ ...PRODUCERS[path](source, deps.watch ?? {}), recordBackup: isBackup });
   // A cancelled share sheet is not a backup. Stamping it would tell
   // someone they have a copy of their journal that does not exist.
-  if (delivery !== 'cancelled') deps.recordBackup(Date.now());
+  if (delivery !== 'cancelled' && isBackup) deps.recordBackup(Date.now());
   return delivery;
 }
