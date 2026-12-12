@@ -1,36 +1,153 @@
-/* What a comfort list entry can hand over to the phone: a number to call or text, an address
-   to open, or nothing. Node tier. */
+/* What a comfort list entry can hand over to the phone: a number to call or text, an address to
+   open, or nothing. A wrong call in a bad moment costs far more than a missed number costs one
+   long press, so every family of look-alike (ids, dates, prices, accounts, mail, files) has several
+   cases that must give no action. Node tier. */
 
 import { test, expect } from 'vitest';
 import { comfortAction } from './comfortAction.ts';
 
-test('an entry with a phone number calls it, without the spaces a tel: URI cannot take', () => {
-  expect(comfortAction('Mum +48 601 234 567')).toEqual({ kind: 'call', href: 'tel:+48601234567' });
-  expect(comfortAction('ring Ola 601-234-567 any time')).toEqual({ kind: 'call', href: 'tel:601234567' });
+/** [entry, kind, href], or [entry, null, null] for no action. */
+const CASES: [string, 'call' | 'text' | 'email' | 'open' | null, string | null][] = [
+  ['Mum +48 601 234 567', 'call', 'tel:+48601234567'],
+  ['Mama 601 234 567', 'call', 'tel:601234567'],
+  ['Ola 601-234-567', 'call', 'tel:601234567'],
+  ['Zadzwoń do Oli 601 234 567', 'call', 'tel:601234567'],
+  ['tel. 601 234 567.', 'call', 'tel:601234567'],
+  ['Ola: 601 234 567, Ewa: 602 345 678', 'call', 'tel:601234567'],
+  ['Siostra 22 628 52 22', 'call', 'tel:226285222'],
+  ['Lambda +48 22 628 52 22', 'call', 'tel:+48226285222'],
+  ['Telefon Zaufania 116 123', 'call', 'tel:116123'],
+  ['Dzwonić na 116 111 jak będzie źle', 'call', 'tel:116111'],
+  ['Centrum Wsparcia 800 70 2222', 'call', 'tel:800702222'],
+  ['Infolinia 800 100 200', 'call', 'tel:800100200'],
+  ['call 112 if it is an emergency', 'call', 'tel:112'],
+  ['997', 'call', 'tel:997'],
+  ['zadzwoń 999', 'call', 'tel:999'],
+  ['Trans Lifeline +1 877 565 8860', 'call', 'tel:+18775658860'],
+  ['Mindline +44 300 330 5468', 'call', 'tel:+443003305468'],
+  ['Mum (555) 123-4567', 'call', 'tel:5551234567'],
+  ['Dad 1-800-555-0199', 'call', 'tel:18005550199'],
+  ['Friend 020 7946 0958', 'call', 'tel:02079460958'],
+  ['Ola 0048 601 234 567', 'call', 'tel:+48601234567'],
+  ['Ola +48601234567', 'call', 'tel:+48601234567'],
+  ['Anna +49 30 123456', 'call', 'tel:+4930123456'],
+  ['Ola 601 234 567 or https://example.org', 'call', 'tel:601234567'],
+  ['text Ola 602 345 678', 'text', 'sms:602345678'],
+  ['Napisz do Oli: 601 234 567', 'text', 'sms:601234567'],
+  ['Sms Kasia 505-123-456', 'text', 'sms:505123456'],
+  ['Text Sam 07911 123456', 'text', 'sms:07911123456'],
+  ['textbook 601 234 567', 'call', 'tel:601234567'],
+  ['the calm playlist https://open.spotify.com/playlist/abc', 'open', 'https://open.spotify.com/playlist/abc'],
+  ['see www.example.org/hug.', 'open', 'https://www.example.org/hug'],
+  ['zaufanie.pl', 'open', 'https://zaufanie.pl/'],
+  ['zaufanie.pl/czat', 'open', 'https://zaufanie.pl/czat'],
+  ['116111.pl', 'open', 'https://116111.pl/'],
+  ['mind.org.uk', 'open', 'https://mind.org.uk/'],
+  ['Czat: zaufanie.pl/czat, wieczorem', 'open', 'https://zaufanie.pl/czat'],
+  ['tranzycja.pl', 'open', 'https://tranzycja.pl/'],
+  ['genderdysphoria.fyi', 'open', 'https://genderdysphoria.fyi/'],
+  ['Read transfemscience.org.', 'open', 'https://transfemscience.org/'],
+  ['zaimki.pl (lista zaimków)', 'open', 'https://zaimki.pl/'],
+  ['listen on bbc.co.uk/sounds', 'open', 'https://bbc.co.uk/sounds'],
+  ['85051512345', null, null],
+  ['PESEL 85051512345', null, null],
+  ['44051401359', null, null],
+  ['02070803628', null, null],
+  ['850 515 123 45', null, null],
+  ['NIP 123-456-32-18', null, null],
+  ['1234563218', null, null],
+  ['REGON 123456789', null, null],
+  ['REGON 123 456 789', null, null],
+  ['PL61 1090 1014 0000 0712 1981 2874', null, null],
+  ['61109010140000071219812874', null, null],
+  ['Konto 61 1090 1014 0000 0712 1981 2874', null, null],
+  ['4111 1111 1111 1111', null, null],
+  ['karta 5500 0000 0000 0004', null, null],
+  ['Zamówienie nr 123 456 789', null, null],
+  ['order no. 601 234 567', null, null],
+  ['Ref 601-234-567', null, null],
+  ['ID 601 234 567', null, null],
+  ['Paczka 601 234 567', null, null],
+  ['Tracking 601 234 567', null, null],
+  ['Faktura 601 234 567', null, null],
+  ['PIN 601 234 567', null, null],
+  ['12.12.2026', null, null],
+  ['2026-12-12', null, null],
+  ['12/12/2026', null, null],
+  ['12 12 2026', null, null],
+  ['since 2026-12-12 at 18:30', null, null],
+  ['Ur. 12-05-1995', null, null],
+  ['18:30', null, null],
+  ['9:00-17:00', null, null],
+  ['123 456 789 zł', null, null],
+  ['Koszt 1 234 567 zł', null, null],
+  ['$601 234 567', null, null],
+  ['1,234,567', null, null],
+  ['2026', null, null],
+  ['00-950 Warszawa', null, null],
+  ['SW1A 1AA', null, null],
+  ['v1.2.3', null, null],
+  ['Android 14.0.1', null, null],
+  ['A601234567', null, null],
+  ['601234567x', null, null],
+  ['abc123456789', null, null],
+  ['3 deep breaths, 4 counts', null, null],
+  ['I walked 112 steps', null, null],
+  ['601234567', null, null],
+  ['Ola 601234567', null, null],
+  ['601.234.567', null, null],
+  ['Call Ola 601 234 567 3 times', null, null],
+  ['notes.txt', null, null],
+  ['photo.jpg', null, null],
+  ['report.pdf', null, null],
+  ['draft.docx', null, null],
+  ['e.g. a walk', null, null],
+  ['np. spacer', null, null],
+  ['itp.', null, null],
+  ['i.e. calm', null, null],
+  ['J.K. Rowling audiobook', null, null],
+  ['dr. Anna', null, null],
+  ['3.5', null, null],
+  ['3.5 km walk', null, null],
+  ['0.5 mg', null, null],
+  ['v2.0', null, null],
+  ['walk.Then home', null, null],
+  ['Spacer nad rzeką', null, null],
+  ['', null, null],
+  ['ola@example.com', 'email', 'mailto:ola@example.com'],
+  ['ola.kowalska@example.pl', 'email', 'mailto:ola.kowalska@example.pl'],
+  ['mail ola@zaufanie.pl', 'email', 'mailto:ola@zaufanie.pl'],
+  ['Mama: ola_k+calm@gmail.com.', 'email', 'mailto:ola_k+calm@gmail.com'],
+  ['Kontakt: ola-k@wp.pl, wieczorem', 'email', 'mailto:ola-k@wp.pl'],
+  ['(pomoc@mind.org.uk)', 'email', 'mailto:pomoc@mind.org.uk'],
+  ['Napisz na wsparcie@116111.pl', 'email', 'mailto:wsparcie@116111.pl'],
+  ['ola@example.com https://example.org', 'email', 'mailto:ola@example.com'],
+  ['Ola ola@example.com 601 234 567', 'call', 'tel:601234567'],
+  ['https://user@example.com/path', 'open', 'https://user@example.com/path'],
+  ['https://example.com/?mail=ola@example.com', 'open', 'https://example.com/?mail=ola@example.com'],
+  ['www.example.com/ola@example.com', 'open', 'https://www.example.com/ola@example.com'],
+  ['@ola', null, null],
+  ['follow @ola on the app', null, null],
+  ['user@localhost', null, null],
+  ['a@b', null, null],
+  ['ola@@example.com', null, null],
+  ['.ola@example.com', null, null],
+  ['ola.@example.com', null, null],
+  ['ola..k@example.com', null, null],
+  ['ola@-example.com', null, null],
+  ['ola@example-.com', null, null],
+  ['ola@example.xyz', null, null],
+  ['ola@example', null, null],
+  ['name at example dot pl', null, null],
+  ['ola@example.com/path', null, null],
+  ['ola@example.com.', 'email', 'mailto:ola@example.com'],
+];
+
+test('the table is big enough that each false-positive family has several cases', () => {
+  expect(CASES.length).toBeGreaterThanOrEqual(60);
+  expect(CASES.filter(([, kind]) => kind === null).length).toBeGreaterThanOrEqual(45);
 });
 
-test('an entry that says to text or message someone texts the number instead', () => {
-  expect(comfortAction('text Ola 601 234 567')).toEqual({ kind: 'text', href: 'sms:601234567' });
-  expect(comfortAction('Napisz do Oli: 601 234 567')).toEqual({ kind: 'text', href: 'sms:601234567' });
-});
-
-test('an entry with a web address opens it, adding https to a bare www address', () => {
-  expect(comfortAction('the calm playlist https://open.spotify.com/playlist/abc')).toEqual({
-    kind: 'open',
-    href: 'https://open.spotify.com/playlist/abc'
-  });
-  expect(comfortAction('see www.example.org/hug.')).toEqual({ kind: 'open', href: 'https://www.example.org/hug' });
-});
-
-test('a number wins over an address when an entry holds both', () => {
-  expect(comfortAction('Ola 601 234 567 or https://example.org')?.kind).toBe('call');
-});
-
-test('an entry with neither, or with a date or a short number, has no action', () => {
-  expect(comfortAction('walk by the river')).toBeNull();
-  expect(comfortAction('textbook 601 234 567')?.kind).toBe('call');
-  expect(comfortAction('since 2026-12-12')).toBeNull();
-  expect(comfortAction('12.12.2026 was good')).toBeNull();
-  expect(comfortAction('3 deep breaths, 4 counts')).toBeNull();
-  expect(comfortAction('')).toBeNull();
+test.each(CASES)('%j', (entry, kind, href) => {
+  expect(comfortAction(entry)).toEqual(kind === null ? null : { kind, href });
 });
