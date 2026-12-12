@@ -256,3 +256,23 @@ test('a stepped editor hands its own step back to the leave guard, which asks no
   assert.equal(session.guardOptions.ownsDeparture?.({ cancel() {}, willUnload: false, type: 'popstate', delta: -1, to: null }), true);
   assert.equal(owns.mock.calls.length, 1);
 });
+
+test('a day and time changed in the open editor are not an unsaved edit, and Save keeps them', async () => {
+  const { journal, mirror, navigations } = await fixture();
+  const id = await journal.entries.upsertEntry({ epochDay: 105, timestamp: 1_000, mood: 4, note: 'first' });
+  const session = entrySessionCore({
+    entryId: id, epochDay: 105, entries: journal.entries, draftStore: mirror.store(),
+    navigate: async (destination) => { navigations.push(destination); }
+  });
+  await session.resume(await journal.entries.getEntry(id));
+
+  await journal.entries.moveEntry(id, { epochDay: 90, timestamp: 2_000 });
+  session.retime(90, 2_000);
+  assert.equal(session.guardOptions.holding!(), false, 'the move alone leaves nothing to lose');
+
+  session.state.draft.setNote('first, and more');
+  assert.equal(session.guardOptions.holding!(), true, 'a real edit made afterwards still counts');
+  await session.save();
+  const saved = (await journal.entries.getEntry(id))!;
+  assert.deepEqual([saved.epochDay, saved.timestamp, saved.note], [90, 2_000, 'first, and more']);
+});
