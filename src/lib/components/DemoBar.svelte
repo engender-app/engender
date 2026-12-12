@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import Icon from './Icon.svelte';
+  import { BACKUP_NOTICE_RETURN_DAYS } from '$lib/data/backupHealth';
   import { resetDemo, resetDemoFull, resetDemoComingBack, markFirstRun, switchDemoLanguage } from '$lib/data/demo/controls';
   import { flushPreferences, prefs } from '$lib/data/prefs/store.svelte';
   import { frame, SIMULATED_INSETS } from '$lib/data/demo/frame.svelte';
@@ -273,6 +274,19 @@
         await flushPreferences();
         location.assign('/');
       })}>No backup yet</button
+  >
+  <!-- A dismissal made exactly the return interval ago, so the notice's return is one tap
+       away instead of two weeks. Works on whichever state the journal is in. -->
+  <button
+    class="demo-btn"
+    data-demo-notice-due
+    disabled={busy}
+    onclick={() =>
+      stateJump(async () => {
+        prefs.backupNoticeDismissedAt = Date.now() - BACKUP_NOTICE_RETURN_DAYS * 86_400_000;
+        await flushPreferences();
+        location.assign('/');
+      })}>Backup notice due again</button
   >
   <div class="demo-jump">
     <label class="visually-hidden" for="demo-jump">Jump to screen</label>
