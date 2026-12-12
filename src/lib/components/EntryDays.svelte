@@ -28,7 +28,7 @@
     marginNotesByEntry,
     arrive = false,
     level,
-    query = ''
+    query
   }: {
     groups: EntryDayGroup[];
     role?: Role;
@@ -92,6 +92,7 @@
           mood={entry.mood}
           note={entry.note ?? undefined}
           excerpt={entry.note && query ? (noteExcerpt(entry.note, query) ?? undefined) : undefined}
+          swapNote={query !== undefined}
           tags={entryTags(entry)}
           marks={entryMarks(entry)}
           {presentation}

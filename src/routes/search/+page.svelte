@@ -261,7 +261,7 @@
      its count come back together or not at all, and defaulting them
      separately was two chances for a screen to report a total over hits that
      were not from the same read. */
-  const NOTHING_ASKED = { key: '', typed: '', hits: [], total: 0 };
+  const NOTHING_ASKED = { key: '', typed: '', oldest: false, hits: [], total: 0 };
 
   /* Each answer carries the question it answers. A read keeps
      its last value while the next run is out, so between a pause in the
@@ -283,7 +283,7 @@
     return Promise.all([
       j.entries.searchEntries(typed, tagIds, filters, limit),
       j.entries.countSearchMatches(typed, tagIds, filters)
-    ]).then(([hits, total]) => ({ key, typed, hits, total }));
+    ]).then(([hits, total]) => ({ key, typed, oldest: !!filters.oldestFirst, hits, total }));
   });
   /* Everything the journal holds that is not an entry, in one scan across
      the registry (textSearch.ts). Reads the debounced query, the range and
@@ -640,72 +640,79 @@
       <!-- Inside the results, each list opens and gives back its own height
            as a refined question adds or drops one. -->
       <div in:fadeUp out:crossfade>
-        {#if starredOnly && starredPhotos.length}
-          <!-- Ported from the old /search/starred: the same grid,
-               the same unstar affordance, shown now under this screen's own
-               Starred toggle instead of behind a second door. -->
-          <div transition:disclose={whileStaying}>
-            {#if hits.length || hitRows.length}<SectionHeading text={m.photos_label()} />{/if}
-            <StarredPhotoGrid photos={starredPhotos} />
-          </div>
-        {/if}
+        <!-- A reorder is not a row moving: the answer's own order changed, so the whole
+             list crossfades into the other order rather than 30 days travelling past each
+             other, and reduced motion keeps the same crossfade. -->
+        {#key results.oldest}
+          <div in:fadeUp out:crossfade>
+          {#if starredOnly && starredPhotos.length}
+            <!-- Ported from the old /search/starred: the same grid,
+                 the same unstar affordance, shown now under this screen's own
+                 Starred toggle instead of behind a second door. -->
+            <div transition:disclose={whileStaying}>
+              {#if hits.length || hitRows.length}<SectionHeading text={m.photos_label()} />{/if}
+              <StarredPhotoGrid photos={starredPhotos} />
+            </div>
+          {/if}
 
-        {#if hits.length}
-          <div transition:disclose={whileStaying}>
-            {#if photosShown}
-              <div transition:disclose={whileStaying}><SectionHeading text={m.search_entries_heading()} /></div>
-            {/if}
-            <EntryDays {groups} {role} {marginNotesByEntry} level={photosShown ? 3 : 2} query={results.typed} />
-            {#if remaining > 0}
-              <button class="btn btn-soft search-more" data-search-more transition:disclose={whileStaying} onclick={() => (pages += 1)}>
-                <span>{m.list_more({ count: Math.min(PAGE, remaining) })}</span>
-              </button>
-            {/if}
-          </div>
-        {/if}
+          {#if hits.length}
+            <div transition:disclose={whileStaying}>
+              {#if photosShown}
+                <div transition:disclose={whileStaying}><SectionHeading text={m.search_entries_heading()} /></div>
+              {/if}
+              <EntryDays {groups} {role} {marginNotesByEntry} level={photosShown ? 3 : 2} query={results.typed} />
+              {#if remaining > 0}
+                <button class="btn btn-soft search-more" data-search-more transition:disclose={whileStaying} onclick={() => (pages += 1)}>
+                  <span>{m.list_more({ count: Math.min(PAGE, remaining) })}</span>
+                </button>
+              {/if}
+            </div>
+          {/if}
 
-        {#if hitRows.length}
-          <div transition:disclose={whileStaying}>
-            {#if hits.length || photosShown}
-              <div transition:disclose={whileStaying}><SectionHeading text={m.search_elsewhere_heading()} /></div>
-            {/if}
-            <ListCard role={hitsRole}>
-              {#each hitRows as row (row.key)}
-                <!-- Each row opens and gives back its own height as the
-                     answer changes under the typing (the Transition door's
-                     rows, rule 10). -->
-                <div class="rows-divide" transition:disclose={whileStaying}>
-                  <ListRow
-                    key={row.key}
-                    icon={row.icon}
-                    title={row.excerpt}
-                    subtitle={row.label}
-                    href={withEntryListReturn(row.href, page.url)}
-                    data-search-hit={row.area}
-                  >
-                    {#snippet trailing()}
-                      {#if row.date}<span class="search-hit-date">{row.date}</span>{/if}
-                    {/snippet}
-                  </ListRow>
-                </div>
-              {/each}
-            </ListCard>
-            {#if hitsRemaining > 0}
-              <button class="btn btn-soft search-more" data-search-hits-more transition:disclose={whileStaying} onclick={() => (hitPages += 1)}>
-                <span>{m.list_more({ count: Math.min(PAGE, hitsRemaining) })}</span>
-              </button>
-            {/if}
-          </div>
-        {/if}
+          {#if hitRows.length}
+            <div transition:disclose={whileStaying}>
+              {#if hits.length || photosShown}
+                <div transition:disclose={whileStaying}><SectionHeading text={m.search_elsewhere_heading()} /></div>
+              {/if}
+              <ListCard role={hitsRole}>
+                {#each hitRows as row (row.key)}
+                  <!-- Each row opens and gives back its own height as the
+                       answer changes under the typing (the Transition door's
+                       rows, rule 10). -->
+                  <div class="rows-divide" transition:disclose={whileStaying}>
+                    <ListRow
+                      key={row.key}
+                      icon={row.icon}
+                      title={row.excerpt}
+                      subtitle={row.label}
+                      href={withEntryListReturn(row.href, page.url)}
+                      data-search-hit={row.area}
+                    >
+                      {#snippet trailing()}
+                        {#if row.date}<span class="search-hit-date">{row.date}</span>{/if}
+                      {/snippet}
+                    </ListRow>
+                  </div>
+                {/each}
+              </ListCard>
+              {#if hitsRemaining > 0}
+                <button class="btn btn-soft search-more" data-search-hits-more transition:disclose={whileStaying} onclick={() => (hitPages += 1)}>
+                  <span>{m.list_more({ count: Math.min(PAGE, hitsRemaining) })}</span>
+                </button>
+              {/if}
+            </div>
+          {/if}
 
-        <!-- One count, the total. Under the results rather than over them: a
-             line of its own above the first day put the first entry at
-             y 316 of 844, past the first third, where the results are
-             meant to start. The screen reader hears it first anyway, from
-             the status line above. -->
-        <p class="search-count" data-search-count>
-          {#key foundTotal}<span in:fadeUp out:crossfade>{m.results_count({ count: foundTotal })}</span>{/key}
-        </p>
+          <!-- One count, the total. Under the results rather than over them: a
+               line of its own above the first day put the first entry at
+               y 316 of 844, past the first third, where the results are
+               meant to start. The screen reader hears it first anyway, from
+               the status line above. -->
+          <p class="search-count" data-search-count>
+            {#key foundTotal}<span in:fadeUp out:crossfade>{m.results_count({ count: foundTotal })}</span>{/key}
+          </p>
+          </div>
+        {/key}
       </div>
     {/if}
   </div>

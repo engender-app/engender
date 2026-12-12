@@ -13,6 +13,7 @@
   import MoodFace from '../MoodFace.svelte';
   import { entryContainerName, opensHere, openEntryContainer } from '$lib/motion/container.svelte';
   import { page } from '$app/state';
+  import { crossfade, resize } from '$lib/motion/reveal';
   import { withListReturn } from '$lib/navigation/sourceRecord';
   import type { EntryPresentationLabel } from '$lib/data/vocabulary/entryPresentation';
   import type { ExcerptPart } from '$lib/data/searchQuery';
@@ -23,6 +24,7 @@
     title,
     note,
     excerpt,
+    swapNote = false,
     tags,
     marks,
     presentation,
@@ -41,6 +43,11 @@
         marked. Replaces the clamped note, and is not clamped itself, since it is bounded
         (searchQuery.ts) and the match must not fall under the clamp. */
     excerpt?: ExcerptPart[];
+    /** Set where the note is a search's answer and changes under a row that stays: the old
+        words fade out of flow as the new ones fade in and the row travels to its new
+        height, so a refined query never cuts a row from one height to another in a frame.
+        Everywhere else the note is drawn as it stands. */
+    swapNote?: boolean;
     /** Already resolved to labels by the caller: the vocabulary is what
         turns a built-in tag's key into a word, and it does it once. */
     tags?: string[];
@@ -72,7 +79,23 @@
         (Home, on-this-day): nothing there changes. */
     marginNotes?: Snippet;
   } = $props();
+
+  /* The leaving words leave out of flow from the start of their own slot, the arriving ones
+     fade in over them (ListRow's lines do the same): with only the leaving half, the new
+     words were painted at full opacity in the frame they changed. */
+  const noteOut = (node: Element) => {
+    const transition = crossfade(node);
+    const style = (node as HTMLElement).style;
+    style.top = '0';
+    style.left = '0';
+    return transition;
+  };
+  const noteIn = (node: Element) => crossfade(node, undefined, { direction: 'in' });
 </script>
+
+{#snippet noteText()}
+  {#if excerpt}{#each excerpt as part}{#if part.marked}<mark class="kit-entry-hit" data-entry-hit>{part.text}</mark>{:else}{part.text}{/if}{/each}{:else}{note}{/if}
+{/snippet}
 
 {#snippet body()}
   <span class="kit-entry-mark">
@@ -89,10 +112,21 @@
       {/if}
     </span>
     {#if title}<b class="kit-entry-title">{title}</b>{/if}
-    {#if excerpt}
-      <p class="kit-entry-note is-full" data-entry-note data-entry-excerpt>{#each excerpt as part}{#if part.marked}<mark class="kit-entry-hit" data-entry-hit>{part.text}</mark>{:else}{part.text}{/if}{/each}</p>
-    {:else if note}
-      <p class="kit-entry-note" class:is-full={!clampNote} data-entry-note>{note}</p>
+    {#if swapNote && (excerpt || note)}
+      <div class="kit-entry-notebox" use:resize>
+        {#key excerpt ? excerpt.map((part) => (part.marked ? `[${part.text}]` : part.text)).join('') : note}
+          <p
+            class="kit-entry-note"
+            class:is-full={excerpt || !clampNote}
+            data-entry-note
+            data-entry-excerpt={excerpt ? '' : undefined}
+            in:noteIn
+            out:noteOut
+          >{@render noteText()}</p>
+        {/key}
+      </div>
+    {:else if excerpt || note}
+      <p class="kit-entry-note" class:is-full={excerpt || !clampNote} data-entry-note data-entry-excerpt={excerpt ? '' : undefined}>{@render noteText()}</p>
     {/if}
     {#if tags?.length || marks?.length}
       <span class="kit-entry-meta">
@@ -172,6 +206,12 @@
     -webkit-line-clamp: unset;
     line-clamp: unset;
     overflow: visible;
+  }
+
+  /* The box the changing note sits in: it holds the leaving words' place for their fade and
+     is what `resize` carries to the new height. */
+  .kit-entry-notebox {
+    position: relative;
   }
 
   /* A word the search matched: ink as the ground and the page as the type, the smallest ink
