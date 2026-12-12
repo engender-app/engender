@@ -29,7 +29,13 @@
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
   import { collapse } from '$lib/motion/reveal';
+  import { crossfadeDuration, fadeOnly } from '$lib/motion/tokens';
+  import { comfortAction } from '$lib/resources/comfortAction';
   import { ListDrag, measureTops, travelFrom } from '$lib/motion/reorder.svelte';
+
+  const actionIn = (_node: Element) => fadeOnly(crossfadeDuration());
+  const actionLabel = { call: m.comfort_list_call, text: m.comfort_list_text, open: m.comfort_list_open };
+  const actionIcon = { call: 'call', text: 'message', open: 'external' } as const;
 
   let comfortItemsQuery = liveList((j) => j.comfortItems.getItems());
 
@@ -186,6 +192,23 @@
               >
                 <span class="kit-row-text"><span class="kit-row-title" data-row-title>{item.text}</span></span>
               </button>
+              {#if comfortAction(item.text)}
+                {@const action = comfortAction(item.text)!}
+                <!-- Hands over to the phone's own dialler, messages or browser;
+                     the app sends nothing. target="_blank" for the same reason
+                     as on Resources: the app itself must not navigate away. -->
+                <a
+                  class="kit-row-act comfort-act"
+                  data-comfort-act={item.id}
+                  href={action.href}
+                  target={action.kind === 'open' ? '_blank' : undefined}
+                  rel={action.kind === 'open' ? 'noreferrer' : undefined}
+                  aria-label={actionLabel[action.kind]({ text: item.text })}
+                  in:actionIn
+                >
+                  <Icon name={actionIcon[action.kind]} size={20} />
+                </a>
+              {/if}
               <button
                 type="button"
                 class="kit-row-act comfort-remove"
@@ -290,6 +313,13 @@
      destruction (.btn-danger). */
   .comfort-remove {
     color: var(--danger);
+  }
+
+  /* The one thing to press in a bad moment: the kit's full-height touch target, in the
+     accent rather than the quiet ink of Remove and the handle. */
+  .comfort-act {
+    color: var(--accent);
+    text-decoration: none;
   }
 
   .comfort-grip {
