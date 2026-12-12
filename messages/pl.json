@@ -176,6 +176,7 @@
   "area_suspend_undo": "Wznów",
   "avg_of": "średnia z {{count}}",
   "back": "Wstecz",
+  "backup_first_title": "Ten dziennik nie ma jeszcze kopii zapasowej",
   "backup_now": "Zrób kopię zapasową teraz",
   "backup_password_label": "Hasło do kopii zapasowej",
   "backup_stale_body": "Twój dziennik istnieje tylko na tym urządzeniu.",

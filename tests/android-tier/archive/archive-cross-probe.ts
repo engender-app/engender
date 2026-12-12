@@ -152,7 +152,7 @@ async function seedTargetLocalState(driver: SqliteDriver, journal: Journal, mark
   await prefs.set('autoExportEnabled', true);
   await prefs.set('autoExportSchedule', 'monthly');
   await prefs.set('lastBackupAt', 1_706_000_000_000);
-  await prefs.set('backupNoticeDismissed', true);
+  await prefs.set('backupNoticeDismissedAt', 1_706_000_100_000);
 }
 
 async function readLocalPrefs(driver: SqliteDriver) {
@@ -166,7 +166,7 @@ async function readLocalPrefs(driver: SqliteDriver) {
     autoExportEnabled: prefs.get('autoExportEnabled'),
     autoExportSchedule: prefs.get('autoExportSchedule'),
     lastBackupAt: prefs.get('lastBackupAt'),
-    backupNoticeDismissed: prefs.get('backupNoticeDismissed')
+    backupNoticeDismissedAt: prefs.get('backupNoticeDismissedAt')
   };
 }
 

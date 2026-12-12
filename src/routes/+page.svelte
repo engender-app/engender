@@ -18,7 +18,7 @@
   import { TODAY_PHOTO_HREF } from '$lib/data/entrySections';
   import { todayEpochDay } from '$lib/data/epochDay';
   import { currentDay, currentZone } from '$lib/stores/today.svelte';
-  import { backupAgeDays, backupIsStale, storageNoticeShows, safariInstallationTarget } from '$lib/data/backupHealth';
+  import { backupAgeDays, backupNoticeKind, storageNoticeDismissal, storageNoticeShows, safariInstallationTarget } from '$lib/data/backupHealth';
   import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
   import { storageRisk } from '$lib/stores/boot.svelte';
   import { ui } from '$lib/stores/ui.svelte';
@@ -533,9 +533,21 @@
   let recoveryKeyRead = $state(recoveryKeyPresence.known);
   void refreshRecoveryKeyPresence().then(() => (recoveryKeyRead = true));
   let showRecoveryKeyNotice = $derived(recoveryKeyPresence.known && recoveryKeyPresence.pending && !ui.appOpening);
-  let showBackupNotice = $derived(
-    backupIsStale(prefs.lastBackupAt, today) && !prefs.backupNoticeDismissed && !ui.appOpening
+  /* The backup notice has two states: the last copy is old, or no copy exists yet and the
+     journal holds something to lose. The storage notice asks for the same first export, so
+     while it shows this one waits. A dismissal holds either state back for a while, then it
+     comes back (backupHealth.ts). */
+  let backupNoticeState = $derived(
+    backupNoticeKind({
+      lastBackupAt: prefs.lastBackupAt,
+      dismissedAt: prefs.backupNoticeDismissedAt,
+      entryCount: entryCount ?? null,
+      firstEntryDay: journalBoundsQuery.value?.firstEpochDay ?? null,
+      today,
+      now: Date.now()
+    })
   );
+  let showBackupNotice = $derived(backupNoticeState !== null && !showStorageNotice && !ui.appOpening);
 
   /* The appointment debrief offer (ADR-0066): the most recent past appointment
      (appointments.ts's own pure selector, over the one read the appointments screen already
@@ -586,7 +598,8 @@
 
      The agenda and grid must both answer before their shared projection can draw. The
      debrief offer also waits for the current appointment id's answer, carried with its
-     result. A failed read counts as answered - it will not answer any better by waiting. */
+     result. The entry count and bounds wait too, since the first-backup notice is decided by
+     them. A failed read counts as answered - it will not answer any better by waiting. */
   const settledFor = <T,>(read: { loading: boolean; failed: boolean; value: T | undefined }, askedWith: (value: T) => boolean) =>
     !read.loading && (read.failed || (read.value !== undefined && askedWith(read.value)));
   let foldReadsAgree = $derived(
@@ -596,7 +609,9 @@
       !appointmentsQuery.loading &&
       settledFor(debriefStateQuery, (answer) => answer.appointmentId === lastAppointmentId) &&
       !stockProjectionsQuery.loading &&
-      !anniversaryConsent.loading
+      !anniversaryConsent.loading &&
+      settledFor(entryCountQuery, () => true) &&
+      settledFor(journalBoundsQuery, () => true)
   );
   /* Latched, because the second condition is not one-way the way `loading`
      is: an appointment change can leave the debrief answer a round trip
@@ -975,7 +990,7 @@
             ? m.storage_notice_safari_mac_body()
             : m.storage_notice_body()}
         action={{ label: m.backup_now(), href: '/settings/export' }}
-        dismiss={{ label: m.dismiss(), onclick: () => (prefs.storageNoticeDismissed = true) }}
+        dismiss={{ label: m.dismiss(), onclick: () => Object.assign(prefs, storageNoticeDismissal(Date.now())) }}
         aria-live="polite"
         data-storage-notice=""
       />
@@ -985,10 +1000,10 @@
       <Notice
         icon="download"
         key="backup"
-        title={m.backup_stale_title({ days: String(backupAge) })}
+        title={backupNoticeState === 'first' ? m.backup_first_title() : m.backup_stale_title({ days: String(backupAge) })}
         text={m.backup_stale_body()}
         action={{ label: m.backup_now(), href: '/settings/export' }}
-        dismiss={{ label: m.dismiss(), onclick: () => (prefs.backupNoticeDismissed = true) }}
+        dismiss={{ label: m.dismiss(), onclick: () => (prefs.backupNoticeDismissedAt = Date.now()) }}
         aria-live="polite"
         data-backup-notice=""
       />

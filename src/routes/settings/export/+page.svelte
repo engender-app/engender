@@ -481,7 +481,7 @@
         {
           recordBackup: (at) => {
             prefs.lastBackupAt = at;
-            prefs.backupNoticeDismissed = false;
+            prefs.backupNoticeDismissedAt = null;
           },
           recordVerified: (at) => {
             prefs.lastVerifiedAt = at;
@@ -775,7 +775,7 @@
             prefs.lastBackupAt = at;
             // The journal is freshly backed up, so the Home notice starts
             // over: dismissing it once does not silence it forever.
-            prefs.backupNoticeDismissed = false;
+            prefs.backupNoticeDismissedAt = null;
           },
           watch: { signal: stop.signal, onProgress: (done, total) => exportProgress.report(done, total) }
         }
