@@ -10,7 +10,7 @@
   import { JOURNAL_BOOK_INCLUSION_KEYS } from '$lib/data/journal/journalBook';
   import { journalBookPartName } from '$lib/data/vocabulary/journalBookLabels';
   import type { PlainArea } from '$lib/data/archive/plain';
-  import { discloseOrFade, resize } from '$lib/motion/reveal';
+  import { crossfade, discloseOrFade, resize } from '$lib/motion/reveal';
   import DatePicker from './DatePicker.svelte';
   import Field from './kit/Field.svelte';
   import ListCard from './kit/ListCard.svelte';
@@ -105,14 +105,23 @@
     </div>
   {/if}
 
-  <div use:resize role="status">
-    {#if summary}
-      <p class="small" data-plain-summary>{summary}</p>
-    {/if}
+  <!-- A sentence replaces another by crossfade, and one arriving after the count is read
+       fades in rather than appearing: |global because the key block, not the if, is what
+       comes and goes. -->
+  <div use:resize role="status" class="plain-summary">
+    {#key summary}
+      {#if summary}
+        <p class="small" data-plain-summary in:crossfade|global out:crossfade|global>{summary}</p>
+      {/if}
+    {/key}
   </div>
 </div>
 
 <style>
+  .plain-summary {
+    position: relative;
+  }
+
   .plain-endpoints {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));

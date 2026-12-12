@@ -1837,7 +1837,7 @@
   "plain_scope_no_area": "Pick at least one thing to include.",
   "plain_scope_settings_out": "Your settings stay out.",
   "plain_scope_toggle": "Only part of my journal",
-  "plain_scope_writes": "Writes {{what}}, {{range}}.",
+  "plain_scope_writes": "Writes {{what}} from {{range}}.",
   "plain_section": "Plain export",
   "plain_sheet_title": "Export unencrypted {{format}}?",
   "pp_change_body": "This journal asks for the new passphrase from now on. Its encryption key does not change, so anyone who copied the journal's files before now can still open that copy with the old passphrase. Backups made earlier keep their own passwords. Save the new one in a password manager: nobody can recover it if you forget it.",
