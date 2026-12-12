@@ -1,10 +1,31 @@
 {
   "terms": [
     {
+      "id": "android",
+      "kind": "phrase",
+      "confirmed": false,
+      "note": "",
+      "explanation": "The phone operating system the app runs on. A product name.",
+      "untranslatable": true,
+      "en": {
+        "forms": {
+          "base": "Android"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "base": "Android"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "appointment",
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "A visit to a doctor, clinic or other provider that the person plans or logs.",
       "en": {
         "forms": {
           "sg": "appointment",
@@ -37,6 +58,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "Use “backup” for the file. Polish currently uses “archiwum” and “kopia”.",
+      "explanation": "The encrypted file the journal is saved to and restored from. Use one word for it on every screen, not the word for an archive.",
       "en": {
         "forms": {
           "sg": "backup",
@@ -155,10 +177,44 @@
       }
     },
     {
+      "id": "backup-password",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "The password that protects a backup file. Keep it distinct from the passphrase and the PIN.",
+      "en": {
+        "forms": {
+          "sg": "backup password",
+          "pl": "backup passwords"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "hasło do kopii zapasowej",
+          "gen.sg": "hasła do kopii zapasowej",
+          "dat.sg": "hasłu do kopii zapasowej",
+          "acc.sg": "hasło do kopii zapasowej",
+          "ins.sg": "hasłem do kopii zapasowej",
+          "loc.sg": "haśle do kopii zapasowej",
+          "voc.sg": "hasło do kopii zapasowej",
+          "nom.pl": "hasła do kopii zapasowej",
+          "gen.pl": "haseł do kopii zapasowej",
+          "dat.pl": "hasłom do kopii zapasowej",
+          "acc.pl": "hasła do kopii zapasowej",
+          "ins.pl": "hasłami do kopii zapasowej",
+          "loc.pl": "hasłach do kopii zapasowej",
+          "voc.pl": "hasła do kopii zapasowej"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "benchmark",
       "kind": "noun",
       "confirmed": true,
       "note": "A voice benchmark (a set of takes).",
+      "explanation": "A voice benchmark: a set of takes recorded together, so they can be compared with later sets.",
       "en": {
         "forms": {
           "sg": "benchmark",
@@ -187,10 +243,44 @@
       }
     },
     {
+      "id": "bicalutamide",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "An anti-androgen used in feminizing hormone therapy.",
+      "en": {
+        "forms": {
+          "sg": "bicalutamide",
+          "pl": "bicalutamides"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "bikalutamid",
+          "gen.sg": "bikalutamidu",
+          "dat.sg": "bikalutamidowi",
+          "acc.sg": "bikalutamid",
+          "ins.sg": "bikalutamidem",
+          "loc.sg": "bikalutamidzie",
+          "voc.sg": "bikalutamidzie",
+          "nom.pl": "bikalutamidy",
+          "gen.pl": "bikalutamidów",
+          "dat.pl": "bikalutamidom",
+          "acc.pl": "bikalutamidy",
+          "ins.pl": "bikalutamidami",
+          "loc.pl": "bikalutamidach",
+          "voc.pl": "bikalutamidy"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "binder",
       "kind": "noun",
       "confirmed": true,
       "note": "The garment. Binding as an activity is \"bindowanie\" in 1 string and \"binding\" in 1.",
+      "explanation": "A chest binder, the garment worn to flatten the chest. Use the word people who bind use in your language. Many keep the English one.",
       "en": {
         "forms": {
           "sg": "binder",
@@ -226,6 +316,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "The official birth record. In many countries it can be amended after a legal gender change.",
       "en": {
         "forms": {
           "sg": "birth certificate",
@@ -254,10 +345,77 @@
       }
     },
     {
+      "id": "bleeding",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Menstrual bleeding, logged in the Cycle module.",
+      "en": {
+        "forms": {
+          "sg": "bleeding",
+          "pl": "bleedings"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "krwawienie",
+          "gen.sg": "krwawienia",
+          "dat.sg": "krwawieniu",
+          "acc.sg": "krwawienie",
+          "ins.sg": "krwawieniem",
+          "loc.sg": "krwawieniu",
+          "voc.sg": "krwawienie",
+          "nom.pl": "krwawienia",
+          "gen.pl": "krwawień",
+          "dat.pl": "krwawieniom",
+          "acc.pl": "krwawienia",
+          "ins.pl": "krwawieniami",
+          "loc.pl": "krwawieniach",
+          "voc.pl": "krwawienia"
+        },
+        "avoid": []
+      }
+    },
+    {
+      "id": "body-map",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "A drawing of the body where the person picks an area, for example for hair removal.",
+      "en": {
+        "forms": {
+          "sg": "body map",
+          "pl": "body maps"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "mapa ciała",
+          "gen.sg": "mapy ciała",
+          "dat.sg": "mapie ciała",
+          "acc.sg": "mapę ciała",
+          "ins.sg": "mapą ciała",
+          "loc.sg": "mapie ciała",
+          "voc.sg": "mapo ciała",
+          "nom.pl": "mapy ciała",
+          "gen.pl": "map ciała",
+          "dat.pl": "mapom ciała",
+          "acc.pl": "mapy ciała",
+          "ins.pl": "mapami ciała",
+          "loc.pl": "mapach ciała",
+          "voc.pl": "mapy ciała"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "button-add",
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Button that adds a new item. One short word.",
       "en": {
         "forms": {
           "base": "Add"
@@ -283,6 +441,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "\"Plecy\" under an English \"Back\" is the body part, not this button.",
+      "explanation": "Button that returns to the previous screen. Navigation, never the body part.",
       "en": {
         "forms": {
           "base": "Back"
@@ -315,6 +474,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Button that closes a sheet or dialog without saving anything.",
       "en": {
         "forms": {
           "base": "Cancel"
@@ -333,6 +493,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Button that closes a sheet or panel. Nothing is lost by closing it.",
       "en": {
         "forms": {
           "base": "Close"
@@ -351,6 +512,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Button that moves to the next step of a flow.",
       "en": {
         "forms": {
           "base": "Continue"
@@ -369,6 +531,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "English \"Remove\" is also \"Usuń\" in 3 keys.",
+      "explanation": "Button that deletes an item. Most deleted items go to the trash first.",
       "en": {
         "forms": {
           "base": "Delete"
@@ -422,6 +585,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "One key says \"Zrobione\".",
+      "explanation": "Button that finishes a step or closes an editor.",
       "en": {
         "forms": {
           "base": "Done"
@@ -450,6 +614,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Button that opens an item for editing.",
       "en": {
         "forms": {
           "base": "Edit"
@@ -468,6 +633,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Button that declines an offer for now. It should leave room for a later yes.",
       "en": {
         "forms": {
           "base": "Not now"
@@ -486,6 +652,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Button that saves what the person entered.",
       "en": {
         "forms": {
           "base": "Save"
@@ -511,6 +678,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Button that skips an optional step.",
       "en": {
         "forms": {
           "base": "Skip"
@@ -533,6 +701,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Button that repeats an action that failed.",
       "en": {
         "forms": {
           "base": "Try again"
@@ -555,6 +724,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Button in a short notice that reverses the action just taken.",
       "en": {
         "forms": {
           "base": "Undo"
@@ -569,10 +739,110 @@
       }
     },
     {
+      "id": "check-in",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "The daily check-in: a reminder to write an entry, skipped on a day that already has one.",
+      "en": {
+        "forms": {
+          "sg": "check-in",
+          "pl": "check-ins"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "check-in",
+          "gen.sg": "check-inu",
+          "dat.sg": "check-inowi",
+          "acc.sg": "check-in",
+          "ins.sg": "check-inem",
+          "loc.sg": "check-inie",
+          "voc.sg": "check-inie",
+          "nom.pl": "check-iny",
+          "gen.pl": "check-inów",
+          "dat.pl": "check-inom",
+          "acc.pl": "check-iny",
+          "ins.pl": "check-inami",
+          "loc.pl": "check-inach",
+          "voc.pl": "check-iny"
+        },
+        "avoid": []
+      }
+    },
+    {
+      "id": "clinician-summary",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "A summary of drugs, doses, lab results and noticed changes that the person can show a doctor. They choose what goes in.",
+      "en": {
+        "forms": {
+          "sg": "clinician summary",
+          "pl": "clinician summaries"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "zestawienie dla lekarza",
+          "gen.sg": "zestawienia dla lekarza",
+          "dat.sg": "zestawieniu dla lekarza",
+          "acc.sg": "zestawienie dla lekarza",
+          "ins.sg": "zestawieniem dla lekarza",
+          "loc.sg": "zestawieniu dla lekarza",
+          "voc.sg": "zestawienie dla lekarza",
+          "nom.pl": "zestawienia dla lekarza",
+          "gen.pl": "zestawień dla lekarza",
+          "dat.pl": "zestawieniom dla lekarza",
+          "acc.pl": "zestawienia dla lekarza",
+          "ins.pl": "zestawieniami dla lekarza",
+          "loc.pl": "zestawieniach dla lekarza",
+          "voc.pl": "zestawienia dla lekarza"
+        },
+        "avoid": []
+      }
+    },
+    {
+      "id": "coming-out",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Telling other people that one is trans or nonbinary.",
+      "en": {
+        "forms": {
+          "sg": "coming out",
+          "pl": "coming outs"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "coming out",
+          "gen.sg": "coming out",
+          "dat.sg": "coming out",
+          "acc.sg": "coming out",
+          "ins.sg": "coming out",
+          "loc.sg": "coming out",
+          "voc.sg": "coming out",
+          "nom.pl": "coming out",
+          "gen.pl": "coming out",
+          "dat.pl": "coming out",
+          "acc.pl": "coming out",
+          "ins.pl": "coming out",
+          "loc.pl": "coming out",
+          "voc.pl": "coming out"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "consult",
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "A consultation with a surgeon before a procedure, logged in the surgery journey.",
       "en": {
         "forms": {
           "sg": "consult",
@@ -605,10 +875,31 @@
       }
     },
     {
+      "id": "csv",
+      "kind": "phrase",
+      "confirmed": false,
+      "note": "",
+      "explanation": "The file format of a Daylio export.",
+      "untranslatable": true,
+      "en": {
+        "forms": {
+          "base": "CSV"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "base": "CSV"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "cycle",
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "A menstrual cycle. The Cycle module logs bleeding and spotting, and turns on by itself with a testosterone regimen. Keep the wording free of gender.",
       "en": {
         "forms": {
           "sg": "cycle",
@@ -640,10 +931,97 @@
       }
     },
     {
+      "id": "cycle-event",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "A logged day of bleeding or spotting, or a month with neither.",
+      "en": {
+        "forms": {
+          "sg": "cycle event",
+          "pl": "cycle events"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "wydarzenie cyklu",
+          "gen.sg": "wydarzenia cyklu",
+          "dat.sg": "wydarzeniu cyklu",
+          "acc.sg": "wydarzenie cyklu",
+          "ins.sg": "wydarzeniem cyklu",
+          "loc.sg": "wydarzeniu cyklu",
+          "voc.sg": "wydarzenie cyklu",
+          "nom.pl": "wydarzenia cyklu",
+          "gen.pl": "wydarzeń cyklu",
+          "dat.pl": "wydarzeniom cyklu",
+          "acc.pl": "wydarzenia cyklu",
+          "ins.pl": "wydarzeniami cyklu",
+          "loc.pl": "wydarzeniach cyklu",
+          "voc.pl": "wydarzenia cyklu"
+        },
+        "avoid": []
+      }
+    },
+    {
+      "id": "cyproterone-acetate",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "An anti-androgen used in feminizing hormone therapy.",
+      "en": {
+        "forms": {
+          "sg": "cyproterone acetate",
+          "pl": "cyproterone acetates"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "octan cyproteronu",
+          "gen.sg": "octanu cyproteronu",
+          "dat.sg": "octanowi cyproteronu",
+          "acc.sg": "octan cyproteronu",
+          "ins.sg": "octanem cyproteronu",
+          "loc.sg": "octanie cyproteronu",
+          "voc.sg": "octanie cyproteronu",
+          "nom.pl": "octany cyproteronu",
+          "gen.pl": "octanów cyproteronu",
+          "dat.pl": "octanom cyproteronu",
+          "acc.pl": "octany cyproteronu",
+          "ins.pl": "octanami cyproteronu",
+          "loc.pl": "octanach cyproteronu",
+          "voc.pl": "octany cyproteronu"
+        },
+        "avoid": []
+      }
+    },
+    {
+      "id": "daylio",
+      "kind": "phrase",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Another mood-tracking app the person can import entries from. A product name.",
+      "untranslatable": true,
+      "en": {
+        "forms": {
+          "base": "Daylio"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "base": "Daylio"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "device",
       "kind": "noun",
       "confirmed": true,
       "note": "Polish says \"telefon\" in 6 of 59 strings. Keep \"telefon\" only where the copy really means the phone.",
+      "explanation": "The phone or computer the journal is stored on. Say phone only where the text really means a phone.",
       "en": {
         "forms": {
           "sg": "device",
@@ -683,6 +1061,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "Using a dilator on a schedule after vaginoplasty, to keep the depth and width the surgery created.",
       "en": {
         "forms": {
           "sg": "dilation",
@@ -715,6 +1094,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "The setting that gives the app a plain name and icon (Notes), so it doesn't stand out on the phone.",
       "en": {
         "forms": {
           "sg": "disguise",
@@ -747,6 +1127,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "A document the person keeps in the journal, such as a referral, a court decision or a letter from an office.",
       "en": {
         "forms": {
           "sg": "document",
@@ -783,6 +1164,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "One amount of a drug, taken or injected at one time.",
       "en": {
         "forms": {
           "sg": "dose",
@@ -818,6 +1200,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "English uses “drug”, “medication” and “med”. Use “lek” in Polish.",
+      "explanation": "A medication or hormone the person takes. English says drug, medication and med. Pick one plain word.",
       "en": {
         "forms": {
           "sg": "drug",
@@ -850,6 +1233,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "Gender dysphoria: distress about a mismatch between one's gender and body, or how others see them. Something the person logs, not a diagnosis.",
       "en": {
         "forms": {
           "sg": "dysphoria",
@@ -878,10 +1262,97 @@
       }
     },
     {
+      "id": "electrolysis",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Hair removal by an electric current through each follicle, one hair at a time.",
+      "en": {
+        "forms": {
+          "sg": "electrolysis",
+          "pl": "electrolyses"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "elektroliza",
+          "gen.sg": "elektrolizy",
+          "dat.sg": "elektrolizie",
+          "acc.sg": "elektrolizę",
+          "ins.sg": "elektrolizą",
+          "loc.sg": "elektrolizie",
+          "voc.sg": "elektrolizo",
+          "nom.pl": "elektrolizy",
+          "gen.pl": "elektroliz",
+          "dat.pl": "elektrolizom",
+          "acc.pl": "elektrolizy",
+          "ins.pl": "elektrolizami",
+          "loc.pl": "elektrolizach",
+          "voc.pl": "elektrolizy"
+        },
+        "avoid": []
+      }
+    },
+    {
+      "id": "encryption",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "How the journal and its backups are protected on the device.",
+      "en": {
+        "forms": {
+          "sg": "encryption",
+          "pl": "encryptions"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "szyfrowanie",
+          "gen.sg": "szyfrowania",
+          "dat.sg": "szyfrowaniu",
+          "acc.sg": "szyfrowanie",
+          "ins.sg": "szyfrowaniem",
+          "loc.sg": "szyfrowaniu",
+          "voc.sg": "szyfrowanie",
+          "nom.pl": "szyfrowania",
+          "gen.pl": "szyfrowań",
+          "dat.pl": "szyfrowaniom",
+          "acc.pl": "szyfrowania",
+          "ins.pl": "szyfrowaniami",
+          "loc.pl": "szyfrowaniach",
+          "voc.pl": "szyfrowania"
+        },
+        "avoid": []
+      }
+    },
+    {
+      "id": "engender",
+      "kind": "phrase",
+      "confirmed": false,
+      "note": "",
+      "explanation": "The app's name. Always lower case and never translated.",
+      "untranslatable": true,
+      "en": {
+        "forms": {
+          "base": "engender"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "base": "engender"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "entry",
       "kind": "noun",
       "confirmed": true,
       "note": "Use “entry” for the noun. “Log” and “record” still work as verbs.",
+      "explanation": "One journal entry, the main thing a person writes: a mood, scales, tags and a note.",
       "en": {
         "forms": {
           "sg": "entry",
@@ -920,6 +1391,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "A regimen episode: one stretch on the same drug, dose and route. Polish says \"okres\" in 2 of 25 strings.",
+      "explanation": "One stretch of a regimen on the same drug, dose and route. A new episode starts when any of these changes.",
       "en": {
         "forms": {
           "sg": "episode",
@@ -954,6 +1426,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "A period of the person's life that they name themselves. Entries written during it are tagged with it.",
       "en": {
         "forms": {
           "sg": "era",
@@ -982,10 +1455,44 @@
       }
     },
     {
+      "id": "estradiol",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "An estrogen used in feminizing hormone therapy. Use the drug's standard name in your language.",
+      "en": {
+        "forms": {
+          "sg": "estradiol",
+          "pl": "estradiols"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "estradiol",
+          "gen.sg": "estradiolu",
+          "dat.sg": "estradiolowi",
+          "acc.sg": "estradiol",
+          "ins.sg": "estradiolem",
+          "loc.sg": "estradiolu",
+          "voc.sg": "estradiolu",
+          "nom.pl": "estradiole",
+          "gen.pl": "estradioli",
+          "dat.pl": "estradiolom",
+          "acc.pl": "estradiole",
+          "ins.pl": "estradiolami",
+          "loc.pl": "estradiolach",
+          "voc.pl": "estradiole"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "euphoria",
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "Gender euphoria: the joy or rightness felt when one's gender is seen or expressed. The counterpart to dysphoria.",
       "en": {
         "forms": {
           "sg": "euphoria",
@@ -1014,10 +1521,44 @@
       }
     },
     {
+      "id": "export",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "A file saved out of an app: a backup of this journal, or a Daylio export to import.",
+      "en": {
+        "forms": {
+          "sg": "export",
+          "pl": "exports"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "eksport",
+          "gen.sg": "eksportu",
+          "dat.sg": "eksportowi",
+          "acc.sg": "eksport",
+          "ins.sg": "eksportem",
+          "loc.sg": "eksporcie",
+          "voc.sg": "eksporcie",
+          "nom.pl": "eksporty",
+          "gen.pl": "eksportów",
+          "dat.pl": "eksportom",
+          "acc.pl": "eksporty",
+          "ins.pl": "eksportami",
+          "loc.pl": "eksportach",
+          "voc.pl": "eksporty"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "file",
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "A file on the device, such as a backup or an export from another app.",
       "en": {
         "forms": {
           "sg": "file",
@@ -1046,10 +1587,44 @@
       }
     },
     {
+      "id": "fingerprint-unlock",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Opening the journal with a fingerprint or face check instead of typing the passphrase or PIN.",
+      "en": {
+        "forms": {
+          "sg": "fingerprint unlock",
+          "pl": "fingerprint unlocks"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "odblokowanie palcem",
+          "gen.sg": "odblokowania palcem",
+          "dat.sg": "odblokowaniu palcem",
+          "acc.sg": "odblokowanie palcem",
+          "ins.sg": "odblokowaniem palcem",
+          "loc.sg": "odblokowaniu palcem",
+          "voc.sg": "odblokowanie palcem",
+          "nom.pl": "odblokowania palcem",
+          "gen.pl": "odblokowań palcem",
+          "dat.pl": "odblokowaniom palcem",
+          "acc.pl": "odblokowania palcem",
+          "ins.pl": "odblokowaniami palcem",
+          "loc.pl": "odblokowaniach palcem",
+          "voc.pl": "odblokowania palcem"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "folder",
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "A folder on the device where automatic backups are saved.",
       "en": {
         "forms": {
           "sg": "folder",
@@ -1080,10 +1655,165 @@
       }
     },
     {
+      "id": "gender",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "A person's own sense of their gender. Not the sex they were assigned at birth.",
+      "en": {
+        "forms": {
+          "sg": "gender",
+          "pl": "genders"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "gender",
+          "gen.sg": "genderu",
+          "dat.sg": "genderowi",
+          "acc.sg": "gender",
+          "ins.sg": "genderem",
+          "loc.sg": "genderze",
+          "voc.sg": "genderze",
+          "nom.pl": "gendery",
+          "gen.pl": "genderów",
+          "dat.pl": "genderom",
+          "acc.pl": "gendery",
+          "ins.pl": "genderami",
+          "loc.pl": "genderach",
+          "voc.pl": "gendery"
+        },
+        "avoid": []
+      }
+    },
+    {
+      "id": "hrt",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Hormone replacement therapy: the hormones a person takes as part of transition. Use the abbreviation trans people in your language use.",
+      "en": {
+        "forms": {
+          "sg": "HRT",
+          "pl": "HRT"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "HRT",
+          "gen.sg": "HRT",
+          "dat.sg": "HRT",
+          "acc.sg": "HRT",
+          "ins.sg": "HRT",
+          "loc.sg": "HRT",
+          "voc.sg": "HRT",
+          "nom.pl": "HRT",
+          "gen.pl": "HRT",
+          "dat.pl": "HRT",
+          "acc.pl": "HRT",
+          "ins.pl": "HRT",
+          "loc.pl": "HRT",
+          "voc.pl": "HRT"
+        },
+        "avoid": [
+          "HTZ"
+        ]
+      }
+    },
+    {
+      "id": "hysterectomy",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Surgery that removes the uterus.",
+      "en": {
+        "forms": {
+          "sg": "hysterectomy",
+          "pl": "hysterectomies"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "histerektomia",
+          "gen.sg": "histerektomii",
+          "dat.sg": "histerektomii",
+          "acc.sg": "histerektomię",
+          "ins.sg": "histerektomią",
+          "loc.sg": "histerektomii",
+          "voc.sg": "histerektomio",
+          "nom.pl": "histerektomie",
+          "gen.pl": "histerektomii",
+          "dat.pl": "histerektomiom",
+          "acc.pl": "histerektomie",
+          "ins.pl": "histerektomiami",
+          "loc.pl": "histerektomiach",
+          "voc.pl": "histerektomie"
+        },
+        "avoid": []
+      }
+    },
+    {
+      "id": "hz",
+      "kind": "phrase",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Hertz, the unit pitch is measured in. Keep the symbol.",
+      "untranslatable": true,
+      "en": {
+        "forms": {
+          "base": "Hz"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "base": "Hz"
+        },
+        "avoid": []
+      }
+    },
+    {
+      "id": "import",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Bringing data into the journal from a file: a backup or a Daylio export.",
+      "en": {
+        "forms": {
+          "sg": "import",
+          "pl": "imports"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "import",
+          "gen.sg": "importu",
+          "dat.sg": "importowi",
+          "acc.sg": "import",
+          "ins.sg": "importem",
+          "loc.sg": "imporcie",
+          "voc.sg": "imporcie",
+          "nom.pl": "importy",
+          "gen.pl": "importów",
+          "dat.pl": "importom",
+          "acc.pl": "importy",
+          "ins.pl": "importami",
+          "loc.pl": "importach",
+          "voc.pl": "importy"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "injection",
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "An injected dose, for example of testosterone or estradiol.",
       "en": {
         "forms": {
           "sg": "injection",
@@ -1114,10 +1844,44 @@
       }
     },
     {
+      "id": "injection-site",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "The place on the body where an injection was given.",
+      "en": {
+        "forms": {
+          "sg": "injection site",
+          "pl": "injection sites"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "miejsce zastrzyku",
+          "gen.sg": "miejsca zastrzyku",
+          "dat.sg": "miejscu zastrzyku",
+          "acc.sg": "miejsce zastrzyku",
+          "ins.sg": "miejscem zastrzyku",
+          "loc.sg": "miejscu zastrzyku",
+          "voc.sg": "miejsce zastrzyku",
+          "nom.pl": "miejsca zastrzyku",
+          "gen.pl": "miejsc zastrzyku",
+          "dat.pl": "miejscom zastrzyku",
+          "acc.pl": "miejsca zastrzyku",
+          "ins.pl": "miejscami zastrzyku",
+          "loc.pl": "miejscach zastrzyku",
+          "voc.pl": "miejsca zastrzyku"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "journal",
       "kind": "noun",
       "confirmed": true,
       "note": "Call the person’s data a journal.",
+      "explanation": "Everything the person keeps in the app. Call it a journal, never a database or an account.",
       "en": {
         "forms": {
           "sg": "journal",
@@ -1165,6 +1929,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "A result of a blood test or other lab test, such as a hormone level.",
       "en": {
         "forms": {
           "sg": "lab result",
@@ -1193,10 +1958,44 @@
       }
     },
     {
+      "id": "laser",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Laser hair removal.",
+      "en": {
+        "forms": {
+          "sg": "laser",
+          "pl": "lasers"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "laser",
+          "gen.sg": "lasera",
+          "dat.sg": "laserowi",
+          "acc.sg": "laser",
+          "ins.sg": "laserem",
+          "loc.sg": "laserze",
+          "voc.sg": "laserze",
+          "nom.pl": "lasery",
+          "gen.pl": "laserów",
+          "dat.pl": "laserom",
+          "acc.pl": "lasery",
+          "ins.pl": "laserami",
+          "loc.pl": "laserach",
+          "voc.pl": "lasery"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "letter",
       "kind": "noun",
       "confirmed": true,
       "note": "A time-capsule letter.",
+      "explanation": "A time-capsule letter the person writes to their future self. It stays locked until a date they choose.",
       "en": {
         "forms": {
           "sg": "letter",
@@ -1232,6 +2031,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "A body measurement, such as waist or chest, or a clothing size.",
       "en": {
         "forms": {
           "sg": "measurement",
@@ -1260,10 +2060,44 @@
       }
     },
     {
+      "id": "metoidioplasty",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Surgery that forms a penis from the clitoris after it has grown on testosterone.",
+      "en": {
+        "forms": {
+          "sg": "metoidioplasty",
+          "pl": "metoidioplasties"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "metoidioplastyka",
+          "gen.sg": "metoidioplastyki",
+          "dat.sg": "metoidioplastyce",
+          "acc.sg": "metoidioplastykę",
+          "ins.sg": "metoidioplastyką",
+          "loc.sg": "metoidioplastyce",
+          "voc.sg": "metoidioplastyko",
+          "nom.pl": "metoidioplastyki",
+          "gen.pl": "metoidioplastyk",
+          "dat.pl": "metoidioplastykom",
+          "acc.pl": "metoidioplastyki",
+          "ins.pl": "metoidioplastykami",
+          "loc.pl": "metoidioplastykach",
+          "voc.pl": "metoidioplastyki"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "milestone",
       "kind": "noun",
       "confirmed": true,
       "note": "Use “milestone”, including on the site. Keep “event” for cycle events.",
+      "explanation": "A moment the person marks as important, such as a first dose or a name change. Keep the word for event for cycle events.",
       "en": {
         "forms": {
           "sg": "milestone",
@@ -1301,6 +2135,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: appointments with doctors and other providers.",
       "en": {
         "forms": {
           "base": "Appointments"
@@ -1319,6 +2154,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: doses, lab results and medication stock.",
       "en": {
         "forms": {
           "base": "Care"
@@ -1337,6 +2173,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: logging bleeding and spotting.",
       "en": {
         "forms": {
           "base": "Cycle"
@@ -1361,6 +2198,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: the dilation schedule after vaginoplasty.",
       "en": {
         "forms": {
           "base": "Dilation"
@@ -1379,6 +2217,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: documents kept in the journal.",
       "en": {
         "forms": {
           "base": "Documents"
@@ -1401,6 +2240,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "Call the module “Changes you’ve noticed”. Qualify “effect” when a specific effect needs naming.",
+      "explanation": "Module name: the changes the person notices in their body and mind, for example on hormones. Side effects are a separate list.",
       "en": {
         "forms": {
           "base": "Changes you've noticed"
@@ -1419,6 +2259,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: laser and electrolysis sessions.",
       "en": {
         "forms": {
           "base": "Hair removal"
@@ -1437,6 +2278,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: letters the person writes to their future self.",
       "en": {
         "forms": {
           "base": "Time-capsule letters"
@@ -1455,6 +2297,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: body measurements and clothing sizes.",
       "en": {
         "forms": {
           "base": "Measurements and sizes"
@@ -1473,6 +2316,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: the person's milestones.",
       "en": {
         "forms": {
           "base": "Milestones"
@@ -1491,6 +2335,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: photos taken in the same pose over time, to compare changes.",
       "en": {
         "forms": {
           "base": "Progress photos"
@@ -1509,6 +2354,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: support lines and organisations, listed per country.",
       "en": {
         "forms": {
           "base": "Support and resources"
@@ -1527,6 +2373,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: the goals and steps the person plans for their transition.",
       "en": {
         "forms": {
           "base": "Transition roadmap"
@@ -1545,6 +2392,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: a calming space the app offers after a hard entry.",
       "en": {
         "forms": {
           "base": "Safe space"
@@ -1568,6 +2416,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: everything around a surgery, from consults to recovery.",
       "en": {
         "forms": {
           "base": "Surgery journey"
@@ -1586,6 +2435,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: trying out a name, pronouns or presentation and noting how it felt.",
       "en": {
         "forms": {
           "base": "Tryouts"
@@ -1604,6 +2454,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: voice recordings with pitch and resonance readings.",
       "en": {
         "forms": {
           "base": "Voice"
@@ -1622,6 +2473,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Module name: time spent wearing a binder or tucking.",
       "en": {
         "forms": {
           "base": "Wear log"
@@ -1640,6 +2492,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "The mood picked for an entry. A mood alone is enough to save an entry.",
       "en": {
         "forms": {
           "sg": "mood",
@@ -1672,6 +2525,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "English \"note\" is also a verb. \"Notatki\" is also the disguise name.",
+      "explanation": "Free text the person writes. The plural is also the app's name in disguise (Notes), so use the word your phones use for a notes app.",
       "en": {
         "forms": {
           "sg": "note",
@@ -1704,6 +2558,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "A system notification the app shows on the phone.",
       "en": {
         "forms": {
           "sg": "notification",
@@ -1732,10 +2587,44 @@
       }
     },
     {
+      "id": "orchiectomy",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Surgery that removes the testes.",
+      "en": {
+        "forms": {
+          "sg": "orchiectomy",
+          "pl": "orchiectomies"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "orchidektomia",
+          "gen.sg": "orchidektomii",
+          "dat.sg": "orchidektomii",
+          "acc.sg": "orchidektomię",
+          "ins.sg": "orchidektomią",
+          "loc.sg": "orchidektomii",
+          "voc.sg": "orchidektomio",
+          "nom.pl": "orchidektomie",
+          "gen.pl": "orchidektomii",
+          "dat.pl": "orchidektomiom",
+          "acc.pl": "orchidektomie",
+          "ins.pl": "orchidektomiami",
+          "loc.pl": "orchidektomiach",
+          "voc.pl": "orchidektomie"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "passage",
       "kind": "noun",
       "confirmed": true,
       "note": "The reading passage for a voice take.",
+      "explanation": "The text the person reads aloud when recording a voice take.",
       "en": {
         "forms": {
           "sg": "passage",
@@ -1768,6 +2657,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "Use “passphrase” for the journal in English. Polish “hasło” can also name the phone credential.",
+      "explanation": "The secret that opens the journal. Keep it distinct from the PIN and from the backup password.",
       "en": {
         "forms": {
           "sg": "passphrase",
@@ -1802,6 +2692,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "An app that stores passwords, where the person can keep their passphrase or recovery key.",
       "en": {
         "forms": {
           "sg": "password manager",
@@ -1832,10 +2723,44 @@
       }
     },
     {
+      "id": "phalloplasty",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Surgery that creates a penis from a skin graft.",
+      "en": {
+        "forms": {
+          "sg": "phalloplasty",
+          "pl": "phalloplasties"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "falloplastyka",
+          "gen.sg": "falloplastyki",
+          "dat.sg": "falloplastyce",
+          "acc.sg": "falloplastykę",
+          "ins.sg": "falloplastyką",
+          "loc.sg": "falloplastyce",
+          "voc.sg": "falloplastyko",
+          "nom.pl": "falloplastyki",
+          "gen.pl": "falloplastyk",
+          "dat.pl": "falloplastykom",
+          "acc.pl": "falloplastyki",
+          "ins.pl": "falloplastykami",
+          "loc.pl": "falloplastykach",
+          "voc.pl": "falloplastyki"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "photo",
       "kind": "noun",
       "confirmed": true,
       "note": "Use “photo” in the interface.",
+      "explanation": "A photo the person takes or adds. Use the plain word, not image or picture.",
       "en": {
         "forms": {
           "sg": "photo",
@@ -1870,10 +2795,44 @@
       }
     },
     {
+      "id": "pin",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "A short number code. The journal can have its own PIN, which works only on this device. Some strings mean the phone's screen-lock PIN instead.",
+      "en": {
+        "forms": {
+          "sg": "PIN",
+          "pl": "PINs"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "PIN",
+          "gen.sg": "PIN-u",
+          "dat.sg": "PIN-owi",
+          "acc.sg": "PIN",
+          "ins.sg": "PIN-em",
+          "loc.sg": "PIN-ie",
+          "voc.sg": "PIN-ie",
+          "nom.pl": "PIN-y",
+          "gen.pl": "PIN-ów",
+          "dat.pl": "PIN-om",
+          "acc.pl": "PIN-y",
+          "ins.pl": "PIN-ami",
+          "loc.pl": "PIN-ach",
+          "voc.pl": "PIN-y"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "pitch",
       "kind": "noun",
       "confirmed": true,
       "note": "Voice pitch, often \"wysokość głosu\" in full. Polish says \"tony\" in 2 of 19 strings.",
+      "explanation": "How high or low the voice sounds, measured in hertz. A reading, never a target the app sets.",
       "en": {
         "forms": {
           "sg": "pitch",
@@ -1902,10 +2861,44 @@
       }
     },
     {
+      "id": "pose",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "The position a progress photo is taken in, kept the same so photos can be compared.",
+      "en": {
+        "forms": {
+          "sg": "pose",
+          "pl": "poses"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "poza",
+          "gen.sg": "pozy",
+          "dat.sg": "pozie",
+          "acc.sg": "pozę",
+          "ins.sg": "pozą",
+          "loc.sg": "pozie",
+          "voc.sg": "pozo",
+          "nom.pl": "pozy",
+          "gen.pl": "póz",
+          "dat.pl": "pozom",
+          "acc.pl": "pozy",
+          "ins.pl": "pozami",
+          "loc.pl": "pozach",
+          "voc.pl": "pozy"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "prep-list",
       "kind": "noun",
       "confirmed": true,
       "note": "The questions gathered before an appointment.",
+      "explanation": "The questions the person gathers before an appointment.",
       "en": {
         "forms": {
           "sg": "prep list",
@@ -1938,6 +2931,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "Polish says \"operacja\" in 13 of 17 strings, which is the surgery term. Decide whether a procedure is a zabieg or whether these strings should say surgery in English too.",
+      "explanation": "A surgical procedure, such as vaginoplasty or an orchiectomy, within the surgery journey.",
       "en": {
         "forms": {
           "sg": "procedure",
@@ -1966,10 +2960,44 @@
       }
     },
     {
+      "id": "progesterone",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "A hormone some people add to feminizing hormone therapy.",
+      "en": {
+        "forms": {
+          "sg": "progesterone",
+          "pl": "progesterones"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "progesteron",
+          "gen.sg": "progesteronu",
+          "dat.sg": "progesteronowi",
+          "acc.sg": "progesteron",
+          "ins.sg": "progesteronem",
+          "loc.sg": "progesteronie",
+          "voc.sg": "progesteronie",
+          "nom.pl": "progesterony",
+          "gen.pl": "progesteronów",
+          "dat.pl": "progesteronom",
+          "acc.pl": "progesterony",
+          "ins.pl": "progesteronami",
+          "loc.pl": "progesteronach",
+          "voc.pl": "progesterony"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "pronoun",
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "The pronouns a person wants others to use for them, such as she, he or they.",
       "en": {
         "forms": {
           "sg": "pronoun",
@@ -2002,6 +3030,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "A long code that opens the journal when the passphrase or PIN is lost. Nobody else can recover the journal without it.",
       "en": {
         "forms": {
           "sg": "recovery key",
@@ -2039,6 +3068,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "Catalogue mostly says kuracja (38 keys) but also \"schemat leczenia\" (home_start_regimen_title, exposure_regimen_days_*) and \"etap\". Pick one.",
+      "explanation": "A plan for taking one drug: its dose, route and schedule. Use one word for it on every screen.",
       "en": {
         "forms": {
           "sg": "regimen",
@@ -2083,6 +3113,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "A reminder the person sets, for example for a dose or a wear session.",
       "en": {
         "forms": {
           "sg": "reminder",
@@ -2111,10 +3142,77 @@
       }
     },
     {
+      "id": "resonance",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Vocal resonance: how the throat and mouth shape the sound of the voice. A separate reading from pitch.",
+      "en": {
+        "forms": {
+          "sg": "resonance",
+          "pl": "resonances"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "rezonans",
+          "gen.sg": "rezonansu",
+          "dat.sg": "rezonansowi",
+          "acc.sg": "rezonans",
+          "ins.sg": "rezonansem",
+          "loc.sg": "rezonansie",
+          "voc.sg": "rezonansie",
+          "nom.pl": "rezonanse",
+          "gen.pl": "rezonansów",
+          "dat.pl": "rezonansom",
+          "acc.pl": "rezonanse",
+          "ins.pl": "rezonansami",
+          "loc.pl": "rezonansach",
+          "voc.pl": "rezonanse"
+        },
+        "avoid": []
+      }
+    },
+    {
+      "id": "route",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "How a dose is taken: by injection, as a gel or patch, under the tongue, and so on.",
+      "en": {
+        "forms": {
+          "sg": "route",
+          "pl": "routes"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "sposób podania",
+          "gen.sg": "sposobu podania",
+          "dat.sg": "sposobowi podania",
+          "acc.sg": "sposób podania",
+          "ins.sg": "sposobem podania",
+          "loc.sg": "sposobie podania",
+          "voc.sg": "sposobie podania",
+          "nom.pl": "sposoby podania",
+          "gen.pl": "sposobów podania",
+          "dat.pl": "sposobom podania",
+          "acc.pl": "sposoby podania",
+          "ins.pl": "sposobami podania",
+          "loc.pl": "sposobach podania",
+          "voc.pl": "sposoby podania"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "scale",
       "kind": "noun",
       "confirmed": true,
       "note": "Use “scale” in the interface.",
+      "explanation": "A slider the person sets in an entry, such as energy or dysphoria. Neither end is the better one.",
       "en": {
         "forms": {
           "sg": "scale",
@@ -2155,6 +3253,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "The phone's own screen lock: a PIN, pattern or fingerprint. Android needs one to hold the journal key.",
       "en": {
         "forms": {
           "sg": "screen lock",
@@ -2187,6 +3286,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "Polish says \"Statystyki\" in 2 strings and \"wstecz\" in 1; the store listing uses Statystyki.",
+      "explanation": "Name of the screen with charts and readings over time.",
       "en": {
         "forms": {
           "base": "Look back"
@@ -2205,6 +3305,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "",
+      "explanation": "Name of the Settings screen.",
       "en": {
         "forms": {
           "base": "Settings"
@@ -2223,6 +3324,7 @@
       "kind": "phrase",
       "confirmed": true,
       "note": "The home door. Polish also says \"dzisiaj\" in 4 of 13 strings, some of them meaning the day rather than the screen.",
+      "explanation": "Name of the home screen, about the current day.",
       "en": {
         "forms": {
           "base": "Today"
@@ -2241,6 +3343,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "A hair-removal session. Polish also says \"zabieg\" in 9 keys.",
+      "explanation": "One hair-removal session, by laser or electrolysis.",
       "en": {
         "forms": {
           "sg": "session",
@@ -2273,6 +3376,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "Keep side effects distinct from “changes you’ve noticed”.",
+      "explanation": "An unwanted effect of a drug. Keep it apart from the changes the person notices.",
       "en": {
         "forms": {
           "sg": "side effect",
@@ -2303,10 +3407,77 @@
       }
     },
     {
+      "id": "spironolactone",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "An anti-androgen used in feminizing hormone therapy.",
+      "en": {
+        "forms": {
+          "sg": "spironolactone",
+          "pl": "spironolactones"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "spironolakton",
+          "gen.sg": "spironolaktonu",
+          "dat.sg": "spironolaktonowi",
+          "acc.sg": "spironolakton",
+          "ins.sg": "spironolaktonem",
+          "loc.sg": "spironolaktonie",
+          "voc.sg": "spironolaktonie",
+          "nom.pl": "spironolaktony",
+          "gen.pl": "spironolaktonów",
+          "dat.pl": "spironolaktonom",
+          "acc.pl": "spironolaktony",
+          "ins.pl": "spironolaktonami",
+          "loc.pl": "spironolaktonach",
+          "voc.pl": "spironolaktony"
+        },
+        "avoid": []
+      }
+    },
+    {
+      "id": "spotting",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Light bleeding outside a period.",
+      "en": {
+        "forms": {
+          "sg": "spotting",
+          "pl": "spottings"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "plamienie",
+          "gen.sg": "plamienia",
+          "dat.sg": "plamieniu",
+          "acc.sg": "plamienie",
+          "ins.sg": "plamieniem",
+          "loc.sg": "plamieniu",
+          "voc.sg": "plamienie",
+          "nom.pl": "plamienia",
+          "gen.pl": "plamień",
+          "dat.pl": "plamieniom",
+          "acc.pl": "plamienia",
+          "ins.pl": "plamieniami",
+          "loc.pl": "plamieniach",
+          "voc.pl": "plamienia"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "stock",
       "kind": "noun",
       "confirmed": true,
       "note": "Medication on hand.",
+      "explanation": "How much of a drug the person has at home, so they know when to refill.",
       "en": {
         "forms": {
           "sg": "stock",
@@ -2339,6 +3510,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "Use “surgery journey” and “procedure” in the interface. Polish also uses “operacja” for some procedure keys.",
+      "explanation": "A gender-affirming surgery. The surgery journey covers everything around it.",
       "en": {
         "forms": {
           "sg": "surgery",
@@ -2373,6 +3545,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "A label the person adds to entries, to find them later and compare entries with and without it.",
       "en": {
         "forms": {
           "sg": "tag",
@@ -2405,6 +3578,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "One recorded voice take. English \"take\" is also a verb, so expect false hits in English usage and leave those on rename. Polish currently mixes \"nagranie\", \"próba\" and \"zapis\".",
+      "explanation": "One voice recording.",
       "en": {
         "forms": {
           "sg": "take",
@@ -2433,10 +3607,63 @@
       }
     },
     {
+      "id": "testosterone",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "The hormone used in masculinizing hormone therapy.",
+      "en": {
+        "forms": {
+          "sg": "testosterone",
+          "pl": "testosterones"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "testosteron",
+          "gen.sg": "testosteronu",
+          "dat.sg": "testosteronowi",
+          "acc.sg": "testosteron",
+          "ins.sg": "testosteronem",
+          "loc.sg": "testosteronie",
+          "voc.sg": "testosteronie",
+          "nom.pl": "testosterony",
+          "gen.pl": "testosteronów",
+          "dat.pl": "testosteronom",
+          "acc.pl": "testosterony",
+          "ins.pl": "testosteronami",
+          "loc.pl": "testosteronach",
+          "voc.pl": "testosterony"
+        },
+        "avoid": []
+      }
+    },
+    {
+      "id": "trans",
+      "kind": "phrase",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Short for transgender. Use the words trans and nonbinary people in your language use for themselves today, never outdated or clinical ones.",
+      "en": {
+        "forms": {
+          "base": "trans"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "base": "trans"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "transition",
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "Gender transition: the social, medical or legal steps a person takes. Use the word trans people in your language use.",
       "en": {
         "forms": {
           "sg": "transition",
@@ -2465,10 +3692,44 @@
       }
     },
     {
+      "id": "trash",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Where deleted items wait for 30 days before they are deleted for good.",
+      "en": {
+        "forms": {
+          "sg": "trash",
+          "pl": "trash"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "kosz",
+          "gen.sg": "kosza",
+          "dat.sg": "koszowi",
+          "acc.sg": "kosz",
+          "ins.sg": "koszem",
+          "loc.sg": "koszu",
+          "voc.sg": "koszu",
+          "nom.pl": "kosze",
+          "gen.pl": "koszy",
+          "dat.pl": "koszom",
+          "acc.pl": "kosze",
+          "ins.pl": "koszami",
+          "loc.pl": "koszach",
+          "voc.pl": "kosze"
+        },
+        "avoid": []
+      }
+    },
+    {
       "id": "tryout",
       "kind": "noun",
       "confirmed": true,
       "note": "Polish also says \"próba\" for a voice take (vb_*), and the hub row is \"Próby genderowe\". One of them needs another word.",
+      "explanation": "Trying out a name, pronouns or presentation for a while to see how it feels.",
       "en": {
         "forms": {
           "sg": "tryout",
@@ -2501,6 +3762,7 @@
       "kind": "noun",
       "confirmed": true,
       "note": "",
+      "explanation": "Arranging the genitals so they lie flat under clothing. Many communities keep the English word.",
       "en": {
         "forms": {
           "sg": "tucking",
@@ -2524,6 +3786,72 @@
           "ins.pl": "tuckingami",
           "loc.pl": "tuckingach",
           "voc.pl": "tuckingi"
+        },
+        "avoid": []
+      }
+    },
+    {
+      "id": "vaginoplasty",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "Surgery that creates a vagina and vulva.",
+      "en": {
+        "forms": {
+          "sg": "vaginoplasty",
+          "pl": "vaginoplasties"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "waginoplastyka",
+          "gen.sg": "waginoplastyki",
+          "dat.sg": "waginoplastyce",
+          "acc.sg": "waginoplastykę",
+          "ins.sg": "waginoplastyką",
+          "loc.sg": "waginoplastyce",
+          "voc.sg": "waginoplastyko",
+          "nom.pl": "waginoplastyki",
+          "gen.pl": "waginoplastyk",
+          "dat.pl": "waginoplastykom",
+          "acc.pl": "waginoplastyki",
+          "ins.pl": "waginoplastykami",
+          "loc.pl": "waginoplastykach",
+          "voc.pl": "waginoplastyki"
+        },
+        "avoid": []
+      }
+    },
+    {
+      "id": "wear-session",
+      "kind": "noun",
+      "confirmed": false,
+      "note": "",
+      "explanation": "One stretch of wearing a binder or tucking, from start to end.",
+      "en": {
+        "forms": {
+          "sg": "wear session",
+          "pl": "wear sessions"
+        },
+        "avoid": []
+      },
+      "pl": {
+        "forms": {
+          "nom.sg": "sesja noszenia",
+          "gen.sg": "sesji noszenia",
+          "dat.sg": "sesji noszenia",
+          "acc.sg": "sesję noszenia",
+          "ins.sg": "sesją noszenia",
+          "loc.sg": "sesji noszenia",
+          "voc.sg": "sesjo noszenia",
+          "nom.pl": "sesje noszenia",
+          "gen.pl": "sesji noszenia",
+          "dat.pl": "sesjom noszenia",
+          "acc.pl": "sesje noszenia",
+          "ins.pl": "sesjami noszenia",
+          "loc.pl": "sesjach noszenia",
+          "voc.pl": "sesje noszenia"
         },
         "avoid": []
       }
