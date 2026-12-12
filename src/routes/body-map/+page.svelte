@@ -242,7 +242,7 @@
           <div class="body-map-selected-line">
             <div class="body-map-selected-name-slot">
               {#key region}
-                <h2 class="body-map-selected-name" in:crossfade data-body-map-selected>{regionName}</h2>
+                <h2 class="body-map-selected-name" transition:crossfade data-body-map-selected>{regionName}</h2>
               {/key}
             </div>
             <a
@@ -260,7 +260,7 @@
               <Skeleton variant="line" count={1} />
             {:else}
               {#key readKey}
-                <p class="muted small body-map-selected-summary" in:crossfade data-body-map-summary>
+                <p class="muted small body-map-selected-summary" transition:crossfade data-body-map-summary>
                   {summaryText}
                 </p>
               {/key}
@@ -295,7 +295,7 @@
           class="body-map-reading-head"
           id="body-map-charts"
           tabindex="-1"
-          in:crossfade
+          transition:crossfade
           data-body-map-heading
         >
           {m.body_map_reading_heading({ region: regionName })}
@@ -312,7 +312,7 @@
            re-mounting the chart. -->
       {#snippet series(plottedSeries: AxisPlot, first: string, second: string)}
         {#key readKey}
-          <div in:crossfade>
+          <div transition:crossfade>
             <AreaChart
               scrubLabel={dayAxisScrubLabel(plottedSeries)}
               points={plottedSeries.points}
