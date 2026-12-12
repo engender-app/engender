@@ -27,7 +27,7 @@ export interface PlainNaming {
 
 /** The parts of a journal a plain export can be limited to. They are the journal book's own
     record types (journalBook.ts), under the same keys, so the two pickers say the same words.
-    A part with rows of its own and a date to place them by is a row here: care ticket 08 adds
+    A part with rows of its own and a date to place them by is a row here: a later area such as doses or labs adds
     its doses and its labs by adding one to PLAIN_AREAS below, and the picker lists whatever
     the format being written can carry. */
 export type PlainArea = 'entries' | 'milestones' | 'sideEffects';

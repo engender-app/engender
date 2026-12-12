@@ -23,6 +23,11 @@ Settings search field, in English and in Polish, and opens the page or sheet the
 result names; a word that matches nothing shows the no-result notice. The check
 runs in `npm run test:browser`.
 
+`node tests/secret-reveal-check.mjs` shows and hides what was typed in each
+passphrase and backup password field, by pointer and by keyboard, and checks the
+field is hidden again when the page is left or hidden and on return. The check
+runs in `npm run test:browser`.
+
 `VITE_DEMO=1 npm run build && node tests/tools/completed-history-check.mjs` drives
 the built SPA through real links, saves, deletes and browser Back. It checks
 custom scales, existing and new reminders, new and edited tryouts and

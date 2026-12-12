@@ -18,6 +18,7 @@
   import { MIN_PASSPHRASE_LENGTH } from '$lib/data/journal-passphrase';
   import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
   import GateScreen from './GateScreen.svelte';
+  import SecretInput from './SecretInput.svelte';
   import RecoveryKeyEntry from './RecoveryKeyEntry.svelte';
   import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
   import AccessModeSetup, { accessModeSetupErrorMessage, accessModeTitle, type AccessSetupMode } from './AccessModeSetup.svelte';
@@ -202,9 +203,8 @@
             <label class="field-label" for="journal-passphrase">
               {mode === 'setup' ? m.pp_label_setup() : m.pp_label_unlock()}
             </label>
-            <input
+            <SecretInput
               class="rule-input"
-              type="password"
               id="journal-passphrase"
               name="passphrase"
               autocomplete={mode === 'setup' ? 'new-password' : 'current-password'}

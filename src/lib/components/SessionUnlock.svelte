@@ -10,6 +10,7 @@
 
   import { m } from '$lib/paraglide/messages';
   import { prefs } from '$lib/data/prefs/store.svelte';
+  import SecretInput from './SecretInput.svelte';
   import { unlockJournalPassphraseAndNormalize } from '$lib/data/journal-passphrase';
   import { unlockJournalPin } from '$lib/data/journal-pin';
   import { unlockJournalBiometric } from '$lib/data/journal-biometric';
@@ -254,9 +255,8 @@
       <!-- On the rule, like every other typed answer at a gate (rule 13). -->
       <div class="typed">
         <label class="field-label" for="session-passphrase">{m.pp_label_unlock()}</label>
-        <input
+        <SecretInput
           class="rule-input"
-          type="password"
           id="session-passphrase"
           name="passphrase"
           autocomplete="current-password"
