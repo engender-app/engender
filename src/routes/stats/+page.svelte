@@ -10,6 +10,7 @@
 
      Below the readings, On this day opens inline. The Wrapped tile is the
      route into Wrapped and is omitted when that feature is off. */
+  import { untrack } from 'svelte';
   import { m } from '$lib/paraglide/messages';
   import { currentDay } from '$lib/stores/today.svelte';
   import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
@@ -39,6 +40,7 @@
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
   import Skeleton from '$lib/components/Skeleton.svelte';
   import SpanFacts from '$lib/components/SpanFacts.svelte';
+  import SpanPresets from '$lib/components/SpanPresets.svelte';
   import SpanTimeline from '$lib/components/SpanTimeline.svelte';
   import WrappedHomeCard from '$lib/components/WrappedHomeCard.svelte';
   import OnThisDayHomeCard from '$lib/components/OnThisDayHomeCard.svelte';
@@ -161,6 +163,18 @@
     span = defaultSpan(start, today);
     live = span;
     setLastLookBackSpan(span);
+  });
+  /* A reading screen's presets write the stretch down (setLastLookBackSpan) while this door
+     is hidden. It takes that stretch up before it is shown again, so the rail it returns to
+     already holds it. */
+  $effect.pre(() => {
+    if (!isDoorActive()) return;
+    const last = getLastLookBackSpan();
+    const current = untrack(() => span);
+    if (last && current && (last.start !== current.start || last.end !== current.end)) {
+      span = last;
+      live = last;
+    }
   });
   /* Picking an existing era counts as handled too: a stretch already named is not the "just
      dragged this out" moment the offer is for. Exact-match only, resolved with `eraBands`,
@@ -297,7 +311,7 @@
   /* A hidden door still takes a span committed as it left (the rail's key
      move that was waiting for its beat); only what the change shows waits
      for the next visit. */
-  const pickSpan = (next: Span) => {
+  const pickSpan = (next: Span, offerNaming = true) => {
     const shown = isDoorActive();
     if (shown) {
       captureReadingSpace();
@@ -309,7 +323,7 @@
     setLastLookBackSpan(next);
     if (!shown) return;
     const isExistingEra = existingEraSpans.some((era) => era.start === next.start && era.end === next.end);
-    const nextOffer = !isExistingEra && eraOfferDue(next, handledEraOfferSpans) ? next : null;
+    const nextOffer = offerNaming && !isExistingEra && eraOfferDue(next, handledEraOfferSpans) ? next : null;
     if (!nextOffer || eraOfferSpan?.start !== nextOffer.start || eraOfferSpan.end !== nextOffer.end) offerOpened = false;
     eraOfferSpan = nextOffer;
   };
@@ -517,6 +531,8 @@
         onHintSeen={() => (prefs.spanRailHintDismissed = true)}
       />
     </div>
+
+    <SpanPresets {railStart} {today} {span} onPick={(next) => pickSpan(next, false)} />
 
     <!-- The rail's own facts as a list, folded, directly under the rail: the way to an era,
          an episode, a tryout or a milestone that does not depend on hitting an 8px band,

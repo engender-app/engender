@@ -2964,6 +2964,11 @@ await block('Timeline facts are selectable without precision tapping', 1, async 
   ok('care captions at the 48px floor, lane jumps, rail targets that own only what they draw, and the fact list');
 });
 
+await block('Look back stretch presets', 1, async () => {
+  await import('../lookback-presets-check.mjs');
+  ok('each preset sets the stretch it names on the door and on a reading, the rail travels, and the door keeps what the reading chose');
+});
+
 await block('PIN count status', 1, async () => {
   const { verifyPinProgressStatus } = await import('../pin-progress-status.mjs');
   await verifyPinProgressStatus();
