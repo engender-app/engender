@@ -1377,6 +1377,89 @@ try {
 } catch (e) { fail('structured search filters', e); }
 });
 
+/* 5b2. search shows why an entry matched, filters by recording and video, and sorts. */
+await flow('search marks the match, filters and sorts', async () => {
+try {
+  const LONG_NOTE =
+    'Rano długi spacer przez park i zakupy na targu, potem obiad u mamy i długa rozmowa o wszystkim po kolei, ' +
+    'aż w końcu wieczorem ticket05 zażółć wyszło na wierzch. Potem herbata i sen.';
+  await fresh('/entry/new/today');
+  await page.locator('[data-mood="3"]').click();
+  await toTheRest();
+  await page.locator('#ed-note').fill(LONG_NOTE);
+  await page.locator('[data-save]').click();
+  await page.waitForSelector('[data-home-log]');
+
+  await fresh('/search');
+  /* A Polish word typed without its accents: found through the fold, and marked as written. */
+  await page.locator('#q').fill('zazolc');
+  await page.waitForSelector('[data-entry-hit]');
+  const marked = await page.locator('[data-entry-hit]').allInnerTexts();
+  if (marked.join('|') !== 'zażółć') throw new Error(`marked ${JSON.stringify(marked)} instead of the folded Polish word`);
+  const excerpt = await page.locator('[data-entry-excerpt]').first().innerText();
+  if (!excerpt.startsWith('…') || excerpt.includes('Rano długi')) {
+    throw new Error(`the excerpt should start round the match, not at the note's first line: "${excerpt}"`);
+  }
+  ok('a word deep in a long note is shown and marked in its result, through the fold');
+
+  const open = async () => {
+    await page.locator('[data-filter-toggle]').click();
+    await page.waitForSelector('[data-sheet]');
+  };
+  const close = async () => {
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-sheet]', { state: 'detached' });
+  };
+  /* The list as it stands once rows leaving and arriving have finished, since both are in the
+     document while they travel. */
+  const hrefs = async () => {
+    const read = () => page.locator('[data-entry-card]').evaluateAll((nodes) => nodes.map((n) => n.getAttribute('href')));
+    let before = await read();
+    for (let i = 0; i < 20; i += 1) {
+      await page.waitForTimeout(400);
+      const now = await read();
+      if (JSON.stringify(now) === JSON.stringify(before)) return now;
+      before = now;
+    }
+    throw new Error('the result list never settled');
+  };
+
+  /* The two filters add a chip each and narrow the answer to entries that hold the media. */
+  await open();
+  await page.locator('[data-filter-has-recording]').click();
+  await page.locator('[data-filter-has-video]').click();
+  await close();
+  await page.waitForFunction(() => document.querySelectorAll('[data-active-filter-chip]').length === 2);
+  await page.waitForSelector('[data-entry-card]', { state: 'detached', timeout: 5000 });
+  await page.locator('[data-filter-clear]').click();
+  await page.waitForSelector('[data-active-filter-chip]', { state: 'detached' });
+
+  /* Oldest first reverses a whole answer, and survives a visit to an entry and the way back. */
+  await page.locator('#q').fill('coffee');
+  await page.waitForSelector('[data-entry-card]');
+  const newest = await hrefs();
+  await open();
+  await page.locator('[data-sort-oldest-first]').click();
+  await close();
+  await page.waitForFunction((first) => document.querySelector('[data-entry-card]')?.getAttribute('href') !== first, newest[0]);
+  const oldest = await hrefs();
+  const whole = (await page.locator('[data-search-more]').count()) === 0;
+  if (whole && JSON.stringify(oldest) !== JSON.stringify([...newest].reverse())) {
+    throw new Error('oldest first is not the newest-first answer turned round');
+  }
+  await page.locator('[data-entry-card]').first().click();
+  await page.waitForFunction(() => location.pathname.startsWith('/entry/'));
+  await page.locator('[data-screen-back]').first().click();
+  await page.waitForFunction(() => location.pathname === '/search');
+  await page.waitForSelector('[data-entry-card]');
+  await page.waitForSelector('[data-active-filter-chip]');
+  const back = await hrefs();
+  if (JSON.stringify(back) !== JSON.stringify(oldest)) throw new Error('the sort did not survive the round trip into an entry');
+
+  ok('has recording and has video add their chips, and oldest first reverses the answer and survives the round trip');
+} catch (e) { fail('search marks the match, filters and sorts', e); }
+});
+
 /* 5c. search reaches past entries.
 
    The registry itself is tested in the node tier; what only the real screen can show is the

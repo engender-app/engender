@@ -15,12 +15,14 @@
   import { page } from '$app/state';
   import { withListReturn } from '$lib/navigation/sourceRecord';
   import type { EntryPresentationLabel } from '$lib/data/vocabulary/entryPresentation';
+  import type { ExcerptPart } from '$lib/data/searchQuery';
 
   let {
     time,
     mood,
     title,
     note,
+    excerpt,
     tags,
     marks,
     presentation,
@@ -35,6 +37,10 @@
     mood?: number | null;
     title?: string;
     note?: string;
+    /** Search's excerpt of the note: the stretch round the words that matched, those words
+        marked. Replaces the clamped note, and is not clamped itself, since it is bounded
+        (searchQuery.ts) and the match must not fall under the clamp. */
+    excerpt?: ExcerptPart[];
     /** Already resolved to labels by the caller: the vocabulary is what
         turns a built-in tag's key into a word, and it does it once. */
     tags?: string[];
@@ -83,7 +89,9 @@
       {/if}
     </span>
     {#if title}<b class="kit-entry-title">{title}</b>{/if}
-    {#if note}
+    {#if excerpt}
+      <p class="kit-entry-note is-full" data-entry-note data-entry-excerpt>{#each excerpt as part}{#if part.marked}<mark class="kit-entry-hit" data-entry-hit>{part.text}</mark>{:else}{part.text}{/if}{/each}</p>
+    {:else if note}
       <p class="kit-entry-note" class:is-full={!clampNote} data-entry-note>{note}</p>
     {/if}
     {#if tags?.length || marks?.length}
@@ -164,6 +172,19 @@
     -webkit-line-clamp: unset;
     line-clamp: unset;
     overflow: visible;
+  }
+
+  /* A word the search matched: ink as the ground and the page as the type, the smallest
+     ink block (DIRECTION.md Rule 4), so the match reads in every palette without colour
+     (Rule 3) and at the contrast the page already holds. */
+  .kit-entry-hit {
+    background: var(--text);
+    color: var(--bg);
+    border-radius: 2px;
+    padding: 0 2px;
+    margin: 0 -2px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 
   /* Level with the entry's words, past the face. A caller that hands the snippet but has

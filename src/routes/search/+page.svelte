@@ -67,6 +67,10 @@
   let endDate = $state('');
   let hasNote = $state(false);
   let hasPhoto = $state(false);
+  let hasRecording = $state(false);
+  let hasVideo = $state(false);
+  /* An order, not a filter: it narrows nothing and is not a criterion on its own. */
+  let oldestFirst = $state(false);
   /* On when the current address asks for the starred filter. */
   let starredOnly = $state(page.url.searchParams.has('starred'));
   /* The transition fields: mode, body region
@@ -144,6 +148,9 @@
     endDate = '';
     hasNote = false;
     hasPhoto = false;
+    hasRecording = false;
+    hasVideo = false;
+    oldestFirst = false;
     starredOnly = false;
   };
 
@@ -157,6 +164,9 @@
     if (endEpochDay != null) out.endEpochDay = endEpochDay;
     if (hasNote) out.hasNote = true;
     if (hasPhoto) out.hasPhoto = true;
+    if (hasRecording) out.hasRecording = true;
+    if (hasVideo) out.hasVideo = true;
+    if (oldestFirst) out.oldestFirst = true;
     if (starredOnly) out.starred = true;
     if (selectedPresentationIds.length) out.presentationIds = selectedPresentationIds;
     if (selectedRegions.length) out.bodyRegions = selectedRegions;
@@ -170,6 +180,8 @@
       !!endDate ||
       hasNote ||
       hasPhoto ||
+      hasRecording ||
+      hasVideo ||
       starredOnly ||
       selectedPresentationIds.length > 0 ||
       selectedRegions.length > 0 ||
@@ -200,13 +212,13 @@
      the same filters (searchReturn.ts). Arriving any other way, the held
      snapshot was stale and the search starts empty. */
   const current = (): SearchSnapshot => ({
-    query, selectedTagIds, selectedMoods, startDate, endDate, hasNote, hasPhoto, starredOnly,
-    selectedPresentationIds, selectedRegions, scale
+    query, selectedTagIds, selectedMoods, startDate, endDate, hasNote, hasPhoto, hasRecording, hasVideo, oldestFirst,
+    starredOnly, selectedPresentationIds, selectedRegions, scale
   });
   const restore = (s: SearchSnapshot) => {
     ({
-      query, selectedTagIds, selectedMoods, startDate, endDate, hasNote, hasPhoto, starredOnly,
-      selectedPresentationIds, selectedRegions, scale
+      query, selectedTagIds, selectedMoods, startDate, endDate, hasNote, hasPhoto, hasRecording, hasVideo, oldestFirst,
+      starredOnly, selectedPresentationIds, selectedRegions, scale
     } = s);
     debouncedQuery = s.query.trim();
   };
@@ -249,7 +261,7 @@
      its count come back together or not at all, and defaulting them
      separately was two chances for a screen to report a total over hits that
      were not from the same read. */
-  const NOTHING_ASKED = { key: '', hits: [], total: 0 };
+  const NOTHING_ASKED = { key: '', typed: '', hits: [], total: 0 };
 
   /* Each answer carries the question it answers. A read keeps
      its last value while the next run is out, so between a pause in the
@@ -259,7 +271,8 @@
      every first search, then cut it for the rows. `settled` below is the
      two keys agreeing with what is being asked. */
   const entriesKeyOf = (typed: string, f: EntrySearchFilters) => JSON.stringify([typed, f]);
-  const elsewhereKeyOf = (typed: string, start: number | null, end: number | null) => JSON.stringify([typed, start, end]);
+  const elsewhereKeyOf = (typed: string, start: number | null, end: number | null, oldest: boolean) =>
+    JSON.stringify([typed, start, end, oldest]);
 
   let search = liveQuery((j) => {
     const typed = debouncedQuery;
@@ -270,7 +283,7 @@
     return Promise.all([
       j.entries.searchEntries(typed, tagIds, filters, limit),
       j.entries.countSearchMatches(typed, tagIds, filters)
-    ]).then(([hits, total]) => ({ key, hits, total }));
+    ]).then(([hits, total]) => ({ key, typed, hits, total }));
   });
   /* Everything the journal holds that is not an entry, in one scan across
      the registry (textSearch.ts). Reads the debounced query, the range and
@@ -286,10 +299,11 @@
     const limit = PAGE * hitPages;
     const startEpochDay = filters.startEpochDay ?? null;
     const endEpochDay = filters.endEpochDay ?? null;
-    const key = elsewhereKeyOf(typed, startEpochDay, endEpochDay);
+    const oldest = !!filters.oldestFirst;
+    const key = elsewhereKeyOf(typed, startEpochDay, endEpochDay, oldest);
     if (!typed) return Promise.resolve({ ...NOTHING_ELSEWHERE, key });
     return j.textSearch
-      .search({ query: typed, today: currentDay(), startEpochDay, endEpochDay, limit })
+      .search({ query: typed, today: currentDay(), startEpochDay, endEpochDay, limit, oldestFirst: oldest })
       .then((answer) => ({ ...answer, key }));
   });
 
@@ -349,7 +363,7 @@
   );
   let settled = $derived(
     search.value?.key === entriesKeyOf(debouncedQuery, filters) &&
-      elsewhere.value?.key === elsewhereKeyOf(debouncedQuery, filters.startEpochDay ?? null, filters.endEpochDay ?? null) &&
+      elsewhere.value?.key === elsewhereKeyOf(debouncedQuery, filters.startEpochDay ?? null, filters.endEpochDay ?? null, !!filters.oldestFirst) &&
       (!starredOnly || !starredPhotosQuery.loading)
   );
   /* Whether this question has had an answer drawn yet. The opening state
@@ -428,6 +442,8 @@
     }
     if (hasNote) chips.push({ key: 'has-note', label: m.search_filter_has_note(), remove: () => (hasNote = false) });
     if (hasPhoto) chips.push({ key: 'has-photo', label: m.search_filter_has_photo(), remove: () => (hasPhoto = false) });
+    if (hasRecording) chips.push({ key: 'has-recording', label: m.search_filter_has_recording(), remove: () => (hasRecording = false) });
+    if (hasVideo) chips.push({ key: 'has-video', label: m.search_filter_has_video(), remove: () => (hasVideo = false) });
     if (starredOnly) chips.push({ key: 'starred', label: m.search_filter_starred(), remove: () => (starredOnly = false) });
     for (const id of selectedPresentationIds) {
       const name = vocabulary.presentation(id)?.name;
@@ -437,6 +453,7 @@
       const name = vocabulary.bodyRegions.find((r) => r.id === id)?.name;
       if (name) chips.push({ key: `region-${id}`, label: m.search_filter_region_chip({ region: name }), remove: () => toggleRegion(id) });
     }
+    if (oldestFirst) chips.push({ key: 'oldest-first', label: m.search_sort_oldest_first(), remove: () => (oldestFirst = false) });
     if (scale && scaleDim) {
       chips.push({
         key: 'scale',
@@ -638,7 +655,7 @@
             {#if photosShown}
               <div transition:disclose={whileStaying}><SectionHeading text={m.search_entries_heading()} /></div>
             {/if}
-            <EntryDays {groups} {role} {marginNotesByEntry} level={photosShown ? 3 : 2} />
+            <EntryDays {groups} {role} {marginNotesByEntry} level={photosShown ? 3 : 2} query={results.typed} />
             {#if remaining > 0}
               <button class="btn btn-soft search-more" data-search-more transition:disclose={whileStaying} onclick={() => (pages += 1)}>
                 <span>{m.list_more({ count: Math.min(PAGE, remaining) })}</span>
@@ -817,6 +834,24 @@
       >
         {m.search_filter_has_photo()}
       </button>
+      <button
+        class="tag-chip press"
+        class:is-selected={hasRecording}
+        aria-pressed={hasRecording}
+        data-filter-has-recording
+        onclick={() => (hasRecording = !hasRecording)}
+      >
+        {m.search_filter_has_recording()}
+      </button>
+      <button
+        class="tag-chip press"
+        class:is-selected={hasVideo}
+        aria-pressed={hasVideo}
+        data-filter-has-video
+        onclick={() => (hasVideo = !hasVideo)}
+      >
+        {m.search_filter_has_video()}
+      </button>
       <!-- The starred shelf's filter. Entry-only like the three
            beside it - a starred photo is the photo library's own read
            (photoLibrary.starred, below), not this filter's. -->
@@ -828,6 +863,21 @@
         onclick={() => (starredOnly = !starredOnly)}
       >
         {m.search_filter_starred()}
+      </button>
+    </div>
+
+    <!-- The order of the whole answer, entries and everything else found: not a filter, so
+         its own group under its own word rather than a fourth chip among the has-chips. -->
+    <p class="search-filter-label">{m.search_sort_label()}</p>
+    <div class="tag-row" role="group" aria-label={m.search_sort_label()}>
+      <button
+        class="tag-chip press"
+        class:is-selected={oldestFirst}
+        aria-pressed={oldestFirst}
+        data-sort-oldest-first
+        onclick={() => (oldestFirst = !oldestFirst)}
+      >
+        {m.search_sort_oldest_first()}
       </button>
     </div>
   </Sheet>
