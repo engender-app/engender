@@ -262,7 +262,11 @@ describe('the first run', () => {
        there is no keystore for complete()'s writes to land in, so leave()
        detours through the lock step instead of writing straight to prefs -
        but it is still the one place either control's write can come from. */
-    expect(onboardingMarkup.match(/onclick=\{complete\}/g) ?? []).toHaveLength(1);
+    /* Go to Today calls complete() with no destination; the done screen's two offers
+       call the same function with theirs, so every way out of setup still writes once. */
+    expect(onboardingMarkup.match(/onclick=\{\(\) => complete\(\)\}/g) ?? []).toHaveLength(1);
+    expect(onboardingMarkup).toContain("complete('/settings/recovery-key')");
+    expect(onboardingMarkup).toContain("complete('/settings/export')");
     expect(onboardingMarkup).toContain('onclick={leave}');
     expect(onboarding).toMatch(/function leave\(\)[\s\S]*?complete\(\);/);
     expect(onboarding).toContain('prefs.onboarded = true;');
