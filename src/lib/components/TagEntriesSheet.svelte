@@ -52,14 +52,13 @@
       <p class="reading-note" data-insight-sheet-capped transition:disclose>
         {m.insight_sheet_capped({ shown: String(INSIGHT_ENTRIES) })}
       </p>
-    {/if}
-    <!-- Days of entries, the drawing every list of entries uses (release). -->
-    <EntryDays groups={entryDayGroups(entries)} />
-    {#if capped}
+      <!-- Beside the line that says the list stops, not below twenty entries. -->
       <a class="btn btn-soft" href="/search" data-insight-sheet-search transition:disclose onclick={handOff}>
         <span>{m.insight_sheet_see_all()}</span>
       </a>
     {/if}
+    <!-- Days of entries, the drawing every list of entries uses (release). -->
+    <EntryDays groups={entryDayGroups(entries)} />
     <button class="btn btn-ghost" onclick={onClose}>
       <span>{m.done()}</span>
     </button>
