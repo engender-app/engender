@@ -3171,6 +3171,7 @@
   "trash_empty_body": "Usunięty wpis trafia tutaj na 30 dni, zanim zniknie na stałe.",
   "trash_empty_title": "Kosz jest pusty",
   "trash_intro": "Usunięte wpisy czekają tu 30 dni, zanim znikną na stałe.",
+  "trash_nothing_left": "W koszu nie zostało już nic do usunięcia.",
   "trash_read_failed_body": "Wpisy pozostały bez zmian. Spróbuj ponownie otworzyć kosz.",
   "trash_read_failed_title": "Nie udało się odczytać kosza",
   "trash_restore": "Przywróć",

@@ -4,6 +4,7 @@
   import { journal, liveList } from '$lib/data/live/journal.svelte';
   import { TRASH_WINDOW_DAYS } from '$lib/data/journal/entries';
   import { toast } from '$lib/stores/toasts.svelte';
+  import { emptiedLine } from './emptiedLine';
   import { writer } from '$lib/stores/attempt.svelte';
   import { collapse } from '$lib/motion/reveal';
   import { fmtDay } from '$lib/data/dates';
@@ -79,7 +80,7 @@
     let taken = 0;
     if (!(await emptying.run(async () => { taken = await journal.entries.purgeEntries(ids); }))) return;
     emptyIds = null;
-    purged = { key: (purged?.key ?? 0) + 1, text: m.trash_emptied({ count: taken }) };
+    purged = { key: (purged?.key ?? 0) + 1, text: emptiedLine(taken) };
     focusResult = true;
   }
 

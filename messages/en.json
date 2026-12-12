@@ -3087,6 +3087,7 @@
   "trash_empty_body": "A deleted entry shows up here for 30 days before it's gone for good.",
   "trash_empty_title": "Trash is empty",
   "trash_intro": "Deleted entries stay here for 30 days before they're gone for good.",
+  "trash_nothing_left": "Nothing was left in Trash to delete.",
   "trash_read_failed_body": "Your entries are unchanged. Try opening Trash again.",
   "trash_read_failed_title": "Couldn't read the trash",
   "trash_restore": "Restore",
