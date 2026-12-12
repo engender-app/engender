@@ -77,6 +77,7 @@ Use a disposable emulator and prepare the APK and journal fixture described in e
 | [Disguise during setup](../android-tier/disguise-setup-probe.mjs) | `npm run test:android:disguise-setup -- <emulator-serial> [apk]` |
 | [Backup power cut](../android-tier/backup-power-cut.mjs) | `npm run test:android:backup-power-cut` |
 | [Back at the lock gate](../android-tier/lock-gate-back.mjs) | `npm run test:android:lock-gate-back -- <serial> <isolated-package> pin\|key <output.json>` |
+| [No update row on Android](../android-tier/update-row-absent.mjs) | `npm run test:android:update-row-absent -- <emulator-serial> <isolated-package> <output-dir>` |
 | [Renderer recovery](../android-tier/renderer-recovery.mjs) | `npm run test:android:renderer-recovery` |
 
 For backup power-cut tests, set `BACKUP_POWER_CUT_AVD` and

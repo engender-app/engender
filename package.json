@@ -47,6 +47,7 @@
     "test:android:disguise-setup": "node tests/android-tier/disguise-setup-probe.mjs",
     "test:android:backup-power-cut": "node tests/android-tier/backup-power-cut.mjs",
     "test:android:lock-gate-back": "node tests/android-tier/lock-gate-back.mjs",
+    "test:android:update-row-absent": "node tests/android-tier/update-row-absent.mjs",
     "test:android:renderer-recovery": "node tests/android-tier/renderer-recovery.mjs"
   },
   "devDependencies": {
