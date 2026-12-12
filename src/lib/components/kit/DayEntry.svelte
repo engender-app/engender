@@ -153,13 +153,21 @@
     line-height: var(--row-line);
   }
 
-  /* The star reads as a quiet figure like the hour: same ink, a hair smaller than the line,
-     level with the words' baseline. */
+  /* The star reads as a quiet figure like the hour: same ink, as tall as the hour's figures
+     (0.92em of its box is 0.72em of ink, the height the face's top and the hour's digits
+     share), its top point on that line. The box is no taller than the head line, so the
+     row stays as high as an unstarred one and the face, which centres on it, stays level
+     with the hour. Moved by translate for the same reason as the face (kit.css): it
+     draws where it is computed. 0.123em puts the star's box over the figure line; the
+     star's point is a thin tip, so on screens at 2x and 4x it reads half a pixel above the
+     hour's flat tops and at 1x, where the box snaps to whole pixels, level with them
+     (measured on pixels, 10 rows at three scales). */
   .kit-entry-head :global(.kit-entry-star) {
     color: var(--text-2);
     align-self: baseline;
-    position: relative;
-    top: 1px;
+    width: 0.92em;
+    height: 0.92em;
+    translate: 0 0.123em;
   }
 
   /* Two lines of the note, then an ellipsis. Here rather than in kit.css:
