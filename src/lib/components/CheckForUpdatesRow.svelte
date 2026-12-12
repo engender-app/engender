@@ -15,7 +15,6 @@
   import ListCard from '$lib/components/kit/ListCard.svelte';
   import ListRow from '$lib/components/kit/ListRow.svelte';
   import Notice from '$lib/components/kit/Notice.svelte';
-  import Icon from '$lib/components/Icon.svelte';
 
   const MIN_LOOK_MS = 500;
   let looking = $state(false);
@@ -58,9 +57,7 @@
       onclick={look}
       aria-disabled={looking}
       data-check-updates
-    >
-      {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
-    </ListRow>
+    />
   </ListCard>
   <div role="status" style="display: contents">
     {#if result === 'current'}
