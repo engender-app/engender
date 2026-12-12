@@ -42,8 +42,9 @@ describe('noteVersion', () => {
 });
 
 describe('listedVersions', () => {
-  it('lists every bundled release up to the build, newest first, never one newer than the build', () => {
-    expect(listedVersions(['1.3.0', '1.5.0', '1.4.0', '2.0.0'], '1.5.0')).toEqual(['1.5.0', '1.4.0', '1.3.0']);
+  it('lists the two newest bundled releases up to the build, newest first, never one newer than the build', () => {
+    expect(listedVersions(['1.3.0', '1.5.0', '1.4.0', '2.0.0'], '1.5.0')).toEqual(['1.5.0', '1.4.0']);
+    expect(listedVersions(['1.3.0', '1.5.0', '1.4.0', '2.0.0'], '1.3.0')).toEqual(['1.3.0']);
   });
 });
 

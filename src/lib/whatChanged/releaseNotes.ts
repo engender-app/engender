@@ -1,7 +1,7 @@
 /* What changed: a short changelog in About, one entry per release from 1.3.0 on.
 
    Every release ships notes in `notes/<version>.json`, in English and Polish. About lists
-   every bundled release up to the running build, newest first. The installation remembers
+   the two newest bundled releases up to the running build, newest first. The installation remembers
    the newest version whose notes it has opened in the device-local
    `whatChangedSeenVersion`: while a newer release's notes are unread, a quiet dot marks the
    way to them, and Today raises one toast per version, remembered in
@@ -61,9 +61,13 @@ export function noteVersion(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1).replace(/\.json$/, '');
 }
 
-/** Every bundled release up to the build, newest first: what About lists. */
+/** How many releases About lists. Older notes still ship but are not shown. */
+const LISTED_RELEASES = 2;
+
+/** The newest bundled releases up to the build, newest first: what About lists. */
 export function listedVersions(bundled: readonly string[], current: string): string[] {
-  return bundled.filter((version) => compareVersions(version, current) <= 0).sort((a, b) => compareVersions(b, a));
+  return bundled.filter((version) => compareVersions(version, current) <= 0).sort((a, b) => compareVersions(b, a))
+    .slice(0, LISTED_RELEASES);
 }
 
 /** Whether a release newer than the last one read has notes: the dot is up. */
