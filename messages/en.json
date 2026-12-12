@@ -3,7 +3,7 @@
   "a11y_motion_reduce_override": "Reduce motion",
   "a11y_motion_reduce_override_sub": "even when the system allows animation",
   "a11y_text_size": "Text size",
-  "a11y_text_size_reading": "Text size {size}",
+  "a11y_text_size_reading": "Text size {{size}}",
   "about": "About",
   "about_attribution": "Made by Alicja Barankiewicz in Warsaw 🌈",
   "about_guide_link": "Guide",
