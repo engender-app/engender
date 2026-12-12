@@ -40,7 +40,7 @@ describe('search boxes', () => {
       'src/lib/components/EffectPickerSheet.svelte',
       'src/routes/more/+page.svelte',
       'src/routes/search/+page.svelte',
-      // Settings search: a filter over the static settings list (ticket 07).
+      // Settings search: a filter over the static settings list.
       'src/routes/settings/+page.svelte'
     ]);
   });
