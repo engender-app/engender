@@ -588,7 +588,7 @@
         {#if popularTags.length}
           <p class="search-filter-label">{m.tags_label()}</p>
         {/if}
-        <div class="tag-row" role="group" aria-label={m.tags_label()}>
+        <div class="tag-row" role={popularTags.length ? 'group' : undefined} aria-label={popularTags.length ? m.tags_label() : undefined}>
           <button
             class="tag-chip press"
             class:is-selected={starredOnly}
