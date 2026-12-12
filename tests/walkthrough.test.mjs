@@ -6874,7 +6874,12 @@ try {
   await page.click('[data-clear-effect]');
   await page.waitForSelector('[data-noticed-mark="breast_development"]', { state: 'detached', timeout: 8000 });
 
-  ok('personal effects: a change marked from the list lands on the axis, and its mark opens the editor again');
+  // Clearing is the one removal on this screen that used to have no way back.
+  await page.waitForSelector('[data-toast-kind="record-deleted"] [data-toast-action]', { timeout: 8000 });
+  await page.click('[data-toast-kind="record-deleted"] [data-toast-action]');
+  await page.waitForSelector('[data-noticed-mark="breast_development"]', { timeout: 8000 });
+
+  ok('personal effects: a change marked from the list lands on the axis, its mark opens the editor again, and clearing it can be undone');
 } catch (e) { fail('changes noticed axis', e); }
 });
 
