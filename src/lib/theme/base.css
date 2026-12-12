@@ -238,8 +238,19 @@ html {
   font-size: 100%;
 }
 
-html[data-a11y-text-size='boost'] {
+/* Four text sizes. The second is what the old switch gave, so a person who had it on sees
+   nothing move. Everything sized in rem follows; the px that remain are the touch floor and
+   hairlines, which text size has no business growing. */
+html[data-a11y-text-size='larger'] {
   font-size: 112.5%;
+}
+
+html[data-a11y-text-size='large'] {
+  font-size: 125%;
+}
+
+html[data-a11y-text-size='largest'] {
+  font-size: 150%;
 }
 
 /* [data-palette][data-theme] on the same element, for the same reason the print sheet gives

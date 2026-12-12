@@ -50,7 +50,7 @@ test('the boot set is exactly the pre-database preferences', () => {
       'palette',
       'moodPreset',
       'language',
-      'a11yTextSizeBoost',
+      'a11yTextSize',
       'a11yLegibilityBoost',
       'a11yMotionReduce',
       'lockAfter',
@@ -64,7 +64,7 @@ test('the boot set cuts across the portable split rather than following it', () 
 
   expect(BOOT_KEYS.filter((key) => portable.has(key))).toEqual(['theme', 'palette', 'moodPreset', 'language']);
   expect(BOOT_KEYS.filter((key) => !portable.has(key))).toEqual([
-    'a11yTextSizeBoost',
+    'a11yTextSize',
     'a11yLegibilityBoost',
     'a11yMotionReduce',
     'lockAfter',

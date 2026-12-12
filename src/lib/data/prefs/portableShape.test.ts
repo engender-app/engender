@@ -143,3 +143,14 @@ describe('a valid archive', () => {
     expect(portableValueForKey('pinnedRows', null)).toBeNull();
   });
 });
+
+describe('the text size is this device only', () => {
+  test('an archive that names it, in either shape, changes nothing on this device', () => {
+    const patch = portablePreferencePatch({
+      a11yTextSize: 'largest',
+      a11yTextSizeBoost: true
+    } as unknown as Partial<PortablePreferences>);
+    expect(Object.keys(patch)).not.toContain('a11yTextSize');
+    expect(Object.keys(patch)).not.toContain('a11yTextSizeBoost');
+  });
+});

@@ -107,7 +107,7 @@ async function setup(page) {
 }
 async function prepare(page) {
   await page.evaluate(() => {
-    localStorage.setItem('engender-boot-prefs', JSON.stringify({ palette: 'lesbian', theme: 'dark', a11yTextSizeBoost: true }));
+    localStorage.setItem('engender-boot-prefs', JSON.stringify({ palette: 'lesbian', theme: 'dark', a11yTextSize: 'larger' }));
     localStorage.setItem('engender-has-entries', 'true');
     localStorage.setItem('engender-home-reserve-above', '6504');
     localStorage.setItem('engender-home-reserve-below', '6504');
@@ -228,7 +228,7 @@ try {
   await prepare(page);
   await erase(page);
   await page.evaluate(() => {
-    localStorage.setItem('engender-boot-prefs', JSON.stringify({ palette: 'lesbian', theme: 'dark', a11yTextSizeBoost: true }));
+    localStorage.setItem('engender-boot-prefs', JSON.stringify({ palette: 'lesbian', theme: 'dark', a11yTextSize: 'larger' }));
     localStorage.setItem('engender-has-entries', 'true');
     localStorage.setItem('engender-home-reserve-above', '6504');
   });

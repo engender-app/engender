@@ -4,21 +4,19 @@
    fixtures/document-chrome.json together. The layout supplies reactivity, so this function
    stays rune-free for Node tests. */
 
-import { DISGUISED_PALETTE } from './catalogue.ts';
+import { DISGUISED_PALETTE, TEXT_SIZES, type TextSize } from './catalogue.ts';
 import type { BootPreferences } from './preferences.ts';
 
 /** The boot preferences the document actually wears - the subset both
     adapters read, so the fixture holds these seven and nothing else. */
 export type ChromePreferences = Pick<
   BootPreferences,
-  | 'palette'
-  | 'moodPreset'
-  | 'theme'
-  | 'a11yTextSizeBoost'
-  | 'a11yLegibilityBoost'
-  | 'a11yMotionReduce'
-  | 'disguise'
->;
+  'palette' | 'moodPreset' | 'theme' | 'a11yLegibilityBoost' | 'a11yMotionReduce' | 'disguise'
+> & {
+  /** Absent in a mirror an older build wrote, which holds only the switch below. */
+  a11yTextSize?: TextSize;
+  a11yTextSizeBoost?: boolean;
+};
 
 /** What the two media queries report. Passed in rather than read here,
     because the pre-paint script asks them directly and the layout keeps
@@ -35,7 +33,7 @@ export interface DocumentChrome {
   palette: string;
   moodPreset: string;
   theme: 'light' | 'dark';
-  a11yTextSize: 'normal' | 'boost';
+  a11yTextSize: TextSize;
   a11yLegibility: 'normal' | 'boost';
   a11yMotion: 'normal' | 'reduce';
   icon: string;
@@ -59,7 +57,12 @@ export function documentChrome(
     /* `system` is a stored value and not an attribute: the document only
        ever carries a resolved light or dark. */
     theme: prefs.theme === 'system' ? (system.prefersDark ? 'dark' : 'light') : prefs.theme,
-    a11yTextSize: prefs.a11yTextSizeBoost ? 'boost' : 'normal',
+    /* A mirror from before the steps names only the switch, and its on is the second step. */
+    a11yTextSize: TEXT_SIZES.includes(prefs.a11yTextSize as TextSize)
+      ? (prefs.a11yTextSize as TextSize)
+      : prefs.a11yTextSizeBoost
+        ? 'larger'
+        : 'normal',
     a11yLegibility: prefs.a11yLegibilityBoost ? 'boost' : 'normal',
     /* Either source reducing motion reduces it; the preference can only
        turn it off, never back on against the system's answer. */

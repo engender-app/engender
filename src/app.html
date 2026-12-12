@@ -67,7 +67,14 @@
         /* Under disguise the first frame carries no mark, the same rule every surface that
            draws it follows: the ground alone. */
         if (boot.disguise) root.dataset.disguised = '';
-        root.dataset.a11yTextSize = boot.a11yTextSizeBoost ? 'boost' : 'normal';
+        /* The four steps; a mirror an older build wrote holds only the old switch, whose on
+           is the second step. Same rule as documentChrome.ts. */
+        root.dataset.a11yTextSize =
+          boot.a11yTextSize === 'larger' || boot.a11yTextSize === 'large' || boot.a11yTextSize === 'largest'
+            ? boot.a11yTextSize
+            : boot.a11yTextSize === 'normal' || !boot.a11yTextSizeBoost
+              ? 'normal'
+              : 'larger';
         root.dataset.a11yLegibility = boot.a11yLegibilityBoost ? 'boost' : 'normal';
         root.dataset.a11yMotion = boot.a11yMotionReduce || matchMedia('(prefers-reduced-motion: reduce)').matches
           ? 'reduce'
