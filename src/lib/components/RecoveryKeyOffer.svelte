@@ -11,7 +11,7 @@
      that no recovery key exists. The change rewraps the same data key, so
      an existing recovery key keeps working.
 
-     setup is setup's last screen (ticket 03 of v140, amending the
+     setup is setup's last screen (amending the
      "no first-setup offer" alternative in ADR-0054). A setup step carries
      no notice (DIRECTION rule 12), so it is the row alone: the journal and
      its access wrap exist by then, because the lock step makes them, and
@@ -29,12 +29,15 @@
   let {
     variant,
     onDismiss,
-    onMake
+    onMake,
+    disabled = false
   }: {
     variant: 'device-bound' | 'secret-changed' | 'setup';
     onDismiss?: () => void;
     /** Setup only: finishes setup, then opens the key screen. */
     onMake?: () => void;
+    /** Setup only: while setup is writing, so a second tap has nothing to do. */
+    disabled?: boolean;
   } = $props();
 
   let body = $derived(
@@ -51,6 +54,7 @@
         title={m.ob_done_recovery_title()}
         subtitle={m.ob_done_recovery_sub()}
         onclick={onMake}
+        {disabled}
       />
     </ListCard>
   </div>

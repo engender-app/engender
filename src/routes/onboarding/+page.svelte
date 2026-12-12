@@ -641,7 +641,7 @@
      through the lock step first, the same way the old app-lock toggle used
      to route an early leave through its own PIN screen before that was one
      choice made in the security module rather than two. */
-  async function complete(then?: string) {
+  async function complete(destination?: string) {
     if (setupBusy) return;
     setupBusy = true;
     setupError = '';
@@ -703,7 +703,7 @@
           await finishHistory?.();
           await replaceRoute(onboardingDestination());
           /* An offer taken up opens on top of Today, so Back from it lands there. */
-          if (then) await goto(then);
+          if (destination) await goto(destination);
         }
       });
     } catch (error) {
@@ -1144,7 +1144,7 @@
                      one finishes setup first (the answers are held until then) and opens its
                      screen over Today. -->
                 {#if lockAsks}
-                  <RecoveryKeyOffer variant="setup" onMake={() => complete('/settings/recovery-key')} />
+                  <RecoveryKeyOffer variant="setup" disabled={setupBusy || archiveBusy} onMake={() => complete('/settings/recovery-key')} />
                 {/if}
                 {#if offerBackups}
                   <ListCard role="chrome">
@@ -1153,6 +1153,7 @@
                       icon="download"
                       title={m.exp_auto_title()}
                       subtitle={m.exp_auto_sub()}
+                      disabled={setupBusy || archiveBusy}
                       onclick={() => complete('/settings/export')}
                     />
                   </ListCard>

@@ -74,6 +74,15 @@ try {
     assert.equal(await page.locator('[data-recovery-offer="setup"] [data-list-row="make-recovery-key"]').count(), 1, 'no recovery key offer on the done screen');
     const picker = await page.evaluate(() => typeof window.showDirectoryPicker === 'function');
     assert.equal(await page.locator('[data-list-row="setup-scheduled-backups"]').count(), picker ? 1 : 0, 'scheduled-backup row does not follow the folder picker');
+    for (const [width, height] of [[360, 640], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(600);
+      const scrolls = await page.evaluate(() => {
+        const a = document.querySelector('[data-setup-answers]');
+        return { answers: a.scrollHeight - a.clientHeight, page: document.documentElement.scrollHeight - innerHeight };
+      });
+      assert.ok(scrolls.answers <= 1 && scrolls.page <= 1, `done step scrolls at ${width}x${height}: ${JSON.stringify(scrolls)}`);
+    }
     await page.locator('[data-finish]').click();
     await page.waitForSelector('[data-home-hello]');
     assert.equal(new URL(page.url()).pathname, '/');
@@ -94,7 +103,6 @@ try {
     await page.locator('#current-protection-secret').fill('first-test-password');
     await page.locator('[data-confirm-current-protection]').click();
     await page.waitForSelector('[data-recovery-key]');
-    await page.locator('[data-recovery-key]').innerText();
     await page.locator('[data-recovery-key-done]').click();
     await page.locator('[data-list-row="replace-recovery-key"]').waitFor();
     const wrap = await page.evaluate(async () => {
