@@ -152,6 +152,9 @@ async function attempt(
         if (options.watch?.signal?.aborted) return;
         prefs.lastBackupAt = at;
         prefs.backupNoticeDismissed = false;
+        // The file was opened with the saved password before this runs: the same check the
+        // manual one stamps.
+        prefs.lastVerifiedAt = Date.now();
       }
     }
   );

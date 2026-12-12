@@ -139,6 +139,9 @@ async function run(owner: AbortController, now: number) {
           if (owner.signal.aborted) return;
           prefs.lastBackupAt = at;
           prefs.backupNoticeDismissed = false;
+        },
+        recordVerified: (at) => {
+          if (!owner.signal.aborted) prefs.lastVerifiedAt = at;
         }
       }
     );

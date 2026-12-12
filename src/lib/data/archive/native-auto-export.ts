@@ -3,6 +3,7 @@ import type { PreferenceValues } from '../prefs/catalogue';
 import type { ArchiveSnapshot } from '../journal/archive';
 import { backupFileName } from './deliver';
 import { packArchive, type KeyDerivation, type PackWatch } from './pack';
+import { verifyArchive } from '../journal/restore';
 import { portablePreferences } from './payload';
 import { nextDueAt } from './backup-schedule';
 import { nativeAutoExport, type AutoExportStatus } from './native-auto-export-bridge';
@@ -27,6 +28,11 @@ interface AndroidAutoExportDeps {
   now?(): number;
   scheduled?: boolean;
   recordBackup(at: number): void;
+  /** Called, with the time, only when the archive just delivered was read back through the
+      same key derivation while it was packed (opened, parsed, passed the restore checks, every
+      photo read to its end) and native confirmed the bytes in the folder. Never for a staged
+      backup. "Back up now" on the export screen shares this run, so it stamps too. */
+  recordVerified?(at: number): void;
   /** How far the pack has got, and a way to stop it. Passed by the export screen's "Back up now"; the scheduler
       leaves it out, since nobody is watching a background run. */
   watch?: PackWatch;
@@ -63,6 +69,81 @@ export function isDue(status: Pick<AutoExportStatus, 'enabled' | 'destinationUri
 async function disable(status: AutoExportStatus) {
   if (!status.enabled) return;
   await nativeAutoExport.configure({ enabled: false, schedule: status.schedule });
+}
+
+/* While the archive is packed, each piece is also handed to the same open the manual
+   check runs (verifyArchive), with the same key derivation, so Android can say a backup
+   was read back and not only that its bytes arrived. The packing loop pushes pieces and
+   the reader pulls them. Exactly one piece is in flight: push() resolves only once the
+   reader has taken the piece, so memory holds a piece, never the archive. The reader
+   derives the key itself (a second native call per run, on purpose: it checks that
+   deriving for a salt gives the same key again, the path a restore takes).
+
+   A file that does not decrypt or parse is a hard failure: push() throws as soon as the
+   reader has failed, so a bad key stops the run early, and the backup is not delivered.
+   A file that opens but would not pass the restore checks is still delivered, so nobody
+   is left without a copy; it is only never counted as verified, and the cause is logged. */
+function readBackWhilePacking(derivation: KeyDerivation) {
+  let slot: { piece: Uint8Array; taken: () => void } | null = null;
+  let wake: (() => void) | null = null;
+  let closed = false;
+  let opened = false;
+  let hardFailure: Error | null = null;
+  /* The one way the reader ends, whether the archive is complete, the reader is done or
+     the run is over. A piece still waiting is released, or the packing loop would wait
+     forever on a reader that is gone. */
+  const close = () => {
+    closed = true;
+    slot?.taken();
+    slot = null;
+    wake?.();
+  };
+  const source: AsyncIterable<Uint8Array> = {
+    [Symbol.asyncIterator]: () => ({
+      next: async () => {
+        while (!slot) {
+          if (closed) return { done: true as const, value: undefined };
+          await new Promise<void>((resolve) => (wake = resolve));
+        }
+        const { piece, taken } = slot;
+        slot = null;
+        taken();
+        return { done: false as const, value: piece };
+      },
+      return: async () => {
+        close();
+        return { done: true as const, value: undefined };
+      }
+    })
+  };
+  const result = verifyArchive(source, derivation, undefined, () => (opened = true)).then(
+    () => true,
+    (cause) => {
+      if (!opened) hardFailure = new Error('verification-failed', { cause });
+      else console.warn('the backup opens but would not restore; delivered, not counted as verified', cause);
+      return false;
+    }
+  ).finally(close);
+  return {
+    push: (piece: Uint8Array) => {
+      if (hardFailure) throw hardFailure;
+      if (closed) return Promise.resolve();
+      return new Promise<void>((taken) => {
+        slot = { piece, taken };
+        wake?.();
+      });
+    },
+    /** The whole archive has been pushed. True when it also passed the restore checks. */
+    async done() {
+      close();
+      const verified = await result;
+      if (hardFailure) throw hardFailure;
+      return verified;
+    },
+    /** The run is over, however it ended. Nothing is awaited: the reader's own outcome is
+        already handled above, so a stopped run leaves no rejection behind. */
+    abandon: close
+  };
 }
 
 async function nextArchivePiece(body: AsyncGenerator<Uint8Array>, signal?: AbortSignal) {
@@ -119,6 +200,7 @@ export async function runNativeAutoExport(
   );
 
   let transferId: string | undefined;
+  const readBack = readBackWhilePacking(derivation);
   try {
     deps.watch?.signal?.throwIfAborted();
     const { createSHA256 } = await import('hash-wasm');
@@ -131,10 +213,13 @@ export async function runNativeAutoExport(
       const piece = next.value;
       deps.watch?.signal?.throwIfAborted();
       digest.update(piece);
+      await readBack.push(piece);
       await nativeAutoExport.appendBackup({ transferId, offset: byteLength, base64: toBase64(piece) });
       byteLength += piece.length;
     }
     deps.watch?.signal?.throwIfAborted();
+    // An archive that does not open is not delivered. One that opens but would not restore is.
+    const verified = await readBack.done();
     const payload = { transferId, byteLength, sha256: digest.digest('hex') };
     let finished;
     try {
@@ -148,6 +233,7 @@ export async function runNativeAutoExport(
     if (finished.writtenAt == null) throw new Error('verification-failed');
     // Backup age describes the captured journal, not a later native delivery.
     deps.recordBackup(source.snapshotAt ?? writtenAt);
+    if (verified) deps.recordVerified?.(Date.now());
     return { outcome: 'ok', writtenAt: finished.writtenAt };
   } catch (error) {
     /* A stopped pack is an answer, not a failure: no completed archive
@@ -163,6 +249,7 @@ export async function runNativeAutoExport(
     }
     return { outcome: 'failed', reason };
   } finally {
+    readBack.abandon();
     // A pending read can finish later; it no longer owns native delivery.
     void body.return(undefined).catch(() => {});
     if (transferId) await nativeAutoExport.abortBackup({ transferId }).catch(() => {});
