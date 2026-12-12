@@ -195,6 +195,8 @@ export function lexiconProblem(lexicon) {
     ids.add(term.id);
     if (term.kind !== 'noun' && term.kind !== 'phrase') return `${term.id}: kind is noun or phrase.`;
     if (typeof term.confirmed !== 'boolean' || typeof term.note !== 'string') return `${term.id}: needs confirmed and note.`;
+    if (term.explanation !== undefined && typeof term.explanation !== 'string') return `${term.id}: explanation is text.`;
+    if (term.untranslatable !== undefined && typeof term.untranslatable !== 'boolean') return `${term.id}: untranslatable is true or false.`;
     if (term.ignore !== undefined && (!term.ignore || typeof term.ignore !== 'object' || Array.isArray(term.ignore) ||
         Object.values(term.ignore).some((value) => typeof value !== 'string'))) return `${term.id}: ignore maps keys to fingerprints.`;
     for (const locale of /** @type {const} */ (['en', 'pl'])) {

@@ -10,6 +10,7 @@ import { PLURAL_CATEGORIES, pluralPart, serializeCatalogue } from './catalogue.m
 import { catalogueFindings, collectReferenceSites, copySourceFiles } from './check-copy.mjs';
 import { isOutside, readOutside, replaceOutside } from './strings-outside.mjs';
 import { lexiconProblem } from './lexicon-core.mjs';
+import { writeGlossary } from './glossary.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const PAGE = fileURLToPath(new URL('./strings.html', import.meta.url));
@@ -267,6 +268,7 @@ export function writeLexicon(root, save) {
   if (typeof expected !== 'string' || problem) throw new RequestError(400, problem ?? 'Invalid lexicon.');
   if (readLexicon(root).revision !== expected) throw new RequestError(409, 'Lexicon changed on disk. Reload before saving.');
   writeAtomic(join(root, LEXICON_FILE), JSON.stringify(lexicon, null, 2) + '\n');
+  writeGlossary(root, /** @type {{ terms: any[] }} */ (lexicon));
 }
 
 /** Remove one catalogue key from both languages. Refuses a key the source

@@ -1,0 +1,639 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<martif type="TBX" xml:lang="en">
+  <martifHeader>
+    <fileDesc><sourceDesc><p>Generated from messages/lexicon.json by scripts/glossary.mjs. Change the lexicon, not this file.</p></sourceDesc></fileDesc>
+  </martifHeader>
+  <text>
+    <body>
+      <termEntry id="android" weblate-flags="terminology">
+        <descrip>The phone operating system the app runs on. A product name.</descrip>
+        <descrip type="Translation needed">No</descrip>
+        <langSet xml:lang="en"><tig><term>Android</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Android</term></tig></langSet>
+      </termEntry>
+      <termEntry id="appointment" weblate-flags="terminology">
+        <descrip>A visit to a doctor, clinic or other provider that the person plans or logs.</descrip>
+        <langSet xml:lang="en"><tig><term>appointment</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>wizyta</term></tig></langSet>
+      </termEntry>
+      <termEntry id="backup" weblate-flags="terminology">
+        <descrip>The encrypted file the journal is saved to and restored from. Use one word for it on every screen, not the word for an archive.</descrip>
+        <langSet xml:lang="en"><tig><term>backup</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>kopia zapasowa</term></tig></langSet>
+      </termEntry>
+      <termEntry id="backup-password" weblate-flags="terminology">
+        <descrip>The password that protects a backup file. Keep it distinct from the passphrase and the PIN.</descrip>
+        <langSet xml:lang="en"><tig><term>backup password</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>hasło do kopii zapasowej</term></tig></langSet>
+      </termEntry>
+      <termEntry id="benchmark" weblate-flags="terminology">
+        <descrip>A voice benchmark: a set of takes recorded together, so they can be compared with later sets.</descrip>
+        <langSet xml:lang="en"><tig><term>benchmark</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>próbka</term></tig></langSet>
+      </termEntry>
+      <termEntry id="bicalutamide" weblate-flags="terminology">
+        <descrip>An anti-androgen used in feminizing hormone therapy.</descrip>
+        <langSet xml:lang="en"><tig><term>bicalutamide</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>bikalutamid</term></tig></langSet>
+      </termEntry>
+      <termEntry id="binder" weblate-flags="terminology">
+        <descrip>A chest binder, the garment worn to flatten the chest. Use the word people who bind use in your language. Many keep the English one.</descrip>
+        <langSet xml:lang="en"><tig><term>binder</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>binder</term></tig></langSet>
+      </termEntry>
+      <termEntry id="birth-certificate" weblate-flags="terminology">
+        <descrip>The official birth record. In many countries it can be amended after a legal gender change.</descrip>
+        <langSet xml:lang="en"><tig><term>birth certificate</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>akt urodzenia</term></tig></langSet>
+      </termEntry>
+      <termEntry id="bleeding" weblate-flags="terminology">
+        <descrip>Menstrual bleeding, logged in the Cycle module.</descrip>
+        <langSet xml:lang="en"><tig><term>bleeding</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>krwawienie</term></tig></langSet>
+      </termEntry>
+      <termEntry id="body-map" weblate-flags="terminology">
+        <descrip>A drawing of the body where the person picks an area, for example for hair removal.</descrip>
+        <langSet xml:lang="en"><tig><term>body map</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>mapa ciała</term></tig></langSet>
+      </termEntry>
+      <termEntry id="button-add" weblate-flags="terminology">
+        <descrip>Button that adds a new item. One short word.</descrip>
+        <langSet xml:lang="en"><tig><term>Add</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Dodaj</term></tig></langSet>
+      </termEntry>
+      <termEntry id="button-back" weblate-flags="terminology">
+        <descrip>Button that returns to the previous screen. Navigation, never the body part.</descrip>
+        <langSet xml:lang="en"><tig><term>Back</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Wstecz</term></tig></langSet>
+      </termEntry>
+      <termEntry id="button-cancel" weblate-flags="terminology">
+        <descrip>Button that closes a sheet or dialog without saving anything.</descrip>
+        <langSet xml:lang="en"><tig><term>Cancel</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Anuluj</term></tig></langSet>
+      </termEntry>
+      <termEntry id="button-close" weblate-flags="terminology">
+        <descrip>Button that closes a sheet or panel. Nothing is lost by closing it.</descrip>
+        <langSet xml:lang="en"><tig><term>Close</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Zamknij</term></tig></langSet>
+      </termEntry>
+      <termEntry id="button-continue" weblate-flags="terminology">
+        <descrip>Button that moves to the next step of a flow.</descrip>
+        <langSet xml:lang="en"><tig><term>Continue</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Dalej</term></tig></langSet>
+      </termEntry>
+      <termEntry id="button-delete" weblate-flags="terminology">
+        <descrip>Button that deletes an item. Most deleted items go to the trash first.</descrip>
+        <langSet xml:lang="en"><tig><term>Delete</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Usuń</term></tig></langSet>
+      </termEntry>
+      <termEntry id="button-done" weblate-flags="terminology">
+        <descrip>Button that finishes a step or closes an editor.</descrip>
+        <langSet xml:lang="en"><tig><term>Done</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Gotowe</term></tig></langSet>
+      </termEntry>
+      <termEntry id="button-edit" weblate-flags="terminology">
+        <descrip>Button that opens an item for editing.</descrip>
+        <langSet xml:lang="en"><tig><term>Edit</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Edytuj</term></tig></langSet>
+      </termEntry>
+      <termEntry id="button-not-now" weblate-flags="terminology">
+        <descrip>Button that declines an offer for now. It should leave room for a later yes.</descrip>
+        <langSet xml:lang="en"><tig><term>Not now</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Nie teraz</term></tig></langSet>
+      </termEntry>
+      <termEntry id="button-save" weblate-flags="terminology">
+        <descrip>Button that saves what the person entered.</descrip>
+        <langSet xml:lang="en"><tig><term>Save</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Zapisz</term></tig></langSet>
+      </termEntry>
+      <termEntry id="button-skip" weblate-flags="terminology">
+        <descrip>Button that skips an optional step.</descrip>
+        <langSet xml:lang="en"><tig><term>Skip</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Pomiń</term></tig></langSet>
+      </termEntry>
+      <termEntry id="button-try-again" weblate-flags="terminology">
+        <descrip>Button that repeats an action that failed.</descrip>
+        <langSet xml:lang="en"><tig><term>Try again</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Spróbuj ponownie</term></tig></langSet>
+      </termEntry>
+      <termEntry id="button-undo" weblate-flags="terminology">
+        <descrip>Button in a short notice that reverses the action just taken.</descrip>
+        <langSet xml:lang="en"><tig><term>Undo</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Cofnij</term></tig></langSet>
+      </termEntry>
+      <termEntry id="check-in" weblate-flags="terminology">
+        <descrip>The daily check-in: a reminder to write an entry, skipped on a day that already has one.</descrip>
+        <langSet xml:lang="en"><tig><term>check-in</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>check-in</term></tig></langSet>
+      </termEntry>
+      <termEntry id="clinician-summary" weblate-flags="terminology">
+        <descrip>A summary of drugs, doses, lab results and noticed changes that the person can show a doctor. They choose what goes in.</descrip>
+        <langSet xml:lang="en"><tig><term>clinician summary</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>zestawienie dla lekarza</term></tig></langSet>
+      </termEntry>
+      <termEntry id="coming-out" weblate-flags="terminology">
+        <descrip>Telling other people that one is trans or nonbinary.</descrip>
+        <langSet xml:lang="en"><tig><term>coming out</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>coming out</term></tig></langSet>
+      </termEntry>
+      <termEntry id="consult" weblate-flags="terminology">
+        <descrip>A consultation with a surgeon before a procedure, logged in the surgery journey.</descrip>
+        <langSet xml:lang="en"><tig><term>consult</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>konsultacja</term></tig></langSet>
+      </termEntry>
+      <termEntry id="csv" weblate-flags="terminology">
+        <descrip>The file format of a Daylio export.</descrip>
+        <descrip type="Translation needed">No</descrip>
+        <langSet xml:lang="en"><tig><term>CSV</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>CSV</term></tig></langSet>
+      </termEntry>
+      <termEntry id="cycle" weblate-flags="terminology">
+        <descrip>A menstrual cycle. The Cycle module logs bleeding and spotting, and turns on by itself with a testosterone regimen. Keep the wording free of gender.</descrip>
+        <langSet xml:lang="en"><tig><term>cycle</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>cykl</term></tig></langSet>
+      </termEntry>
+      <termEntry id="cycle-event" weblate-flags="terminology">
+        <descrip>A logged day of bleeding or spotting, or a month with neither.</descrip>
+        <langSet xml:lang="en"><tig><term>cycle event</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>wydarzenie cyklu</term></tig></langSet>
+      </termEntry>
+      <termEntry id="cyproterone-acetate" weblate-flags="terminology">
+        <descrip>An anti-androgen used in feminizing hormone therapy.</descrip>
+        <langSet xml:lang="en"><tig><term>cyproterone acetate</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>octan cyproteronu</term></tig></langSet>
+      </termEntry>
+      <termEntry id="daylio" weblate-flags="terminology">
+        <descrip>Another mood-tracking app the person can import entries from. A product name.</descrip>
+        <descrip type="Translation needed">No</descrip>
+        <langSet xml:lang="en"><tig><term>Daylio</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Daylio</term></tig></langSet>
+      </termEntry>
+      <termEntry id="device" weblate-flags="terminology">
+        <descrip>The phone or computer the journal is stored on. Say phone only where the text really means a phone.</descrip>
+        <langSet xml:lang="en"><tig><term>device</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>urządzenie</term></tig></langSet>
+      </termEntry>
+      <termEntry id="dilation" weblate-flags="terminology">
+        <descrip>Using a dilator on a schedule after vaginoplasty, to keep the depth and width the surgery created.</descrip>
+        <langSet xml:lang="en"><tig><term>dilation</term></tig></langSet>
+      </termEntry>
+      <termEntry id="disguise" weblate-flags="terminology">
+        <descrip>The setting that gives the app a plain name and icon (Notes), so it doesn't stand out on the phone.</descrip>
+        <langSet xml:lang="en"><tig><term>disguise</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>kamuflaż</term></tig></langSet>
+      </termEntry>
+      <termEntry id="document" weblate-flags="terminology">
+        <descrip>A document the person keeps in the journal, such as a referral, a court decision or a letter from an office.</descrip>
+        <langSet xml:lang="en"><tig><term>document</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>dokument</term></tig></langSet>
+      </termEntry>
+      <termEntry id="dose" weblate-flags="terminology">
+        <descrip>One amount of a drug, taken or injected at one time.</descrip>
+        <langSet xml:lang="en"><tig><term>dose</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>dawka</term></tig></langSet>
+      </termEntry>
+      <termEntry id="drug" weblate-flags="terminology">
+        <descrip>A medication or hormone the person takes. English says drug, medication and med. Pick one plain word.</descrip>
+        <langSet xml:lang="en"><tig><term>drug</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>lek</term></tig></langSet>
+      </termEntry>
+      <termEntry id="dysphoria" weblate-flags="terminology">
+        <descrip>Gender dysphoria: distress about a mismatch between one's gender and body, or how others see them. Something the person logs, not a diagnosis.</descrip>
+        <langSet xml:lang="en"><tig><term>dysphoria</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>dysforia</term></tig></langSet>
+      </termEntry>
+      <termEntry id="electrolysis" weblate-flags="terminology">
+        <descrip>Hair removal by an electric current through each follicle, one hair at a time.</descrip>
+        <langSet xml:lang="en"><tig><term>electrolysis</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>elektroliza</term></tig></langSet>
+      </termEntry>
+      <termEntry id="encryption" weblate-flags="terminology">
+        <descrip>How the journal and its backups are protected on the device.</descrip>
+        <langSet xml:lang="en"><tig><term>encryption</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>szyfrowanie</term></tig></langSet>
+      </termEntry>
+      <termEntry id="engender" weblate-flags="terminology">
+        <descrip>The app's name. Always lower case and never translated.</descrip>
+        <descrip type="Translation needed">No</descrip>
+        <langSet xml:lang="en"><tig><term>engender</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>engender</term></tig></langSet>
+      </termEntry>
+      <termEntry id="entry" weblate-flags="terminology">
+        <descrip>One journal entry, the main thing a person writes: a mood, scales, tags and a note.</descrip>
+        <langSet xml:lang="en"><tig><term>entry</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>wpis</term></tig></langSet>
+      </termEntry>
+      <termEntry id="episode" weblate-flags="terminology">
+        <descrip>One stretch of a regimen on the same drug, dose and route. A new episode starts when any of these changes.</descrip>
+        <langSet xml:lang="en"><tig><term>episode</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>etap</term></tig></langSet>
+      </termEntry>
+      <termEntry id="era" weblate-flags="terminology">
+        <descrip>A period of the person's life that they name themselves. Entries written during it are tagged with it.</descrip>
+        <langSet xml:lang="en"><tig><term>era</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>era</term></tig></langSet>
+      </termEntry>
+      <termEntry id="estradiol" weblate-flags="terminology">
+        <descrip>An estrogen used in feminizing hormone therapy. Use the drug's standard name in your language.</descrip>
+        <langSet xml:lang="en"><tig><term>estradiol</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>estradiol</term></tig></langSet>
+      </termEntry>
+      <termEntry id="euphoria" weblate-flags="terminology">
+        <descrip>Gender euphoria: the joy or rightness felt when one's gender is seen or expressed. The counterpart to dysphoria.</descrip>
+        <langSet xml:lang="en"><tig><term>euphoria</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>euforia</term></tig></langSet>
+      </termEntry>
+      <termEntry id="export" weblate-flags="terminology">
+        <descrip>A file saved out of an app: a backup of this journal, or a Daylio export to import.</descrip>
+        <langSet xml:lang="en"><tig><term>export</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>eksport</term></tig></langSet>
+      </termEntry>
+      <termEntry id="file" weblate-flags="terminology">
+        <descrip>A file on the device, such as a backup or an export from another app.</descrip>
+        <langSet xml:lang="en"><tig><term>file</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>plik</term></tig></langSet>
+      </termEntry>
+      <termEntry id="fingerprint-unlock" weblate-flags="terminology">
+        <descrip>Opening the journal with a fingerprint or face check instead of typing the passphrase or PIN.</descrip>
+        <langSet xml:lang="en"><tig><term>fingerprint unlock</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>odblokowanie palcem</term></tig></langSet>
+      </termEntry>
+      <termEntry id="folder" weblate-flags="terminology">
+        <descrip>A folder on the device where automatic backups are saved.</descrip>
+        <langSet xml:lang="en"><tig><term>folder</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>folder</term></tig></langSet>
+      </termEntry>
+      <termEntry id="gender" weblate-flags="terminology">
+        <descrip>A person's own sense of their gender. Not the sex they were assigned at birth.</descrip>
+        <langSet xml:lang="en"><tig><term>gender</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>gender</term></tig></langSet>
+      </termEntry>
+      <termEntry id="hrt" weblate-flags="terminology">
+        <descrip>Hormone replacement therapy: the hormones a person takes as part of transition. Use the abbreviation trans people in your language use.</descrip>
+        <langSet xml:lang="en"><tig><term>HRT</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>HRT</term></tig></langSet>
+      </termEntry>
+      <termEntry id="hysterectomy" weblate-flags="terminology">
+        <descrip>Surgery that removes the uterus.</descrip>
+        <langSet xml:lang="en"><tig><term>hysterectomy</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>histerektomia</term></tig></langSet>
+      </termEntry>
+      <termEntry id="hz" weblate-flags="terminology">
+        <descrip>Hertz, the unit pitch is measured in. Keep the symbol.</descrip>
+        <descrip type="Translation needed">No</descrip>
+        <langSet xml:lang="en"><tig><term>Hz</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Hz</term></tig></langSet>
+      </termEntry>
+      <termEntry id="import" weblate-flags="terminology">
+        <descrip>Bringing data into the journal from a file: a backup or a Daylio export.</descrip>
+        <langSet xml:lang="en"><tig><term>import</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>import</term></tig></langSet>
+      </termEntry>
+      <termEntry id="injection" weblate-flags="terminology">
+        <descrip>An injected dose, for example of testosterone or estradiol.</descrip>
+        <langSet xml:lang="en"><tig><term>injection</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>zastrzyk</term></tig></langSet>
+      </termEntry>
+      <termEntry id="injection-site" weblate-flags="terminology">
+        <descrip>The place on the body where an injection was given.</descrip>
+        <langSet xml:lang="en"><tig><term>injection site</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>miejsce zastrzyku</term></tig></langSet>
+      </termEntry>
+      <termEntry id="journal" weblate-flags="terminology">
+        <descrip>Everything the person keeps in the app. Call it a journal, never a database or an account.</descrip>
+        <langSet xml:lang="en"><tig><term>journal</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>dziennik</term></tig></langSet>
+      </termEntry>
+      <termEntry id="lab-result" weblate-flags="terminology">
+        <descrip>A result of a blood test or other lab test, such as a hormone level.</descrip>
+        <langSet xml:lang="en"><tig><term>lab result</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>wynik badań</term></tig></langSet>
+      </termEntry>
+      <termEntry id="laser" weblate-flags="terminology">
+        <descrip>Laser hair removal.</descrip>
+        <langSet xml:lang="en"><tig><term>laser</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>laser</term></tig></langSet>
+      </termEntry>
+      <termEntry id="letter" weblate-flags="terminology">
+        <descrip>A time-capsule letter the person writes to their future self. It stays locked until a date they choose.</descrip>
+        <langSet xml:lang="en"><tig><term>letter</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>list</term></tig></langSet>
+      </termEntry>
+      <termEntry id="measurement" weblate-flags="terminology">
+        <descrip>A body measurement, such as waist or chest, or a clothing size.</descrip>
+        <langSet xml:lang="en"><tig><term>measurement</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>pomiar</term></tig></langSet>
+      </termEntry>
+      <termEntry id="metoidioplasty" weblate-flags="terminology">
+        <descrip>Surgery that forms a penis from the clitoris after it has grown on testosterone.</descrip>
+        <langSet xml:lang="en"><tig><term>metoidioplasty</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>metoidioplastyka</term></tig></langSet>
+      </termEntry>
+      <termEntry id="milestone" weblate-flags="terminology">
+        <descrip>A moment the person marks as important, such as a first dose or a name change. Keep the word for event for cycle events.</descrip>
+        <langSet xml:lang="en"><tig><term>milestone</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>kamień milowy</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-appointments" weblate-flags="terminology">
+        <descrip>Module name: appointments with doctors and other providers.</descrip>
+        <langSet xml:lang="en"><tig><term>Appointments</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Wizyty</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-care" weblate-flags="terminology">
+        <descrip>Module name: doses, lab results and medication stock.</descrip>
+        <langSet xml:lang="en"><tig><term>Care</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Opieka</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-cycle" weblate-flags="terminology">
+        <descrip>Module name: logging bleeding and spotting.</descrip>
+        <langSet xml:lang="en"><tig><term>Cycle</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Cykl</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-dilation" weblate-flags="terminology">
+        <descrip>Module name: the dilation schedule after vaginoplasty.</descrip>
+        <langSet xml:lang="en"><tig><term>Dilation</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Rozszerzanie</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-documents" weblate-flags="terminology">
+        <descrip>Module name: documents kept in the journal.</descrip>
+        <langSet xml:lang="en"><tig><term>Documents</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Dokumenty</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-effects" weblate-flags="terminology">
+        <descrip>Module name: the changes the person notices in their body and mind, for example on hormones. Side effects are a separate list.</descrip>
+        <langSet xml:lang="en"><tig><term>Changes you've noticed</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Zauważone zmiany</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-hair-removal" weblate-flags="terminology">
+        <descrip>Module name: laser and electrolysis sessions.</descrip>
+        <langSet xml:lang="en"><tig><term>Hair removal</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Depilacja</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-letters" weblate-flags="terminology">
+        <descrip>Module name: letters the person writes to their future self.</descrip>
+        <langSet xml:lang="en"><tig><term>Time-capsule letters</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Listy w kapsule czasu</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-measurements" weblate-flags="terminology">
+        <descrip>Module name: body measurements and clothing sizes.</descrip>
+        <langSet xml:lang="en"><tig><term>Measurements and sizes</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Pomiary i rozmiary</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-milestones" weblate-flags="terminology">
+        <descrip>Module name: the person's milestones.</descrip>
+        <langSet xml:lang="en"><tig><term>Milestones</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Kamienie milowe</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-progress-photos" weblate-flags="terminology">
+        <descrip>Module name: photos taken in the same pose over time, to compare changes.</descrip>
+        <langSet xml:lang="en"><tig><term>Progress photos</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Zdjęcia zmian</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-resources" weblate-flags="terminology">
+        <descrip>Module name: support lines and organisations, listed per country.</descrip>
+        <langSet xml:lang="en"><tig><term>Support and resources</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Wsparcie i kontakty</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-roadmap" weblate-flags="terminology">
+        <descrip>Module name: the goals and steps the person plans for their transition.</descrip>
+        <langSet xml:lang="en"><tig><term>Transition roadmap</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Mapa tranzycji</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-safe-space" weblate-flags="terminology">
+        <descrip>Module name: a calming space the app offers after a hard entry.</descrip>
+        <langSet xml:lang="en"><tig><term>Safe space</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Bezpieczna przestrzeń</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-surgery" weblate-flags="terminology">
+        <descrip>Module name: everything around a surgery, from consults to recovery.</descrip>
+        <langSet xml:lang="en"><tig><term>Surgery journey</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Operacje</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-tryouts" weblate-flags="terminology">
+        <descrip>Module name: trying out a name, pronouns or presentation and noting how it felt.</descrip>
+        <langSet xml:lang="en"><tig><term>Tryouts</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Próby genderowe</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-voice" weblate-flags="terminology">
+        <descrip>Module name: voice recordings with pitch and resonance readings.</descrip>
+        <langSet xml:lang="en"><tig><term>Voice</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Głos</term></tig></langSet>
+      </termEntry>
+      <termEntry id="module-wear" weblate-flags="terminology">
+        <descrip>Module name: time spent wearing a binder or tucking.</descrip>
+        <langSet xml:lang="en"><tig><term>Wear log</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Czas noszenia</term></tig></langSet>
+      </termEntry>
+      <termEntry id="mood" weblate-flags="terminology">
+        <descrip>The mood picked for an entry. A mood alone is enough to save an entry.</descrip>
+        <langSet xml:lang="en"><tig><term>mood</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>nastrój</term></tig></langSet>
+      </termEntry>
+      <termEntry id="note" weblate-flags="terminology">
+        <descrip>Free text the person writes. The plural is also the app's name in disguise (Notes), so use the word your phones use for a notes app.</descrip>
+        <langSet xml:lang="en"><tig><term>note</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>notatka</term></tig></langSet>
+      </termEntry>
+      <termEntry id="notification" weblate-flags="terminology">
+        <descrip>A system notification the app shows on the phone.</descrip>
+        <langSet xml:lang="en"><tig><term>notification</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>powiadomienie</term></tig></langSet>
+      </termEntry>
+      <termEntry id="orchiectomy" weblate-flags="terminology">
+        <descrip>Surgery that removes the testes.</descrip>
+        <langSet xml:lang="en"><tig><term>orchiectomy</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>orchidektomia</term></tig></langSet>
+      </termEntry>
+      <termEntry id="passage" weblate-flags="terminology">
+        <descrip>The text the person reads aloud when recording a voice take.</descrip>
+        <langSet xml:lang="en"><tig><term>passage</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>tekst</term></tig></langSet>
+      </termEntry>
+      <termEntry id="passphrase" weblate-flags="terminology">
+        <descrip>The secret that opens the journal. Keep it distinct from the PIN and from the backup password.</descrip>
+        <langSet xml:lang="en"><tig><term>passphrase</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>hasło</term></tig></langSet>
+      </termEntry>
+      <termEntry id="password-manager" weblate-flags="terminology">
+        <descrip>An app that stores passwords, where the person can keep their passphrase or recovery key.</descrip>
+        <langSet xml:lang="en"><tig><term>password manager</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>menedżer haseł</term></tig></langSet>
+      </termEntry>
+      <termEntry id="phalloplasty" weblate-flags="terminology">
+        <descrip>Surgery that creates a penis from a skin graft.</descrip>
+        <langSet xml:lang="en"><tig><term>phalloplasty</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>falloplastyka</term></tig></langSet>
+      </termEntry>
+      <termEntry id="photo" weblate-flags="terminology">
+        <descrip>A photo the person takes or adds. Use the plain word, not image or picture.</descrip>
+        <langSet xml:lang="en"><tig><term>photo</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>zdjęcie</term></tig></langSet>
+      </termEntry>
+      <termEntry id="pin" weblate-flags="terminology">
+        <descrip>A short number code. The journal can have its own PIN, which works only on this device. Some strings mean the phone's screen-lock PIN instead.</descrip>
+        <langSet xml:lang="en"><tig><term>PIN</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>PIN</term></tig></langSet>
+      </termEntry>
+      <termEntry id="pitch" weblate-flags="terminology">
+        <descrip>How high or low the voice sounds, measured in hertz. A reading, never a target the app sets.</descrip>
+        <langSet xml:lang="en"><tig><term>pitch</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>wysokość</term></tig></langSet>
+      </termEntry>
+      <termEntry id="pose" weblate-flags="terminology">
+        <descrip>The position a progress photo is taken in, kept the same so photos can be compared.</descrip>
+        <langSet xml:lang="en"><tig><term>pose</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>poza</term></tig></langSet>
+      </termEntry>
+      <termEntry id="prep-list" weblate-flags="terminology">
+        <descrip>The questions the person gathers before an appointment.</descrip>
+        <langSet xml:lang="en"><tig><term>prep list</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>lista pytań</term></tig></langSet>
+      </termEntry>
+      <termEntry id="procedure" weblate-flags="terminology">
+        <descrip>A surgical procedure, such as vaginoplasty or an orchiectomy, within the surgery journey.</descrip>
+        <langSet xml:lang="en"><tig><term>procedure</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>zabieg</term></tig></langSet>
+      </termEntry>
+      <termEntry id="progesterone" weblate-flags="terminology">
+        <descrip>A hormone some people add to feminizing hormone therapy.</descrip>
+        <langSet xml:lang="en"><tig><term>progesterone</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>progesteron</term></tig></langSet>
+      </termEntry>
+      <termEntry id="pronoun" weblate-flags="terminology">
+        <descrip>The pronouns a person wants others to use for them, such as she, he or they.</descrip>
+        <langSet xml:lang="en"><tig><term>pronoun</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>zaimek</term></tig></langSet>
+      </termEntry>
+      <termEntry id="recovery-key" weblate-flags="terminology">
+        <descrip>A long code that opens the journal when the passphrase or PIN is lost. Nobody else can recover the journal without it.</descrip>
+        <langSet xml:lang="en"><tig><term>recovery key</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>klucz odzyskiwania</term></tig></langSet>
+      </termEntry>
+      <termEntry id="regimen" weblate-flags="terminology">
+        <descrip>A plan for taking one drug: its dose, route and schedule. Use one word for it on every screen.</descrip>
+        <langSet xml:lang="en"><tig><term>regimen</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>kuracja</term></tig></langSet>
+      </termEntry>
+      <termEntry id="reminder" weblate-flags="terminology">
+        <descrip>A reminder the person sets, for example for a dose or a wear session.</descrip>
+        <langSet xml:lang="en"><tig><term>reminder</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>przypomnienie</term></tig></langSet>
+      </termEntry>
+      <termEntry id="resonance" weblate-flags="terminology">
+        <descrip>Vocal resonance: how the throat and mouth shape the sound of the voice. A separate reading from pitch.</descrip>
+        <langSet xml:lang="en"><tig><term>resonance</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>rezonans</term></tig></langSet>
+      </termEntry>
+      <termEntry id="route" weblate-flags="terminology">
+        <descrip>How a dose is taken: by injection, as a gel or patch, under the tongue, and so on.</descrip>
+        <langSet xml:lang="en"><tig><term>route</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>sposób podania</term></tig></langSet>
+      </termEntry>
+      <termEntry id="scale" weblate-flags="terminology">
+        <descrip>A slider the person sets in an entry, such as energy or dysphoria. Neither end is the better one.</descrip>
+        <langSet xml:lang="en"><tig><term>scale</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>skala</term></tig></langSet>
+      </termEntry>
+      <termEntry id="screen-lock" weblate-flags="terminology">
+        <descrip>The phone's own screen lock: a PIN, pattern or fingerprint. Android needs one to hold the journal key.</descrip>
+        <langSet xml:lang="en"><tig><term>screen lock</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>blokada ekranu</term></tig></langSet>
+      </termEntry>
+      <termEntry id="screen-look-back" weblate-flags="terminology">
+        <descrip>Name of the screen with charts and readings over time.</descrip>
+        <langSet xml:lang="en"><tig><term>Look back</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Statystyki</term></tig></langSet>
+      </termEntry>
+      <termEntry id="screen-settings" weblate-flags="terminology">
+        <descrip>Name of the Settings screen.</descrip>
+        <langSet xml:lang="en"><tig><term>Settings</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Ustawienia</term></tig></langSet>
+      </termEntry>
+      <termEntry id="screen-today" weblate-flags="terminology">
+        <descrip>Name of the home screen, about the current day.</descrip>
+        <langSet xml:lang="en"><tig><term>Today</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Dzień dzisiejszy</term></tig></langSet>
+      </termEntry>
+      <termEntry id="session" weblate-flags="terminology">
+        <descrip>One hair-removal session, by laser or electrolysis.</descrip>
+        <langSet xml:lang="en"><tig><term>session</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>sesja</term></tig></langSet>
+      </termEntry>
+      <termEntry id="side-effect" weblate-flags="terminology">
+        <descrip>An unwanted effect of a drug. Keep it apart from the changes the person notices.</descrip>
+        <langSet xml:lang="en"><tig><term>side effect</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>skutek uboczny</term></tig></langSet>
+      </termEntry>
+      <termEntry id="spironolactone" weblate-flags="terminology">
+        <descrip>An anti-androgen used in feminizing hormone therapy.</descrip>
+        <langSet xml:lang="en"><tig><term>spironolactone</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>spironolakton</term></tig></langSet>
+      </termEntry>
+      <termEntry id="spotting" weblate-flags="terminology">
+        <descrip>Light bleeding outside a period.</descrip>
+        <langSet xml:lang="en"><tig><term>spotting</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>plamienie</term></tig></langSet>
+      </termEntry>
+      <termEntry id="stock" weblate-flags="terminology">
+        <descrip>How much of a drug the person has at home, so they know when to refill.</descrip>
+        <langSet xml:lang="en"><tig><term>stock</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>zapas</term></tig></langSet>
+      </termEntry>
+      <termEntry id="surgery" weblate-flags="terminology">
+        <descrip>A gender-affirming surgery. The surgery journey covers everything around it.</descrip>
+        <langSet xml:lang="en"><tig><term>surgery</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>operacja</term></tig></langSet>
+      </termEntry>
+      <termEntry id="tag" weblate-flags="terminology">
+        <descrip>A label the person adds to entries, to find them later and compare entries with and without it.</descrip>
+        <langSet xml:lang="en"><tig><term>tag</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>tag</term></tig></langSet>
+      </termEntry>
+      <termEntry id="take" weblate-flags="terminology">
+        <descrip>One voice recording.</descrip>
+        <langSet xml:lang="en"><tig><term>take</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>nagranie</term></tig></langSet>
+      </termEntry>
+      <termEntry id="testosterone" weblate-flags="terminology">
+        <descrip>The hormone used in masculinizing hormone therapy.</descrip>
+        <langSet xml:lang="en"><tig><term>testosterone</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>testosteron</term></tig></langSet>
+      </termEntry>
+      <termEntry id="trans" weblate-flags="terminology">
+        <descrip>Short for transgender. Use the words trans and nonbinary people in your language use for themselves today, never outdated or clinical ones.</descrip>
+        <langSet xml:lang="en"><tig><term>trans</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>trans</term></tig></langSet>
+      </termEntry>
+      <termEntry id="transition" weblate-flags="terminology">
+        <descrip>Gender transition: the social, medical or legal steps a person takes. Use the word trans people in your language use.</descrip>
+        <langSet xml:lang="en"><tig><term>transition</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>tranzycja</term></tig></langSet>
+      </termEntry>
+      <termEntry id="trash" weblate-flags="terminology">
+        <descrip>Where deleted items wait for 30 days before they are deleted for good.</descrip>
+        <langSet xml:lang="en"><tig><term>trash</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>kosz</term></tig></langSet>
+      </termEntry>
+      <termEntry id="tryout" weblate-flags="terminology">
+        <descrip>Trying out a name, pronouns or presentation for a while to see how it feels.</descrip>
+        <langSet xml:lang="en"><tig><term>tryout</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>próba</term></tig></langSet>
+      </termEntry>
+      <termEntry id="tucking" weblate-flags="terminology">
+        <descrip>Arranging the genitals so they lie flat under clothing. Many communities keep the English word.</descrip>
+        <langSet xml:lang="en"><tig><term>tucking</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>tucking</term></tig></langSet>
+      </termEntry>
+      <termEntry id="vaginoplasty" weblate-flags="terminology">
+        <descrip>Surgery that creates a vagina and vulva.</descrip>
+        <langSet xml:lang="en"><tig><term>vaginoplasty</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>waginoplastyka</term></tig></langSet>
+      </termEntry>
+      <termEntry id="wear-session" weblate-flags="terminology">
+        <descrip>One stretch of wearing a binder or tucking, from start to end.</descrip>
+        <langSet xml:lang="en"><tig><term>wear session</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>sesja noszenia</term></tig></langSet>
+      </termEntry>
+    </body>
+  </text>
+</martif>

@@ -74,6 +74,7 @@
   .note { display: block; width: 100%; max-width: 75ch; field-sizing: content; resize: none; min-height: 2.4rem;
     background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: .4rem .6rem; }
   .note:focus { border-color: var(--accent); background: var(--card); outline: none; }
+  .note + .note { margin-top: .5rem; }
   .chip-list { display: contents; }
   .sides { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin: .5rem 0 1rem; }
   .side { flex: 1 1 20rem; min-width: 0; }
@@ -280,7 +281,7 @@
     document.querySelector('#terms').inert = busy || Boolean(pending);
   }
 
-  /* ---------- Term settings: confirmed, note, avoid ---------- */
+  /* ---------- Term settings: confirmed, note, explanation, avoid ---------- */
 
   function scheduleMeta(view, delay = 700) {
     clearTimeout(view.metaTimer);
@@ -299,6 +300,7 @@
     const target = next.terms.find((t) => t.id === term.id);
     target.confirmed = term.confirmed;
     target.note = term.note;
+    target.explanation = term.explanation ?? '';
     target.en.avoid = [...term.en.avoid];
     target.pl.avoid = [...term.pl.avoid];
     if (JSON.stringify(target) === JSON.stringify(before)) { setMetaState(view, '', ''); return; }
@@ -803,6 +805,12 @@
       note.setAttribute('aria-label', `${term.id} note`);
       note.value = term.note;
       note.addEventListener('input', () => { term.note = note.value; scheduleMeta(view); });
+      const explanation = element('textarea', undefined, 'note');
+      explanation.rows = 1;
+      explanation.placeholder = 'Explanation for translators, shown in the Weblate glossary';
+      explanation.setAttribute('aria-label', `${term.id} explanation for translators`);
+      explanation.value = term.explanation ?? '';
+      explanation.addEventListener('input', () => { term.explanation = explanation.value; scheduleMeta(view); });
       const sides = element('div', undefined, 'sides');
       sides.append(formsEditor(view, 'en'), formsEditor(view, 'pl'));
       const head = element('div', undefined, 'usage-head');
@@ -811,7 +819,7 @@
       view.usageBox = element('div');
       const foot = element('div', undefined, 'term-foot');
       foot.append(button('Delete term', 'small danger', () => deleteTerm(view)));
-      view.body.append(note, sides, head, view.usageBox, foot);
+      view.body.append(note, explanation, sides, head, view.usageBox, foot);
       node.append(view.body);
       renderUsage(view);
       renderSuggestions(view, 'en');
@@ -846,7 +854,7 @@
     for (const view of views.values()) {
       const { term } = view;
       const usage = view.usage ?? termUsage(term, records);
-      const text = [term.id, term.note, ...Object.values(term.en.forms), ...Object.values(term.pl.forms)].join('\n').toLocaleLowerCase();
+      const text = [term.id, term.note, term.explanation ?? '', ...Object.values(term.en.forms), ...Object.values(term.pl.forms)].join('\n').toLocaleLowerCase();
       view.node.hidden = !text.includes(query) ||
         (show === 'unconfirmed' && term.confirmed && !kept.has(term.id)) ||
         (show === 'confirmed' && !term.confirmed && !kept.has(term.id)) ||
@@ -1022,7 +1030,7 @@
     const kind = noun ? 'noun' : 'phrase';
     const slots = kind === 'noun' ? NOUN_SLOTS : PHRASE_SLOTS;
     const side = (locale) => ({ forms: Object.fromEntries(slots[locale].map((slot) => [slot, ''])), avoid: [] });
-    const term = { id, kind, confirmed: false, note: '', en: side('en'), pl: side('pl') };
+    const term = { id, kind, confirmed: false, note: '', explanation: '', en: side('en'), pl: side('pl') };
     if (kind === 'noun') term.en.forms.sg = id.replace(/-/g, ' ');
     else term.en.forms.base = id.replace(/-/g, ' ');
     draft.terms.push(term);

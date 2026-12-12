@@ -7,6 +7,7 @@
     "postinstall": "node scripts/prepare-vendor-assets.mjs",
     "dev": "vite dev",
     "strings": "node scripts/strings.mjs",
+    "glossary": "node scripts/glossary.mjs",
     "build": "node scripts/build-locales.mjs",
     "build:demo-hosting": "VITE_DEMO=1 ENGENDER_PUBLIC_DEMO=1 npm run build && node scripts/precompress-demo.mjs",
     "preview": "vite preview",
