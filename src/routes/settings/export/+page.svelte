@@ -155,6 +155,8 @@
     resetSlice();
     plainSheet = format;
   }
+  /* How a journal gets to another device: the steps, and what a backup leaves behind. */
+  let moveSheet = $state(false);
   /* One Daylio sheet for both of Daylio's files. Which preview is set says
      which file was picked: a CSV export or a .daylio backup. */
   let daylioSheet = $state(false);
@@ -1220,6 +1222,13 @@ The rows stand from the first frame and only their
   {#if running === 'encrypted'}
     <Progress run={exportProgress} label={exportLabel} handle="export" />
   {/if}
+  <!-- Moving is this export restored during the other device's setup, and nothing on
+       this screen said so. A row in a list card, like Daylio's under Import. -->
+  <div class="move-row">
+    <ListCard role="chrome">
+      <ListRow icon="route" title={m.exp_move_title()} onclick={() => (moveSheet = true)} data-move-device />
+    </ListCard>
+  </div>
 
   {#if native}
     <!-- The card had been the only thing saying where this area began, and
@@ -1614,6 +1623,19 @@ The rows stand from the first frame and only their
     </div>
   </Sheet>
 
+  <!-- The third step names setup's own button by its own key, so the two cannot drift
+       (move-device-sheet.test.ts also holds the last line to what a backup leaves out). -->
+  <Sheet bind:open={moveSheet} title={m.exp_move_title()}>
+    <h3>{m.exp_move_title()}</h3>
+    <ol class="move-steps" data-move-steps>
+      <li>{m.exp_move_step_export()}</li>
+      <li>{m.exp_move_step_copy()}</li>
+      <li>{m.exp_move_step_restore({ button: m.ob_have_backup() })}</li>
+    </ol>
+    <p class="small muted" style="margin:var(--space-4) 0">{m.exp_move_left_behind()}</p>
+    <button class="btn btn-ghost" data-move-close onclick={() => (moveSheet = false)}><span>{m.close()}</span></button>
+  </Sheet>
+
   <Sheet bind:open={daylioSheet} title={m.daylio_sheet_title()}>
     <h3>{m.daylio_sheet_title()}</h3>
     <Field label={m.daylio_file_label()} legend>
@@ -1946,6 +1968,17 @@ The rows stand from the first frame and only their
   .backup-password-error {
     color: var(--danger);
     margin: 0 0 var(--space-4);
+  }
+  .move-row {
+    margin-top: var(--space-4);
+  }
+  /* InstallSheet's numbered steps. */
+  .move-steps {
+    margin: 0;
+    padding-inline-start: var(--space-5);
+  }
+  .move-steps li + li {
+    margin-top: var(--space-2);
   }
   .mode-mark {
     display: inline-flex;
