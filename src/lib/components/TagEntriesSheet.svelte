@@ -86,6 +86,9 @@
   .capped-row .btn {
     flex: none;
     width: auto;
-    padding: 0 var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    /* A long label wraps inside the button rather than squeezing the line beside it to a sliver. */
+    max-width: 58%;
+    text-align: center;
   }
 </style>
