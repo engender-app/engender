@@ -1112,7 +1112,7 @@
   "exp_move_left_behind": "Blokada, klucz odzyskiwania, kamuflaż, zaplanowane kopie i ustawienia dostępności zostają na tym urządzeniu. Na drugim ustaw je od nowa.",
   "exp_move_step_copy": "Skopiuj plik na drugie urządzenie.",
   "exp_move_step_export": "Wyeksportuj zaszyfrowaną kopię zapasową i zachowaj jej hasło.",
-  "exp_move_step_restore": "Tam na pierwszym ekranie aplikacji wybierz „{{button}}”.",
+  "exp_move_step_restore": "Tam na pierwszym ekranie wybierz „{{button}}”.",
   "exp_move_title": "Przenieś na inne urządzenie",
   "exp_nopass_body": "Każdy, kto ma ten plik, może go otworzyć i przeczytać wszystkie wpisy, zdjęcia i ustawienia.",
   "exp_nopass_confirm": "Eksportuj bez hasła",

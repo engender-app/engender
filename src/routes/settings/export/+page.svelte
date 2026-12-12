@@ -1224,11 +1224,9 @@ The rows stand from the first frame and only their
   {/if}
   <!-- Moving is this export restored during the other device's setup, and nothing on
        this screen said so. A row in a list card, like Daylio's under Import. -->
-  <div class="move-row">
-    <ListCard role="chrome">
-      <ListRow icon="route" title={m.exp_move_title()} onclick={() => (moveSheet = true)} data-move-device />
-    </ListCard>
-  </div>
+  <ListCard role="chrome">
+    <ListRow icon="route" title={m.exp_move_title()} onclick={() => (moveSheet = true)} data-move-device />
+  </ListCard>
 
   {#if native}
     <!-- The card had been the only thing saying where this area began, and
@@ -1968,9 +1966,6 @@ The rows stand from the first frame and only their
   .backup-password-error {
     color: var(--danger);
     margin: 0 0 var(--space-4);
-  }
-  .move-row {
-    margin-top: var(--space-4);
   }
   /* InstallSheet's numbered steps. */
   .move-steps {
