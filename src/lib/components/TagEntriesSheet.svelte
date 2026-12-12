@@ -9,7 +9,7 @@
   import { handOverFilters } from '$lib/navigation/searchReturn';
   import EntryDays from './EntryDays.svelte';
   import Sheet from './Sheet.svelte';
-  import { disclose } from '$lib/motion/reveal';
+  import { crossfadeDuration, fadeOnly } from '$lib/motion/tokens';
 
   export interface TagEntriesTarget {
     id: string;
@@ -38,6 +38,8 @@
   /* Only a plain press hands the filters over: a modified press opens
      another tab, which would never take them, and a later Search here would
      open on a tag nobody chose. */
+  const figureIn = (_node: Element) => fadeOnly(crossfadeDuration());
+
   const handOff = (event: MouseEvent) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (target) handOverFilters({ tagId: target.id, startEpochDay: target.start, endEpochDay: target.end });
@@ -49,13 +51,17 @@
     <h3>{target.label}</h3>
     <p class="reading-note" data-insight-sheet-range>{target.rangeLabel}</p>
     {#if capped}
-      <p class="reading-note" data-insight-sheet-capped transition:disclose>
-        {m.insight_sheet_capped({ shown: String(INSIGHT_ENTRIES) })}
-      </p>
-      <!-- Beside the line that says the list stops, not below twenty entries. -->
-      <a class="btn btn-soft" href="/search" data-insight-sheet-search transition:disclose onclick={handOff}>
-        <span>{m.insight_sheet_see_all()}</span>
-      </a>
+      <!-- The cap is known in the frame the list arrives, so the row takes its room
+           then and only fades; nothing below it moves afterwards. The line and the
+           way on to the rest sit in one row, the line wrapping in its own column. -->
+      <div class="capped-row" data-insight-sheet-capped-row in:figureIn>
+        <p class="reading-note" data-insight-sheet-capped>
+          {m.insight_sheet_capped({ shown: String(INSIGHT_ENTRIES) })}
+        </p>
+        <a class="btn btn-soft" href="/search" data-insight-sheet-search onclick={handOff}>
+          <span>{m.insight_sheet_see_all()}</span>
+        </a>
+      </div>
     {/if}
     <!-- Days of entries, the drawing every list of entries uses (release). -->
     <EntryDays groups={entryDayGroups(entries)} />
@@ -64,3 +70,22 @@
     </button>
   {/if}
 </Sheet>
+
+<style>
+  .capped-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: var(--space-3) 0;
+  }
+  .capped-row .reading-note {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+  }
+  .capped-row .btn {
+    flex: none;
+    width: auto;
+    padding: 0 var(--space-4);
+  }
+</style>
