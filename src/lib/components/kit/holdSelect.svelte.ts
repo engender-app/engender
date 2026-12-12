@@ -4,7 +4,7 @@
    until Cancel, Back or dropping the last selection leaves the mode.
 
    A moving press remains a scroll. This module never cancels touchmove.
-   HoldSelectBar handles deletion. */
+   HoldSelectBar handles deletion, starring and sharing. */
 import { tick } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { scale, type TransitionConfig } from 'svelte/transition';

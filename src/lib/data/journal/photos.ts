@@ -59,6 +59,9 @@ export interface PhotosArea {
       of curation metadata should: a typo'd id and a successful toggle must
       not look alike. */
   setStarred(id: string, starred: boolean): Promise<void>;
+  /** Stars or unstars several photos in one statement, so a selection is never half done.
+      Throws, changing nothing, when any id is unknown. */
+  setStarredMany(ids: string[], starred: boolean): Promise<void>;
   /** Sets or clears which day this photo shows on (ADR-0008/ 0015): null reverts it to
       whatever its owning entry or milestone is dated to. Throws on an unknown id, the same
       reason setStarred does. */
@@ -318,6 +321,20 @@ export function makePhotosArea(driver: SqliteDriver, files: PhotoFileStore): Pho
         id
       ]);
       assertChanged(result, `photo: ${id}`);
+    },
+
+    async setStarredMany(ids, starred) {
+      const unique = [...new Set(ids)];
+      if (!unique.length) return;
+      const change = async (driver: SqliteDriver) => {
+        const result = await driver.run(
+          `UPDATE photo SET starred = ?, updated_at = ? WHERE uuid IN (${unique.map(() => '?').join(', ')})`,
+          [starred ? 1 : 0, now(), ...unique]
+        );
+        if (result.changes !== unique.length) throw new Error(`unknown photo among ${unique.length}`);
+      };
+      if (driver.deferUntilCommit) await change(driver);
+      else await driver.transaction(change);
     },
 
     async setEpochDayOverride(id, epochDay) {

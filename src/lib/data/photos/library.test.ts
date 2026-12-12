@@ -6,8 +6,11 @@ import {
   chipsFor,
   deleteFromOwner,
   libraryDeletable,
+  libraryStarrable,
   narrowTo,
   photoChipFromQuery,
+  shareFileNames,
+  starPlan,
   yearMarks,
   type LibraryPhoto
 } from './library.ts';
@@ -165,4 +168,25 @@ test('a video note cannot be deleted from the library: only its entry deletes it
   assert.equal(libraryDeletable(photo('v', 'video', 0)), false);
   assert.equal(libraryDeletable(photo('e', 'entry', 0)), true);
   await assert.rejects(deleteFromOwner(fakeJournal().journal, photo('v', 'video', 0)));
+});
+
+test('only entry and milestone photographs can be starred', () => {
+  const sources = ['entry', 'milestone', 'hairRemoval', 'tryout', 'procedure', 'video', 'progress'] as const;
+  assert.deepEqual(sources.filter((source) => libraryStarrable(photo('x', source, 1))), ['entry', 'milestone']);
+});
+
+test('the star presses to star everything starrable, and to unstar only when all of it is starred', () => {
+  const starred = (id: string, source: LibraryPhoto['source']) => ({ ...photo(id, source, 1), starred: true });
+  assert.deepEqual(starPlan([photo('a', 'entry', 1), starred('b', 'entry')]), { ids: ['a', 'b'], starred: true });
+  assert.deepEqual(starPlan([starred('a', 'entry'), starred('b', 'milestone')]), { ids: ['a', 'b'], starred: false });
+  assert.deepEqual(starPlan([starred('a', 'entry'), photo('b', 'progress', 1)]), { ids: ['a'], starred: false });
+  assert.equal(starPlan([photo('a', 'progress', 1), photo('b', 'tryout', 1)]), null);
+  assert.equal(starPlan([]), null);
+});
+
+test('shared files are named for their day, and a second one of a day is numbered', () => {
+  assert.deepEqual(
+    shareFileNames([photo('a', 'entry', 20676), photo('b', 'entry', 20676), photo('c', 'entry', 20677), photo('d', 'entry', 20676)]),
+    ['photo-2026-08-11.jpg', 'photo-2026-08-11-2.jpg', 'photo-2026-08-12.jpg', 'photo-2026-08-11-3.jpg']
+  );
 });

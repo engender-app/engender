@@ -1,7 +1,7 @@
 <script lang="ts">
   import { fly } from 'svelte/transition';
   import { toasts, toastLifetime, dismissToast } from '$lib/stores/toasts.svelte';
-  import { motionDistance, motionDuration } from '$lib/motion/tokens';
+  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDistance, motionDuration } from '$lib/motion/tokens';
   import { measureTops, travelFrom, type RowTop } from '$lib/motion/reorder.svelte';
 
   /* Two toasts up at once each keep their place and their action. They stack away from the edge
@@ -15,6 +15,13 @@
      long as it is open. A toast still shows over the scrim (z-index 50 against 40) and
      still speaks through the announcer; its action waits for the sheet to close, as a toast
      already up when the sheet opened always did. */
+  /* A toast rises into place and sinks out. Under reduced motion it keeps a crossfade
+     rather than appearing and vanishing in a frame, since an answer that cuts in is the
+     yank a reduced-motion reader has no travel to soften. */
+  function rise(node: Element, { y }: { y: number }) {
+    return isReducedMotion() ? fadeOnly(crossfadeDuration()) : fly(node, { y, duration: motionDuration('--dur-med') });
+  }
+
   const lowered = $derived(toasts.filter((t) => !t.raised).reverse());
   const raised = $derived(toasts.filter((t) => t.raised));
 
@@ -59,7 +66,7 @@
     data-toast
     data-toast-id={t.id}
     data-toast-kind={t.kind}
-    transition:fly={{ y: (t.raised ? -1 : 1) * motionDistance('--motion-distance-sm'), duration: motionDuration('--dur-med') }}
+    transition:rise={{ y: (t.raised ? -1 : 1) * motionDistance('--motion-distance-sm') }}
   >
     <span>{t.message}</span>
     {#if t.actionLabel}
