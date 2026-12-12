@@ -8,6 +8,26 @@ update, and "none" is a perfectly good answer to any of them. From 1.3.0, every
 release also needs What changed notes in English and Polish in
 `src/lib/whatChanged/notes/<version>.json`, and the tag cannot be cut without them.
 
+## 1.3.5
+
+What changed in About now lists the last two releases instead of every one
+since 1.3.0.
+
+This release also opens translation: engender can now be translated into more
+languages on Hosted Weblate, where a glossary of the app's terms, each with
+what it means, keeps every language to one word per concept. A language
+reaches the app once its translation is ready and the app lists it.
+
+The other changes are internal. The local pages used to settle the English and
+Polish copy are gone, now that both languages are final, and the screenshot
+check no longer goes stale when only the glossary or an unshipped language
+changes.
+
+- Schema changes: none. This release uses schema 125, the same as 1.3.4.
+- Archive format changes: none.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.3.4
 
 Video notes on Android now come from the phone's camera app, the way photos

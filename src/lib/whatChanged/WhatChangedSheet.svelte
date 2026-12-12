@@ -1,5 +1,5 @@
 <script lang="ts">
-  /* Every release's notes (releaseNotes.ts), newest first, each under its version.
+  /* The last two releases' notes (releaseNotes.ts), newest first, each under its version.
      Opened from About or from Today's "Updated to" toast; opening it is reading it, so the
      unread dot goes as it rises.
 

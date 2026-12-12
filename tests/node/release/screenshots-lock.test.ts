@@ -62,6 +62,18 @@ describe('screenshots.lock', () => {
     expect(staleInputs(parseLock(formatLock(before)), inputDigests(repo))).toEqual([]);
   });
 
+  it('reads only the catalogues the build compiles from messages/', () => {
+    const { locales } = JSON.parse(readFileSync('project.inlang/settings.json', 'utf8')) as { locales: string[] };
+    expect(SCREENSHOT_INPUTS.filter((input) => input.startsWith('messages')))
+      .toEqual(locales.map((locale) => `messages/${locale}.json`));
+    freshRepo();
+    const before = inputDigests(repo);
+    commit({ 'messages/glossary/de.tbx': '<martif/>', 'messages/de.json': '{}' });
+    expect(staleInputs(parseLock(formatLock(before)), inputDigests(repo))).toEqual([]);
+    commit({ 'messages/pl.json': '{}' });
+    expect(staleInputs(parseLock(formatLock(before)), inputDigests(repo))).toEqual(['messages/pl.json']);
+  });
+
   it('names the input that changed', () => {
     freshRepo();
     const before = inputDigests(repo);
