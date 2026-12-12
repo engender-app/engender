@@ -925,11 +925,6 @@ html[data-gate-arriving] .screen-gate > .gate > .step-field-below {
     grid-template-columns: repeat(auto-fill, minmax(max(56px, calc((100% - 3 * var(--space-3)) / 4)), 1fr));
   }
 }
-/* At 150% a flag's name is 18px, and "Genderfluid" ran 7px past its flag at 320 wide with four
-   across. Three across gives each flag a third. */
-html[data-a11y-text-size='largest'] .palette-grid {
-  grid-template-columns: repeat(auto-fill, minmax(max(56px, calc((100% - 2 * var(--space-3)) / 3)), 1fr));
-}
 
 /* ---------- Stats hub ---------- */
 

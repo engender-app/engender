@@ -536,7 +536,7 @@ html[data-a11y-motion='reduce'] .kit-check-mark {
    --row-line line pulled up by --row-pull, so they share a baseline by construction
    (DayCard.svelte and DayEntry.svelte read these rather than numbers of their own).
    --row-baseline is where that baseline lands below the row's top, 11px at 100% and 112.5%
-   in Chromium (the two rules below give the larger sizes theirs), and the face is placed from it. The direction contracts measure
+   in Chromium (the rule below gives 130% its own), and the face is placed from it. The direction contracts measure
    all three tops at both sizes. */
 .kit-day,
 .kit-entry {
@@ -544,14 +544,10 @@ html[data-a11y-motion='reduce'] .kit-check-mark {
   --row-pull: -2px;
   --row-baseline: 11px;
 }
-/* The 18px line holds a bigger face of text from 125% up, and Chromium rounds its baseline to
-   12px at 125% and 13px at 150% (11px at 100% and 112.5%), so the face follows it. Measured
-   by the direction contract, which reads all three tops at normal, larger and largest. */
-html[data-a11y-text-size='large'] :is(.kit-day, .kit-entry) {
-  --row-baseline: 12px;
-}
+/* At 130% the 18px line puts its baseline at 12px, not 11px (Chromium rounds it), so the face
+   follows. Measured by the direction contract, which reads all three tops at every size. */
 html[data-a11y-text-size='largest'] :is(.kit-day, .kit-entry) {
-  --row-baseline: 13px;
+  --row-baseline: 12px;
 }
 
 /* An entry: the face, then its words. The room under an entry is its own

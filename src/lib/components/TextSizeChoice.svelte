@@ -1,7 +1,7 @@
 <script lang="ts">
-  /* The page's text size as one of four, in Accessibility. A radio group of rows rather than a
-     Segmented, for the reason LockAfterChoice gives: four labels share a 300px sheet, and at the
-     largest size a Segmented scrolled sideways and hid the 150% it was there to offer. Every row
+  /* The page's text size as one of three, in Accessibility. A radio group of rows rather than a
+     Segmented, for the reason LockAfterChoice gives: three labels share a 300px sheet, and at the
+     largest size a Segmented scrolled sideways and hid the last size it was there to offer. Every row
      carries its check and only the chosen one shows it, so a pick fades the mark across. */
   import { TEXT_SIZES, TEXT_SIZE_PERCENT, type TextSize } from '$lib/data/prefs/catalogue';
   import { rovingRadio } from './rovingRadio';

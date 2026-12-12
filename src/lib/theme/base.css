@@ -238,26 +238,21 @@ html {
   font-size: 100%;
 }
 
-/* Four text sizes. The second is what the old switch gave, so a person who had it on sees
+/* Three text sizes. The second is what the old switch gave, so a person who had it on sees
    nothing move. Everything sized in rem follows; the px that remain are the touch floor and
    hairlines, which text size has no business growing. */
 html[data-a11y-text-size='larger'] {
   font-size: 112.5%;
 }
 
-/* The display sizes stay at the pixel size they have at 100% from here up. A 48px title at
-   150% is 72px, which is a screen's height at 360 wide: the setup's questions left one row of
-   their answers visible. The text that is read grows; the headlines that are only seen do not. */
-html[data-a11y-text-size='large'] {
-  font-size: 125%;
-  --text-3xl: 2rem;
-  --text-4xl: 2.4rem;
-}
-
+/* The display sizes keep the pixel size they have at 100% at this step. A 48px title at 130% is
+   62px, and on setup's lock step it left one of four answers visible at 360 wide (measured without
+   the hold: three of four answers at 740 tall and one at 640). The text that is read grows; the headlines
+   that are only seen do not. The 112.5% step does not need it and does not have it. */
 html[data-a11y-text-size='largest'] {
-  font-size: 150%;
-  --text-3xl: 1.6667rem;
-  --text-4xl: 2rem;
+  font-size: 130%;
+  --text-3xl: 1.9231rem;
+  --text-4xl: 2.3077rem;
 }
 
 /* [data-palette][data-theme] on the same element, for the same reason the print sheet gives

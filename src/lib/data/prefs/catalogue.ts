@@ -14,14 +14,13 @@ export type LockAfter = (typeof LOCK_AFTER_CHOICES)[number];
 
 /** The text sizes, smallest first. The names are what `data-a11y-text-size` carries and what
     sits in the stored row and the boot mirror; base.css gives each its root font size. */
-export const TEXT_SIZES = ['normal', 'larger', 'large', 'largest'] as const;
+export const TEXT_SIZES = ['normal', 'larger', 'largest'] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
 /** What each step sets, which is also its whole label on screen, in both languages. */
 export const TEXT_SIZE_PERCENT: Record<TextSize, string> = {
   normal: '100%',
   larger: '112.5%',
-  large: '125%',
-  largest: '150%'
+  largest: '130%'
 };
 
 export interface PreferenceValues {
@@ -49,7 +48,7 @@ export interface PreferenceValues {
       colour. */
   moodPreset: string;
   language: 'system' | 'en' | 'pl';
-  /** The page's text size in four steps: 100%, 112.5%, 125% and 150%. Replaced
+  /** The page's text size in three steps: 100%, 112.5% and 130%. Replaced
       `a11yTextSizeBoost`, whose on was the second step. The old row is never rewritten and
       never written again; `readPreferences` reads it only while this one has no row. */
   a11yTextSize: TextSize;

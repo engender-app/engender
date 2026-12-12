@@ -1559,9 +1559,7 @@
   .setup-wordmark {
     margin: 0;
     font-family: var(--font-display);
-    /* Capped at the width as well: the floor is in rem, and at the 150% text size 3.5rem is
-       84px, wider than "engender" fits at 360. */
-    font-size: min(clamp(3.5rem, 19vw, 6rem), 19vw);
+    font-size: clamp(3.5rem, 19vw, 6rem);
     font-weight: var(--weight-display);
     letter-spacing: -0.045em;
     line-height: 0.9;

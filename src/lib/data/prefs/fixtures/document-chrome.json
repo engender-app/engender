@@ -100,15 +100,8 @@
     "expected": { "palette": "trans", "moodPreset": "teal", "theme": "light", "a11yTextSize": "normal", "a11yLegibility": "normal", "a11yMotion": "normal", "icon": "favicon-trans.svg", "manifest": "manifest.webmanifest" }
   },
   {
-    "name": "the large step",
-    "why": "Each of the four steps stamps its own name.",
-    "prefs": { "palette": "trans", "moodPreset": "teal", "theme": "system", "a11yTextSize": "large", "a11yLegibilityBoost": false, "a11yMotionReduce": false, "disguise": false },
-    "system": { "prefersDark": false, "prefersReducedMotion": false },
-    "expected": { "palette": "trans", "moodPreset": "teal", "theme": "light", "a11yTextSize": "large", "a11yLegibility": "normal", "a11yMotion": "normal", "icon": "favicon-trans.svg", "manifest": "manifest.webmanifest" }
-  },
-  {
     "name": "the largest step",
-    "why": "Each of the four steps stamps its own name.",
+    "why": "Each step stamps its own name.",
     "prefs": { "palette": "trans", "moodPreset": "teal", "theme": "system", "a11yTextSize": "largest", "a11yLegibilityBoost": false, "a11yMotionReduce": false, "disguise": false },
     "system": { "prefersDark": false, "prefersReducedMotion": false },
     "expected": { "palette": "trans", "moodPreset": "teal", "theme": "light", "a11yTextSize": "largest", "a11yLegibility": "normal", "a11yMotion": "normal", "icon": "favicon-trans.svg", "manifest": "manifest.webmanifest" }
