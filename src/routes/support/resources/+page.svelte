@@ -2,8 +2,8 @@
   /* The bundled directory, on the surface kit.
 
      Reference data, not the journal's: the list is compiled in, so nothing
-     loads and nothing can be empty. Only the remembered country is waited for. What changes here is
-     the container - a grey letterspaced label above a `.list-group` becomes
+     loads and nothing can be empty. Only the remembered country is waited
+     for. What changes here is the container - a grey letterspaced label above a `.list-group` becomes
      the kit's heading above a list card, and each region takes its own
      stripe of the flag so the two groups read as two areas rather than as
      one long column.
@@ -49,6 +49,7 @@
      preference, and on a cold navigation straight here the screen paints before SQLite opens
      (about 170ms), so the body waits for it and fades in rather than showing the language's
      list and then swapping it. */
+  /* The pick made on this visit: the switch answers at once, whatever the preference write is doing. */
   let picked = $state<ResourceRegion | null>(null);
   let region = $derived<ResourceRegion>(picked ?? openingRegion(prefs.resourcesRegion, getLocale()));
   let talk = $derived(resourcesFor(region).filter((resource) => resource.kind !== 'info'));
