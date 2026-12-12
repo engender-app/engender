@@ -5,7 +5,9 @@
      breakdown sheet.
 
      Use the range passed from Look back via spanRangeQuery. A visit with
-     no query defaults to the last 30 days. */
+     no query defaults to the last 30 days. The stretch can be changed here
+     too, from the window row over the figure; a span that came from Look
+     back stays one choice in that row, so it is never lost by trying another. */
   import { scrollBehavior } from '$lib/motion/tokens';
   import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
   import { readReserve, rememberReserve } from '$lib/data/homeReserve';
@@ -28,6 +30,9 @@
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
+  import Segmented from '$lib/components/Segmented.svelte';
+  import { dayRangeOptions } from '$lib/components/dayRangeOptions';
+  import { spanLabel } from '$lib/data/spanLabel';
   import Skeleton from '$lib/components/Skeleton.svelte';
   import AreaChart from '$lib/components/kit/AreaChart.svelte';
   import ChartCard from '$lib/components/kit/ChartCard.svelte';
@@ -75,9 +80,28 @@
   let queryFrom = $derived(epochDayFromDateInputValue(page.url.searchParams.get('from') ?? ''));
   let queryTo = $derived(epochDayFromDateInputValue(page.url.searchParams.get('to') ?? ''));
   let hasSpan = $derived(queryFrom !== null && queryTo !== null && queryFrom <= queryTo);
-  let spanFrom = $derived(hasSpan ? (queryFrom as number) : today - DEFAULT_SPAN_DAYS + 1);
-  let spanTo = $derived(hasSpan ? (queryTo as number) : today);
+
+  /* The stretch the person picked here, or null while the screen is still on the one it
+     opened at: Look back's span when one came in the query, the last 30 days otherwise.
+     The picker's own state and nothing else, so journal/09's shared presets can take its
+     place by supplying the same two days. */
+  const WINDOWS = [7, 14, 30, 90, 180, 365];
+  const LOOK_BACK = 'look-back';
+  let picked = $state<string | null>(null);
+  let choice = $derived(picked ?? (hasSpan ? LOOK_BACK : String(DEFAULT_SPAN_DAYS)));
+  let useQuerySpan = $derived(choice === LOOK_BACK && hasSpan);
+  let spanFrom = $derived(useQuerySpan ? (queryFrom as number) : today - Number(choice === LOOK_BACK ? DEFAULT_SPAN_DAYS : choice) + 1);
+  let spanTo = $derived(useQuerySpan ? (queryTo as number) : today);
   let spanDays = $derived(spanTo - spanFrom + 1);
+  let stretchOptions = $derived([
+    ...(hasSpan
+      ? [{ value: LOOK_BACK, label: m.nav_lookback(), aria: spanLabel({ start: queryFrom as number, end: queryTo as number }, today) }]
+      : []),
+    ...dayRangeOptions(WINDOWS)
+  ]);
+  /* What a change of stretch or region re-keys: the sentence and the two charts ease in on
+     either, rather than swapping in place. */
+  let readKey = $derived(`${region}|${choice}`);
 
   let dysphoriaQuery = liveList((j) => j.stats.bodyRegionTrend(region, 'dysphoria', spanFrom, spanTo, modeFilter));
   let euphoriaQuery = liveList((j) => j.stats.bodyRegionTrend(region, 'euphoria', spanFrom, spanTo, modeFilter));
@@ -181,6 +205,15 @@
        full opacity when it did. -->
   <ReadReserve ready={mapRevealed} estimate={mapEstimate} onrest={mapRemember}>
     {#if regions.length}
+      <Segmented
+        name={m.stats_range_group()}
+        options={stretchOptions}
+        value={choice}
+        onChange={(v) => (picked = v)}
+        compact
+        key="body-map-stretch"
+      />
+
       <div class="body-map-figure-card" data-body-map-figure>
         <BodyRegionMap
           {regions}
@@ -219,7 +252,7 @@
             {#if mapQuery.loading}
               <Skeleton variant="line" count={1} />
             {:else}
-              {#key region}
+              {#key readKey}
                 <p class="muted small body-map-selected-summary" in:crossfade data-body-map-summary>
                   {summaryText}
                 </p>
@@ -271,7 +304,7 @@
            Keyed on the region, so a pick crossfades the series rather than
            re-mounting the chart. -->
       {#snippet series(plottedSeries: AxisPlot, first: string, second: string)}
-        {#key region}
+        {#key readKey}
           <div in:crossfade>
             <AreaChart
               scrubLabel={dayAxisScrubLabel(plottedSeries)}
