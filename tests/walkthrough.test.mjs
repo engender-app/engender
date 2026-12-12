@@ -1925,7 +1925,7 @@ await flow('accessibility tuning', async () => {
 try {
   await fresh('/settings');
   await page.locator('[data-list-row="accessibility"]').click(); // A sheet
-  await page.locator('[data-text-size] [data-segment="largest"]').click();
+  await page.locator('[data-text-size-choice="largest"]').click();
   await page.waitForFunction(() => document.documentElement.dataset.a11yTextSize === 'largest');
 
   await page.goto(BASE + '/search', { waitUntil: 'networkidle' });

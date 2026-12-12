@@ -245,12 +245,19 @@ html[data-a11y-text-size='larger'] {
   font-size: 112.5%;
 }
 
+/* The display sizes stay at the pixel size they have at 100% from here up. A 48px title at
+   150% is 72px, which is a screen's height at 360 wide: the setup's questions left one row of
+   their answers visible. The text that is read grows; the headlines that are only seen do not. */
 html[data-a11y-text-size='large'] {
   font-size: 125%;
+  --text-3xl: 2rem;
+  --text-4xl: 2.4rem;
 }
 
 html[data-a11y-text-size='largest'] {
   font-size: 150%;
+  --text-3xl: 1.6667rem;
+  --text-4xl: 2rem;
 }
 
 /* [data-palette][data-theme] on the same element, for the same reason the print sheet gives

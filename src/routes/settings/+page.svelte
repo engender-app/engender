@@ -11,7 +11,8 @@
   import { journal, liveList, liveQuery } from '$lib/data/live/journal.svelte';
   import { cycleTrackingVisible } from '$lib/data/cycleTracking';
   import { featureAreas, rowHidden, type HubRow } from '$lib/data/hubRows';
-  import { TEXT_SIZES, type TextSize } from '$lib/data/prefs/catalogue';
+  import TextSizeChoice from '$lib/components/TextSizeChoice.svelte';
+  import { TEXT_SIZE_PERCENT } from '$lib/data/prefs/catalogue';
   import { activateLanguagePreference, prefs, setPreferenceDurably } from '$lib/data/prefs/store.svelte';
   import { ui } from '$lib/stores/ui.svelte';
   import Icon from '$lib/components/Icon.svelte';
@@ -144,15 +145,6 @@
   let moodSheet = $state(false);
   let a11ySheet = $state(false);
 
-  /* The four sizes read as the percentage they set. The second is 112.5%, shown as 112% so the
-     four labels stay the same length; the spoken name keeps the half. */
-  const TEXT_SIZE_PERCENT: Record<TextSize, [short: string, spoken: string]> = {
-    normal: ['100%', '100%'],
-    larger: ['112%', '112.5%'],
-    large: ['125%', '125%'],
-    largest: ['150%', '150%']
-  };
-  const textSizeLabel = (size: TextSize, spoken = false) => TEXT_SIZE_PERCENT[size][spoken ? 1 : 0];
   let tagGroupsSheet = $state(false);
   /* Manage tags is a screen behind the Tag groups sheet. Going there with
      the sheet still up ran two exits at once: the scrim vanished in one
@@ -199,7 +191,7 @@
   let moodName = $derived(MOOD_PRESETS.find(([key]) => key === prefs.moodPreset)?.[1]());
   let a11yOn = $derived(
     [
-      prefs.a11yTextSize !== 'normal' && m.a11y_text_size_reading({ size: textSizeLabel(prefs.a11yTextSize) }),
+      prefs.a11yTextSize !== 'normal' && m.a11y_text_size_reading({ size: TEXT_SIZE_PERCENT[prefs.a11yTextSize] }),
       prefs.a11yLegibilityBoost && m.a11y_legibility_boost(),
       prefs.a11yMotionReduce && m.a11y_motion_reduce_override()
     ]
@@ -604,19 +596,13 @@
   <Sheet bind:open={a11ySheet} title={m.settings_accessibility_pack()}>
     <h3>{m.settings_accessibility_pack()}</h3>
     <div class="stack-3">
-      <div class="stack-3" data-text-size>
-        <span class="kit-row-title">{m.a11y_text_size()}</span>
-        <Segmented
-          name={m.a11y_text_size()}
-          key="text-size"
-          options={TEXT_SIZES.map((size) => ({
-            value: size,
-            label: textSizeLabel(size),
-            aria: textSizeLabel(size, true)
-          }))}
+      <div class="stack-3">
+        <span class="kit-row-title" id="text-size-name">{m.a11y_text_size()}</span>
+        <TextSizeChoice
+          aria-labelledby="text-size-name"
           value={prefs.a11yTextSize}
           onChange={(v) => {
-            prefs.a11yTextSize = v as TextSize;
+            prefs.a11yTextSize = v;
           }}
         />
       </div>

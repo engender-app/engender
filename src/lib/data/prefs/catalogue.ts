@@ -16,6 +16,13 @@ export type LockAfter = (typeof LOCK_AFTER_CHOICES)[number];
     sits in the stored row and the boot mirror; base.css gives each its root font size. */
 export const TEXT_SIZES = ['normal', 'larger', 'large', 'largest'] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
+/** What each step sets, which is also its whole label on screen, in both languages. */
+export const TEXT_SIZE_PERCENT: Record<TextSize, string> = {
+  normal: '100%',
+  larger: '112.5%',
+  large: '125%',
+  largest: '150%'
+};
 
 export interface PreferenceValues {
   onboarded: boolean;
