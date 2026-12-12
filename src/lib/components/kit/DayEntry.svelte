@@ -174,9 +174,9 @@
     overflow: visible;
   }
 
-  /* A word the search matched: ink as the ground and the page as the type, the smallest
-     ink block (DIRECTION.md Rule 4), so the match reads in every palette without colour
-     (Rule 3) and at the contrast the page already holds. */
+  /* A word the search matched: ink as the ground and the page as the type, the smallest ink
+     block, so the match reads in every palette without a colour of its own and at the
+     contrast the text already holds against the page. */
   .kit-entry-hit {
     background: var(--text);
     color: var(--bg);
