@@ -151,7 +151,7 @@ async function attempt(
       recordBackup: (at) => {
         if (options.watch?.signal?.aborted) return;
         prefs.lastBackupAt = at;
-        prefs.backupNoticeDismissed = false;
+        prefs.backupNoticeDismissedAt = null;
       }
     }
   );

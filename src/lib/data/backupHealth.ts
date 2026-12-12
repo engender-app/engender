@@ -20,9 +20,53 @@ export function backupAgeDays(lastBackupAt: number | null, today: number = today
   return lastBackupAt === null ? null : today - epochDayFromTimestamp(lastBackupAt);
 }
 
+/** A never-backed-up journal gets the notice once it holds this many entries, or once its
+    first entry is this many days old: something a person would mind losing. */
+export const BACKUP_FIRST_NOTICE_ENTRIES = 5;
+export const BACKUP_FIRST_NOTICE_DAYS = 14;
+/** A dismissed backup notice, first-backup or stale, stays away this long and then returns. */
+export const BACKUP_NOTICE_RETURN_DAYS = 14;
+
+/** Whether any backup has ever been made from this device. The one way to ask it: setup's
+    last screen and Home both read `prefs.lastBackupAt` through here. */
+export function hasBackup(lastBackupAt: number | null): boolean {
+  return lastBackupAt !== null;
+}
+
 export function backupIsStale(lastBackupAt: number | null, today: number = todayEpochDay()): boolean {
   const age = backupAgeDays(lastBackupAt, today);
   return age !== null && age > BACKUP_STALE_DAYS;
+}
+
+/** Which backup notice Home draws, if any: `first` when no copy exists yet and the journal
+    holds something to lose, `stale` when the last copy is old, null otherwise. One notice in
+    two states, not two notices.
+
+    A dismissal (epoch millis) holds either state back for BACKUP_NOTICE_RETURN_DAYS, then the
+    notice returns; dismissing it again holds it again. A dismissal from before the last
+    backup is void, and one stamped in the future (a clock set back) counts as expired, so
+    neither can silence the notice for good. `entryCount` is null until the count answers:
+    nothing shows meanwhile. */
+export function backupNoticeKind(state: {
+  lastBackupAt: number | null;
+  dismissedAt: number | null;
+  entryCount: number | null;
+  firstEntryDay: number | null;
+  today: number;
+  now: number;
+}): 'first' | 'stale' | null {
+  const { lastBackupAt, dismissedAt, entryCount, firstEntryDay, today, now } = state;
+  let kind: 'first' | 'stale' | null = null;
+  if (hasBackup(lastBackupAt)) {
+    if (backupIsStale(lastBackupAt, today)) kind = 'stale';
+  } else if (entryCount !== null && entryCount > 0) {
+    const old = firstEntryDay !== null && today - firstEntryDay >= BACKUP_FIRST_NOTICE_DAYS;
+    if (entryCount >= BACKUP_FIRST_NOTICE_ENTRIES || old) kind = 'first';
+  }
+  if (kind === null || dismissedAt === null) return kind;
+  if (lastBackupAt !== null && dismissedAt < lastBackupAt) return kind;
+  const held = now - dismissedAt;
+  return held >= 0 && held < BACKUP_NOTICE_RETURN_DAYS * 86_400_000 ? null : kind;
 }
 
 /** Which of three things Export & import's last-backup row says. Not stale is not the same

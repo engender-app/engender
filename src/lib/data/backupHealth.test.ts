@@ -1,7 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { startOfDayTimestamp } from './epochDay.ts';
-import { BACKUP_STALE_DAYS, backupAgeDays, backupIsStale, backupStanding, storageNoticeShows, safariInstallationTarget } from './backupHealth.ts';
+import {
+  BACKUP_FIRST_NOTICE_DAYS,
+  BACKUP_FIRST_NOTICE_ENTRIES,
+  BACKUP_NOTICE_RETURN_DAYS,
+  BACKUP_STALE_DAYS,
+  backupAgeDays,
+  backupIsStale,
+  backupNoticeKind,
+  backupStanding,
+  hasBackup,
+  storageNoticeShows,
+  safariInstallationTarget
+} from './backupHealth.ts';
 
 test('a journal never exported has no age, and is not stale either', () => {
   assert.equal(backupAgeDays(null, 20676), null);
@@ -82,4 +94,75 @@ test('installed Safari and other browsers receive no Safari installation advice'
   ]) assert.equal(safariInstallationTarget({ userAgent, standalone: false, maxTouchPoints: 0 }), null);
   assert.equal(safariInstallationTarget({ userAgent: macSafari, standalone: false, maxTouchPoints: 5 }), 'ios');
   assert.equal(safariInstallationTarget({ userAgent: iosSafari.replace('Version/18.0', 'Version/16.4'), standalone: false, maxTouchPoints: 5 }), 'ios');
+});
+
+/* The backup notice in its third state. A journal never exported has nothing worth a notice
+   until it holds something to lose; past that, Home says no copy exists. */
+const today = 20676;
+const DAY = 86_400_000;
+const now = startOfDayTimestamp(today) + 10 * 3_600_000;
+const base = { lastBackupAt: null, dismissedAt: null, entryCount: 0, firstEntryDay: null, today, now };
+
+test('a journal with no backup and enough entries shows the first-backup notice; a small one does not', () => {
+  assert.equal(backupNoticeKind({ ...base, entryCount: BACKUP_FIRST_NOTICE_ENTRIES, firstEntryDay: today - 2 }), 'first');
+  assert.equal(backupNoticeKind({ ...base, entryCount: BACKUP_FIRST_NOTICE_ENTRIES - 1, firstEntryDay: today - 2 }), null);
+  assert.equal(backupNoticeKind({ ...base }), null);
+});
+
+test('a journal with no backup and a first entry long enough ago shows it, however few entries', () => {
+  assert.equal(backupNoticeKind({ ...base, entryCount: 1, firstEntryDay: today - BACKUP_FIRST_NOTICE_DAYS }), 'first');
+  assert.equal(backupNoticeKind({ ...base, entryCount: 1, firstEntryDay: today - BACKUP_FIRST_NOTICE_DAYS + 1 }), null);
+});
+
+test('an unanswered count shows nothing rather than guessing', () => {
+  assert.equal(backupNoticeKind({ ...base, entryCount: null, firstEntryDay: null }), null);
+});
+
+test('a backed-up journal never gets the first-backup notice, and a stale one gets the stale notice', () => {
+  const recent = startOfDayTimestamp(today - 3);
+  const old = startOfDayTimestamp(today - BACKUP_STALE_DAYS - 1);
+  assert.equal(backupNoticeKind({ ...base, lastBackupAt: recent, entryCount: 99, firstEntryDay: today - 200 }), null);
+  assert.equal(backupNoticeKind({ ...base, lastBackupAt: old, entryCount: 99, firstEntryDay: today - 200 }), 'stale');
+  assert.equal(hasBackup(null), false);
+  assert.equal(hasBackup(old), true);
+});
+
+/* Dismissing the stale notice was only ever undone by a backup. Where nothing backs up on a
+   schedule (Firefox, Safari) one tap silenced it for good. */
+for (const [name, lastBackupAt, extra] of [
+  ['first-backup', null, { entryCount: 20, firstEntryDay: today - 40 }],
+  ['stale-backup', startOfDayTimestamp(today - 60), { entryCount: 20, firstEntryDay: today - 200 }]
+] as const) {
+  const kind = name === 'first-backup' ? 'first' : 'stale';
+  const state = { ...base, ...extra, lastBackupAt };
+
+  test(`the ${name} notice, dismissed, stays away through the interval and comes back after it`, () => {
+    const dismissedAt = now - 2 * 3_600_000;
+    assert.equal(backupNoticeKind({ ...state, dismissedAt }), null);
+    const nearlyBack = now - (BACKUP_NOTICE_RETURN_DAYS * DAY - 1);
+    assert.equal(backupNoticeKind({ ...state, dismissedAt: nearlyBack }), null);
+    const due = now - BACKUP_NOTICE_RETURN_DAYS * DAY;
+    assert.equal(backupNoticeKind({ ...state, dismissedAt: due }), kind);
+  });
+
+  test(`the ${name} notice dismissed again holds for another interval`, () => {
+    assert.equal(backupNoticeKind({ ...state, dismissedAt: now }), null);
+  });
+
+  test(`the ${name} notice treats a dismissal stamped in the future as expired, not as silence for good`, () => {
+    assert.equal(backupNoticeKind({ ...state, dismissedAt: now + 400 * DAY }), kind);
+  });
+}
+
+test('a dismissal older than the last backup holds nothing, so a stale notice dismissed once is not silent for the next stale spell', () => {
+  const backedUp = startOfDayTimestamp(today - BACKUP_STALE_DAYS - 1);
+  const state = { ...base, lastBackupAt: backedUp, entryCount: 20, firstEntryDay: today - 200 };
+  assert.equal(backupNoticeKind({ ...state, dismissedAt: backedUp - DAY }), 'stale');
+});
+
+test('a successful backup ends the first-backup notice for good', () => {
+  const state = { ...base, entryCount: 20, firstEntryDay: today - 40 };
+  assert.equal(backupNoticeKind({ ...state, dismissedAt: null }), 'first');
+  assert.equal(backupNoticeKind({ ...state, dismissedAt: null, lastBackupAt: now }), null);
+  assert.equal(backupNoticeKind({ ...state, dismissedAt: now - 400 * DAY, lastBackupAt: now }), null);
 });

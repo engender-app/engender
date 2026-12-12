@@ -84,7 +84,7 @@ function everyPreferenceSet(): PreferenceValues {
     autoExportEnabled: true,
     autoExportSchedule: 'monthly',
     lastBackupAt: 1_700_000_000_000,
-    backupNoticeDismissed: true,
+    backupNoticeDismissedAt: 1_700_000_500_000,
     pinnedRows: ['wear', 'effects', 'care'],
     onboardingAreas: ['effects'],
     surfaceOverrides: { 'wear-timer': false },

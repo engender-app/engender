@@ -183,7 +183,10 @@ export interface PreferenceValues {
   autoExportSchedule: 'weekly' | 'monthly';
   /** Epoch milliseconds, not an epoch day. */
   lastBackupAt: number | null;
-  backupNoticeDismissed: boolean;
+  /** When Home's backup notice (first backup or stale) was last put away, epoch milliseconds.
+      The notice returns after `BACKUP_NOTICE_RETURN_DAYS`, and a backup voids the dismissal.
+      Device-local, like `lastBackupAt`. */
+  backupNoticeDismissedAt: number | null;
   /** Home's "this browser may clear your journal" notice, put away. Device-local: it is
       about this browser. */
   storageNoticeDismissed: boolean;
@@ -317,7 +320,7 @@ export const PREFERENCE_DEFAULTS: PreferenceValues = {
   autoExportEnabled: false,
   autoExportSchedule: 'weekly',
   lastBackupAt: null,
-  backupNoticeDismissed: false,
+  backupNoticeDismissedAt: null,
   storageNoticeDismissed: false,
   lastVerifiedAt: null,
   roadmapMilestoneSyncEnabled: true,
@@ -401,7 +404,7 @@ export const DEVICE_LOCAL_KEYS = [
   'autoExportEnabled',
   'autoExportSchedule',
   'lastBackupAt',
-  'backupNoticeDismissed',
+  'backupNoticeDismissedAt',
   'storageNoticeDismissed',
   'lastVerifiedAt',
   'roadmapMilestoneSyncEnabled',

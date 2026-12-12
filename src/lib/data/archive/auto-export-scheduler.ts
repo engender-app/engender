@@ -115,7 +115,7 @@ async function run(owner: AbortController, now: number) {
     const { runNativeAutoExport } = await import('./native-auto-export');
     if (status.lastSnapshotAt != null && (prefs.lastBackupAt == null || status.lastSnapshotAt > prefs.lastBackupAt)) {
       prefs.lastBackupAt = status.lastSnapshotAt;
-      prefs.backupNoticeDismissed = false;
+      prefs.backupNoticeDismissedAt = null;
     }
     if (!status.enabled || !status.destinationUri || !status.hasPassword) return;
     const refreshWindow = (status.nextDueAt ?? 0) - 24 * 60 * 60 * 1000;
@@ -138,7 +138,7 @@ async function run(owner: AbortController, now: number) {
         recordBackup: (at) => {
           if (owner.signal.aborted) return;
           prefs.lastBackupAt = at;
-          prefs.backupNoticeDismissed = false;
+          prefs.backupNoticeDismissedAt = null;
         }
       }
     );

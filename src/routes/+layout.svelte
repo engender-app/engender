@@ -246,7 +246,7 @@
         (result) => {
           if (result.backupAt !== undefined) {
             prefs.lastBackupAt = Math.max(prefs.lastBackupAt ?? 0, result.backupAt);
-            prefs.backupNoticeDismissed = false;
+            prefs.backupNoticeDismissedAt = null;
           }
           toast(result.outcome === 'saved' ? m.exp_file_saved()
             : result.outcome === 'cancelled' ? m.exp_cancelled()
