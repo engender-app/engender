@@ -524,6 +524,11 @@
     "holds": "a saved entry's day and time change from its date line without touching unsaved edits, Undo puts them back, a later Save keeps the moved day and Back asks nothing, in English and Polish"
   },
   {
+    "name": "tag-picker-find-check",
+    "tier": "built",
+    "holds": "with forty tags the entry editor's tag picker narrows on three letters, leads its recent row with the latest entry's tags, and adds a tag in place that is picked, saved with the entry and offered again"
+  },
+  {
     "name": "entry-step-stops-recording",
     "tier": "built",
     "holds": "moving to an earlier step of a new entry while recording ends the microphone track and keeps the take, and a take still waiting on the permission prompt is cancelled"
