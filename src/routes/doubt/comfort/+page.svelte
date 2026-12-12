@@ -28,12 +28,15 @@
   import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
-  import { collapse } from '$lib/motion/reveal';
-  import { crossfadeDuration, fadeOnly } from '$lib/motion/tokens';
+  import { collapse, discloseWidth } from '$lib/motion/reveal';
+  import { crossfadeDuration, fadeOnly, isReducedMotion } from '$lib/motion/tokens';
   import { comfortAction } from '$lib/resources/comfortAction';
   import { ListDrag, measureTops, travelFrom } from '$lib/motion/reorder.svelte';
 
-  const actionIn = (_node: Element) => fadeOnly(crossfadeDuration());
+  /* An action arriving or leaving (an edit added or took away a number) opens its own width
+     beside the title instead of cutting in and reflowing the title in one frame; reduced
+     motion keeps a crossfade of it. */
+  const actionMotion = (node: Element) => (isReducedMotion() ? fadeOnly(crossfadeDuration()) : discloseWidth(node));
   const actionLabel = { call: m.comfort_list_call, text: m.comfort_list_text, open: m.comfort_list_open };
   const actionIcon = { call: 'call', text: 'message', open: 'external' } as const;
 
@@ -204,7 +207,7 @@
                   target={action.kind === 'open' ? '_blank' : undefined}
                   rel={action.kind === 'open' ? 'noreferrer' : undefined}
                   aria-label={actionLabel[action.kind]({ text: item.text })}
-                  in:actionIn
+                  transition:actionMotion
                 >
                   <Icon name={actionIcon[action.kind]} size={20} />
                 </a>
