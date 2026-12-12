@@ -98,6 +98,13 @@ export function storageNoticeShows(state: {
   return (state.persistDenied || !!state.safariInstallation) && !state.dismissed && state.lastBackupAt === null;
 }
 
+/** What dismissing the storage notice writes. It also holds the backup notice back for its
+    interval: both ask for the same first export, so a person who said "not now" to one must
+    not see the other take its place (measured: the swap moved Pinned 20px in one frame). */
+export function storageNoticeDismissal(now: number): { storageNoticeDismissed: true; backupNoticeDismissedAt: number } {
+  return { storageNoticeDismissed: true, backupNoticeDismissedAt: now };
+}
+
 /** macOS first offers Add to Dock in Safari 17.
     iPad desktop mode identifies as Macintosh, but still uses Home Screen. */
 export function safariInstallationTarget(environment: {

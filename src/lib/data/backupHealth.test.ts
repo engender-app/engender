@@ -10,6 +10,7 @@ import {
   backupIsStale,
   backupNoticeKind,
   backupStanding,
+  storageNoticeDismissal,
   storageNoticeShows,
   safariInstallationTarget
 } from './backupHealth.ts';
@@ -162,4 +163,15 @@ test('a successful backup ends the first-backup notice for good', () => {
   assert.equal(backupNoticeKind({ ...state, dismissedAt: null }), 'first');
   assert.equal(backupNoticeKind({ ...state, dismissedAt: null, lastBackupAt: now }), null);
   assert.equal(backupNoticeKind({ ...state, dismissedAt: now - 400 * DAY, lastBackupAt: now }), null);
+});
+
+/* Dismissing the storage notice used to let the first-backup notice open in its place, one
+   frame after the person said "not now" to the same ask. */
+test('dismissing the storage notice keeps the backup notice away until its interval passes', () => {
+  const state = { ...base, entryCount: 20, firstEntryDay: today - 40 };
+  assert.equal(backupNoticeKind({ ...state }), 'first');
+  const written = storageNoticeDismissal(now);
+  assert.equal(written.storageNoticeDismissed, true);
+  assert.equal(backupNoticeKind({ ...state, dismissedAt: written.backupNoticeDismissedAt }), null);
+  assert.equal(backupNoticeKind({ ...state, dismissedAt: written.backupNoticeDismissedAt, now: now + BACKUP_NOTICE_RETURN_DAYS * DAY }), 'first');
 });

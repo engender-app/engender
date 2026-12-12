@@ -18,7 +18,7 @@
   import { TODAY_PHOTO_HREF } from '$lib/data/entrySections';
   import { todayEpochDay } from '$lib/data/epochDay';
   import { currentDay, currentZone } from '$lib/stores/today.svelte';
-  import { backupAgeDays, backupNoticeKind, storageNoticeShows, safariInstallationTarget } from '$lib/data/backupHealth';
+  import { backupAgeDays, backupNoticeKind, storageNoticeDismissal, storageNoticeShows, safariInstallationTarget } from '$lib/data/backupHealth';
   import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
   import { storageRisk } from '$lib/stores/boot.svelte';
   import { ui } from '$lib/stores/ui.svelte';
@@ -990,7 +990,7 @@
             ? m.storage_notice_safari_mac_body()
             : m.storage_notice_body()}
         action={{ label: m.backup_now(), href: '/settings/export' }}
-        dismiss={{ label: m.dismiss(), onclick: () => (prefs.storageNoticeDismissed = true) }}
+        dismiss={{ label: m.dismiss(), onclick: () => Object.assign(prefs, storageNoticeDismissal(Date.now())) }}
         aria-live="polite"
         data-storage-notice=""
       />
