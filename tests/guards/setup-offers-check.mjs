@@ -71,7 +71,7 @@ async function run(name, fn) {
 try {
   await run('a passphrase journal ends setup on a recovery-key offer, finishing alone lands on Today', async (page) => {
     await toDone(page, 'passphrase');
-    assert.equal(await page.locator('[data-recovery-offer="setup"] [data-list-row="make-recovery-key"]').count(), 1, 'no recovery key offer on the done screen');
+    assert.equal(await page.locator('[data-list-row="make-recovery-key"][data-recovery-offer="setup"]').count(), 1, 'no recovery key offer on the done screen');
     const picker = await page.evaluate(() => typeof window.showDirectoryPicker === 'function');
     assert.equal(await page.locator('[data-list-row="setup-scheduled-backups"]').count(), picker ? 1 : 0, 'scheduled-backup row does not follow the folder picker');
     for (const [width, height] of [[360, 640], [320, 568]]) {

@@ -13,7 +13,7 @@
 
      setup is setup's last screen (amending the
      "no first-setup offer" alternative in ADR-0054). A setup step carries
-     no notice (DIRECTION rule 12), so it is the row alone: the journal and
+     no notice (DIRECTION rule 12), so it is the row alone, for the caller to place in its own card: the journal and
      its access wrap exist by then, because the lock step makes them, and
      the row opens the same /settings/recovery-key screen, with the same
      proof and confirmation, once the caller has finished setup.
@@ -46,18 +46,15 @@
 </script>
 
 {#if variant === 'setup'}
-  <div data-recovery-offer="setup">
-    <ListCard role="chrome">
-      <ListRow
-        key="make-recovery-key"
-        icon="key"
-        title={m.ob_done_recovery_title()}
-        subtitle={m.ob_done_recovery_sub()}
-        onclick={onMake}
-        {disabled}
-      />
-    </ListCard>
-  </div>
+  <ListRow
+    data-recovery-offer="setup"
+    key="make-recovery-key"
+    icon="key"
+    title={m.ob_done_recovery_title()}
+    subtitle={m.ob_done_recovery_sub()}
+    onclick={onMake}
+    {disabled}
+  />
 {:else}
   <h2 class="visually-hidden" data-recovery-offer-heading {@attach focusNamedTarget}>{m.rko_title()}</h2>
 

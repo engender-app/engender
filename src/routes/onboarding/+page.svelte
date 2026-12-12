@@ -1148,21 +1148,21 @@
                 <!-- Offers, not steps: finishing without touching them is the button below. Taking
                      one finishes setup first (the answers are held until then) and opens its
                      screen over Today. -->
-                {#if lockAsks}
-                  <RecoveryKeyOffer variant="setup" disabled={setupBusy || archiveBusy} onMake={() => complete('/settings/recovery-key')} />
-                {/if}
-                {#if offerBackups}
-                  <ListCard role="chrome">
+                <ListCard role="chrome">
+                  {#if lockAsks}
+                    <RecoveryKeyOffer variant="setup" disabled={setupBusy || archiveBusy} onMake={() => complete('/settings/recovery-key')} />
+                  {/if}
+                  {#if offerBackups}
                     <ListRow
                       key="setup-scheduled-backups"
                       icon="download"
                       title={m.exp_auto_title()}
-                      subtitle={m.exp_auto_sub()}
+                      subtitle={m.ob_done_backup_sub()}
                       disabled={setupBusy || archiveBusy}
                       onclick={() => complete('/settings/export')}
                     />
-                  </ListCard>
-                {/if}
+                  {/if}
+                </ListCard>
               {/if}
 
               <!-- One line for every refusal on the restore path, holding
