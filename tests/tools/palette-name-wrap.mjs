@@ -38,7 +38,7 @@ const failures = [];
 const readNames = (boost) => {
   const root = document.documentElement;
   const was = root.dataset.a11yTextSize;
-  if (boost) root.dataset.a11yTextSize = 'boost';
+  if (boost) root.dataset.a11yTextSize = 'larger';
   const grid = /** @type {HTMLElement} */ (document.querySelector('.palette-grid'));
   const ruler = document.createElement('span');
   ruler.style.cssText = 'position:absolute;visibility:hidden;font-size:var(--text-xs)';

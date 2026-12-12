@@ -1925,8 +1925,8 @@ await flow('accessibility tuning', async () => {
 try {
   await fresh('/settings');
   await page.locator('[data-list-row="accessibility"]').click(); // A sheet
-  await page.getByRole('switch', { name: 'Larger text' }).click();
-  await page.waitForFunction(() => document.documentElement.dataset.a11yTextSize === 'boost');
+  await page.locator('[data-text-size] [data-segment="largest"]').click();
+  await page.waitForFunction(() => document.documentElement.dataset.a11yTextSize === 'largest');
 
   await page.goto(BASE + '/search', { waitUntil: 'networkidle' });
   await booted();
@@ -1935,9 +1935,9 @@ try {
 
   await page.reload({ waitUntil: 'networkidle' });
   await booted();
-  const stillBoosted = await page.evaluate(() => document.documentElement.dataset.a11yTextSize === 'boost');
-  if (!stillBoosted) throw new Error('text-size boost did not persist after reload');
-  ok('accessibility text-size boost persists and affects search rendering');
+  const stillBoosted = await page.evaluate(() => document.documentElement.dataset.a11yTextSize === 'largest');
+  if (!stillBoosted) throw new Error('text size did not persist after reload');
+  ok('accessibility text size persists and affects search rendering');
 } catch (e) { fail('accessibility tuning', e); }
 });
 
