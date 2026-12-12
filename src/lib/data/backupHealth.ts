@@ -26,9 +26,10 @@ export const BACKUP_FIRST_NOTICE_ENTRIES = 5;
 export const BACKUP_FIRST_NOTICE_DAYS = 14;
 /** A dismissed backup notice, first-backup or stale, stays away this long and then returns. */
 export const BACKUP_NOTICE_RETURN_DAYS = 14;
+export const BACKUP_NOTICE_RETURN_MS = BACKUP_NOTICE_RETURN_DAYS * 86_400_000;
 
-/** Whether any backup has ever been made from this device. The one way to ask it: setup's
-    last screen and Home both read `prefs.lastBackupAt` through here. */
+/** Whether any backup has ever been made from this device. Home reads it here, and setup's
+    done screen (ticket 03) will too, so there is one way to ask. */
 export function hasBackup(lastBackupAt: number | null): boolean {
   return lastBackupAt !== null;
 }
@@ -59,14 +60,14 @@ export function backupNoticeKind(state: {
   let kind: 'first' | 'stale' | null = null;
   if (hasBackup(lastBackupAt)) {
     if (backupIsStale(lastBackupAt, today)) kind = 'stale';
-  } else if (entryCount !== null && entryCount > 0) {
+  } else if (entryCount !== null) {
     const old = firstEntryDay !== null && today - firstEntryDay >= BACKUP_FIRST_NOTICE_DAYS;
     if (entryCount >= BACKUP_FIRST_NOTICE_ENTRIES || old) kind = 'first';
   }
   if (kind === null || dismissedAt === null) return kind;
   if (lastBackupAt !== null && dismissedAt < lastBackupAt) return kind;
   const held = now - dismissedAt;
-  return held >= 0 && held < BACKUP_NOTICE_RETURN_DAYS * 86_400_000 ? null : kind;
+  return held >= 0 && held < BACKUP_NOTICE_RETURN_MS ? null : kind;
 }
 
 /** Which of three things Export & import's last-backup row says. Not stale is not the same

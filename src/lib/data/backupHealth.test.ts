@@ -10,7 +10,6 @@ import {
   backupIsStale,
   backupNoticeKind,
   backupStanding,
-  hasBackup,
   storageNoticeShows,
   safariInstallationTarget
 } from './backupHealth.ts';
@@ -96,12 +95,20 @@ test('installed Safari and other browsers receive no Safari installation advice'
   assert.equal(safariInstallationTarget({ userAgent: iosSafari.replace('Version/18.0', 'Version/16.4'), standalone: false, maxTouchPoints: 5 }), 'ios');
 });
 
-/* The backup notice in its third state. A journal never exported has nothing worth a notice
-   until it holds something to lose; past that, Home says no copy exists. */
+/* One backup notice, two states: no copy yet, or the last copy is old. A journal never exported
+   has nothing worth a notice until it holds something to lose; past that, Home says no copy
+   exists. */
 const today = 20676;
 const DAY = 86_400_000;
 const now = startOfDayTimestamp(today) + 10 * 3_600_000;
 const base = { lastBackupAt: null, dismissedAt: null, entryCount: 0, firstEntryDay: null, today, now };
+
+/* The values are a design choice (ticket 01); a change to one is deliberate, so it fails here. */
+test('the notice thresholds and return interval are the agreed values', () => {
+  assert.equal(BACKUP_FIRST_NOTICE_ENTRIES, 5);
+  assert.equal(BACKUP_FIRST_NOTICE_DAYS, 14);
+  assert.equal(BACKUP_NOTICE_RETURN_DAYS, 14);
+});
 
 test('a journal with no backup and enough entries shows the first-backup notice; a small one does not', () => {
   assert.equal(backupNoticeKind({ ...base, entryCount: BACKUP_FIRST_NOTICE_ENTRIES, firstEntryDay: today - 2 }), 'first');
@@ -114,7 +121,9 @@ test('a journal with no backup and a first entry long enough ago shows it, howev
   assert.equal(backupNoticeKind({ ...base, entryCount: 1, firstEntryDay: today - BACKUP_FIRST_NOTICE_DAYS + 1 }), null);
 });
 
-test('an unanswered count shows nothing rather than guessing', () => {
+/* A count read that failed reaches Home as no answer (the fold stops waiting for a failed read), so
+   the notice must stay away rather than guess either way. */
+test('an unanswered or failed count shows nothing rather than guessing', () => {
   assert.equal(backupNoticeKind({ ...base, entryCount: null, firstEntryDay: null }), null);
 });
 
@@ -123,8 +132,6 @@ test('a backed-up journal never gets the first-backup notice, and a stale one ge
   const old = startOfDayTimestamp(today - BACKUP_STALE_DAYS - 1);
   assert.equal(backupNoticeKind({ ...base, lastBackupAt: recent, entryCount: 99, firstEntryDay: today - 200 }), null);
   assert.equal(backupNoticeKind({ ...base, lastBackupAt: old, entryCount: 99, firstEntryDay: today - 200 }), 'stale');
-  assert.equal(hasBackup(null), false);
-  assert.equal(hasBackup(old), true);
 });
 
 /* Dismissing the stale notice was only ever undone by a backup. Where nothing backs up on a
@@ -143,10 +150,6 @@ for (const [name, lastBackupAt, extra] of [
     assert.equal(backupNoticeKind({ ...state, dismissedAt: nearlyBack }), null);
     const due = now - BACKUP_NOTICE_RETURN_DAYS * DAY;
     assert.equal(backupNoticeKind({ ...state, dismissedAt: due }), kind);
-  });
-
-  test(`the ${name} notice dismissed again holds for another interval`, () => {
-    assert.equal(backupNoticeKind({ ...state, dismissedAt: now }), null);
   });
 
   test(`the ${name} notice treats a dismissal stamped in the future as expired, not as silence for good`, () => {

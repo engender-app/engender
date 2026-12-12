@@ -610,7 +610,8 @@
       settledFor(debriefStateQuery, (answer) => answer.appointmentId === lastAppointmentId) &&
       !stockProjectionsQuery.loading &&
       !anniversaryConsent.loading &&
-      !countPending
+      settledFor(entryCountQuery, () => true) &&
+      settledFor(journalBoundsQuery, () => true)
   );
   /* Latched, because the second condition is not one-way the way `loading`
      is: an appointment change can leave the debrief answer a round trip
@@ -1000,7 +1001,7 @@
         icon="download"
         key="backup"
         title={backupNoticeState === 'first' ? m.backup_first_title() : m.backup_stale_title({ days: String(backupAge) })}
-        text={backupNoticeState === 'first' ? m.backup_first_body() : m.backup_stale_body()}
+        text={m.backup_stale_body()}
         action={{ label: m.backup_now(), href: '/settings/export' }}
         dismiss={{ label: m.dismiss(), onclick: () => (prefs.backupNoticeDismissedAt = Date.now()) }}
         aria-live="polite"

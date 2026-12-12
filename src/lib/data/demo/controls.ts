@@ -113,6 +113,7 @@ export async function markFirstRun(): Promise<void> {
   prefs.onboarded = PREFERENCE_DEFAULTS.onboarded;
   prefs.name = PREFERENCE_DEFAULTS.name;
   prefs.lastBackupAt = PREFERENCE_DEFAULTS.lastBackupAt;
+  prefs.backupNoticeDismissedAt = PREFERENCE_DEFAULTS.backupNoticeDismissedAt;
   prefs.activeScales = [...PREFERENCE_DEFAULTS.activeScales];
   prefs.acknowledgements = withHasEntries(prefs.acknowledgements, false);
   await clearJournal(journal);

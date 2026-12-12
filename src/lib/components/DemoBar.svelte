@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import Icon from './Icon.svelte';
-  import { BACKUP_NOTICE_RETURN_DAYS } from '$lib/data/backupHealth';
+  import { BACKUP_NOTICE_RETURN_MS } from '$lib/data/backupHealth';
   import { resetDemo, resetDemoFull, resetDemoComingBack, markFirstRun, switchDemoLanguage } from '$lib/data/demo/controls';
   import { flushPreferences, prefs } from '$lib/data/prefs/store.svelte';
   import { frame, SIMULATED_INSETS } from '$lib/data/demo/frame.svelte';
@@ -262,7 +262,8 @@
   >
   <!-- The backup notice's first state: the persona's last backup (34 days old) is the stale
        state, and this puts the journal where it has never been exported, dismissals cleared.
-       A reload, for the reason the jump above gives. -->
+       Where the storage notice shows (Safari, or persistence refused), it goes first and this
+       state waits behind it. A reload, for the reason the jump above gives. -->
   <button
     class="demo-btn"
     data-demo-no-backup
@@ -283,7 +284,7 @@
     disabled={busy}
     onclick={() =>
       stateJump(async () => {
-        prefs.backupNoticeDismissedAt = Date.now() - BACKUP_NOTICE_RETURN_DAYS * 86_400_000;
+        prefs.backupNoticeDismissedAt = Date.now() - BACKUP_NOTICE_RETURN_MS;
         await flushPreferences();
         location.assign('/');
       })}>Backup notice due again</button
