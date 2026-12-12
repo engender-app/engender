@@ -7274,6 +7274,42 @@ try {
 } catch (e) { fail('a place for paper', e); }
 });
 
+/* The camera button beside the plus (ticket areas/07): a page photographed through the
+   in-page camera sheet lands in the same import sheet as a picked file. Headless
+   Chromium has no camera, so the sheet offers its file fallback and the shot comes
+   through that - the same path as a shot, one file, one document. */
+await flow('a page scanned for paper', async () => {
+try {
+  await fresh('/media/documents');
+  await page.locator('[data-scan]').waitFor();
+  const rowsBefore = await page.locator('[data-list-row]').count();
+
+  await page.locator('[data-scan]').click();
+  await page.locator('[data-progress-file]').waitFor();
+  const letter = await labSlipImage(['TAX OFFICE', 'Letter, 2003']);
+  page.once('filechooser', (chooser) =>
+    chooser.setFiles({ name: 'camera.png', mimeType: 'image/png', buffer: letter })
+  );
+  await page.locator('[data-progress-file]').click();
+  await page.waitForSelector('#document-title');
+  await page.locator('#document-title').fill('Letter, 2003');
+  await page.locator('[data-save-document]').click();
+  await page.waitForFunction((before) => document.querySelectorAll('[data-list-row]').length > before, rowsBefore);
+  const filed = (await page.locator('[data-list-row]').allTextContents()).findIndex((text) => text.includes('Letter, 2003'));
+  if (filed === -1) throw new Error('the scanned page did not become a document');
+  await page.locator('[data-list-row]').nth(filed).click();
+  await page.waitForSelector('[data-document-page]', { timeout: 15000 });
+
+  await page.waitForSelector('[data-delete-document]');
+  await page.locator('[data-delete-document]').click();
+  await page.locator('[data-confirm-delete-document]').click();
+  await page.waitForURL('**/media/documents');
+  await page.waitForFunction((before) => document.querySelectorAll('[data-list-row]').length === before, rowsBefore);
+
+  ok('a page taken with the camera button becomes one document that opens on its own page');
+} catch (e) { fail('a page scanned for paper', e); }
+});
+
 /* Import bytes that sniff as PDF despite a .png name. An unreadable
    PDF still shows its icon, notice, size and export action (ADR-0065).
    fresh() leaves the seeded document in SQLite, so wait for the row
