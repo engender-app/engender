@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'vitest';
 import { startOfDayTimestamp } from '../epochDay.ts';
 import { PREFERENCE_DEFAULTS } from '../prefs/catalogue.ts';
@@ -6,7 +7,8 @@ import { ARCHIVE_FORMAT_VERSION } from './container.ts';
 import { portablePreferences } from './payload.ts';
 import type { ArchiveEntry, ArchiveJournal } from './payload.ts';
 import { emptyArchiveJournal } from '../journal/archiveSections.ts';
-import { journalCsv, journalJson, type PlainNaming } from './plain.ts';
+import { journalCsv, journalJson, plainScopeCounts, type PlainNaming, type PlainScope } from './plain.ts';
+import { goldenJournal, goldenNaming, goldenPreferences } from './test-support/plain-golden-journal.ts';
 
 /* January, so that local midnight plus a whole number of hours reads back
    as that hour in every timezone: the CSV's time column is wall-clock
@@ -248,4 +250,77 @@ test('the JSON reads as a file, indented, version first', () => {
     /\n {4}"name": "Ola",\n {4}"activeScales": \[\n {6}"euphoria_dysphoria",\n {6}"femininity",\n {6}"masculinity"\n {4}\],/
   );
   assert.match(written, /\n {4}"palette": "lesbian",/);
+});
+
+/* The default export is the one a person gets by tapping once. It is compared byte for byte
+   with files written from the code before the range and area choice existed
+   (fixtures/plain-golden.*, test-support/plain-golden-journal.ts), so the serializers
+   gaining a scope argument cannot change what no scope writes. */
+test('the default CSV is byte-identical to the one written before scopes existed', () => {
+  const golden = readFileSync(new URL('./fixtures/plain-golden.csv', import.meta.url), 'utf8');
+  assert.equal(journalCsv(goldenJournal(), goldenNaming), golden);
+});
+
+test('the default JSON is byte-identical to the one written before scopes existed', () => {
+  const golden = readFileSync(new URL('./fixtures/plain-golden.json', import.meta.url), 'utf8');
+  assert.equal(journalJson(goldenJournal(), goldenPreferences()), golden);
+});
+
+/* 20468 + 3 (the 18th) to 20468 + 25 (the 9th of Feb). Takes entries g2, g3, g4 and the
+   milestone on the 18th; the side effect on the 19th and the headache on the 9th are
+   both in the range too, so naming two areas is what leaves them out. */
+const RANGE = { start: JAN_15 + 3, end: JAN_15 + 25 };
+
+test('a scoped JSON holds only the chosen areas, inside the range', () => {
+  const scope: PlainScope = { range: RANGE, areas: ['entries', 'milestones'] };
+  const parsed = JSON.parse(journalJson(goldenJournal(), goldenPreferences(), scope));
+
+  assert.deepEqual(parsed.journal.entries.map((e: { uuid: string }) => e.uuid), ['g2', 'g3', 'g4']);
+  assert.deepEqual(parsed.journal.milestones.map((x: { id: string }) => x.id), ['m1']);
+  assert.deepEqual(parsed.journal.sideEffects, []);
+  // The words a kept entry is read with stay; a person's settings do not travel in a slice.
+  assert.equal(parsed.journal.dimensions.length, 2);
+  assert.equal(parsed.preferences, undefined);
+  assert.equal(parsed.formatVersion, ARCHIVE_FORMAT_VERSION);
+});
+
+test('a scoped CSV of one area is the plain table with only that area inside the range', () => {
+  const csv = journalCsv(goldenJournal(), goldenNaming, { range: RANGE, areas: ['entries'] });
+  assert.equal(
+    csv,
+    `date,time,mood,Femininity,Voice,tags,note
+2026-01-18,21:05,2,,3,,'=SUM(A1)
+2026-01-24,12:05,,,,,zażółć gęślą jaźń
+2026-02-04,08:05,5,71,,happy,
+`
+  );
+});
+
+test('a scoped CSV of two areas holds one titled table each and nothing else', () => {
+  const csv = journalCsv(goldenJournal(), { ...goldenNaming, areaName: (a) => `[${a}]` }, {
+    range: RANGE,
+    areas: ['milestones', 'sideEffects']
+  });
+  assert.equal(
+    csv,
+    `[milestones]
+date,name,description
+2026-01-18,First day out,A good one
+
+[sideEffects]
+date,name,severity,resolved
+2026-01-19,Dry skin,2,2026-01-25
+2026-02-09,Headache,,
+`
+  );
+});
+
+test('a range with nothing in it still writes a readable file', () => {
+  const csv = journalCsv(goldenJournal(), goldenNaming, { range: { start: 1, end: 2 }, areas: ['entries'] });
+  assert.equal(csv, 'date,time,mood,tags,note\n');
+});
+
+test('what a scope will write is counted by the same filter that writes it', () => {
+  const counts = plainScopeCounts(goldenJournal(), { range: RANGE, areas: ['entries', 'milestones', 'sideEffects'] });
+  assert.deepEqual(counts, { entries: 3, milestones: 1, sideEffects: 2 });
 });

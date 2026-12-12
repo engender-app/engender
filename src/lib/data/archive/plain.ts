@@ -21,6 +21,28 @@ import type { ArchiveEntry, ArchiveJournal, PortablePreferences } from './payloa
 export interface PlainNaming {
   dimensionName(key: string): string;
   tagLabel(id: string): string;
+  /** What a table is called when a CSV holds more than one. Absent, the key. */
+  areaName?(area: PlainArea): string;
+}
+
+/** The parts of a journal a plain export can be limited to. They are the journal book's own
+    record types (journalBook.ts), under the same keys, so the two pickers say the same words.
+    A part with rows of its own and a date to place them by is a row here: care ticket 08 adds
+    its doses and its labs by adding one to PLAIN_AREAS below, and the picker lists whatever
+    the format being written can carry. */
+export type PlainArea = 'entries' | 'milestones' | 'sideEffects';
+
+/** A slice of the journal: both ends of the range inclusive, as epoch days, and the areas
+    whose rows are kept. What this leaves out leaves the file whole: a row outside the range
+    or in an area not named is not written at all.
+
+    Every serializer here takes it as an optional last argument, and none is the whole
+    journal exactly as it was written before this existed. Another screen asks for its slice
+    the same way: `journalCsv(snapshot.journal, naming, { range, areas: ['milestones'] })`, with
+    its own area added to PlainArea first. */
+export interface PlainScope {
+  range: { start: number; end: number };
+  areas: readonly PlainArea[];
 }
 
 /** RFC 4180 quoting: a field is quoted when it holds a delimiter, a quote
@@ -73,24 +95,113 @@ const entryRow = (entry: ArchiveEntry, columns: { key: string }[], tags: Map<str
   entry.note
 ];
 
-export function journalCsv(journal: ArchiveJournal, naming: PlainNaming): string {
-  const columns = dimensionColumns(journal, naming);
-  const tags = new Map(
-    journal.tagGroups.flatMap((g) => g.tags.map((t) => [t.id, t.builtIn ? naming.tagLabel(t.id) : t.label] as const))
-  );
-
-  const header = ['date', 'time', 'mood', ...columns.map((c) => c.header), 'tags', 'note'];
-  return [header, ...journal.entries.map((e) => entryRow(e, columns, tags))]
-    .map(csvRow)
-    .join('\n')
-    .concat('\n');
+/** One area's place in a plain export: the journal section its rows live in, the day each
+    row belongs to, and (when the area can be written as a CSV table) its columns. */
+interface AreaDef<K extends keyof ArchiveJournal> {
+  section: K;
+  day(row: ArchiveJournal[K][number]): number;
+  csv?: (rows: ArchiveJournal[K], journal: ArchiveJournal, naming: PlainNaming) => string[][];
 }
+
+const dayText = (day: number | null | undefined) => (day == null ? '' : dateInputValueFromEpochDay(day));
+
+const PLAIN_AREAS: { [A in PlainArea]: AreaDef<keyof ArchiveJournal> } = {
+  entries: {
+    section: 'entries',
+    day: (row) => (row as ArchiveEntry).epochDay,
+    csv: (rows, journal, naming) => {
+      const columns = dimensionColumns({ ...journal, entries: rows as ArchiveEntry[] }, naming);
+      const tags = new Map(
+        journal.tagGroups.flatMap((g) =>
+          g.tags.map((t) => [t.id, t.builtIn ? naming.tagLabel(t.id) : t.label] as const)
+        )
+      );
+      return [
+        ['date', 'time', 'mood', ...columns.map((c) => c.header), 'tags', 'note'],
+        ...(rows as ArchiveEntry[]).map((e) => entryRow(e, columns, tags))
+      ];
+    }
+  },
+  milestones: {
+    section: 'milestones',
+    day: (row) => (row as ArchiveJournal['milestones'][number]).epochDay,
+    csv: (rows) => [
+      ['date', 'name', 'description'],
+      ...(rows as ArchiveJournal['milestones']).map((x) => [dayText(x.epochDay), x.name, x.description ?? ''])
+    ]
+  },
+  sideEffects: {
+    section: 'sideEffects',
+    day: (row) => (row as ArchiveJournal['sideEffects'][number]).epochDay,
+    csv: (rows) => [
+      ['date', 'name', 'severity', 'resolved'],
+      ...(rows as ArchiveJournal['sideEffects']).map((x) => [
+        dayText(x.epochDay),
+        x.name,
+        x.severity === null ? '' : String(x.severity),
+        dayText(x.resolvedEpochDay)
+      ])
+    ]
+  }
+};
+
+/** The areas a CSV can carry, in the picker's order. */
+export const PLAIN_CSV_AREAS = (Object.keys(PLAIN_AREAS) as PlainArea[]).filter((a) => PLAIN_AREAS[a].csv);
+
+/** The rows of one area that a scope keeps, in the journal's own order. */
+function rowsIn<A extends PlainArea>(journal: ArchiveJournal, area: A, scope: PlainScope): ArchiveJournal[keyof ArchiveJournal] {
+  const def = PLAIN_AREAS[area];
+  const { start, end } = scope.range;
+  return (journal[def.section] as unknown[]).filter((row) => {
+    const day = def.day(row as never);
+    return day >= start && day <= end;
+  }) as ArchiveJournal[keyof ArchiveJournal];
+}
+
+/** How many rows a scope writes, per area, counted by the filter that writes them. The sheet
+    says this before anything is written. */
+export function plainScopeCounts(journal: ArchiveJournal, scope: PlainScope): Record<PlainArea, number> {
+  const counts = { entries: 0, milestones: 0, sideEffects: 0 };
+  for (const area of scope.areas) counts[area] = (rowsIn(journal, area, scope) as unknown[]).length;
+  return counts;
+}
+
+/** With no scope, the entries as one table: what this wrote before scopes. With one, a table
+    for each area it names; a single area is still just the table, and several are each
+    headed by their name and separated by an empty line. */
+export function journalCsv(journal: ArchiveJournal, naming: PlainNaming, scope?: PlainScope): string {
+  if (!scope) return csvText(PLAIN_AREAS.entries.csv!(journal.entries, journal, naming));
+
+  const tables = scope.areas
+    .filter((area) => PLAIN_AREAS[area].csv)
+    .map((area) => PLAIN_AREAS[area].csv!(rowsIn(journal, area, scope) as never, journal, naming));
+  if (tables.length === 1) return csvText(tables[0]);
+  return tables
+    .map((table, i) => csvText([[naming.areaName?.(scope.areas[i]) ?? scope.areas[i]], ...table]))
+    .join('\n');
+}
+
+const csvText = (rows: string[][]) => rows.map(csvRow).join('\n').concat('\n');
 
 /** The full structure, which is the archive's payload without the parts
     only the archive can carry: the photo files travel as bytes in an
     archive body (pack.ts) and cannot travel in a text file at all, so the
     entries name their photos here and that is all. The format version is
     the archive's, because the shape is the archive's. */
-export function journalJson(journal: ArchiveJournal, preferences: PortablePreferences): string {
-  return JSON.stringify({ formatVersion: ARCHIVE_FORMAT_VERSION, journal, preferences }, null, 2);
+export function journalJson(journal: ArchiveJournal, preferences: PortablePreferences, scope?: PlainScope): string {
+  if (!scope) return JSON.stringify({ formatVersion: ARCHIVE_FORMAT_VERSION, journal, preferences }, null, 2);
+  return JSON.stringify({ formatVersion: ARCHIVE_FORMAT_VERSION, journal: sliceOf(journal, scope) }, null, 2);
+}
+
+/** What a slice keeps besides its rows: the words an entry is read with. Dimensions, tags and
+    body regions are definitions, and an entry's numbers and ids mean nothing without them. Every other
+    section is rows, and is empty unless the scope names it. Settings are not rows and stay
+    home: a file for a clinician or a friend is not the place to put them. */
+const SLICE_KEEPS: readonly (keyof ArchiveJournal)[] = ['dimensions', 'tagGroups', 'bodyRegions'];
+
+function sliceOf(journal: ArchiveJournal, scope: PlainScope): ArchiveJournal {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(journal) as (keyof ArchiveJournal)[]) out[key] = SLICE_KEEPS.includes(key) ? journal[key] : [];
+  for (const area of scope.areas) out[PLAIN_AREAS[area].section] = rowsIn(journal, area, scope);
+  return out as unknown as ArchiveJournal;
 }

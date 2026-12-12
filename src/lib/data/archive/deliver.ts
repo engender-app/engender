@@ -26,6 +26,12 @@ export function exportFileName(extension: string, epochDay: number = todayEpochD
   return `backup-${dateInputValueFromEpochDay(epochDay)}${extension}`;
 }
 
+/** `journal-2026-01-18-to-2026-02-09.csv`: a slice of the journal is not a backup and must not
+    be mistaken for one in a folder of them, so it is named for what it covers. */
+export function sliceFileName(extension: string, range: { start: number; end: number }): string {
+  return `journal-${dateInputValueFromEpochDay(range.start)}-to-${dateInputValueFromEpochDay(range.end)}${extension}`;
+}
+
 /** A backup written into the backup folder: `backup-auto-`, then the date and a stamp to the
     second, so a second backup on the same day is a second file. Android's and the web
     build's backups are named alike. */
