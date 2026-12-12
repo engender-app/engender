@@ -44,9 +44,10 @@ export function backupIsStale(lastBackupAt: number | null, today: number = today
     two states, not two notices.
 
     A dismissal (epoch millis) holds either state back for BACKUP_NOTICE_RETURN_DAYS, then the
-    notice returns; dismissing it again holds it again. A dismissal from before the last
-    backup is void, and one stamped in the future (a clock set back) counts as expired, so
-    neither can silence the notice for good. `entryCount` is null until the count answers:
+    notice returns; dismissing it again holds it again. A dismissal stamped in the future (a
+    clock set back) counts as expired, so it cannot silence the notice for good. (A dismissal
+    from before the last backup needs no rule: the notice shows only with no backup or one
+    over 30 days old, and a dismissal that old has long expired.) `entryCount` is null until the count answers:
     nothing shows meanwhile. */
 export function backupNoticeKind(state: {
   lastBackupAt: number | null;
@@ -65,7 +66,6 @@ export function backupNoticeKind(state: {
     if (entryCount >= BACKUP_FIRST_NOTICE_ENTRIES || old) kind = 'first';
   }
   if (kind === null || dismissedAt === null) return kind;
-  if (lastBackupAt !== null && dismissedAt < lastBackupAt) return kind;
   const held = now - dismissedAt;
   return held >= 0 && held < BACKUP_NOTICE_RETURN_MS ? null : kind;
 }

@@ -157,12 +157,6 @@ for (const [name, lastBackupAt, extra] of [
   });
 }
 
-test('a dismissal older than the last backup holds nothing, so a stale notice dismissed once is not silent for the next stale spell', () => {
-  const backedUp = startOfDayTimestamp(today - BACKUP_STALE_DAYS - 1);
-  const state = { ...base, lastBackupAt: backedUp, entryCount: 20, firstEntryDay: today - 200 };
-  assert.equal(backupNoticeKind({ ...state, dismissedAt: backedUp - DAY }), 'stale');
-});
-
 test('a successful backup ends the first-backup notice for good', () => {
   const state = { ...base, entryCount: 20, firstEntryDay: today - 40 };
   assert.equal(backupNoticeKind({ ...state, dismissedAt: null }), 'first');
