@@ -11,6 +11,8 @@
   import { journalBookPartName } from '$lib/data/vocabulary/journalBookLabels';
   import type { PlainArea } from '$lib/data/archive/plain';
   import { crossfade, discloseOrFade, resize } from '$lib/motion/reveal';
+  import { crossfadeDuration, isReducedMotion } from '$lib/motion/tokens';
+  import type { TransitionConfig } from 'svelte/transition';
   import DatePicker from './DatePicker.svelte';
   import Field from './kit/Field.svelte';
   import ListCard from './kit/ListCard.svelte';
@@ -43,6 +45,13 @@
     range: { start: number; end: number } | null;
     format: 'csv' | 'json';
   } = $props();
+
+  /* The sentence swap is the app's crossfade; under reduced motion that helper cuts, and a
+     sentence replaced in one frame is a yank, so it keeps a fade of its own length. */
+  function sentence(node: Element, params?: unknown, options?: { direction?: 'in' | 'out' | 'both' }): TransitionConfig {
+    const config = crossfade(node, params, options) as TransitionConfig;
+    return isReducedMotion() ? { ...config, duration: crossfadeDuration() } : config;
+  }
 
   const keys = $derived(JOURNAL_BOOK_INCLUSION_KEYS.filter((k): k is PlainArea => (available as readonly string[]).includes(k)));
   const chosen = $derived(keys.filter((k) => areas[k]));
@@ -111,7 +120,7 @@
   <div use:resize role="status" class="plain-summary">
     {#key summary}
       {#if summary}
-        <p class="small" data-plain-summary in:crossfade|global out:crossfade|global>{summary}</p>
+        <p class="small" data-plain-summary in:sentence|global out:sentence|global>{summary}</p>
       {/if}
     {/key}
   </div>
