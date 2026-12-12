@@ -4905,6 +4905,42 @@ try {
   }
   await page.locator('[data-benchmark-delta]').waitFor();
 
+  /* A benchmark's note is read back: on its row, beside each side of a comparison, and it
+     can be edited. The fixture's third and fifth takes carry one. */
+  await page.getByRole('button', { name: 'Back to all benchmarks' }).click();
+  await page.waitForSelector('[data-voice-cell]');
+  await page.locator('[data-compare]').waitFor({ state: 'detached', timeout: 5000 });
+  const rowNotes = await page.locator('[data-benchmark-row-note]').allTextContents();
+  if (JSON.stringify(rowNotes) !== JSON.stringify(['After warming up', 'New phone, quiet room'])) {
+    throw new Error(`the compare tab's rows show the notes ${JSON.stringify(rowNotes)}`);
+  }
+  await picking.nth(2).locator('[aria-pressed]').click();
+  await picking.nth(4).locator('[aria-pressed]').click();
+  await page.locator('[data-compare]').click();
+  await page.waitForSelector('[data-benchmark-note]');
+  const sideNotes = await page.locator('[data-benchmark-note]').allTextContents();
+  if (JSON.stringify(sideNotes.map((text) => text.trim())) !== JSON.stringify(['After warming up', 'New phone, quiet room'])) {
+    throw new Error(`the comparison shows the notes ${JSON.stringify(sideNotes)} beside its sides`);
+  }
+  await page.locator('[data-benchmark-note="left"]').click();
+  await page.locator('[data-benchmark-note-input]').fill('After warming up, second try');
+  await page.locator('[data-benchmark-note-save]').click();
+  await page.waitForFunction(
+    () => [...document.querySelectorAll('[data-toast]')].some((t) => t.textContent.includes('Saved.')),
+    null,
+    { timeout: 5000 }
+  );
+  await page.waitForFunction(
+    () => document.querySelector('[data-benchmark-note="left"]')?.textContent.includes('second try'),
+    null,
+    { timeout: 5000 }
+  );
+  await page.goto(BASE + '/voice?tab=compare', { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-benchmark-row-note]');
+  if (!(await page.locator('[data-benchmark-row-note]').first().textContent()).includes('second try')) {
+    throw new Error('an edited benchmark note did not persist');
+  }
+
   /* The metric reference, a sheet over the voice screen rather than a screen of its own.
      Reached from a figure in the app, and there is no figure to press here: a benchmark
      needs a microphone this browser does not have, so the link itself is asserted in the

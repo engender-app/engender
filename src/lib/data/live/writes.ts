@@ -470,7 +470,7 @@ const OPERATIONS: { [Area in keyof Omit<Journal, JournalWideOperation>]: Classif
   // Unlike `voice`, this area owns its rows: a benchmark is not written
   // through the entry editor, so the save announces its own table.
   voiceBenchmarks: classify<Journal['voiceBenchmarks']>()({
-    writes: { saveBenchmark: ['voiceBenchmark'], deleteBenchmark: ['voiceBenchmark'] },
+    writes: { saveBenchmark: ['voiceBenchmark'], updateNote: ['voiceBenchmark'], deleteBenchmark: ['voiceBenchmark'] },
     reads: {
       getBenchmarks: ['voiceBenchmark'],
       getBenchmarksOnDay: ['voiceBenchmark'],
