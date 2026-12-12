@@ -1789,9 +1789,16 @@ try {
   await fresh('/compare');
   await page.locator('[data-compare-tag] [data-compare-tag-bar="a"]').first().click();
   await page.waitForSelector('[data-sheet] [data-insight-sheet-range]');
+  const rangeOfA = (await page.locator('[data-sheet] [data-insight-sheet-range]').textContent())?.trim();
   await page.keyboard.press('Escape');
   await page.waitForSelector('[data-sheet]', { state: 'detached' });
-  ok('a tag bar in Compare opens its entries');
+  await page.locator('[data-compare-tag] [data-compare-tag-bar="b"]').first().click();
+  await page.waitForSelector('[data-sheet] [data-insight-sheet-range]');
+  const rangeOfB = (await page.locator('[data-sheet] [data-insight-sheet-range]').textContent())?.trim();
+  if (!rangeOfA || !rangeOfB || rangeOfA === rangeOfB) throw new Error(`Compare's two sides opened one range: ${rangeOfA} / ${rangeOfB}`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-sheet]', { state: 'detached' });
+  ok('a tag bar in Compare opens its entries over its own side\'s range');
 
   await fresh('/wrapped/year');
   await page.locator('[data-chart-card="wrapped-insights"] [data-bar-row]').first().click();

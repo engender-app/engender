@@ -9,6 +9,7 @@
   import { handOverFilters } from '$lib/navigation/searchReturn';
   import EntryDays from './EntryDays.svelte';
   import Sheet from './Sheet.svelte';
+  import { disclose } from '$lib/motion/reveal';
 
   export interface TagEntriesTarget {
     id: string;
@@ -34,7 +35,11 @@
   let capped = $derived(entriesQuery.rows.length > INSIGHT_ENTRIES);
   let entries = $derived(entriesQuery.rows.slice(0, INSIGHT_ENTRIES));
 
-  const handOff = () => {
+  /* Only a plain press hands the filters over: a modified press opens
+     another tab, which would never take them, and a later Search here would
+     open on a tag nobody chose. */
+  const handOff = (event: MouseEvent) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (target) handOverFilters({ tagId: target.id, startEpochDay: target.start, endEpochDay: target.end });
   };
 </script>
@@ -44,14 +49,14 @@
     <h3>{target.label}</h3>
     <p class="reading-note" data-insight-sheet-range>{target.rangeLabel}</p>
     {#if capped}
-      <p class="reading-note" data-insight-sheet-capped>
+      <p class="reading-note" data-insight-sheet-capped transition:disclose>
         {m.insight_sheet_capped({ shown: String(INSIGHT_ENTRIES) })}
       </p>
     {/if}
     <!-- Days of entries, the drawing every list of entries uses (release). -->
     <EntryDays groups={entryDayGroups(entries)} />
     {#if capped}
-      <a class="btn btn-soft" href="/search" data-insight-sheet-search onclick={handOff}>
+      <a class="btn btn-soft" href="/search" data-insight-sheet-search transition:disclose onclick={handOff}>
         <span>{m.insight_sheet_see_all()}</span>
       </a>
     {/if}
