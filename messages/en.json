@@ -1411,6 +1411,7 @@
   "labs_preferred_units_title": "Preferred units",
   "labs_provider_label": "Lab (optional)",
   "labs_provider_placeholder": "e.g. Diagnostyka",
+  "labs_regimen_that_day": "Regimen on this day",
   "labs_result_aria": "Edit the {{analyte}} result: {{value}}, {{date}}",
   "labs_save": "Save result",
   "labs_time_label": "Draw time (optional)",

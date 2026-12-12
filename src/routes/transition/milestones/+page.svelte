@@ -3,14 +3,14 @@
   import { journalTextAutocomplete } from '$lib/platform';
   import SourceRecordHandoff from '$lib/components/SourceRecordHandoff.svelte';
   import { bootState } from '$lib/stores/boot.svelte';
-  import { withSourceReturn } from '$lib/navigation/sourceRecord';
+  import { reopeningReturnTo, withSourceReturn } from '$lib/navigation/sourceRecord';
   /* Open with the rail to show which milestones fall before and after today.
      Tapping a milestone on it opens its editor, where it is edited or deleted, and
      tapping an era opens the era's editor in place. The header's add control
      opens a sheet with all eight neutral templates in fixed order. */
   import { m } from '$lib/paraglide/messages';
   import { page } from '$app/state';
-  import { afterNavigate } from '$app/navigation';
+  import { afterNavigate, goto } from '$app/navigation';
   import DatePicker from '$lib/components/DatePicker.svelte';
   import EraSheet from '$lib/components/EraSheet.svelte';
   import { journal, liveList } from '$lib/data/live/journal.svelte';
@@ -154,6 +154,8 @@
     }
   };
   afterNavigate(({ type }) => { if (type !== 'popstate') restoredId = null; });
+  /* Opened from a roadmap goal: the arrow goes back to that goal's sheet. */
+  let reopenTo = $derived(reopeningReturnTo(page.url));
   let sourceId = $derived(restoredId ?? page.url.searchParams.get('edit'));
   let sourceMilestone = $derived(sorted.find((mi) => mi.id === sourceId));
 
@@ -231,7 +233,7 @@
 </script>
 
 <div class="screen">
-  <ScreenHeader title={m.milestones()} back="/more" subtitle={m.ms_intro()}>
+  <ScreenHeader title={m.milestones()} back={reopenTo ? () => void goto(reopenTo) : '/more'} subtitle={m.ms_intro()}>
     {#snippet actions()}
       <button class="icon-btn press" data-add aria-label={m.ms_add_heading()} onclick={openPicker}>
         <Icon name="plus" size={22} />

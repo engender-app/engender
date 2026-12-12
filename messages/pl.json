@@ -1445,6 +1445,7 @@
   "labs_preferred_units_title": "Preferowane jednostki",
   "labs_provider_label": "Laboratorium (opcjonalnie)",
   "labs_provider_placeholder": "np. Diagnostyka",
+  "labs_regimen_that_day": "Kuracja w tym dniu",
   "labs_result_aria": "Edytuj wynik ({{analyte}}): {{value}}, {{date}}",
   "labs_save": "Zapisz wynik",
   "labs_time_label": "Godzina pobrania (opcjonalnie)",

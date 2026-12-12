@@ -1,10 +1,10 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { page } from '$app/state';
-  import { afterNavigate } from '$app/navigation';
+  import { afterNavigate, goto } from '$app/navigation';
   import { m } from '$lib/paraglide/messages';
   import { smartBack } from '$lib/navigation/smart-back';
-  import { sourceReturnTo } from '$lib/navigation/sourceRecord';
+  import { reopeningReturnTo, sourceReturnTo } from '$lib/navigation/sourceRecord';
   import Notice from './kit/Notice.svelte';
 
   let { id, ready, found, onOpen }: {
@@ -21,7 +21,8 @@
   function returnToSource(event: MouseEvent) {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    smartBack(returnTo!);
+    if (reopeningReturnTo(page.url)) void goto(returnTo!);
+    else smartBack(returnTo!);
   }
 
   // Each destination resolves its own record. Consume only after a successful read.
