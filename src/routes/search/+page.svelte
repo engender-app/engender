@@ -587,14 +587,25 @@
 
         {#if popularTags.length}
           <p class="search-filter-label">{m.tags_label()}</p>
-          <div class="tag-row" role="group" aria-label={m.tags_label()}>
+        {/if}
+        <div class="tag-row" role="group" aria-label={m.tags_label()}>
+          <button
+            class="tag-chip press"
+            class:is-selected={starredOnly}
+            aria-pressed={starredOnly}
+            data-idle-starred-chip
+            onclick={() => (starredOnly = !starredOnly)}
+          >
+            {m.search_filter_starred()}
+          </button>
+          {#if popularTags.length}
             {#each popularTags as tag (tag.id)}
               <button class="tag-chip press" data-idle-tag-chip={tag.id} onclick={() => toggleTag(tag.id)}>
                 {tag.label}
               </button>
             {/each}
-          </div>
-        {/if}
+          {/if}
+        </div>
 
         {#if recentSearchList.length}
           <p class="search-filter-label">{m.search_recent_label()}</p>

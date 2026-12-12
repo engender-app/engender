@@ -14,6 +14,7 @@
   import { entryContainerName, opensHere, openEntryContainer } from '$lib/motion/container.svelte';
   import { page } from '$app/state';
   import { withListReturn } from '$lib/navigation/sourceRecord';
+  import { m } from '$lib/paraglide/messages';
   import type { EntryPresentationLabel } from '$lib/data/vocabulary/entryPresentation';
 
   let {
@@ -38,8 +39,9 @@
     /** Already resolved to labels by the caller: the vocabulary is what
         turns a built-in tag's key into a word, and it does it once. */
     tags?: string[];
-    /** Icon names for the media the entry holds - a photo, a recording, a
-        video note. */
+    /** Icon names for what the entry holds - a star, a photo, a recording, a
+        video note. The star carries a text alternative; it comes first, so the
+        rail's first-icon margin still lands on a drawn icon. */
     marks?: string[];
     /** The fluidity engine's presentation (ADR-0048), already resolved to a name and an ink colour by the
         caller - the same reason `tags` arrives as labels rather than ids.
@@ -88,7 +90,13 @@
     {/if}
     {#if tags?.length || marks?.length}
       <span class="kit-entry-meta">
-        {#each marks ?? [] as mark}<Icon name={mark} size={16} />{/each}
+        {#each marks ?? [] as mark}
+          {#if mark === 'star'}
+            <Icon name="star" size={16} cls="is-starred" /><span class="visually-hidden" data-entry-star>{m.entry_row_starred()}</span>
+          {:else}
+            <Icon name={mark} size={16} />
+          {/if}
+        {/each}
         {#each tags ?? [] as tag}<span class="kit-pill" data-entry-tag>{tag}</span>{/each}
       </span>
     {/if}

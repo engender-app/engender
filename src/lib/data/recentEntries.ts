@@ -81,12 +81,14 @@ export function recentDayMonths(groups: EntryDayGroup[]): RecentDayMonths {
   return { month, groups: withDividers };
 }
 
-/** Icon names for the media an entry carries, in the order a row draws them.
+/** Icon names for what an entry carries, in the order a row draws them: the
+    star when it is starred, then its media.
 
     A summary of a day has to say that an entry is a photo and four tags,
     or it makes that entry look like an empty one next to a note. */
 export function entryMarks(entry: Entry): string[] {
   return [
+    entry.starred ? 'star' : null,
     entry.photos?.length ? 'image' : null,
     entry.recordings?.length ? 'mic' : null,
     entry.videos?.length ? 'video' : null
