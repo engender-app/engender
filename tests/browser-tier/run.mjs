@@ -20,6 +20,7 @@ import { checkRadioGroup } from './radio-controls.mjs';
 import { entryContextualText } from './entry-contextual-text.mjs';
 import { focusSwaps } from './focus-swaps.mjs';
 import { trashRestore } from './trash-restore.mjs';
+import { settingsActions } from './settings-actions.mjs';
 import { focusArrival } from './focus-arrival.mjs';
 import { coldUnlock } from './cold-unlock.mjs';
 import { firstRunSetup } from './first-run-setup.mjs';
@@ -90,6 +91,10 @@ await block('named focus after content swaps', 36, async () => {
 await block('Trash restore admits one write, reports failure and collapses', 14, async () => {
   for (const motion of ['reduce', 'full'])
     for (const result of await trashRestore(browser, `http://localhost:${port}`, motion)) ok(`${motion}: ${result}`);
+});
+
+await block('Empty Trash, Reset appearance and Check for updates', 8, async () => {
+  for (const result of await settingsActions(browser, `http://localhost:${port}`)) ok(result);
 });
 
 await block('cold unlock focuses the arrived screen', 1, async () => {

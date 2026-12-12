@@ -1142,6 +1142,16 @@ emulation with Safari user agents, not Safari eviction proof or Apple hardware
 verification. Apple menu sources: [iPhone](https://support.apple.com/guide/iphone/iph42ab2f3a7/ios)
 and [macOS](https://support.apple.com/104996).
 
+### No Check for updates on Android
+
+`node tests/android-tier/update-row-absent.mjs <emulator-serial> <dev.engender.app.test.x> <output-dir>`
+drives a real isolated debug APK (never the release package) on an emulator. Build it with `npm run build`,
+`npx cap sync android` and `:app:assembleDebug` under an init script that sets `applicationId`, as the
+runner's isolated stages do. The probe completes setup in Unlocked mode, opens Settings > About, and
+searches Settings for "update", then for "aktualiz" after switching to Polish. It fails if the About row,
+the update answer or a search result for the row exists, and writes a screenshot per state.
+Checked against a mutant build with the guards removed, which fails on the About row.
+
 ### Android Back at lock and key gates
 
 `node tests/android-tier/lock-gate-back.mjs <serial> <isolated-package> pin|key <output.json>`

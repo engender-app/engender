@@ -264,6 +264,11 @@ beforeAll(async () => {
   )) as number;
   await drive('entries', 'deleteEntry', () => journal.entries.deleteEntry(purgedEntryId));
   await drive('entries', 'purgeEntry', () => journal.entries.purgeEntry(purgedEntryId));
+  const emptiedEntryId = (await drive('entries', 'upsertEntry', () =>
+    journal.entries.upsertEntry({ epochDay: 20003, mood: 2, attachPhotos: [photo('emptied entry')] })
+  )) as number;
+  await drive('entries', 'deleteEntry', () => journal.entries.deleteEntry(emptiedEntryId));
+  await drive('entries', 'purgeEntries', () => journal.entries.purgeEntries([emptiedEntryId]));
 
   // --- milestones -------------------------------------------------------
   const milestoneId = (await drive('milestones', 'upsertMilestone', () =>
