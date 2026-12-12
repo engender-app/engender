@@ -1600,6 +1600,8 @@
   "notif_wear_elapsed_title": "Wear time reminder",
   "ob_disguise_body": "Useful if someone unwanted might see your screen.",
   "ob_disguise_title": "Disguise the app as Notes?",
+  "ob_done_recovery_sub": "Opens your journal if you lose your usual way in.",
+  "ob_done_recovery_title": "Make a recovery key",
   "ob_done_title": "You’re all set",
   "ob_done_title_named": "You’re all set, {{name}}",
   "ob_features_body": "The everyday ones are already on. You can turn the rest on later in Settings.",

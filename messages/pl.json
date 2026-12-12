@@ -1644,6 +1644,8 @@
   "notif_wear_elapsed_title": "Przypomnienie o czasie noszenia",
   "ob_disguise_body": "Przydaje się, gdy ktoś niepożądany może zobaczyć twój ekran.",
   "ob_disguise_title": "Włączyć kamuflaż „Notatki”?",
+  "ob_done_recovery_sub": "Otwiera dziennik, jeśli stracisz zwykły sposób wejścia.",
+  "ob_done_recovery_title": "Zrób klucz odzyskiwania",
   "ob_done_title": "Wszystko gotowe",
   "ob_done_title_named": "Wszystko gotowe, {{name}}",
   "ob_features_body": "Te najczęściej używane są już włączone. Resztę włączysz później w Ustawieniach.",
