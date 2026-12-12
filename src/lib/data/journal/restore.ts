@@ -365,9 +365,15 @@ export async function verifyArchive(
   /** A typed password, or the derivation Android's scheduled backup packs with, so the
       saved password never reaches JS (pack.ts). */
   keyOrPassword: string | KeyDerivation,
-  onProgress?: (done: number, total: number) => void
+  onProgress?: (done: number, total: number) => void,
+  /** Called once the archive has decrypted and parsed, before the restore checks and the
+      photo drain. A caller that must tell "cannot be opened" from "opens, but would not
+      restore" reads it: the shared error types cannot, since a corrupt payload and a refused
+      row are both CorruptArchiveError. */
+  onOpened?: () => void
 ): Promise<void> {
   const { payload, files } = await openArchive(source, keyOrPassword);
+  onOpened?.();
   // Called for its refusals only: it throws on an unrestorable journal, and the result is not needed.
   restorableJournal(payload.journal);
 
