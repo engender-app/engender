@@ -40,7 +40,7 @@ export type SettingsSheet =
   | 'whatChanged';
 
 /** Controls that sit on the Settings page and have no sheet or page of their own. */
-export type SettingsJump = 'palette' | 'theme' | 'language' | 'appIcon';
+export type SettingsJump = 'palette' | 'theme' | 'language' | 'appIcon' | 'resetAppearance';
 
 export type SettingsTarget =
   | { href: string; external?: true }
@@ -48,7 +48,7 @@ export type SettingsTarget =
   | { jump: SettingsJump };
 
 /** Rows that are drawn only where the thing they set exists. */
-export type SettingsRequirement = 'native' | 'android' | 'notes';
+export type SettingsRequirement = 'native' | 'web' | 'android' | 'notes';
 
 export interface SettingsDestination {
   key: string;
@@ -67,6 +67,7 @@ export const SETTINGS_DESTINATIONS: readonly SettingsDestination[] = [
   { key: 'mood-colours', icon: 'mood', title: m.mood_colours, where: m.settings_appearance, keywords: m.settings_kw_mood_colours, target: { sheet: 'mood' } },
   { key: 'language', icon: 'globe', title: m.language, where: m.settings_appearance, keywords: m.settings_kw_language, target: { jump: 'language' } },
   { key: 'accessibility', icon: 'access', title: m.settings_accessibility_pack, where: m.settings_appearance, keywords: m.settings_kw_accessibility, target: { sheet: 'accessibility' } },
+  { key: 'reset-appearance', icon: 'repeat', title: m.settings_reset_appearance, where: m.settings_appearance, keywords: m.settings_kw_reset_appearance, target: { jump: 'resetAppearance' } },
 
   { key: 'scales', icon: 'scales', title: m.gender_scales, where: m.settings_tracking, keywords: m.settings_kw_scales, target: { sheet: 'scales' } },
   { key: 'dimension', icon: 'ruler', title: m.custom_dimension, where: m.settings_tracking, keywords: m.settings_kw_dimension, target: { href: '/settings/dimension' } },
@@ -94,6 +95,7 @@ export const SETTINGS_DESTINATIONS: readonly SettingsDestination[] = [
 
   { key: 'support', icon: 'heart', title: m.support_row, where: m.about, keywords: m.settings_kw_support, target: { href: 'https://engender.app/support', external: true } },
   { key: 'about', icon: 'info', title: m.about, where: m.about, keywords: m.settings_kw_about, target: { sheet: 'about' } },
+  { key: 'about-check-updates', icon: 'download', title: m.settings_check_updates, where: m.about, keywords: m.settings_kw_about_check_updates, target: { sheet: 'about' }, requires: 'web' },
   { key: 'about-licences', icon: 'note', title: m.licences_title, where: m.about, keywords: m.settings_kw_about_licences, target: { href: '/settings/licences' } },
   { key: 'about-report', icon: 'envelope', title: m.problem_report, where: m.about, keywords: m.settings_kw_about_report, target: { sheet: 'report' } },
   { key: 'about-what-changed', icon: 'sparkle', title: m.what_changed, where: m.about, keywords: m.settings_kw_about_what_changed, target: { sheet: 'whatChanged' }, requires: 'notes' }
@@ -107,7 +109,8 @@ export interface SettingsEnvironment {
 }
 
 export function settingsAvailable(destination: SettingsDestination, env: SettingsEnvironment): boolean {
-  return destination.requires ? env[destination.requires] : true;
+  if (!destination.requires) return true;
+  return destination.requires === 'web' ? !env.native : env[destination.requires];
 }
 
 /** The destinations whose title, area or keywords contain every word typed, in the current

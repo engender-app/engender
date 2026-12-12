@@ -28,6 +28,7 @@
   import ScaleChecklist from '$lib/components/ScaleChecklist.svelte';
   import FeatureVisibilityList from '$lib/components/FeatureVisibilityList.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
+  import CheckForUpdatesRow from '$lib/components/CheckForUpdatesRow.svelte';
   import ProblemReportSheet from '$lib/components/ProblemReportSheet.svelte';
   import { currentReportFacts } from '$lib/support/reportFacts';
   import type { ReportFacts } from '$lib/support/problemReport';
@@ -42,6 +43,8 @@
   import Notice from '$lib/components/kit/Notice.svelte';
   import { roleAt } from '$lib/theme/roles';
   import { findSettings, type SettingsDestination, type SettingsJump, type SettingsSheet } from '$lib/settings/registry';
+  import { appearanceDefaults, appearanceDiffers, readAppearance, writeAppearance, type AppearanceSnapshot } from '$lib/settings/resetAppearance';
+  import { toast } from '$lib/stores/toasts.svelte';
   import { bootState, resetApp } from '$lib/stores/boot.svelte';
   import { accessModeHasSecret } from '$lib/data/journal-access-mode';
   import { lockAfterSub } from '$lib/lock/lock-after-words';
@@ -84,7 +87,8 @@
     palette: '.palette-grid',
     theme: '[data-segmented="theme"]',
     language: '[data-segmented="language"]',
-    appIcon: '[data-launcher-icon-shape]'
+    appIcon: '[data-launcher-icon-shape]',
+    resetAppearance: '[data-reset-appearance]'
   };
   let pendingJump: SettingsJump | null = null;
   /* The disguise sheet belongs to its row, which is on screen only with the areas, so its
@@ -101,7 +105,7 @@
     const target = document.querySelector<HTMLElement>(JUMP_TARGET[jump]);
     if (!target) return;
     target.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
-    target.querySelector<HTMLElement>('[role="radio"][tabindex="0"], [role="radio"][aria-checked="true"], [role="radio"]')?.focus({ preventScroll: true });
+    (target.matches('button') ? target : target.querySelector<HTMLElement>('[role="radio"][tabindex="0"], [role="radio"][aria-checked="true"], [role="radio"]'))?.focus({ preventScroll: true });
   }
 
   function openFound(destination: SettingsDestination) {
@@ -293,6 +297,33 @@
 
   function pickPalette(key: string) {
     if (prefs.palette !== key || isAppearancePending('palette')) changePalette(() => { prefs.palette = key; });
+  }
+
+  /* Reset appearance. One change, so one bloom when the palette or the theme moves; the rest
+     (mood colours, the accessibility pack) land in the same frame. The toast carries the way
+     back for as long as the toast lives, and undoing says that it worked as well. */
+  function applyAppearance(next: AppearanceSnapshot) {
+    const commit = () => writeAppearance(prefs, next);
+    if (prefs.palette !== next.palette || prefs.theme !== next.theme) changePalette(commit);
+    else commit();
+  }
+
+  function resetAppearance() {
+    const before = readAppearance(prefs);
+    if (!appearanceDiffers(before)) {
+      toast(m.settings_reset_appearance_already(), { kind: 'saved' });
+      return;
+    }
+    applyAppearance(appearanceDefaults());
+    toast(m.settings_reset_appearance_done(), {
+      kind: 'saved',
+      actionLabel: m.delete_undo(),
+      duration: 8000,
+      onAction: () => {
+        applyAppearance(before);
+        toast(m.settings_reset_appearance_undone(), { kind: 'saved' });
+      }
+    });
   }
 
   function pickMoodPreset(key: string) {
@@ -509,6 +540,7 @@
       <ListRow key="accessibility" icon="access" title={m.settings_accessibility_pack()} subtitle={a11yOn || m.settings_row_off()} chevron={false} onclick={() => (a11ySheet = true)}>
         {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
       </ListRow>
+      <ListRow key="reset-appearance" icon="repeat" title={m.settings_reset_appearance()} chevron={false} onclick={resetAppearance} data-reset-appearance />
     </ListCard>
 
     <SectionHeading text={m.settings_tracking()} />
@@ -847,6 +879,8 @@
           <ListRow key="about-licences" icon="note" title={m.licences_title()} href="/settings/licences" data-about-link="licences" />
         </ListCard>
       </nav>
+
+      <CheckForUpdatesRow />
 
       <ListCard role="chrome">
         {#if hasNotes}

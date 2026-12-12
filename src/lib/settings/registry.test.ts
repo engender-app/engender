@@ -31,6 +31,7 @@ function inLocale<T>(locale: 'en' | 'pl', body: () => T): T {
 }
 
 const everything = { native: true, android: true, notes: true };
+const web = { native: false, android: false, notes: false };
 
 describe('every Settings destination is searchable', () => {
   it('has an entry for each route under /settings', () => {
@@ -53,7 +54,7 @@ describe('every Settings destination is searchable', () => {
   ]);
 
   it('has an entry for each row and control on the Settings page', () => {
-    const source = read('src/routes/settings/+page.svelte') + read('src/lib/components/DisguiseSetting.svelte');
+    const source = read('src/routes/settings/+page.svelte') + read('src/lib/components/DisguiseSetting.svelte') + read('src/lib/components/CheckForUpdatesRow.svelte');
     const rowKeys = [...source.matchAll(/\bkey="([a-z-]+)"/g)].map((match) => match[1]);
     expect(rowKeys).toContain('trash');
     const missing = rowKeys.filter((key) => !keys.has(key) && !NOT_DESTINATIONS.has(key));
@@ -108,10 +109,27 @@ describe('finding', () => {
 
   it('leaves out a row the platform does not draw', () => {
     inLocale('en', () => {
-      const web = { native: false, android: false, notes: false };
       expect(findSettings('reminders', web).map((d) => d.key)).not.toContain('reminders');
       expect(findSettings('reminders', everything).map((d) => d.key)).toContain('reminders');
       expect(findSettings('app icon', web).map((d) => d.key)).not.toContain('launcher-icon-shape');
+    });
+  });
+
+  it('lists Check for updates on the web and not in the installed app', () => {
+    inLocale('en', () => {
+      expect(findSettings('check for updates', web).map((d) => d.key)).toContain('about-check-updates');
+      expect(findSettings('check for updates', everything).map((d) => d.key)).not.toContain('about-check-updates');
+      expect(findSettings('new version', web).map((d) => d.key)).toContain('about-check-updates');
+    });
+  });
+
+  it('lists Reset appearance by its name and by what it resets', () => {
+    inLocale('en', () => {
+      expect(findSettings('reset appearance', everything).map((d) => d.key)[0]).toBe('reset-appearance');
+      expect(findSettings('defaults', web).map((d) => d.key)).toContain('reset-appearance');
+    });
+    inLocale('pl', () => {
+      expect(findSettings('domyslny wyglad', web).map((d) => d.key)).toContain('reset-appearance');
     });
   });
 });

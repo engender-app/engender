@@ -51,7 +51,7 @@
      action with no way back). Each purge gets its own line key so a second
      one crossfades over the first instead of swapping its words in place. */
   let purgeTarget = $state<{ id: number; epochDay: number } | null>(null);
-  let purged = $state<{ key: number; day: string } | null>(null);
+  let purged = $state<{ key: number; text: string } | null>(null);
   let resultLine = $state<HTMLElement>();
   const purging = deleter();
 
@@ -60,7 +60,25 @@
     if (!target) return;
     if (!(await purging.run(() => journal.entries.purgeEntry(target.id)))) return;
     purgeTarget = null;
-    purged = { key: (purged?.key ?? 0) + 1, day: dayOf(target.epochDay) };
+    purged = { key: (purged?.key ?? 0) + 1, text: m.trash_deleted_forever({ date: dayOf(target.epochDay) }) };
+    focusResult = true;
+  }
+
+  /* Empty Trash: Delete forever for everything the list shows. The sheet holds the ids it
+     counted, so the number in its question is the number it deletes, and an entry
+     trashed or restored after the sheet opened is neither counted nor taken
+     (purgeEntries re-checks inside its transaction). Nothing is written until the
+     confirm button. */
+  let emptyIds = $state<number[] | null>(null);
+  const emptying = deleter();
+
+  async function emptyTrash() {
+    const ids = emptyIds;
+    if (!ids) return;
+    let taken = 0;
+    if (!(await emptying.run(async () => { taken = await journal.entries.purgeEntries(ids); }))) return;
+    emptyIds = null;
+    purged = { key: (purged?.key ?? 0) + 1, text: m.trash_emptied({ count: taken }) };
     focusResult = true;
   }
 
@@ -82,7 +100,7 @@
     <div transition:collapse>
       <p class="notice notice-info trash-result" role="status" tabindex="-1" bind:this={resultLine} data-trash-purged>
         {#key purged.key}
-          <span transition:fade={{ duration: motionDuration('--dur-med') }}>{m.trash_deleted_forever({ date: purged.day })}</span>
+          <span transition:fade={{ duration: motionDuration('--dur-med') }}>{purged.text}</span>
         {/key}
       </p>
     </div>
@@ -131,6 +149,9 @@
             </div>
           {/each}
         </ListCard>
+        <button class="btn btn-danger trash-empty-all" data-empty-trash onclick={() => (emptyIds = trashed.map((entry) => entry.id))}>
+          <span>{m.trash_empty_all()}</span>
+        </button>
       </div>
     {/snippet}
     {#snippet empty()}
@@ -162,9 +183,30 @@
       purging.dismiss();
     }}
   />
+
+  <ConfirmDeleteSheet
+    open={emptyIds !== null}
+    title={m.trash_empty_all()}
+    question={emptyIds ? m.trash_empty_all_q({ count: emptyIds.length }) : ''}
+    hint={m.trash_empty_all_hint()}
+    confirmLabel={m.trash_delete_forever()}
+    cancelLabel={m.trash_delete_forever_keep()}
+    confirmAttrs={{ 'data-confirm-empty-trash': '' }}
+    busy={emptying.busy}
+    failed={emptying.failed}
+    onConfirm={emptyTrash}
+    onClosed={sheetClosed}
+    onCancel={() => {
+      emptyIds = null;
+      emptying.dismiss();
+    }}
+  />
 </div>
 
 <style>
+  .trash-empty-all {
+    margin-top: var(--space-4);
+  }
   .trash-result {
     display: grid;
     margin-bottom: var(--space-3);
