@@ -81,8 +81,9 @@ export function recentDayMonths(groups: EntryDayGroup[]): RecentDayMonths {
   return { month, groups: withDividers };
 }
 
-/** Icon names for what an entry carries, in the order a row draws them: the
-    star when it is starred, then its media.
+/** Icon names for what an entry carries: the star when it is starred, then its
+    media in the order a row draws them. A row draws the star beside the hour and
+    the media under the note (DayEntry).
 
     A summary of a day has to say that an entry is a photo and four tags,
     or it makes that entry look like an empty one next to a note. */

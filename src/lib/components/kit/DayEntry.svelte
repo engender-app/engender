@@ -40,8 +40,8 @@
         turns a built-in tag's key into a word, and it does it once. */
     tags?: string[];
     /** Icon names for what the entry holds - a star, a photo, a recording, a
-        video note. The star carries a text alternative; it comes first, so the
-        rail's first-icon margin still lands on a drawn icon. */
+        video note. The star is drawn on the head line with a text alternative; the
+        rest go on the line under the note. */
     marks?: string[];
     /** The fluidity engine's presentation (ADR-0048), already resolved to a name and an ink colour by the
         caller - the same reason `tags` arrives as labels rather than ids.
@@ -68,6 +68,11 @@
         (Home, on-this-day): nothing there changes. */
     marginNotes?: Snippet;
   } = $props();
+
+  /* The star is the entry's own property, so it sits on the head line beside the hour and
+     the presentation; the media marks stay on the line under the note. */
+  const starred = $derived(marks?.includes('star') ?? false);
+  const media = $derived((marks ?? []).filter((mark) => mark !== 'star'));
 </script>
 
 {#snippet body()}
@@ -83,20 +88,17 @@
       {#if presentation}
         <span class="kit-entry-presentation" data-entry-presentation style="color: {presentation.color}">{presentation.name}</span>
       {/if}
+      {#if starred}
+        <Icon name="star" size={14} cls="is-starred kit-entry-star" /><span class="visually-hidden" data-entry-star>{m.entry_row_starred()}</span>
+      {/if}
     </span>
     {#if title}<b class="kit-entry-title">{title}</b>{/if}
     {#if note}
       <p class="kit-entry-note" class:is-full={!clampNote} data-entry-note>{note}</p>
     {/if}
-    {#if tags?.length || marks?.length}
+    {#if tags?.length || media.length}
       <span class="kit-entry-meta">
-        {#each marks ?? [] as mark}
-          {#if mark === 'star'}
-            <Icon name="star" size={16} cls="is-starred" /><span class="visually-hidden" data-entry-star>{m.entry_row_starred()}</span>
-          {:else}
-            <Icon name={mark} size={16} />
-          {/if}
-        {/each}
+        {#each media as mark}<Icon name={mark} size={16} />{/each}
         {#each tags ?? [] as tag}<span class="kit-pill" data-entry-tag>{tag}</span>{/each}
       </span>
     {/if}
@@ -149,6 +151,15 @@
     margin: var(--row-pull) 0 var(--space-1);
     font-size: var(--text-xs);
     line-height: var(--row-line);
+  }
+
+  /* The star reads as a quiet figure like the hour: same ink, a hair smaller than the line,
+     level with the words' baseline. */
+  .kit-entry-head :global(.kit-entry-star) {
+    color: var(--text-2);
+    align-self: baseline;
+    position: relative;
+    top: 1px;
   }
 
   /* Two lines of the note, then an ellipsis. Here rather than in kit.css:

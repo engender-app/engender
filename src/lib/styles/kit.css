@@ -683,7 +683,7 @@ a.kit-entry:active {
 
 /* What the entry carries besides its words. One line, wrapping, at the
    smallest size the kit sets: the note is what is read and this is what is
-   glanced at. The marks come first because there are at most four of
+   glanced at. The media marks come first because there are at most three of
    them and they never wrap away from the note they belong to. */
 .kit-entry-meta {
   display: flex;
