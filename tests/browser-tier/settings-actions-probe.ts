@@ -25,7 +25,7 @@ f.journal.entries.purgeEntries = async (ids: number[]) => {
   return await purgeEntries(ids);
 };
 
-async function showTrash(count: number) {
+async function showTrash(count: number, motion: 'reduce' | 'full' = 'reduce') {
   await mounted?.remove();
   clearToasts();
   writes = [];
@@ -36,7 +36,7 @@ async function showTrash(count: number) {
     await f.journal.entries.deleteEntry(id);
     trashed.push(id);
   }
-  f.preferences!.a11yMotionReduce = true;
+  f.preferences!.a11yMotionReduce = motion === 'reduce';
   mounted = await mountScreen('/', f);
   await mounted.remove();
   bootState.accessMode = 'passphrase';
@@ -52,9 +52,40 @@ async function showSettings(overrides: Record<string, unknown> = {}) {
   mounted = await mountScreen('/settings', f);
 }
 
+/* Every animation frame until stop(): the box, opacity and clip of each element the selectors
+   name, by selector, so a frame in which something is in neither place or painted whole shows
+   up as a number. */
+let frames: unknown[] = [];
+let sampling = false;
+function sample(selectors: string[]) {
+  frames = [];
+  sampling = true;
+  const start = performance.now();
+  const read = () => {
+    if (!sampling) return;
+    const frame: Record<string, unknown> = { t: Math.round(performance.now() - start) };
+    for (const selector of selectors) {
+      const node = document.querySelector(selector);
+      if (!node) { frame[selector] = null; continue; }
+      const rect = node.getBoundingClientRect();
+      const style = getComputedStyle(node);
+      frame[selector] = { top: rect.top, height: rect.height, opacity: Number(style.opacity), clip: style.clipPath, text: (node.textContent ?? '').trim().slice(0, 40), all: [...document.querySelectorAll(selector)].map((n) => ({ o: Number(getComputedStyle(n).opacity), t: (n.textContent ?? '').trim().slice(0, 30) })) };
+    }
+    frames.push(frame);
+    requestAnimationFrame(read);
+  };
+  requestAnimationFrame(read);
+}
+function stop() {
+  sampling = false;
+  return frames;
+}
+
 Object.assign(window, {
   settingsActions: {
     showTrash,
+    sample,
+    stop,
     showSettings,
     /* Past the screen's arrival window. Settings runs a looping sun, so unlike Trash it never has
        nothing animating. */

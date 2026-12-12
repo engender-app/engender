@@ -511,7 +511,7 @@
           </span>
         </div>
       {/if}
-      <ListRow key="mood-colours" icon="mood" title={m.mood_colours()} subtitle={moodName} chevron={false} onclick={() => (moodSheet = true)}>
+      <ListRow key="mood-colours" icon="mood" title={m.mood_colours()} subtitle={moodName} fadeSwap chevron={false} onclick={() => (moodSheet = true)}>
         {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
       </ListRow>
       <!-- On the row, like the theme above it, rather than a row that opens a sheet holding
@@ -537,7 +537,7 @@
           />
         </span>
       </div>
-      <ListRow key="accessibility" icon="access" title={m.settings_accessibility_pack()} subtitle={a11yOn || m.settings_row_off()} chevron={false} onclick={() => (a11ySheet = true)}>
+      <ListRow key="accessibility" icon="access" title={m.settings_accessibility_pack()} subtitle={a11yOn || m.settings_row_off()} fadeSwap chevron={false} onclick={() => (a11ySheet = true)}>
         {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
       </ListRow>
       <ListRow key="reset-appearance" icon="repeat" title={m.settings_reset_appearance()} chevron={false} onclick={resetAppearance} data-reset-appearance />

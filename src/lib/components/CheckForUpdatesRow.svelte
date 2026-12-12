@@ -17,6 +17,7 @@
   import Notice from '$lib/components/kit/Notice.svelte';
   import Icon from '$lib/components/Icon.svelte';
 
+  const MIN_LOOK_MS = 500;
   let looking = $state(false);
   let applying = $state(false);
   /* What the last look found. Cleared when a look starts, so asking again with the same
@@ -28,7 +29,10 @@
     looking = true;
     result = null;
     try {
-      result = (await checkForNewerRelease()) ? 'ready' : 'current';
+      /* Held for half a second at least, so a check that answers at once still shows that it
+         looked, and asking twice with the same answer is not a screen that never changed. */
+      const [found] = await Promise.all([checkForNewerRelease(), new Promise((done) => setTimeout(done, MIN_LOOK_MS))]);
+      result = found ? 'ready' : 'current';
     } catch (error) {
       console.error('could not look for a newer release', error);
       result = 'failed';
@@ -48,8 +52,7 @@
     <ListRow
       key="about-check-updates"
       icon="download"
-      title={m.settings_check_updates()}
-      subtitle={looking && m.settings_check_updates_busy()}
+      title={looking ? m.settings_check_updates_busy() : m.settings_check_updates()}
       fadeSwap
       chevron={false}
       onclick={look}
