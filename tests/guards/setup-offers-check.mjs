@@ -97,8 +97,17 @@ try {
 
   await run('the recovery key row finishes setup and makes a key that opens the journal', async (page) => {
     await toDone(page, 'passphrase');
+    /* Today is never painted on the way: its root is looked for on every frame. */
+    await page.evaluate(() => {
+      window.__todayFrames = 0;
+      const look = () => { if (document.querySelector('[data-home-hello]')) window.__todayFrames++; window.__looking = requestAnimationFrame(look); };
+      look();
+    });
     await page.locator('[data-list-row="make-recovery-key"]').click();
     await page.waitForURL('**/settings/recovery-key');
+    await page.locator('[data-make-recovery-key]').waitFor();
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => { cancelAnimationFrame(window.__looking); return window.__todayFrames; }), 0, 'Today was painted between the tap and the key screen');
     await page.locator('[data-make-recovery-key]').click();
     await page.locator('#current-protection-secret').fill('first-test-password');
     await page.locator('[data-confirm-current-protection]').click();

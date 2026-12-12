@@ -701,9 +701,14 @@
         turnOnDisguise: () => setPreferenceDurably('disguise', true),
         leaveSetup: async () => {
           await finishHistory?.();
-          await replaceRoute(onboardingDestination());
-          /* An offer taken up opens on top of Today, so Back from it lands there. */
-          if (destination) await goto(destination);
+          if (destination) {
+            /* An offer taken up opens over Today, so Back from it lands there. Today is
+               put under it in history without being rendered: routing to it first painted
+               Today for three frames before the screen that was asked for. The entry keeps
+               its router state, so Back navigates to it as to any other. */
+            history.replaceState(history.state, '', onboardingDestination());
+            await goto(destination);
+          } else await replaceRoute(onboardingDestination());
         }
       });
     } catch (error) {
