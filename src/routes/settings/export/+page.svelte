@@ -438,6 +438,9 @@
             prefs.lastBackupAt = at;
             prefs.backupNoticeDismissed = false;
           },
+          recordVerified: (at) => {
+            prefs.lastVerifiedAt = at;
+          },
           watch: {
             signal: stop.signal,
             onProgress: (done, total) => {

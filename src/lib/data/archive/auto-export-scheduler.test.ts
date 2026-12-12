@@ -234,6 +234,24 @@ describe('auto-export scheduler', () => {
     expect(runNativeAutoExport).toHaveBeenCalledTimes(2);
   });
 
+  test('a scheduled backup that opened itself stamps last verified, unless the run was stopped', async () => {
+    let verified!: (at: number) => void;
+    let release!: () => void;
+    runNativeAutoExport.mockImplementationOnce((_source, deps) => {
+      verified = deps.recordVerified;
+      return new Promise((resolve) => { release = () => resolve({ outcome: 'cancelled' }); });
+    });
+    startAutoExportScheduler();
+    await flush();
+    verified(456);
+    expect(prefs.lastVerifiedAt).toBe(456);
+    const stopping = stopAutoExportScheduler();
+    verified(789);
+    expect(prefs.lastVerifiedAt).toBe(456);
+    release();
+    await stopping;
+  });
+
   test('a stopped snapshot never starts packing or posts a failure', async () => {
     let release!: () => void;
     snapshot.mockImplementationOnce(() => new Promise((resolve) => {
