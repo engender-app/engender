@@ -70,7 +70,7 @@
   import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
   import SaveBar from '$lib/components/SaveBar.svelte';
   import { roleAttrs } from '$lib/components/kit/role';
-  import { collapse, crossfade, disclose } from '$lib/motion/reveal';
+  import { collapse, crossfade, disclose, discloseOrFade } from '$lib/motion/reveal';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
 
@@ -398,7 +398,7 @@
             aria-label={m.vc_note_edit_aria({ date: fmtDay(benchmark.epochDay, { day: 'numeric', month: 'long', year: 'numeric' }) })}
             onclick={() => noteSheet?.edit(benchmark)}>
             {#if benchmark.note}
-              <span class="vc-note-text" transition:disclose={{ skip: leaving }}>{@render noteText(benchmark.note)}</span>
+              <span class="vc-note-text" transition:discloseOrFade>{@render noteText(benchmark.note)}</span>
             {/if}
             <Icon name="pencil" size={16} />
           </button>
@@ -567,7 +567,7 @@
                   <span class="kit-row-text">
                     <span class="kit-row-title">{fmtDay(b.epochDay, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                     {#if b.note}
-                      <span class="kit-row-sub vc-row-note" data-benchmark-row-note transition:disclose={{ skip: leaving }}>{@render noteText(b.note)}</span>
+                      <span class="kit-row-sub vc-row-note" data-benchmark-row-note transition:discloseOrFade>{@render noteText(b.note)}</span>
                     {/if}
                   </span>
                   <span class="kit-row-trail">
@@ -736,6 +736,7 @@
     overflow: hidden;
   }
   .vc-note-words { display: block; }
+  .vc-row-note .vc-note-words { overflow: hidden; text-overflow: ellipsis; }
 
   .vc-take {
     display: flex;
