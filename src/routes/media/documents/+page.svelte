@@ -38,7 +38,7 @@
   import type { DocumentFile } from '$lib/data/documents/accept';
   import { DOCUMENT_TARGET_SECTION_HEADING } from '$lib/data/vocabulary/documentTargetLabels';
   import type { JournalDocument } from '$lib/data/types';
-  import { claimPendingDocument, pickDocument } from '$lib/stores/documentPicking';
+  import { claimPendingDocument, pickDocument, type DocumentSource } from '$lib/stores/documentPicking';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
 
@@ -72,11 +72,11 @@
     });
   });
 
-  async function startImport() {
+  async function startImport(source: DocumentSource = 'file') {
     if (picking || record.editor || record.saving) return;
     picking = true;
     try {
-      const content = await pickDocument('document');
+      const content = await pickDocument('document', source);
       if (!content || !active) return;
       // Acquire before metadata, but compare against a draft without a file:
       // selected bytes are pending work even when every field is unchanged.
@@ -169,11 +169,21 @@
     {#snippet actions()}
       <button
         class="icon-btn press"
+        data-scan
+        aria-label={m.scan_a_document()}
+        disabled={picking || record.editor !== null || record.saving}
+        aria-busy={picking}
+        onclick={() => startImport('camera')}
+      >
+        <Icon name="camera" size={22} />
+      </button>
+      <button
+        class="icon-btn press"
         data-add
         aria-label={m.add_a_document()}
         disabled={picking || record.editor !== null || record.saving}
         aria-busy={picking}
-        onclick={startImport}
+        onclick={() => startImport()}
       >
         <Icon name="plus" size={22} />
       </button>
@@ -234,7 +244,7 @@
         role={roleAt(activeFlag.roles, 0)}
         title={m.documents_empty_title()}
         text={m.documents_empty_body()}
-        action={{ label: picking ? m.imp_running() : m.add_a_document(), primary: true, onclick: startImport }}
+        action={{ label: picking ? m.imp_running() : m.add_a_document(), primary: true, onclick: () => startImport() }}
       />
     {/snippet}
   </ReadGate>

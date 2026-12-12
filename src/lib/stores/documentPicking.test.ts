@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-const { pick, acceptDocumentFile, toast, androidPickedBytes, PickDeferredError, FakeUnsupportedImageError, FakeDocumentRefusedError } = vi.hoisted(() => {
+const { pick, cameraPick, cameraRecheck, FakeCameraDeniedError, acceptDocumentFile, toast, androidPickedBytes, PickDeferredError, FakeUnsupportedImageError, FakeDocumentRefusedError } = vi.hoisted(() => {
   class PickDeferredError extends Error {
     constructor(readonly tokens: string[]) {
       super('pick-deferred');
@@ -20,8 +20,12 @@ const { pick, acceptDocumentFile, toast, androidPickedBytes, PickDeferredError, 
       this.kind = kind;
     }
   }
+  class FakeCameraDeniedError extends Error {}
   return {
     pick: vi.fn(),
+    cameraPick: vi.fn(),
+    cameraRecheck: vi.fn(),
+    FakeCameraDeniedError,
     acceptDocumentFile: vi.fn(),
     toast: vi.fn(),
     androidPickedBytes: vi.fn(),
@@ -38,7 +42,8 @@ vi.mock('$lib/paraglide/messages', () => ({
     picker_failed: () => 'picker-failed',
     photo_heic: () => 'heic',
     document_too_large: () => 'too-large',
-    document_unsupported_file: () => 'unsupported'
+    document_unsupported_file: () => 'unsupported',
+    photo_camera_denied: () => 'camera-denied'
   }
 }));
 vi.mock('./toasts.svelte', () => ({ toast }));
@@ -52,6 +57,8 @@ vi.mock('../data/photos/normalize', () => ({
 vi.mock('./lock.svelte', () => ({ isSessionLocked: () => false }));
 vi.mock('../data/photos/picker', () => ({
   documentPicker: () => ({ pick }),
+  cameraPhotoPicker: () => ({ pick: cameraPick, recheck: cameraRecheck }),
+  CameraDeniedError: FakeCameraDeniedError,
   androidPickedBytes,
   PickDeferredError
 }));
@@ -138,6 +145,37 @@ describe('pickDocument', () => {
 
     expect(picked).toBeNull();
     expect(toast).toHaveBeenCalledWith('unsupported');
+  });
+});
+
+describe('pickDocument from the camera', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  test('one captured page is accepted as the one document, the file picker never opened', async () => {
+    cameraPick.mockResolvedValue([new Uint8Array([7, 7])]);
+    acceptDocumentFile.mockResolvedValue(ACCEPTED);
+
+    const picked = await pickDocument('document', 'camera');
+
+    expect(picked).toBe(ACCEPTED);
+    expect(acceptDocumentFile).toHaveBeenCalledWith(new Uint8Array([7, 7]));
+    expect(pick).not.toHaveBeenCalled();
+  });
+
+  test('is null without a toast when the camera is closed without a shot', async () => {
+    cameraPick.mockResolvedValue([]);
+
+    expect(await pickDocument('document', 'camera')).toBeNull();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  test('a refused camera permission toasts the message that says where to turn it on', async () => {
+    cameraPick.mockRejectedValue(new FakeCameraDeniedError('camera permission denied'));
+
+    expect(await pickDocument('document', 'camera')).toBeNull();
+    expect(toast).toHaveBeenCalledWith('camera-denied');
   });
 });
 
