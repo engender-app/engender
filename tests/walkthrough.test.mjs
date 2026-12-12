@@ -4907,12 +4907,13 @@ try {
 
   /* A benchmark's note is read back: on its row, beside each side of a comparison, and it
      can be edited. The fixture's third and fifth takes carry one. */
+  await page.getByRole('button', { name: 'Back to all benchmarks' }).click();
+  await page.waitForSelector('[data-voice-cell]');
+  await page.locator('[data-compare]').waitFor({ state: 'detached', timeout: 5000 });
   const rowNotes = await page.locator('[data-benchmark-row-note]').allTextContents();
   if (JSON.stringify(rowNotes) !== JSON.stringify(['After warming up', 'New phone, quiet room'])) {
     throw new Error(`the compare tab's rows show the notes ${JSON.stringify(rowNotes)}`);
   }
-  await page.getByRole('button', { name: 'Back to all benchmarks' }).click();
-  await page.waitForSelector('[data-voice-cell]');
   await picking.nth(2).locator('[aria-pressed]').click();
   await picking.nth(4).locator('[aria-pressed]').click();
   await page.locator('[data-compare]').click();
