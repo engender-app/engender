@@ -225,6 +225,16 @@ test('hits come back newest first, with the undated ones last', async () => {
   assert.deepEqual(await found(journal, 'zolc'), ['newer żółć', 'older żółć', 'undated żółć']);
 });
 
+test('oldest first reverses the dated hits and still leaves the undated ones last', async () => {
+  const { journal } = await journalWithBuiltIns();
+  await journal.milestones.upsertMilestone({ name: 'older żółć', epochDay: DAY - 5 });
+  await journal.milestones.upsertMilestone({ name: 'newer żółć', epochDay: DAY });
+  await journal.roadmap.addCustomGoal('undated żółć');
+
+  const answer = await journal.textSearch.search({ query: 'zolc', today: TODAY, limit: 30, oldestFirst: true });
+  assert.deepEqual(answer.hits.map((hit) => hit.value), ['older żółć', 'newer żółć', 'undated żółć']);
+});
+
 test('the date range narrows dated areas and leaves undated ones alone', async () => {
   const { journal } = await journalWithBuiltIns();
   await journal.milestones.upsertMilestone({ name: 'inside żółć', epochDay: DAY });

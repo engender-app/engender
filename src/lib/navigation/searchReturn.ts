@@ -16,6 +16,10 @@ export interface SearchSnapshot {
   endDate: string;
   hasNote: boolean;
   hasPhoto: boolean;
+  hasRecording: boolean;
+  hasVideo: boolean;
+  /** The order of the answer: oldest first rather than newest. */
+  oldestFirst: boolean;
   starredOnly: boolean;
   /** Mode, body-region and scale-range filters. */
   selectedPresentationIds: string[];
@@ -25,7 +29,7 @@ export interface SearchSnapshot {
 
 export const EMPTY_SEARCH: SearchSnapshot = {
   query: '', selectedTagIds: [], selectedMoods: [], startDate: '', endDate: '',
-  hasNote: false, hasPhoto: false, starredOnly: false,
+  hasNote: false, hasPhoto: false, hasRecording: false, hasVideo: false, oldestFirst: false, starredOnly: false,
   selectedPresentationIds: [], selectedRegions: [], scale: null
 };
 

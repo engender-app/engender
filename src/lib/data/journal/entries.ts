@@ -169,6 +169,11 @@ export interface EntrySearchFilters {
   endEpochDay?: number | null;
   hasNote?: boolean;
   hasPhoto?: boolean;
+  hasRecording?: boolean;
+  hasVideo?: boolean;
+  /** Oldest first rather than newest first. An order, not a filter: it narrows nothing, and
+      alone it still asks no question (searchMatches returns null for it). */
+  oldestFirst?: boolean;
   /** Starred entries only - the starred shelf's own
       query, reached from search. */
   starred?: boolean;
@@ -676,6 +681,12 @@ export function makeEntriesArea(
     if (filters.hasPhoto) {
       clauses.push('EXISTS (SELECT 1 FROM photo p WHERE p.entry_id = e.id)');
     }
+    if (filters.hasRecording) {
+      clauses.push('EXISTS (SELECT 1 FROM voice_recording r WHERE r.entry_id = e.id)');
+    }
+    if (filters.hasVideo) {
+      clauses.push('EXISTS (SELECT 1 FROM video_note v WHERE v.entry_id = e.id)');
+    }
     if (filters.starred) {
       clauses.push('e.starred = 1');
     }
@@ -1019,7 +1030,7 @@ export function makeEntriesArea(
       const rows = await driver.query<EntryRow>(
         `SELECT e.id, e.epoch_day, e.timestamp, e.mood, e.note, e.starred, e.presentation_uuid FROM entry e
          WHERE e.trashed_at IS NULL AND ${matches.where}
-         ORDER BY e.epoch_day DESC, e.timestamp DESC, e.id DESC
+         ORDER BY ${args.filters.oldestFirst ? 'e.epoch_day, e.timestamp, e.id' : 'e.epoch_day DESC, e.timestamp DESC, e.id DESC'}
          ${args.limit == null ? '' : 'LIMIT ?'}`,
         args.limit == null ? matches.params : [...matches.params, args.limit]
       );

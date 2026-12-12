@@ -112,3 +112,58 @@ export function matchWindow(text: string, query: string): MatchWindow | null {
     after: text.slice(end, to) + (to < text.length ? '…' : '')
   };
 }
+
+/** A stretch of a note, and whether the search matched it. */
+export interface ExcerptPart {
+  text: string;
+  marked: boolean;
+}
+
+/** The part of an entry's note that shows why it matched, with the matched words marked, or
+    null when no word of the note starts with a typed word - the entry matched through a tag
+    or through filters alone, and the row shows its note as it stands.
+
+    Matched the way the entry index matches (ftsMatchExpression): each typed word, folded,
+    against the start of each whole word of the note. Not one phrase, as matchWindow does
+    for the other areas, since an entry holding "coffee" and "marta" in different sentences
+    is a hit for "coffee marta". The window is taken round the first marked word, trimmed
+    inward to whole words, and every marked word inside it is marked.
+
+    Length-preserving folding lets a folded match slice the note as written, and the same
+    give-up applies where toLowerCase() changed the length (matchWindow's reasoning). */
+export function noteExcerpt(note: string, query: string): ExcerptPart[] | null {
+  const typed = foldText(query).match(TOKENS);
+  const folded = foldText(note);
+  if (!typed || folded.length !== note.length) return null;
+
+  const hits: [start: number, end: number][] = [];
+  for (const word of folded.matchAll(TOKENS)) {
+    if (typed.some((t) => word[0].startsWith(t))) hits.push([word.index, word.index + word[0].length]);
+  }
+  if (hits.length === 0) return null;
+
+  let from = Math.max(0, hits[0][0] - BEFORE_CHARS);
+  let to = Math.min(note.length, hits[0][1] + AFTER_CHARS);
+  // Begin after the first space and end before the last one, so the clip never cuts a word.
+  if (from > 0) {
+    const space = note.indexOf(' ', from);
+    if (space >= 0 && space < hits[0][0]) from = space + 1;
+  }
+  if (to < note.length) {
+    const space = note.lastIndexOf(' ', to);
+    if (space >= hits[0][1]) to = space;
+  }
+
+  const parts: ExcerptPart[] = [];
+  let at = from;
+  for (const [start, end] of hits) {
+    if (start < from || end > to) continue;
+    if (start > at) parts.push({ text: note.slice(at, start), marked: false });
+    parts.push({ text: note.slice(start, end), marked: true });
+    at = end;
+  }
+  if (at < to) parts.push({ text: note.slice(at, to), marked: false });
+  if (from > 0) parts.unshift({ text: '…', marked: false });
+  if (to < note.length) parts.push({ text: '…', marked: false });
+  return parts;
+}
