@@ -394,6 +394,7 @@ const OPERATIONS: { [Area in keyof Omit<Journal, JournalWideOperation>]: Classif
       attach: ['photo', 'entry', 'milestone'],
       remove: ['photo', 'entry', 'milestone'],
       setStarred: ['photo', 'entry', 'milestone'],
+      setStarredMany: ['photo', 'entry', 'milestone'],
       // Changes which day the photo itself reads as, which both
       // reads below fold into what they hand an entry or milestone.
       setEpochDayOverride: ['photo', 'entry', 'milestone']

@@ -3,7 +3,7 @@
    belong to Progress. Show the source in the visible label and
    accessible name (ADR-0012). journal/photoLibrary.ts does the reads. */
 
-import { localDateFromEpochDay } from '../epochDay';
+import { dateInputValueFromEpochDay, localDateFromEpochDay } from '../epochDay';
 import type { Journal } from '../journal/journal';
 
 /** Which table a photograph came from. `entry` and `milestone` are the two
@@ -163,4 +163,32 @@ export function deleteFromOwner(journal: Journal, photo: LibraryPhoto): Promise<
     case 'video':
       return Promise.reject(new Error('a video note is deleted in its entry, not from the library'));
   }
+}
+
+/** Whether the photograph carries the star flag. Only the `photo` table has the column, so
+    entry and milestone photographs are the starrable ones. */
+export function libraryStarrable(photo: LibraryPhoto): boolean {
+  return photo.source === 'entry' || photo.source === 'milestone';
+}
+
+/** What one press of the bar's star does to a selection: the starrable photographs among
+    them, and the state to put them in. Stars them all unless every one is already starred,
+    in which case it takes the star off. Null when none of them can be starred. */
+export function starPlan(selected: LibraryPhoto[]): { ids: string[]; starred: boolean } | null {
+  const starrable = selected.filter(libraryStarrable);
+  if (!starrable.length) return null;
+  return { ids: starrable.map((photo) => photo.id), starred: !starrable.every((photo) => photo.starred) };
+}
+
+/** `photo-2026-08-11.jpg`, and `photo-2026-08-11-2.jpg` for the next one of the same day,
+    so a share of several keeps every file apart. Named for the day alone: the stored name is
+    a random id and says nothing a person would want to find a file by. */
+export function shareFileNames(photos: LibraryPhoto[]): string[] {
+  const seen = new Map<string, number>();
+  return photos.map((photo) => {
+    const day = dateInputValueFromEpochDay(photo.epochDay);
+    const n = (seen.get(day) ?? 0) + 1;
+    seen.set(day, n);
+    return n === 1 ? `photo-${day}.jpg` : `photo-${day}-${n}.jpg`;
+  });
 }
