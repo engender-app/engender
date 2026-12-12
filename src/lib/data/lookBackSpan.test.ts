@@ -17,6 +17,7 @@ import {
   snapDay,
   grainAt,
   spanRangeQuery,
+  stretchPresets,
   surgeryMarks,
   yearTicks
 } from './lookBackSpan';
@@ -384,5 +385,35 @@ describe('yearTicks: extreme rails stay bounded', () => {
   it('copes with a start day that is not a date at all', () => {
     expect(yearTicks(-1e300, 20500)).toEqual([]);
     expect(yearTicks(Number.NaN, 20500)).toEqual([]);
+  });
+});
+
+describe('stretchPresets: the common stretches, ending today', () => {
+  const day = (y: number, mo: number, d: number) => Math.floor(Date.UTC(y, mo, d) / 86400000);
+  const NOW = day(2026, 11, 12);
+  const RAIL = day(2020, 2, 3);
+  const spans = (railStart: number) => Object.fromEntries(stretchPresets(railStart, NOW).map((p) => [p.key, p.span]));
+
+  it('names the last 30 days, the last 90 days, this year and everything', () => {
+    const got = spans(RAIL);
+    expect(got.d30).toEqual({ start: NOW - 29, end: NOW });
+    expect(got.d90).toEqual({ start: NOW - 89, end: NOW });
+    expect(got.year).toEqual({ start: day(2026, 0, 1), end: NOW });
+    expect(got.all).toEqual({ start: RAIL, end: NOW });
+  });
+
+  it('keeps the 30-day stretch the door opens on', () => {
+    expect(spans(RAIL).d30).toEqual(defaultSpan(RAIL, NOW));
+  });
+
+  it('never reaches before the rail, and drops a stretch the next one repeats', () => {
+    const start = NOW - 50;
+    expect(stretchPresets(start, NOW).map((p) => p.key)).toEqual(['d30', 'all']);
+    expect(spans(start).all).toEqual({ start, end: NOW });
+  });
+
+  it('offers nothing to choose between on a rail no longer than 30 days', () => {
+    expect(stretchPresets(NOW - 10, NOW)).toEqual([]);
+    expect(stretchPresets(NOW, NOW)).toEqual([]);
   });
 });
