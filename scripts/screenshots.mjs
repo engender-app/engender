@@ -18,7 +18,10 @@ import { pathToFileURL } from 'node:url';
 
 /** Everything a screenshot is drawn from: the app and its build, and the
     capture scripts with what they import. A change under any of these makes
-    the committed shots stale. */
+    the committed shots stale. package.json and package-lock.json are left
+    out on purpose: every Dependabot bump touches them and Dependabot cannot
+    reshoot, so its PRs would never pass. A bump that changes pixels on its
+    own reaches the shots at the next reshoot a source change forces. */
 export const SCREENSHOT_INPUTS = [
   'src',
   'static',
@@ -29,8 +32,6 @@ export const SCREENSHOT_INPUTS = [
   'messages/pl.json',
   'project.inlang',
   'brand',
-  'package.json',
-  'package-lock.json',
   'svelte.config.js',
   'vite.config.ts',
   'capacitor.config.ts',

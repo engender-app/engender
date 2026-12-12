@@ -50,6 +50,10 @@ explains what the record must hold for each kind of release.
 
 ## Dependency bumps
 
+An npm bump needs no reshoot: the screenshot lock leaves out `package.json` and
+`package-lock.json`, so a Dependabot PR runs the full checks as it is. If a bump
+changes how the app looks, the browser tier is where it shows.
+
 Two pins carry checksums, so a bump is not done until they are regenerated.
 
 Gradle: `android/gradle/verification-metadata.xml` holds a sha256 for every

@@ -74,6 +74,13 @@ describe('screenshots.lock', () => {
     expect(staleInputs(parseLock(formatLock(before)), inputDigests(repo))).toEqual(['messages/pl.json']);
   });
 
+  it('does not go stale on a dependency bump alone, so a Dependabot PR passes without a reshoot', () => {
+    freshRepo();
+    const before = inputDigests(repo);
+    commit({ 'package.json': '{"devDependencies":{"svelte":"6"}}', 'package-lock.json': '{"lockfileVersion":3}' });
+    expect(staleInputs(parseLock(formatLock(before)), inputDigests(repo))).toEqual([]);
+  });
+
   it('names the input that changed', () => {
     freshRepo();
     const before = inputDigests(repo);
