@@ -68,7 +68,7 @@ describe('screenshots.lock', () => {
       .toEqual(locales.map((locale) => `messages/${locale}.json`));
     freshRepo();
     const before = inputDigests(repo);
-    commit({ 'messages/lexicon.json': '{}', 'messages/glossary/de.tbx': '<martif/>', 'messages/de.json': '{}' });
+    commit({ 'messages/glossary/de.tbx': '<martif/>', 'messages/de.json': '{}' });
     expect(staleInputs(parseLock(formatLock(before)), inputDigests(repo))).toEqual([]);
     commit({ 'messages/pl.json': '{}' });
     expect(staleInputs(parseLock(formatLock(before)), inputDigests(repo))).toEqual(['messages/pl.json']);

@@ -23,8 +23,8 @@ export const SCREENSHOT_INPUTS = [
   'src',
   'static',
   // The catalogues the build compiles, one per locale in project.inlang. The
-  // lexicon, the glossary and a language Weblate has started but the app
-  // does not ship yet draw nothing.
+  // glossary and a language Weblate has started but the app does not ship yet
+  // draw nothing.
   'messages/en.json',
   'messages/pl.json',
   'project.inlang',

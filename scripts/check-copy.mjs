@@ -193,7 +193,7 @@ export function collectReferenceSites(files) {
   return sites;
 }
 
-/** The same shipped-source list for the CLI and the local strings page.
+/** The shipped source files whose calls count as using a key.
  * @param {string} root @returns {string[]} */
 export function copySourceFiles(root = process.cwd()) {
   return execFileSync('git', ['ls-files', '-z', 'src'], { cwd: root, encoding: 'utf8' })
@@ -220,7 +220,7 @@ function deadKeyFindings(catalogue, referenced, allowList) {
     .map((key) => ({ key, message: `${key} is in the catalogues but nothing calls m.${key} or messages.${key}` }));
 }
 
-/** Row findings shared by check:copy and the strings page.
+/** Per-key findings: missing in one language, gendering the reader, or uncalled.
  * @param {Record<string, unknown>} en @param {Record<string, unknown>} pl
  * @param {Set<string>} referenced @returns {{ key: string, message: string }[]} */
 export function catalogueFindings(en, pl, referenced) {
@@ -229,35 +229,6 @@ export function catalogueFindings(en, pl, referenced) {
     ...genderedReaderFindings(pl),
     ...deadKeyFindings({ ...en, ...pl }, referenced, DEAD_ALLOW)
   ];
-}
-
-/**
- * Entries of messages/copy-coverage-50.json that point at nothing: a message the
- * catalogue no longer has, or a source file that is gone or no longer names
- * the key. The file only feeds the strings page, so a stale entry misleads
- * a reader and nothing else, which is why it is easy to leave behind.
- *
- * @param {Record<string, { sources?: string[] }>} coverage
- * @param {Record<string, unknown>} catalogue
- * @param {(file: string) => string | null} readSource null when the file does not exist
- * @returns {string[]}
- */
-export function coverageProblems(coverage, catalogue, readSource) {
-  /** @type {string[]} */
-  const problems = [];
-  const keys = new Set(messageKeys(catalogue));
-  for (const [key, entry] of Object.entries(coverage)) {
-    if (!keys.has(key)) {
-      problems.push(`copy-coverage-50.json lists ${key}, which messages/en.json no longer has`);
-      continue;
-    }
-    for (const file of entry.sources ?? []) {
-      const text = readSource(file);
-      if (text === null) problems.push(`copy-coverage-50.json: ${key} names ${file}, which does not exist`);
-      else if (!new RegExp(`\\b${key}\\b`).test(text)) problems.push(`copy-coverage-50.json: ${key} names ${file}, which does not use it`);
-    }
-  }
-  return problems;
 }
 
 /**
@@ -394,9 +365,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const problems = [
     ...catalogueOrderProblems(Object.fromEntries(CATALOGUES.map((file) => [file, readFileSync(file, 'utf8')]))),
     ...ratchetProblems(counts, readBaseline()),
-    ...catalogueFindings(enCatalogue, plCatalogue, referenced).map(({ message }) => message),
-    ...coverageProblems(JSON.parse(readFileSync('messages/copy-coverage-50.json', 'utf8')), enCatalogue,
-      (file) => existsSync(file) ? readFileSync(file, 'utf8') : null)
+    ...catalogueFindings(enCatalogue, plCatalogue, referenced).map(({ message }) => message)
   ];
 
   for (const problem of problems) console.log('FAIL', problem);
@@ -412,6 +381,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       `${UNSCANNED.size} file(s) not scanned)`
   );
   console.log('PASS no Polish string genders the reader');
-  console.log('PASS copy-coverage-50.json names only live keys and sources');
   console.log(`PASS no catalogue key sits with no caller (${referenced.size} referenced, ${DEAD_ALLOW.size} allow-listed)`);
 }

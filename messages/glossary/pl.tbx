@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <martif type="TBX" xml:lang="en">
   <martifHeader>
-    <fileDesc><sourceDesc><p>Generated from messages/lexicon.json by scripts/glossary.mjs. Change the lexicon, not this file.</p></sourceDesc></fileDesc>
+    <fileDesc><sourceDesc><p>engender glossary, English to Polish. Weblate keeps it and the other languages beside it.</p></sourceDesc></fileDesc>
   </martifHeader>
   <text>
     <body>
