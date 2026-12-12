@@ -42,8 +42,8 @@
      handle while editing) opens its own width instead of cutting in and reflowing the title in
      one frame; reduced motion keeps a crossfade of it. */
   const actionMotion = (node: Element) => (isReducedMotion() ? fadeOnly(crossfadeDuration()) : discloseWidth(node));
-  const actionLabel = { call: m.comfort_list_call, text: m.comfort_list_text, open: m.comfort_list_open };
-  const actionIcon = { call: 'call', text: 'message', open: 'external' } as const;
+  const actionLabel = { call: m.comfort_list_call, text: m.comfort_list_text, email: m.comfort_list_email, open: m.comfort_list_open };
+  const actionIcon = { call: 'call', text: 'message', email: 'mail', open: 'external' } as const;
 
   /* Reordering and removing are a state of the whole list, not of a row: a long press on any
      entry (or the context-menu key, Shift+F10, or the hidden button for a screen reader)

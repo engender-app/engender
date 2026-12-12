@@ -27,6 +27,7 @@
   import { RESOURCES_REVIEWED_ON, resourcesFor, type ResourceRegion } from '$lib/resources/directory';
   import { crossfade, resize } from '$lib/motion/reveal';
   import { crossfadeDuration, fadeOnly } from '$lib/motion/tokens';
+  import { telUri } from '$lib/resources/comfortAction';
   import { resourceDescription, resourceHours } from '$lib/resources/labels';
 
   const GROUPS: { region: ResourceRegion; title: () => string }[] = [
@@ -46,7 +47,6 @@
 
   /* A tel: URI takes no spaces, but the number on screen keeps them: one is
      for the dialler and one is for a person reading it off to someone. */
-  const dial = (phone: string) => `tel:${phone.replaceAll(' ', '')}`;
 
   /* The host alone, which is what a person recognizes and what fits a phone
      column. The full address is still where the link goes. */
@@ -92,7 +92,7 @@
                     <!-- The number is the one thing to press, at full width.
                          No icon: icons.ts has no phone glyph, and a number
                          reads as a number. -->
-                    <a class="btn btn-soft resource-call" href={dial(resource.phone)} aria-label={m.resources_call({ name: resource.name, phone: resource.phone })}>
+                    <a class="btn btn-soft resource-call" href={telUri(resource.phone)} aria-label={m.resources_call({ name: resource.name, phone: resource.phone })}>
                       {resource.phone}
                     </a>
                   {/if}
