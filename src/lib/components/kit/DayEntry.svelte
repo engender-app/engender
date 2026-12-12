@@ -214,13 +214,13 @@
     position: relative;
   }
 
-  /* A word the search matched: ink as the ground and the page as the type, the smallest ink
-     block, so the match reads in every palette without a colour of its own and at the
-     contrast the text already holds against the page. */
+  /* A word the search matched: a soft block of the area's own colour behind it, the word
+     itself left in normal ink so it keeps the text's contrast (11.6:1 on trans light, 8.1:1
+     on dark). The padding and the negative margin cancel, so the line's metrics do not move. */
   .kit-entry-hit {
-    background: var(--text);
-    color: var(--bg);
-    border-radius: 2px;
+    background: color-mix(in srgb, var(--role-c) 30%, transparent);
+    color: inherit;
+    border-radius: 3px;
     padding: 0 2px;
     margin: 0 -2px;
     -webkit-box-decoration-break: clone;
