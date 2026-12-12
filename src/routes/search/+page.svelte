@@ -747,6 +747,12 @@
          and the dates are the one filter that reaches further. -->
     <p class="search-hint" data-search-scope>{m.search_filters_entries_only()}</p>
 
+    <p class="search-filter-label" id="search-filter-dates-label">{m.search_filter_dates_label()}</p>
+    <div class="search-filter-dates" role="group" aria-labelledby="search-filter-dates-label">
+      <DatePicker id="search-filter-start" max={dayRangeStartMax(endDate)} bind:value={startDate} ariaLabel={m.search_filter_start_label()} data-filter-start />
+      <DatePicker id="search-filter-end" min={dayRangeEndMin(startDate)} max={todayInput} bind:value={endDate} ariaLabel={m.search_filter_end_label()} data-filter-end />
+    </div>
+
     <p class="search-filter-label">{m.tags_label()}</p>
     <TagPicker groups={vocabulary.tagGroups} selected={selectedTagIds} onChange={(next) => (selectedTagIds = next)} />
 
@@ -828,13 +834,6 @@
         </div>
       {/if}
     {/if}
-
-    <div class="search-filter-dates">
-      <label for="search-filter-start">{m.search_filter_start_label()}</label>
-      <DatePicker id="search-filter-start" max={dayRangeStartMax(endDate)} bind:value={startDate} ariaLabel={m.search_filter_start_label()} data-filter-start />
-      <label for="search-filter-end">{m.search_filter_end_label()}</label>
-      <DatePicker id="search-filter-end" min={dayRangeEndMin(startDate)} max={todayInput} bind:value={endDate} ariaLabel={m.search_filter_end_label()} data-filter-end />
-    </div>
 
     <div class="tag-row" role="group" aria-label={m.search_filters()}>
       <button

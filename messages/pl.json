@@ -2550,6 +2550,7 @@
   "search_area_felt_sense": "Odczucia",
   "search_elsewhere_heading": "Poza wpisami",
   "search_entries_heading": "Wpisy",
+  "search_filter_dates_label": "Daty",
   "search_filter_end_chip": "Do: {{date}}",
   "search_filter_end_label": "Do dnia",
   "search_filter_has_note": "Z notatką",

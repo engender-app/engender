@@ -2482,6 +2482,7 @@
   "search_area_felt_sense": "Felt sense",
   "search_elsewhere_heading": "Elsewhere in the journal",
   "search_entries_heading": "Entries",
+  "search_filter_dates_label": "Dates",
   "search_filter_end_chip": "To: {{date}}",
   "search_filter_end_label": "To day",
   "search_filter_has_note": "Has note",
