@@ -354,10 +354,11 @@
   </div>
 
   <!-- The count is announced rather than seen: a live region in the document before its
-       content changes, so the change is read out. -->
+       content changes, so the change is read out. With nothing found the notice says it, so
+       the line is then only for the reader that cannot see it. -->
   <p class="settings-count" aria-live="polite">
     {#if searching}
-      <span class="settings-count-line" transition:disclose={{ skip: leaving }}>{m.results_count({ count: found.length })}</span>
+      <span class="settings-count-line" class:visually-hidden={!found.length} transition:disclose={{ skip: leaving }}>{m.results_count({ count: found.length })}</span>
     {/if}
   </p>
 
