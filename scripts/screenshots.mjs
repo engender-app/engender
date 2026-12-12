@@ -22,7 +22,11 @@ import { pathToFileURL } from 'node:url';
 export const SCREENSHOT_INPUTS = [
   'src',
   'static',
-  'messages',
+  // The catalogues the build compiles, one per locale in project.inlang. The
+  // glossary and a language Weblate has started but the app does not ship yet
+  // draw nothing.
+  'messages/en.json',
+  'messages/pl.json',
   'project.inlang',
   'brand',
   'package.json',
