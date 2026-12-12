@@ -64,6 +64,7 @@ vi.mock('../data/photos/picker', () => ({
 }));
 
 import { claimPendingDocument, pickDocument } from './documentPicking';
+import { PhotoTooLargeError } from '../data/photos/limits';
 import { dropPending } from './pendingPick';
 
 const ACCEPTED = { pdfBytes: new Uint8Array([1]), thumb: null };
@@ -176,6 +177,16 @@ describe('pickDocument from the camera', () => {
 
     expect(await pickDocument('document', 'camera')).toBeNull();
     expect(toast).toHaveBeenCalledWith('camera-denied');
+  });
+});
+
+describe('pickDocument from the camera, oversized', () => {
+  test('a shot over the photo ceiling toasts the too-large message', async () => {
+    vi.resetAllMocks();
+    cameraPick.mockRejectedValue(new PhotoTooLargeError());
+
+    expect(await pickDocument('document', 'camera')).toBeNull();
+    expect(toast).toHaveBeenCalledWith('too-large');
   });
 });
 

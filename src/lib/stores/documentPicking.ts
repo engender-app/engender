@@ -23,8 +23,8 @@ import { UnsupportedImageError } from '../data/photos/normalize';
 import { toast } from './toasts.svelte';
 
 const picker = documentPicker({ deferIf: isSessionLocked });
-/* A paper page, photographed: the lab import's camera path (cameraPhotoPicker), one shot
-   at a time, so it is still one file for ADR-0065. */
+/* A paper page, photographed: the same camera as photos and the lab photo import
+   (cameraPhotoPicker), one shot at a time, so it is still one file for ADR-0065. */
 const camera = cameraPhotoPicker({ deferIf: isSessionLocked });
 
 export type DocumentSource = 'file' | 'camera';

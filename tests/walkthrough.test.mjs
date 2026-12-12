@@ -7274,7 +7274,7 @@ try {
 } catch (e) { fail('a place for paper', e); }
 });
 
-/* The camera button beside the plus (ticket areas/07): a page photographed through the
+/* The camera button beside the plus: a page photographed through the
    in-page camera sheet lands in the same import sheet as a picked file. Headless
    Chromium has no camera, so the sheet offers its file fallback and the shot comes
    through that - the same path as a shot, one file, one document. */
