@@ -133,7 +133,7 @@
       : null
   );
   const sliceCounts = $derived(sliceJournal && sliceScope ? plainScopeCounts(sliceJournal, sliceScope) : null);
-  const sliceNothing = $derived(sliceOn && (!sliceScope || sliceScope.areas.length === 0 || (sliceCounts !== null && sliceScope.areas.every((a) => sliceCounts[a] === 0))));
+  const sliceNothing = $derived(sliceOn && (!sliceScope || sliceCounts === null || sliceScope.areas.length === 0 || (sliceCounts !== null && sliceScope.areas.every((a) => sliceCounts[a] === 0))));
   $effect(() => {
     if (!sliceOn || sliceJournal) return;
     let live = true;

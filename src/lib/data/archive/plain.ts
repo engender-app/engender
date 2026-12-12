@@ -175,13 +175,10 @@ export function plainScopeCounts(journal: ArchiveJournal, scope: PlainScope): Re
 export function journalCsv(journal: ArchiveJournal, naming: PlainNaming, scope?: PlainScope): string {
   if (!scope) return csvText(PLAIN_AREAS.entries.csv!(journal.entries, journal, naming));
 
-  const tables = scope.areas
-    .filter((area) => PLAIN_AREAS[area].csv)
-    .map((area) => PLAIN_AREAS[area].csv!(rowsIn(journal, area, scope) as never, journal, naming));
+  const areas = scope.areas.filter((area) => PLAIN_AREAS[area].csv);
+  const tables = areas.map((area) => PLAIN_AREAS[area].csv!(rowsIn(journal, area, scope) as never, journal, naming));
   if (tables.length === 1) return csvText(tables[0]);
-  return tables
-    .map((table, i) => csvText([[naming.areaName?.(scope.areas[i]) ?? scope.areas[i]], ...table]))
-    .join('\n');
+  return tables.map((table, i) => csvText([[naming.areaName?.(areas[i]) ?? areas[i]], ...table])).join('\n');
 }
 
 const csvText = (rows: string[][]) => rows.map(csvRow).join('\n').concat('\n');

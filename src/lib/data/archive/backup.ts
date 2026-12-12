@@ -102,7 +102,8 @@ interface ExportDeps {
 
 export async function runExport(path: ExportPath, source: ExportSource, deps: ExportDeps): Promise<Delivery> {
   // A slice is never a backup, so it is no copy to stamp.
-  const isBackup = !(source.scope && path !== 'encrypted');
+  const isSlice = source.scope !== undefined && path !== 'encrypted';
+  const isBackup = !isSlice;
   const delivery = await (deps.deliver ?? deliverFile)({ ...PRODUCERS[path](source, deps.watch ?? {}), recordBackup: isBackup });
   // A cancelled share sheet is not a backup. Stamping it would tell
   // someone they have a copy of their journal that does not exist.
