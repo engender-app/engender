@@ -154,6 +154,7 @@
     "public-demo-check": 60,
     "long-names-check": 90,
     "name-refusals-check": 60,
+    "setup-offers-check": 30,
     "device-recovery-check": 19.76,
     "settings-erase-check": 81.24,
     "save-and-failure-check": 30,
