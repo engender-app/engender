@@ -85,6 +85,7 @@
   }
 
   let plan = $derived(star?.plan(selection.ids) ?? null);
+  let unstarring = $derived(plan?.starred === false);
   const starWrite = writer();
   async function flipStar() {
     if (!star || !plan) return;
@@ -134,12 +135,12 @@
       <button
         class="icon-btn press"
         data-hold-select-star
-        data-star-next={plan?.starred === false ? 'unstar' : 'star'}
-        aria-label={plan?.starred === false ? m.photos_select_unstar() : m.photos_select_star()}
+        data-star-next={unstarring ? 'unstar' : 'star'}
+        aria-label={unstarring ? m.photos_select_unstar() : m.photos_select_star()}
         disabled={!plan || starWrite.busy}
         onclick={flipStar}
       >
-        <span class="bar-star" class:is-filled={plan?.starred === false}><Icon name="star" size={20} /></span>
+        <span class="bar-star" class:is-filled={unstarring}><Icon name="star" size={20} /></span>
       </button>
     {/if}
     {#if share}
@@ -211,8 +212,8 @@
      and no more, so the count keeps two lines rather than three. */
   .hold-bar.is-crowded .btn { padding-inline: var(--space-3); }
   .hold-bar.is-crowded { gap: var(--space-1); }
-  /* The star fills and the buttons dim as the selection changes under them. Under reduced
-     motion those keep a crossfade rather than the clamp's cut. */
+  /* Under reduced motion the star's fill and the buttons' dimming keep a crossfade rather
+     than the clamp's cut. */
   /* Transparent rather than none: a fill cannot travel from a keyword to a colour. The
      class goes on a wrapper because Icon redraws its svg when its own class changes, and a
      redrawn node has nothing to transition from. */

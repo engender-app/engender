@@ -110,7 +110,6 @@
      away the chip itself. The rows arrive from the live read rather than from the press, so
      the cells are measured before the write and walked once `shown` has changed, the way
      StarredPhotoGrid does it for its own unstar. */
-  let starring = false;
   let beforeStar: { cells: CellBox[]; followers: Map<HTMLElement, number> } | null = null;
   const starHeld = {
     plan: (ids: string[]) => starPlan(picked(ids)),
@@ -119,11 +118,10 @@
         cells: measureCells(gridEl, 'data-photo-key'),
         followers: measureFollowers(screenEl)
       };
-      starring = true;
       try {
         await journal.photos.setStarredMany(ids, starred);
       } catch (error) {
-        starring = false;
+        beforeStar = null;
         throw error;
       }
     }
@@ -131,9 +129,9 @@
   $effect(() => {
     void shown;
     void chips;
-    if (!starring || !beforeStar) return;
+    if (!beforeStar) return;
     const measured = beforeStar;
-    starring = false;
+    beforeStar = null;
     requestAnimationFrame(() => {
       travelCells(measured.cells, gridEl, 'data-photo-key');
       travelFollowers(measured.followers);
