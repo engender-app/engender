@@ -15,7 +15,7 @@
      Recent searches come from recentSearches.ts and stay on this device. */
   import { m } from '$lib/paraglide/messages';
   import { afterNavigate, beforeNavigate } from '$app/navigation';
-  import { EMPTY_SEARCH, holdSearch, takeHandedQuery, takeHeldSearch, type SearchSnapshot } from '$lib/navigation/searchReturn';
+  import { EMPTY_SEARCH, holdSearch, takeHandedFilters, takeHandedQuery, takeHeldSearch, type SearchSnapshot } from '$lib/navigation/searchReturn';
   import { takeLegacyQuery } from '$lib/navigation/journalTextParams';
   import { page } from '$app/state';
   import DatePicker from '$lib/components/DatePicker.svelte';
@@ -88,8 +88,12 @@
      bookmarked by hand: it is taken out of the address as it arrives and
      handed over the same way (journalTextParams.ts). */
   const handedQuery = takeHandedQuery() ?? takeLegacyQuery();
+  /* A reading that holds more entries than it shows hands over a tag and
+     the stretch it was read for, the same way (searchReturn.ts). */
+  const handedFilters = takeHandedFilters();
   const asked = (): SearchSnapshot => ({
     ...EMPTY_SEARCH,
+    ...handedFilters,
     query: handedQuery ?? page.url.searchParams.get('q') ?? '',
     starredOnly: page.url.searchParams.has('starred')
   });

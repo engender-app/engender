@@ -1,0 +1,62 @@
+<script lang="ts">
+  /* The entries behind one tag over one stretch of days, newest first. It
+     lists the first INSIGHT_ENTRIES and, past them, says so and offers the
+     rest in Search, carrying the tag and the stretch (searchReturn.ts).
+     The tag reading, Wrapped and Compare all open this one sheet. */
+  import { m } from '$lib/paraglide/messages';
+  import { liveList } from '$lib/data/live/journal.svelte';
+  import { entryDayGroups } from '$lib/data/recentEntries';
+  import { handOverFilters } from '$lib/navigation/searchReturn';
+  import EntryDays from './EntryDays.svelte';
+  import Sheet from './Sheet.svelte';
+
+  export interface TagEntriesTarget {
+    id: string;
+    label: string;
+    /** Both ends inclusive. */
+    start: number;
+    end: number;
+    /** The stretch written out, for the sheet's own line. */
+    rangeLabel: string;
+  }
+
+  /** How many entries the sheet lists. */
+  const INSIGHT_ENTRIES = 20;
+
+  let { target, onClose }: { target: TagEntriesTarget | null; onClose: () => void } = $props();
+
+  /* Fetched one past the cap so a full page can say it is one. */
+  let entriesQuery = liveList((j) => {
+    const t = target;
+    if (!t) return Promise.resolve([]);
+    return j.entries.entriesWithTag(t.id, t.start, t.end, INSIGHT_ENTRIES + 1);
+  });
+  let capped = $derived(entriesQuery.rows.length > INSIGHT_ENTRIES);
+  let entries = $derived(entriesQuery.rows.slice(0, INSIGHT_ENTRIES));
+
+  const handOff = () => {
+    if (target) handOverFilters({ tagId: target.id, startEpochDay: target.start, endEpochDay: target.end });
+  };
+</script>
+
+<Sheet open={target !== null} title={target?.label ?? ''} {onClose}>
+  {#if target}
+    <h3>{target.label}</h3>
+    <p class="reading-note" data-insight-sheet-range>{target.rangeLabel}</p>
+    {#if capped}
+      <p class="reading-note" data-insight-sheet-capped>
+        {m.insight_sheet_capped({ shown: String(INSIGHT_ENTRIES) })}
+      </p>
+    {/if}
+    <!-- Days of entries, the drawing every list of entries uses (release). -->
+    <EntryDays groups={entryDayGroups(entries)} />
+    {#if capped}
+      <a class="btn btn-soft" href="/search" data-insight-sheet-search onclick={handOff}>
+        <span>{m.insight_sheet_see_all()}</span>
+      </a>
+    {/if}
+    <button class="btn btn-ghost" onclick={onClose}>
+      <span>{m.done()}</span>
+    </button>
+  {/if}
+</Sheet>
