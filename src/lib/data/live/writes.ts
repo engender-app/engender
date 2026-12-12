@@ -289,7 +289,8 @@ const OPERATIONS: { [Area in keyof Omit<Journal, JournalWideOperation>]: Classif
       purgeEntry: ['entry', 'photo', 'voiceRecording', 'videoNote', 'marginNote', 'checklist'],
       // Empty Trash: purgeEntry for every entry named.
       purgeEntries: ['entry', 'photo', 'voiceRecording', 'videoNote', 'marginNote', 'checklist'],
-      setEntryStarred: ['entry']
+      setEntryStarred: ['entry'],
+      moveEntry: ['entry']
     },
     reads: {
       getEntry: HYDRATED_ENTRY,

@@ -519,6 +519,11 @@
     ]
   },
   {
+    "name": "entry-move-check",
+    "tier": "built",
+    "holds": "a saved entry's day and time change from its date line without touching unsaved edits, Undo puts them back, a later Save keeps the moved day and Back asks nothing, in English and Polish"
+  },
+  {
     "name": "entry-step-stops-recording",
     "tier": "built",
     "holds": "moving to an earlier step of a new entry while recording ends the microphone track and keeps the take, and a take still waiting on the permission prompt is cancelled"

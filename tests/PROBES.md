@@ -732,6 +732,7 @@ To run one on its own, use
 | `chart-a11y-check` | every screen that places a chart card has an unbroken heading order and no axe target-size, nested-interactive or heading-order finding; the changes line's marks meet 24px and each has a 48px row, the Look back rail's reachable controls are its two 48px handles and its list holds every fact it draws at 320 and 390px |
 | `changes-methodology-check` | the changes screen's methodology disclosure and record action |
 | `entry-pending-save` | delayed encrypted attachment writes freeze every entry field, block duplicate saves and departure, retain drafts on failure, and allow correction and retry in English and Polish |
+| `entry-move-check` | a saved entry's day and time change from its date line without touching unsaved edits, Undo puts them back, a later Save keeps the moved day and Back asks nothing, in English and Polish |
 | `entry-step-stops-recording` | moving to an earlier step of a new entry while recording ends the microphone track and keeps the take, and a take still waiting on the permission prompt is cancelled |
 | `radio-groups-gallery` | radio groups select by keyboard and the mood faces have full targets (a guard despite its name) |
 | `prep-context-check` | an empty prep list still shows the next visit and keeps every section |

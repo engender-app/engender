@@ -969,6 +969,13 @@ describe('tier 3, a skeleton uncovering the content under it', () => {
     expect(crossfade(measured(240)).duration).toBe(0);
   });
 
+  /* A line that swaps its words (a header's date line) opts in with `keep`: reduced motion
+     substitutes a crossfade over --dur-crossfade instead of a cut. */
+  it('keeps a crossfade under reduced motion when the caller asks for one', () => {
+    stubDocument(true, true, {});
+    expect(crossfade(measured(240), { keep: true }).duration).toBe(120);
+  });
+
   /* `NoticedAxis.svelte` uses this on `transition:crossfade|global`, both ways, on a
      clickable mark - so an intro through this primitive must never take the positioning
      `out:crossfade`'s callers rely on, or a mark that arrived through it would be left
