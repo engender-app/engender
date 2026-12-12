@@ -41,6 +41,8 @@ interface SearchRequest {
   endEpochDay?: number | null;
   /** How many hits to return across every area. */
   limit: number;
+  /** Oldest first rather than newest first; undated hits stay last either way. */
+  oldestFirst?: boolean;
 }
 
 /** One hit, in the terms every area shares. `value` is the text that
@@ -581,7 +583,7 @@ export function makeTextSearchArea(driver: SqliteDriver): TextSearchArea {
          a window over the whole answer, which SQLite evaluates before the LIMIT, so it is
          every match and not the page's length. The outer select is ordered rather than the
          compound directly: a compound's own ORDER BY may only name an output column, and
-         the rule here is an expression over one - undated hits last, then newest first,
+         the rule here is an expression over one - undated hits last, then newest first (oldest first when asked),
          then by area, then by record id. The id is new with before it, two hits of one area
          on one day came back in whatever order the scan produced them, and a page of thirty
          could cut between them either way. */
@@ -593,7 +595,7 @@ export function makeTextSearchArea(driver: SqliteDriver): TextSearchArea {
               WHERE ${foldedSql('text')} LIKE ? ESCAPE '\\'
            )
           WHERE nth = 1
-          ORDER BY sort_key IS NULL, sort_key DESC, area, id
+          ORDER BY sort_key IS NULL, sort_key ${request.oldestFirst ? 'ASC' : 'DESC'}, area, id
           LIMIT ?`,
         [...params, pattern, request.limit]
       );
