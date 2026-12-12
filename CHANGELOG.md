@@ -10,11 +10,13 @@ release also needs What changed notes in English and Polish in
 
 ## 1.3.5
 
-Nothing changes in the app. This release opens translation: engender can now
-be translated into more languages on Hosted Weblate, where a glossary of the
-app's terms, each with what it means, keeps every language to one word per
-concept. A language reaches the app once its translation is ready and the app
-lists it.
+What changed in About now lists the last two releases instead of every one
+since 1.3.0.
+
+This release also opens translation: engender can now be translated into more
+languages on Hosted Weblate, where a glossary of the app's terms, each with
+what it means, keeps every language to one word per concept. A language
+reaches the app once its translation is ready and the app lists it.
 
 The other changes are internal. The local pages used to settle the English and
 Polish copy are gone, now that both languages are final, and the screenshot

@@ -1,9 +1,11 @@
 {
   "announce": false,
   "en": [
-    "Nothing changes in the app this time. engender can now be translated into more languages on Weblate."
+    "What changed now lists the last two releases.",
+    "engender can now be translated into more languages on Weblate."
   ],
   "pl": [
-    "Tym razem w aplikacji nic się nie zmienia. engender można teraz tłumaczyć na kolejne języki na Weblate."
+    "„Co się zmieniło” pokazuje teraz dwie ostatnie wersje.",
+    "engender można teraz tłumaczyć na kolejne języki na Weblate."
   ]
 }
