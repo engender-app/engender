@@ -175,7 +175,7 @@
         aria-busy={picking}
         onclick={() => startImport('camera')}
       >
-        <Icon name="camera" size={22} />
+        <Icon name="camera" size={20} />
       </button>
       <button
         class="icon-btn press"
