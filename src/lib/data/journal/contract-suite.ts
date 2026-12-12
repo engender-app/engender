@@ -409,6 +409,40 @@ export async function runJournalContract(
     await journal.presentations.setPresentationHidden(work.id, true).catch(() => {});
   });
 
+  /* Has recording and has video sit beside has note and has photo, and the sort flips the
+     order of the one list. Each is a clause or an ORDER BY of the same statement the screen
+     reads, so it belongs on every driver. */
+  await r.section('recording and video filters and the oldest-first sort change the search as named', async () => {
+    const day = 20500;
+    const withRecording = await journal.entries.upsertEntry({
+      epochDay: day, mood: 3, note: 'sortprobe walk', attachRecordings: [new Uint8Array([1, 2, 3])]
+    });
+    const withVideo = await journal.entries.upsertEntry({
+      epochDay: day + 1, mood: 3, note: 'sortprobe walk', attachVideos: [new Uint8Array([4, 5, 6])]
+    });
+    const plain = await journal.entries.upsertEntry({ epochDay: day + 2, mood: 3, note: 'sortprobe walk' });
+
+    const ask = async (filters: EntrySearchFilters) => ({
+      ids: (await journal.entries.searchEntries('sortprobe', [], filters)).map((e) => e.id),
+      total: await journal.entries.countSearchMatches('sortprobe', [], filters)
+    });
+    r.equal('has recording finds only the entry with one', await ask({ hasRecording: true }), { ids: [withRecording], total: 1 });
+    r.equal('has video finds only the entry with one', await ask({ hasVideo: true }), { ids: [withVideo], total: 1 });
+    r.equal('both together find nothing here', await ask({ hasRecording: true, hasVideo: true }), { ids: [], total: 0 });
+    r.equal('newest first is the default', (await ask({})).ids, [plain, withVideo, withRecording]);
+    r.equal('oldest first reverses the same entries', await ask({ oldestFirst: true }), {
+      ids: [withRecording, withVideo, plain], total: 3
+    });
+    r.equal('oldest first keeps a filter', (await ask({ oldestFirst: true, hasVideo: true })).ids, [withVideo]);
+    r.equal(
+      'a limit under oldest first cuts from the oldest end',
+      (await journal.entries.searchEntries('sortprobe', [], { oldestFirst: true }, 2)).map((e) => e.id),
+      [withRecording, withVideo]
+    );
+
+    for (const id of [withRecording, withVideo, plain]) await journal.entries.deleteEntry(id).catch(() => {});
+  });
+
   /* Starred on /search brings every starred photo beside the starred
      entries and counts it in the total, through the same helpers the
      screen calls. */

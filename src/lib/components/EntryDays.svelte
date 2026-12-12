@@ -16,6 +16,7 @@
   import { entryTags } from '$lib/data/vocabulary/entryTags';
   import { entryPresentation } from '$lib/data/vocabulary/entryPresentation';
   import type { MarginNote } from '$lib/data/types';
+  import { noteExcerpt } from '$lib/data/searchQuery';
   import type { Role } from '$lib/theme/roles';
   import MarginNotes from './MarginNotes.svelte';
   import DayCard from './kit/DayCard.svelte';
@@ -26,7 +27,8 @@
     role: givenRole,
     marginNotesByEntry,
     arrive = false,
-    level
+    level,
+    query
   }: {
     groups: EntryDayGroup[];
     role?: Role;
@@ -43,6 +45,10 @@
     /** Each day's heading level, handed to DayCard: the placing screen's
         to say. */
     level?: 2 | 3;
+    /** What was searched for, where this list is a search's answer: each note then shows the
+        stretch round the words that matched, those words marked. Omitted, notes read as
+        they always did. */
+    query?: string;
   } = $props();
 
   /* A day heads its card the way the day screen heads itself: weekday, day and month, and
@@ -85,6 +91,8 @@
           time={fmtTime(entry.timestamp)}
           mood={entry.mood}
           note={entry.note ?? undefined}
+          excerpt={entry.note && query ? (noteExcerpt(entry.note, query) ?? undefined) : undefined}
+          swapNote={query !== undefined}
           tags={entryTags(entry)}
           marks={entryMarks(entry)}
           {presentation}

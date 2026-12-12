@@ -3,7 +3,7 @@ import { handOverQuery, holdSearch, takeHandedQuery, takeHeldSearch, type Search
 
 const snapshot: SearchSnapshot = {
   query: 'cold', selectedTagIds: ['a'], selectedMoods: [2], startDate: '', endDate: '',
-  hasNote: true, hasPhoto: false, starredOnly: false,
+  hasNote: true, hasPhoto: false, hasRecording: true, hasVideo: true, oldestFirst: true, starredOnly: false,
   selectedPresentationIds: ['p1'], selectedRegions: ['chest'], scale: { key: 'femininity', min: 20, max: 80 }
 };
 
