@@ -336,6 +336,7 @@ beforeAll(async () => {
       resonanceScale: null
     })
   )) as string;
+  await drive('voiceBenchmarks', 'updateNote', () => journal.voiceBenchmarks.updateNote(secondBenchmarkId, 'a note'));
   await drive('voiceBenchmarks', 'deleteBenchmark', () => journal.voiceBenchmarks.deleteBenchmark(secondBenchmarkId));
 
   // --- voicePracticeTakes -----------------------------------------------
