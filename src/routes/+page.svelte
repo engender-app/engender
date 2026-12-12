@@ -949,7 +949,7 @@
               data-home-log-logged
               href={`/entry/${latestToday.id}`}
               aria-label={m.home_log_logged_open({ time: loggedTime })}
-              transition:loggedFade
+              transition:loggedFade|global
             >{m.home_log_logged({ time: loggedTime })}</a>
           {/key}
         {/if}
