@@ -74,6 +74,7 @@
   import EffectPickerSheet from '$lib/components/EffectPickerSheet.svelte';
   import { offeredEffectTypes } from '$lib/data/effectPicker';
   import DatePicker from '$lib/components/DatePicker.svelte';
+  import { sayMoved } from '$lib/stores/sayMoved';
   import EntryMoveSheet from '$lib/components/EntryMoveSheet.svelte';
   import Skeleton from '$lib/components/Skeleton.svelte';
   import SaveBar from '$lib/components/SaveBar.svelte';
@@ -294,12 +295,8 @@
     const before = { epochDay: existing.epochDay, timestamp: existing.timestamp };
     if (!(await writeMove(id, to))) return;
     moveOpen = false;
-    toast(m.entry_moved_toast({ when: whenText(to.epochDay, to.timestamp) }), {
-      kind: 'entry-moved',
-      actionLabel: m.delete_undo(),
-      onAction: async () => {
-        if (await writeMove(id, before)) toast(m.entry_move_undone({ when: whenText(before.epochDay, before.timestamp) }), { kind: 'saved' });
-      }
+    sayMoved(m.entry_moved_toast({ when: whenText(to.epochDay, to.timestamp) }), m.delete_undo(), async () => {
+      if (await writeMove(id, before)) toast(m.entry_move_undone({ when: whenText(before.epochDay, before.timestamp) }), { kind: 'saved' });
     });
   }
 

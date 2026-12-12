@@ -152,7 +152,7 @@
 
   {#snippet subtitleLine()}
     <p class="screen-subtitle" data-screen-subtitle use:resize>
-      {#key subtitle}<span out:crossfade>{subtitle}</span>{/key}
+      {#key subtitle}<span out:crossfade={{ keep: true }}>{subtitle}</span>{/key}
     </p>
   {/snippet}
 

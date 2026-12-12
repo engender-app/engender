@@ -1,7 +1,7 @@
 <script lang="ts">
   import { fly } from 'svelte/transition';
   import { toasts, toastLifetime, dismissToast } from '$lib/stores/toasts.svelte';
-  import { motionDistance, motionDuration } from '$lib/motion/tokens';
+  import { crossfadeDuration, isReducedMotion, motionDistance, motionDuration } from '$lib/motion/tokens';
   import { measureTops, travelFrom, type RowTop } from '$lib/motion/reorder.svelte';
 
   /* Two toasts up at once each keep their place and their action. They stack away from the edge
@@ -42,6 +42,13 @@
     travelFrom(all.filter((el) => live.has(keyOf(el))), keyOf, before);
   });
 
+  /* Rises into place; under reduced motion it keeps the fade over --dur-crossfade and drops the
+     travel, since a cut is not a substitute (DIRECTION.md, "Substitute, never delete"). */
+  const arrival = (raised: boolean | undefined) =>
+    isReducedMotion()
+      ? { y: 0, duration: crossfadeDuration() }
+      : { y: (raised ? -1 : 1) * motionDistance('--motion-distance-sm'), duration: motionDuration('--dur-med') };
+
   function holdWhereItStands(el: HTMLElement) {
     if (el.style.position === 'absolute') return;
     const was = el.getBoundingClientRect();
@@ -59,7 +66,7 @@
     data-toast
     data-toast-id={t.id}
     data-toast-kind={t.kind}
-    transition:fly={{ y: (t.raised ? -1 : 1) * motionDistance('--motion-distance-sm'), duration: motionDuration('--dur-med') }}
+    transition:fly={arrival(t.raised)}
   >
     <span>{t.message}</span>
     {#if t.actionLabel}

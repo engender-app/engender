@@ -881,10 +881,17 @@ export function crossfade(
      it in the flush that mounted it, and fading out something nobody saw would draw it for
      the first time, over the content, on its way out. */
   const instant = (params as { instant?: boolean } | undefined)?.instant === true;
+  /* `{ keep: true }`: a line whose words swap keeps its fade under reduced motion. */
+  const keep = (params as { keep?: boolean } | undefined)?.keep === true;
   /* A hidden retained door still re-renders (a day changing under it, for one), and a swap
      there is seen by nobody: it ends at once rather than running in a display:none tree. */
   return {
-    duration: instant || !isDoorActive(node) ? 0 : motionDuration('--dur-fast'),
+    duration:
+      instant || !isDoorActive(node)
+        ? 0
+        : keep && isReducedMotion()
+          ? crossfadeDuration()
+          : motionDuration('--dur-fast'),
     easing: EASE_OUT,
     css: (t) => `opacity: ${t}`
   };
