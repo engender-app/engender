@@ -275,7 +275,7 @@ export async function directionContracts(): Promise<Result[]> {
     let weekdays = 0;
     let labels = 0;
     try {
-      for (const size of ['normal', 'boost']) {
+      for (const size of ['normal', 'larger', 'largest']) {
         root.dataset.a11yTextSize = size;
         await document.fonts.load(`${css('.kit-entry-time').fontSize} Nunito`);
         await document.fonts.load(`${css('.kit-day-weekday').fontWeight} ${css('.kit-day-weekday').fontSize} Nunito`);
@@ -636,13 +636,13 @@ export async function directionContracts(): Promise<Result[]> {
     for (const locale of ['en', 'pl'] as const) {
       await setLocale(locale, { reload: false });
       await check(`Flag names in ${locale} stay at --text-xs at 320px and break only at a space or soft hyphen`, async () => {
-        for (const boost of [false, true]) {
-          document.documentElement.dataset.a11yTextSize = boost ? 'boost' : 'normal';
+        for (const largest of [false, true]) {
+          document.documentElement.dataset.a11yTextSize = largest ? 'largest' : 'normal';
           screen = await mountScreen('/settings', { ...f, width: 320 });
           try {
             await until(() => screen.target.querySelectorAll('[data-palette-pick]').length === 16, 'Settings flags');
             await document.fonts.ready;
-            flagNamesHold(screen.target, `${locale} 320px${boost ? ' boosted' : ''}`);
+            flagNamesHold(screen.target, `${locale} 320px${largest ? ' at the largest text size' : ''}`);
           } finally {
             await screen.remove();
           }

@@ -91,7 +91,7 @@ The plot is one image to a screen reader and a
   it('keeps the accessibility tuning controls on the settings screen', () => {
     const settings = read('src/routes/settings/+page.svelte');
 
-    expect(settings).toContain('m.a11y_text_size_boost()');
+    expect(settings).toContain('m.a11y_text_size()');
     expect(settings).toContain('m.a11y_legibility_boost()');
     expect(settings).toContain('m.a11y_motion_reduce_override()');
     /* What the three controls then do to the document is asserted by
