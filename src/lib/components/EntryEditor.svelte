@@ -11,8 +11,10 @@
   import {
     todayEpochDay,
     epochDayFromDateInputValue,
-    dateInputValueFromEpochDay
+    dateInputValueFromEpochDay,
+    timestampAtLocalTime
   } from '$lib/data/epochDay';
+  import { timeInputValue } from '$lib/data/doseDraft';
   import { currentDay } from '$lib/stores/today.svelte';
   import { fmtAmountText, fmtDay, fmtTime } from '$lib/data/dates';
   import { journal, liveQuery, onFirstResult } from '$lib/data/live/journal.svelte';
@@ -72,6 +74,7 @@
   import EffectPickerSheet from '$lib/components/EffectPickerSheet.svelte';
   import { offeredEffectTypes } from '$lib/data/effectPicker';
   import DatePicker from '$lib/components/DatePicker.svelte';
+  import EntryMoveSheet from '$lib/components/EntryMoveSheet.svelte';
   import Skeleton from '$lib/components/Skeleton.svelte';
   import SaveBar from '$lib/components/SaveBar.svelte';
   import EntryFirstStep from '$lib/components/EntryFirstStep.svelte';
@@ -250,6 +253,54 @@
     const id = existing.id;
     // The star goes back if the write does not land, with a toast saying so.
     if (!(await starWrite.run(() => journal.entries.setEntryStarred(id, next), m.write_failed()))) session.starred = !next;
+  }
+
+  /* A saved entry's day and time change as their own write, the way the star does, rather
+     than waiting for Save: the entry moves and nothing else does (moveEntry), so unsaved
+     edits in this editor stay as they are. The draft is told afterwards (session.retime),
+     or the next Save would send the old day back. The change says it worked and offers Undo
+     for as long as a toast lasts; Undo is the same write with what was stored before. The
+     control is drawn from the first frame, unusable until the entry arrives, so it never
+     pops in beside the date line when the read lands. */
+  let moveOpen = $state(false);
+  let moveDay = $state('');
+  let moveTime = $state('');
+  const moveWrite = writer();
+  const whenText = (epochDay: number, timestamp: number) =>
+    `${fmtDay(epochDay, { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmtTime(timestamp)}`;
+  function movedTo() {
+    const epochDay = epochDayFromDateInputValue(moveDay);
+    return epochDay == null || !moveTime ? null : { epochDay, timestamp: timestampAtLocalTime(epochDay, moveTime) };
+  }
+  let moveUnchanged = $derived.by(() => {
+    const to = movedTo();
+    return !existing || !to || (to.epochDay === existing.epochDay && to.timestamp === existing.timestamp);
+  });
+  function openMove() {
+    if (!existing) return;
+    moveDay = dateInputValueFromEpochDay(existing.epochDay);
+    moveTime = timeInputValue(existing.timestamp);
+    moveOpen = true;
+  }
+  async function writeMove(id: number, to: { epochDay: number; timestamp: number }): Promise<boolean> {
+    const landed = await moveWrite.run(() => journal.entries.moveEntry(id, to), m.write_failed());
+    if (landed) session.retime(to.epochDay, to.timestamp);
+    return landed;
+  }
+  async function saveMove() {
+    const to = movedTo();
+    if (!existing || !to || moveUnchanged) return;
+    const id = existing.id;
+    const before = { epochDay: existing.epochDay, timestamp: existing.timestamp };
+    if (!(await writeMove(id, to))) return;
+    moveOpen = false;
+    toast(m.entry_moved_toast({ when: whenText(to.epochDay, to.timestamp) }), {
+      kind: 'entry-moved',
+      actionLabel: m.delete_undo(),
+      onAction: async () => {
+        if (await writeMove(id, before)) toast(m.entry_move_undone({ when: whenText(before.epochDay, before.timestamp) }), { kind: 'saved' });
+      }
+    });
   }
 
   /* Same reasoning as toggleStarred above, but for one stored photo: the
@@ -1247,7 +1298,7 @@
     back={stepped && stepBehind ? () => stepBehind && void goToStep(stepBehind) : existing ? `/day/${day}` : '/'}
     heading={stepped ? stepHeading : undefined}
     compact={stepped}
-    aside={stepped ? stepPlace : undefined}
+    aside={stepped ? stepPlace : moveControl}
   >
     {#snippet actions()}
       {#if stepped}
@@ -2056,6 +2107,16 @@
     onToggle={(key) => entryDraft.toggleEffectMarker(key, day)}
   />
 
+  <EntryMoveSheet
+    bind:open={moveOpen}
+    bind:day={moveDay}
+    bind:time={moveTime}
+    max={dateInputValueFromEpochDay(currentDay())}
+    unchanged={moveUnchanged}
+    busy={moveWrite.busy}
+    onSave={saveMove}
+  />
+
   <PhotoDayPromptSheet
     open={dayPromptQueue.length > 0}
     bind:day={dayPromptValue}
@@ -2088,6 +2149,12 @@
         out:stepTravel={{ back: steppingBack, instant: instantStep }}
       >{stepTitle(step)}</span>
     {/key}
+  {/snippet}
+
+  {#snippet moveControl()}
+    <button class="btn btn-ghost press" data-entry-move aria-label={m.entry_move_open_label()} disabled={!existing} onclick={openMove}>
+      {m.entry_move_open()}
+    </button>
   {/snippet}
 
   {#snippet stepPlace()}
