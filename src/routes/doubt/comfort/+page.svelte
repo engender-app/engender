@@ -177,6 +177,7 @@
       <div class="comfort-list" class:is-dragging={reorder.drag !== null} bind:this={listEl}>
         <ListCard role={roleAt(activeFlag.roles, 0)}>
           {#each comfortItems as item (item.id)}
+            {@const action = comfortAction(item.text)}
             <!-- The kit's split row written out: the text opens the
                  editor, and Remove and the handle sit at the trailing end. -->
             <div transition:collapse
@@ -195,7 +196,6 @@
               >
                 <span class="kit-row-text"><span class="kit-row-title" data-row-title>{item.text}</span></span>
               </button>
-              {@const action = comfortAction(item.text)}
               {#if action}
                 <!-- Hands over to the phone's own dialler, messages or browser;
                      the app sends nothing. target="_blank" for the same reason
