@@ -259,6 +259,21 @@
         location.assign('/');
       })}>After an update</button
   >
+  <!-- The backup notice's first state: the persona's last backup (34 days old) is the stale
+       state, and this puts the journal where it has never been exported, dismissals cleared.
+       A reload, for the reason the jump above gives. -->
+  <button
+    class="demo-btn"
+    data-demo-no-backup
+    disabled={busy}
+    onclick={() =>
+      stateJump(async () => {
+        prefs.lastBackupAt = null;
+        prefs.backupNoticeDismissedAt = null;
+        await flushPreferences();
+        location.assign('/');
+      })}>No backup yet</button
+  >
   <div class="demo-jump">
     <label class="visually-hidden" for="demo-jump">Jump to screen</label>
     <select id="demo-jump" disabled={busy} onchange={jump}>
