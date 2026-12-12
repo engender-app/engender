@@ -24,9 +24,12 @@ describe('what Settings is built from', () => {
     expect(settings).toContain("from '$lib/components/kit/ListRow.svelte'");
     expect(settings).toContain("from '$lib/components/kit/SectionHeading.svelte'");
     /* The wrapped/on-this-day permission notice left with its toggles for
-       the live-tiles screen; the sheets that remain carry no
-       Notice. */
-    expect(settings).not.toContain("from '$lib/components/kit/Notice.svelte'");
+       the live-tiles screen; the sheets that remain carry no Notice. The one
+       Notice on the screen is the Settings search's "nothing found", which
+       stands in the page where the areas were, not in a sheet. */
+    const sheets = (settings.match(/<Sheet\b[\s\S]*?<\/Sheet>/g) ?? []).join('\n');
+    expect(sheets).not.toContain('<Notice');
+    expect(outsideSheets.match(/<Notice\b/g)).toHaveLength(1);
   });
 
   it("draws rule 7's chrome case: the field with its own title, and back to Today", () => {
@@ -78,7 +81,8 @@ describe('what Settings is built from', () => {
     const lockRow = /<ListRow\s+key="security"[^>]*>/s.exec(outsideSheets)?.[0] ?? '';
     expect(lockRow).toContain('icon="lock"');
     expect(lockRow).toContain('title={m.settings_lock_row()}');
-    expect(outsideSheets).toContain('<DisguiseSetting />');
+    /* It takes the sheet's open state, so a search result can raise the sheet. */
+    expect(outsideSheets).toContain('<DisguiseSetting bind:open={disguiseSheet} />');
     const disguiseRow = /<ListRow\s+key="disguise"[\s\S]*?>/.exec(disguiseSetting)?.[0] ?? '';
     expect(disguiseRow).toContain('icon="eyeOff"');
     expect(read('messages/en.json')).toMatch(/"settings_lock_row": "Lock\b/);
@@ -89,7 +93,7 @@ describe('what Settings is built from', () => {
       outsideSheets.indexOf('<SectionHeading text={m.settings_privacy()} />')
     ).match(/<ListCard role="chrome">[\s\S]*?<\/ListCard>/)?.[0] ?? '';
     // The PDF export sits low, just above erasing.
-    const order = ['key="security"', '<DisguiseSetting />', 'key="export"', 'key="permissions"', 'key="trash"', 'key="journal-book"', 'key="erase"'].map((k) => privacy.indexOf(k));
+    const order = ['key="security"', '<DisguiseSetting bind:open={disguiseSheet} />', 'key="export"', 'key="permissions"', 'key="trash"', 'key="journal-book"', 'key="erase"'].map((k) => privacy.indexOf(k));
     expect(order.every((at) => at > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(privacy.lastIndexOf('<ListRow')).toBeLessThan(order[6]);
