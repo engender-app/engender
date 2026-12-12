@@ -39,6 +39,8 @@ const CALL_WORDS = /\b(?:call|ring|dial|phone|tel|emergency|police|ambulance)\b|
 /* A number straight after one of these names something else: an id, an order, an account. */
 const NOT_A_PHONE_BEFORE =
   /(?:^|[^\p{L}])(?:nr|no|order|zam\p{L}*|ref|reference|id|pesel|nip|regon|krs|konto|konta|account|acct|iban|swift|faktur\p{L}*|fv|invoice|tracking|kod|code|pin|otp|paczk\p{L}*|przesy\p{L}*|ticket|case|sygn|isbn|kart\p{L}*|card|dow[óo]d|paszport|passport)[\s.:#=_-]*$/iu;
+/* The mobile prefixes of Polish operators. */
+const POLISH_MOBILE = /^(?:45|50|51|53|57|60|66|69|72|73|78|79|88)/;
 const CURRENCY_BEFORE = /[$€£#]\s*$/;
 const UNIT_AFTER = /^\s*(?:zł|zl|pln|eur|usd|gbp|chf|[$€£%]|kg|km|mg|ml|cm|kcal)/iu;
 const GLUED_BEFORE = /[\p{L}\p{N}_.,/:#$€£+@-]/u;
@@ -59,6 +61,8 @@ function isPhoneShape(raw: string, entry: string): boolean {
 
   if (digits.length === 9 && digits[0] !== '0') {
     if (lens === '3-3-3' || lens === '2-3-2-2') return true;
+    /* Written without spaces: only a mobile prefix is taken (a REGON or any other nine digits is not). */
+    if (lens === '9') return POLISH_MOBILE.test(digits);
     return lens === '3-2-4' && tokens[0] === '800';
   }
   if (digits.length === 6 && digits.startsWith('116')) return lens === '3-3' || lens === '6';

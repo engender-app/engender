@@ -42,6 +42,12 @@
      handle while editing) opens its own width instead of cutting in and reflowing the title in
      one frame; reduced motion keeps a crossfade of it. */
   const actionMotion = (node: Element) => (isReducedMotion() ? fadeOnly(crossfadeDuration()) : discloseWidth(node));
+  /* Done arrives from nothing and leaves to nothing: the disclose of its room, with its opacity
+     on the same clock, in normal and reduced motion alike. */
+  const doneMotion = (node: Element) => {
+    const room = discloseOrFade(node);
+    return { ...room, css: (t: number, u: number) => `${room.css?.(t, u) ?? ''};opacity: ${t};` };
+  };
   const actionLabel = { call: m.comfort_list_call, text: m.comfort_list_text, email: m.comfort_list_email, open: m.comfort_list_open };
   const actionIcon = { call: 'call', text: 'message', email: 'mail', open: 'external' } as const;
 
@@ -345,7 +351,7 @@
         </ListCard>
       </div>
       {#if editing}
-        <button type="button" class="btn btn-soft btn-block press" data-comfort-done transition:discloseOrFade onclick={leaveEditing}>
+        <button type="button" class="btn btn-soft btn-block press" data-comfort-done transition:doneMotion onclick={leaveEditing}>
           {m.done()}
         </button>
       {/if}
