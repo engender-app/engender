@@ -28,8 +28,112 @@
   import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
-  import { collapse } from '$lib/motion/reveal';
+  import { collapse, discloseOrFade, discloseWidth } from '$lib/motion/reveal';
+  import type { Attachment } from 'svelte/attachments';
+  import { startHold, type HoldPress } from '$lib/components/kit/holdSelect';
+  import { swallowNextClick } from '$lib/components/kit/holdSelect.svelte';
+  import { registerOverlay } from '$lib/components/overlayLock';
+  import { announce } from '$lib/stores/announcer.svelte';
+  import { crossfadeDuration, fadeOnly, isReducedMotion } from '$lib/motion/tokens';
+  import { comfortAction } from '$lib/resources/comfortAction';
   import { ListDrag, measureTops, travelFrom } from '$lib/motion/reorder.svelte';
+
+  /* A control arriving or leaving beside a row's title (an action after an edit, Remove and the
+     handle while editing) opens its own width instead of cutting in and reflowing the title in
+     one frame; reduced motion keeps a crossfade of it. */
+  const actionMotion = (node: Element) => (isReducedMotion() ? fadeOnly(crossfadeDuration()) : discloseWidth(node));
+  /* Done arrives from nothing and leaves to nothing: the disclose of its room, with its opacity
+     on the same clock, in normal and reduced motion alike. */
+  const doneMotion = (node: Element) => {
+    const room = discloseOrFade(node);
+    return { ...room, css: (t: number, u: number) => `${(room.css?.(t, u) ?? '').replace(/;?\s*$/, ';')} opacity: ${t};` };
+  };
+  const actionLabel = { call: m.comfort_list_call, text: m.comfort_list_text, email: m.comfort_list_email, open: m.comfort_list_open };
+  const actionIcon = { call: 'call', text: 'message', email: 'mail', open: 'external' } as const;
+
+  /* Reordering and removing are a state of the whole list, not of a row: a long press on any
+     entry (or the context-menu key, Shift+F10, or the hidden button for a screen reader)
+     brings the handle and Remove onto every row, and Done, Escape or Back puts them away.
+     The press is holdSelect's (HOLD_MS, a finger that travels is a scroll) and the overlay
+     stack owns Escape and Back, as it does for picking photos. */
+  let editing = $state(false);
+  let screenEl: HTMLElement | undefined = $state();
+
+  function enterEditing() {
+    if (editing) return;
+    editing = true;
+    announce(m.comfort_list_editing());
+  }
+  function leaveEditing() {
+    if (!editing) return;
+    editing = false;
+    announce(m.comfort_list_edit_left());
+  }
+  $effect(() => {
+    if (!editing || !screenEl) return;
+    return registerOverlay(screenEl, { dismiss: leaveEditing });
+  });
+
+  /** On a row's text: a held press, a right click or the context-menu key starts editing. A
+      press that travels is a scroll and does nothing; the click a hold ends with is swallowed
+      so it does not open the editor as well. */
+  const holdToEdit: Attachment<HTMLElement> = (node) => {
+    let press: HoldPress | null = null;
+    const down = (event: PointerEvent) => {
+      if (editing || !event.isPrimary || event.button !== 0) return;
+      press?.end();
+      press = startHold(event.clientX, event.clientY, () => {
+        swallowNextClick();
+        /* The finger's own press has focused the row; the ring would stay behind it. */
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        enterEditing();
+      });
+    };
+    const move = (event: PointerEvent) => {
+      if (press && !press.move(event.clientX, event.clientY)) press = null;
+    };
+    const up = () => {
+      press?.end();
+      press = null;
+    };
+    const menu = (event: MouseEvent) => {
+      event.preventDefault();
+      if (press?.held) return;
+      press?.end();
+      press = null;
+      enterEditing();
+    };
+    node.addEventListener('pointerdown', down);
+    node.addEventListener('pointermove', move);
+    node.addEventListener('pointerup', up);
+    node.addEventListener('pointercancel', up);
+    node.addEventListener('pointerleave', up);
+    node.addEventListener('contextmenu', menu);
+    return () => {
+      press?.end();
+      node.removeEventListener('pointerdown', down);
+      node.removeEventListener('pointermove', move);
+      node.removeEventListener('pointerup', up);
+      node.removeEventListener('pointercancel', up);
+      node.removeEventListener('pointerleave', up);
+      node.removeEventListener('contextmenu', menu);
+    };
+  };
+
+  /** Under reduced motion a row's title reflows when its trailing controls come or go, and a
+      reflow cannot travel: the title crossfades instead of cutting. The first run is the
+      row's arrival and does nothing. */
+  function reflowFade(shape: () => string): Attachment<HTMLElement> {
+    let first = true;
+    return (node) => {
+      shape();
+      if (first) {
+        first = false;
+        return;
+      }
+      if (isReducedMotion()) node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: crossfadeDuration(), easing: 'ease-out' });
+    };
+  }
 
   let comfortItemsQuery = liveList((j) => j.comfortItems.getItems());
 
@@ -160,14 +264,22 @@
   }
 </script>
 
-<div class="screen">
+<div class="screen" bind:this={screenEl}>
   <ScreenHeader title={m.comfort_list_title()} back="/doubt" screen="safe-space-comfort" />
 
   <ReadGate read={comfortItemsQuery} variant="line" count={3}>
     {#snippet rows()}
+      {#if !editing}
+        <!-- Long press has no keyboard or screen reader equivalent, so this is it: hidden at
+             rest, shown when it takes keyboard focus. -->
+        <button type="button" class="visually-hidden comfort-edit-start" data-comfort-edit-start onclick={enterEditing}>
+          {m.comfort_list_edit_start()}
+        </button>
+      {/if}
       <div class="comfort-list" class:is-dragging={reorder.drag !== null} bind:this={listEl}>
         <ListCard role={roleAt(activeFlag.roles, 0)}>
           {#each comfortItems as item (item.id)}
+            {@const action = comfortAction(item.text)}
             <!-- The kit's split row written out: the text opens the
                  editor, and Remove and the handle sit at the trailing end. -->
             <div transition:collapse
@@ -182,38 +294,67 @@
                 class="kit-row-main"
                 data-row-main={item.id}
                 data-no-press
-                onclick={() => comfortRecord.openEditor(item)}
+                aria-keyshortcuts="Shift+F10 ContextMenu"
+                {@attach holdToEdit}
+                onclick={() => {
+                  if (!editing) comfortRecord.openEditor(item);
+                }}
               >
-                <span class="kit-row-text"><span class="kit-row-title" data-row-title>{item.text}</span></span>
+                <span class="kit-row-text"><span class="kit-row-title" data-row-title {@attach reflowFade(() => `${action?.kind ?? ''}|${editing}`)}>{item.text}</span></span>
               </button>
-              <button
-                type="button"
-                class="kit-row-act comfort-remove"
-                data-comfort-remove={item.id}
-                aria-label={m.comfort_list_remove({ text: item.text })}
-                onclick={() => removeItem(item.id)}
-              >
-                <Icon name="trash" size={18} />
-              </button>
-              <button
-                type="button"
-                class="kit-row-act comfort-grip"
-                data-comfort-grip={item.id}
-                data-no-press
-                aria-label={m.comfort_list_move({ text: item.text })}
-                aria-keyshortcuts="ArrowUp ArrowDown"
-                onpointerdown={(event) => reorder.grab(event, item.id)}
-                onpointermove={reorder.travel}
-                onpointerup={drop}
-                onpointercancel={drop}
-                onkeydown={(event) => moveWithKeys(event, item.id)}
-              >
-                <Icon name="grip" size={22} />
-              </button>
+              {#if action}
+                <!-- Hands over to the phone's own dialler, messages or browser;
+                     the app sends nothing. target="_blank" for the same reason
+                     as on Resources: the app itself must not navigate away. -->
+                <a
+                  class="kit-row-act comfort-act"
+                  data-comfort-act={item.id}
+                  href={action.href}
+                  target={action.kind === 'open' ? '_blank' : undefined}
+                  rel={action.kind === 'open' ? 'noreferrer' : undefined}
+                  aria-label={actionLabel[action.kind]({ text: item.text })}
+                  transition:actionMotion
+                >
+                  <Icon name={actionIcon[action.kind]} size={20} />
+                </a>
+              {/if}
+              {#if editing}
+                <span class="comfort-edit-controls" transition:actionMotion>
+                <button
+                  type="button"
+                  class="kit-row-act comfort-remove"
+                  data-comfort-remove={item.id}
+                  aria-label={m.comfort_list_remove({ text: item.text })}
+                  onclick={() => removeItem(item.id)}
+                >
+                  <Icon name="trash" size={18} />
+                </button>
+                <button
+                  type="button"
+                  class="kit-row-act comfort-grip"
+                  data-comfort-grip={item.id}
+                  data-no-press
+                  aria-label={m.comfort_list_move({ text: item.text })}
+                  aria-keyshortcuts="ArrowUp ArrowDown"
+                  onpointerdown={(event) => reorder.grab(event, item.id)}
+                  onpointermove={reorder.travel}
+                  onpointerup={drop}
+                  onpointercancel={drop}
+                  onkeydown={(event) => moveWithKeys(event, item.id)}
+                >
+                  <Icon name="grip" size={22} />
+                </button>
+                </span>
+              {/if}
             </div>
           {/each}
         </ListCard>
       </div>
+      {#if editing}
+        <button type="button" class="btn btn-soft btn-block press" data-comfort-done transition:doneMotion onclick={leaveEditing}>
+          {m.done()}
+        </button>
+      {/if}
       <button
         type="button"
         class="btn btn-soft btn-block press"
@@ -290,6 +431,26 @@
      destruction (.btn-danger). */
   .comfort-remove {
     color: var(--danger);
+  }
+
+  /* The one thing to press in a bad moment: the kit's full-height touch target, in the
+     accent ink (DIRECTION: a link that leaves the app) rather than the quiet ink of Remove and the handle. */
+  .comfort-act {
+    color: var(--accent-ink);
+    text-decoration: none;
+  }
+
+  .comfort-edit-controls {
+    display: flex;
+    flex: 0 0 auto;
+    align-self: stretch;
+  }
+
+  .comfort-edit-start:focus-visible {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
   }
 
   .comfort-grip {

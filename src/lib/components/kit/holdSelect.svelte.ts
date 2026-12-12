@@ -31,7 +31,7 @@ export interface HoldSelection {
    foot rises under the held finger, so a click left to land would press
    Delete or Cancel. Swallowed window-wide, once, and forgotten at the next
    press in case the lift fired no click at all. */
-function swallowNextClick(): void {
+export function swallowNextClick(): void {
   const window_ = globalThis.window;
   if (!window_) return;
   const swallow = (event: MouseEvent) => {
