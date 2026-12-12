@@ -636,13 +636,13 @@ export async function directionContracts(): Promise<Result[]> {
     for (const locale of ['en', 'pl'] as const) {
       await setLocale(locale, { reload: false });
       await check(`Flag names in ${locale} stay at --text-xs at 320px and break only at a space or soft hyphen`, async () => {
-        for (const boost of [false, true]) {
-          document.documentElement.dataset.a11yTextSize = boost ? 'largest' : 'normal';
+        for (const largest of [false, true]) {
+          document.documentElement.dataset.a11yTextSize = largest ? 'largest' : 'normal';
           screen = await mountScreen('/settings', { ...f, width: 320 });
           try {
             await until(() => screen.target.querySelectorAll('[data-palette-pick]').length === 16, 'Settings flags');
             await document.fonts.ready;
-            flagNamesHold(screen.target, `${locale} 320px${boost ? ' at the largest text size' : ''}`);
+            flagNamesHold(screen.target, `${locale} 320px${largest ? ' at the largest text size' : ''}`);
           } finally {
             await screen.remove();
           }

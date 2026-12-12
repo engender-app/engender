@@ -144,7 +144,6 @@
   }
   let moodSheet = $state(false);
   let a11ySheet = $state(false);
-
   let tagGroupsSheet = $state(false);
   /* Manage tags is a screen behind the Tag groups sheet. Going there with
      the sheet still up ran two exits at once: the scrim vanished in one

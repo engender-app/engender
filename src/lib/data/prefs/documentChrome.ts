@@ -8,7 +8,8 @@ import { DISGUISED_PALETTE, TEXT_SIZES, type TextSize } from './catalogue.ts';
 import type { BootPreferences } from './preferences.ts';
 
 /** The boot preferences the document actually wears - the subset both
-    adapters read, so the fixture holds these seven and nothing else. */
+    adapters read, so the fixture holds these six and the text size, which an older mirror may
+    name only by its old switch. */
 export type ChromePreferences = Pick<
   BootPreferences,
   'palette' | 'moodPreset' | 'theme' | 'a11yLegibilityBoost' | 'a11yMotionReduce' | 'disguise'
