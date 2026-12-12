@@ -711,10 +711,12 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* As wide as its words, not the column, so the press scale does not walk a full-width
+     edge inward (DIRECTION's press paragraph). */
   .vc-note-open {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
+    max-inline-size: 100%;
     gap: var(--space-2);
     min-height: var(--touch-target);
     padding: 0;
@@ -726,7 +728,7 @@
     text-align: start;
     cursor: pointer;
   }
-  .vc-note-open > :global(svg) { flex: none; margin-inline-start: auto; }
+  .vc-note-open > :global(svg) { flex: none; }
   .vc-note-text {
     position: relative;
     display: -webkit-box;

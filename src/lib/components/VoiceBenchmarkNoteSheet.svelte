@@ -22,9 +22,10 @@
     isOpen = true;
   }
 
+  let dirty = $derived(text.trim() !== (target?.note ?? ''));
   const saving = writer();
   const guard = leaveGuard({
-    holding: () => isOpen && text.trim() !== (target?.note ?? ''),
+    holding: () => isOpen && dirty,
     busy: () => isOpen && saving.busy,
     onDiscard: () => { isOpen = false; }
   });
@@ -49,20 +50,19 @@
   onRequestClose={() => guard.request(() => { isOpen = false; })}
 >
   <h3>{m.vc_note_sheet()}</h3>
-  <label class="field" style="margin-top:var(--space-3)">
-    <span class="field-label">{m.note_label()}</span>
-    <textarea
-      autocomplete={journalTextAutocomplete()}
-      class="input"
-      rows="3"
-      data-benchmark-note-input
-      bind:value={text}
-    ></textarea>
-  </label>
+  <textarea
+    autocomplete={journalTextAutocomplete()}
+    class="input"
+    rows="3"
+    style="margin-top:var(--space-3)"
+    aria-label={m.note_label()}
+    data-benchmark-note-input
+    bind:value={text}
+  ></textarea>
   <div class="stack-3" style="margin-top:var(--space-3)">
     <button
       class="btn btn-primary"
-      disabled={saving.busy || text.trim() === (target?.note ?? '')}
+      disabled={saving.busy || !dirty}
       data-benchmark-note-save
       onclick={save}
     >
