@@ -48,7 +48,7 @@
   import Field from '$lib/components/kit/Field.svelte';
   import Notice from '$lib/components/kit/Notice.svelte';
   import { measureCells, measureFollowers, pinnedOut, tileIn, travelCells, travelFollowers } from '$lib/motion/narrow';
-  import { scrollBehavior } from '$lib/motion/tokens';
+  import { crossfadeDuration, isReducedMotion, motionDuration, scrollBehavior } from '$lib/motion/tokens';
   import type { CellBox } from '$lib/motion/regroup';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
@@ -111,9 +111,13 @@
      the cells are measured before the write and walked once `shown` has changed, the way
      StarredPhotoGrid does it for its own unstar. */
   let beforeStar: { cells: CellBox[]; followers: Map<HTMLElement, number> } | null = null;
+  /* How long a tile arriving because of a star waits for the walking tiles to land. */
+  let tileDelay = $state(0);
   const starHeld = {
     plan: (ids: string[]) => starPlan(picked(ids)),
     async write(ids: string[], starred: boolean) {
+      tileDelay = isReducedMotion() ? 0 : motionDuration('--dur-med');
+      setTimeout(() => (tileDelay = 0), 1500);
       beforeStar = {
         cells: measureCells(gridEl, 'data-photo-key'),
         followers: measureFollowers(screenEl)
@@ -132,6 +136,21 @@
     if (!beforeStar) return;
     const measured = beforeStar;
     beforeStar = null;
+    /* Nothing travels under reduced motion, so a layout that moved would change place in one
+       frame. The moved grid, count and links dip and fade back in at their new places instead. */
+    if (isReducedMotion()) {
+      const after = new Map(measureCells(gridEl, 'data-photo-key').map((cell) => [cell.key, cell]));
+      const moved = measured.cells.some((cell) => {
+        const now = after.get(cell.key);
+        return now && (Math.abs(now.top - cell.top) > 1 || Math.abs(now.left - cell.left) > 1);
+      });
+      if (moved) {
+        for (const node of [gridEl, ...measured.followers.keys()]) {
+          node?.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: crossfadeDuration(), easing: 'linear' });
+        }
+      }
+      return;
+    }
     requestAnimationFrame(() => {
       travelCells(measured.cells, gridEl, 'data-photo-key');
       travelFollowers(measured.followers);
@@ -438,7 +457,7 @@
         <div class="photo-library">
           <div class="photo-grid" class:is-picking={held.active} bind:this={gridEl}>
             {#each rendered as p (p.id)}
-              <div class="photo-cell-wrap" data-photo-key={p.id} data-photo-source={p.source} in:tileIn={{ when: painted }} out:pinnedOut>
+              <div class="photo-cell-wrap" data-photo-key={p.id} data-photo-source={p.source} in:tileIn={{ when: painted, delay: tileDelay }} out:pinnedOut>
                 {#if p.source === 'video'}
                   <!-- A note plays rather than being picked, and its tile
                        draws no still: the bytes are up to 10MiB apiece

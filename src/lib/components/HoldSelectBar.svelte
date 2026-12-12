@@ -15,7 +15,7 @@
   import { offerUndo, undoable } from '$lib/stores/deleteUndo';
   import { oneAtATime } from '$lib/stores/writeOutcome';
   import { writer } from '$lib/stores/attempt.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
+  import { dismissToast, toast } from '$lib/stores/toasts.svelte';
   import type { Delivery } from '$lib/data/archive/deliver';
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
@@ -84,6 +84,13 @@
     };
   }
 
+  /* The last star answer, taken down when the next one arrives so two never stand over each other. */
+  let lastAnswer = 0;
+  function answer(message: string) {
+    if (lastAnswer) dismissToast(lastAnswer);
+    lastAnswer = toast(message, { kind: 'saved' });
+  }
+
   let plan = $derived(star?.plan(selection.ids) ?? null);
   let unstarring = $derived(plan?.starred === false);
   const starWrite = writer();
@@ -92,7 +99,7 @@
     const { ids, starred } = plan;
     if (!(await starWrite.run(() => star.write(ids, starred), m.write_failed()))) return;
     selection.clear();
-    toast(starred ? m.photos_starred({ count: ids.length }) : m.photos_unstarred({ count: ids.length }), { kind: 'saved' });
+    answer(starred ? m.photos_starred({ count: ids.length }) : m.photos_unstarred({ count: ids.length }));
   }
 
   let sharing = $state(false);
