@@ -107,12 +107,7 @@ export interface SettingsEnvironment {
 }
 
 export function settingsAvailable(destination: SettingsDestination, env: SettingsEnvironment): boolean {
-  switch (destination.requires) {
-    case 'native': return env.native;
-    case 'android': return env.android;
-    case 'notes': return env.notes;
-    default: return true;
-  }
+  return destination.requires ? env[destination.requires] : true;
 }
 
 /** The destinations whose title, area or keywords contain every word typed, in the current

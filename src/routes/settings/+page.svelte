@@ -87,7 +87,14 @@
     appIcon: '[data-launcher-icon-shape]'
   };
   let pendingJump: SettingsJump | null = null;
+  /* The disguise sheet belongs to its row, which is on screen only with the areas, so its
+     result brings the areas back first and raises the sheet once they have arrived. */
+  let pendingDisguise = false;
   function areasArrived() {
+    if (pendingDisguise) {
+      pendingDisguise = false;
+      disguiseSheet = true;
+    }
     const jump = pendingJump;
     pendingJump = null;
     if (!jump) return;
@@ -99,7 +106,10 @@
 
   function openFound(destination: SettingsDestination) {
     const target = destination.target;
-    if ('sheet' in target) {
+    if ('sheet' in target && target.sheet === 'disguiseApp') {
+      pendingDisguise = true;
+      query = '';
+    } else if ('sheet' in target) {
       sheetOpeners[target.sheet]();
     } else if ('jump' in target) {
       pendingJump = target.jump;
@@ -391,7 +401,9 @@
           </ListCard>
         </div>
       {:else}
-        <Notice icon="search" key="settings-search-none" title={m.no_results()} text={m.settings_find_none_body()} />
+        <div transition:disclose={{ skip: leaving }}>
+          <Notice icon="search" key="settings-search-none" title={m.no_results()} text={m.settings_find_none_body()} />
+        </div>
       {/if}
     </div>
   {:else}

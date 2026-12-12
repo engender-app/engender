@@ -58,6 +58,15 @@ try {
     await found(page, 'tag-groups').click();
     await page.locator('[data-sheet]').waitFor();
     assert.match(await page.locator('[data-sheet] h3').first().innerText(), /Tag groups/);
+    // The disguise sheet belongs to a row that is off screen while searching.
+    await page.goto(new URL('/settings', base).href, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-app-root][data-boot="ready"]');
+    await untilSplashLets(page);
+    await type(page, 'disguise');
+    await found(page, 'disguise').waitFor();
+    await found(page, 'disguise').click();
+    await page.locator('[data-sheet]').waitFor();
+    assert.match(await page.locator('[data-sheet] h3').first().innerText(), /Disguise app/);
     await context.close();
   }
 
