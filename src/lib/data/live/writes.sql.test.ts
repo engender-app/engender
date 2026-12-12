@@ -254,6 +254,7 @@ beforeAll(async () => {
   // tag.
   await drive('tags', 'deleteTag', () => journal.tags.deleteTag(tag3.id));
   await drive('entries', 'setEntryStarred', () => journal.entries.setEntryStarred(entryId, true));
+  await drive('entries', 'moveEntry', () => journal.entries.moveEntry(entryId, { epochDay: 20003, timestamp: 1_700_000_000_000 }));
   const secondEntryId = (await drive('entries', 'upsertEntry', () =>
     journal.entries.upsertEntry({ epochDay: 20001, mood: 3, note: 'a second entry' })
   )) as number;
