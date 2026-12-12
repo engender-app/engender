@@ -78,6 +78,8 @@
       press?.end();
       press = startHold(event.clientX, event.clientY, () => {
         swallowNextClick();
+        /* The finger's own press has focused the row; the ring would stay behind it. */
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
         enterEditing();
       });
     };
