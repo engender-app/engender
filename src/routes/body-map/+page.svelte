@@ -88,9 +88,16 @@
   const WINDOWS = [7, 14, 30, 90, 180, 365];
   const LOOK_BACK = 'look-back';
   let picked = $state<string | null>(null);
+  /* A visit to another span (the route reuses this component across queries) starts on that
+     span again rather than on the window picked for the last one. */
+  $effect(() => {
+    void [queryFrom, queryTo];
+    picked = null;
+  });
   let choice = $derived(picked ?? (hasSpan ? LOOK_BACK : String(DEFAULT_SPAN_DAYS)));
   let useQuerySpan = $derived(choice === LOOK_BACK && hasSpan);
-  let spanFrom = $derived(useQuerySpan ? (queryFrom as number) : today - Number(choice === LOOK_BACK ? DEFAULT_SPAN_DAYS : choice) + 1);
+  let windowDays = $derived(choice === LOOK_BACK ? DEFAULT_SPAN_DAYS : Number(choice));
+  let spanFrom = $derived(useQuerySpan ? (queryFrom as number) : today - windowDays + 1);
   let spanTo = $derived(useQuerySpan ? (queryTo as number) : today);
   let spanDays = $derived(spanTo - spanFrom + 1);
   let stretchOptions = $derived([
