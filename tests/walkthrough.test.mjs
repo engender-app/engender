@@ -6031,6 +6031,65 @@ try {
 }
 });
 
+/* The body map's stretch. Opened with no query it reads the last 30 days; the window row under
+   the figure changes it, and the figure and the sentence follow. A span carried in from Look
+   back stays one choice in the row, so trying another window never loses it. */
+await flow('body map stretch', async () => {
+try {
+  // What the screen says for the picked region and what the figure paints, as one string.
+  const reading = () =>
+    [...document.querySelectorAll('[data-region-art]')].map((el) => el.dataset.regionArt + ':' + el.dataset.regionLevel).join(' ') +
+    ' | ' + document.querySelector('[data-body-map-summary]')?.textContent.trim();
+  const read = () => page.evaluate(reading);
+  const until = (before, same) =>
+    page.waitForFunction(
+      ({ before, same }) => {
+        const now =
+          [...document.querySelectorAll('[data-region-art]')].map((el) => el.dataset.regionArt + ':' + el.dataset.regionLevel).join(' ') +
+          ' | ' + document.querySelector('[data-body-map-summary]')?.textContent.trim();
+        return same ? now === before : now !== before;
+      },
+      { before, same },
+      { timeout: 5000 }
+    );
+  const changedFrom = (before) => until(before, false);
+  const backTo = (before) => until(before, true);
+  const segment = (value) => page.locator(`[data-segmented="body-map-stretch"] [data-segment="${value}"]`);
+
+  await page.goto(BASE + '/body-map', { waitUntil: 'networkidle' });
+  await booted();
+  await page.waitForSelector('[data-body-map-summary]');
+  if ((await segment('30').getAttribute('aria-checked')) !== 'true') {
+    throw new Error('the body map is not opened on the last 30 days');
+  }
+  const month = await read();
+  await segment('7').click();
+  await changedFrom(month);
+  await segment('365').click();
+  await changedFrom(await read());
+  await segment('30').click();
+  await backTo(month);
+
+  // Look back's span is the first choice and stays one while other windows are tried.
+  const { dateInputValueFromEpochDay } = await import('../src/lib/data/epochDay.ts');
+  const day = Math.floor(Date.now() / 86400000);
+  const query = `from=${dateInputValueFromEpochDay(day - 9)}&to=${dateInputValueFromEpochDay(day - 3)}`;
+  await page.goto(`${BASE}/body-map?${query}`, { waitUntil: 'networkidle' });
+  await booted();
+  await page.waitForSelector('[data-body-map-summary]');
+  if ((await segment('look-back').getAttribute('aria-checked')) !== 'true') {
+    throw new Error('a body map opened from Look back is not on its span');
+  }
+  const carried = await read();
+  await segment('90').click();
+  await changedFrom(carried);
+  await segment('look-back').click();
+  await backTo(carried);
+} catch (e) {
+  fail('body map stretch', e);
+}
+});
+
 /* The span offer: dragging or tapping a span on Look
    back's rail offers to name it, once, on the rail itself - never a Today
    notice or a tile. Two things worth walking that a unit test cannot reach
