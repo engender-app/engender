@@ -2474,6 +2474,7 @@
   "scales_change": "change",
   "scales_none_ticked": "None ticked",
   "scales_note": "Unticking keeps past values.",
+  "scan_a_document": "Scan a document",
   "schedule_title": "Schedule",
   "scheduled_dose_on": "A scheduled dose on {{date}}",
   "screen_capture_sub_recents": "Screen recording and the Recents preview too.",

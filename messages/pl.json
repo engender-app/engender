@@ -2542,6 +2542,7 @@
   "scales_change": "zmień",
   "scales_none_ticked": "Nic nie zaznaczono",
   "scales_note": "Po odznaczeniu wcześniejsze wartości zostają.",
+  "scan_a_document": "Zeskanuj dokument",
   "schedule_title": "Harmonogram",
   "scheduled_dose_on": "Zaplanowana dawka na {{date}}",
   "screen_capture_sub_recents": "Nagrywanie ekranu i podgląd w Ostatnich też.",
