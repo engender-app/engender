@@ -3390,6 +3390,8 @@
   "vc_delta_title": "Co pokazują te dwie próbki",
   "vc_earlier": "Wcześniejsza próbka",
   "vc_later": "Późniejsza próbka",
+  "vc_note_edit_aria": "Edytuj notatkę z {{date}}",
+  "vc_note_sheet": "Notatka do próbki",
   "vc_one_selected": "Wybrano jedną próbkę. Wybierz drugą do porównania.",
   "vc_own_break_device": "Od tej linii zaczyna się nowa seria: inny telefon lub mikrofon.",
   "vc_own_break_passage": "Od tej linii zaczyna się nowa seria z innym tekstem.",

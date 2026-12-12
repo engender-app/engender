@@ -3292,6 +3292,8 @@
   "vc_delta_title": "What these two benchmarks show",
   "vc_earlier": "Earlier benchmark",
   "vc_later": "Later benchmark",
+  "vc_note_edit_aria": "Edit the note from {{date}}",
+  "vc_note_sheet": "Benchmark note",
   "vc_one_selected": "One selected. Pick a second to compare.",
   "vc_own_break_device": "A different phone or microphone starts a new series below this line.",
   "vc_own_break_passage": "A different passage starts a new series below this line.",
