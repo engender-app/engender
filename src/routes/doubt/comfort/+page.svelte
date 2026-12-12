@@ -195,8 +195,8 @@
               >
                 <span class="kit-row-text"><span class="kit-row-title" data-row-title>{item.text}</span></span>
               </button>
-              {#if comfortAction(item.text)}
-                {@const action = comfortAction(item.text)!}
+              {@const action = comfortAction(item.text)}
+              {#if action}
                 <!-- Hands over to the phone's own dialler, messages or browser;
                      the app sends nothing. target="_blank" for the same reason
                      as on Resources: the app itself must not navigate away. -->
@@ -319,9 +319,9 @@
   }
 
   /* The one thing to press in a bad moment: the kit's full-height touch target, in the
-     accent rather than the quiet ink of Remove and the handle. */
+     accent ink (DIRECTION: a link that leaves the app) rather than the quiet ink of Remove and the handle. */
   .comfort-act {
-    color: var(--accent);
+    color: var(--accent-ink);
     text-decoration: none;
   }
 

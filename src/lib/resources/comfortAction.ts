@@ -7,8 +7,6 @@
 export type ComfortAction = {
   kind: 'call' | 'text' | 'open';
   href: string;
-  /** What is shown to a screen reader and a person: the number as written, or the host. */
-  target: string;
 };
 
 /* Seven to fifteen digits, which is what a phone number runs to, with the spaces, dashes
@@ -17,7 +15,7 @@ const NUMBER = /(?<![\w+])\+?\d[\d\s().-]{5,}\d(?![\w])/g;
 /* A date reads as a long run of digits too. */
 const DATE = /^(\d{4}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}[-./]\d{1,2}[-./]\d{2,4})$/;
 const ADDRESS = /(?:https?:\/\/|www\.)[^\s<>"]+/i;
-const TEXT_WORDS = /\b(?:text|sms|message|msg|napisz|wiadomo\p{L}*|esemes\p{L}*)/iu;
+const TEXT_WORDS = /\b(?:text|sms|message|msg|napisz)\b|\b(?:wiadomo|esemes)\p{L}*/iu;
 
 function phoneIn(text: string): string | null {
   for (const match of text.matchAll(NUMBER)) {
@@ -33,14 +31,14 @@ export function comfortAction(text: string): ComfortAction | null {
   if (phone) {
     const dialable = phone.replace(/[^\d+]/g, '');
     return TEXT_WORDS.test(text)
-      ? { kind: 'text', href: `sms:${dialable}`, target: phone }
-      : { kind: 'call', href: `tel:${dialable}`, target: phone };
+      ? { kind: 'text', href: `sms:${dialable}` }
+      : { kind: 'call', href: `tel:${dialable}` };
   }
   const address = ADDRESS.exec(text)?.[0].replace(/[.,;:!?)\]]+$/, '');
   if (address) {
     const href = /^https?:/i.test(address) ? address : `https://${address}`;
     try {
-      return { kind: 'open', href, target: new URL(href).host.replace(/^www\./, '') };
+      return { kind: 'open', href: new URL(href).href };
     } catch {
       return null;
     }
