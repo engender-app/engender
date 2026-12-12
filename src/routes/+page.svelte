@@ -1625,7 +1625,9 @@
   .home-log-logged > a::after {
     content: '';
     position: absolute;
-    inset: -14px -8px;
+    inset: 50% -8px auto;
+    block-size: var(--touch-target);
+    transform: translateY(-50%);
   }
 
   /* A grid of one cell, so the outgoing and incoming labels stand on the

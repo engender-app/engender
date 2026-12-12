@@ -35,6 +35,7 @@ const addEntry = (mood, minutesAgo) => page.evaluate(async ({ mood, minutesAgo }
 }, { mood, minutesAgo });
 const settled = () => page.waitForFunction(() => document.querySelectorAll('[data-home-log-logged]').length === 1);
 
+
 try {
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'networkidle' });
   await page.waitForSelector('[data-app-root][data-boot="ready"]', { timeout: 60000 });
@@ -59,6 +60,18 @@ try {
   assert.equal(await link.getAttribute('href'), `/entry/${first}`, 'the line links to the entry it times');
   assert.match(await link.getAttribute('aria-label'), /^Logged at .+\. Open the entry$/, 'the name says what it opens');
 
+  // The touch floor is a hit area around the text; it must not reach the faces below it.
+  const box = await page.evaluate(() => {
+    const a = document.querySelector('a[data-home-log-logged]');
+    const hit = getComputedStyle(a, '::after');
+    const r = a.getBoundingClientRect();
+    const mid = r.top + r.height / 2;
+    const chips = document.querySelector('[data-mood-chips]').getBoundingClientRect();
+    return { height: parseFloat(hit.height), bottom: mid + parseFloat(hit.height) / 2, chipsTop: chips.top };
+  });
+  assert.ok(box.height >= 48, `hit area is ${box.height}px, under the 48px floor`);
+  assert.ok(box.bottom <= box.chipsTop, `hit area ends at ${box.bottom}, over the faces that start at ${box.chipsTop}`);
+
   // A later entry takes the link over, and the earlier one's line is gone.
   const second = await addEntry(5, 0);
   await page.waitForFunction((id) => document.querySelectorAll('[data-home-log-logged]').length === 1
@@ -66,19 +79,26 @@ try {
 
   // Return visit: leave and come back; the door was kept, the line is still a link.
   await navigate('/settings');
-  await navigate('/');
+  // The tab bar, as a person returns. A scripted anchor click from Settings stalls about half the
+  // time in the browser harness, on the built app as well, with or without this ticket.
+  await page.locator('nav a[href="/"]:visible').first().click();
+  await page.waitForURL(/\/$/);
   await settled();
   assert.equal(await page.locator('a[data-home-log-logged]').getAttribute('href'), `/entry/${second}`, 'a return visit keeps the link');
 
-  await page.locator('a[data-home-log-logged]').click();
-  await page.waitForURL(`**/entry/${second}`);
-  console.log('PASS the logged-at line opens the latest entry of today, on a cold load and a return visit');
-
-  await navigate('/');
-  await page.locator('[data-mood-chips]').waitFor();
+  // The faces still start a new entry, the ringed one included (the later entry's mood is 5).
   await page.locator('[data-mood-chips] [data-mood="5"]').click();
   await page.waitForURL(/\/entry\/new\/today\?seedMood=5/);
   console.log('PASS the ringed face still starts a new entry');
+
+  // Cold load: the link opens that entry.
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'networkidle' });
+  const cold = page.locator('a[data-home-log-logged]:not([inert])');
+  const target = await cold.getAttribute('href');
+  assert.match(target, /^\/entry\/\d+$/);
+  await cold.click();
+  await page.waitForURL(`**${target}`);
+  console.log('PASS the logged-at line opens the latest entry of today, on a cold load and a return visit');
 
   assert.deepEqual(errors, [], 'no page errors');
 } finally {

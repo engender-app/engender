@@ -1,5 +1,6 @@
 /* The mood Today rings once something is logged today: the latest of the day's entries that
-   carries one, when it was logged, and which entry that is, so the line that says when can open it. Rune-free so the node tier can hold the rule. */
+   carries one, when it was logged, and which entry that is, so the line that says when can open it.
+   Rune-free so the node tier can hold the rule. */
 
 export type LoggedMood = { mood: number; timestamp: number; id: number };
 
