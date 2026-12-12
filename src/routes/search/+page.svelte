@@ -396,6 +396,15 @@
     return isReducedMotion() ? { duration: 0 } : fadeOnly(motionDuration('--dur-fast'));
   };
 
+  /* The chip row's own box opens and closes with the reduced-motion substitute: the room
+     still opens over --dur-crossfade with the box fading, so the list under it does not jump
+     by the row's whole height in one frame. */
+  const chipsMotion = {
+    get skip() {
+      return whileStaying.skip;
+    },
+    crossfade: true
+  };
   const chipTravel = () => (isReducedMotion() ? 0 : motionDuration('--dur-fast'));
 
   /* One area of colour on this screen, and it is the days. Role 0, the only
@@ -556,7 +565,11 @@
          state of the query is visible. -->
     <!-- A chip taken off fades where it stood while the rest slide into its place, Clear
          all with them, and the row travels to its new height when that takes a line away. -->
-    <div class="search-chips" transition:disclose={whileStaying} use:resize>
+    <div class="search-chips" transition:disclose={chipsMotion}>
+     <!-- `resize` sits on the run inside the box that discloses, not on the box itself: both
+          animated the same height, the row shrank, grew back and was then removed in one frame,
+          taking the list under it 44px with it. -->
+     <div class="search-chips-run" use:resize>
       {#each chipRow as chip (chip.key)}
         <button
           class="tag-chip press"
@@ -572,6 +585,7 @@
           {chip.label}
         </button>
       {/each}
+     </div>
     </div>
   {/if}
 
@@ -898,6 +912,12 @@
     margin: var(--space-3) 0 var(--space-3);
     /* Crossfade lifts outgoing words out of flow over incoming words. */
     position: relative;
+  }
+
+  .search-chips-run {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
 
   /* The page control says how many results come next. */

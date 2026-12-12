@@ -244,9 +244,6 @@
    filters moved into a sheet, so they sit directly under
    the field rather than under the count. */
 .search-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
   margin: var(--space-3) 0 var(--space-2);
 }
 /* One run of day cards, whichever screen is drawing it (EntryDays.svelte). */
