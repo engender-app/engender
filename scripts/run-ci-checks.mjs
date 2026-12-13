@@ -36,6 +36,7 @@ export const VERIFY_CHECKS = [
   ...CI_CHECKS.node
 ];
 
+/** @type {Record<string, Check[]>} */
 const TIERS = { ...CI_CHECKS, verify: VERIFY_CHECKS };
 
 /** One check by id, run on its own so without its prerequisites; every check when `only` is not given. @param {Check[]} checks @param {string | undefined} only */
