@@ -6,6 +6,7 @@ import { mkdir, writeFile, unlink } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { resolveChromiumPath } from '../../tests/chromium-path.mjs';
 import { demoTime, startDemoTimer, toggleDosePanel } from './demo-live-panels.mjs';
 
 const run = promisify(execFile);
@@ -114,7 +115,7 @@ async function capture(page, path, clip) {
 }
 
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium-browser', headless: true, args: ['--disable-crash-reporter', '--disable-breakpad'] });
+const browser = await chromium.launch({ executablePath: resolveChromiumPath(), headless: true, args: ['--disable-crash-reporter', '--disable-breakpad'] });
 try {
   for (const locale of ['en', 'pl']) {
     const context = await browser.newContext({ viewport: { width: 432, height: 768 }, deviceScaleFactor: 2, locale, timezoneId: 'Europe/Warsaw', colorScheme: 'light', reducedMotion: 'no-preference' });
