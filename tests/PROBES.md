@@ -819,7 +819,7 @@ See [manual test tools](tools/README.md) for commands and build requirements.
 ## Helpers
 
 Imported or read by the probes above, never run on their own:
-`browser-harness` (Chromium launch, reporting, `settlePage`), `serve-build` (build/ as production serves it),
+`browser-harness` (Chromium launch, reporting, `settlePage`), `chromium-path` (which Chromium to launch), `serve-build` (build/ as production serves it),
 `build-requests` (context request observer for the build origin),
 `cold-screen-sampler` (shared frame capture),
 `probe-handshake`, `palettes`, `png-decode`, `pdf-fixture`, `photo-fixture`,
