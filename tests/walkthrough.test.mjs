@@ -1759,7 +1759,8 @@ try {
   for (const visit of ['cold', 'warm']) {
     if (visit === 'cold') await fresh(reading);
     else await page.goto(BASE + reading, { waitUntil: 'networkidle' });
-    await page.locator('[data-chart-card="tags-moved"] [data-div-row]').first().click();
+    /* A tag with more than twenty entries, wherever the reading orders it. */
+    await page.locator('[data-chart-card="tags-moved"] [data-div-row]').filter({ hasText: /\b(2[1-9]|[3-9]\d|\d{3,}) entries/ }).first().click();
     await page.waitForSelector('[data-sheet] [data-insight-sheet-capped]');
     await page.locator('[data-sheet] [data-insight-sheet-search]').click();
     await page.waitForURL((url) => url.pathname === '/search');
