@@ -65,7 +65,7 @@
     );
 </script>
 
-<HoldSelectBar {selection} {scope} countLabel={(count) => m.entries_selected_count({ count })}>
+<HoldSelectBar {selection} {scope} countLabel={(count) => m.entries_selected_count({ count })} cancelIcon>
   {#snippet actions()}
     <button class="icon-btn press" data-entry-select-star aria-label={m.entries_star_selected()} disabled={busy || selection.ids.length === 0} onclick={() => star(true)}>
       <Icon name="star" size={22} />

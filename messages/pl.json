@@ -962,7 +962,7 @@
   "entries_restored_toast_many": "Przywrócono {{count}} wpisów",
   "entries_restored_toast_other": "Przywrócono {{count}} wpisu",
   "entries_select_start_aria": "Zaznacz wpisy",
-  "entries_selected_count": "Zaznaczono: {{count}}",
+  "entries_selected_count": "Wybrane: {{count}}",
   "entries_star_selected": "Dodaj zaznaczone wpisy do ulubionych",
   "entries_starred_toast_one": "Dodano do ulubionych {{count}} wpis",
   "entries_starred_toast_few": "Dodano do ulubionych {{count}} wpisy",

@@ -10,6 +10,7 @@
      Back or Escape clears selection before leaving the screen. */
   import { m } from '$lib/paraglide/messages';
   import type { Snippet } from 'svelte';
+  import Icon from './Icon.svelte';
   import type { Journal } from '$lib/data/journal/journal';
   import { offerUndo, undoable } from '$lib/stores/deleteUndo';
   import { oneAtATime } from '$lib/stores/writeOutcome';
@@ -24,7 +25,8 @@
     scope,
     remove,
     actions,
-    countLabel
+    countLabel,
+    cancelIcon = false
   }: {
     selection: HoldSelection;
     /** The screen the grid is on: what Back closes picking on. */
@@ -36,6 +38,8 @@
     actions?: Snippet;
     /** The count's words; photos' are the default. */
     countLabel?: (count: number) => string;
+    /** Cancel as a cross, for a bar with several buttons to fit on a 320px phone. */
+    cancelIcon?: boolean;
   } = $props();
 
   let bar = $state<HTMLElement>();
@@ -93,9 +97,15 @@
 
 {#if selection.active}
   <div class="hold-bar" bind:this={bar} data-hold-select-bar {@attach hostAppOverlay} in:rise out:rise={{ leaving: true }}>
-    <button class="btn btn-ghost press" data-hold-select-cancel onclick={() => selection.clear()}>
-      <span>{m.cancel()}</span>
-    </button>
+    {#if cancelIcon}
+      <button class="icon-btn press" data-hold-select-cancel aria-label={m.cancel()} onclick={() => selection.clear()}>
+        <Icon name="x" size={22} />
+      </button>
+    {:else}
+      <button class="btn btn-ghost press" data-hold-select-cancel onclick={() => selection.clear()}>
+        <span>{m.cancel()}</span>
+      </button>
+    {/if}
     <p class="small hold-count" role="status" data-hold-select-count>{(countLabel ?? ((count) => m.pj_selected_count({ count })))(selection.ids.length)}</p>
     {#if actions}
       {@render actions()}
@@ -143,5 +153,5 @@
     z-index: 31;
   }
   .hold-count { flex: 1; margin: 0; text-align: center; min-width: 0; }
-  .hold-bar .btn { flex-shrink: 0; }
+  .hold-bar :is(.btn, .icon-btn) { flex-shrink: 0; }
 </style>
