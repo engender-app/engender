@@ -23,8 +23,8 @@ const NO_CRASH_REPORTER = ['--disable-crash-reporter', '--disable-breakpad'];
     ENGENDER_FAILURE_SCREENSHOTS names a directory, so a local run is
     untouched. Nothing is recorded while a check passes, which keeps timing
     probes undisturbed. Capped, because a probe can fail hundreds of checks.
-    Closing a watched browser waits for the shots already started. */
-/** @param {{ dir?: string, max?: number, script?: string }} options */
+    Closing a watched browser waits for the shots already started.
+    @param {{ dir?: string, max?: number, script?: string }} options */
 export function createFailureCapture({ dir, max = 6, script = basename(process.argv[1] ?? 'probe', '.mjs') } = {}) {
   /** @type {Set<{ contexts?: () => import('playwright-core').BrowserContext[], pages?: () => import('playwright-core').Page[], close: (...args: any[]) => Promise<void> }>} */
   const watched = new Set();
@@ -45,8 +45,8 @@ export function createFailureCapture({ dir, max = 6, script = basename(process.a
     const pages = [...watched].flatMap((t) => t.contexts ? t.contexts().flatMap((c) => c.pages()) : t.pages?.() ?? []);
     for (const page of pages.slice(0, 3)) {
       if (taken >= max) return;
+      if (!taken) mkdirSync(dir, { recursive: true });
       taken++;
-      mkdirSync(dir, { recursive: true });
       const file = `${script}-${taken}-${name.replace(/[^a-z0-9]+/gi, '-').slice(0, 50)}.png`;
       pending.push(page.screenshot({ path: join(dir, file), timeout: 5000 }).catch(() => {}));
     }

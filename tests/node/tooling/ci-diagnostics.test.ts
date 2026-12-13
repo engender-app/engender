@@ -79,6 +79,10 @@ describe('ci.yml diagnostics', () => {
     expect(jobs.browser).toMatch(/steps\.browser-check\.outcome == 'failure'/);
   });
 
+  it('the benchmark job prints the local command for a failed run', () => {
+    expect(jobs.benchmark).toMatch(/Run the benchmark locally: .*npm run benchmark:long-journal/);
+  });
+
   it('keeps the required checks and their names', () => {
     expect(workflow).toContain('name: All required checks');
     expect(workflow).toContain('needs: [screenshots, wasm, verified, node, android, browser, guards, benchmark]');

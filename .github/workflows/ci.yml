@@ -358,10 +358,6 @@ jobs:
         if: matrix.name == 'browser-tier'
         run: npx svelte-kit sync
 
-      # playwright-core ships no browser, and these tiers drive a real one
-      # for OPFS, WASM SQLite and the service worker. Installing through the
-      # pinned playwright-core gets the Chromium that version was built
-      # against, rather than whatever the runner image happens to carry.
       # Chromium is a download of about 150MB per job. The cache is keyed by
       # the pinned playwright-core version, which fixes the browser build, so a
       # restore is the same browser the install would fetch. A release's call
@@ -374,6 +370,10 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      # playwright-core ships no browser, and these tiers drive a real one
+      # for OPFS, WASM SQLite and the service worker. Installing through the
+      # pinned playwright-core gets the Chromium that version was built
+      # against, rather than whatever the runner image happens to carry.
       - name: Chromium
         run: |
           npx playwright-core install --with-deps chromium
@@ -593,6 +593,14 @@ jobs:
           echo 'BLOCKED ten-year Journal benchmark: prerequisite setup failed'
           echo 'BLOCKED ten-year Journal benchmark: prerequisite setup failed' >> "$GITHUB_STEP_SUMMARY"
           exit 1
+
+      - name: Print the local command for a failed run
+        if: ${{ failure() && steps.benchmark-check.outcome == 'failure' }}
+        run: |
+          {
+            echo ""
+            echo "Run the benchmark locally: \`npm run benchmark:long-journal\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the output of a failed run
         if: failure()
