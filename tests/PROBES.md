@@ -28,6 +28,12 @@ passphrase and backup password field, by pointer and by keyboard, and checks the
 field is hidden again when the page is left or hidden and on return. The check
 runs in `npm run test:browser`.
 
+`node tests/late-dose-check.mjs` opens the Schedule tab on a regimen with one
+unlogged past day, taps that row and checks the dose editor opens on its day and
+amount. Saving fills the row without leaving the tab, and Undo on the toast
+removes the dose so the row waits again. It runs on a first visit to Care and on
+a return to it. The check runs in `npm run test:browser`.
+
 `VITE_DEMO=1 npm run build && node tests/tools/completed-history-check.mjs` drives
 the built SPA through real links, saves, deletes and browser Back. It checks
 custom scales, existing and new reminders, new and edited tryouts and
