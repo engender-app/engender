@@ -19,7 +19,7 @@ fails when one is missing here.
 
 - `npm run verify`: the screenshots freshness check and CI's node job, build first. `-- --only <name>` runs one check.
 - `npm run check`: the type check. Stops first, naming the fix, when generated files are missing.
-- `npm test`: the unit tests. Same stop.
+- `npm test`: the unit tests. Also stops first when generated files are missing.
 - `npm run check:ai-directories`: no AI tool directories in the tree.
 - `npm run check:copy`: the user-facing copy rules.
 - `npm run check:comments`: the comment rules.
