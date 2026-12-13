@@ -291,6 +291,7 @@ beforeAll(async () => {
     journal.photos.attach({ milestoneId: secondMilestoneId }, photo('loose'))
   )) as string;
   await drive('photos', 'setStarred', () => journal.photos.setStarred(looseMilestonePhoto, true));
+  await drive('photos', 'setStarredMany', () => journal.photos.setStarredMany([looseMilestonePhoto], false));
   await drive('photos', 'setEpochDayOverride', () => journal.photos.setEpochDayOverride(looseMilestonePhoto, 19000));
   await drive('photos', 'remove', () => journal.photos.remove(looseMilestonePhoto));
   await drive('milestones', 'deleteMilestone', () => journal.milestones.deleteMilestone(secondMilestoneId));
@@ -336,6 +337,7 @@ beforeAll(async () => {
       resonanceScale: null
     })
   )) as string;
+  await drive('voiceBenchmarks', 'updateNote', () => journal.voiceBenchmarks.updateNote(secondBenchmarkId, 'a note'));
   await drive('voiceBenchmarks', 'deleteBenchmark', () => journal.voiceBenchmarks.deleteBenchmark(secondBenchmarkId));
 
   // --- voicePracticeTakes -----------------------------------------------
@@ -900,6 +902,7 @@ beforeAll(async () => {
   await driveRead('entries', 'countDistinctDays', () => journal.entries.countDistinctDays());
   await driveRead('entries', 'entriesBetween', () => journal.entries.entriesBetween(19000, 21000));
   await driveRead('tags', 'getTagGroups', () => journal.tags.getTagGroups());
+  await driveRead('tags', 'recentTagIds', () => journal.tags.recentTagIds(12));
   await driveRead('presentations', 'getPresentations', () => journal.presentations.getPresentations());
   await driveRead('bodyRegions', 'getBodyRegions', () => journal.bodyRegions.getBodyRegions());
   await driveRead('dimensions', 'getDimensions', () => journal.dimensions.getDimensions());

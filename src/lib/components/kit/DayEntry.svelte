@@ -115,6 +115,10 @@
     event.preventDefault();
     selection?.toggle(key);
   }
+  /** What the note shows: a new excerpt or a new note swaps it, the same text does not. */
+  const noteKey = $derived(
+    excerpt ? excerpt.map((part) => (part.marked ? `[${part.text}]` : part.text)).join('') : note
+  );
 </script>
 
 {#snippet noteText()}
@@ -141,7 +145,7 @@
     {#if title}<b class="kit-entry-title">{title}</b>{/if}
     {#if swapNote && (excerpt || note)}
       <div class="kit-entry-notebox" use:resize>
-        {#key excerpt ? excerpt.map((part) => (part.marked ? `[${part.text}]` : part.text)).join('') : note}
+        {#key noteKey}
           <p
             class="kit-entry-note"
             class:is-full={excerpt || !clampNote}

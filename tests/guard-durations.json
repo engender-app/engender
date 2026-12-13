@@ -6,6 +6,9 @@
     "dose-amount-check": "Provisional 60-second estimate pending hosted measurement",
     "entry-move-check": "Provisional 60-second estimate pending hosted measurement",
     "entry-select-check": "Provisional 60-second estimate pending hosted measurement; about 25 seconds locally on 2026-12-13",
+    "tag-picker-find-check": "Provisional 60-second estimate pending hosted measurement",
+    "today-logged-link-check": "Provisional 30-second estimate pending hosted measurement",
+    "neighbour-links-check": "Provisional 60-second estimate pending hosted measurement; two local Chromium runs of about 50 seconds on 2026-12-12",
     "margin-note-dismissal-check": "Provisional 60-second estimate pending hosted measurement",
     "range-editors-check": "Provisional 120-second estimate pending hosted measurement; EN/PL Chromium proof on 2026-10-15",
     "accessible-names-check": "Provisional 60-second estimate pending hosted measurement; EN/PL Chromium proof on 2026-10-15",
@@ -138,6 +141,7 @@
     "entry-pending-save": 118.44,
     "entry-move-check": 60,
     "entry-select-check": 60,
+    "tag-picker-find-check": 60,
     "radio-groups-gallery": 68.68,
     "prep-context-check": 48.49,
     "debrief-offer-check": 82.59,
@@ -162,6 +166,7 @@
     "device-recovery-check": 19.76,
     "settings-erase-check": 81.24,
     "save-and-failure-check": 30,
+    "today-logged-link-check": 30,
     "pending-unlock-lock-check": 60,
     "bfcache-journal-check": 60,
     "gate-retry-other-tab": 12,
@@ -183,6 +188,7 @@
     "restore-preferences-check": 70,
     "search-return-privacy": 6,
     "reset-restart-check": 403,
+    "neighbour-links-check": 60,
     "unlock-opening-check": 48
   },
   "attempts": {

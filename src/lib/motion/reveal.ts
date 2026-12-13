@@ -10,6 +10,7 @@
 import type { Action } from 'svelte/action';
 import { isDoorActive } from '../navigation/doorActivity';
 import type { TransitionConfig } from 'svelte/transition';
+import { cubicInOut } from 'svelte/easing';
 
 import { EASE_OUT, EASE_OUT_CSS, EASE_OUT_SOFT_CSS, NIL_OPACITY, crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from './tokens';
 import { markScreenArrival, endScreenArrival, stillArriving, readRevealDuration } from './screenArrival';
@@ -238,6 +239,17 @@ export function disclose(
  */
 export function discloseOrFade(node: Element): TransitionConfig {
   return disclose(node, { crossfade: true });
+}
+
+/**
+ * `discloseOrFade` with a start that does not lunge. The quintic ease-out moves a 60px row
+ * 18px in its first frame, which reads as a jump when the row is small and sits beside
+ * content that is not moving; an in-out ease begins at about 1px and still arrives in the
+ * same time. For a single link or row that opens and closes on its own (a link under a
+ * grid, a row between two cards), not for the panels the app's other disclosures share.
+ */
+export function discloseSoft(node: Element): TransitionConfig {
+  return { ...disclose(node, { crossfade: true }), easing: cubicInOut };
 }
 
 /**
@@ -958,6 +970,26 @@ function restoreScrollPositions(positions: Array<[Element, number]>) {
   }
 }
 
+/** What the content of a held box needs, in layout pixels. scrollHeight also counts a child
+    pinned out of the flow while it fades, a narrowing list's leaving chips standing where they
+    stood (the tag picker's find), and a travel toward the shorter list grew back toward them
+    and then cut to the real height once they went. So the bottom of the lowest child still in
+    the flow measures the content, and scrollHeight stays the measure where it is the smaller. */
+function heldContent(node: HTMLElement): number {
+  const full = node.scrollHeight + (node.offsetHeight - node.clientHeight);
+  const children = node.children ? [...node.children] as HTMLElement[] : [];
+  if (typeof getComputedStyle !== 'function' || children.length === 0) return full;
+  let bottom = 0;
+  for (const child of children) {
+    const position = getComputedStyle(child).position;
+    if (position === 'absolute' || position === 'fixed') continue;
+    const top = child.offsetParent === node ? child.offsetTop : child.offsetTop - node.offsetTop - node.clientTop;
+    bottom = Math.max(bottom, top + child.offsetHeight);
+  }
+  const padding = parseFloat(getComputedStyle(node).paddingBottom) || 0;
+  return Math.min(full, bottom + padding + (node.offsetHeight - node.clientHeight));
+}
+
 export const resize: Action<HTMLElement, unknown> = (node) => {
   if (isReducedMotion() || typeof ResizeObserver === 'undefined') return;
   watchScrolls();
@@ -1173,7 +1205,7 @@ export const resize: Action<HTMLElement, unknown> = (node) => {
     // The travel is retargeted from where the edge is instead. The held box
     // clips, so its scroll height is the content's own once that is taller.
     if (animating) {
-      const content = node.scrollHeight + (node.offsetHeight - node.clientHeight);
+      const content = heldContent(node);
       if (Number.isFinite(content) && onScreen(content) > travelEnd + 1) {
         // Where the edge is, in the layout pixels the height keyframes are
         // written in. getBoundingClientRect reads through a CSS zoom: at 2x

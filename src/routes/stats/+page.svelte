@@ -10,6 +10,7 @@
 
      Below the readings, On this day opens inline. The Wrapped tile is the
      route into Wrapped and is omitted when that feature is off. */
+  import { untrack } from 'svelte';
   import { m } from '$lib/paraglide/messages';
   import { currentDay } from '$lib/stores/today.svelte';
   import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
@@ -38,7 +39,9 @@
   import Icon from '$lib/components/Icon.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
   import Skeleton from '$lib/components/Skeleton.svelte';
+  import Figure from '$lib/components/Figure.svelte';
   import SpanFacts from '$lib/components/SpanFacts.svelte';
+  import SpanPresets from '$lib/components/SpanPresets.svelte';
   import SpanTimeline from '$lib/components/SpanTimeline.svelte';
   import WrappedHomeCard from '$lib/components/WrappedHomeCard.svelte';
   import OnThisDayHomeCard from '$lib/components/OnThisDayHomeCard.svelte';
@@ -162,6 +165,18 @@
     live = span;
     setLastLookBackSpan(span);
   });
+  /* A reading screen's presets write the stretch down (setLastLookBackSpan) while this door
+     is hidden. It takes that stretch up before it is shown again, so the rail it returns to
+     already holds it. */
+  $effect.pre(() => {
+    if (!isDoorActive()) return;
+    const last = getLastLookBackSpan();
+    const current = untrack(() => span);
+    if (last && current && (last.start !== current.start || last.end !== current.end)) {
+      span = last;
+      live = last;
+    }
+  });
   /* Picking an existing era counts as handled too: a stretch already named is not the "just
      dragged this out" moment the offer is for. Exact-match only, resolved with `eraBands`,
      the same clamp SpanTimeline draws the bands with. */
@@ -169,7 +184,12 @@
     railStart === null ? [] : eraBands(erasQuery.rows, railStart, today).map((band) => ({ start: band.start, end: band.end }))
   );
   let readingsReplaced = $state(false);
-  const readingFade = (_node: Element) => fadeOnly(isReducedMotion() ? 0 : motionDuration('--dur-fast'));
+  /* The soft curve both ways: on the quint ease-out the leaving group lost 61% of its opacity
+     in its first frame, which a person reads as a cut. */
+  const readingFade = (_node: Element) => ({
+    ...fadeOnly(isReducedMotion() ? 0 : motionDuration('--dur-fast')),
+    easing: bezier(EASE_OUT_SOFT_POINTS)
+  });
   const readingArrival = (node: Element) => ({
     ...readingFade(node),
     delay: readingsReplaced && !isReducedMotion() ? motionDuration('--dur-fast') : 0
@@ -248,12 +268,15 @@
       stopMotion();
       const top = node.getBoundingClientRect().top;
       previousTop = top;
-      if (from >= innerHeight || Math.abs(top - from) < 1) return;
-      // Travel ends at the viewport edge; the remaining layout is offscreen.
-      node.style.transform = `translateY(${from - top}px)`;
-      travelFrom = from;
+      if ((from >= innerHeight && top >= innerHeight) || Math.abs(top - from) < 1) return;
+      /* Travel starts and ends at the viewport edge at most; the rest of the layout is
+         offscreen. A block that sat below the fold and now lies above it comes up from the
+         edge rather than being painted at its destination in one frame. */
+      const start = Math.min(from, innerHeight);
+      node.style.transform = `translateY(${start - top}px)`;
+      travelFrom = start;
       const animation = node.animate([
-        { transform: `translateY(${from - top}px)` },
+        { transform: `translateY(${start - top}px)` },
         { transform: `translateY(${Math.min(top, innerHeight) - top}px)` }
       ], { duration: motionDuration('--dur-med'), easing: EASE_OUT_SOFT_CSS, fill: 'both' });
       current = animation;
@@ -297,7 +320,7 @@
   /* A hidden door still takes a span committed as it left (the rail's key
      move that was waiting for its beat); only what the change shows waits
      for the next visit. */
-  const pickSpan = (next: Span) => {
+  const pickSpan = (next: Span, offerNaming = true) => {
     const shown = isDoorActive();
     if (shown) {
       captureReadingSpace();
@@ -309,7 +332,7 @@
     setLastLookBackSpan(next);
     if (!shown) return;
     const isExistingEra = existingEraSpans.some((era) => era.start === next.start && era.end === next.end);
-    const nextOffer = !isExistingEra && eraOfferDue(next, handledEraOfferSpans) ? next : null;
+    const nextOffer = offerNaming && !isExistingEra && eraOfferDue(next, handledEraOfferSpans) ? next : null;
     if (!nextOffer || eraOfferSpan?.start !== nextOffer.start || eraOfferSpan.end !== nextOffer.end) offerOpened = false;
     eraOfferSpan = nextOffer;
   };
@@ -518,6 +541,8 @@
       />
     </div>
 
+    <SpanPresets {railStart} {today} {span} onPick={(next) => pickSpan(next, false)} />
+
     <!-- The rail's own facts as a list, folded, directly under the rail: the way to an era,
          an episode, a tryout or a milestone that does not depend on hitting an 8px band,
          with every fact's exact dates written out. It sets the same span the band on the
@@ -545,12 +570,12 @@
         <div data-lookback-facts transition:collapse onoutrostart={() => (factsExited = false)} onoutroend={() => (factsExited = true)}>
           <ListCard role={roleAt(activeFlag.roles, AREA_ROLE.lookBack)}>
             <ListRow static data-lookback-fact title={m.wrapped_stat_entries()}>
-              {#snippet trailing()}<b class="wrapped-figure-value">{entryCount}</b>{/snippet}
+              {#snippet trailing()}<Figure value={String(entryCount)} />{/snippet}
             </ListRow>
             {#if closingFacts.activeAverage}
               <div class="rows-divide" transition:collapse>
                 <ListRow static fadeSwap data-lookback-fact title={averageLabel(shown)}>
-                  {#snippet trailing()}<b class="wrapped-figure-value">{closingFacts.activeAverage}</b>{/snippet}
+                  {#snippet trailing()}<Figure value={closingFacts.activeAverage} />{/snippet}
                 </ListRow>
               </div>
             {/if}
@@ -569,7 +594,7 @@
                   })}
                 >
                   {#snippet trailing()}
-                    <b class="wrapped-figure-value">{signedValue(dimChange.change, (n) => String(Math.round(n)))}</b>
+                    <Figure value={signedValue(dimChange.change, (n) => String(Math.round(n)))} />
                   {/snippet}
                 </ListRow>
               </div>

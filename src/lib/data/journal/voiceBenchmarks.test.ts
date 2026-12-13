@@ -355,3 +355,34 @@ test('a benchmark stores its corner-vowel scale, and null when there was none to
   assert.equal(withScale.resonanceScale, 0.94);
   assert.equal(without.resonanceScale, null);
 });
+
+test('a benchmark note is edited, cleared and stays on its own row', async () => {
+  const { journal } = await journalWithFiles();
+  const save = (epochDay: number) =>
+    journal.voiceBenchmarks.saveBenchmark({
+      epochDay,
+      passageKey: 'builtin',
+      passageAudio: passage(),
+      vowelAudio: null,
+      ...metrics,
+      f1Hz: null,
+      f2Hz: null,
+      snrDb: null,
+      note: 'new mic'
+    });
+  const first = await save(20300);
+  const second = await save(20301);
+
+  await journal.voiceBenchmarks.updateNote(first, '  after warm-up  ');
+  let [a, b] = await journal.voiceBenchmarks.getBenchmarks();
+  assert.equal(a.note, 'after warm-up');
+  assert.equal(b.note, 'new mic');
+
+  await journal.voiceBenchmarks.updateNote(first, '   ');
+  [a, b] = await journal.voiceBenchmarks.getBenchmarks();
+  assert.equal(a.note, null);
+  assert.equal(b.note, 'new mic');
+  assert.equal(second, b.id);
+
+  await assert.rejects(journal.voiceBenchmarks.updateNote('missing', 'x'));
+});

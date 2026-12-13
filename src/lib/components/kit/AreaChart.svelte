@@ -28,16 +28,18 @@
   import {
     MIN_PLOT_POSITIONS,
     annotationsAtPoint,
+    blendPlaced,
     placeAnnotations,
     positionDays,
-    type ChartAnnotation
+    type ChartAnnotation,
+    type PlacedAnnotations
   } from '$lib/charts/annotations';
   /* Unlocked chart annotations retain their written detail. */
   import ChartAnnotations, { type HoveredAnnotations } from './ChartAnnotations.svelte';
   import ChartEmpty from './ChartEmpty.svelte';
   import { annotationLine, annotationReadout } from './chartAnnotation';
   import { wipe } from '$lib/motion/reveal';
-  import { EASE_OUT, motionDuration } from '$lib/motion/tokens';
+  import { EASE_OUT, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
 
   let {
     points,
@@ -296,7 +298,37 @@
      placement's own, rather than a second copy of it here. */
   let plottable = $derived(points.length >= MIN_PLOT_POSITIONS);
   let shownAnnotations = $derived(plottable ? annotations : []);
-  let placed = $derived(placeAnnotations(shownAnnotations, points, Math.max(plotWidth - PAD * 2, 1)));
+  let placedTarget = $derived(placeAnnotations(shownAnnotations, points, Math.max(plotWidth - PAD * 2, 1)));
+  /* The marks and bands travel with the line. They are laid out against the plot's positions,
+     so a new stretch puts each at a new x; drawn straight from `placedTarget` they moved in
+     one frame while the line beside them eased. Same clock and curve as the line's tween
+     (--dur-slow, EASE_OUT). Under reduced motion they crossfade over --dur-crossfade. A
+     change of the plot's own width (first measure, a resize) is not a change of stretch and
+     is drawn as it is. */
+  let placed = $state<PlacedAnnotations>({ bands: [], marks: [] });
+  let placedWidth = 0;
+  $effect(() => {
+    const next = placedTarget;
+    const widthNow = plotWidth;
+    const previous = untrack(() => placed);
+    const travel = !isReducedMotion();
+    const duration = travel ? motionDuration('--dur-slow') : crossfadeDuration();
+    const sameWidth = placedWidth === widthNow;
+    placedWidth = widthNow;
+    if (duration === 0 || !sameWidth) {
+      placed = next;
+      return;
+    }
+    const began = performance.now();
+    let frame = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - began) / duration);
+      placed = blendPlaced(previous, next, travel ? EASE_OUT(t) : t, travel);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  });
   /* What the pointer is on, and what to write beside it. A hover names one
      mark where the scrub names a whole bucket, which is the difference
      between pointing at a thing and reading a position - so this is its own

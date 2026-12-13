@@ -5,7 +5,7 @@
    (DayEntry) take the same selection.
 
    A moving press remains a scroll. This module never cancels touchmove.
-   HoldSelectBar handles deletion. */
+   HoldSelectBar handles deletion, starring and sharing. */
 import { tick } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { scale, type TransitionConfig } from 'svelte/transition';
@@ -35,7 +35,7 @@ export interface HoldSelection {
    foot rises under the held finger, so a click left to land would press
    Delete or Cancel. Swallowed window-wide, once, and forgotten at the next
    press in case the lift fired no click at all. */
-function swallowNextClick(): void {
+export function swallowNextClick(): void {
   const window_ = globalThis.window;
   if (!window_) return;
   const swallow = (event: MouseEvent) => {

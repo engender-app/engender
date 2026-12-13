@@ -354,6 +354,11 @@
     "holds": "an Archive Replace killed before, between or after its preference writes, or after COMMIT, boots into a complete row and preference pair"
   },
   {
+    "name": "neighbour-links-check",
+    "tier": "dev",
+    "holds": "a lab result opens the regimen of its day and back lands on its analyte, a roadmap goal's milestone row opens that milestone and back reopens the goal, a surgery that calls for dilation and its schedule link both ways, and a pose with two shots opens the export on that pose alone; each absent link stays absent"
+  },
+  {
     "name": "bfcache-journal-check",
     "tier": "built",
     "holds": "real BFCache Back and Forward restore journal reads and writes, including a held admitted save through navigation and reload, another navigation during a held private reopen and its late reply, without bypassing lock policy or retaining obsolete workers; every return (unlocked, timed-lock and reduced motion) is sampled each frame for 1.5 s: the app root fades back in with no opacity step above 0.6 and at least 3 half-faded frames (locked included, gate fades), reduced motion fades over --dur-crossfade the same way, and no CSS entrance of a screen plays over the restored app"
@@ -532,6 +537,11 @@
     "name": "entry-move-check",
     "tier": "built",
     "holds": "a saved entry's day and time change from its date line without touching unsaved edits, Undo puts them back, a later Save keeps the moved day and Back asks nothing, in English and Polish"
+  },
+  {
+    "name": "tag-picker-find-check",
+    "tier": "built",
+    "holds": "with forty tags the entry editor's tag picker narrows on three letters, leads its recent row with the latest entry's tags, and adds a tag in place that is picked, saved with the entry and offered again"
   },
   {
     "name": "entry-step-stops-recording",

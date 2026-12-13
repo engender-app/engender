@@ -309,6 +309,8 @@ jobs:
             entry: tests/onboarding-language-check.mjs
           - name: journal-history
             entry: tests/journal-history-check.mjs
+          - name: photo-selection
+            entry: tests/photo-selection-check.mjs
           - name: walkthrough-journal
             entry: tests/walkthrough.test.mjs
             args: --group journal

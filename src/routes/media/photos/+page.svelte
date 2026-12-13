@@ -22,12 +22,16 @@
   import { dateInputValueFromEpochDay, epochDayFromDateInputValueOrToday, todayEpochDay } from '$lib/data/epochDay';
   import type { NormalizedPhoto } from '$lib/data/journal/photos';
   import { claimPendingPhotos, pickPhotos } from '$lib/stores/photoPicking';
+  import { readPhoto } from '$lib/stores/photoFiles';
+  import { deliverBlobs } from '$lib/data/archive/deliver';
   import { whenHeld } from '$lib/stores/pendingPick';
   import {
     chipsFor,
     deleteFromOwner,
     libraryDeletable,
     narrowTo,
+    shareFileNames,
+    starPlan,
     photoChipFromQuery,
     yearMarks,
     type LibraryPhoto,
@@ -44,7 +48,8 @@
   import Field from '$lib/components/kit/Field.svelte';
   import Notice from '$lib/components/kit/Notice.svelte';
   import { measureCells, measureFollowers, pinnedOut, tileIn, travelCells, travelFollowers } from '$lib/motion/narrow';
-  import { scrollBehavior } from '$lib/motion/tokens';
+  import { crossfadeDuration, isReducedMotion, motionDuration, scrollBehavior } from '$lib/motion/tokens';
+  import type { CellBox } from '$lib/motion/regroup';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
   import ReadGate from '$lib/components/kit/ReadGate.svelte';
@@ -96,6 +101,71 @@
       const photo = library.find((p) => p.id === id);
       if (photo) await deleteFromOwner(j, photo);
     }
+  }
+
+  /* Star and share work on the same picks. Both read the photographs back from the library
+     rather than trusting the ids: a pick can outlive the row it named. */
+  const picked = (ids: string[]) => ids.flatMap((id) => library.find((p) => p.id === id) ?? []);
+  /* Starring changes what the grid shows when the Starred chip is up, and may add or take
+     away the chip itself. The rows arrive from the live read rather than from the press, so
+     the cells are measured before the write and walked once `shown` has changed, the way
+     StarredPhotoGrid does it for its own unstar. */
+  let beforeStar: { cells: CellBox[]; followers: Map<HTMLElement, number> } | null = null;
+  /* How long a tile arriving because of a star waits for the walking tiles to land. */
+  let tileDelay = $state(0);
+  const starHeld = {
+    plan: (ids: string[]) => starPlan(picked(ids)),
+    async write(ids: string[], starred: boolean) {
+      tileDelay = isReducedMotion() ? 0 : motionDuration('--dur-med');
+      setTimeout(() => (tileDelay = 0), 1500);
+      beforeStar = {
+        cells: measureCells(gridEl, 'data-photo-key'),
+        followers: measureFollowers(screenEl)
+      };
+      try {
+        await journal.photos.setStarredMany(ids, starred);
+      } catch (error) {
+        beforeStar = null;
+        throw error;
+      }
+    }
+  };
+  $effect(() => {
+    void shown;
+    void chips;
+    if (!beforeStar) return;
+    const measured = beforeStar;
+    beforeStar = null;
+    /* Nothing travels under reduced motion, so a layout that moved would change place in one
+       frame. The moved grid, count and links dip and fade back in at their new places instead. */
+    if (isReducedMotion()) {
+      const after = new Map(measureCells(gridEl, 'data-photo-key').map((cell) => [cell.key, cell]));
+      const moved = measured.cells.some((cell) => {
+        const now = after.get(cell.key);
+        return now && (Math.abs(now.top - cell.top) > 1 || Math.abs(now.left - cell.left) > 1);
+      });
+      if (moved) {
+        for (const node of [gridEl, ...measured.followers.keys()]) {
+          node?.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: crossfadeDuration(), easing: 'linear' });
+        }
+      }
+      return;
+    }
+    requestAnimationFrame(() => {
+      travelCells(measured.cells, gridEl, 'data-photo-key');
+      travelFollowers(measured.followers);
+    });
+  });
+  async function shareHeld(ids: string[]) {
+    const photos = picked(ids);
+    const names = shareFileNames(photos);
+    const files = [];
+    for (const [i, photo] of photos.entries()) {
+      const bytes = await readPhoto(photo.fileName);
+      if (!bytes) throw new Error(`photo file is gone: ${photo.id}`);
+      files.push({ fileName: names[i], blob: new Blob([bytes as BlobPart], { type: 'image/jpeg' }) });
+    }
+    return deliverBlobs(files);
   }
 
   /* Batches of the grid rendered into the DOM, so a journal with thousands of photos paints
@@ -372,7 +442,7 @@
         <PhotoChipRow {chips} {chip} onPick={pickChip} />
         <!-- The number changes with a chip, so it crossfades rather than swapping in the
              frame of the press. -->
-        <div class="photo-count-row">
+        <div class="photo-count-row" data-narrow-follow>
           <p class="photo-count" data-photo-count>
             {#key shown.length}<span in:countIn out:crossfade>{m.ph_count({ count: shown.length })}</span>{/key}
           </p>
@@ -387,7 +457,7 @@
         <div class="photo-library">
           <div class="photo-grid" class:is-picking={held.active} bind:this={gridEl}>
             {#each rendered as p (p.id)}
-              <div class="photo-cell-wrap" data-photo-key={p.id} data-photo-source={p.source} in:tileIn={{ when: painted }} out:pinnedOut>
+              <div class="photo-cell-wrap" data-photo-key={p.id} data-photo-source={p.source} in:tileIn={{ when: painted, delay: tileDelay }} out:pinnedOut>
                 {#if p.source === 'video'}
                   <!-- A note plays rather than being picked, and its tile
                        draws no still: the bytes are up to 10MiB apiece
@@ -483,7 +553,7 @@
       {/snippet}
     </ReadGate>
 
-  <HoldSelectBar selection={held} scope={screenEl} remove={removeHeld} />
+  <HoldSelectBar selection={held} scope={screenEl} remove={removeHeld} star={starHeld} share={shareHeld} />
 
   <SourceRecordHandoff id={viewingId} ready={!libraryQuery.loading && !libraryQuery.failed} found={!!viewing} />
   <PhotoViewer caption={viewing ? `${photoSourceLabel(viewing.source)}, ${cellDate(viewing)}` : undefined} photo={viewing?.source !== 'video' ? viewing : null} {ownerHref} onClose={() => viewPhoto(null)} />

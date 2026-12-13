@@ -1,20 +1,27 @@
 <script lang="ts">
-  /* The bar over a picking screen. Photos hand it `remove`: it confirms the
-     deletion once and gives the batch a 10-second undo. Entries hand it their
-     own `actions` instead (EntrySelectBar.svelte), which star, unstar and
-     trash without a question, since Trash is itself the way back.
-
-     Put the selection bar over the nav's already reserved space. A SaveBar would resize the scroll region and move the
+  /* The bar over a picking screen. Photos hand it `remove`: it confirms the deletion once and
+     gives the batch a 10-second undo. Entries hand it their own `actions` instead
+     (EntrySelectBar.svelte), which star, unstar and trash without a question, since Trash is
+     itself the way back. A screen that can also star and share what is picked passes
+     `star` and `share`: the star flips the whole selection one way
+     (starPlan, photos/library.ts), and share asks once, with the
+     plain-file warning, before the files go to the one share path
+     (deliverBlobs). Put the selection bar over the nav's already reserved
+     space. A SaveBar would resize the scroll region and move the
      grid under the held finger.
 
      Register both the screen and hosted bar with overlayLock so
      Back or Escape clears selection before leaving the screen. */
   import { m } from '$lib/paraglide/messages';
   import type { Snippet } from 'svelte';
-  import Icon from './Icon.svelte';
   import type { Journal } from '$lib/data/journal/journal';
   import { offerUndo, undoable } from '$lib/stores/deleteUndo';
   import { oneAtATime } from '$lib/stores/writeOutcome';
+  import { writer } from '$lib/stores/attempt.svelte';
+  import { dismissToast, toast } from '$lib/stores/toasts.svelte';
+  import type { Delivery } from '$lib/data/archive/deliver';
+  import Icon from './Icon.svelte';
+  import Sheet from './Sheet.svelte';
   import { hostAppOverlay, registerOverlay, registerOverlayRegion } from './overlayLock';
   import { EASE_OUT, crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
   import type { TransitionConfig } from 'svelte/transition';
@@ -25,6 +32,8 @@
     selection,
     scope,
     remove,
+    star,
+    share,
     actions,
     countLabel,
     cancelIcon = false
@@ -35,7 +44,15 @@
     /** Deletes these photographs through `journal`, the deletion's own
         transaction: every write goes through it, none nests another. */
     remove?: (journal: Journal, ids: string[]) => Promise<void>;
-    /** Replaces the Delete button with the screen's own buttons. */
+    /** What the star does to this selection, or null when nothing in it can
+        carry one, and how to write it. */
+    star?: {
+      plan: (ids: string[]) => { ids: string[]; starred: boolean } | null;
+      write: (ids: string[], starred: boolean) => Promise<void>;
+    };
+    /** Hands the picked photographs to the share path. */
+    share?: (ids: string[]) => Promise<Delivery>;
+    /** Replaces the star, share and Delete buttons with the screen's own. */
     actions?: Snippet;
     /** The count's words; photos' are the default. */
     countLabel?: (count: number) => string;
@@ -79,6 +96,38 @@
     };
   }
 
+  /* The last star answer, taken down when the next one arrives so two never stand over each other. */
+  let lastAnswer = 0;
+  function answer(message: string) {
+    if (lastAnswer) dismissToast(lastAnswer);
+    lastAnswer = toast(message, { kind: 'saved' });
+  }
+
+  let plan = $derived(star?.plan(selection.ids) ?? null);
+  let unstarring = $derived(plan?.starred === false);
+  const starWrite = writer();
+  async function flipStar() {
+    if (!star || !plan) return;
+    const { ids, starred } = plan;
+    if (!(await starWrite.run(() => star.write(ids, starred), m.write_failed()))) return;
+    selection.clear();
+    answer(starred ? m.photos_starred({ count: ids.length }) : m.photos_unstarred({ count: ids.length }));
+  }
+
+  let sharing = $state(false);
+  let sharedCount = $state(0);
+  const shareWrite = writer();
+  async function confirmShare() {
+    if (!share) return;
+    const ids = [...selection.ids];
+    let delivery: Delivery | undefined;
+    if (!(await shareWrite.run(async () => { delivery = await share(ids); }, m.pj_failed()))) return;
+    sharing = false;
+    if (delivery === 'cancelled') return;
+    selection.clear();
+    toast(delivery === 'shared' ? m.pj_shared() : m.pj_downloaded(), { kind: 'saved' });
+  }
+
   const removeOnce = oneAtATime(() => {}, (busy) => (deleting = busy));
   async function confirm() {
     const ids = [...selection.ids];
@@ -97,7 +146,7 @@
 </script>
 
 {#if selection.active}
-  <div class="hold-bar" bind:this={bar} data-hold-select-bar {@attach hostAppOverlay} in:rise out:rise={{ leaving: true }}>
+  <div class="hold-bar" class:is-crowded={star || share} bind:this={bar} data-hold-select-bar {@attach hostAppOverlay} in:rise out:rise={{ leaving: true }}>
     {#if cancelIcon}
       <button class="icon-btn press" data-hold-select-cancel aria-label={m.cancel()} onclick={() => selection.clear()}>
         <Icon name="x" size={22} />
@@ -111,12 +160,48 @@
     {#if actions}
       {@render actions()}
     {:else}
-      <button class="btn btn-danger press" data-hold-select-delete disabled={selection.ids.length === 0} onclick={() => { failed = false; askedCount = selection.ids.length; asking = true; }}>
-        <span>{m.delete()}</span>
+    {#if star}
+      <button
+        class="icon-btn press"
+        data-hold-select-star
+        data-star-next={unstarring ? 'unstar' : 'star'}
+        aria-label={unstarring ? m.photos_select_unstar() : m.photos_select_star()}
+        disabled={!plan || starWrite.busy}
+        onclick={flipStar}
+      >
+        <span class="bar-star" class:is-filled={unstarring}><Icon name="star" size={20} /></span>
       </button>
+    {/if}
+    {#if share}
+      <button
+        class="icon-btn press"
+        data-hold-select-share
+        aria-label={m.photos_select_share()}
+        disabled={selection.ids.length === 0}
+        onclick={() => { sharedCount = selection.ids.length; sharing = true; }}
+      >
+        <Icon name="share" size={20} />
+      </button>
+    {/if}
+    <button class="btn btn-danger press" data-hold-select-delete disabled={selection.ids.length === 0} onclick={() => { failed = false; askedCount = selection.ids.length; asking = true; }}>
+      <span>{m.delete()}</span>
+    </button>
     {/if}
   </div>
 {/if}
+
+<Sheet open={sharing} title={m.photos_select_share_sheet()} onClose={() => (sharing = false)} busy={shareWrite.busy}>
+  <div data-photo-share-sheet>
+    <h3>{m.photos_select_share_q({ count: sharedCount })}</h3>
+    <p class="muted small" style="margin-bottom:var(--space-4)">{m.photos_select_share_hint()}</p>
+    <div class="stack-3">
+      <button class="btn btn-primary press" data-hold-select-share-confirm disabled={shareWrite.busy} aria-busy={shareWrite.busy} onclick={confirmShare}>
+        <Icon name="share" size={20} /><span>{m.share_or_save()}</span>
+      </button>
+      <button class="btn btn-ghost" disabled={shareWrite.busy} onclick={() => (sharing = false)}><span>{m.cancel()}</span></button>
+    </div>
+  </div>
+</Sheet>
 
 {#if remove}
 <ConfirmDeleteSheet
@@ -153,6 +238,25 @@
     gap: var(--space-2);
     z-index: 31;
   }
-  .hold-count { flex: 1; margin: 0; text-align: center; min-width: 0; }
-  .hold-bar :is(.btn, .icon-btn) { flex-shrink: 0; }
+  .hold-count { flex: 1; margin: 0; text-align: center; min-width: 0; text-wrap: balance; }
+  .hold-bar .btn, .hold-bar .icon-btn { flex-shrink: 0; }
+  /* Four controls and the count share one row at 360px: the words take their own width
+     and no more, so the count keeps two lines rather than three. */
+  .hold-bar.is-crowded .btn { padding-inline: var(--space-3); }
+  .hold-bar.is-crowded { gap: var(--space-1); }
+  /* Under reduced motion the star's fill and the buttons' dimming keep a crossfade rather
+     than the clamp's cut. */
+  /* Transparent rather than none: a fill cannot travel from a keyword to a colour. The
+     class goes on a wrapper because Icon redraws its svg when its own class changes, and a
+     redrawn node has nothing to transition from. */
+  .bar-star { display: inline-flex; }
+  .bar-star :global(svg) { fill: transparent; transition: fill var(--dur-fast) var(--ease-out); }
+  .bar-star.is-filled :global(svg) { fill: currentColor; }
+  :global(html[data-a11y-motion='reduce']) .bar-star :global(svg),
+  :global(html[data-a11y-motion='reduce']) .hold-bar .icon-btn {
+    transition-duration: var(--dur-crossfade) !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bar-star :global(svg), .hold-bar .icon-btn { transition-duration: var(--dur-crossfade) !important; }
+  }
 </style>

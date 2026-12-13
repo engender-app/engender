@@ -446,9 +446,15 @@ export async function seedFullFixture(
      down beside it, so the median and the p10-p90 span land where the
      drawn shape actually puts them - a fixture whose numbers and picture
      disagree would make every figure on this screen unreviewable. */
-  for (const take of demoBenchmarks(r, today)) {
+  // Two of the six carry a note, the kind of thing worth remembering beside a figure.
+  const benchmarkNotes = new Map([
+    [2, say('After warming up', 'Po rozgrzewce')],
+    [4, say('New phone, quiet room', 'Nowy telefon, cichy pokój')]
+  ]);
+  for (const [at, take] of demoBenchmarks(r, today).entries()) {
     await journal.voiceBenchmarks.saveBenchmark({
       ...take,
+      note: benchmarkNotes.get(at) ?? null,
       // A Polish persona reads the Polish passage, as the flow offers it.
       passageKey: say('builtin-en', 'builtin-pl'),
       passageAudio: demoAudioBytes(r),

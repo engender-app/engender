@@ -293,6 +293,32 @@ export function railLegendKinds(
   return [...(hasEras ? (['era'] as const) : []), ...historyKindsPresent(bands), ...(markKey ? [markKey] : [])];
 }
 
+export type StretchPresetKey = 'd30' | 'd90' | 'year' | 'all';
+
+/** The common stretches, each ending today, as the span each one sets.
+
+    Not clamped by hand: a stretch that would begin before the rail begins
+    is the rail's own start. A stretch that comes out the same as a wider
+    one after that (a 70-day journal's last 90 days is everything) is left
+    out, since two buttons for one answer say a difference that is not
+    there. A rail of 30 days or fewer has one stretch in it, so there is
+    nothing to choose between and the list is empty. */
+export function stretchPresets(railStart: number, todayEpochDay: number): { key: StretchPresetKey; span: Span }[] {
+  const yearStart = epochDayFromLocalDate(new Date(localDateFromEpochDay(todayEpochDay).getFullYear(), 0, 1));
+  const clamp = (start: number): Span => ({ start: Math.max(railStart, start), end: todayEpochDay });
+  const all: { key: StretchPresetKey; span: Span }[] = [
+    { key: 'd30', span: clamp(todayEpochDay - 29) },
+    { key: 'd90', span: clamp(todayEpochDay - 89) },
+    { key: 'year', span: clamp(yearStart) },
+    { key: 'all', span: clamp(railStart) }
+  ];
+  /* Narrowest first, so a short stretch is never listed after a longer one (in January this
+     year is shorter than 30 days). */
+  all.sort((a, b) => b.span.start - a.span.start);
+  const kept = all.filter((preset, i) => !all.slice(i + 1).some((wider) => wider.span.start === preset.span.start));
+  return kept.length > 1 ? kept : [];
+}
+
 /** Query shared by span readings. */
 export function spanRangeQuery(span: Span): string {
   return `?from=${dateInputValueFromEpochDay(span.start)}&to=${dateInputValueFromEpochDay(span.end)}`;
