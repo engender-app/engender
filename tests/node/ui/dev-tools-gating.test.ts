@@ -9,6 +9,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
+import { devKit, galleryNames, renderIndex } from '../../../scripts/dev-kit.mjs';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 const sourceFiles = (dir: string): string[] =>
@@ -61,6 +62,55 @@ test('the built-bundle greps look for strings the development tools really conta
   const source = sourceFiles('src').map(read).join('\n');
   for (const needle of needles) {
     assert.ok(source.includes(needle), `${needle} is no longer in the source`);
+    assert.ok(read('tests/browser-tier/verify-build.mjs').includes(`'${needle}'`), `verify-build.mjs does not grep for ${needle}`);
+    assert.ok(read('tests/guards/public-demo-check.mjs').includes(`'${needle}'`), `public-demo-check.mjs does not grep for ${needle}`);
+  }
+});
+
+/* The kit galleries at /dev/kit/ (scripts/dev-kit.mjs) are a dev-server plugin over the
+   browser tier's own pages. A release never loads the plugin, and no source file reaches a
+   gallery, so the first two tests are the source half of the guard and the needle test is the
+   built half. */
+const GALLERY_FILES = readdirSync('tests/browser-tier').filter((name) => name.endsWith('-gallery.svelte'));
+
+test('the kit galleries are a dev-server plugin that nothing in src reaches', () => {
+  assert.equal(devKit().apply, 'serve');
+  const config = read('vite.config.ts');
+  assert.equal(config.split('devKit(').length - 1, 1, 'vite.config.ts registers the plugin once');
+  assert.equal(config.split("from './scripts/dev-kit.mjs'").length - 1, 1);
+  const importing = sourceFiles('src').filter((file) => /(?:from|import\()\s*'[^']*(?:browser-tier|dev-kit)/.test(read(file)));
+  assert.deepEqual(importing, [], 'no source file imports a gallery, a mount or the plugin');
+  const linking = sourceFiles('src').filter((file) => read(file).includes('/dev/kit'));
+  assert.deepEqual(linking, ['src/lib/components/DemoBar.svelte']);
+  const link = read('src/lib/components/DemoBar.svelte').split('\n').filter((line) => line.includes('/dev/kit'));
+  assert.equal(link.length, 1);
+  assert.ok(developmentBlocks(read('src/lib/components/DemoBar.svelte').split('<style>')[0]).some(([start, end]) => {
+    const at = read('src/lib/components/DemoBar.svelte').indexOf('/dev/kit');
+    return start < at && at < end;
+  }), 'the link sits in the development-only block of the bar');
+});
+
+test('every gallery the harness scripts mount is on the kit page', () => {
+  assert.ok(GALLERY_FILES.length >= 11, `expected the existing galleries, found ${GALLERY_FILES.length}`);
+  const names = galleryNames();
+  const index = renderIndex(names);
+  for (const name of names) {
+    assert.ok(index.includes(`<option value="${name}">`), `${name} is not in the index`);
+    assert.ok(readdirSync('tests/browser-tier').includes(`${name}.html`), `${name}.html, the page the route serves, is missing`);
+  }
+  const mounted = readdirSync('tests/browser-tier')
+    .filter((name) => name.endsWith('-mount.ts'))
+    .flatMap((name) => [...read(`tests/browser-tier/${name}`).matchAll(/from '\.\/([\w-]+)-gallery\.svelte'/g)].map((match) => match[1]));
+  assert.ok(mounted.length > 0);
+  for (const gallery of mounted) assert.ok(names.includes(gallery), `${gallery}-gallery.svelte is mounted by a harness but not listed`);
+});
+
+test('the built-bundle greps for the kit page look for strings it and its galleries really contain', () => {
+  const page = 'data-dev-kit';
+  const gallery = 'Colour alone made a mistap on the active one';
+  assert.ok(read('scripts/dev-kit.mjs').includes(page), `${page} is no longer in the kit page`);
+  assert.ok(read('tests/browser-tier/controls-gallery.svelte').includes(gallery), `${gallery} is no longer in the controls gallery`);
+  for (const needle of [page, gallery]) {
     assert.ok(read('tests/browser-tier/verify-build.mjs').includes(`'${needle}'`), `verify-build.mjs does not grep for ${needle}`);
     assert.ok(read('tests/guards/public-demo-check.mjs').includes(`'${needle}'`), `public-demo-check.mjs does not grep for ${needle}`);
   }

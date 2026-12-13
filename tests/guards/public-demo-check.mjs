@@ -22,7 +22,7 @@ const LINE = { en: 'This journal is made up', pl: 'Ten dziennik jest zmyślony' 
 // Two languages, two themes, Phone and Web, and Start over.
 const PUBLIC_BUTTONS = 7;
 const DEV_CONTROLS = ['Fill every feature', 'Five weeks away', 'Fail wear', 'Simulate cutout', 'Jump to screen', 'Hide this bar',
-  'Clock offset (days)', 'engender-dev-clock-days', 'Locked (PIN 1234)', 'Journal state', '/any/route'];
+  'Clock offset (days)', 'engender-dev-clock-days', 'Locked (PIN 1234)', 'Journal state', '/any/route', 'data-dev-kit', 'Colour alone made a mistap on the active one'];
 
 const html = readFileSync('build/index.html', 'utf8');
 if (/<meta name="robots" content="noindex"/.test(html)) ok('the document asks search engines not to index it');
