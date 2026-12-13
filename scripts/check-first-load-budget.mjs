@@ -110,7 +110,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const metadata = localeGraphsForShell(html, existsSync(join('.svelte-kit', 'locale-graphs.json'))
     ? JSON.parse(readFileSync(join('.svelte-kit', 'locale-graphs.json'), 'utf8')) : undefined);
   const measurements = metadata
-    ? ['en', 'pl'].map((locale) => ({ locale, ...measureFirstLoad(html, metadata, locale) }))
+    ? Object.keys(metadata.graph).map((locale) => ({ locale, ...measureFirstLoad(html, metadata, locale) }))
     : [{ locale: 'all', ...measureFirstLoad(html, metadata) }];
   const firstLoad = { files: Math.max(...measurements.map((value) => value.files)), gzipBytes: Math.max(...measurements.map((value) => value.gzipBytes)) };
   for (const measured of measurements) console.log(`locale ${measured.locale}: ${measured.files} files, ${measured.gzipBytes}B gzip (selector included)`);

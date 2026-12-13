@@ -22,6 +22,6 @@ export async function currentReportFacts(): Promise<ReportFacts> {
     schema: LATEST_SCHEMA_VERSION,
     accessMode: bootState.accessMode ? accessModeTitle(bootState.accessMode) : '?',
     disguiseOn: prefs.disguise,
-    locale: getLocale() === 'pl' ? 'pl' : 'en'
+    locale: getLocale()
   };
 }

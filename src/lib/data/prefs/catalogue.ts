@@ -5,6 +5,7 @@
    plaintext localStorage. Keep secrets such as the PIN hash behind encryption (ADR-0018).
    catalogue.test.ts checks that each preference is classified as portable or device-local. */
 
+import type { LanguageChoice } from '../../i18n/locales';
 import type { Acknowledgements } from '../acknowledgements';
 
 /** The four answers to "when does it ask again", in the order screens list
@@ -47,7 +48,7 @@ export interface PreferenceValues {
       selectable on its own so a mood dot never has to double as a gender
       colour. */
   moodPreset: string;
-  language: 'system' | 'en' | 'pl';
+  language: LanguageChoice;
   /** The page's text size in three steps: 100%, 112.5% and 130%. Replaced
       `a11yTextSizeBoost`, whose on was the second step. The old row is never rewritten and
       never written again; `readPreferences` reads it only while this one has no row. */

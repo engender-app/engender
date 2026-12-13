@@ -1,7 +1,7 @@
 /* Shared by the three browser-driven scripts (browser-tier/run.mjs,
    browser-tier/verify-build.mjs): the PASS/FAIL reporting and the Chromium launch, which
    used to be declared three times over, including three copies of the same hardcoded
-   /usr/bin/chromium-browser path. Starting the actual server each script drives Chromium
+   Chromium path (now resolved in chromium-path.mjs). Starting the actual server each script drives Chromium
    against stays with that script - a probe-page server, a built-app preview server and a
    real dev server are different enough not to share. `fillDate` joined the same way, once
    the walkthrough and a gallery script both needed it. `previewBuild` is the one exception
@@ -12,10 +12,10 @@ import { mkdirSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
+import { resolveChromiumPath } from './chromium-path.mjs';
 import { serveBuild } from './serve-build.mjs';
 import { SETTLE_PAGE_EXPRESSION } from './yank-sweep-core.mjs';
 
-const DEFAULT_CHROMIUM_PATH = '/usr/bin/chromium-browser';
 const NO_CRASH_REPORTER = ['--disable-crash-reporter', '--disable-breakpad'];
 
 /** A screenshot of every open page, taken when a check fails, so a failed CI
@@ -56,8 +56,8 @@ export function createFailureCapture({ dir, max = 6, script = basename(process.a
 const failureCapture = createFailureCapture({ dir: process.env.ENGENDER_FAILURE_SCREENSHOTS });
 
 /** Launches headless Chromium. Set CHROMIUM_PATH to point at a different
-    binary (e.g. on a machine or CI image where chromium-browser lives
-    somewhere else) instead of editing source.
+    binary; without it the Debian path is used, then the Chromium that
+    playwright-core installs (see chromium-path.mjs).
 
     The crash reporter is off in both launchers: system
     Chromium aborted at startup inside crash_reporter::InitializeCrashpad
@@ -82,7 +82,7 @@ function explainLaunchFailure(error) {
 /** @param {import('playwright-core').LaunchOptions} options */
 export function launchChromium(options = {}) {
   return chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH ?? DEFAULT_CHROMIUM_PATH,
+    executablePath: resolveChromiumPath(),
     headless: true,
     ...options,
     args: [...NO_CRASH_REPORTER, ...(options.args ?? [])],
@@ -98,7 +98,7 @@ Chromium calls an incognito profile uninstallable before it
  * @param {Parameters<typeof chromium.launchPersistentContext>[1]} options */
 export function launchPersistentChromium(userDataDir, options = {}) {
   return chromium.launchPersistentContext(userDataDir, {
-    executablePath: process.env.CHROMIUM_PATH ?? DEFAULT_CHROMIUM_PATH,
+    executablePath: resolveChromiumPath(),
     headless: true,
     ...options,
     args: [...NO_CRASH_REPORTER, ...(options.args ?? [])],

@@ -7,6 +7,7 @@
    that the assets are current. Keep the full review set out of web and
    APK bundles. */
 import { chromium } from 'playwright-core';
+import { resolveChromiumPath } from '../tests/chromium-path.mjs';
 import { copyFileSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -277,7 +278,7 @@ async function main() {
     });
   }
 
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium-browser', headless: true });
+  const browser = await chromium.launch({ executablePath: resolveChromiumPath(), headless: true });
   const page = await browser.newPage();
   await page.goto('about:blank');
   for (const job of jobs) {

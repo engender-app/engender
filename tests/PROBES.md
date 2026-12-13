@@ -711,6 +711,7 @@ To run one on its own, use
 | `pin-credential-contention` | on the cold, session and Settings PIN gates in English and Polish, a correct PIN waits for held credentials without touching the throttle, a competing credential change is refused, and only a genuine wrong guess counts |
 | `restore-preferences-check` | an Archive Replace killed before, between or after its preference writes, or after COMMIT, boots into a complete row and preference pair |
 | `neighbour-links-check` | a lab result opens the regimen of its day and back lands on its analyte, a roadmap goal's milestone row opens that milestone and back reopens the goal, a surgery that calls for dilation and its schedule link both ways, and a pose with two shots opens the export on that pose alone; each absent link stays absent |
+| `third-language-check` | a made-up third language added to `project.inlang/settings.json` with an empty catalogue passes the type check, the catalogue check and the production build with no other edit; the build holds a startup graph and a locale selector entry for it, and its messages read as English |
 
 ### `npm run test:guards:built` (demo build, then a production build)
 
@@ -815,7 +816,7 @@ See [manual test tools](tools/README.md) for commands and build requirements.
 ## Helpers
 
 Imported or read by the probes above, never run on their own:
-`browser-harness` (Chromium launch, reporting, `settlePage`), `serve-build` (build/ as production serves it),
+`browser-harness` (Chromium launch, reporting, `settlePage`), `chromium-path` (which Chromium to launch), `serve-build` (build/ as production serves it),
 `build-requests` (context request observer for the build origin),
 `cold-screen-sampler` (shared frame capture),
 `probe-handshake`, `palettes`, `png-decode`, `pdf-fixture`, `photo-fixture`,
