@@ -69,7 +69,7 @@
   import { deviceDefaultCurrency } from '$lib/data/cost';
   import { costLine } from '$lib/data/vocabulary/costLabel';
   import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { collapse, disclose, discloseSoft } from '$lib/motion/reveal';
+  import { collapse, disclose, discloseOrFade, discloseSoft } from '$lib/motion/reveal';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
   import ReadGate from '$lib/components/kit/ReadGate.svelte';
@@ -878,7 +878,7 @@
       <button class="btn btn-soft" data-ocr-retry onclick={() => ocr.retry()}><span>{m.read_retry()}</span></button>
     {:else if ocrState.tag === 'pdf-refused'}
       <h3>{m.labs_ocr_pick_sheet()}</h3>
-      <div class="notice notice-danger" role="alert" style="margin-bottom:var(--space-3)" data-ocr-pdf-refused={ocrState.reason}>
+      <div class="notice notice-danger" role="alert" style="margin-bottom:var(--space-3)" data-ocr-pdf-refused={ocrState.reason} in:discloseOrFade>
         <Icon name="alert" size={20} />
         <div class="notice-body">{ocrState.reason === 'password'
           ? m.labs_ocr_pdf_password()
