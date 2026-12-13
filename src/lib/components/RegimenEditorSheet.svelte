@@ -38,6 +38,7 @@
   import { inferDrugClass } from '$lib/data/drugClass';
   import { fmtAmountText, fmtDay } from '$lib/data/dates';
   import { todayEpochDay, epochDayFromDateInputValue, epochDayFromDateInputValueOrToday, dateInputValueFromEpochDay, dayRangeEndMin } from '$lib/data/epochDay';
+  import { currentDay } from '$lib/stores/today.svelte';
   import {
     episodeEndReasonLabel,
     pauseReasonLabel,
@@ -142,7 +143,7 @@
     return [
       ...(!Number.isFinite(parseDecimal(change.dose)) ? [m.dose_amount_required()]
         : parseDecimal(change.dose) < 0 ? [m.dose_amount_not_negative()] : []),
-      ...(day === null || day <= change.fromStartEpochDay || day > todayEpochDay() ? [m.regimen_change_day_invalid()] : [])
+      ...(day === null || day <= change.fromStartEpochDay || day > currentDay() ? [m.regimen_change_day_invalid()] : [])
     ];
   });
 
@@ -1059,7 +1060,7 @@ that shape always renders the main span as a
         </div>
         <Field label={m.regimen_change_from_label()} id="change-from">
           {#snippet children(id)}
-            <DatePicker name="change-from" min={dateInputValueFromEpochDay(change!.fromStartEpochDay + 1)} max={dateInputValueFromEpochDay(todayEpochDay())} bind:value={change!.startDate} {id} />
+            <DatePicker name="change-from" min={dateInputValueFromEpochDay(change!.fromStartEpochDay + 1)} max={dateInputValueFromEpochDay(currentDay())} bind:value={change!.startDate} {id} />
           {/snippet}
         </Field>
         <Field label={m.regimen_ester_label()} id="change-ester">
