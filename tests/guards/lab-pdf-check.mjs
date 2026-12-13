@@ -49,7 +49,8 @@ async function refusal(file, reason) {
   await pickPdf(file);
   await page.locator(`[data-ocr-pdf-refused="${reason}"]`).waitFor();
   assert.equal(await page.evaluate(() => window.labOcrPages), 0, `${reason}: nothing was read`);
-  assert.ok((await page.locator('[data-ocr-pdf-refused]').innerText()).length > 20, `${reason} says what to do`);
+  const said = await page.locator('[data-ocr-pdf-refused]').innerText();
+  assert.ok(said.length > 20 && !/[{}]/.test(said), `${reason} says what to do, with its numbers filled in: ${said}`);
   await page.locator('[data-ocr-retry]').click();
   await page.waitForSelector('[data-ocr-state="picking"]');
 }
@@ -89,6 +90,7 @@ try {
 
   /* The ways a PDF is refused. */
   await openImport();
+  assert.match(await page.locator('[data-ocr-state="picking"] p').innerText(), /10 pages and 25 MB/, 'the picker states the limits');
   await refusal(await readFile(new URL('../fixtures/lab-locked.pdf', import.meta.url)), 'password');
   await refusal(pdf(Array.from({ length: 11 }, (_, i) => `Page ${i + 1}`)), 'too-many-pages');
   await refusal(Buffer.concat([pdf(['Big']), Buffer.alloc(26 * 1024 * 1024)]), 'too-large');
