@@ -8,11 +8,10 @@
    uses, marked FETCHED, which CI and releases refuse (wasm.mjs). */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { createWriteStream } from 'node:fs';
 import { FETCHED_MARK, hasVerifiedBuild, wasmAssetName, wasmDir } from './wasm.mjs';
 
 const REPO = 'engender-app/engender';
@@ -40,10 +39,10 @@ async function download(url, to) {
 }
 
 /** The default check: GitHub's record that the release workflow built these bytes.
-    @param {string} asset @param {NodeJS.ProcessEnv} env */
-export function attestWithGh(asset, env = process.env) {
+    @param {string} asset @param {NodeJS.ProcessEnv} env @param {string} [tag] the release's tag, when one was asked for */
+export function attestWithGh(asset, env = process.env, tag = '') {
   try {
-    execFileSync('gh', ['attestation', 'verify', asset, '--repo', REPO, '--signer-workflow', WORKFLOW], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+    execFileSync('gh', ['attestation', 'verify', asset, '--repo', REPO, '--signer-workflow', WORKFLOW, ...(tag ? ['--source-ref', `refs/tags/${tag}`] : [])], { env, stdio: ['ignore', 'ignore', 'pipe'] });
   } catch (error) {
     const reason = /** @type {any} */ (error).code === 'ENOENT'
       ? 'Checking the build attestation needs the GitHub CLI (gh) on PATH.'
@@ -61,10 +60,10 @@ const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest(
  */
 export async function fetchWasm(options = {}) {
   const dir = options.dir ?? wasmDir();
-  if (existsSync(dir) && hasVerifiedBuild(dir)) return console.log(`WebAssembly build already in ${dir}`);
+  if (hasVerifiedBuild(dir)) return console.log(`WebAssembly build already in ${dir}`);
   const base = options.base ?? releaseUrl(options);
   const get = options.download ?? download;
-  const verify = options.verify ?? ((/** @type {string} */ asset) => attestWithGh(asset));
+  const verify = options.verify ?? ((/** @type {string} */ asset) => attestWithGh(asset, process.env, options.release ? `v${options.release}` : ''));
   const name = wasmAssetName();
 
   mkdirSync(dirname(dir), { recursive: true });
@@ -83,8 +82,12 @@ export async function fetchWasm(options = {}) {
     if (listed !== sha256(asset)) {
       throw new Error(`${name} does not match the release's SHA256SUMS (listed ${listed ?? 'nowhere'}, downloaded ${sha256(asset).slice(0, 12)}). Nothing was installed.`);
     }
+    // SHA256SUMS comes from the same place as the asset, so the check above
+    // finds a damaged download; the attestation is what authenticates it.
     verify(asset);
 
+    const listing = execFileSync('tar', ['-tvzf', asset], { encoding: 'utf8' }).split('\n').filter(Boolean);
+    if (listing.some((line) => !/^[-d]/.test(line))) throw new Error(`${name} holds an entry that is not a file or directory.`);
     const entries = execFileSync('tar', ['-tzf', asset], { encoding: 'utf8' }).split('\n').filter(Boolean);
     if (entries.some((entry) => entry.startsWith('/') || entry.split('/').includes('..'))) throw new Error(`${name} holds a path outside its own directory.`);
     const unpacked = join(work, 'build');

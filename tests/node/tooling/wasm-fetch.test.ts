@@ -148,6 +148,8 @@ test('the default verifier asks gh to check the release workflow\'s attestation'
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
   attestWithGh('/x/asset.tar.gz', env);
   expect(readFileSync(log, 'utf8').trim()).toBe('attestation verify /x/asset.tar.gz --repo engender-app/engender --signer-workflow engender-app/engender/.github/workflows/release.yml');
+  attestWithGh('/x/asset.tar.gz', env, 'v1.4.0');
+  expect(readFileSync(log, 'utf8')).toContain('--source-ref refs/tags/v1.4.0');
   expect(() => attestWithGh('/x/asset.tar.gz', { ...env, FAKE_GH_EXIT: '1' })).toThrow(/attestation/);
   expect(() => attestWithGh('/x/asset.tar.gz', { ...env, PATH: bin.replace('bin', 'none') })).toThrow(/gh/);
 });
@@ -169,7 +171,9 @@ test('a fetched build is refused in CI and in a release package, a built one is 
     delete process.env.ENGENDER_WASM_DIR;
   }
   writeFileSync(join(modules, '.engender-wasm-source'), 'fetched\n');
-  expect(() => assertNotFetched(modules)).toThrow(/release/);
+  expect(() => assertNotFetched(modules)).toThrow(/fetched/);
+  rmSync(join(modules, '.engender-wasm-source'));
+  expect(() => assertNotFetched(modules)).toThrow(/not marked as built/);
   writeFileSync(join(modules, '.engender-wasm-source'), 'built\n');
   expect(() => assertNotFetched(modules)).not.toThrow();
 });
@@ -178,4 +182,24 @@ test('the release workflow packs the wasm build, covers it by the checksums and 
   const text = readFileSync(new URL('../../../.github/workflows/release.yml', import.meta.url), 'utf8');
   expect(text).toMatch(/node scripts\/wasm\.mjs pack dist\/release/);
   expect(text).toMatch(/subject-path: \|(?:\n {12}.*)*\n {12}dist\/release\/engender-wasm-\*\.tar\.gz/);
+});
+
+test('building replaces a fetched build instead of keeping it', async () => {
+  await fetchWasm(options());
+  expect(existsSync(join(cache, 'FETCHED'))).toBe(true);
+  const { spawnSync } = await import('node:child_process');
+  // No container runtime on PATH: build gets as far as refusing to run one,
+  // which it only does once it has decided the fetched build is not enough.
+  const run = spawnSync('node', [new URL('../../../scripts/wasm.mjs', import.meta.url).pathname, 'build'], { env: { ...process.env, ENGENDER_WASM_DIR: cache, PATH: dirname(process.execPath) }, encoding: 'utf8' });
+  expect(run.stderr).toMatch(/needs podman or docker/);
+});
+
+test('a release asset holding a symlink is refused', async () => {
+  const build = join(root, 'staged-build');
+  execFileSync('ln', ['-s', '/etc/passwd', join(build, 'link')]);
+  execFileSync('bash', [new URL('../../../scripts/pack-bundle.sh', import.meta.url).pathname, build, join(release, wasmAssetName())]);
+  writeFileSync(join(release, 'SHA256SUMS'), `${sha256(join(release, wasmAssetName()))}  ${wasmAssetName()}\n`);
+  sign(join(release, wasmAssetName()));
+  await expect(fetchWasm(options())).rejects.toThrow(/not a file or directory/);
+  expect(existsSync(cache)).toBe(false);
 });

@@ -14,7 +14,9 @@
      Development shortcut: downloads the release's build instead, checks it
      against the release's checksums and its build attestation, and puts it in
      the same cache directory, marked FETCHED. CI and release builds refuse
-     a cache with that mark.
+     a cache with that mark. ENGENDER_WASM_MIRROR=http://127.0.0.1:<port> takes the
+     assets from a loopback server instead, for trying it before a release
+     carries them; the checks still run.
 
    node scripts/wasm.mjs pack <directory>
      The release workflow's: packs the cache directory into the release asset.
@@ -86,7 +88,8 @@ export function hasVerifiedBuild(dir) {
 /** @param {boolean} native */
 function build(native) {
   const dir = wasmDir();
-  if (hasVerifiedBuild(dir)) return console.log(`WebAssembly build already in ${dir}`);
+  // A fetched build is development-only: building replaces it.
+  if (hasVerifiedBuild(dir) && !existsSync(join(dir, FETCHED_MARK))) return console.log(`WebAssembly build already in ${dir}`);
   const partial = `${dir}.partial`;
   rmSync(partial, { recursive: true, force: true });
   mkdirSync(partial, { recursive: true });
@@ -149,7 +152,7 @@ export function installWasm(modules = join(root, 'node_modules')) {
   const dir = wasmDir();
   if (!hasVerifiedBuild(dir)) {
     throw new Error(`No WebAssembly build in ${dir}. Run \`node scripts/wasm.mjs build\` first ` +
-      '(about half an hour the first time, then kept in that cache), or \`node scripts/wasm.mjs fetch\` ' +
+      '(about half an hour the first time, then kept in that cache), or `node scripts/wasm.mjs fetch` ' +
       'for the release\'s build when you are only developing, and install again.');
   }
   const fetched = existsSync(join(dir, FETCHED_MARK));
@@ -178,13 +181,14 @@ export function installWasm(modules = join(root, 'node_modules')) {
   writeFileSync(join(modules, SOURCE_MARK), fetched ? 'fetched\n' : 'built\n');
 }
 
-/** Stops a release package made over a fetched build.
+/** Stops a release package made over a fetched or unmarked install.
     @param {string} modules */
 export function assertNotFetched(modules = join(root, 'node_modules')) {
   const mark = join(modules, SOURCE_MARK);
-  if (existsSync(mark) && readFileSync(mark, 'utf8').trim() === 'fetched') {
-    throw new Error('node_modules holds a WebAssembly build fetched from a release, which is for development only. ' +
-      'Delete the cache directory, run `node scripts/wasm.mjs build`, then `npm ci`.');
+  const source = existsSync(mark) ? readFileSync(mark, 'utf8').trim() : 'unknown';
+  if (source !== 'built') {
+    throw new Error(`node_modules holds a WebAssembly build that is not marked as built from source (${source}). ` +
+      'Releases need one: run `node scripts/wasm.mjs build`, then `npm ci`.');
   }
 }
 
@@ -203,8 +207,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   else if (command === 'pack' && args[0]) pack(args[0]);
   else if (command === 'fetch') {
     const at = args.indexOf('--release');
-    // Not awaited at the top level: wasm-fetch.mjs imports this module, and a
-    // module waiting on its importer's evaluation never settles.
+    if (at !== -1 && !args[at + 1]) throw new Error('usage: node scripts/wasm.mjs fetch [--release <version>]');
+    // No top-level await: wasm-fetch.mjs imports this module, so this module
+    // would wait on a module that is waiting on it.
     import('./wasm-fetch.mjs')
       .then(({ fetchWasm }) => fetchWasm({ release: at === -1 ? undefined : args[at + 1], mirror: process.env.ENGENDER_WASM_MIRROR }))
       .catch((error) => { console.error(error.message); process.exit(1); });
