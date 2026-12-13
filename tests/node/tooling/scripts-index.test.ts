@@ -7,8 +7,8 @@ import { expect, test } from 'vitest';
 const root = new URL('../../../', import.meta.url);
 const scripts = Object.keys(JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).scripts);
 const indexed = [...readFileSync(new URL('scripts/README.md', root), 'utf8').matchAll(/^- `npm (?:run )?([^`]+)`/gm)].map((m) => m[1]);
-// npm runs postinstall by itself; the index covers the commands a person types.
-const typed = scripts.filter((name) => name !== 'postinstall');
+// npm runs these by itself; the index covers the commands a person types.
+const typed = scripts.filter((name) => !['postinstall', 'precheck', 'pretest'].includes(name));
 
 test('every npm script has an entry in scripts/README.md', () => {
   expect(typed.filter((name) => !indexed.includes(name))).toEqual([]);

@@ -115,8 +115,8 @@ git config merge.catalogue.driver "node scripts/merge-catalogue.mjs %O %A %B %P"
 driver, the WebAssembly build, Chromium, the screenshot tools) and how to fix
 it. Every npm script is listed in [`scripts/README.md`](scripts/README.md).
 
-Build before running the type checker or tests, because the build generates
-files they read:
+The type checker and tests read files the build generates, and stop with the
+command that makes them when they are missing. To build first:
 
 ```sh
 npm run build
