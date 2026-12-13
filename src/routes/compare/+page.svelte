@@ -12,7 +12,7 @@
   import { page } from '$app/state';
   import { m } from '$lib/paraglide/messages';
   import { intlLocale } from '$lib/data/dates';
-  import { precedingWindow, type EpochRange } from '$lib/data/compareStretch';
+  import { followingWindow, precedingWindow, type EpochRange } from '$lib/data/compareStretch';
   import { customInclusiveRange, epochDayFromDateInputValue, isStorableEpochDay } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import { eraRangeOrNull } from '$lib/data/eras';
@@ -21,7 +21,6 @@
   import {
     biggestChange,
     changeBetween,
-    chronological,
     defaultSideA,
     orderScales,
     tagPairs,
@@ -121,6 +120,11 @@
         return defaultSideA(today);
       case 'preceding':
         return other ? precedingWindow(other) : null;
+      case 'following': {
+        /* Never into days that have not happened: past today there is no stretch after. */
+        const after = other ? followingWindow(other) : null;
+        return after && after.end <= today ? after : null;
+      }
       case 'year':
         return other ? yearEarlier(other) : null;
       case 'era':
@@ -141,6 +145,12 @@
   let rangeA = $derived(resolve(aChoice, null));
   let rangeB = $derived(resolve(bChoice, rangeA));
 
+  /* Side A moved so that the stretch after it reaches past today: side B falls back to the
+     period before, as it does for a deleted era. */
+  $effect.pre(() => {
+    if (bChoice.kind === 'following' && rangeA && !rangeB) bChoice = { kind: 'preceding' };
+  });
+
   function choiceLabel(choice: PeriodChoice, range: EpochRange | null): string {
     switch (choice.kind) {
       case 'range':
@@ -149,6 +159,8 @@
         return m.doses_window({ days: '30' });
       case 'preceding':
         return m.compare_preset_preceding();
+      case 'following':
+        return m.compare_preset_following();
       case 'year':
         return m.compare_preset_year();
       case 'era':
@@ -169,8 +181,10 @@
   let presets = $derived.by<PresetOption[]>(() => {
     if (sheetSide === 'a') return [{ choice: { kind: 'last30' }, label: choiceLabel({ kind: 'last30' }, null), range: defaultSideA(today) }];
     if (!rangeA) return [];
+    const after = followingWindow(rangeA);
     return [
       { choice: { kind: 'preceding' }, label: m.compare_preset_preceding(), range: precedingWindow(rangeA) },
+      ...(after.end <= today ? [{ choice: { kind: 'following' as const }, label: m.compare_preset_following(), range: after }] : []),
       { choice: { kind: 'year' }, label: m.compare_preset_year(), range: yearEarlier(rangeA) }
     ];
   });
@@ -178,6 +192,18 @@
   let journalSpan = $derived(
     boundsQuery.value ? { start: boundsQuery.value.firstEpochDay, end: Math.max(boundsQuery.value.lastEpochDay, today) } : null
   );
+
+  /* The two sides trade places. A side that is read against the other (the period before, a
+     year earlier, the period after) would point at itself once moved, so it travels as the
+     dates it holds; the other kinds keep their own meaning on the far side. Both choices change
+     in one go, so the one read that follows moves every figure once. */
+  function swap() {
+    if (!rangeA || !rangeB) return;
+    const dependent = bChoice.kind === 'preceding' || bChoice.kind === 'following' || bChoice.kind === 'year';
+    const toA: PeriodChoice = dependent ? { kind: 'range', start: rangeB.start, end: rangeB.end, origin: 'custom' } : bChoice;
+    bChoice = aChoice;
+    aChoice = toA;
+  }
 
   function pick(choice: PeriodChoice) {
     if (pickingSide === 'a') aChoice = choice;
@@ -257,7 +283,6 @@
     if (!shown) return null;
     const { a, b, ranges } = shown;
     const scales = scaleSides(a, b, vocabulary.activeDimensions, m.mood());
-    const order = chronological(ranges.a, ranges.b);
     /* Alphabetical rather than by count, so a change of period never
        reorders the rows that stay: a re-sort would need a flip, and a flip
        beside rows that leave pulls the leaving ones out of flow in one
@@ -267,7 +292,6 @@
     return {
       a,
       b,
-      order,
       scales,
       rank: new Map(orderScales(scales).map((scale, i) => [scale.key, i])),
       headline: biggestChange(scales),
@@ -283,12 +307,12 @@
     };
   });
 
-  /* The headline reads earlier period to later, whichever side is which
-     (`order` names the earlier side first). */
+  /* The headline reads from side B (the reference) to side A, so a swap turns every figure
+     round: the two values trade places and each change takes the opposite sign. */
 
   let headline = $derived.by(() => {
     if (!model) return null;
-    const { order, headline: scale } = model;
+    const { headline: scale } = model;
     if (scale && scale.a !== null && scale.b !== null) {
       const values = { a: scale.a, b: scale.b };
       return {
@@ -296,8 +320,8 @@
         label: m.wrapped_scale_arc(),
         name: scale.name,
         metric: scale.key,
-        from: values[order.first],
-        to: values[order.second]
+        from: values.b,
+        to: values.a
       };
     }
     const counts = { a: model.a.entryCount, b: model.b.entryCount };
@@ -306,8 +330,8 @@
       label: m.compare_entries_label(),
       name: null,
       metric: 'entries',
-      from: counts[order.first],
-      to: counts[order.second]
+      from: counts.b,
+      to: counts.a
     };
   });
 
@@ -362,10 +386,10 @@
     }
   });
 
-  /* A scale's change, later minus earlier, for the figure beside its name. */
+  /* A scale's change, side A minus side B, for the figure beside its name. */
   const scaleChange = (row: PairedRow) =>
     model
-      ? changeBetween(row.with, row.without, model.order, { a: model.a.entryCount, b: model.b.entryCount })
+      ? changeBetween(row.with, row.without, { a: model.a.entryCount, b: model.b.entryCount })
       : null;
 
 
@@ -407,6 +431,9 @@
        mark, B the ring, on every chart on this screen. -->
   <ListCard {role}>
     {#each [{ side: 'a' as const, choice: aChoice, range: rangeA, period: m.compare_period_a_label() }, { side: 'b' as const, choice: bChoice, range: rangeB, period: m.compare_period_b_label() }] as row (row.side)}
+      {#if row.side === 'b'}
+        <ListRow key="compare-swap" data-compare-swap title={m.compare_swap()} icon="swap" chevron={false} onclick={swap} />
+      {/if}
       <ListRow
         key={`compare-pick-${row.side}`}
         data-compare-pick={row.side}
@@ -427,7 +454,7 @@
       {#if model && headline}
         <div class="compare-result" bind:this={resultEl} data-compare-result>
           <!-- The answer first: the scale that moved furthest for its range,
-               earlier period to later. -->
+               side B to side A. -->
           <section class="compare-headline" data-compare-headline>
             {#key headline.key}
               <div class="compare-headline-body" in:fade={{ duration: motionDuration('--dur-med') }} out:fade={{ duration: motionDuration('--dur-med') }}>
@@ -674,9 +701,18 @@
      ink are the kit's `kit-run-*`, the same as the tag card's diverging
      bars. What differs is the geometry: these grow one way out
      of a line at the start, not both ways out of one in the middle. */
+  /* The space between rows is each row's own last line, inside the height a row folds over
+     (not padding, which a folding height cannot go below): a grid gap appears whole beside a
+     row that is still at height 0, so a period whose tags differ moved the rows under it by
+     the gap in one frame. The last row's is taken back so the card's end stays where it was. */
   .compare-tags {
     display: grid;
-    gap: var(--space-3);
+    margin-bottom: calc(-1 * var(--space-3));
+  }
+  .compare-tag::after {
+    content: '';
+    grid-column: 1 / -1;
+    height: var(--space-3);
   }
   .compare-tag {
     display: grid;

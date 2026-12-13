@@ -10,12 +10,13 @@
       to: fmtDay(range.end, { day: 'numeric', month: 'short', year: 'numeric' })
     });
 
-  /** What a side of /compare is set to. `preceding` and `year` are read
+  /** What a side of /compare is set to. `preceding`, `following` and `year` are read
       against the other side, so they move with it. */
   export type PeriodChoice =
     | { kind: 'range'; start: number; end: number; origin: 'span' | 'custom' }
     | { kind: 'last30' }
     | { kind: 'preceding' }
+    | { kind: 'following' }
     | { kind: 'year' }
     | { kind: 'era'; id: string };
 

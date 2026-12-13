@@ -96,22 +96,15 @@ export function tagPairs(
     .map((id) => ({ id, a: countA.get(id) ?? 0, b: countB.get(id) ?? 0 }));
 }
 
-/** Which side came first in time, so a change reads earlier to later.
-    B is the reference side, so it goes first when the two start together. */
-export function chronological(a: EpochRange, b: EpochRange): { first: 'a' | 'b'; second: 'a' | 'b' } {
-  return a.start < b.start ? { first: 'a', second: 'b' } : { first: 'b', second: 'a' };
-}
-
-/** A scale's change, later minus earlier, or null when it cannot be
-    said: a side without a value, or a period with no entries at all
-    (a zero there is "nothing to compare", not "no change"). */
+/** A scale's change, side A minus side B (B is the reference), or null
+    when it cannot be said: a side without a value, or a period with no
+    entries at all (a zero there is "nothing to compare", not "no change").
+    It follows the sides, not the calendar: swapping A and B negates it. */
 export function changeBetween(
   a: number | null,
   b: number | null,
-  order: { first: 'a' | 'b'; second: 'a' | 'b' },
   entries: { a: number; b: number }
 ): number | null {
   if (a === null || b === null || entries.a === 0 || entries.b === 0) return null;
-  const values = { a, b };
-  return values[order.second] - values[order.first];
+  return a - b;
 }

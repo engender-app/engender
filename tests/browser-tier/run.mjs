@@ -2974,6 +2974,11 @@ await block('Look back opens the days behind its charts', 1, async () => {
   ok('a chart point and Enter open that day, a mood segment lists its entries, Back keeps the stretch, the door keeps its place');
 });
 
+await block('Compare swap and the stretch after', 1, async () => {
+  await import('../compare-swap-check.mjs');
+  ok('the swap exchanges the two periods and the figures roll to follow, and the stretch after side A is offered only when it ends by today');
+});
+
 await block('PIN count status', 1, async () => {
   const { verifyPinProgressStatus } = await import('../pin-progress-status.mjs');
   await verifyPinProgressStatus();
