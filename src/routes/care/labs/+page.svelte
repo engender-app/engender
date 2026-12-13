@@ -35,6 +35,8 @@
   import { ALLOWED_PREFERRED_UNITS, PREFERRED_UNIT_ANALYTES, preferredUnitForAnalyte, normalizeUnit, type PreferredUnitAnalyte } from '$lib/data/labs/units';
   import { defaultUnitForAnalyte, nextUnitAfterAnalyteChange } from '$lib/data/labs/preferred-units';
   import { platformImageSource, tesseractOcrRecognizer } from '$lib/data/labs/ocr-adapters';
+  import { DOCUMENT_SIZE_CEILING } from '$lib/data/documents/limits';
+  import { LAB_PDF_MAX_PAGES } from '$lib/data/labs/pdf-pages';
   import { journalTextAutocomplete } from '$lib/platform';
   import {
   formatLabReviewValue,
@@ -395,7 +397,7 @@
      `ocrState.tag` re-runs per tick - which would tear the run down and
      start it again, re-arming the 300ms show delay each time, and a bar
      reporting faster than that would never appear at all. */
-  async function scan(source: 'gallery' | 'camera') {
+  async function scan(source: 'gallery' | 'camera' | 'pdf') {
     // Stoppable because this state has written nothing: it reads a picked
     // file and runs Tesseract against it. `saving`, after the review, has,
     // and gets no stop button.
@@ -851,6 +853,9 @@
         <button class="btn btn-soft" data-ocr-pick="camera" onclick={() => scan('camera')}>
           <span>{m.take_a_photo()}</span>
         </button>
+        <button class="btn btn-soft" data-ocr-pick="pdf" onclick={() => scan('pdf')}>
+          <span>{m.labs_ocr_pick_pdf()}</span>
+        </button>
       </div>
     {:else if showRecognizing}
       <h3>{m.labs_ocr_pick_sheet()}</h3>
@@ -867,6 +872,19 @@
       <div class="notice notice-danger" role="alert" style="margin-bottom:var(--space-3)">
         <Icon name="alert" size={20} />
         <div class="notice-body">{m.labs_ocr_failed()}</div>
+      </div>
+      <button class="btn btn-soft" data-ocr-retry onclick={() => ocr.retry()}><span>{m.read_retry()}</span></button>
+    {:else if ocrState.tag === 'pdf-refused'}
+      <h3>{m.labs_ocr_pick_sheet()}</h3>
+      <div class="notice notice-danger" role="alert" style="margin-bottom:var(--space-3)" data-ocr-pdf-refused={ocrState.reason}>
+        <Icon name="alert" size={20} />
+        <div class="notice-body">{ocrState.reason === 'password'
+          ? m.labs_ocr_pdf_password()
+          : ocrState.reason === 'too-large'
+            ? m.labs_ocr_pdf_too_large({ mb: String(DOCUMENT_SIZE_CEILING / (1024 * 1024)) })
+            : ocrState.reason === 'too-many-pages'
+              ? m.labs_ocr_pdf_too_many_pages({ pages: String(LAB_PDF_MAX_PAGES) })
+              : m.labs_ocr_pdf_unreadable()}</div>
       </div>
       <button class="btn btn-soft" data-ocr-retry onclick={() => ocr.retry()}><span>{m.read_retry()}</span></button>
     {:else if ocrState.tag === 'lookup-failed'}

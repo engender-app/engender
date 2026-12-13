@@ -130,7 +130,8 @@ describe('OcrMachine – success path', () => {
       async pickImage(source) {
         calledSources.push(source);
         return new Uint8Array([1]);
-      }
+      },
+      pickPdf: async () => null
     };
     const m = createOcrMachine(imageSource, recognizerThat(GOOD_OCR_TEXT), saverWith());
 
@@ -275,7 +276,8 @@ describe('OcrMachine – recognition-failed path', () => {
     const refused: OcrImageSource = {
       async pickImage() {
         throw new PhotoTooLargeError();
-      }
+      },
+      pickPdf: async () => null
     };
     const m = createOcrMachine(refused, recognizerThat(''), saverWith());
     m.open();
@@ -631,7 +633,7 @@ describe('OcrMachine – a closed sheet stays closed', () => {
 
   test('closing while the picker is open keeps it idle when the image arrives', async () => {
     const image = deferred<Uint8Array | null>();
-    const m = createOcrMachine({ pickImage: () => image.promise }, recognizerThat(GOOD_OCR_TEXT), saverWith());
+    const m = createOcrMachine({ pickImage: () => image.promise, pickPdf: async () => null }, recognizerThat(GOOD_OCR_TEXT), saverWith());
     m.open();
     const running = m.pickSource('gallery');
     m.close();
