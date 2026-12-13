@@ -13,7 +13,7 @@
   import { spanLabel } from '$lib/data/spanLabel';
   import { WRAPPED_ENTRY_FLOOR } from '$lib/data/wrapped';
   import { crossfade, disclose, resize } from '$lib/motion/reveal';
-  import { EASE_OUT_CSS, motionDuration } from '$lib/motion/tokens';
+  import { EASE_OUT_CSS, NIL_OPACITY, motionDuration } from '$lib/motion/tokens';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
   import SpanPresets from '$lib/components/SpanPresets.svelte';
   import Skeleton from '$lib/components/Skeleton.svelte';
@@ -71,7 +71,7 @@
       labelFirstRun = false;
       return;
     }
-    node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: motionDuration('--dur-fast'), easing: EASE_OUT_CSS });
+    node.animate([{ opacity: NIL_OPACITY }, { opacity: 1 }], { duration: motionDuration('--dur-fast'), easing: EASE_OUT_CSS });
   };
   let enoughEntries = $derived((recapQuery.value?.entryCount ?? 0) >= WRAPPED_ENTRY_FLOOR);
 </script>

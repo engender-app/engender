@@ -412,6 +412,12 @@ describe('stretchPresets: the common stretches, ending today', () => {
     expect(spans(start).all).toEqual({ start, end: NOW });
   });
 
+  it('lists the narrowest stretch first, so in January this year comes before 30 days', () => {
+    const jan = day(2026, 0, 10);
+    const keys = stretchPresets(day(2020, 0, 1), jan).map((p) => p.key);
+    expect(keys).toEqual(['year', 'd30', 'd90', 'all']);
+  });
+
   it('offers nothing to choose between on a rail no longer than 30 days', () => {
     expect(stretchPresets(NOW - 10, NOW)).toEqual([]);
     expect(stretchPresets(NOW, NOW)).toEqual([]);

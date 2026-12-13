@@ -2,7 +2,7 @@
   /* A figure that moves from its old value to its new one when the stretch changes, so the
      number is never in one place for a frame and another the next. The tween runs on the
      figure's own digits, keeping its sign and decimal places; a value that is not a plain
-     number (a duration, a currency) is swapped in under a fade rather than counted. Reduced
+     number (a duration, a currency) is swapped in as it is. Reduced
      motion keeps a crossfade. The first value is the screen's own arrival and is drawn as
      it is. */
   import { untrack } from 'svelte';
@@ -47,8 +47,12 @@
       return;
     }
     shown = next;
-    const fade = isReducedMotion() ? crossfadeDuration() : motionDuration('--dur-fast');
-    if (fade > 0) node.animate([{ opacity: NIL_OPACITY }, { opacity: 1 }], { duration: fade, easing: EASE_OUT_CSS });
+    /* A value that is not a plain number cuts, as names and durations do elsewhere
+       (DIRECTION.md); reduced motion keeps a crossfade on the numbers. */
+    if (from && to && isReducedMotion()) {
+      const fade = crossfadeDuration();
+      if (fade > 0) node.animate([{ opacity: NIL_OPACITY }, { opacity: 1 }], { duration: fade, easing: EASE_OUT_CSS });
+    }
   });
   $effect(() => () => cancel());
 </script>

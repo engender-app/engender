@@ -312,6 +312,9 @@ export function stretchPresets(railStart: number, todayEpochDay: number): { key:
     { key: 'year', span: clamp(yearStart) },
     { key: 'all', span: clamp(railStart) }
   ];
+  /* Narrowest first, so a short stretch is never listed after a longer one (in January this
+     year is shorter than 30 days). */
+  all.sort((a, b) => b.span.start - a.span.start);
   const kept = all.filter((preset, i) => !all.slice(i + 1).some((wider) => wider.span.start === preset.span.start));
   return kept.length > 1 ? kept : [];
 }
