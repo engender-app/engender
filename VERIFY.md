@@ -1,13 +1,13 @@
 # Verify a release
 
 A release of engender can be checked from a terminal, without trusting the
-download page. Each check below answers a different question, so the order
-matters. Replace `1.3.5` with the version you downloaded. The examples were
+download page. Each check below answers a different question. Replace `1.3.5` with the version you downloaded. The examples were
 run against v1.3.5.
 
 You need `git`, `sha256sum`, `gh` (the GitHub CLI) and, for the APK checks,
 `apksigner` and `aapt` from the Android SDK `build-tools` directory. The
-web rebuild also needs Node.js 24 and podman or docker, as in
+web rebuild also needs the Node.js version in `.nvmrc` and podman or
+docker, as in
 [Run from source](README.md#run-from-source).
 
 ## 1. The tag is signed by the maintainer
@@ -28,8 +28,7 @@ Good "git" signature for barankiewicz@protonmail.ch with ED25519 key SHA256:Q1dL
 
 `git rev-parse v1.3.5^{commit}` gives the commit the release was built from.
 The list of allowed keys is a file in the repository, so this shows that the
-tag was signed by a key the project lists. Compare the key's fingerprint with
-one you have seen somewhere else if that matters to you.
+tag was signed by a key the project lists.
 
 ## 2. The files match the checksums
 
@@ -48,7 +47,7 @@ engender-web-1.3.5.tar.gz: OK
 
 `--ignore-missing` skips files you did not download. The checksums sit in the
 same release as the files, so this catches a damaged or swapped download but
-not a release that was tampered with at the source. The next three checks
+not a release that was tampered with at the source. Checks 3, 5 and 6
 cover that.
 
 ## 3. The APK is signed with the project's key
@@ -99,7 +98,7 @@ let the app open a network connection of its own. The last two lines are
 added by AndroidX for the app's own broadcast receivers. If a download lists
 `INTERNET`, it is not this app.
 
-## 5. The build record names this workflow
+## 5. The build record names this workflow (future releases)
 
 From the first release cut after v1.3.5, the release workflow records which
 workflow run built the APK, the AAB and the web bundle, as a signed GitHub
@@ -111,7 +110,7 @@ gh attestation verify engender-android-release-1.3.5.apk \
   --signer-workflow engender-app/engender/.github/workflows/release.yml
 ```
 
-Use the version you downloaded, and run it for the `.aab` and
+Run it for the `.aab` and
 `engender-web-<version>.tar.gz` too. A passing check says GitHub Actions
 built that exact file from the repository's release workflow. Releases up
 to and including v1.3.5 have no attestation, and the command fails for them
@@ -121,8 +120,8 @@ with `HTTP 404`.
 
 The web app is the part that handles your passphrase, so it is the part
 worth rebuilding yourself. The release workflow already builds it twice on
-separate runners and refuses to publish unless the digests agree. You can be
-the third build. In a clone, on the release's tag:
+separate runners and refuses to publish unless the digests agree. To build it
+a third time, in a clone, on the release's tag:
 
 ```sh
 git checkout v1.3.5
@@ -145,10 +144,10 @@ takes several minutes. The tarball is at
 
 The web app at journal.engender.app is checked every hour, from GitHub's
 runners and not from the server. The check finds the release the live site
-names, requires it to be the latest release, checks its tag, and compares
-every code file the site serves with the files in that release's web bundle.
-Its
-results are on the
+names, requires it to be the latest release (or the one before, for two
+hours after a publish), checks its tag, and compares every code file the
+site serves with the files in that release's web bundle. Its results are on
+the
 [Live integrity workflow page](https://github.com/engender-app/engender/actions/workflows/live-integrity.yml):
 a green run ends with a line like
 
