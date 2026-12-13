@@ -3,15 +3,19 @@
      from the tile's query (lookBackReadings.ts). Report a missing span
      or unsupported reading key. Derive page.params.reading because
      SvelteKit reuses this component across reading keys. */
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { m } from '$lib/paraglide/messages';
   import { currentDay } from '$lib/stores/today.svelte';
-  import { liveQuery } from '$lib/data/live/journal.svelte';
-  import { isReading, spanFromSearch, type Reading } from '$lib/data/lookBackReadings';
+  import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
+  import { isReading, readingHref, spanFromSearch, type Reading } from '$lib/data/lookBackReadings';
+  import { historyStart, setLastLookBackSpan, type Span } from '$lib/data/lookBackSpan';
   import { spanLabel } from '$lib/data/spanLabel';
   import { WRAPPED_ENTRY_FLOOR } from '$lib/data/wrapped';
-  import { crossfade, resize } from '$lib/motion/reveal';
+  import { crossfade, disclose, resize } from '$lib/motion/reveal';
+  import { EASE_OUT_CSS, NIL_OPACITY, motionDuration } from '$lib/motion/tokens';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
+  import SpanPresets from '$lib/components/SpanPresets.svelte';
   import Skeleton from '$lib/components/Skeleton.svelte';
   import Notice from '$lib/components/kit/Notice.svelte';
   import ReadGroup from '$lib/components/kit/ReadGroup.svelte';
@@ -37,6 +41,38 @@
   /* The one floor every summary panel shares, read once here and handed
      down (WRAPPED_ENTRY_FLOOR, the bar a retrospective clears). */
   let recapQuery = liveQuery((j) => j.stats.recap(span.start, span.end));
+
+  /* Where the door's rail begins, for "Everything": the same three dated things the door
+     reads (its own comment in stats/+page.svelte). */
+  let erasQuery = liveList((j) => j.eras.getEras());
+  let boundsQuery = liveQuery((j) => j.eras.getJournalBounds());
+  let railStart = $derived(
+    erasQuery.loading || boundsQuery.loading
+      ? null
+      : historyStart(
+          { bounds: boundsQuery.value ?? null, milestones: vocabulary.milestones, eras: erasQuery.rows },
+          today
+        )
+  );
+
+  /* A new stretch replaces this screen's address rather than adding to the history, and is
+     the stretch the door shows on the way back (setLastLookBackSpan). */
+  function pickSpan(next: Span) {
+    if (!reading) return;
+    setLastLookBackSpan(next);
+    void goto(readingHref(reading, next), { replaceState: true, noScroll: true, keepFocus: true });
+  }
+
+  /* The dates fade into each other when the stretch changes; the first one is the screen's
+     own arrival. */
+  let labelFirstRun = true;
+  const labelFadeIn = (node: Element) => {
+    if (labelFirstRun) {
+      labelFirstRun = false;
+      return;
+    }
+    node.animate([{ opacity: NIL_OPACITY }, { opacity: 1 }], { duration: motionDuration('--dur-fast'), easing: EASE_OUT_CSS });
+  };
   let enoughEntries = $derived((recapQuery.value?.entryCount ?? 0) >= WRAPPED_ENTRY_FLOOR);
 </script>
 
@@ -46,6 +82,15 @@
     screen={reading ? `stats-${reading}` : 'stats-reading'}
     back="/stats"
   />
+
+  {#if reading && railStart !== null}
+    <div class="screen-part reading-span" transition:disclose>
+      <SpanPresets {railStart} {today} {span} onPick={pickSpan} />
+      <p class="reading-span-dates" data-reading-span>
+        {#key label}<span out:crossfade use:labelFadeIn>{label}</span>{/key}
+      </p>
+    </div>
+  {/if}
 
   <!-- One placeholder from the first frame to the card. The
        screen waits on the recap, then mounts the reading, whose own reads
@@ -92,3 +137,12 @@
   {/if}
   </div>
 </div>
+
+<style>
+  .reading-span-dates {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-sm);
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+  }
+</style>
