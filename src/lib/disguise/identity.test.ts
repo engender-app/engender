@@ -122,7 +122,8 @@ describe('where the decoy name is allowed to appear', () => {
          happens to start with the word. */
       .filter((path) => path !== 'src/lib/data/demo/fullFixture.ts')
       .filter((path) => /\bNotes\b/.test(withoutComments(readFileSync(root + path, 'utf8'))));
-    expect(naming).toEqual(['src/app.html']);
+    // app.html takes the name from the catalogues at build time (hooks.server.ts) and holds none.
+    expect(naming).toEqual([]);
   });
 
   it('is asked by every surface that says the app name out loud', () => {
