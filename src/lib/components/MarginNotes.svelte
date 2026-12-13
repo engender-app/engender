@@ -193,6 +193,9 @@
     border: none;
     border-radius: var(--r-block);
     padding: var(--space-1) var(--space-2);
+    /* The date and the words start on the row's text edge, level with the hour. The button
+       reaches back over its own padding, so the press area only grows leftwards. */
+    margin-left: calc(-1 * var(--space-2));
     cursor: pointer;
     transition-property: background-color;
     transition-duration: var(--dur-fast);
