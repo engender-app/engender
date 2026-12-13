@@ -107,6 +107,10 @@ that add neighbouring strings don't conflict:
 git config merge.catalogue.driver "node scripts/merge-catalogue.mjs %O %A %B %P"
 ```
 
+`npm run doctor` reports what is missing on your machine (Node, the merge
+driver, the WebAssembly build, Chromium, the screenshot tools) and how to fix
+it. Every npm script is listed in [`scripts/README.md`](scripts/README.md).
+
 Build before running the type checker or tests, because the build generates
 files they read:
 

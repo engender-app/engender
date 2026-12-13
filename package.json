@@ -33,6 +33,7 @@
     "deploy:rollback": "node scripts/journal-release.mjs rollback",
     "deploy:list": "node scripts/journal-release.mjs list",
     "release:tag": "node scripts/cut-release-tag.mjs",
+    "doctor": "node scripts/doctor.mjs",
     "docs:link": "node scripts/link-docs.mjs",
     "docs:blocks": "DOC_BLOCKS_WRITE=1 vitest run tests/node/tooling/doc-blocks.test.ts",
     "features:tables": "FEATURE_TABLES_WRITE=1 vitest run tests/node/tooling/features.test.ts",
