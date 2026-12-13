@@ -6,8 +6,7 @@
 # as signed only when `git verify-tag` accepts it against this file. A tag
 # signed by any other key is refused, however valid the signature is.
 #
-# Until a line is added below, no tag verifies and no release can run. To add
-# the key you sign tags with (replace the email with your own):
+# To add the key you sign tags with (replace the email with your own):
 #
 #   echo "you@example.com $(cat "$(git config user.signingkey)")" >> .github/release-signers
 #

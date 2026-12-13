@@ -177,8 +177,8 @@ The current Play key is retained to preserve updates for existing Play test
 installations. GitHub releases remain independently signed with the existing
 developer key; Play-signed APKs are not the source for GitHub or F-Droid.
 
-The planned F-Droid route uses reproducible-build verification to preserve the
-GitHub APK signature. F-Droid receives the signed APK and public certificate
+F-Droid's recipe for the app is merged, and its route uses reproducible-build
+verification to preserve the GitHub APK signature. F-Droid receives the signed APK and public certificate
 fingerprint, never the private key. Its metadata must pin the GitHub APK
 fingerprint above. No F-Droid-published APK has been verified here, so
 GitHub/F-Droid in-place switching remains unverified. Require the actual
