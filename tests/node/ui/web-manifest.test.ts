@@ -15,10 +15,14 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
+import { bootLanguages } from '../../../scripts/locales.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
 const exists = (path: string) => existsSync(fileURLToPath(new URL(path, root)));
+
+/** The build writes the app's languages into the script (hooks.server.ts); the test does the same. */
+const withLanguages = (script: string) => script.replace('/*boot-languages*/{}', () => JSON.stringify(bootLanguages()));
 
 const manifest = JSON.parse(read('static/manifest.webmanifest'));
 const disguised = JSON.parse(read('static/manifest-notes.webmanifest'));
@@ -30,7 +34,7 @@ describe('the web app manifest', () => {
     const html = read('src/app.html');
     const href = html.match(/<link rel="apple-touch-icon" href="([^"]+)"/)?.[1];
     expect(href).toBeDefined();
-    const script = html.match(/<script>([\s\S]*?)<\/script>/)![1];
+    const script = withLanguages(html.match(/<script>([\s\S]*?)<\/script>/)![1]);
     for (const disguise of [false, true]) {
       const links: Record<string, { href: string }> = {
         'link[rel="icon"]': { href: '/favicon-trans.svg' },
@@ -50,7 +54,7 @@ describe('the web app manifest', () => {
   });
 
   it('uses the localised decoy title before first paint', () => {
-    const script = read('src/app.html').match(/<script>([\s\S]*?)<\/script>/)![1];
+    const script = withLanguages(read('src/app.html').match(/<script>([\s\S]*?)<\/script>/)![1]);
     for (const locale of ['en', 'pl']) {
       const document = {
         title: 'engender', documentElement: { dataset: {} },
@@ -219,7 +223,7 @@ describe('the disguised manifest', () => {
        on its own. */
     expect(read('src/routes/+layout.svelte')).toContain('`${assets}/${manifest}`');
     expect(appHtml).toContain("localStorage.getItem('PARAGLIDE_LOCALE')");
-    expect(appHtml).toContain("manifest.href.replace('.webmanifest', '-pl.webmanifest')");
-    expect(read('src/routes/+layout.svelte')).toContain("getLocale() === 'pl'");
+    expect(appHtml).toContain("manifest.href.replace('.webmanifest', '-' + locale + '.webmanifest')");
+    expect(read('src/routes/+layout.svelte')).toContain('manifestFor(chrome.manifest, getLocale())');
   });
 });

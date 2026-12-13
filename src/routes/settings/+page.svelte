@@ -8,6 +8,7 @@
      the kit's own row classes. */
   import { m } from '$lib/paraglide/messages';
   import { getLocale } from '$lib/paraglide/runtime';
+  import { endonym, locales } from '$lib/i18n/locales';
   import { backupAgeDays } from '$lib/data/backupHealth';
   import { journal, liveList, liveQuery } from '$lib/data/live/journal.svelte';
   import { cycleTrackingVisible } from '$lib/data/cycleTracking';
@@ -337,7 +338,7 @@
   let guideUrl = $derived(`${SITE_URL}${getLocale()}/guide/`);
   // The landing site publishes the repository's canonical policy in both languages.
   const SOURCE_URL = 'https://github.com/engender-app/engender';
-  let privacyUrl = $derived(`${SITE_URL}${getLocale() === 'pl' ? 'pl' : 'en'}/privacy/`);
+  let privacyUrl = $derived(`${SITE_URL}${getLocale()}/privacy/`);
 
 </script>
 
@@ -530,8 +531,7 @@
             compact
             options={[
               { value: 'system', label: m.theme_system() },
-              { value: 'en', label: 'English' },
-              { value: 'pl', label: 'Polski' },
+              ...locales.map((code) => ({ value: code, label: endonym(code) })),
             ]}
             value={prefs.language}
             selectOnArrow={false}

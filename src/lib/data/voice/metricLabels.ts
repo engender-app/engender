@@ -2,9 +2,10 @@
    union so a new figure needs copy. */
 
 import { m } from '$lib/paraglide/messages';
+import type { Locale } from '../../i18n/locales';
 import type { VoiceMetricKey } from './metrics';
 
-type Message = (inputs?: {}, options?: { locale?: 'en' | 'pl' }) => string;
+type Message = (inputs?: {}, options?: { locale?: Locale }) => string;
 
 /** The figure's own name, which is the label the summary and the compare
     view print beside the number. One name in one place: renaming a figure
