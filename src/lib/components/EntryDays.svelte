@@ -6,12 +6,16 @@
 
      Local height transitions let days and entries appear or disappear as
      the query changes while the caller animates the whole list's arrival.
-     Keep kit-entry-row wrappers for the rail's first and last marks. */
+     Keep kit-entry-row wrappers for the rail's first and last marks. Under reduced motion
+     a row or day leaving still crossfades (discloseOrFade), so trashing entries never cuts.
+
+     Journal, Search and Starred place this list. Where a caller passes `selection`, its rows
+     can be picked for the bar over the screen (EntrySelectBar). */
   import { fmtDayBar, fmtMonthYear, fmtTime } from '$lib/data/dates';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { HOME_AREA_ROLE, roleAt } from '$lib/theme/roles';
   import { currentDay } from '$lib/stores/today.svelte';
-  import { disclose } from '$lib/motion/reveal';
+  import { discloseOrFade } from '$lib/motion/reveal';
   import { entryMarks, recentDayMonths, type EntryDayGroup } from '$lib/data/recentEntries';
   import { entryTags } from '$lib/data/vocabulary/entryTags';
   import { entryPresentation } from '$lib/data/vocabulary/entryPresentation';
@@ -21,6 +25,7 @@
   import MarginNotes from './MarginNotes.svelte';
   import DayCard from './kit/DayCard.svelte';
   import DayEntry from './kit/DayEntry.svelte';
+  import type { HoldSelection } from './kit/holdSelect.svelte';
 
   let {
     groups,
@@ -28,7 +33,9 @@
     marginNotesByEntry,
     arrive = false,
     level,
-    query
+    query,
+    selection,
+    leadMonth = true
   }: {
     groups: EntryDayGroup[];
     role?: Role;
@@ -49,6 +56,10 @@
         stretch round the words that matched, those words marked. Omitted, notes read as
         they always did. */
     query?: string;
+    /** The screen's picking, handed to every row. */
+    selection?: HoldSelection;
+    /** Off where the screen's own heading already names the first month. */
+    leadMonth?: boolean;
   } = $props();
 
   /* A day heads its card the way the day screen heads itself: weekday, day and month, and
@@ -70,8 +81,8 @@
 
 <div class="entry-days" class:is-arriving={arrive}>
   {#each months.groups as group, i (group.epochDay)}
-    {@const month = i === 0 ? months.month : group.monthDivider}
-    <div class="entry-days-day" transition:disclose>
+    {@const month = i === 0 ? (leadMonth ? months.month : null) : group.monthDivider}
+    <div class="entry-days-day" transition:discloseOrFade>
     {#if month}
       <svelte:element this={`h${level ?? 3}`} class="kit-month-divider">{fmtMonthYear(month.year, month.month)}</svelte:element>
     {/if}
@@ -84,7 +95,7 @@
     >
       {#each group.entries as entry (entry.id)}
         {@const presentation = entryPresentation(entry)}
-        <div class="kit-entry-row" transition:disclose>
+        <div class="kit-entry-row" transition:discloseOrFade>
         <DayEntry
           key={String(entry.id)}
           href={`/entry/${entry.id}`}
@@ -96,6 +107,7 @@
           tags={entryTags(entry)}
           marks={entryMarks(entry)}
           {presentation}
+          {selection}
         >
           {#snippet marginNotes()}
             {#if marginNotesByEntry}

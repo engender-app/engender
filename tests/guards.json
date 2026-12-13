@@ -150,6 +150,11 @@
     "holds": "browsing, selecting and wiping photos on a small library; the change-day button stays clear of every date caption at 320, 390 and 1280px"
   },
   {
+    "name": "entry-select-check",
+    "tier": "dev",
+    "holds": "holding an entry in Journal or Search, or Select and Space, picks it; the bar stars, unstars or trashes every pick, one Undo restores a trashed batch, and picks end with the screen including the mounted Journal door"
+  },
+  {
     "name": "photo-grid-batching",
     "tier": "dev",
     "holds": "the grid stays whole batches deep at 3000 photos"

@@ -1,12 +1,15 @@
 <script lang="ts">
-  /* Confirm bulk deletion once and give the batch a 10-second
-     undo. Put the selection bar over the nav's already reserved
+  /* The bar over a picking screen. Photos hand it `remove`: it confirms the
+     deletion once and gives the batch a 10-second undo. Entries hand it their
+     own `actions` instead (EntrySelectBar.svelte), which star, unstar and
+     trash without a question, since Trash is itself the way back. Put the selection bar over the nav's already reserved
      space. A SaveBar would resize the scroll region and move the
      grid under the held finger.
 
      Register both the screen and hosted bar with overlayLock so
      Back or Escape clears selection before leaving the screen. */
   import { m } from '$lib/paraglide/messages';
+  import type { Snippet } from 'svelte';
   import type { Journal } from '$lib/data/journal/journal';
   import { offerUndo, undoable } from '$lib/stores/deleteUndo';
   import { oneAtATime } from '$lib/stores/writeOutcome';
@@ -19,14 +22,20 @@
   let {
     selection,
     scope,
-    remove
+    remove,
+    actions,
+    countLabel
   }: {
     selection: HoldSelection;
     /** The screen the grid is on: what Back closes picking on. */
     scope: HTMLElement | undefined;
     /** Deletes these photographs through `journal`, the deletion's own
         transaction: every write goes through it, none nests another. */
-    remove: (journal: Journal, ids: string[]) => Promise<void>;
+    remove?: (journal: Journal, ids: string[]) => Promise<void>;
+    /** Replaces the Delete button with the screen's own buttons. */
+    actions?: Snippet;
+    /** The count's words; photos' are the default. */
+    countLabel?: (count: number) => string;
   } = $props();
 
   let bar = $state<HTMLElement>();
@@ -68,10 +77,11 @@
   const removeOnce = oneAtATime(() => {}, (busy) => (deleting = busy));
   async function confirm() {
     const ids = [...selection.ids];
-    if (!ids.length) return;
+    const run = remove;
+    if (!ids.length || !run) return;
     failed = false;
     let deletion: Awaited<ReturnType<typeof undoable>> | undefined;
-    if (!(await removeOnce(async () => { deletion = await undoable((j) => remove(j, ids)); }, ''))) {
+    if (!(await removeOnce(async () => { deletion = await undoable((j) => run(j, ids)); }, ''))) {
       failed = true;
       return;
     }
@@ -86,13 +96,18 @@
     <button class="btn btn-ghost press" data-hold-select-cancel onclick={() => selection.clear()}>
       <span>{m.cancel()}</span>
     </button>
-    <p class="small hold-count" role="status" data-hold-select-count>{m.pj_selected_count({ count: selection.ids.length })}</p>
-    <button class="btn btn-danger press" data-hold-select-delete disabled={selection.ids.length === 0} onclick={() => { failed = false; askedCount = selection.ids.length; asking = true; }}>
-      <span>{m.delete()}</span>
-    </button>
+    <p class="small hold-count" role="status" data-hold-select-count>{(countLabel ?? ((count) => m.pj_selected_count({ count })))(selection.ids.length)}</p>
+    {#if actions}
+      {@render actions()}
+    {:else}
+      <button class="btn btn-danger press" data-hold-select-delete disabled={selection.ids.length === 0} onclick={() => { failed = false; askedCount = selection.ids.length; asking = true; }}>
+        <span>{m.delete()}</span>
+      </button>
+    {/if}
   </div>
 {/if}
 
+{#if remove}
 <ConfirmDeleteSheet
   open={asking}
   title={m.photos_select_delete_sheet()}
@@ -106,6 +121,7 @@
   onConfirm={confirm}
   onCancel={() => (asking = false)}
 />
+{/if}
 
 <style>
   /* The floating bar's own box (app.css, .app-nav): the same place, edge,

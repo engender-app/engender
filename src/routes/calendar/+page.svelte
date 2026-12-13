@@ -16,7 +16,7 @@
   import { depthAfter, navigationDepth, sameUrl } from '$lib/navigation/smart-back';
   import { rememberJournalVisit, restoreJournalVisit } from '$lib/navigation/journalVisit';
   import { m } from '$lib/paraglide/messages';
-  import { fmtDayBar, fmtMonthYear, fmtTime } from '$lib/data/dates';
+  import { fmtMonthYear } from '$lib/data/dates';
   import { currentDay } from '$lib/stores/today.svelte';
   import { epochDayFromCalendarDate, localDateFromEpochDay } from '$lib/data/epochDay';
   import Icon from '$lib/components/Icon.svelte';
@@ -25,15 +25,16 @@
   import PresentationChipRow from '$lib/components/PresentationChipRow.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
+  import EntryDays from '$lib/components/EntryDays.svelte';
+  import EntrySelectBar from '$lib/components/EntrySelectBar.svelte';
+  import { holdSelection } from '$lib/components/kit/holdSelect.svelte';
   import ChartPicker from '$lib/components/kit/ChartPicker.svelte';
-  import DayCard from '$lib/components/kit/DayCard.svelte';
-  import DayEntry from '$lib/components/kit/DayEntry.svelte';
   import Notice from '$lib/components/kit/Notice.svelte';
   import ReadGate from '$lib/components/kit/ReadGate.svelte';
   import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
   import { liveList, liveListIn, liveQuery } from '$lib/data/live/journal.svelte';
   import { useDoorActivity } from '$lib/navigation/doorActivity.svelte';
-  import { entryDayGroups, entryMarks, recentDayMonths } from '$lib/data/recentEntries';
+  import { entryDayGroups, recentDayMonths } from '$lib/data/recentEntries';
   import type { Era } from '$lib/data/types';
   import { prefs, selectMetric } from '$lib/data/prefs/store.svelte';
   import { withHasEntries } from '$lib/data/acknowledgements';
@@ -55,8 +56,7 @@
   import { HOME_AREA_ROLE, roleAt, type Role } from '$lib/theme/roles';
   import { ui } from '$lib/stores/ui.svelte';
   import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { entryTags } from '$lib/data/vocabulary/entryTags';
-  import { entryPresentation, presentationRole } from '$lib/data/vocabulary/entryPresentation';
+  import { presentationRole } from '$lib/data/vocabulary/entryPresentation';
 
   const doorActive = useDoorActivity();
   let visit = 0;
@@ -170,6 +170,24 @@
      as far as the screen shows and takes the rest as the page scrolls (`resize`), so
      anything under the box sits at the screen's edge whatever the list's length. */
   let listDays: HTMLElement | undefined = $state();
+
+  /* Entries picked for the bar over the list (EntrySelectBar). Picks are for this showing of
+     the list: another door, another month, or an entry that left the list ends them, and the
+     door stays mounted between visits, so it is this that clears them rather than the
+     screen's unmounting. */
+  const held = holdSelection();
+  let screenEl = $state<HTMLElement>();
+  $effect(() => {
+    if (!doorActive()) held.clear();
+  });
+  $effect(() => {
+    void listKey;
+    untrack(() => held.clear());
+  });
+  $effect(() => {
+    const shown = new Set(dayGroups.flatMap((group) => group.entries.map((entry) => String(entry.id))));
+    untrack(() => held.retain((id) => shown.has(id)));
+  });
   let askingForDays = false;
   const growIfWithin = (reach: number) => {
     if (askingForDays || !onCurrentMonth || moreDaysRemaining === 0 || !listDays || !doorActive()) return;
@@ -513,7 +531,7 @@
   }
 </script>
 
-<div class="screen">
+<div class="screen" bind:this={screenEl}>
   <ScreenHeader title={m.nav_calendar()} titleHidden screen="calendar">
     <!-- The month on the field, at the section-heading size and in the field's ink (rule
          7). The live region is the <h2>, which stays put, and the slot inside it is what
@@ -630,7 +648,17 @@
       crossfade
       text={shownList.month ? fmtMonthYear(shownList.month.year, shownList.month.month) : m.recent_entries()}
       sub={!shownList.month && recentMonths.month ? fmtMonthYear(recentMonths.month.year, recentMonths.month.month) : ''}
-    />
+    >
+      {#snippet action()}
+        <button
+          class="btn-ghost kit-heading-action press"
+          data-entry-select-start
+          aria-label={m.entries_select_start_aria()}
+          inert={held.active || dayGroups.length === 0}
+          onclick={() => held.start(listDays, '[data-entry-card]')}
+        >{m.photos_select_start()}</button>
+      {/snippet}
+    </SectionHeading>
   {/if}
   <div class="cal-swap">
     <ReadGate read={gateRead} variant="card" count={3}>
@@ -642,36 +670,7 @@
               <!-- The heading already names the month. -->
               <p class="muted" data-cal-month-empty>{m.calendar_month_empty()}</p>
             {/if}
-            {#each recentMonths.groups as group (group.epochDay)}
-              {#if group.monthDivider}
-                <!-- Falls out of the dates themselves (recentDayMonths), not
-                     inserted per screen: reads "August 2026" the first time an
-                     August day appears scrolling down from today. -->
-                <h3 class="kit-month-divider" data-cal-month-divider>
-                  {fmtMonthYear(group.monthDivider.year, group.monthDivider.month)}
-                </h3>
-              {/if}
-              <DayCard
-                key={String(group.epochDay)}
-                role={roleAt(activeFlag.roles, HOME_AREA_ROLE.days)}
-                day={group.epochDay}
-                heading={fmtDayBar(group.epochDay, currentDay())}
-              >
-                {#each group.entries as entry (entry.id)}
-                  {@const presentation = entryPresentation(entry)}
-                  <DayEntry
-                    key={String(entry.id)}
-                    href={`/entry/${entry.id}`}
-                    time={fmtTime(entry.timestamp)}
-                    mood={entry.mood}
-                    note={entry.note ?? undefined}
-                    tags={entryTags(entry)}
-                    marks={entryMarks(entry)}
-                    {presentation}
-                  />
-                {/each}
-              </DayCard>
-            {/each}
+            <EntryDays groups={dayGroups} role={roleAt(activeFlag.roles, HOME_AREA_ROLE.days)} selection={held} leadMonth={false} />
           </div>
           {/key}
         </div>
@@ -710,6 +709,8 @@
       </button>
     {/if}
   </div>
+
+  <EntrySelectBar selection={held} scope={screenEl} />
 </div>
 
 {#if doorActive()}
@@ -918,7 +919,7 @@
   /* No gap: the room between two days is inside the upper one, so the gutter's line runs
      unbroken from day to day (kit.css). The last day takes less of it. */
   .cal-days { display: grid; align-content: start; }
-  .cal-days > :global(.kit-day:last-child) > :global(.kit-day-body) {
+  .cal-days :global(.entry-days-day:last-child) > :global(.kit-day:last-child) > :global(.kit-day-body) {
     padding-bottom: var(--space-5);
   }
   /* Takes no room: a zero-height holder stuck to the bottom of what the region shows, the
