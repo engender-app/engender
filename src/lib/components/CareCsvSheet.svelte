@@ -36,7 +36,9 @@
   let start = $state('');
   let end = $state('');
   let running = $state(false);
-  /* Read each time the sheet opens, so a dose logged since the last time is in the count. */
+  /* Read each time the sheet is asked for, and the sheet opens once it has landed: opened
+     before it, the sentence saying what the file holds would arrive a beat late and push the
+     confirm button down a line in one frame. A dose logged since the last time is in the count. */
   let snap = $state.raw<ArchiveSnapshot | null>(null);
   const snapshotJournal = $derived(snap?.journal ?? null);
   const span = $derived(snapshotJournal ? plainAreaSpan(snapshotJournal, area) : null);
@@ -56,12 +58,20 @@
     start = end;
     snap = null;
     const mine = ++readFor;
-    journal.archive.snapshot().then((s) => {
-      if (mine !== readFor || !open) return;
-      snap = s;
-      const first = plainAreaSpan(s.journal, area);
-      if (first) start = dateInputValueFromEpochDay(first.start);
-    });
+    journal.archive.snapshot().then(
+      (s) => {
+        if (mine !== readFor || !open) return;
+        const first = plainAreaSpan(s.journal, area);
+        if (first) start = dateInputValueFromEpochDay(first.start);
+        snap = s;
+      },
+      (error) => {
+        if (mine !== readFor) return;
+        open = false;
+        console.error(`reading the ${area} failed`, error);
+        toast(exportFailureMessage(error));
+      }
+    );
   });
 
   async function save() {
@@ -83,7 +93,7 @@
   }
 </script>
 
-<Sheet bind:open title={m.plain_section()}>
+<Sheet open={open && snap !== null} title={m.plain_section()} onClose={() => (open = false)}>
   <h3>{m.plain_sheet_title({ format: 'CSV' })}</h3>
   <div class="notice notice-danger" style="margin-bottom:var(--space-4)">
     <Icon name="alert" size={20} />
