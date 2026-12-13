@@ -422,12 +422,13 @@ describe('the job that attests build provenance', () => {
     expect(code.indexOf('sha256sum -c')).toBeLessThan(code.indexOf('attest-build-provenance@'));
   });
 
-  it('attests exactly the APK, the AAB and the web tarball', () => {
+  it('attests exactly the APK, the AAB, the web tarball and the wasm build', () => {
     const subjects = code.match(/subject-path: \|\n((?: {12}\S.*\n)+)/)?.[1].trim().split('\n').map((line) => line.trim());
     expect(subjects).toEqual([
       'dist/release/engender-android-release-${{ needs.resolve.outputs.version }}.apk',
       'dist/release/engender-android-release-${{ needs.resolve.outputs.version }}.aab',
-      'dist/release/engender-web-${{ needs.resolve.outputs.version }}.tar.gz'
+      'dist/release/engender-web-${{ needs.resolve.outputs.version }}.tar.gz',
+      'dist/release/engender-wasm-*.tar.gz'
     ]);
   });
 

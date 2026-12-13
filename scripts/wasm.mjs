@@ -10,6 +10,15 @@
      Runs build.sh in a debian:trixie container (podman or docker), or on
      this machine with --native, which needs the packages build.sh lists.
 
+   node scripts/wasm.mjs fetch [--release <version>]
+     Development shortcut: downloads the release's build instead, checks it
+     against the release's checksums and its build attestation, and puts it in
+     the same cache directory, marked FETCHED. CI and release builds refuse
+     a cache with that mark.
+
+   node scripts/wasm.mjs pack <directory>
+     The release workflow's: packs the cache directory into the release asset.
+
    The postinstall step (prepare-vendor-assets.mjs) calls installWasm(),
    which copies the build over npm's files and fails if there is none. */
 import { createHash } from 'node:crypto';
@@ -25,12 +34,29 @@ const sources = join(root, 'wasm');
 /** The npm releases build.sh rebuilds. A bump needs build.sh to follow. */
 const BUILT_FOR = { '@evolu/sqlite-wasm': '2.2.4', 'tesseract.js-core': '7.0.0', 'pdfjs-dist': '4.10.38', 'hash-wasm': '4.12.0' };
 
+/** Written into a cache directory by `fetch`, never by `build`. */
+export const FETCHED_MARK = 'FETCHED';
+
+/** Written into node_modules by installWasm: where the installed build came from. */
+const SOURCE_MARK = '.engender-wasm-source';
+
+/** Names the build that the files in wasm/ describe. */
+function sourcesId() {
+  const hash = createHash('sha256');
+  for (const name of readdirSync(sources).sort()) hash.update(`${name}\0`).update(readFileSync(join(sources, name)));
+  return hash.digest('hex').slice(0, 16);
+}
+
 /** The cache directory for the build that the files in wasm/ describe. */
 export function wasmDir() {
   if (process.env.ENGENDER_WASM_DIR) return resolve(process.env.ENGENDER_WASM_DIR);
-  const hash = createHash('sha256');
-  for (const name of readdirSync(sources).sort()) hash.update(`${name}\0`).update(readFileSync(join(sources, name)));
-  return join(process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache'), 'engender', 'wasm', hash.digest('hex').slice(0, 16));
+  return join(process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache'), 'engender', 'wasm', sourcesId());
+}
+
+/** The release asset holding this checkout's build. Named by the sources, so
+    a release whose wasm/ differs has no asset a checkout could mistake for its own. */
+export function wasmAssetName() {
+  return `engender-wasm-${sourcesId()}.tar.gz`;
 }
 
 /** False when dir holds no finished build; throws when it holds one that has
@@ -44,7 +70,7 @@ export function hasVerifiedBuild(dir) {
     return [name, digest];
   }));
   const present = readdirSync(dir, { recursive: true, encoding: 'utf8' })
-    .filter((name) => name !== 'SHA256SUMS' && statSync(join(dir, name)).isFile());
+    .filter((name) => name !== 'SHA256SUMS' && name !== FETCHED_MARK && statSync(join(dir, name)).isFile());
   const stray = present.filter((name) => !listed.has(name));
   const missing = [...listed.keys()].filter((name) => !present.includes(name));
   const changed = present.filter((name) => listed.has(name) &&
@@ -123,7 +149,13 @@ export function installWasm(modules = join(root, 'node_modules')) {
   const dir = wasmDir();
   if (!hasVerifiedBuild(dir)) {
     throw new Error(`No WebAssembly build in ${dir}. Run \`node scripts/wasm.mjs build\` first ` +
-      '(about half an hour the first time, then kept in that cache), and install again.');
+      '(about half an hour the first time, then kept in that cache), or \`node scripts/wasm.mjs fetch\` ' +
+      'for the release\'s build when you are only developing, and install again.');
+  }
+  const fetched = existsSync(join(dir, FETCHED_MARK));
+  if (fetched && (process.env.CI || process.env.GITHUB_ACTIONS)) {
+    throw new Error(`The WebAssembly build in ${dir} was fetched from a release. CI and releases build it from source: ` +
+      'delete that directory and run `node scripts/wasm.mjs build`.');
   }
   for (const [name, version] of Object.entries(BUILT_FOR)) {
     const installed = JSON.parse(readFileSync(join(modules, name, 'package.json'), 'utf8')).version;
@@ -143,9 +175,35 @@ export function installWasm(modules = join(root, 'node_modules')) {
   const hashWasm = join(modules, 'hash-wasm/dist/index.esm.js');
   const hashModules = new Map(readdirSync(join(dir, 'hash-wasm')).map((name) => [name.replace(/\.wasm$/, ''), readFileSync(join(dir, 'hash-wasm', name))]));
   writeFileSync(hashWasm, spliceHashWasm(readFileSync(hashWasm, 'utf8'), hashModules));
+  writeFileSync(join(modules, SOURCE_MARK), fetched ? 'fetched\n' : 'built\n');
+}
+
+/** Stops a release package made over a fetched build.
+    @param {string} modules */
+export function assertNotFetched(modules = join(root, 'node_modules')) {
+  const mark = join(modules, SOURCE_MARK);
+  if (existsSync(mark) && readFileSync(mark, 'utf8').trim() === 'fetched') {
+    throw new Error('node_modules holds a WebAssembly build fetched from a release, which is for development only. ' +
+      'Delete the cache directory, run `node scripts/wasm.mjs build`, then `npm ci`.');
+  }
+}
+
+/** Packs the cache directory as the release asset, the way every bundle is packed.
+    @param {string} outDir */
+function pack(outDir) {
+  const dir = wasmDir();
+  if (existsSync(join(dir, FETCHED_MARK)) || !hasVerifiedBuild(dir)) throw new Error(`${dir} holds no from-source build to pack`);
+  mkdirSync(outDir, { recursive: true });
+  execFileSync('bash', [join(root, 'scripts/pack-bundle.sh'), dir, join(outDir, wasmAssetName())], { stdio: 'inherit' });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  if (process.argv[2] !== 'build') throw new Error('usage: node scripts/wasm.mjs build [--native]');
-  build(process.argv.includes('--native'));
+  const [, , command, ...args] = process.argv;
+  if (command === 'build') build(args.includes('--native'));
+  else if (command === 'pack' && args[0]) pack(args[0]);
+  else if (command === 'fetch') {
+    const at = args.indexOf('--release');
+    const { fetchWasm } = await import('./wasm-fetch.mjs');
+    await fetchWasm({ release: at === -1 ? undefined : args[at + 1], mirror: process.env.ENGENDER_WASM_MIRROR });
+  } else throw new Error('usage: node scripts/wasm.mjs build [--native] | fetch [--release <version>] | pack <directory>');
 }
