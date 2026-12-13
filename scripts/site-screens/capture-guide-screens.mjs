@@ -4,6 +4,7 @@ import { execFile } from 'node:child_process';
 import { mkdir, unlink } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { resolveChromiumPath } from '../../tests/chromium-path.mjs';
 import { demoTime, startDemoTimer, toggleDosePanel, waitForDemoPanels } from './demo-live-panels.mjs';
 
 const run = promisify(execFile);
@@ -30,7 +31,7 @@ const screens = [
 await mkdir(out, { recursive: true });
 await mkdir(splash, { recursive: true });
 const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium-browser',
+  executablePath: resolveChromiumPath(),
   headless: true,
   args: ['--disable-crash-reporter', '--hide-scrollbars']
 });

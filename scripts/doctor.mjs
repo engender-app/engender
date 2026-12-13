@@ -9,12 +9,13 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { DEFAULT_CHROMIUM_PATH } from '../tests/chromium-path.mjs';
 import { hasVerifiedBuild, wasmDir } from './wasm.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
-/** Where the browser tests and render scripts look without CHROMIUM_PATH. */
-const SYSTEM_CHROMIUM = '/usr/bin/chromium-browser';
+/** Where the browser tests and render scripts look first without CHROMIUM_PATH. */
+const SYSTEM_CHROMIUM = DEFAULT_CHROMIUM_PATH;
 
 /** @param {string} command */
 function onPath(command) {
@@ -80,8 +81,8 @@ export async function diagnose(probes = realProbes) {
     fix: wasm === 'missing' ? 'node scripts/wasm.mjs build, then npm ci' : 'delete the cache directory named by node scripts/wasm.mjs, then node scripts/wasm.mjs build',
   });
 
-  // The browser tests launch CHROMIUM_PATH or the Debian path; the
-  // screenshots use CHROMIUM_PATH or playwright-core's own copy.
+  // The browser tests launch CHROMIUM_PATH, the Debian path or playwright-core's
+  // own copy, in that order; the screenshots use CHROMIUM_PATH or playwright-core's.
   const fromEnv = probes.env.CHROMIUM_PATH;
   if (fromEnv) {
     const ok = probes.fileExists(fromEnv);
@@ -93,14 +94,14 @@ export async function diagnose(probes = realProbes) {
     });
   } else {
     const systemOk = probes.fileExists(SYSTEM_CHROMIUM);
-    findings.push({
-      name: 'Chromium for the browser tests',
-      ok: systemOk,
-      detail: systemOk ? SYSTEM_CHROMIUM : `none at ${SYSTEM_CHROMIUM}`,
-      fix: `install chromium-browser, or set CHROMIUM_PATH to a Chromium binary`,
-    });
     const bundled = await probes.playwrightChromium().catch(() => '');
     const bundledOk = bundled !== '' && probes.fileExists(bundled);
+    findings.push({
+      name: 'Chromium for the browser tests',
+      ok: systemOk || bundledOk,
+      detail: systemOk ? SYSTEM_CHROMIUM : bundledOk ? bundled : `none at ${SYSTEM_CHROMIUM}`,
+      fix: 'npx playwright-core install chromium, or set CHROMIUM_PATH to a Chromium binary',
+    });
     findings.push({
       name: 'Chromium for the screenshots',
       ok: bundledOk,

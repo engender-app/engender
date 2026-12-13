@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
+import { resolveChromiumPath } from '../chromium-path.mjs';
 import { serveBuild } from '../serve-build.mjs';
 import { continueToTheRest } from '../browser-harness.mjs';
 
@@ -34,7 +35,7 @@ async function stop(graceful = false) {
 }
 async function open() {
   rmSync(join(profile, 'DevToolsActivePort'), { force: true });
-  const executable = process.env.CHROMIUM_PATH ?? '/usr/bin/chromium-browser';
+  const executable = resolveChromiumPath();
   // Match Playwright's launch mode for the synthetic guard on runners without user namespaces.
   const child = spawn('prlimit', ['--core=0', '--', executable,
     `--user-data-dir=${profile}`, '--remote-debugging-port=0', '--headless=new',
