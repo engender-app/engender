@@ -35,7 +35,6 @@
   import { roleAttrs } from '$lib/components/kit/role';
   import { EASE_OUT, isReducedMotion, motionDuration, crossfadeDuration, NIL_OPACITY } from '$lib/motion/tokens';
   import { fade } from 'svelte/transition';
-  import Icon from '$lib/components/Icon.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
   import ListRow from '$lib/components/kit/ListRow.svelte';
@@ -417,9 +416,11 @@
 
   <!-- The two sides, and the key to every figure below: A is the filled
        mark, B the ring, on every chart on this screen. -->
-  <div class="compare-sides">
   <ListCard {role}>
     {#each [{ side: 'a' as const, choice: aChoice, range: rangeA, period: m.compare_period_a_label() }, { side: 'b' as const, choice: bChoice, range: rangeB, period: m.compare_period_b_label() }] as row (row.side)}
+      {#if row.side === 'b'}
+        <ListRow key="compare-swap" data-compare-swap title={m.compare_swap()} icon="swap" chevron={false} onclick={swap} />
+      {/if}
       <ListRow
         key={`compare-pick-${row.side}`}
         data-compare-pick={row.side}
@@ -431,16 +432,9 @@
         {#snippet leading()}
           <span class="compare-mark-disc"><span class="compare-mark" class:is-b={row.side === 'b'}></span></span>
         {/snippet}
-        {#snippet trailing()}
-          <span class="compare-swap-room" aria-hidden="true"></span>
-        {/snippet}
       </ListRow>
     {/each}
   </ListCard>
-  <button type="button" class="compare-swap" data-compare-swap aria-label={m.compare_swap()} onclick={swap}>
-    <Icon name="swap" size={20} />
-  </button>
-  </div>
 
   <ReadGate read={comparisonRead} variant="card" count={2}>
     {#snippet rows()}
@@ -602,30 +596,6 @@
   .compare-mark.is-b {
     background: var(--surface);
     border: 2px solid var(--role-draw, var(--text));
-  }
-  .compare-sides {
-    position: relative;
-  }
-  /* On the hairline between the two rows, left of the rows' chevrons, in the room each row
-     keeps for it so a long title never runs under it. */
-  .compare-swap-room {
-    display: block;
-    width: calc(var(--touch-target) + var(--space-2));
-  }
-  .compare-swap {
-    position: absolute;
-    top: 50%;
-    right: 44px;
-    display: grid;
-    place-items: center;
-    width: var(--touch-target);
-    height: var(--touch-target);
-    margin-top: calc(var(--touch-target) / -2);
-    padding: 0;
-    border: 1px solid var(--outline);
-    border-radius: 50%;
-    background: var(--surface);
-    color: var(--text);
   }
   .compare-mark-disc {
     display: grid;
