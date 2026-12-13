@@ -4,7 +4,7 @@
      and the Archive is unchanged. The suggestions are chips under the field that fill it, the
      way the appointment kinds do, and appear only once two letters match. */
   import { collapse } from '$lib/motion/reveal';
-  import { fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
   import { flip } from 'svelte/animate';
   import { journalTextAutocomplete } from '$lib/platform';
   import { liveList } from '$lib/data/live/journal.svelte';
@@ -25,8 +25,14 @@
   );
 
   const chipTravel = (_distance?: number) => (isReducedMotion() ? 0 : motionDuration('--dur-fast'));
+  /* Reduced motion keeps a crossfade rather than a cut: the row and its chips fade, nothing travels. */
   const chipFade = (_node: Element) =>
-    isReducedMotion() ? { duration: 0 } : fadeOnly(motionDuration('--dur-fast'));
+    fadeOnly(isReducedMotion() ? crossfadeDuration() : motionDuration('--dur-fast'));
+  const rowMotion = (
+    node: Element,
+    params?: { skip?: boolean; after?: number },
+    options?: { direction?: 'in' | 'out' | 'both' }
+  ) => (isReducedMotion() ? fadeOnly(crossfadeDuration()) : collapse(node, params, options));
 </script>
 
 <Field {label} {id}>
@@ -42,7 +48,7 @@
   {/snippet}
 </Field>
 {#if offered.length}
-  <div class="pf-offered" transition:collapse data-provider-suggestions={name}>
+  <div class="pf-offered" transition:rowMotion data-provider-suggestions={name}>
     <div class="tag-row" role="group" aria-label={label}>
       {#each offered as suggestion (suggestion)}
         <button
@@ -62,9 +68,9 @@
 {/if}
 
 <style>
-  /* Pulled up under the field it belongs to, as the appointment kinds are. */
+  /* No pull-up margin: the row's own arrival animates the margin it rests at, and a negative
+     resting margin moved the next field 8px in the first frame. */
   .pf-offered {
-    margin-top: calc(var(--space-2) * -1);
     margin-bottom: var(--space-4);
   }
 </style>
