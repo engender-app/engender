@@ -9,7 +9,7 @@ const server = await createServer({
 });
 await server.listen();
 const browser = await launchBrowser();
-const { block, ok, finish } = createReporter();
+const { block, ok, fail, finish } = createReporter();
 const visibility = (page, value) => page.evaluate(value => {
   Object.defineProperty(document, 'visibilityState', { value, configurable: true });
   document.dispatchEvent(new Event('visibilitychange'));
@@ -69,6 +69,7 @@ try {
         await unlock(page);
         await page.waitForFunction(() => window.openingReplyHeld === true);
         ok('held a successful reply from the real private database');
+        fail('deliberate proof failure', 'ticket 03 CI proof, not a real defect');
         await visibility(page, 'hidden');
         await page.waitForFunction(() => window.openingDisposed === true, undefined, { timeout: 7500 });
         await page.waitForFunction(() => document.querySelector('[data-session-submit]')?.disabled === false);
