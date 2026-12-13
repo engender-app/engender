@@ -116,9 +116,9 @@ npm run check
 npm test
 ```
 
-`npm run verify` runs what a pull request needs before CI will accept it: the
-screenshots freshness check, then the same checks as CI's node job, with the
-build first. `npm run verify -- --only copy` runs one of them by name; a wrong
+`npm run verify` runs the screenshots freshness check and the same checks as
+CI's node job, with the build first. `npm run verify -- --only copy` runs one
+of them by name, without the build or any other check it depends on; a wrong
 name prints the list.
 
 To build a debug APK, install JDK 21 and the Android SDK, set `ANDROID_HOME`
