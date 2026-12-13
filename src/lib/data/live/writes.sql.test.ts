@@ -423,6 +423,42 @@ beforeAll(async () => {
     await journal.regimen.setEpisodeHidden(secondEpisodeId, false);
   });
 
+  const changingEpisodeId = await journal.regimen.upsertEpisode({
+    drug: 'estradiol',
+    ester: null,
+    dose: 2,
+    doseUnit: 'mg',
+    route: 'oral',
+    interval: 'daily',
+    startEpochDay: 19000,
+    endEpochDay: null,
+    endReason: null
+  });
+  await journal.doses.upsertSchedule({
+    episodeId: changingEpisodeId,
+    recurrence: { kind: 'everyNDays', everyNDays: 1 },
+    dosesPerDay: 1,
+    doseAmounts: [{ dose: 2, doseUnit: 'mg' }],
+    autoLogFromEpochDay: null,
+    reminderTimes: ['09:00']
+  });
+  await drive('regimen', 'changeDose', () =>
+    journal.regimen.changeDose({
+      fromEpisodeId: changingEpisodeId,
+      episode: {
+        drug: 'estradiol',
+        ester: null,
+        dose: 3,
+        doseUnit: 'mg',
+        route: 'oral',
+        interval: 'daily',
+        startEpochDay: 19200,
+        endEpochDay: null,
+        endReason: null
+      }
+    })
+  );
+
   const doseId = (await drive('doses', 'upsertDose', () =>
     journal.doses.upsertDose({
       timestamp: 1_700_000_000_000,

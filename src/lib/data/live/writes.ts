@@ -805,6 +805,8 @@ const OPERATIONS: { [Area in keyof Omit<Journal, JournalWideOperation>]: Classif
     writes: {
       upsertEpisode: ['regimen', 'reminder'],
       endEpisode: ['regimen', 'reminder'],
+      // Ends one episode, opens the next and writes the schedule it carries.
+      changeDose: ['regimen', 'dose', 'reminder'],
       setEpisodeHidden: ['regimen', 'reminder']
     },
     reads: { getEpisodes: ['regimen'], getHiddenEpisodes: ['regimen'], hasAny: ['regimen'] }

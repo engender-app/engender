@@ -14,7 +14,11 @@ import { assertSpanOrdered } from '../span';
 import type { SqliteDriver } from '../sqlite/driver';
 import type { DrugClass, EpisodeEndReason, RegimenEpisode } from '../types';
 import { assertChanged, bool, mintUuid, now } from './support';
+import { makeRemindersArea } from './reminders';
 import { syncDoseReminders } from './doseReminders';
+import { writeSchedule } from './scheduleWrite';
+import { reminderTimesOf } from '../doseReminders';
+import { doseAutoSource } from '../autoSource';
 import { todayEpochDay } from '../epochDay';
 
 /** `drugClass` is optional on the way in: a new
@@ -22,6 +26,13 @@ import { todayEpochDay } from '../epochDay';
     without one keeps the class already stored, so no writer that predates
     the field can reset a class the person chose. */
 type RegimenEpisodeInput = Omit<RegimenEpisode, 'id' | 'drugClass'> & { id?: string; drugClass?: DrugClass };
+
+/** A dose change: the running episode `fromEpisodeId` ends the day before
+    `episode.startEpochDay`, and `episode` opens on that day. */
+export interface DoseChangeInput {
+  fromEpisodeId: string;
+  episode: Omit<RegimenEpisodeInput, 'id'>;
+}
 
 export interface RegimenArea {
   /** Ordered by start day, ties broken by insertion order - the order
@@ -48,6 +59,15 @@ export interface RegimenArea {
       an unknown id throws. `endReason` is optional and defaults to null:
 ending an episode with no reason chosen stays valid. */
   endEpisode(id: string, endEpochDay: number, endReason?: EpisodeEndReason | null): Promise<void>;
+  /** Changes a running episode's dose from a chosen day, in one write: the episode ends the
+      day before, with no reason, and a new one opens on the day carrying `input.episode`.
+      The new episode takes the old one's schedule (an amount equal to the old dose becomes
+      the new dose, auto-logging resumes no earlier than the chosen day) and its reminders'
+      times. The two meet with no gap or overlap, so the chosen day must come after the old
+      episode's first day, on or before today, and on or before the day it ends, if it has
+      one; anything else, or an unknown or hidden episode, throws and writes nothing.
+      Returns the new episode's id. Pauses stay with the episode they were made on. */
+  changeDose(input: DoseChangeInput): Promise<string>;
   /** Puts an episode away, or brings it back. Hiding an unknown id throws. */
   setEpisodeHidden(id: string, hidden: boolean): Promise<void>;
 }
@@ -79,6 +99,77 @@ const toEpisode = (row: EpisodeRow): RegimenEpisode => ({
   endEpochDay: row.end_epoch_day,
   endReason: row.end_reason as EpisodeEndReason | null
 });
+
+async function insertEpisode(driver: SqliteDriver, input: RegimenEpisodeInput): Promise<string> {
+  const endReason = input.endEpochDay === null ? null : input.endReason;
+  const uuid = mintUuid();
+  await driver.run(
+    `INSERT INTO regimen_episode (uuid, drug, drug_class, ester, dose, dose_unit, route, interval, start_epoch_day, end_epoch_day, end_reason, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      uuid,
+      input.drug,
+      input.drugClass ?? inferDrugClass(input.drug),
+      input.ester,
+      input.dose,
+      input.doseUnit,
+      input.route,
+      input.interval,
+      input.startEpochDay,
+      input.endEpochDay,
+      endReason,
+      now()
+    ]
+  );
+  return uuid;
+}
+
+/** The old episode's schedule and reminder times, written for the episode that follows it. */
+async function carrySchedule(
+  driver: SqliteDriver,
+  from: { uuid: string; dose: number; doseUnit: string },
+  toId: string,
+  next: RegimenEpisodeInput
+) {
+  const [row] = await driver.query<{
+    id: number;
+    recurrence_kind: string;
+    every_n_days: number | null;
+    doses_per_day: number;
+    auto_log_from_epoch_day: number | null;
+  }>(
+    `SELECT s.id, s.recurrence_kind, s.every_n_days, s.doses_per_day, s.auto_log_from_epoch_day
+       FROM dose_schedule s JOIN regimen_episode e ON e.id = s.episode_id WHERE e.uuid = ?`,
+    [from.uuid]
+  );
+  if (!row) return;
+  const [weekdays, amounts, reminders] = await Promise.all([
+    driver.query<{ weekday: number }>('SELECT weekday FROM dose_schedule_weekday WHERE schedule_id = ? ORDER BY weekday', [row.id]),
+    driver.query<{ dose: number; dose_unit: string }>(
+      'SELECT dose, dose_unit FROM dose_schedule_dose_amount WHERE schedule_id = ? ORDER BY position',
+      [row.id]
+    ),
+    makeRemindersArea(driver).getReminders()
+  ]);
+  await writeSchedule(driver, {
+    episodeId: toId,
+    recurrence:
+      row.recurrence_kind === 'weekdays'
+        ? { kind: 'weekdays', weekdays: weekdays.map((w) => w.weekday) }
+        : { kind: 'everyNDays', everyNDays: row.every_n_days as number },
+    dosesPerDay: row.doses_per_day,
+    doseAmounts: amounts.length
+      ? amounts.map((a) =>
+          a.dose === from.dose && a.dose_unit === from.doseUnit
+            ? { dose: next.dose, doseUnit: next.doseUnit }
+            : { dose: a.dose, doseUnit: a.dose_unit }
+        )
+      : null,
+    autoLogFromEpochDay:
+      row.auto_log_from_epoch_day === null ? null : Math.max(row.auto_log_from_epoch_day, next.startEpochDay),
+    reminderTimes: reminderTimesOf(reminders.filter((r) => r.autoSource === doseAutoSource(from.uuid)))
+  });
+}
 
 export function makeRegimenArea(driver: SqliteDriver): RegimenArea {
   const episodesWhere = async (hidden: boolean): Promise<RegimenEpisode[]> => {
@@ -139,26 +230,33 @@ export function makeRegimenArea(driver: SqliteDriver): RegimenArea {
           await syncDoseReminders(driver, todayEpochDay());
           return input.id;
         }
-        const uuid = mintUuid();
-        await driver.run(
-          `INSERT INTO regimen_episode (uuid, drug, drug_class, ester, dose, dose_unit, route, interval, start_epoch_day, end_epoch_day, end_reason, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            uuid,
-            input.drug,
-            input.drugClass ?? inferDrugClass(input.drug),
-            input.ester,
-            input.dose,
-            input.doseUnit,
-            input.route,
-            input.interval,
-            input.startEpochDay,
-            input.endEpochDay,
-            endReason,
-            now()
-          ]
+        return insertEpisode(driver, input);
+      });
+    },
+
+    async changeDose({ fromEpisodeId, episode }) {
+      const day = episode.startEpochDay;
+      if (!isNonNegativeDoseAmount(episode.dose)) throw new RangeError('dose amount must be finite and not negative');
+      assertSpanOrdered(episode);
+      return driver.transaction(async (driver) => {
+        const [old] = await driver.query<{ uuid: string; dose: number; dose_unit: string; start_epoch_day: number; end_epoch_day: number | null }>(
+          'SELECT uuid, dose, dose_unit, start_epoch_day, end_epoch_day FROM regimen_episode WHERE uuid = ? AND hidden = 0',
+          [fromEpisodeId]
         );
-        return uuid;
+        if (!old) throw new Error(`unknown regimen episode: ${fromEpisodeId}`);
+        if (day <= old.start_epoch_day) throw new RangeError('a dose change needs a day after the episode began');
+        if (day > todayEpochDay()) throw new RangeError('a dose change cannot start in the future');
+        if (old.end_epoch_day !== null && old.end_epoch_day < day) {
+          throw new RangeError('the episode ended before that day, so a change would leave a gap');
+        }
+        await driver.run(
+          'UPDATE regimen_episode SET end_epoch_day = ?, end_reason = NULL, updated_at = ? WHERE uuid = ?',
+          [day - 1, now(), fromEpisodeId]
+        );
+        const id = await insertEpisode(driver, episode);
+        await carrySchedule(driver, { uuid: old.uuid, dose: old.dose, doseUnit: old.dose_unit }, id, episode);
+        await syncDoseReminders(driver, todayEpochDay());
+        return id;
       });
     },
 
