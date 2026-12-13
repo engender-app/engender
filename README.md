@@ -98,7 +98,10 @@ it over npm's copies and stops if there is none. On Debian trixie with the packa
 
 Open the local URL Vite prints. The development server adds a demo bar with a
 sample journal, theme controls and a phone-frame view, so you can try every
-screen with invented data.
+screen with invented data. The bar also moves the clock by whole days, switches
+the journal between empty, persona, full fixture, ten years, locked (PIN 1234)
+and disguised, and opens any route. None of that is in a release or the hosted
+demo.
 
 Once per clone, let git merge the message catalogues by key, so two branches
 that add neighbouring strings don't conflict:
