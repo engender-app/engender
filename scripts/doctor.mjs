@@ -78,7 +78,7 @@ export async function diagnose(probes = realProbes) {
     name: 'WebAssembly build',
     ok: wasm === 'built',
     detail: wasm === 'built' ? 'built' : wasm === 'missing' ? 'no build in the cache for these sources' : 'the cached build does not match its SHA256SUMS',
-    fix: wasm === 'missing' ? 'node scripts/wasm.mjs build, then npm ci' : 'delete the cache directory named by node scripts/wasm.mjs, then node scripts/wasm.mjs build',
+    fix: wasm === 'missing' ? 'node scripts/wasm.mjs build (or node scripts/wasm.mjs fetch to only develop), then npm ci' : 'delete the cache directory named by node scripts/wasm.mjs, then node scripts/wasm.mjs build',
   });
 
   // The browser tests launch CHROMIUM_PATH, the Debian path or playwright-core's

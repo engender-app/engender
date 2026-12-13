@@ -96,6 +96,11 @@ hour the first time and is kept in `~/.cache/engender/wasm`; `npm ci` installs
 it over npm's copies and stops if there is none. On Debian trixie with the packages in
 `wasm/debian-packages`, `--native` builds without a container.
 
+To only develop, run `node scripts/wasm.mjs fetch` in its place. It downloads
+the build the latest release published, checks it against that release's
+`SHA256SUMS` and build attestation (this needs the GitHub CLI, `gh`, signed in with `gh auth login`), and
+needs no container. CI and releases refuse a build fetched this way.
+
 Open the local URL Vite prints. The development server adds a demo bar with a
 sample journal, theme controls and a phone-frame view, so you can try every
 screen with invented data. The bar also moves the clock by whole days, switches

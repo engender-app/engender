@@ -297,6 +297,7 @@ jobs:
       SIGNED_AAB_SHA256: ${{ needs.sign.outputs.aab_sha256 }}
     outputs:
       web_sha256: ${{ steps.web.outputs.web_sha256 }}
+      wasm_sha256: ${{ steps.web.outputs.wasm_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -352,6 +353,13 @@ jobs:
           version_code="$(grep '^ANDROID_VERSION_CODE=' dist/android-version.env | cut -d= -f2)"
           echo "ENGENDER_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
 
+      # The WebAssembly build this run's jobs installed, as a release asset,
+      # so package-release's SHA256SUMS covers it and the attest job signs it.
+      # `node scripts/wasm.mjs fetch` is its only reader, and refuses to put
+      # it anywhere CI or a release would use it.
+      - name: Pack the WebAssembly build
+        run: node scripts/wasm.mjs pack dist/release
+
       - name: Build reproducible web and source packages with checksums
         run: node scripts/package-release.mjs
 
@@ -365,6 +373,7 @@ jobs:
         id: web
         run: |
           echo "web_sha256=$(sha256sum "dist/release/engender-web-$ENGENDER_VERSION.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "wasm_sha256=$(sha256sum dist/release/engender-wasm-*.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -467,6 +476,7 @@ jobs:
       SIGNED_APK_SHA256: ${{ needs.sign.outputs.apk_sha256 }}
       SIGNED_AAB_SHA256: ${{ needs.sign.outputs.aab_sha256 }}
       WEB_SHA256: ${{ needs.package.outputs.web_sha256 }}
+      WASM_SHA256: ${{ needs.package.outputs.wasm_sha256 }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -479,6 +489,7 @@ jobs:
             "$SIGNED_APK_SHA256" "engender-android-release-$ENGENDER_VERSION.apk" \
             "$SIGNED_AAB_SHA256" "engender-android-release-$ENGENDER_VERSION.aab" \
             "$WEB_SHA256" "engender-web-$ENGENDER_VERSION.tar.gz" | sha256sum -c -)
+          (cd dist/release && sha256sum -c <(printf '%s  %s\n' "$WASM_SHA256" engender-wasm-*.tar.gz))
 
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -486,6 +497,7 @@ jobs:
             dist/release/engender-android-release-${{ needs.resolve.outputs.version }}.apk
             dist/release/engender-android-release-${{ needs.resolve.outputs.version }}.aab
             dist/release/engender-web-${{ needs.resolve.outputs.version }}.tar.gz
+            dist/release/engender-wasm-*.tar.gz
 
   publish:
     name: Publish
