@@ -7,7 +7,7 @@
 import { adherence, expectedSlots, slotToleranceDays, type DoseSlot } from './doseSchedule';
 import { pairDoseSchedule } from './journal/doses';
 import { epochDayFromTimestamp } from './epochDay';
-import { attributeDose, attributeDrug, sameDrug } from './regimenEpisode';
+import { attributeDose, attributeDrug, continuousSince, sameDrug } from './regimenEpisode';
 import type { DoseEvent, DosePause, DoseSchedule, RegimenEpisode } from './types';
 
 /** How far the rail can reach either side of today.
@@ -300,10 +300,18 @@ export function careSpine(
     ADR-0012's line - a scale with a better end is the judgement it forbids,
     and three drugs somebody takes have no better end.
 
-    Start day, oldest first, matches the regimen list. The order exists so
-    lanes do not reshuffle under somebody between two visits. */
-export function railEpisodes(activeEpisodes: readonly RegimenEpisode[]): RegimenEpisode[] {
-  return [...activeEpisodes].sort((a, b) => a.startEpochDay - b.startEpochDay);
+    Oldest first by the day the drug's unbroken course began, which is an episode's own start
+    day until a dose change opens the next episode of the same drug: that lane keeps its place
+    instead of moving to the end. The order exists so lanes do not reshuffle under somebody
+    between two visits. `history` is every episode, which a course is walked back through. */
+export function railEpisodes(
+  activeEpisodes: readonly RegimenEpisode[],
+  history: readonly RegimenEpisode[] = activeEpisodes
+): RegimenEpisode[] {
+  const since = new Map(activeEpisodes.map((episode) => [episode.id, continuousSince(history, episode)]));
+  return [...activeEpisodes].sort(
+    (a, b) => since.get(a.id)! - since.get(b.id)! || a.startEpochDay - b.startEpochDay
+  );
 }
 
 /** Read the last dose through today by drug so an earlier episode of that drug

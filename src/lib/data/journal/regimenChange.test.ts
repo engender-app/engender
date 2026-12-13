@@ -5,7 +5,8 @@
 
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { todayEpochDay } from '../epochDay.ts';
+import { startOfDayTimestamp, todayEpochDay } from '../epochDay.ts';
+import { readCare } from '../careReads.ts';
 import { doseAutoSource } from '../autoSource.ts';
 import { attributeDrug, continuousSince } from '../regimenEpisode.ts';
 import { journalWithBuiltIns } from './test-support.ts';
@@ -135,4 +136,60 @@ test('undo puts the single running episode back, schedule and reminders as they 
   assert.deepEqual(await journal.regimen.getEpisodes(), episodes);
   assert.deepEqual(await journal.doses.getSchedules(), schedules);
   assert.deepEqual(await journal.reminders.getReminders(), reminders);
+});
+
+test('stock, next dose and Care read the two episodes as one course', async () => {
+  const { journal } = await journalWithBuiltIns();
+  const oldId = await journal.regimen.upsertEpisode({
+    drug: 'estradiol', ester: null, dose: 2, doseUnit: 'mg', route: 'oral', interval: 'daily',
+    startEpochDay: today - 30, endEpochDay: null, endReason: null
+  });
+  await journal.doses.upsertSchedule({
+    episodeId: oldId, recurrence: { kind: 'everyNDays', everyNDays: 1 }, dosesPerDay: 1,
+    doseAmounts: null, autoLogFromEpochDay: null
+  });
+  await journal.stock.upsertEntry({ drug: 'estradiol', quantity: 30, unit: 'pills', recordedEpochDay: today - 10 });
+  // Four days taken before the change, one after it; none of them names its drug.
+  for (const day of [today - 6, today - 5, today - 4, today - 3, today - 1]) {
+    await journal.doses.upsertDose({ timestamp: startOfDayTimestamp(day), route: 'oral', dose: 2, doseUnit: 'mg' });
+  }
+  const newId = await journal.regimen.changeDose({
+    fromEpisodeId: oldId,
+    episode: {
+      drug: 'estradiol', ester: null, dose: 3, doseUnit: 'mg', route: 'oral', interval: 'daily',
+      startEpochDay: today - 2, endEpochDay: null, endReason: null
+    }
+  });
+
+  const care = await readCare(journal, today);
+  assert.equal(care.lanes.length, 1, 'one lane for the one drug');
+  assert.equal(care.lanes[0].episode.id, newId);
+  assert.equal(care.lanes[0].takingSinceEpochDay, today - 30);
+  assert.equal(care.lanes[0].lastDoseEpochDay, today - 1);
+  assert.equal(care.lanes[0].nextDoseEpochDay, today, 'the new episode carries the schedule, so today is still expected');
+  assert.equal(care.stockExcludedDoses, 0, 'no dose is left unattributed by the change');
+  // Every dose is in the stock count, from either side of the change.
+  assert.equal(care.stock.find((row) => row.entry.drug === 'estradiol')!.projection.remaining, 25);
+  assert.equal(care.lanes[0].doseTotals[0].total, 10);
+});
+
+test('a drug whose dose changed keeps its lane where the course began', async () => {
+  const { journal } = await journalWithBuiltIns();
+  const first = await journal.regimen.upsertEpisode({
+    drug: 'estradiol', ester: null, dose: 2, doseUnit: 'mg', route: 'oral', interval: 'daily',
+    startEpochDay: today - 30, endEpochDay: null, endReason: null
+  });
+  await journal.regimen.upsertEpisode({
+    drug: 'progesterone', ester: null, dose: 100, doseUnit: 'mg', route: 'oral', interval: 'daily',
+    startEpochDay: today - 10, endEpochDay: null, endReason: null
+  });
+  await journal.regimen.changeDose({
+    fromEpisodeId: first,
+    episode: {
+      drug: 'estradiol', ester: null, dose: 3, doseUnit: 'mg', route: 'oral', interval: 'daily',
+      startEpochDay: today - 1, endEpochDay: null, endReason: null
+    }
+  });
+  const care = await readCare(journal, today);
+  assert.deepEqual(care.lanes.map((lane) => lane.episode.drug), ['estradiol', 'progesterone']);
 });

@@ -1044,7 +1044,7 @@ that shape always renders the main span as a
   {#if change}
     <fieldset class="regimen-editor" disabled={saving} aria-busy={saving}>
       <section class="regimen-group">
-        <p class="muted small" data-change-current>{m.regimen_change_lead({ current: change.current })}</p>
+        <p class="muted small" data-change-current style="margin-bottom: var(--space-3)">{m.regimen_change_lead({ current: change.current })}</p>
         <div class="cd-endpoints">
           <Field label={m.dose_label()} id="change-dose">
             {#snippet children(id, _hint, touched)}
