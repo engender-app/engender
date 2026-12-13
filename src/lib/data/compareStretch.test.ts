@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { compareStretchNoticeProps, compareStretchQuery, precedingWindow, stretchTooShortToCompare } from './compareStretch';
+import { compareStretchNoticeProps, compareStretchQuery, followingWindow, precedingWindow, stretchTooShortToCompare } from './compareStretch';
 import { dateInputValueFromEpochDay, epochDayFromDateInputValue, todayEpochDay } from './epochDay';
 
 const COPY = {
@@ -12,6 +12,16 @@ const COPY = {
 
 test('precedingWindow takes the same-length window immediately before a multi-day stretch', () => {
   expect(precedingWindow({ start: 100, end: 109 })).toEqual({ start: 90, end: 99 });
+});
+
+test('followingWindow takes the same-length window immediately after a stretch', () => {
+  expect(followingWindow({ start: 100, end: 109 })).toEqual({ start: 110, end: 119 });
+  expect(followingWindow({ start: 100, end: 100 })).toEqual({ start: 101, end: 101 });
+});
+
+test('followingWindow and precedingWindow undo each other', () => {
+  const stretch = { start: 100, end: 106 };
+  expect(precedingWindow(followingWindow(stretch))).toEqual(stretch);
 });
 
 test('precedingWindow takes the one day before a one-day stretch', () => {

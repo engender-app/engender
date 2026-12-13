@@ -2,7 +2,6 @@ import { test, expect } from 'vitest';
 import {
   biggestChange,
   changeBetween,
-  chronological,
   defaultSideA,
   orderScales,
   tagPairs,
@@ -78,19 +77,21 @@ test('tagPairs takes the union of both top fives with each side counted', () => 
   expect(pairs.find((p) => p.id === 't7')).toEqual({ id: 't7', a: 0, b: 8 });
 });
 
-test('chronological orders the two sides earlier first, B first on a tie', () => {
-  const a = { start: 100, end: 120 };
-  const b = { start: 79, end: 99 };
-  expect(chronological(a, b)).toEqual({ first: 'b', second: 'a' });
-  expect(chronological(b, a)).toEqual({ first: 'a', second: 'b' });
-  expect(chronological(a, a)).toEqual({ first: 'b', second: 'a' });
+test('changeBetween is side A against side B, and null when either period has no entries', () => {
+  expect(changeBetween(4, 3, { a: 2, b: 5 })).toBe(1);
+  expect(changeBetween(3, 3, { a: 2, b: 5 })).toBe(0);
+  expect(changeBetween(0, 0, { a: 0, b: 5 })).toBeNull();
+  expect(changeBetween(0, 0, { a: 2, b: 0 })).toBeNull();
+  expect(changeBetween(null, 3, { a: 2, b: 5 })).toBeNull();
 });
 
-test('changeBetween is later minus earlier, and null when either period has no entries', () => {
-  const order = { first: 'b', second: 'a' } as const;
-  expect(changeBetween(4, 3, order, { a: 2, b: 5 })).toBe(1);
-  expect(changeBetween(3, 3, order, { a: 2, b: 5 })).toBe(0);
-  expect(changeBetween(0, 0, order, { a: 0, b: 5 })).toBeNull();
-  expect(changeBetween(0, 0, order, { a: 2, b: 0 })).toBeNull();
-  expect(changeBetween(null, 3, order, { a: 2, b: 5 })).toBeNull();
+test('swapping the two sides negates every change and exchanges the per-side values', () => {
+  const pairs: Array<[number, number]> = [[3.8, 3.4], [3.4, 3.8], [50, 20], [0, 7]];
+  for (const [a, b] of pairs) {
+    const before = changeBetween(a, b, { a: 4, b: 9 });
+    const after = changeBetween(b, a, { a: 9, b: 4 });
+    expect(after).toBeCloseTo(-(before as number));
+  }
+  expect(changeBetween(3.8, 3.4, { a: 4, b: 9 })).toBeCloseTo(0.4);
+  expect(changeBetween(3.4, 3.8, { a: 9, b: 4 })).toBeCloseTo(-0.4);
 });
