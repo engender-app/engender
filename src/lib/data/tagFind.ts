@@ -10,6 +10,9 @@ import { familyOf } from './vocabulary/emotionFamilies';
 /** Up to this many chips the picker is the plain list it always was. */
 const PLAIN_UP_TO = 12;
 
+/** How many recent tags are read: more than one line of chips can hold at any width. */
+export const RECENT_READ = 12;
+
 /** The groups narrowed to the tags whose names hold the query, groups left with none dropped. */
 export function findInGroups(groups: TagGroup[], query: string): TagGroup[] {
   return groups

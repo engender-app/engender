@@ -6,7 +6,7 @@
   import Sheet from './Sheet.svelte';
   import { tagIconOf, tagIconSvg } from './tagIcons';
   import { familyPicked, finerOf, tapFamily, toggleTag } from '$lib/data/vocabulary/emotionFamilies';
-  import { addTargets, findInGroups, nameShown, recentTags, showsFind } from '$lib/data/tagFind';
+  import { addTargets, findInGroups, nameShown, RECENT_READ, recentTags, showsFind } from '$lib/data/tagFind';
   import { findSameName } from '$lib/data/journal/names';
   import { journal, liveQuery } from '$lib/data/live/journal.svelte';
   import { vocabulary } from '$lib/data/vocabulary/vocabulary';
@@ -53,23 +53,24 @@
 
   const typed = $derived(query.trim());
   const long = $derived(find && showsFind(groups, emotionFamilies));
-  const recentRead = liveQuery((j) => (find ? j.tags.recentTagIds(12) : Promise.resolve([])));
+  const recentRead = liveQuery((j) => (find ? j.tags.recentTagIds(RECENT_READ) : Promise.resolve([])));
   const recent = $derived(long ? recentTags(recentRead.value ?? [], groups) : []);
   const shownGroups = $derived(typed ? findInGroups(groups, typed) : groups);
   const targets = $derived(find ? addTargets(vocabulary.tagGroups) : []);
   const offersAdd = $derived(finding && typed !== '' && targets.length > 0 && !nameShown(groups, typed));
   /* The first heading line names Recent when that row leads, otherwise the first group. */
-  const lineNames = $derived(recent.length > 0 ? 'recent' : groups[0]?.key);
+  const lineKey = $derived(recent.length > 0 ? 'recent' : groups[0]?.key);
   const lineName = $derived(recent.length > 0 ? m.tags_recent() : (groups[0]?.name ?? ''));
 
-  type Item = { tag: Tag; family: boolean; finer: Tag[]; inFamily: boolean };
+  /** `flat`: a finer word or family shown as a chip of its own because a query is typed. */
+  type Item = { tag: Tag; family: boolean; finer: Tag[]; flat: boolean };
 
   /** A group's chips. Unfiltered, an emotion family stands for its finer words, which open
       in its tray; filtered, every matching tag is a chip of its own, finer words included,
       so "lon" finds lonely under sad. */
   function itemsOf(g: TagGroup): Item[] {
     if (typed || !emotionFamilies || g.key !== 'emotions') {
-      return g.tags.map((tag) => ({ tag, family: false, finer: [], inFamily: !!typed }));
+      return g.tags.map((tag) => ({ tag, family: false, finer: [], flat: !!typed }));
     }
     const filed = new Set<string>();
     const families: Item[] = [];
@@ -77,11 +78,11 @@
       const finer = finerOf(t.id);
       if (finer.length === 0) continue;
       const words = g.tags.filter((tag) => finer.includes(tag.id));
-      families.push({ tag: t, family: true, finer: words, inFamily: false });
+      families.push({ tag: t, family: true, finer: words, flat: false });
       for (const w of words) filed.add(w.id);
       filed.add(t.id);
     }
-    return [...families, ...g.tags.filter((t) => !filed.has(t.id)).map((tag) => ({ tag, family: false, finer: [], inFamily: false }))];
+    return [...families, ...g.tags.filter((t) => !filed.has(t.id)).map((tag) => ({ tag, family: false, finer: [], flat: false }))];
   }
 
   function toggle(id: string, finer: boolean) {
@@ -249,7 +250,10 @@
     return { update: fit, destroy: () => observer.disconnect() };
   }
 
-  /* A chip arriving lifts in from a little smaller; under reduced motion it fades. */
+  /* A chip arriving lifts in from a little smaller, the arrival narrow.ts's tileIn gives a
+     photo tile that a chip widened in: a chip is a pill in a wrapping row, not a block or a
+     row of a list, so it has no edge to clip from and no height of its own to open. It starts
+     at NIL_OPACITY with the scale already under way. Under reduced motion it fades. */
   function chipIn(_node: Element): TransitionConfig {
     if (isReducedMotion()) return fadeOnly(crossfadeDuration(), NIL_OPACITY);
     return {
@@ -280,9 +284,12 @@
   function chipOut(node: Element): TransitionConfig {
     const pin = pinned(node as HTMLElement);
     const reduced = isReducedMotion();
+    /* A chip shrinks a little as it goes; a group or a row of chips only fades, since
+       scaling a block walks its far chips toward its centre while they fade. */
+    const shrinks = !reduced && node.classList.contains('tag-cell');
     return {
       duration: reduced ? crossfadeDuration() : motionDuration('--dur-fast'),
-      css: (t) => pin + `opacity: ${t};` + (reduced ? '' : `transform: scale(${0.94 + 0.06 * t});`)
+      css: (t) => pin + `opacity: ${t};` + (shrinks ? `transform: scale(${0.94 + 0.06 * t});` : '')
     };
   }
 
@@ -331,10 +338,11 @@
 <!-- A recent chip is the same tag again, so it carries its id under its own name: data-tag
      stays one chip per tag. -->
 {#snippet chip(t: Tag, finer = false, flat = false, recent = false)}
+  {@const picked = flat && finerOf(t.id).length > 0 ? familyPicked(selected, t.id) : selected.includes(t.id)}
   <button
     class="tag-chip"
-    class:is-selected={flat && finerOf(t.id).length > 0 ? familyPicked(selected, t.id) : selected.includes(t.id)}
-    aria-pressed={flat && finerOf(t.id).length > 0 ? familyPicked(selected, t.id) : selected.includes(t.id)}
+    class:is-selected={picked}
+    aria-pressed={picked}
     data-tag={recent ? undefined : t.id}
     data-recent-tag={recent ? t.id : undefined}
     onclick={() => (flat ? toggleFlat(t.id) : toggle(t.id, finer))}
@@ -386,7 +394,7 @@
         {#if item.family}
           {@render familyChip(g, item)}
         {:else}
-          {@render pill(item.tag, item.inFamily)}
+          {@render pill(item.tag, item.flat)}
         {/if}
       </span>
     {/each}
@@ -442,7 +450,7 @@
       {#if !finding}
         <!-- Its own block, so it goes in the frame the field comes while the action fades:
              the same name is drawn under the field and travels there. -->
-        <span class="tag-group-name" data-find-key={`n:${lineNames}`}>{lineName}</span>
+        <span class="tag-group-name" data-find-key={`n:${lineKey}`}>{lineName}</span>
       {/if}
       {#if !finding}
         <button
@@ -473,7 +481,7 @@
 
   {#each shownGroups as g, i (g.key)}
     <div class="tag-group" data-tag-group={g.key} data-find-pin={`group:${g.key}`} in:chipIn out:chipOut>
-      {#if !find || finding || i > 0 || lineNames !== g.key || typed}
+      {#if !find || finding || i > 0 || lineKey !== g.key || typed}
         <span class="tag-group-name" data-find-key={`n:${g.key}`}>{g.name}</span>
       {/if}
       {@render row(g)}
