@@ -11,12 +11,14 @@
    UI it happened. */
 
 import { batchWrites, journal, onTablesWritten } from '../live/journal.svelte';
-import { chooseLanguage, flushPreferences, prefs, type AppLanguage } from '../prefs/store.svelte';
+import { chooseLanguage, flushPreferences, prefs, setPreferenceDurably, type AppLanguage } from '../prefs/store.svelte';
 import { PREFERENCE_DEFAULTS } from '../prefs/catalogue';
 import { withHasEntries } from '../acknowledgements';
-import { clearJournal, seedPersonaJournal } from './journal-seed';
+import { clearJournal, demoPhoto, seedPersonaJournal } from './journal-seed';
 import { demoPreferences, type PersonaLocale } from './persona';
 import { getLocale } from '$lib/paraglide/runtime';
+import { bootState, prepareAccessModeChange } from '../../stores/boot.svelte';
+import { todayEpochDay } from '../epochDay';
 
 /* The device sweep records which demo profile it prepared. Any journal
    write outside that preparation makes the record stale. The sweep stamps
@@ -118,3 +120,47 @@ export async function markFirstRun(): Promise<void> {
   prefs.acknowledgements = withHasEntries(prefs.acknowledgements, false);
   await clearJournal(journal);
 }
+
+/* The journal-state presets of the development bar. Never reached from the hosted
+   demo: DemoBar offers them only behind `!__PUBLIC_DEMO__`. */
+
+/** The passphrase the demo build gives its journal (boot-platform.ts) and the PIN the
+    walkthrough sets on it. A preset moves the journal between the two, so a locked one
+    is never a dead end. */
+const DEMO_PASSPHRASE = 'demo';
+const DEMO_PIN = '1234';
+
+/** Ten years, the long-journal benchmark's own fixture (tests/long-journal), ending today. */
+async function seedLongJournal(): Promise<void> {
+  const { generateLongJournal, TEN_YEARS_IN_DAYS } = await import('../../../../tests/long-journal/generate');
+  await generateLongJournal(journal, { days: TEN_YEARS_IN_DAYS, lastEpochDay: todayEpochDay(), makePhoto: demoPhoto });
+}
+
+/** The real access-mode change, driven with the two demo secrets. */
+async function moveAccessMode(target: 'pin' | 'passphrase'): Promise<void> {
+  const from = bootState.accessMode;
+  if (from === target) return;
+  if (from !== 'pin' && from !== 'passphrase') throw new Error(`the presets cannot leave ${from} mode`);
+  const prompt = { title: 'Demo', subtitle: '', cancel: 'Cancel' };
+  const change = prepareAccessModeChange(target, target === 'pin' ? DEMO_PIN : DEMO_PASSPHRASE, prompt, () => {});
+  await change(from === 'pin' ? DEMO_PIN : DEMO_PASSPHRASE, () => {});
+}
+
+export type DemoPresetId = 'empty' | 'persona' | 'full' | 'long' | 'locked' | 'disguised';
+
+/** `reload` presets need a boot to show their state: the lock gate and the disguise are
+    both decided before the app draws. */
+/** Every preset but the locked one leaves the journal on the demo passphrase. */
+const onPassphrase = (run: () => Promise<void>) => async () => { await moveAccessMode('passphrase'); await run(); };
+
+export const DEMO_PRESETS: { id: DemoPresetId; label: string; reload: boolean; run: () => Promise<void> }[] = [
+  { id: 'empty', label: 'Empty', reload: false, run: onPassphrase(() => reseed(async () => {})) },
+  { id: 'persona', label: 'Persona', reload: false, run: onPassphrase(resetDemo) },
+  { id: 'full', label: 'Full fixture', reload: false, run: onPassphrase(resetDemoFull) },
+  { id: 'long', label: 'Long journal', reload: false, run: onPassphrase(() => reseed(seedLongJournal)) },
+  { id: 'locked', label: 'Locked (PIN 1234)', reload: true, run: async () => { await resetDemo(); await moveAccessMode('pin'); } },
+  { id: 'disguised', label: 'Disguised', reload: true, run: onPassphrase(async () => {
+    await resetDemo();
+    await setPreferenceDurably('disguise', true);
+  }) }
+];

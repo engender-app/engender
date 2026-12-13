@@ -4,6 +4,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { paraglide } from './scripts/paraglide.mjs';
 import { defineConfig, type Plugin, type PreviewServer, type ViteDevServer } from 'vite';
 import { appVersion } from './scripts/app-version.mjs';
+import { devKit } from './scripts/dev-kit.mjs';
 import { lockfilePackages } from './scripts/check-licences.mjs';
 import { noticesFromDisk, packagePathOf } from './scripts/licence-notices.mjs';
 import capacitorConfig from './capacitor.config';
@@ -395,6 +396,8 @@ export default defineConfig(({ command }) => ({
     },
     sveltekit(),
     sharedWasmAssets(),
+    // /dev/kit/: the browser tier's gallery pages, dev server only.
+    devKit(),
     notices.main,
     writeEmittedClientAssets(),
     // SQLite needs isolation in both Vite servers. Production hosting

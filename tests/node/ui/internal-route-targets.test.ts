@@ -175,6 +175,8 @@ function constructedTargets(source: string, file: string): string[] {
   candidates.push(...constructions.flatMap((construction) => values(construction, definitions).map((route) => ({ route, target: false }))));
   return candidates.filter(({ route, target }) => {
     if (!route.startsWith('/') || route.startsWith('//')) return false;
+    // The dev bar's link to the gallery pages the dev server serves itself (scripts/dev-kit.mjs).
+    if (route === '/dev/kit/') return false;
     const path = route.split(/[?#]/, 1)[0];
     const concrete = path.replaceAll(unknown, 'value');
     if (!target && !routeHeads.has(path.split('/')[1])) return false;

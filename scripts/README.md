@@ -10,7 +10,7 @@ fails when one is missing here.
 
 ## Run and build
 
-- `npm run dev`: the development server, with the demo bar.
+- `npm run dev`: the development server, with the demo bar and the component galleries at `/dev/kit/`.
 - `npm run build`: builds the app and its locales.
 - `npm run preview`: serves the last build.
 - `npm run build:demo-hosting`: builds the public demo and precompresses it.
