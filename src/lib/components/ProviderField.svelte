@@ -28,6 +28,22 @@
   /* Reduced motion keeps a crossfade rather than a cut: the row and its chips fade, nothing travels. */
   const chipFade = (_node: Element) =>
     fadeOnly(isReducedMotion() ? crossfadeDuration() : motionDuration('--dur-fast'));
+  /* A chip that leaves is pinned where it stands before it fades, so the chips that arrive take
+     their places at once instead of wrapping under it and jumping up when it goes. */
+  const chipOut = (node: Element) => {
+    const chip = node as HTMLElement;
+    const row = chip.parentElement;
+    if (row) {
+      const at = chip.getBoundingClientRect();
+      const within = row.getBoundingClientRect();
+      chip.style.position = 'absolute';
+      chip.style.top = `${at.top - within.top}px`;
+      chip.style.left = `${at.left - within.left}px`;
+      chip.style.width = `${at.width}px`;
+      chip.style.pointerEvents = 'none';
+    }
+    return chipFade(node);
+  };
   const rowMotion = (
     node: Element,
     params?: { skip?: boolean; after?: number },
@@ -49,7 +65,7 @@
 </Field>
 {#if offered.length}
   <div class="pf-offered" transition:rowMotion data-provider-suggestions={name}>
-    <div class="tag-row" role="group" aria-label={label}>
+    <div class="tag-row pf-row" role="group" aria-label={label}>
       {#each offered as suggestion (suggestion)}
         <button
           class="tag-chip"
@@ -58,7 +74,7 @@
           onclick={() => (value = suggestion)}
           animate:flip={{ duration: chipTravel }}
           in:chipFade
-          out:chipFade
+          out:chipOut
         >
           {suggestion}
         </button>
@@ -70,6 +86,10 @@
 <style>
   /* No pull-up margin: the row's own arrival animates the margin it rests at, and a negative
      resting margin moved the next field 8px in the first frame. */
+  .pf-row {
+    position: relative;
+  }
+
   .pf-offered {
     margin-bottom: var(--space-4);
   }
