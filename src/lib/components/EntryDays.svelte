@@ -125,6 +125,12 @@
 </div>
 
 <style>
+  /* A day opening or closing clips its height with overflow hidden, which makes it a scroll
+     container, so the date's sticky offset (16px) is taken from the day's own top and the date
+     sits 16px low until the animation ends, then jumps back. Clip is not a scroll container. */
+  .entry-days-day:global([style*='overflow']) {
+    overflow: clip !important;
+  }
   /* The stagger is written out and capped the way kit.css writes the tile
      grid's: a fourteenth day counting its own way up would wait most of a
      second for a turn nobody is watching for, so everything past the sixth

@@ -277,10 +277,28 @@
     box-decoration-break: clone;
   }
 
-  /* A picked row: the row's own wash, which fades in on the transition the row already
-     carries, and the check at its far end, which grows in (checkIn). */
-  .kit-entry.is-selected {
+  /* A picked row: the area's wash on a layer a few px past the row on every side, so the
+     highlight reads as laid under the row rather than cut to its bounds. The layer is out of
+     flow, so neither the row nor its neighbours move; it is always there and fades in on
+     opacity. Opaque (--role-wash is mixed with --bg), so two picked rows in a run overlap
+     without going darker. The row is its own stacking context to keep the layer behind its
+     words and above the rows before it. */
+  .kit-entry {
+    isolation: isolate;
+  }
+  .kit-entry::before {
+    content: '';
+    position: absolute;
+    inset: -6px -8px;
+    z-index: -1;
+    border-radius: var(--r-block);
     background: var(--role-wash);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .kit-entry.is-selected::before {
+    opacity: 1;
   }
   .kit-entry-check {
     position: absolute;
