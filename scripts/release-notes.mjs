@@ -8,7 +8,7 @@
    Nothing at all is not, because a skipped line reads like an answered one.
 
    From 1.3.0 every release also has What changed notes in
-   src/lib/whatChanged/notes/<version>.json, English and Polish. A file that exists is
+   src/lib/whatChanged/notes/<version>.json, in the base language and any other language that has them. A file that exists is
    always checked; a missing one fails only with --require-notes, which the tag script and
    the release workflow use.
 
@@ -18,6 +18,7 @@
    does, so the notes and the bundle cannot end up describing different
    versions. */
 import { existsSync, readFileSync } from 'node:fs';
+import { BASE_LOCALE, LOCALES } from './locales.mjs';
 import { fileURLToPath } from 'node:url';
 import { appVersion } from './app-version.mjs';
 import { latestSchemaVersion } from './release-schema.mjs';
@@ -51,7 +52,8 @@ const atLeast = (version, floor) => {
 
 /**
  * From FIRST_ENFORCED every release ships notes in `notes/<version>.json`: non-blank "en" and
- * "pl" paragraphs, the same number in each. A file that exists is always checked; a missing one
+ * paragraphs of the base language, and the same number in every other listed language it
+ * has a list for; a language with no list shows the base text. A file that exists is always checked; a missing one
  * fails only when `required` is set, which the tag script and the release workflow do.
  * A pre-release reads the file of the release it becomes, as the app does.
  *
@@ -65,8 +67,8 @@ function checkWhatChangedNotes(release, readNotes, required) {
   if (raw === null) {
     if (required) {
       throw new Error(
-        `${release} has no What changed notes. Add ${notesPath(version)} with "en" and "pl" paragraphs, ` +
-          'the same number in each.'
+        `${release} has no What changed notes. Add ${notesPath(version)} with "${BASE_LOCALE}" paragraphs, ` +
+          'and the same number in any other language it covers.'
       );
     }
     return;
@@ -78,8 +80,9 @@ function checkWhatChangedNotes(release, readNotes, required) {
   } catch {
     throw new Error(`${notesPath(version)} is not valid JSON.`);
   }
-  for (const language of ['en', 'pl']) {
+  for (const language of LOCALES) {
     const list = parsed?.[language];
+    if (list === undefined && language !== BASE_LOCALE) continue;
     if (!Array.isArray(list) || !list.length || list.some((p) => typeof p !== 'string' || !p.trim())) {
       throw new Error(`${notesPath(version)} needs at least one paragraph of text in "${language}".`);
     }
@@ -87,10 +90,9 @@ function checkWhatChangedNotes(release, readNotes, required) {
   if ('announce' in parsed && parsed.announce !== false) {
     throw new Error(`${notesPath(version)} may only set "announce" to false, which keeps Today from announcing the release.`);
   }
-  if (parsed.en.length !== parsed.pl.length) {
-    throw new Error(
-      `${notesPath(version)} must hold the same number of paragraphs in both languages (en ${parsed.en.length}, pl ${parsed.pl.length}).`
-    );
+  const counts = LOCALES.filter((language) => parsed[language]).map((language) => `${language} ${parsed[language].length}`);
+  if (new Set(LOCALES.filter((language) => parsed[language]).map((language) => parsed[language].length)).size > 1) {
+    throw new Error(`${notesPath(version)} must hold the same number of paragraphs in every language (${counts.join(', ')}).`);
   }
 }
 

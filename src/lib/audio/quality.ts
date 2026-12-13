@@ -6,6 +6,7 @@
    and the live gauge feed the same frame accumulator so the displayed
    progress and final verdict use identical measurements. */
 
+import { localized, type Localized } from '../i18n/locales';
 import { passageLanguage, type BandLanguage } from './bands';
 import { frameGeometry, rms, type PitchTrack } from './pitch';
 
@@ -69,12 +70,12 @@ const SPEECH_CHECKS: readonly QualityCheck[] = ['clipping', 'noise'];
  * languages use English, and custom passages use the app locale
  * as their fallback.
  */
-const VOICED_SECONDS_PER_WORD: Record<BandLanguage, number> = { en: 0.083, pl: 0.112 };
+const VOICED_SECONDS_PER_WORD: Localized<number> = { en: 0.083, pl: 0.112 };
 
 /** How much voiced audio a passage of `wordCount` words has to carry before
     the app will say it was read. */
 export function readingFloorSeconds(wordCount: number, language: BandLanguage): number {
-  return wordCount * (VOICED_SECONDS_PER_WORD[language] ?? VOICED_SECONDS_PER_WORD.en);
+  return wordCount * localized(VOICED_SECONDS_PER_WORD, language);
 }
 
 /** What a take is being judged as: the checks its task calls for, and the
@@ -114,7 +115,7 @@ export function passageGate(wordCount: number, language: BandLanguage): QualityG
     passage at the slowest pace measured - the one case the length floor above deliberately
     lets through: half a passage read slowly carries as much voice as the whole read fast,
     and voiced time alone cannot tell them apart. */
-const MAX_PLAUSIBLE_WPM: Record<BandLanguage, number> = { en: 300, pl: 200 };
+const MAX_PLAUSIBLE_WPM: Localized<number> = { en: 300, pl: 200 };
 
 /** Whether a stored speaking rate is one a person could have read at.
 
@@ -126,7 +127,7 @@ const MAX_PLAUSIBLE_WPM: Record<BandLanguage, number> = { en: 300, pl: 200 };
 export function plausibleRate(wordsPerMinute: number, passageKey: string): boolean {
   const language = passageLanguage(passageKey);
   const ceiling =
-    language === null ? Math.max(...Object.values(MAX_PLAUSIBLE_WPM)) : MAX_PLAUSIBLE_WPM[language];
+    language === null ? Math.max(...Object.values(MAX_PLAUSIBLE_WPM)) : localized(MAX_PLAUSIBLE_WPM, language);
   return wordsPerMinute <= ceiling;
 }
 

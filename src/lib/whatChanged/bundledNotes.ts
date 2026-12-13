@@ -3,6 +3,7 @@
    its own chunk, fetched only when the What changed sheet opens. */
 
 import { getLocale } from '$lib/paraglide/runtime';
+import { localized } from '../i18n/locales';
 import { m } from '$lib/paraglide/messages';
 import { prefs } from '$lib/data/prefs/store.svelte';
 import { toast } from '$lib/stores/toasts.svelte';
@@ -34,7 +35,7 @@ export async function announceUpdate(stillOnToday: () => boolean): Promise<void>
 /** Every release's notes, newest first, in the app's language. */
 export function loadListedNotes(): Promise<ListedNotes[]> {
   const locale = getLocale();
-  return Promise.all(listed.map(async (version) => ({ version, paragraphs: (await notesByVersion.get(version)!())[locale] })));
+  return Promise.all(listed.map(async (version) => ({ version, paragraphs: localized(await notesByVersion.get(version)!(), locale) })));
 }
 
 /** The notes were opened: the dot goes and stays down until a newer release. */

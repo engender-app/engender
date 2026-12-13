@@ -11,6 +11,7 @@
     "day-step-check": "Provisional 60-second estimate pending hosted measurement",
     "lab-pdf-check": "Provisional 60-second estimate pending hosted measurement; one local Chromium run on 2026-12-13",
     "regimen-change-dose-check": "Provisional 60-second estimate pending hosted measurement; one local Chromium run of about 20 seconds on 2026-12-13",
+    "third-language-check": "One local run of 119 seconds on 2026-12-13, holding a production build of three languages",
     "neighbour-links-check": "Provisional 60-second estimate pending hosted measurement; two local Chromium runs of about 50 seconds on 2026-12-12",
     "margin-note-dismissal-check": "Provisional 60-second estimate pending hosted measurement",
     "dilation-session-tick": "Provisional 30-second estimate pending hosted measurement; one local Chromium run of 7 seconds on 2026-12-13",
@@ -201,6 +202,7 @@
     "search-return-privacy": 6,
     "reset-restart-check": 403,
     "neighbour-links-check": 60,
+    "third-language-check": 120,
     "unlock-opening-check": 48
   },
   "attempts": {

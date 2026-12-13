@@ -5,9 +5,10 @@
    provide. */
 import { defineConfig } from 'vitest/config';
 import { appVersion } from './scripts/app-version.mjs';
+import { bootLanguages } from './scripts/locales.mjs';
 
 export default defineConfig({
-  define: { __APP_VERSION__: JSON.stringify(appVersion()), __PUBLIC_DEMO__: 'false' },
+  define: { __APP_VERSION__: JSON.stringify(appVersion()), __PUBLIC_DEMO__: 'false', __BOOT_LANGUAGES__: JSON.stringify(bootLanguages()) },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
