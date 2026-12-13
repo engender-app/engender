@@ -1,5 +1,5 @@
 # Paths that decide what gets released. The main ruleset does not require
-# Code Owners review, so this file names who to ask, it does not block a merge.
+# Code Owners review, so this file names who to ask and blocks nothing.
 # Listed on its own although /.github/** covers it: this file decides who may
 # cut a release, and the line keeps that visible if the broader one changes.
 /.github/release-signers      @barankiewicz
