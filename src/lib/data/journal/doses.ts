@@ -14,7 +14,6 @@ import type {
   DoseRoute,
   DoseSchedule,
   DoseScheduleAmount,
-  DoseScheduleRecurrence,
   DoseSource,
   DoseStatus,
   InjectionVehicle,
@@ -38,7 +37,7 @@ import {
   type InjectionSiteKey,
   type RouteOption
 } from '../doseSchedule';
-import { epochDayFromTimestamp, startOfDayTimestamp, todayEpochDay as localToday } from '../epochDay';
+import { epochDayFromTimestamp, startOfDayTimestamp } from '../epochDay';
 import { activeEpisodesAt, attributeDose, sameDrug } from '../regimenEpisode';
 import { rangesFromCuts } from '../span';
 import { makeRegimenArea, type RegimenArea } from './regimen';

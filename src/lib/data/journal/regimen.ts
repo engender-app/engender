@@ -64,8 +64,8 @@ ending an episode with no reason chosen stays valid. */
       The new episode takes the old one's schedule (an amount equal to the old dose becomes
       the new dose, auto-logging resumes no earlier than the chosen day) and its reminders'
       times. The two meet with no gap or overlap, so the chosen day must come after the old
-      episode's first day, on or before today, and on or before the day it ends, if it has
-      one; anything else, or an unknown or hidden episode, throws and writes nothing.
+      episode's first day and be no later than today. An episode with an end day, an unknown
+      one or a hidden one throws and writes nothing.
       Returns the new episode's id. Pauses stay with the episode they were made on. */
   changeDose(input: DoseChangeInput): Promise<string>;
   /** Puts an episode away, or brings it back. Hiding an unknown id throws. */
@@ -246,9 +246,7 @@ export function makeRegimenArea(driver: SqliteDriver): RegimenArea {
         if (!old) throw new Error(`unknown regimen episode: ${fromEpisodeId}`);
         if (day <= old.start_epoch_day) throw new RangeError('a dose change needs a day after the episode began');
         if (day > todayEpochDay()) throw new RangeError('a dose change cannot start in the future');
-        if (old.end_epoch_day !== null && old.end_epoch_day < day) {
-          throw new RangeError('the episode ended before that day, so a change would leave a gap');
-        }
+        if (old.end_epoch_day !== null) throw new RangeError('only a running episode, with no end day, can be changed');
         await driver.run(
           'UPDATE regimen_episode SET end_epoch_day = ?, end_reason = NULL, updated_at = ? WHERE uuid = ?',
           [day - 1, now(), fromEpisodeId]

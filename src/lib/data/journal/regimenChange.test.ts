@@ -120,6 +120,15 @@ test('an episode that already ended before the chosen day leaves a gap and is re
   await assert.rejects(() => change(journal, oldId, today - 3));
 });
 
+test('an episode with a planned end day is not a running one and is refused untouched', async () => {
+  const { journal } = await journalWithBuiltIns();
+  const oldId = await runningWeekly(journal);
+  await journal.regimen.endEpisode(oldId, today + 10);
+  const before = await journal.regimen.getEpisodes();
+  await assert.rejects(() => change(journal, oldId, today - 3));
+  assert.deepEqual(await journal.regimen.getEpisodes(), before);
+});
+
 test('undo puts the single running episode back, schedule and reminders as they were', async () => {
   const driver = await migratedDb();
   const files = fakeFileStore();
