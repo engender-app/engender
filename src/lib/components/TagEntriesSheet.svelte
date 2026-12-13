@@ -48,20 +48,22 @@
 
 <Sheet open={target !== null} title={target?.label ?? ''} {onClose}>
   {#if target}
-    <h3>{target.label}</h3>
+    <!-- The way on to the rest is an action on the heading's line, so the stretch and
+         the cap read as one group under the title and keep the full width. It is never
+         taller than the title, so its arrival moves nothing. -->
+    <div class="head-row">
+      <h3>{target.label}</h3>
+      {#if capped}
+        <a class="btn-ghost head-action" href="/search" data-insight-sheet-search in:figureIn onclick={handOff}>
+          {m.insight_sheet_see_all()}
+        </a>
+      {/if}
+    </div>
     <p class="reading-note" data-insight-sheet-range>{target.rangeLabel}</p>
     {#if capped}
-      <!-- The cap is known in the frame the list arrives, so the row takes its room
-           then and only fades; nothing below it moves afterwards. The line and the
-           way on to the rest sit in one row, the line wrapping in its own column. -->
-      <div class="capped-row" data-insight-sheet-capped-row in:figureIn>
-        <p class="reading-note" data-insight-sheet-capped>
-          {m.insight_sheet_capped({ shown: String(INSIGHT_ENTRIES) })}
-        </p>
-        <a class="btn btn-soft" href="/search" data-insight-sheet-search onclick={handOff}>
-          <span>{m.insight_sheet_see_all()}</span>
-        </a>
-      </div>
+      <p class="reading-note capped-line" data-insight-sheet-capped in:figureIn>
+        {m.insight_sheet_capped({ shown: String(INSIGHT_ENTRIES) })}
+      </p>
     {/if}
     <!-- Days of entries, the drawing every list of entries uses (release). -->
     <EntryDays groups={entryDayGroups(entries)} />
@@ -72,23 +74,30 @@
 </Sheet>
 
 <style>
-  .capped-row {
+  /* The title, the stretch and the cap are one group of lines about one tag, so they sit
+     close; the sheet's own gap under a heading (--space-4) is for what follows a group. */
+  .head-row {
     display: flex;
-    align-items: center;
+    align-items: baseline;
+    justify-content: space-between;
     gap: var(--space-3);
-    margin: var(--space-3) 0;
+    margin-bottom: var(--space-1);
   }
-  .capped-row .reading-note {
-    flex: 1 1 0;
-    min-width: 0;
+  .head-row :global(h3) {
     margin: 0;
+    min-width: 0;
   }
-  .capped-row .btn {
+  /* A text action (DIRECTION, "A text action is accent ink"). Its hit area is padding
+     cancelled in the margin, so the row keeps the title's height while the target
+     reaches the touch size. */
+  .head-action {
     flex: none;
-    width: auto;
-    padding: var(--space-2) var(--space-4);
-    /* A long label wraps inside the button rather than squeezing the line beside it to a sliver. */
-    max-width: 58%;
-    text-align: center;
+    white-space: nowrap;
+    padding: calc((var(--touch-target) - 1lh) / 2) var(--space-2);
+    margin: calc((var(--touch-target) - 1lh) / -2) calc(var(--space-2) * -1);
+    font-size: var(--text-sm);
+  }
+  .capped-line {
+    margin: var(--space-1) 0 var(--space-4);
   }
 </style>
