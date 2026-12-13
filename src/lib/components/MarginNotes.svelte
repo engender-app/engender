@@ -233,11 +233,17 @@
      keep, so tapping it lands where a finger already is rather than
      somewhere the layout jumped to. */
   .margin-note-add {
+    /* The words start on the row's text edge, level with the hour, the note and the first
+       tag. The icon and its padding stand in the gutter to the left of that edge, so the
+       button reaches back over the face's column by exactly what they take and the press
+       area only grows. */
+    --lead: calc(var(--space-2) + 14px + var(--space-1));
     display: flex;
     align-items: center;
     gap: var(--space-1);
     min-height: var(--touch-target);
-    width: 100%;
+    width: calc(100% + var(--lead));
+    margin-left: calc(-1 * var(--lead));
     padding: var(--space-1) var(--space-2);
     background: none;
     border: none;
