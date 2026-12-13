@@ -9,6 +9,7 @@ import { androidPickedBytes } from '../photos/picker';
 import { chooseFiles } from '../fileDialog';
 import { refuseLargePhoto, PhotoTooLargeError } from '../photos/limits';
 import { tesseractLabOcrEngine } from './ocr-engine';
+import { PdfRefusedError, refuseLargePdf, renderLabPdfPages } from './pdf-pages';
 import type { OcrImageSource, OcrRecognizer } from './ocr-machine';
 
 export function platformImageSource(): OcrImageSource {
@@ -45,6 +46,29 @@ export function platformImageSource(): OcrImageSource {
       // By the size on disk, before any of it is read.
       refuseLargePhoto(file.size);
       return new Uint8Array(await file.arrayBuffer());
+    },
+
+    /* The same pickers as filing a document, but nothing is filed: the
+       bytes live as long as this call and leave as page images. */
+    async pickPdf() {
+      let bytes: Uint8Array;
+      if (isNative()) {
+        try {
+          const { token } = await nativePhotos.pickDocument();
+          if (!token) return null;
+          bytes = await androidPickedBytes(token);
+        } catch (error) {
+          // The native side refuses a file over the document ceiling before it hands out a token.
+          if (error instanceof Error && error.message.includes('too-large')) throw new PdfRefusedError('too-large');
+          throw error;
+        }
+      } else {
+        const [file] = await chooseFiles('application/pdf', { multiple: false });
+        if (!file) return null;
+        refuseLargePdf(file.size);
+        bytes = new Uint8Array(await file.arrayBuffer());
+      }
+      return renderLabPdfPages(bytes);
     }
   };
 }

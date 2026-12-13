@@ -31,10 +31,13 @@
   import { seriesComparability } from '$lib/data/labTiming';
   import { comparabilityLabels, labTimingLabel } from '$lib/data/vocabulary/labContextLabel';
   import { prefs } from '$lib/data/prefs/store.svelte';
-  import { createOcrMachine, type OcrMachineState, type OcrSaver } from '$lib/data/labs/ocr-machine';
+  import { createOcrMachine, type OcrMachineState, type OcrSaver, type OcrSource } from '$lib/data/labs/ocr-machine';
   import { ALLOWED_PREFERRED_UNITS, PREFERRED_UNIT_ANALYTES, preferredUnitForAnalyte, normalizeUnit, type PreferredUnitAnalyte } from '$lib/data/labs/units';
   import { defaultUnitForAnalyte, nextUnitAfterAnalyteChange } from '$lib/data/labs/preferred-units';
   import { platformImageSource, tesseractOcrRecognizer } from '$lib/data/labs/ocr-adapters';
+  import { DOCUMENT_SIZE_CEILING } from '$lib/data/documents/limits';
+  import { cachePdfRenderer } from '$lib/data/documents/pdf';
+  import { LAB_PDF_MAX_PAGES } from '$lib/data/labs/pdf-pages';
   import { journalTextAutocomplete } from '$lib/platform';
   import {
   formatLabReviewValue,
@@ -67,6 +70,7 @@
   import { costLine } from '$lib/data/vocabulary/costLabel';
   import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
   import { collapse, disclose, discloseSoft } from '$lib/motion/reveal';
+  import { EASE_OUT, EASE_OUT_SOFT_CSS, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
   import ReadGate from '$lib/components/kit/ReadGate.svelte';
@@ -390,23 +394,96 @@
   let ocrSettling = $state(false);
   let showRecognizing = $derived(ocrState.tag === 'recognizing' || ocrSettling);
 
+  /* One view per kind of thing the sheet says, so the content crossfades between picking,
+     reading, a refusal, a failure, nothing found and the review, and the sheet itself only
+     changes height. The review's own states (validation, saving, a failed save) stay one
+     view: editing must not flash the form. */
+  let ocrView = $derived(
+    ocrState.tag === 'picking' ? 'pick'
+    : showRecognizing ? 'read'
+    : ocrState.tag === 'pdf-refused' ? 'refused'
+    : ocrState.tag === 'permission-denied' || ocrState.tag === 'recognition-failed' || ocrState.tag === 'lookup-failed' ? 'failed'
+    : ocrState.tag === 'no-rows' ? 'empty'
+    : 'review'
+  );
+  /* The sheet changes height with its content, so a swap would move the surface in one frame.
+     The leaving view is lifted out of flow as it starts to fade (its width pinned, so it does
+     not reflow), the box is as tall as the arriving view at once, and its height is travelled
+     from the old one. Reduced motion keeps the fade, over the crossfade token: opacity moves
+     nothing, and the height is simply the new one. */
+  const fadeMs = () => (isReducedMotion() ? crossfadeDuration() : motionDuration('--dur-fast'));
+  const viewIn = (_node: Element) => ({ duration: fadeMs(), easing: EASE_OUT, css: (t: number) => `opacity: ${t}` });
+  const viewOut = (node: Element) => {
+    const view = node as HTMLElement;
+    const width = view.getBoundingClientRect().width;
+    view.inert = true;
+    view.dataset.leaving = '';
+    view.style.position = 'absolute';
+    view.style.top = '0';
+    view.style.width = `${width}px`;
+    return { duration: fadeMs(), easing: EASE_OUT, css: (t: number) => `opacity: ${t}` };
+  };
+  /* A new key for every change of view, so a view coming back while its earlier self is still
+     fading out is a new block rather than the one that is leaving. */
+  let viewSeq = 0;
+  let viewSeen = '';
+  function viewKey(view: string): number {
+    if (view !== viewSeen) {
+      viewSeen = view;
+      viewSeq += 1;
+    }
+    return viewSeq;
+  }
+  let ocrBox: HTMLElement | undefined = $state();
+  let ocrBoxHeight = 0;
+  let ocrBoxTravel: Animation | undefined;
+  /* Also when the reading bar appears or goes: it is part of the same box and would otherwise
+     cut in and out at full height. */
+  $effect.pre(() => {
+    void ocrView;
+    void ocrProgress.visible;
+    ocrBoxHeight = ocrBox?.getBoundingClientRect().height ?? 0;
+  });
+  $effect(() => {
+    void ocrView;
+    void ocrProgress.visible;
+    const box = ocrBox;
+    if (!box) return;
+    // A travel still running holds the height it has reached; the arriving view's own is read without it.
+    ocrBoxTravel?.cancel();
+    if (!ocrBoxHeight || isReducedMotion()) return;
+    // Clipped before it is measured: a clipped box keeps its first child's margin inside it.
+    box.style.overflow = 'clip';
+    const to = box.getBoundingClientRect().height;
+    if (Math.abs(to - ocrBoxHeight) < 1) {
+      box.style.overflow = '';
+      return;
+    }
+    ocrBoxTravel = box.animate([{ height: `${ocrBoxHeight}px` }, { height: `${to}px` }], { duration: motionDuration('--dur-med'), easing: EASE_OUT_SOFT_CSS });
+    const travel = ocrBoxTravel;
+    void travel.finished.then(() => { box.style.overflow = ''; }, () => {});
+  });
+
   /* Around the call rather than in an $effect on the state. The machine
      reassigns ocrState on every progress tick, so an effect reading
      `ocrState.tag` re-runs per tick - which would tear the run down and
      start it again, re-arming the 300ms show delay each time, and a bar
      reporting faster than that would never appear at all. */
-  async function scan(source: 'gallery' | 'camera') {
+  async function scan(source: OcrSource) {
     // Stoppable because this state has written nothing: it reads a picked
     // file and runs Tesseract against it. `saving`, after the review, has,
     // and gets no stop button.
     ocrProgress.start({ onCancel: () => ocr.cancel() });
+    /* Held from the start, not set once the pass lands: the review would otherwise be drawn for
+       the flush between the state arriving and this flag, and crossfaded in and straight out. */
+    ocrSettling = true;
     await ocr.pickSource(source);
     if (ocrState.tag !== 'review') {
       // Stopped, refused or unreadable. Nothing to hold at full for.
+      ocrSettling = false;
       ocrProgress.abandon();
       return;
     }
-    ocrSettling = true;
     await ocrProgress.finish();
     ocrSettling = false;
   }
@@ -467,6 +544,7 @@
   );
 
   function openOcrImport() {
+    cachePdfRenderer();
     ocr.open();
   }
 
@@ -840,16 +918,21 @@
          because the bar's hold at full outlives the pass by design: a handle that said
          `review` while the screen still showed the scan running would send a walkthrough
          clicking a row that is not there yet. -->
-    <div data-ocr-state={showRecognizing ? 'recognizing' : ocrState.tag}>
+    <div data-ocr-state={showRecognizing ? 'recognizing' : ocrState.tag} style="position:relative;display:flow-root" bind:this={ocrBox}>
+    {#key viewKey(ocrView)}
+    <div in:viewIn out:viewOut>
     {#if ocrState.tag === 'picking'}
       <h3>{m.labs_ocr_pick_sheet()}</h3>
-      <p class="muted small" style="margin-bottom:var(--space-4)">{m.labs_ocr_pick_intro()}</p>
+      <p class="muted small" style="margin-bottom:var(--space-4)">{m.labs_ocr_pick_intro({ pages: String(LAB_PDF_MAX_PAGES), mb: String(DOCUMENT_SIZE_CEILING / (1024 * 1024)) })}</p>
       <div class="stack-3">
         <button class="btn btn-soft" data-ocr-pick="gallery" onclick={() => scan('gallery')}>
           <span>{m.labs_ocr_pick_gallery()}</span>
         </button>
         <button class="btn btn-soft" data-ocr-pick="camera" onclick={() => scan('camera')}>
           <span>{m.take_a_photo()}</span>
+        </button>
+        <button class="btn btn-soft" data-ocr-pick="pdf" onclick={() => scan('pdf')}>
+          <span>{m.labs_ocr_pick_pdf()}</span>
         </button>
       </div>
     {:else if showRecognizing}
@@ -867,6 +950,19 @@
       <div class="notice notice-danger" role="alert" style="margin-bottom:var(--space-3)">
         <Icon name="alert" size={20} />
         <div class="notice-body">{m.labs_ocr_failed()}</div>
+      </div>
+      <button class="btn btn-soft" data-ocr-retry onclick={() => ocr.retry()}><span>{m.read_retry()}</span></button>
+    {:else if ocrState.tag === 'pdf-refused'}
+      <h3>{m.labs_ocr_pick_sheet()}</h3>
+      <div class="notice notice-danger" role="alert" style="margin-bottom:var(--space-3)" data-ocr-pdf-refused={ocrState.reason}>
+        <Icon name="alert" size={20} />
+        <div class="notice-body">{ocrState.reason === 'password'
+          ? m.labs_ocr_pdf_password()
+          : ocrState.reason === 'too-large'
+            ? m.labs_ocr_pdf_too_large({ mb: String(DOCUMENT_SIZE_CEILING / (1024 * 1024)) })
+            : ocrState.reason === 'too-many-pages'
+              ? m.labs_ocr_pdf_too_many_pages({ pages: String(LAB_PDF_MAX_PAGES) })
+              : m.labs_ocr_pdf_unreadable()}</div>
       </div>
       <button class="btn btn-soft" data-ocr-retry onclick={() => ocr.retry()}><span>{m.read_retry()}</span></button>
     {:else if ocrState.tag === 'lookup-failed'}
@@ -937,6 +1033,8 @@
       </div>
       <button class="btn btn-primary" data-ocr-save disabled={ocrState.tag === 'saving'} onclick={() => ocr.save()}><span>{m.labs_ocr_save()}</span></button>
     {/if}
+    </div>
+    {/key}
     </div>
   </Sheet>
 </div>

@@ -693,6 +693,7 @@ To run one on its own, use
 | `range-editors-check` | regimen, dose-pause and tryout end-picker limits, inverted-save guards, equal/open bounds and feedback motion in English and Polish, light and dark; `RANGE_SIGNOFF` saves crops |
 | `regimen-editor-check` | independent episode and schedule edits, retained drafts, failed writes, pending saves, pause and end actions, route discard and lock concealment |
 | `regimen-change-dose-check` | changing the dose of a running episode writes nothing until saved, then ends it the day before and opens the next on the chosen day with the schedule and reminders carried; Undo restores the single episode; Care and the regimen list read both |
+| `lab-pdf-check` | a PDF picked in the lab import reaches the review sheet page by page and only confirmed rows are saved, nothing is filed in Documents; a password-protected, 11-page, over-25-MB or unreadable PDF ends in a message and the picker; pages with no readable values end in the nothing-to-import sheet |
 | `unplayable-media-pickers` | a picked voice or video file is kept only when a media element reads a finite duration above zero from it: a text file named .mp4, a 0-byte .mp3 and a PNG named .mp3 are refused with the existing toast, a real MP4 signature that will not decode says the format is the problem, a WAV and a MediaRecorder WebM are kept |
 | `document-import-check` | document import field order, saved values, owner links, draft dismissal, failures and privacy in English and Polish |
 | `accessible-names-check` | English and Polish accessible names retain lab analytes, values, units and dates, resource numbers and domains, and benchmark pitches and dates |
@@ -864,6 +865,12 @@ lab extraction, interrupted installation/retry and two compatible immutable
 generations. Generation B changes only a library comment, so this proves
 asset isolation rather than compatibility with an arbitrary future Tesseract
 upgrade. The owned Android equivalent is `tests/android-tier/ocr-offline.mjs`.
+
+`node tests/browser-tier/lab-pdf-offline.mjs` runs against a demo build
+(`VITE_DEMO=1 npm run build`) served like production. It checks that a fresh
+install holds no PDF renderer, that opening the lab import sheet online keeps
+the worker and fonts, and that with the server stopped a PDF picked in the
+import is drawn, read by the real OCR engine and reaches the review sheet.
 
 `restore-preferences-check` (`node tests/guards/restore-preferences-check.mjs`) uses
 production Archive encryption and Replace against isolated persistent Chromium
