@@ -14,7 +14,7 @@
      so the list beside the chart and these say the same thing. */
   import type { TransitionConfig } from 'svelte/transition';
   import { m } from '$lib/paraglide/messages';
-  import { MARK_HEIGHT, MIN_MARK_GAP, type ChartAnnotation, type PlacedAnnotations } from '$lib/charts/annotations';
+  import { MARK_HEIGHT, type ChartAnnotation, type PlacedAnnotations } from '$lib/charts/annotations';
   import { EASE_OUT, NIL_OPACITY, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
   import { annotationCard, annotationCardName } from './chartAnnotation';
 
@@ -39,10 +39,10 @@
     active?: string | null;
   } = $props();
 
-  /** The widest a button gets and the least it may be, in pixels. Two marks
-      closer than this share the room between them rather than overlap. */
+  /** Every button's width, in pixels: the least a target may be (WCAG 2.5.8).
+      Marks of one register closer than this share one button, whose card names
+      each of them, so no two buttons overlap or shrink below it. */
   const WIDE = 24;
-  const NARROW = 12;
   /** Tall enough to hit with a thumb, where the drawn mark is a fifth of the plot. */
   const TALL = 32;
   const GAP = 6;
@@ -56,50 +56,49 @@
     annotations: ChartAnnotation[];
   }
 
-  /* Starts that fall on one spot (a dose change on a single day) share a button, the way
-     the layer gathers marks that close; the card then names both. */
-  let edges = $derived.by(() => {
-    const out: Target[] = [];
-    const all = placed.bands.flatMap((band) => band.edges).sort((a, b) => a.x - b.x);
-    for (const edge of all) {
-      const last = out[out.length - 1];
-      if (last && edge.x - last.x < MIN_MARK_GAP) last.annotations.push(edge.annotation);
-      else out.push({ key: edge.annotation.id, x: edge.x, edge: true, annotations: [edge.annotation] });
+  /* Marks of one register closer than a button's width share a button (a dose
+     change on a single day, two milestones a week apart on a long range); the
+     card then names each. The button stands at the middle of what it gathers.
+     Each register has its own neighbours: an edge hangs from the top and a
+     mark rises from the baseline, so one of each can share a column. */
+  function gather(row: { key: string; x: number; annotations: ChartAnnotation[] }[], edge: boolean): Target[] {
+    const out: (Target & { first: number; last: number })[] = [];
+    for (const item of [...row].sort((a, b) => a.x - b.x)) {
+      const group = out[out.length - 1];
+      if (group && item.x - group.last < WIDE) {
+        group.annotations.push(...item.annotations);
+        group.last = item.x;
+        group.x = (group.first + group.last) / 2;
+      } else {
+        out.push({ key: item.key, x: item.x, first: item.x, last: item.x, edge, annotations: [...item.annotations] });
+      }
     }
-    return out;
-  });
+    return out.map(({ first: _first, last: _last, ...target }) => target);
+  }
   let targets = $derived<Target[]>([
-    ...edges,
-    ...placed.marks.map((mark) => ({ key: mark.key, x: mark.x, edge: false, annotations: mark.annotations }))
+    ...gather(
+      placed.bands
+        .flatMap((band) => band.edges)
+        .map((e) => ({ key: e.annotation.id, x: e.x, annotations: [e.annotation] })),
+      true
+    ),
+    ...gather(placed.marks, false)
   ]);
 
-  /* Where each button stands. Each register has its own neighbours: an edge
-     hangs from the top and a mark rises from the baseline, so one of each can
-     share a column. Sorted by position for the tab order, which then runs
-     across the chart the way it reads. */
+  /* Where each button stands, sorted by position for the tab order, which
+     then runs across the chart the way it reads. */
   let laid = $derived.by(() => {
-    const sized = new Map<string, number>();
-    for (const edge of [true, false]) {
-      const row = targets.filter((t) => t.edge === edge).sort((a, b) => a.x - b.x);
-      row.forEach((t, i) => {
-        const near = Math.min(i > 0 ? t.x - row[i - 1].x : WIDE, i < row.length - 1 ? row[i + 1].x - t.x : WIDE);
-        sized.set(t.key, Math.min(Math.max(near, NARROW), WIDE));
-      });
-    }
     const box = Math.max(height * MARK_HEIGHT, TALL);
     return [...targets]
       .sort((a, b) => a.x - b.x || Number(b.edge) - Number(a.edge))
-      .map((t) => {
-        const width = sized.get(t.key) ?? WIDE;
-        return {
-          ...t,
-          name: annotationCardName(t.annotations),
-          left: pad + t.x - width / 2,
-          width,
-          top: t.edge ? pad : pad + height - box,
-          box
-        };
-      });
+      .map((t) => ({
+        ...t,
+        name: annotationCardName(t.annotations),
+        left: pad + t.x - WIDE / 2,
+        width: WIDE,
+        top: t.edge ? pad : pad + height - box,
+        box
+      }));
   });
 
   let chosen = $state<string | null>(null);
