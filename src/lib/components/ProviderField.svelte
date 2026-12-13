@@ -57,6 +57,7 @@
       chip.style.left = `${was.left}px`;
       chip.style.width = `${was.width}px`;
       chip.style.pointerEvents = 'none';
+      chip.classList.add('pf-leaving');
     }
     return chipFade(node);
   };
@@ -104,6 +105,11 @@
      resting margin moved the next field 8px in the first frame. */
   .pf-row {
     position: relative;
+  }
+
+  /* flip would otherwise carry the pinned chip to where it would have wrapped to. */
+  .pf-row :global(.pf-leaving) {
+    transform: none !important;
   }
 
   .pf-offered {
