@@ -8,12 +8,13 @@
 
    CI runs `node scripts/screenshots.mjs --check` before any other job. It
    fails, and the rest of the run never starts, when a file that shapes the
-   shots changed after the last reshoot. Needs Chromium, cwebp and ImageMagick;
-   it uses playwright-core's Chromium, the one CI pins, unless CHROMIUM_PATH
-   says otherwise. */
+   shots changed after the last reshoot, except on a pull request from a fork,
+   where it warns and the maintainer reshoots before merging. Needs Chromium,
+   cwebp and ImageMagick; it uses playwright-core's Chromium, the one CI
+   pins, unless CHROMIUM_PATH says otherwise. */
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 /** Everything a screenshot is drawn from: the app and its build, and the
@@ -103,6 +104,17 @@ export function staleInputs(locked, current) {
   return [...current].filter(([input, digest]) => locked?.get(input) !== digest).map(([input]) => input);
 }
 
+/** A pull request from a fork is the one place a stale lock only warns: its
+    author cannot be asked to install Chromium, cwebp and ImageMagick for a
+    one-word fix, so the maintainer reshoots before merging. Everything else
+    fails: pushes to main, pull requests from this repository, and releases,
+    which run this check as a called workflow under their own event. A pull
+    request that names no head repository (a deleted fork) fails too.
+    @param {{ event?: string, headRepo?: string, repo?: string }} context */
+export function isForkPullRequest({ event, headRepo, repo }) {
+  return event === 'pull_request' && !!headRepo && !!repo && headRepo !== repo;
+}
+
 function check() {
   const locked = existsSync(LOCK) ? parseLock(readFileSync(LOCK, 'utf8')) : null;
   const stale = staleInputs(locked, inputDigests(process.cwd()));
@@ -110,11 +122,21 @@ function check() {
     console.log('Screenshots are fresh.');
     return;
   }
-  console.error(
-    locked
-      ? `Screenshots are stale: ${stale.join(', ')} changed since the last reshoot.`
-      : `No ${LOCK}: the screenshots were never shot for this tree.`
-  );
+  const message = locked
+    ? `Screenshots are stale: ${stale.join(', ')} changed since the last reshoot.`
+    : `No ${LOCK}: the screenshots were never shot for this tree.`;
+  const fork = isForkPullRequest({
+    event: process.env.GITHUB_EVENT_NAME,
+    headRepo: process.env.PR_HEAD_REPO,
+    repo: process.env.GITHUB_REPOSITORY
+  });
+  if (fork) {
+    const note = `${message} This pull request comes from a fork, so it is not blocked: the maintainer reshoots before merging.`;
+    console.log(`::warning title=Screenshots are stale::${note}`);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Screenshots are stale\n\n${note}\n`);
+    return;
+  }
+  console.error(message);
   console.error('Run `npm run screenshots` on the branch, then push the commit it makes.');
   process.exitCode = 1;
 }
