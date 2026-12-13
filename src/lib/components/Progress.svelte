@@ -10,6 +10,8 @@
   import { announce } from '$lib/stores/announcer.svelte';
   import { progressPercent } from './progress';
   import type { ProgressRun } from './progress.svelte';
+  import { crossfade } from '$lib/motion/reveal';
+  import { EASE_OUT, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
 
   let {
     run,
@@ -28,13 +30,20 @@
 
   let percent = $derived(progressPercent(run.fraction));
 
+  /* The bar fades in from nothing and fades out, and a leaving bar is lifted out of flow so
+     what is under it does not wait on the fade. Reduced motion keeps the fade over the
+     crossfade token: opacity moves nothing. */
+  const fadeMs = () => (isReducedMotion() ? crossfadeDuration() : motionDuration('--dur-fast'));
+  const arrive = (_node: Element) => ({ duration: fadeMs(), easing: EASE_OUT, css: (t: number) => `opacity: ${t}` });
+  const leave = (node: Element) => ({ ...crossfade(node, undefined, { direction: 'out' }), duration: fadeMs() });
+
   $effect(() => {
     if (run.visible) announce(label);
   });
 </script>
 
 {#if run.visible}
-  <div class="progress" data-progress={handle}>
+  <div class="progress" data-progress={handle} in:arrive out:leave>
     <div class="progress-head">
       <span class="progress-label">{label}</span>
       {#if percent !== null}
