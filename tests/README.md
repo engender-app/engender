@@ -23,4 +23,6 @@ node scripts/paraglide.mjs
 npm test
 ```
 
+Browser scripts launch the Chromium named by `CHROMIUM_PATH`. Without it they use `/usr/bin/chromium-browser`, then the Chromium that playwright-core installs, and stop with the install command (`npx playwright-core install chromium`) if neither exists.
+
 To run one Node suite, pass its path to Vitest with `npm test -- tests/node/security/csp.test.ts`.

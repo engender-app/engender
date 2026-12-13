@@ -4,7 +4,7 @@
    what it was rendered from. Run after the demo document's text, the PDF
    builder, THUMB_EDGE or THUMB_QUALITY changes: npm run render:demo-thumbs.
    tests/node/tooling/demo-document.test.ts fails if the run was forgotten.
-   Needs a Chromium (CHROME=/path, default /usr/bin/chromium-browser) and a
+   Needs a Chromium (CHROME=/path, else the one the browser tests find) and a
    short real TMPDIR. */
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -12,6 +12,7 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { resolveChromiumPath } from '../tests/chromium-path.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = 5197;
@@ -25,7 +26,7 @@ try {
     if (i > 120) throw new Error('the Vite dev server did not start');
     await new Promise((r) => setTimeout(r, 1000));
   }
-  browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', headless: true });
+  browser = await chromium.launch({ executablePath: process.env.CHROME ?? resolveChromiumPath(), headless: true });
   const page = await (await browser.newContext({ deviceScaleFactor: 1 })).newPage();
   await page.goto(`${origin}/favicon-trans.svg`, { waitUntil: 'domcontentloaded' });
   const rendered = await page.evaluate(async () => {
