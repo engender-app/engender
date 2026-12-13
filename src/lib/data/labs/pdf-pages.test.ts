@@ -1,5 +1,6 @@
+import { DOCUMENT_SIZE_CEILING } from '../documents/limits';
 import { describe, expect, test } from 'vitest';
-import { LAB_PDF_MAX_BYTES, LAB_PDF_MAX_PAGES, PdfRefusedError, renderLabPdfPages } from './pdf-pages';
+import { LAB_PDF_MAX_PAGES, PdfRefusedError, renderLabPdfPages } from './pdf-pages';
 import type { OpenPdf } from '../documents/pdf';
 
 const PDF = new TextEncoder().encode('%PDF-1.4\n');
@@ -39,7 +40,7 @@ describe('renderLabPdfPages', () => {
 
   test('a file over the size ceiling is too-large before it is opened', async () => {
     let tried = false;
-    const big = new Uint8Array(LAB_PDF_MAX_BYTES + 1);
+    const big = new Uint8Array(DOCUMENT_SIZE_CEILING + 1);
     big.set(PDF);
     expect(await reason(renderLabPdfPages(big, async () => ((tried = true), opened(1)), encode))).toBe('too-large');
     expect(tried).toBe(false);

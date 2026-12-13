@@ -9,7 +9,6 @@ import { openPdf, type OpenPdf } from '../documents/pdf';
 
 /** A lab report is a few pages; every page is a full recognition pass. */
 export const LAB_PDF_MAX_PAGES = 10;
-export { DOCUMENT_SIZE_CEILING as LAB_PDF_MAX_BYTES };
 
 /** Long edge of a rendered page, about 200 dpi on A4, which is what the
     reader needs for table text. */

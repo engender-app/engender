@@ -12,8 +12,9 @@ import { isNative } from '../../platform';
 import { nativePhotos } from '../photos/native-bridge';
 import { chooseFiles } from '../fileDialog';
 import { PHOTO_SIZE_CEILING, PhotoTooLargeError } from '../photos/limits';
+import { DOCUMENT_SIZE_CEILING } from '../documents/limits';
 import { platformImageSource } from './ocr-adapters';
-import { LAB_PDF_MAX_BYTES, PdfRefusedError } from './pdf-pages';
+import { PdfRefusedError } from './pdf-pages';
 
 const fakeFile = (size: number): File =>
   ({ size, arrayBuffer: vi.fn(async () => new Uint8Array([1]).buffer) }) as unknown as File;
@@ -57,7 +58,7 @@ describe('platformImageSource', () => {
 
   test('refuses a web PDF over the size ceiling without reading it', async () => {
     vi.mocked(isNative).mockReturnValue(false);
-    const big = fakeFile(LAB_PDF_MAX_BYTES + 1);
+    const big = fakeFile(DOCUMENT_SIZE_CEILING + 1);
     vi.mocked(chooseFiles).mockResolvedValue([big]);
 
     await expect(platformImageSource().pickPdf()).rejects.toMatchObject({ reason: 'too-large' });

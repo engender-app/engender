@@ -15,8 +15,10 @@ import { PdfRefusedError, type PdfRefusalReason } from './pdf-pages';
 // Adapter interfaces (seams for injection and testing)
 // ---------------------------------------------------------------------------
 
+export type OcrSource = 'gallery' | 'camera' | 'pdf';
+
 export interface OcrImageSource {
-  pickImage(source: 'gallery' | 'camera'): Promise<Uint8Array | null>;
+  pickImage(source: Exclude<OcrSource, 'pdf'>): Promise<Uint8Array | null>;
   /** A PDF the person picks for this import, as one image per page. Null
       when the picker is dismissed; throws PdfRefusedError for a file the
       import will not read. Nothing of the PDF is kept. */
@@ -94,7 +96,7 @@ interface OcrMachine {
   open(): void;
 
   /** User selects an image source. Acquires the image then runs recognition. */
-  pickSource(source: 'gallery' | 'camera' | 'pdf'): Promise<void>;
+  pickSource(source: OcrSource): Promise<void>;
 
   /** User retries. From save-failed that is the review of the rows still
       unsaved; from every other failure it is the picker. */
@@ -114,6 +116,13 @@ interface OcrMachine {
 
   /** User closes / cancels the sheet. Returns to idle. */
   close(): void;
+}
+
+/** How far through all the pages a pass is: null only while the first page is
+    still loading its language data, after which the bar never goes back. */
+function progressAcross(page: number, pages: number, fraction: number | null): number | null {
+  if (fraction === null) return page === 0 ? null : page / pages;
+  return (page + fraction) / pages;
 }
 
 export function createOcrMachine(
@@ -202,8 +211,7 @@ export function createOcrMachine(
               // Late reports from a pass the person already stopped must not
               // put the sheet back into recognizing.
               if (stale(mine) || machine.state.tag !== 'recognizing') return;
-              const across = fraction === null ? (index === 0 ? null : index / images.length) : (index + fraction) / images.length;
-              machine.state = { tag: 'recognizing', fraction: across };
+              machine.state = { tag: 'recognizing', fraction: progressAcross(index, images.length, fraction) };
             }
           })}\n`;
         }

@@ -31,7 +31,7 @@
   import { seriesComparability } from '$lib/data/labTiming';
   import { comparabilityLabels, labTimingLabel } from '$lib/data/vocabulary/labContextLabel';
   import { prefs } from '$lib/data/prefs/store.svelte';
-  import { createOcrMachine, type OcrMachineState, type OcrSaver } from '$lib/data/labs/ocr-machine';
+  import { createOcrMachine, type OcrMachineState, type OcrSaver, type OcrSource } from '$lib/data/labs/ocr-machine';
   import { ALLOWED_PREFERRED_UNITS, PREFERRED_UNIT_ANALYTES, preferredUnitForAnalyte, normalizeUnit, type PreferredUnitAnalyte } from '$lib/data/labs/units';
   import { defaultUnitForAnalyte, nextUnitAfterAnalyteChange } from '$lib/data/labs/preferred-units';
   import { platformImageSource, tesseractOcrRecognizer } from '$lib/data/labs/ocr-adapters';
@@ -398,7 +398,7 @@
      `ocrState.tag` re-runs per tick - which would tear the run down and
      start it again, re-arming the 300ms show delay each time, and a bar
      reporting faster than that would never appear at all. */
-  async function scan(source: 'gallery' | 'camera' | 'pdf') {
+  async function scan(source: OcrSource) {
     // Stoppable because this state has written nothing: it reads a picked
     // file and runs Tesseract against it. `saving`, after the review, has,
     // and gets no stop button.
@@ -847,7 +847,7 @@
     <div data-ocr-state={showRecognizing ? 'recognizing' : ocrState.tag}>
     {#if ocrState.tag === 'picking'}
       <h3>{m.labs_ocr_pick_sheet()}</h3>
-      <p class="muted small" style="margin-bottom:var(--space-4)">{m.labs_ocr_pick_intro()}</p>
+      <p class="muted small" style="margin-bottom:var(--space-4)">{m.labs_ocr_pick_intro({ pages: String(LAB_PDF_MAX_PAGES), mb: String(DOCUMENT_SIZE_CEILING / (1024 * 1024)) })}</p>
       <div class="stack-3">
         <button class="btn btn-soft" data-ocr-pick="gallery" onclick={() => scan('gallery')}>
           <span>{m.labs_ocr_pick_gallery()}</span>
