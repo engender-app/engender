@@ -130,6 +130,11 @@
     "holds": "Today's logged-at line is a link named for what it opens to the latest entry of the day, absent when nothing is logged, still a link on a return visit; the ringed face still starts a new entry"
   },
   {
+    "name": "day-step-check",
+    "tier": "dev",
+    "holds": "the day screen's previous and next controls step to the adjacent calendar day, one Back leaves the day for the screen it was opened from on a first and a return visit, and next stays focusable but inert on today"
+  },
+  {
     "name": "recovery-key-departure-check",
     "tier": "dev",
     "holds": "every way off the recovery key screen asks before the key is lost; a lock hides the key from the gate and storage and the same key comes back after unlocking, until it is acknowledged"

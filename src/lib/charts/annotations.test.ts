@@ -380,8 +380,18 @@ describe('blendPlaced: the layer travelling to a new stretch', () => {
 
   it('crossfades without moving anything when travel is off', () => {
     const half = blendPlaced(from, to, 0.5, false);
-    const kept = half.marks.filter((m: { key: string }) => m.key === 'kept');
+    const kept = half.marks.filter((m: { key: string }) => m.key.startsWith('kept'));
     expect(kept.map((m: { x: number; opacity?: number }) => [m.x, m.opacity]).sort()).toEqual([[100, 0.5], [20, 0.5]]);
+  });
+
+  it('never hands the chart two marks or bands under one key, which its keyed each rejects', () => {
+    for (const travel of [true, false]) {
+      const half = blendPlaced(from, to, 0.5, travel);
+      const marks = half.marks.map((m: { key: string }) => m.key);
+      const bands = half.bands.map((b: { key: string }) => b.key);
+      expect(new Set(marks).size, `marks, travel ${travel}`).toBe(marks.length);
+      expect(new Set(bands).size, `bands, travel ${travel}`).toBe(bands.length);
+    }
   });
 
   it('carries a mark caught mid-fade through a second blend instead of snapping it to full', () => {

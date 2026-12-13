@@ -80,15 +80,9 @@
 {/snippet}
 
 {#if entries.length > 0}
-  <!-- The bar counts the entries and leaves the date to the screen's own header, one line
-       above it (release: "1 October 2026 · 1 entry this day" under a header that already
-       said 1 October). -->
-  <DayCard
-    key={String(epochDay)}
-    role={entriesRole}
-    heading={m.entries_this_day({ count: entries.length })}
-    level={2}
-  >
+  <!-- No bar over the entries: the screen's own header already names the day, and the
+       count said nothing the rows below it did not. -->
+  <DayCard key={String(epochDay)} role={entriesRole}>
     {#each entries as e (e.id)}
       {@const presentation = entryPresentation(e)}
       <DayEntry
