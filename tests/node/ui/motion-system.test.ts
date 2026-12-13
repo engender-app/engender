@@ -309,6 +309,12 @@ const PRESS_OPT_OUTS: { file: string; count: number; reason: string }[] = [
       "a diverging row is the width of its card and fills with a wash instead, the same shape BarRows' opt-out above is for (ticket 20)"
   },
   {
+    file: 'src/lib/components/kit/OrderedStrip.svelte',
+    count: 1,
+    reason:
+      'a mood segment is part of a bar the width of its card and answers a press with a deeper wash instead; scaling it would walk its edges off the track'
+  },
+  {
     file: 'src/lib/components/kit/PairedDots.svelte',
     count: 1,
     reason:

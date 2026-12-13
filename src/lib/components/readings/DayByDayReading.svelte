@@ -7,6 +7,7 @@
      bucket must be named as a week. Bucket both scales separately, then
      align the second to the first scale's positions because the chart
      places points by index. */
+  import { goto } from '$app/navigation';
   import { m } from '$lib/paraglide/messages';
   import { fmtDay } from '$lib/data/dates';
   import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
@@ -173,6 +174,30 @@
   );
   let compareRole = $derived(roleAt(activeFlag.roles, CHART_ROLE + 1));
 
+  /* Where a position leads: the day it is, at the day grain, and at a coarser grain the latest
+     day in its week or month that carries a reading (a week is not a day, and the readout
+     names the day it opens). Null for a position the shown scale has no reading in. */
+  let plotXs = $derived(aligned ? aligned.map((row) => row.x) : plotted.points.map((p) => p.x));
+  const openDayAt = (index: number): number | null => {
+    const x = plotXs[index];
+    if (x === undefined) return null;
+    const end = (plotXs[index + 1] ?? to + 1) - 1;
+    let latest: number | null = null;
+    for (const day of shownByDay.keys()) if (day >= x && day <= end && (latest === null || day > latest)) latest = day;
+    return latest;
+  };
+  const openLabel = (index: number): string | null => {
+    const day = openDayAt(index);
+    if (day === null) return null;
+    return plotted.grain === 'day'
+      ? m.chart_open_day()
+      : m.chart_open_day_named({ day: fmtDay(day, { weekday: 'short', day: 'numeric', month: 'short' }) });
+  };
+  const openDay = (index: number) => {
+    const day = openDayAt(index);
+    if (day !== null) void goto(`/day/${day}`);
+  };
+
   const GRAIN_SPAN: Record<Grain, number> = { day: 0, week: 6, month: 27 };
   const grainLabel = (grain: Grain) => (point: { x: number }) => {
     const short = { day: 'numeric', month: 'short' } as const;
@@ -262,6 +287,8 @@
         scrubLabel={grainLabel(plotted.grain)}
         annotations={annotationsQuery.rows}
         ariaLabel={valuesLabel}
+        onOpen={openDay}
+        {openLabel}
       />
       {#if compared && !comparedHasReadings}
         <p class="reading-note">{m.stats_compare_empty()}</p>
