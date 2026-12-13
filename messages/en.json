@@ -2055,6 +2055,8 @@
   "provider_name_placeholder": "Dr Nowak, a clinic",
   "provider_new_sheet": "Someone new",
   "provider_private": "Kept in this journal and its backups. Never shared.",
+  "provider_suggestions_announce_one": "{{count}} suggestion",
+  "provider_suggestions_announce_other": "{{count}} suggestions",
   "quick_add_failed": "Couldn't save that.",
   "quick_add_title": "Quick add",
   "quick_add_yesterday": "Yesterday",

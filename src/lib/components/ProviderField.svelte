@@ -7,6 +7,8 @@
   import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
   import { flip } from 'svelte/animate';
   import { journalTextAutocomplete } from '$lib/platform';
+  import { m } from '$lib/paraglide/messages';
+  import { announce } from '$lib/stores/announcer.svelte';
   import { liveList } from '$lib/data/live/journal.svelte';
   import { suggestProviders } from '$lib/data/providerSuggest';
   import Field from './kit/Field.svelte';
@@ -23,6 +25,15 @@
   let offered = $derived(
     suggestProviders(providersQuery.rows.map((provider) => provider.name), value)
   );
+
+  /* A screen reader is told when suggestions open or their number changes, and nothing when
+     they close; focus stays in the field. */
+  let announced = 0;
+  $effect(() => {
+    const count = offered.length;
+    if (count && count !== announced) announce(m.provider_suggestions_announce({ count }));
+    announced = count;
+  });
 
   const chipTravel = (_distance?: number) => (isReducedMotion() ? 0 : motionDuration('--dur-fast'));
   /* Reduced motion keeps a crossfade rather than a cut: the row and its chips fade, nothing travels. */

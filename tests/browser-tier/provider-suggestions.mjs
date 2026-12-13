@@ -41,6 +41,10 @@ try {
     const name = await chip.first().getAttribute('data-provider-suggestion');
     assert.ok(/psycholo/i.test(name ?? ''), `${route}: offered ${name}`);
 
+    // A screen reader hears that one suggestion is offered, and focus has not moved.
+    await page.waitForFunction(() => document.querySelector('[data-announce]')?.textContent?.trim() === '1 suggestion');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), input.slice(1), `${route}: the announcement leaves focus in the field`);
+
     // The keyboard reaches the chip straight after the field, and Enter fills it.
     await page.locator(input).focus();
     await page.keyboard.press('Tab');
