@@ -36,7 +36,7 @@ export function wasmDir() {
 /** False when dir holds no finished build; throws when it holds one that has
     changed since: a file added, missing or altered against its SHA256SUMS.
     @param {string} dir */
-function hasVerifiedBuild(dir) {
+export function hasVerifiedBuild(dir) {
   const sums = join(dir, 'SHA256SUMS');
   if (!existsSync(sums)) return false;
   const listed = new Map(readFileSync(sums, 'utf8').trim().split('\n').map((line) => {
