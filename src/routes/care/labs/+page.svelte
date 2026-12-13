@@ -36,6 +36,7 @@
   import { defaultUnitForAnalyte, nextUnitAfterAnalyteChange } from '$lib/data/labs/preferred-units';
   import { platformImageSource, tesseractOcrRecognizer } from '$lib/data/labs/ocr-adapters';
   import { DOCUMENT_SIZE_CEILING } from '$lib/data/documents/limits';
+  import { cachePdfRenderer } from '$lib/data/documents/pdf';
   import { LAB_PDF_MAX_PAGES } from '$lib/data/labs/pdf-pages';
   import { journalTextAutocomplete } from '$lib/platform';
   import {
@@ -469,6 +470,7 @@
   );
 
   function openOcrImport() {
+    cachePdfRenderer();
     ocr.open();
   }
 
