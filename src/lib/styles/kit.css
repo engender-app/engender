@@ -507,26 +507,8 @@ html[data-a11y-motion='reduce'] .kit-check-mark {
   border-top: 1px solid var(--hairline);
 }
 
-/* A card with no day: a day's own screen, whose header already names the day
-   and whose bar counts its entries (DayRecords.svelte). --bg ink on --text
-   with no edge (rule 4); palette-contrast.test.ts checks 4.5:1 at 13px in
-   all palettes and themes. */
-.kit-day:not(.is-gutter) > .kit-day-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  /* None of these four has a token, so they stay as drawn: 11px and 15px
-     are off the spacing scale, 13px falls between --text-xs and --text-sm
-     (and the 4.5:1 test above is held at exactly this size), and the app
-     has no letter-spacing scale. */
-  padding: 11px 15px;
-  background: var(--text);
-  color: var(--bg);
-  border-radius: var(--r-block);
-  font-size: 0.8125rem;
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.02em;
-}
+/* A card with no day: a day's own screen, whose header already names the day, so the card
+   is its entries. */
 .kit-day:not(.is-gutter) > .kit-day-body {
   padding: var(--space-3) var(--space-1);
 }

@@ -937,8 +937,6 @@
   "empty_log_title": "Nothing logged yet",
   "encrypting": "Encrypting…",
   "end_date_label": "End date",
-  "entries_this_day_one": "{{count}} entry this day",
-  "entries_this_day_other": "{{count}} entries this day",
   "entry": "Entry",
   "entry_chip_video": "Video",
   "entry_chip_voice": "Voice",

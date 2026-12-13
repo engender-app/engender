@@ -313,15 +313,6 @@ export async function directionContracts(): Promise<Result[]> {
     if (spreads.length) throw new Error(`tops against the hour's, + is lower: ${spreads.join(', ')}`);
     return true;
   });
-  await check('Day date bar uses page-on-ink with no edge', () => {
-    const bar = node(target, '.kit-day:not(.is-gutter) .kit-day-bar');
-    const s = getComputedStyle(bar);
-    return (
-      s.backgroundColor === resolved(bar, 'var(--text)') &&
-      s.color === resolved(bar, 'var(--bg)') &&
-      s.borderTopWidth === '0px'
-    );
-  });
   await check('Notice mark is 40px ink square with six-pixel corners', () => {
     const mark = node(target, '.kit-notice-ico');
     const s = getComputedStyle(mark);
