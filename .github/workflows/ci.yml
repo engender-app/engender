@@ -101,7 +101,10 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version-file: .nvmrc
+      # Fork pull requests only warn; see isForkPullRequest in the script.
       - run: node scripts/screenshots.mjs --check
+        env:
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
 
   # SQLite, the Tesseract core, pdf.js's OpenJPEG decoder and hash-wasm,
   # built from source with Debian's Emscripten and clang (wasm/build.sh) in

@@ -1,7 +1,8 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   SCREENSHOT_INPUTS,
@@ -93,6 +94,79 @@ describe('screenshots.lock', () => {
   });
 });
 
+describe('node scripts/screenshots.mjs --check', () => {
+  const script = fileURLToPath(new URL('../../../scripts/screenshots.mjs', import.meta.url));
+
+  /** A repo whose lock was written, then one catalogue string changed. */
+  function staleRepo() {
+    freshRepo();
+    commit({ 'messages/en.json': '{"a":"one"}' });
+    writeFileSync(join(repo, 'screenshots.lock'), formatLock(inputDigests(repo)));
+    commit({});
+    commit({ 'messages/en.json': '{"a":"two"}' });
+  }
+
+  /** Runs the check with the event context CI passes in and nothing else of the runner's env. */
+  function check(env: Record<string, string>) {
+    const summary = `${repo}-summary.md`;
+    const run = spawnSync('node', [script, '--check'], {
+      cwd: repo,
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH ?? '', GITHUB_REPOSITORY: 'engender-app/engender', GITHUB_STEP_SUMMARY: summary, ...env }
+    });
+    let summaryText = '';
+    try {
+      summaryText = readFileSync(summary, 'utf8');
+      rmSync(summary);
+    } catch {
+      /* no summary written */
+    }
+    return { status: run.status, out: run.stdout + run.stderr, summary: summaryText };
+  }
+
+  it('passes when the shots are fresh', () => {
+    freshRepo();
+    writeFileSync(join(repo, 'screenshots.lock'), formatLock(inputDigests(repo)));
+    expect(check({ GITHUB_EVENT_NAME: 'push' }).status).toBe(0);
+  });
+
+  it('warns and passes on a pull request from a fork', () => {
+    staleRepo();
+    const run = check({ GITHUB_EVENT_NAME: 'pull_request', PR_HEAD_REPO: 'someone/engender' });
+    expect(run.status).toBe(0);
+    expect(run.out).toMatch(/^::warning .*::/m);
+    expect(run.out).toContain('messages/en.json');
+    expect(run.summary).toContain('messages/en.json');
+  });
+
+  it('fails on a pull request from this repository', () => {
+    staleRepo();
+    expect(check({ GITHUB_EVENT_NAME: 'pull_request', PR_HEAD_REPO: 'engender-app/engender' }).status).toBe(1);
+  });
+
+  it('fails on a push to main', () => {
+    staleRepo();
+    expect(check({ GITHUB_EVENT_NAME: 'push', PR_HEAD_REPO: '' }).status).toBe(1);
+  });
+
+  it('fails on a release, which runs the check as a called workflow', () => {
+    staleRepo();
+    for (const event of ['workflow_dispatch', 'push', 'release']) {
+      expect(check({ GITHUB_EVENT_NAME: event }).status, event).toBe(1);
+    }
+  });
+
+  it('fails when the pull request names no head repository', () => {
+    staleRepo();
+    expect(check({ GITHUB_EVENT_NAME: 'pull_request', PR_HEAD_REPO: '' }).status).toBe(1);
+  });
+
+  it('fails off CI, where there is no event', () => {
+    staleRepo();
+    expect(check({}).status).toBe(1);
+  });
+});
+
 describe('the Checks workflow', () => {
   const ci = readFileSync(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const jobs = Object.fromEntries(
@@ -101,6 +175,7 @@ describe('the Checks workflow', () => {
 
   it('checks the lock before anything else', () => {
     expect(jobs.screenshots).toContain('node scripts/screenshots.mjs --check');
+    expect(jobs.screenshots).toContain('PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}');
     expect(jobs.wasm).toMatch(/^    needs: screenshots$/m);
     for (const name of ['node', 'android', 'browser', 'guards', 'benchmark']) {
       expect(jobs[name], name).toMatch(/^    needs: \[screenshots, wasm, verified\]$/m);
