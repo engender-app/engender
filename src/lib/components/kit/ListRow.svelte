@@ -214,6 +214,18 @@
   <div class="kit-row is-split" data-list-row={key} {...rest}>
     {#if href}
       <a class="kit-row-main" data-row-main={key} data-no-press {href} {onclick}>{@render body()}</a>
+    {:else if isCheckbox}
+      <!-- A tick with a control of its own beside it: the main half is the
+           checkbox, the action is the way into what the tick leaves out. -->
+      <button
+        type="button"
+        class="kit-row-main"
+        role="checkbox"
+        aria-checked={checked}
+        data-row-main={key}
+        data-no-press
+        {onclick}>{@render body()}</button
+      >
     {:else}
       <button type="button" class="kit-row-main" data-row-main={key} data-no-press {onclick}
         >{@render body()}</button

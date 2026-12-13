@@ -40,6 +40,11 @@
     "holds": "the dilation schedule's edit action, keyboard editor and its empty and deleted states"
   },
   {
+    "name": "dilation-session-tick",
+    "tier": "dev",
+    "holds": "a dilation session row ticks in one tap with an undo, announces its state as a checkbox, takes a ticked row back with an undo that restores its note, and keeps a separate note control, on a cold load and on a return visit"
+  },
+  {
     "name": "letters-ready-jump",
     "tier": "dev",
     "holds": "the ready-letters count and the jump above the waiting list"

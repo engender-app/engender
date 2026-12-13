@@ -6,6 +6,7 @@
     "dose-amount-check": "Provisional 60-second estimate pending hosted measurement",
     "neighbour-links-check": "Provisional 60-second estimate pending hosted measurement; two local Chromium runs of about 50 seconds on 2026-12-12",
     "margin-note-dismissal-check": "Provisional 60-second estimate pending hosted measurement",
+    "dilation-session-tick": "Provisional 30-second estimate pending hosted measurement; one local Chromium run of 7 seconds on 2026-12-13",
     "range-editors-check": "Provisional 120-second estimate pending hosted measurement; EN/PL Chromium proof on 2026-10-15",
     "accessible-names-check": "Provisional 60-second estimate pending hosted measurement; EN/PL Chromium proof on 2026-10-15",
     "hosted": {
@@ -70,6 +71,7 @@
     "blind-edge-padding-check": 3.49,
     "gate-flag-check": 120,
     "dilation-schedule-action": 15.38,
+    "dilation-session-tick": 30,
     "letters-ready-jump": 15.87,
     "body-map-selected-context": 18.99,
     "body-map-figure-yank": 12.37,

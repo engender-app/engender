@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { realpathSync } from 'node:fs';
+import { createServer } from 'vite';
+import { launchChromium, settlePage } from '../browser-harness.mjs';
+
+const server = await createServer({ server: { port: 0, fs: { allow: [process.cwd(), realpathSync('node_modules')] } } });
+await server.listen();
+const base = server.resolvedUrls.local[0].replace(/\/$/, '');
+const browser = await launchChromium();
+const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+page.setDefaultTimeout(10000);
+
+const sessions = () =>
+  page.evaluate(async () => {
+    const { journal } = await import('/src/lib/data/live/journal.svelte.ts');
+    return (await journal.taper.getSessions()).map((s) => ({ epochDay: s.epochDay, note: s.note }));
+  });
+const undo = async () => {
+  await page.locator('[data-toast] [data-toast-action]').click();
+};
+const todayMain = page.locator('[data-row-main="dilation-today"]');
+const todayNote = page.locator('[data-row-action="dilation-today"]');
+
+try {
+  await settlePage(page, base, '/health/dilation', 'light');
+  const today = await page.evaluate(async () => {
+    const { journal } = await import('/src/lib/data/live/journal.svelte.ts');
+    const { todayEpochDay } = await import('/src/lib/data/epochDay.ts');
+    const day = todayEpochDay();
+    const procedureId = await journal.procedures.upsertProcedure({
+      name: 'Tick test',
+      surgeryEpochDay: day - 10,
+      kind: 'vaginoplasty'
+    });
+    await journal.taper.upsertTaper({ procedureId, startEpochDay: day - 3, stages: [{ everyNDays: 1, days: 30 }] });
+    return day;
+  });
+  await page.goto(`${base}/health/dilation`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('[data-app-root][data-boot="ready"]', { timeout: 60000 });
+
+  // One tap logs today's session, says so, and offers undo; no sheet opens.
+  await todayMain.waitFor();
+  assert.equal(await todayMain.getAttribute('aria-checked'), 'false', 'an open session is announced as not done');
+  await todayMain.click();
+  await page.locator('[data-toast][data-toast-kind="saved"]').waitFor();
+  assert.deepEqual(await sessions(), [{ epochDay: today, note: '' }], 'one tap writes one session');
+  await page.waitForFunction(() => document.querySelector('[data-row-main="dilation-today"]')?.getAttribute('aria-checked') === 'true');
+  assert.equal(await page.locator('[data-sheet]').count(), 0, 'the tap opens no sheet');
+
+  // Undo clears it.
+  await undo();
+  await page.waitForFunction(() => document.querySelector('[data-row-main="dilation-today"]')?.getAttribute('aria-checked') === 'false');
+  assert.deepEqual(await sessions(), [], 'undo removes the session');
+
+  // The note control still reaches the note and saves it as a done session.
+  await todayNote.click();
+  await page.locator('input[name="dilation-session-note"]').fill('went fine');
+  await page.locator('[data-save-dilation-session]').click();
+  await page.waitForFunction(() => document.querySelector('[data-row-main="dilation-today"]')?.getAttribute('aria-checked') === 'true');
+  assert.deepEqual(await sessions(), [{ epochDay: today, note: 'went fine' }], 'the note control saves a session with its note');
+
+  // Tapping a done row takes it back, with undo that restores note and all.
+  await todayMain.click();
+  await page.waitForFunction(() => document.querySelector('[data-row-main="dilation-today"]')?.getAttribute('aria-checked') === 'false');
+  assert.deepEqual(await sessions(), [], 'tapping a done row clears it');
+  await undo();
+  await page.waitForFunction(() => document.querySelector('[data-row-main="dilation-today"]')?.getAttribute('aria-checked') === 'true');
+  assert.deepEqual(await sessions(), [{ epochDay: today, note: 'went fine' }], 'undo puts the note back');
+
+  // A past day's row ticks that day, and the screen answers the same on a return visit.
+  const past = page.locator(`[data-row-main="${today - 1}"]`);
+  await past.click();
+  await page.waitForFunction((d) => document.querySelector(`[data-row-main="${d}"]`)?.getAttribute('aria-checked') === 'true', today - 1);
+  // Leaving by the screen's own back link and coming back through the router, without a reload, keeps the ticks.
+  await page.locator('a[href="/health/surgery"]').first().click();
+  await page.waitForFunction(() => location.pathname === '/health/surgery');
+  await page.evaluate(() => {
+    const a = document.createElement('a');
+    a.href = '/health/dilation';
+    a.dataset.probeReturn = '';
+    document.body.append(a);
+    a.click();
+    a.remove();
+  });
+  await page.waitForFunction(() => location.pathname === '/health/dilation');
+  await page.waitForFunction((d) => document.querySelector(`[data-row-main="${d}"]`)?.getAttribute('aria-checked') === 'true', today - 1);
+  await page.waitForFunction(() => document.querySelector('[data-row-main="dilation-today"]')?.getAttribute('aria-checked') === 'true');
+
+  // A cold load reads the same.
+  await page.goto(`${base}/health/dilation`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('[data-app-root][data-boot="ready"]', { timeout: 60000 });
+  await page.waitForFunction((d) => document.querySelector(`[data-row-main="${d}"]`)?.getAttribute('aria-checked') === 'true', today - 1);
+  console.log('PASS: a dilation session ticks in one tap, undoes, keeps its note control, and says its state');
+} finally {
+  await browser.close();
+  await server.close();
+}
