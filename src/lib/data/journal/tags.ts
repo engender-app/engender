@@ -23,6 +23,9 @@ export interface TagsArea {
   /** The whole order at once (F17 wants a drag, and a per-click mutation
       cannot express one). `orderedIds` must permute the group's tags. */
   reorder(groupKey: string, orderedIds: string[]): Promise<void>;
+  /** The tags on the latest entries, newest first, each once, at most `limit`. Trashed
+      entries do not count; hidden tags do, and the picker leaves them out. */
+  recentTagIds(limit: number): Promise<string[]>;
 }
 
 /* A type alias, not an interface: the driver's row generic is constrained
@@ -177,6 +180,22 @@ export function makeTagsArea(driver: SqliteDriver): TagsArea {
         await driver.run('DELETE FROM entry_tag WHERE tag_id = ?', [row.id]);
         await driver.run('DELETE FROM tag WHERE id = ?', [row.id]);
       });
+    },
+
+    async recentTagIds(limit) {
+      /* Within one entry, tags take the picker's own order: group, then place in it. */
+      const rows = await driver.query<TagRow & { last: number }>(
+        `SELECT t.id, t.uuid, t.key, t.label, t.hidden, t.icon, t.group_id, MAX(e.timestamp) AS last
+         FROM entry_tag et
+         JOIN entry e ON e.id = et.entry_id AND e.trashed_at IS NULL
+         JOIN tag t ON t.id = et.tag_id
+         JOIN tag_group g ON g.id = t.group_id
+         GROUP BY t.id
+         ORDER BY last DESC, g.order_index, g.id, t.order_index, t.id
+         LIMIT ?`,
+        [limit]
+      );
+      return rows.map((row) => domainIdOf(row, 'tag'));
     },
 
     async reorder(groupKey, orderedIds) {

@@ -335,7 +335,8 @@ const OPERATIONS: { [Area in keyof Omit<Journal, JournalWideOperation>]: Classif
       // reads change even though no entry row was touched.
       deleteTag: ['tag', 'entry']
     },
-    reads: { getTagGroups: ['tag'] }
+    // Recent tags join the entries that carry them, so an entry write reorders them.
+    reads: { getTagGroups: ['tag'], recentTagIds: ['tag', 'entry'] }
   }),
   presentations: classify<Journal['presentations']>()({
     writes: {

@@ -1225,6 +1225,46 @@ describe('tier 3, a box resizing under its own content', () => {
     }
   });
 
+  /* A list narrowing inside the box pins its leaving chips out of the flow where they stood
+     while they fade (the tag picker's find). scrollHeight counts them, so the travel toward
+     the shorter list turned round toward the old height and then cut to the real one when
+     they went. The children still in the flow are the content. */
+  it('does not grow toward children pinned out of the flow while they fade', async () => {
+    stubDocument(false);
+    const { node, calls, setHeight, setContent, trigger, finish, restore } = resizingNode(500);
+    const g = globalThis as Record<string, unknown>;
+    const priorStyle = g.getComputedStyle;
+    g.getComputedStyle = (el: { pinned?: boolean }) => ({
+      position: el.pinned ? 'absolute' : 'static',
+      marginBottom: '0',
+      paddingBottom: '0',
+      getPropertyValue: () => ''
+    });
+    const inFlow = { offsetParent: node, offsetTop: 0, offsetHeight: 290 };
+    const leaving = { pinned: true, offsetParent: node, offsetTop: 400, offsetHeight: 40 };
+    Object.assign(node, { offsetTop: 0, clientTop: 0, children: [inFlow, leaving] });
+    try {
+      resize(node);
+      setHeight(290);
+      trigger();
+      expect(calls).toEqual([[500, 290]]);
+
+      // Mid-travel, held at 420: scrollHeight reaches the leaving chip at 440.
+      setHeight(420);
+      setContent(440);
+      trigger();
+      expect(calls).toHaveLength(1);
+
+      setContent(undefined);
+      setHeight(290);
+      await finish();
+      expect(calls).toHaveLength(1);
+    } finally {
+      g.getComputedStyle = priorStyle;
+      restore();
+    }
+  });
+
   /* Under a CSS zoom getBoundingClientRect reads in zoomed pixels while the
      height keyframes are layout pixels. A retarget that started from the
      zoomed height held the box at twice its height, which outgrew the travel

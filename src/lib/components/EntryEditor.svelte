@@ -1675,6 +1675,7 @@
   {#snippet tagPicker()}
     <TagPicker
       emotionFamilies
+      find
       groups={vocabulary.visibleTagGroups}
       selected={entryDraft.tags}
       onChange={(next) => entryDraft.setTags(next)}

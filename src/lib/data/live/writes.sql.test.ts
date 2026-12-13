@@ -900,6 +900,7 @@ beforeAll(async () => {
   await driveRead('entries', 'countDistinctDays', () => journal.entries.countDistinctDays());
   await driveRead('entries', 'entriesBetween', () => journal.entries.entriesBetween(19000, 21000));
   await driveRead('tags', 'getTagGroups', () => journal.tags.getTagGroups());
+  await driveRead('tags', 'recentTagIds', () => journal.tags.recentTagIds(12));
   await driveRead('presentations', 'getPresentations', () => journal.presentations.getPresentations());
   await driveRead('bodyRegions', 'getBodyRegions', () => journal.bodyRegions.getBodyRegions());
   await driveRead('dimensions', 'getDimensions', () => journal.dimensions.getDimensions());
