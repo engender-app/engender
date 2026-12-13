@@ -203,7 +203,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   else if (command === 'pack' && args[0]) pack(args[0]);
   else if (command === 'fetch') {
     const at = args.indexOf('--release');
-    const { fetchWasm } = await import('./wasm-fetch.mjs');
-    await fetchWasm({ release: at === -1 ? undefined : args[at + 1], mirror: process.env.ENGENDER_WASM_MIRROR });
+    // Not awaited at the top level: wasm-fetch.mjs imports this module, and a
+    // module waiting on its importer's evaluation never settles.
+    import('./wasm-fetch.mjs')
+      .then(({ fetchWasm }) => fetchWasm({ release: at === -1 ? undefined : args[at + 1], mirror: process.env.ENGENDER_WASM_MIRROR }))
+      .catch((error) => { console.error(error.message); process.exit(1); });
   } else throw new Error('usage: node scripts/wasm.mjs build [--native] | fetch [--release <version>] | pack <directory>');
 }
