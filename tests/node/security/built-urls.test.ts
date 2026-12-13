@@ -21,6 +21,14 @@ test('websocket, ftp and protocol-relative addresses are reported', () => {
   expect(disallowedUrls('a{background:url(//evil.test/x.png)}')).toEqual(['//evil.test/x.png']);
 });
 
+test('a comfort list link template is allowed only behind its own scheme test', () => {
+  expect(disallowedUrls('function W(s){return/^https?:/i.test(s)?s:`https://${s}`}')).toEqual([]);
+  expect(disallowedUrls('function W(s,t){return/^https?:/i.test(t)?s:`https://${s}`}')).toEqual(['https://${s}']);
+  expect(disallowedUrls('function W(s){return`https://${s}`}')).toEqual(['https://${s}']);
+  expect(disallowedUrls('function W(s){return/^https?:/i.test(s)?s:`https://${s}/x`}')).toEqual(['https://${s}/x']);
+  expect(disallowedUrls('function W(s){return/^https?:/i.test(s)?s:`http://${s}`}')).toEqual(['http://${s}']);
+});
+
 test('a template URL is reported, except the one pdf.js shape', () => {
   expect(disallowedUrls('fetch(`https://${"evil.example"}/x`)')).toEqual(['https://${']);
   expect(disallowedUrls('fetch(`https://${h}.evil.example/x`)')).toEqual(['https://${h}.evil.example/x']);

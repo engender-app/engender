@@ -1,5 +1,7 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import { reopeningReturnTo } from '$lib/navigation/sourceRecord';
   import SourceRecordHandoff from '$lib/components/SourceRecordHandoff.svelte';
   import HrtStartRow from '$lib/components/HrtStartRow.svelte';
   import { hrtStart } from '$lib/data/personalEffectWindow';
@@ -59,6 +61,8 @@
 
   /* The clinician summary links an episode across a hash - read once, the same "one visit to one screen" rule
      BatchedList's own `path` follows. */
+  /* Opened from a lab result: the arrow goes back to that result's sheet. */
+  let reopenTo = $derived(reopeningReturnTo(page.url));
   let sourceId = $derived(page.url.searchParams.get('episode'));
   let sourceEpisode = $derived(episodes.find((episode) => episode.id === sourceId));
   let deepLinkedEpisodeId = $derived(sourceId ?? hashRowId(page.url.hash));
@@ -98,7 +102,7 @@
 {/snippet}
 
 <div class="screen">
-  <ScreenHeader title={m.regimen()} back="/care">
+  <ScreenHeader title={m.regimen()} back={reopenTo ? () => void goto(reopenTo) : '/care'}>
     {#snippet actions()}
       <button class="icon-btn press" data-add aria-label={m.add_a_regimen_episode()} onclick={() => (templatePicker = true)}>
         <Icon name="plus" size={22} />

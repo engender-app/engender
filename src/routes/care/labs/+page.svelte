@@ -18,7 +18,8 @@
   import { page } from '$app/state';
   import { m } from '$lib/paraglide/messages';
   import { hashRowId, scrollToHash } from '$lib/navigation/scroll-region';
-  import { careLaneReturnHref } from '$lib/navigation/sourceRecord';
+  import { careLaneReturnHref, withSourceReturn } from '$lib/navigation/sourceRecord';
+  import { activeEpisodesAt } from '$lib/data/regimenEpisode';
   import { replaceRoute } from '$lib/navigation/smart-back';
   import SourceRecordHandoff from '$lib/components/SourceRecordHandoff.svelte';
   import DatePicker from '$lib/components/DatePicker.svelte';
@@ -42,7 +43,7 @@
   import { toast } from '$lib/stores/toasts.svelte';
   import { writer } from '$lib/stores/attempt.svelte';
   import { intlLocale, fmtAmountText, fmtDay, fmtRangeEnds } from '$lib/data/dates';
-  import { todayEpochDay, epochDayFromDateInputValueOrToday, dateInputValueFromEpochDay } from '$lib/data/epochDay';
+  import { todayEpochDay, epochDayFromDateInputValueOrToday, dateInputValueFromEpochDay, startOfDayTimestamp } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import type { LabResult } from '$lib/data/types';
   import Icon from '$lib/components/Icon.svelte';
@@ -56,6 +57,7 @@
   import ChartEmpty from '$lib/components/kit/ChartEmpty.svelte';
   import Field from '$lib/components/kit/Field.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
+  import ListRow from '$lib/components/kit/ListRow.svelte';
   import Notice from '$lib/components/kit/Notice.svelte';
   import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
   import CostField from '$lib/components/CostField.svelte';
@@ -63,7 +65,7 @@
   import { deviceDefaultCurrency } from '$lib/data/cost';
   import { costLine } from '$lib/data/vocabulary/costLabel';
   import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { collapse, disclose } from '$lib/motion/reveal';
+  import { collapse, disclose, discloseSoft } from '$lib/motion/reveal';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
   import ReadGate from '$lib/components/kit/ReadGate.svelte';
@@ -113,9 +115,12 @@
   function openLinkedLab() {
     if (!deepLinkedLab) return;
     analyte = deepLinkedLab.analyte;
+    const reopen = page.url.searchParams.has('open');
+    if (reopen) record.openEditor(deepLinkedLab);
     if (page.url.searchParams.has('lab')) {
       const url = new URL(page.url);
       url.searchParams.delete('lab');
+      url.searchParams.delete('open');
       void replaceRoute(url, { noScroll: true, keepFocus: true });
     }
   }
@@ -445,6 +450,27 @@ Unit likewise: a set preferred unit wins, then the
     prefs.preferredLabUnits = next;
   }
 
+  /* The regimen that was running on the day a stored result was drawn, for the row in its
+     sheet. One episode: the HRT one when several ran together, since a hormone level is
+     read against it. The link arrives with the sheet's own content, so the read is the
+     screen's, not the sheet's. */
+  let episodesQuery = liveList((j) => j.regimen.getEpisodes());
+  function regimenOf(id: string | undefined): { id: string; drug: string } | null {
+    const day = id ? results.find((r) => r.id === id)?.epochDay : undefined;
+    if (day === undefined) return null;
+    const running = activeEpisodesAt(episodesQuery.rows, startOfDayTimestamp(day));
+    const episode = running.find((e) => e.drugClass === 'hrt') ?? running[0];
+    return episode ? { id: episode.id, drug: episode.drug } : null;
+  }
+  /* Back from the regimen lands on this analyte and this row, through the deep link above. */
+  function regimenHref(episodeId: string, labId: string): string {
+    const here = new URL(page.url);
+    here.hash = '';
+    here.searchParams.set('lab', labId);
+    here.searchParams.set('open', '1');
+    return withSourceReturn(`/care/regimen#${episodeId}`, here);
+  }
+
   /** What the analyte select is set to, spelled out: the custom option
       carries its name in a field of its own. */
   const analyteOf = (draft: LabDraft) => (draft.analyte === 'custom' ? draft.customAnalyte : draft.analyte);
@@ -729,6 +755,23 @@ Unit likewise: a set preferred unit wins, then the
             {/if}
           {/if}
         </div>
+      {/if}
+      {#if editor.id}
+        {@const regimen = regimenOf(editor.id)}
+        {#if regimen}
+          <div class="disclosed" transition:discloseSoft>
+            <ListCard role={roleAt(activeFlag.roles, SECTION_ROLE.results)}>
+              <ListRow
+                key="lab-regimen"
+                data-lab-regimen-link
+                icon="pill"
+                title={regimen.drug}
+                subtitle={m.labs_regimen_that_day()}
+                href={regimenHref(regimen.id, editor.id)}
+              />
+            </ListCard>
+          </div>
+        {/if}
       {/if}
     {/snippet}
     {#snippet extraActions(editor)}

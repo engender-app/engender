@@ -1,12 +1,22 @@
+/** Screens that send a person to a neighbouring record and can be returned to. */
+const SOURCE_RETURN_PATHS = new Set(['/media/photos', '/transition/milestones', '/care/labs', '/transition/roadmap']);
+
 /** Only journal surfaces that originate source links can be return targets. */
 export function sourceReturnTo(url: URL): string | null {
   const value = url.searchParams.get('returnTo');
   if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return null;
   const target = new URL(value, url.origin);
   if (target.origin !== url.origin) return null;
-  if (target.pathname !== '/media/photos' && target.pathname !== '/transition/milestones'
-    && !/^\/media\/documents\/[^/]+$/.test(target.pathname)) return null;
+  if (!SOURCE_RETURN_PATHS.has(target.pathname) && !/^\/media\/documents\/[^/]+$/.test(target.pathname)) return null;
   return target.pathname + target.search + target.hash;
+}
+
+/** A return target whose screen reopens what the person had open (a lab result's sheet, a
+    goal's sheet) from its own address, so going back means going there, not one step back in
+    history. */
+export function reopeningReturnTo(url: URL): string | null {
+  const target = sourceReturnTo(url);
+  return target && /^\/(care\/labs|transition\/roadmap)(\?|$)/.test(target) ? target : null;
 }
 
 /** The list an entry was opened from (Calendar, Search, a day, On this day,

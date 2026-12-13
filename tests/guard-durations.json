@@ -8,6 +8,7 @@
     "tag-picker-find-check": "Provisional 60-second estimate pending hosted measurement",
     "today-logged-link-check": "Provisional 30-second estimate pending hosted measurement",
     "day-step-check": "Provisional 60-second estimate pending hosted measurement",
+    "neighbour-links-check": "Provisional 60-second estimate pending hosted measurement; two local Chromium runs of about 50 seconds on 2026-12-12",
     "margin-note-dismissal-check": "Provisional 60-second estimate pending hosted measurement",
     "range-editors-check": "Provisional 120-second estimate pending hosted measurement; EN/PL Chromium proof on 2026-10-15",
     "accessible-names-check": "Provisional 60-second estimate pending hosted measurement; EN/PL Chromium proof on 2026-10-15",
@@ -187,6 +188,7 @@
     "restore-preferences-check": 70,
     "search-return-privacy": 6,
     "reset-restart-check": 403,
+    "neighbour-links-check": 60,
     "unlock-opening-check": 48
   },
   "attempts": {

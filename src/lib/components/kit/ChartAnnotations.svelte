@@ -96,7 +96,7 @@
 
 <g class="kit-annotations" aria-hidden="true">
   {#each placed.bands as band (band.key)}
-    <rect class="kit-annotation-band" x={band.x1} y="0" width={Math.max(band.x2 - band.x1, 1)} {height} />
+    <rect class="kit-annotation-band" data-annotation-band={band.key} x={band.x1} y="0" width={Math.max(band.x2 - band.x1, 1)} {height} opacity={band.opacity} />
     {#each band.edges as edge (edge.annotation.id)}
       <line
         class="kit-annotation-edge"
@@ -105,6 +105,7 @@
         x2={edge.x}
         y1="0"
         y2={foot}
+        opacity={edge.opacity}
       />
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <!-- No role, and no keyboard equivalent either: the whole layer is
@@ -127,11 +128,13 @@
   {#each placed.marks as mark (mark.key)}
     <line
       class="kit-annotation-mark"
+      data-annotation-mark={mark.key}
       class:is-hovered={hovered === mark.key}
       x1={mark.x}
       x2={mark.x}
       y1={height}
       y2={head}
+      opacity={mark.opacity}
     />
     {#if mark.annotations.length > 1}
       <line
@@ -141,6 +144,7 @@
         x2={mark.x + DOUBLE_GAP}
         y1={height}
         y2={head + DOUBLE_GAP}
+        opacity={mark.opacity}
       />
     {/if}
     <!-- svelte-ignore a11y_no_static_element_interactions -->

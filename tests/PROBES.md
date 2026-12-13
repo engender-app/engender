@@ -702,6 +702,7 @@ To run one on its own, use
 | `device-bound-cleanup-check` | a failed PIN removal says it is incomplete and keeps retry available, a retry removes the old key material, and a cold PIN boot removes a surveyed leftover after a successful unlock |
 | `pin-credential-contention` | on the cold, session and Settings PIN gates in English and Polish, a correct PIN waits for held credentials without touching the throttle, a competing credential change is refused, and only a genuine wrong guess counts |
 | `restore-preferences-check` | an Archive Replace killed before, between or after its preference writes, or after COMMIT, boots into a complete row and preference pair |
+| `neighbour-links-check` | a lab result opens the regimen of its day and back lands on its analyte, a roadmap goal's milestone row opens that milestone and back reopens the goal, a surgery that calls for dilation and its schedule link both ways, and a pose with two shots opens the export on that pose alone; each absent link stays absent |
 
 ### `npm run test:guards:built` (demo build, then a production build)
 
@@ -774,9 +775,9 @@ To run one on its own, use
 | `what-changed-check` | What changed on a demo build it makes itself, with invented 9.9.8 and 9.9.9 notes it writes and removes again. In both languages at 390 and 195px: nothing on a fresh journal; after an update one toast per version and a dot until the notes are opened; About's sheet shows both releases newest first, nothing clipped or sideways, a 48px close; the toast's action opens it over Today; with a return also due the toast waits for the next arrival; rebuilt in a second process with 9.9.9 set to `"announce": false`, no toast but the dot and About's notes. Leaves a demo build in `build/`. |
 | `a11y-targets-large-text` | Measures controls at 320 and 390px with text at 100% and 200%, including both steps of a new entry and opened letters. Also checks selected journal, lab, and appointment screens at 195px in both languages. Targets must reach 48px, listed controls must not overlap, and tested titles must fit. Bottom-nav names must fit in both languages at 100%, 130%, and 200%. The probe counts extensions to the layout box, checks which edges another element covers, and verifies its threshold with planted 47px and 48px controls. Calendar date links at 320px are reported only. |
 
-`browser-tier/run.mjs` also imports seven probes (`care-read`,
+`browser-tier/run.mjs` also imports eight probes (`care-read`,
 `care-spine-links`, `read-failures`, `source-record-links`,
-`timeline-fact-selection`, `pin-progress-status`, `gates-say-what-happened`), so they run in the browser job with
+`timeline-fact-selection`, `pin-progress-status`, `gates-say-what-happened`, `lookback-presets-check`), so they run in the browser job with
 `npm run test:browser`. Three of them take `--gallery` as well.
 `care-read` also checks empty timeline visibility, regimen-only schedules,
 nonprojectable stock, first and last record motion, and route departures.

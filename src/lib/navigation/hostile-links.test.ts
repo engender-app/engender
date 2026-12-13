@@ -39,6 +39,9 @@ describe('hostile links', () => {
     expect(sourceReturnTo(at('returnTo', '/settings/erase'))).toBeNull();
     expect(sourceReturnTo(at('returnTo', '/media/photos?photo=x'))).toBe('/media/photos?photo=x');
     expect(sourceReturnTo(at('returnTo', '/media/documents/a/b'))).toBeNull();
+    expect(sourceReturnTo(at('returnTo', '/care/labs?lab=x'))).toBe('/care/labs?lab=x');
+    expect(sourceReturnTo(at('returnTo', '/transition/roadmap?goal=x'))).toBe('/transition/roadmap?goal=x');
+    expect(sourceReturnTo(at('returnTo', '/care/regimen'))).toBeNull();
   });
 
   it('from refuses another entry', () => {
