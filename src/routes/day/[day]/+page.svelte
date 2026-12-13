@@ -49,8 +49,13 @@
   const HOLD_CAP_MS = 150;
   let shown = $state(untrack(() => epochDay));
   let holding = $state<number | null>(null);
+  /* Which way the last change went: later days arrive from the trailing edge,
+     earlier ones from the leading edge. Set before `shown` changes, because
+     the transitions of the blocks keyed by it read it as they start. */
+  const travel = { back: false };
   function arrive(day: number) {
     if (holding !== day) return;
+    travel.back = day < shown;
     shown = day;
     holding = null;
   }
@@ -63,19 +68,6 @@
     holding = day;
     const cap = setTimeout(() => arrive(day), HOLD_CAP_MS);
     return () => clearTimeout(cap);
-  });
-
-  /* Which way the last change went: later days arrive from the trailing
-     edge, earlier ones from the leading edge. Read from the days themselves,
-     so a link that lands on another day moves the same way a step does. The
-     pre effect runs before the keyed blocks below swap, which is when their
-     transitions read it. */
-  let lastDay = untrack(() => shown);
-  const travel = { back: false };
-  $effect.pre(() => {
-    const day = shown;
-    if (day !== lastDay) travel.back = day < lastDay;
-    lastDay = day;
   });
 
   /* Where the journal begins bounds Back: the first day of the kinds of record
