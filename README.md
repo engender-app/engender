@@ -150,6 +150,6 @@ Where to go next:
 ## Help and licence
 
 When you report a bug, use invented entries, never your real journal.
-[Get support](SUPPORT.md) · [Report a security issue privately](SECURITY.md)
+[Get support](SUPPORT.md) · [Report a security issue privately](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
 
 engender is licensed under [GPL-3.0-only](LICENSE).
