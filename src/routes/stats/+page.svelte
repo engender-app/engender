@@ -184,7 +184,12 @@
     railStart === null ? [] : eraBands(erasQuery.rows, railStart, today).map((band) => ({ start: band.start, end: band.end }))
   );
   let readingsReplaced = $state(false);
-  const readingFade = (_node: Element) => fadeOnly(isReducedMotion() ? 0 : motionDuration('--dur-fast'));
+  /* The soft curve both ways: on the quint ease-out the leaving group lost 61% of its opacity
+     in its first frame, which a person reads as a cut. */
+  const readingFade = (_node: Element) => ({
+    ...fadeOnly(isReducedMotion() ? 0 : motionDuration('--dur-fast')),
+    easing: bezier(EASE_OUT_SOFT_POINTS)
+  });
   const readingArrival = (node: Element) => ({
     ...readingFade(node),
     delay: readingsReplaced && !isReducedMotion() ? motionDuration('--dur-fast') : 0
@@ -263,12 +268,15 @@
       stopMotion();
       const top = node.getBoundingClientRect().top;
       previousTop = top;
-      if (from >= innerHeight || Math.abs(top - from) < 1) return;
-      // Travel ends at the viewport edge; the remaining layout is offscreen.
-      node.style.transform = `translateY(${from - top}px)`;
-      travelFrom = from;
+      if ((from >= innerHeight && top >= innerHeight) || Math.abs(top - from) < 1) return;
+      /* Travel starts and ends at the viewport edge at most; the rest of the layout is
+         offscreen. A block that sat below the fold and now lies above it comes up from the
+         edge rather than being painted at its destination in one frame. */
+      const start = Math.min(from, innerHeight);
+      node.style.transform = `translateY(${start - top}px)`;
+      travelFrom = start;
       const animation = node.animate([
-        { transform: `translateY(${from - top}px)` },
+        { transform: `translateY(${start - top}px)` },
         { transform: `translateY(${Math.min(top, innerHeight) - top}px)` }
       ], { duration: motionDuration('--dur-med'), easing: EASE_OUT_SOFT_CSS, fill: 'both' });
       current = animation;
