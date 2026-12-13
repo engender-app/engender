@@ -146,7 +146,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const args = process.argv.slice(2);
   const tier = args[args.indexOf('--tier') + 1];
   const shard = args.includes('--shard') ? args[args.indexOf('--shard') + 1] : undefined;
-  const only = args.includes('--only') ? args[args.indexOf('--only') + 1] ?? '' : undefined;
+  const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : undefined;
   try {
     const usage = 'Usage: node tests/run-guards.mjs --tier dev|built [--shard N/M] [--blocked] | --only <guard> [--blocked] | --list';
     const guards = JSON.parse(readFileSync(new URL('./guards.json', import.meta.url), 'utf8'));
@@ -154,6 +154,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       console.log(listGuards(guards).join('\n'));
       process.exit(0);
     }
+    if (args.includes('--only') && (!only || only.startsWith('--'))) throw new Error(usage);
     if (only === undefined && (!args.includes('--tier') || !tier || (args.includes('--shard') && !shard))) throw new Error(usage);
     if (only !== undefined && shard) throw new Error('--only runs one guard; it cannot be sharded.');
     const chosen = only === undefined ? selectGuards(guards, tier, shard) : selectGuard(guards, only);

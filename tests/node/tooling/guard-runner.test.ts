@@ -46,7 +46,10 @@ describe('guard runner', () => {
     const clash = run('--only', 'gate-flag-check', '--tier', 'built');
     expect(clash.status).toBe(1);
     expect(clash.stderr).toContain('is in tier dev');
-    expect(run('--only', 'gate-flag-check', '--shard', '1/2').status).toBe(1);
+    const sharded = run('--only', 'gate-flag-check', '--shard', '1/2');
+    expect(sharded.status).toBe(1);
+    expect(sharded.stderr).toContain('cannot be sharded');
+    expect(run('--only', '--blocked').stderr).toContain('Usage:');
   });
 
   it('runs every guard, retries failures once and retains both attempt results', async () => {
