@@ -3,13 +3,17 @@
      of days and some of the journal book's own record types. The book's pickers are inline
      on its screen, so this reuses what they are made of (the date fields, the switch rows,
      the part list and its names, the default parts) and not their markup. The caller owns
-     the values; this draws them and says what the file will hold. */
+     the values; this draws them and says what the file will hold.
+
+     A Care screen saves one area and nothing else, so it passes `only`: the part list goes,
+     the switch says "Only some dates", and the sentence counts that one area, with or
+     without the range. */
   import { m } from '$lib/paraglide/messages';
   import { fmtDay, intlLocale } from '$lib/data/dates';
   import { dayRangeEndMin, dayRangeStartMax, dateInputValueFromEpochDay } from '$lib/data/epochDay';
   import { JOURNAL_BOOK_INCLUSION_KEYS } from '$lib/data/journal/journalBook';
   import { journalBookPartName } from '$lib/data/vocabulary/journalBookLabels';
-  import type { PlainArea } from '$lib/data/archive/plain';
+  import type { BookArea, PlainArea } from '$lib/data/archive/plain';
   import { crossfade, discloseOrFade, resize } from '$lib/motion/reveal';
   import { crossfadeDuration, isReducedMotion } from '$lib/motion/tokens';
   import type { TransitionConfig } from 'svelte/transition';
@@ -29,12 +33,13 @@
     today,
     counts,
     range,
-    format
+    format,
+    only
   }: {
     on?: boolean;
     start?: string;
     end?: string;
-    areas?: Partial<Record<PlainArea, boolean>>;
+    areas?: Partial<Record<BookArea, boolean>>;
     /** The areas this file format can carry. */
     available: readonly PlainArea[];
     /** Epoch day, the latest a range may end. */
@@ -44,6 +49,8 @@
     /** The chosen range, or null while either end is missing or they run backwards. */
     range: { start: number; end: number } | null;
     format: 'csv' | 'json';
+    /** The one area a Care screen saves. Absent, the journal book's parts are listed. */
+    only?: PlainArea;
   } = $props();
 
   /* The sentence swap is the app's crossfade; under reduced motion that helper cuts, and a
@@ -53,19 +60,29 @@
     return isReducedMotion() ? { ...config, duration: crossfadeDuration() } : config;
   }
 
-  const keys = $derived(JOURNAL_BOOK_INCLUSION_KEYS.filter((k): k is PlainArea => (available as readonly string[]).includes(k)));
-  const chosen = $derived(keys.filter((k) => areas[k]));
+  const keys = $derived(only ? [] : JOURNAL_BOOK_INCLUSION_KEYS.filter((k): k is BookArea => (available as readonly string[]).includes(k)));
+  const chosen = $derived<PlainArea[]>(only ? [only] : keys.filter((k) => areas[k]));
 
   const dayLong = (epochDay: number) => fmtDay(epochDay, { day: 'numeric', month: 'long', year: 'numeric' });
   const AMOUNT: Record<PlainArea, (n: number) => string> = {
     entries: (count) => m.n_entries({ count }),
     milestones: (count) => m.imp_log_n_milestones({ count }),
-    sideEffects: (count) => m.plain_scope_n_changes({ count })
+    sideEffects: (count) => m.plain_scope_n_changes({ count }),
+    doses: (count) => m.n_doses({ count }),
+    labs: (count) => m.results_count({ count })
+  };
+  const NOTHING_YET: Partial<Record<PlainArea, () => string>> = {
+    doses: m.care_csv_nothing_doses,
+    labs: m.care_csv_nothing_labs
   };
 
   /* What the file will hold, said before it is written. Areas with nothing in the range are
      left out of the sentence rather than counted as zero; none at all says so instead. */
   const summary = $derived.by(() => {
+    if (!on && only) {
+      if (counts === null) return '';
+      return counts[only] === 0 ? NOTHING_YET[only]!() : m.care_csv_all({ what: AMOUNT[only](counts[only]) });
+    }
     if (!on) return format === 'csv' ? m.plain_scope_all_csv() : m.plain_scope_all_json();
     if (range === null) return m.range_required();
     if (chosen.length === 0) return m.plain_scope_no_area();
@@ -80,9 +97,9 @@
 
 <div class="stack-3" data-plain-scope>
   <ListCard role="chrome">
-    <ListRow static key="plain-scope" title={m.plain_scope_toggle()}>
+    <ListRow static key="plain-scope" title={only ? m.care_csv_range_toggle() : m.plain_scope_toggle()}>
       {#snippet trailing()}
-        <Switch checked={on} label={m.plain_scope_toggle()} onChange={(v) => (on = v)} />
+        <Switch checked={on} label={only ? m.care_csv_range_toggle() : m.plain_scope_toggle()} onChange={(v) => (on = v)} />
       {/snippet}
     </ListRow>
   </ListCard>
@@ -101,16 +118,18 @@
           {/snippet}
         </Field>
       </div>
-      <SectionHeading text={m.journal_book_include_title()} />
-      <ListCard role="chrome">
-        {#each keys as key (key)}
-          <ListRow static {key} data-plain-area={key} title={journalBookPartName(key)}>
-            {#snippet trailing()}
-              <Switch checked={!!areas[key]} label={journalBookPartName(key)} onChange={(v) => (areas = { ...areas, [key]: v })} />
-            {/snippet}
-          </ListRow>
-        {/each}
-      </ListCard>
+      {#if !only}
+        <SectionHeading text={m.journal_book_include_title()} />
+        <ListCard role="chrome">
+          {#each keys as key (key)}
+            <ListRow static {key} data-plain-area={key} title={journalBookPartName(key)}>
+              {#snippet trailing()}
+                <Switch checked={!!areas[key]} label={journalBookPartName(key)} onChange={(v) => (areas = { ...areas, [key]: v })} />
+              {/snippet}
+            </ListRow>
+          {/each}
+        </ListCard>
+      {/if}
     </div>
   {/if}
 

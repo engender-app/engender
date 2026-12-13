@@ -27,9 +27,10 @@ export function exportFileName(extension: string, epochDay: number = todayEpochD
 }
 
 /** `journal-2026-01-18-to-2026-02-09.csv`: a slice of the journal is not a backup and must not
-    be mistaken for one in a folder of them, so it is named for what it covers. */
-export function sliceFileName(extension: string, range: { start: number; end: number }): string {
-  return `journal-${dateInputValueFromEpochDay(range.start)}-to-${dateInputValueFromEpochDay(range.end)}${extension}`;
+    be mistaken for one in a folder of them, so it is named for what it covers: `doses-` or
+    `labs-` in front when the file holds only that. */
+export function sliceFileName(extension: string, range: { start: number; end: number }, stem = 'journal'): string {
+  return `${stem}-${dateInputValueFromEpochDay(range.start)}-to-${dateInputValueFromEpochDay(range.end)}${extension}`;
 }
 
 /** A backup written into the backup folder: `backup-auto-`, then the date and a stamp to the
