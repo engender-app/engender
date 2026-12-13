@@ -63,13 +63,6 @@ describe('failure screenshots', () => {
 describe('ci.yml diagnostics', () => {
   const browserJobs = ['browser', 'guards', 'benchmark'];
 
-  it.each(browserJobs)('%s restores Chromium from a cache keyed by the playwright-core version before installing it', (name) => {
-    const job = jobs[name];
-    expect(job).toMatch(/path: ~\/\.cache\/ms-playwright\n\s+key: playwright-\$\{\{ runner\.os \}\}-\$\{\{ steps\.playwright\.outputs\.version \}\}/);
-    expect(job.indexOf('ms-playwright')).toBeLessThan(job.indexOf('playwright-core install'));
-    expect(job).toContain("require('playwright-core/package.json').version");
-  });
-
   it.each(browserJobs)('%s turns on failure screenshots inside the folder its logs artifact uploads', (name) => {
     expect(jobs[name]).toContain('ENGENDER_FAILURE_SCREENSHOTS: ${{ github.workspace }}/ci-logs/failure-screenshots');
   });

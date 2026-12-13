@@ -358,18 +358,6 @@ jobs:
         if: matrix.name == 'browser-tier'
         run: npx svelte-kit sync
 
-      # Chromium is a download of about 150MB per job. The cache is keyed by
-      # the pinned playwright-core version, which fixes the browser build, so a
-      # restore is the same browser the install would fetch. A release's call
-      # skips it, like the WebAssembly cache, and downloads fresh.
-      - name: Playwright version
-        id: playwright
-        run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        if: ${{ !inputs.fresh-wasm }}
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       # playwright-core ships no browser, and these tiers drive a real one
       # for OPFS, WASM SQLite and the service worker. Installing through the
       # pinned playwright-core gets the Chromium that version was built
@@ -481,18 +469,6 @@ jobs:
         if: matrix.tier == 'dev'
         run: npx svelte-kit sync
 
-      # Chromium is a download of about 150MB per job. The cache is keyed by
-      # the pinned playwright-core version, which fixes the browser build, so a
-      # restore is the same browser the install would fetch. A release's call
-      # skips it, like the WebAssembly cache, and downloads fresh.
-      - name: Playwright version
-        id: playwright
-        run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        if: ${{ !inputs.fresh-wasm }}
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Chromium
         run: |
           npx playwright-core install --with-deps chromium
@@ -556,18 +532,6 @@ jobs:
       - uses: ./.github/actions/wasm
       - run: npm ci
 
-      # Chromium is a download of about 150MB per job. The cache is keyed by
-      # the pinned playwright-core version, which fixes the browser build, so a
-      # restore is the same browser the install would fetch. A release's call
-      # skips it, like the WebAssembly cache, and downloads fresh.
-      - name: Playwright version
-        id: playwright
-        run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        if: ${{ !inputs.fresh-wasm }}
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Chromium
         run: |
           npx playwright-core install --with-deps chromium
