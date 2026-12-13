@@ -52,11 +52,15 @@ describe('red-team C1: workflow policy', () => {
     expect(m![1].trim()).toBe('contents: read');
   });
 
-  it('the only job that holds a write permission is release.yml publish (contents: write)', () => {
+  it('the only jobs that hold a write permission are release.yml publish (contents: write) and attest (the two scopes attesting takes)', () => {
     const writers = files.flatMap((f) => Object.entries(jobsOf(text(f))).flatMap(([name, body]) =>
       [...body.matchAll(/^    permissions:[^\n]*\n((?:      .+\n)*)/gm)].flatMap((m) =>
         m[0].split('\n').filter((l) => /write|write-all/.test(l)).map((l) => `${f}:${name}:${l.trim()}`))));
-    expect(writers).toEqual(['release.yml:publish:contents: write']);
+    expect(writers).toEqual([
+      'release.yml:attest:id-token: write',
+      'release.yml:attest:attestations: write',
+      'release.yml:publish:contents: write'
+    ]);
   });
 
   it('every uses: in workflows and local actions is a 40-hex SHA (local ./ excepted)', () => {
