@@ -2969,6 +2969,11 @@ await block('Look back stretch presets', 1, async () => {
   ok('each preset sets the stretch it names on the door and on a reading, the rail travels, and the door keeps what the reading chose');
 });
 
+await block('Compare swap and the stretch after', 1, async () => {
+  await import('../compare-swap-check.mjs');
+  ok('the swap exchanges the two periods and the figures roll to follow, and the stretch after side A is offered only when it ends by today');
+});
+
 await block('PIN count status', 1, async () => {
   const { verifyPinProgressStatus } = await import('../pin-progress-status.mjs');
   await verifyPinProgressStatus();

@@ -12,7 +12,7 @@
   import { page } from '$app/state';
   import { m } from '$lib/paraglide/messages';
   import { intlLocale } from '$lib/data/dates';
-  import { precedingWindow, type EpochRange } from '$lib/data/compareStretch';
+  import { followingWindow, precedingWindow, type EpochRange } from '$lib/data/compareStretch';
   import { customInclusiveRange, epochDayFromDateInputValue, isStorableEpochDay } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import { eraRangeOrNull } from '$lib/data/eras';
@@ -35,6 +35,7 @@
   import { roleAttrs } from '$lib/components/kit/role';
   import { EASE_OUT, isReducedMotion, motionDuration, crossfadeDuration, NIL_OPACITY } from '$lib/motion/tokens';
   import { fade } from 'svelte/transition';
+  import Icon from '$lib/components/Icon.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
   import ListRow from '$lib/components/kit/ListRow.svelte';
@@ -120,6 +121,11 @@
         return defaultSideA(today);
       case 'preceding':
         return other ? precedingWindow(other) : null;
+      case 'following': {
+        /* Never into days that have not happened: past today there is no stretch after. */
+        const after = other ? followingWindow(other) : null;
+        return after && after.end <= today ? after : null;
+      }
       case 'year':
         return other ? yearEarlier(other) : null;
       case 'era':
@@ -140,6 +146,12 @@
   let rangeA = $derived(resolve(aChoice, null));
   let rangeB = $derived(resolve(bChoice, rangeA));
 
+  /* Side A moved so that the stretch after it reaches past today: side B falls back to the
+     period before, as it does for a deleted era. */
+  $effect(() => {
+    if (bChoice.kind === 'following' && rangeA && !rangeB) bChoice = { kind: 'preceding' };
+  });
+
   function choiceLabel(choice: PeriodChoice, range: EpochRange | null): string {
     switch (choice.kind) {
       case 'range':
@@ -148,6 +160,8 @@
         return m.doses_window({ days: '30' });
       case 'preceding':
         return m.compare_preset_preceding();
+      case 'following':
+        return m.compare_preset_following();
       case 'year':
         return m.compare_preset_year();
       case 'era':
@@ -168,8 +182,10 @@
   let presets = $derived.by<PresetOption[]>(() => {
     if (sheetSide === 'a') return [{ choice: { kind: 'last30' }, label: choiceLabel({ kind: 'last30' }, null), range: defaultSideA(today) }];
     if (!rangeA) return [];
+    const after = followingWindow(rangeA);
     return [
       { choice: { kind: 'preceding' }, label: m.compare_preset_preceding(), range: precedingWindow(rangeA) },
+      ...(after.end <= today ? [{ choice: { kind: 'following' as const }, label: m.compare_preset_following(), range: after }] : []),
       { choice: { kind: 'year' }, label: m.compare_preset_year(), range: yearEarlier(rangeA) }
     ];
   });
@@ -177,6 +193,18 @@
   let journalSpan = $derived(
     boundsQuery.value ? { start: boundsQuery.value.firstEpochDay, end: Math.max(boundsQuery.value.lastEpochDay, today) } : null
   );
+
+  /* The two sides trade places. A side that is read against the other (the period before, a
+     year earlier, the period after) would point at itself once moved, so it travels as the
+     dates it holds; the other kinds keep their own meaning on the far side. Both choices change
+     in one go, so the one read that follows moves every figure once. */
+  function swap() {
+    if (!rangeA || !rangeB) return;
+    const dependent = bChoice.kind === 'preceding' || bChoice.kind === 'following' || bChoice.kind === 'year';
+    const toA: PeriodChoice = dependent ? { kind: 'range', start: rangeB.start, end: rangeB.end, origin: 'custom' } : bChoice;
+    bChoice = aChoice;
+    aChoice = toA;
+  }
 
   function pick(choice: PeriodChoice) {
     if (pickingSide === 'a') aChoice = choice;
@@ -389,6 +417,7 @@
 
   <!-- The two sides, and the key to every figure below: A is the filled
        mark, B the ring, on every chart on this screen. -->
+  <div class="compare-sides">
   <ListCard {role}>
     {#each [{ side: 'a' as const, choice: aChoice, range: rangeA, period: m.compare_period_a_label() }, { side: 'b' as const, choice: bChoice, range: rangeB, period: m.compare_period_b_label() }] as row (row.side)}
       <ListRow
@@ -405,6 +434,10 @@
       </ListRow>
     {/each}
   </ListCard>
+  <button type="button" class="compare-swap" data-compare-swap aria-label={m.compare_swap()} onclick={swap}>
+    <Icon name="swap" size={20} />
+  </button>
+  </div>
 
   <ReadGate read={comparisonRead} variant="card" count={2}>
     {#snippet rows()}
@@ -566,6 +599,25 @@
   .compare-mark.is-b {
     background: var(--surface);
     border: 2px solid var(--role-draw, var(--text));
+  }
+  .compare-sides {
+    position: relative;
+  }
+  /* On the hairline between the two rows, clear of the rows' chevrons. */
+  .compare-swap {
+    position: absolute;
+    top: 50%;
+    right: 44px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-top: -22px;
+    padding: 0;
+    border: 1px solid var(--outline);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text);
   }
   .compare-mark-disc {
     display: grid;
