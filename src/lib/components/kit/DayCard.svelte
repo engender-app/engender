@@ -4,8 +4,9 @@
 
      A card that is for a day hands over `day`, and the date goes in a gutter beside the
      entries: the short weekday over the day of the month, the full date kept as the
-     heading's accessible name. A day's own screen hands no day and a count for its heading,
-     since its header already names the day (DayRecords.svelte); that card keeps a bar.
+     heading's accessible name. A day's own screen hands no day and no heading, since its
+     header already names the day (DayRecords.svelte); that card is its entries and nothing
+     above them.
 
      The words arrive written or come from $lib/data/dates - a component that formatted a
      date itself would be a second place that decides how this app writes one. */
@@ -23,9 +24,8 @@
     level = 3,
     children
   }: {
-    /** The heading's words: the full date where `day` is set, else the bar's text (on a
-        day's own screen, the count). */
-    heading: string;
+    /** The heading's words: the full date where `day` is set. A day's own screen has none. */
+    heading?: string;
     /** The epoch day this card is for. Set, the date sits in the gutter. */
     day?: number;
     role?: Role;
@@ -50,15 +50,13 @@
   data-day-card={key}
   {...roleAttrs(role)}
 >
-  <svelte:element this={`h${level}`} class="kit-day-bar">
-    {#if gutter}
+  {#if gutter}
+    <svelte:element this={`h${level}`} class="kit-day-bar">
       <span class="visually-hidden">{heading}</span>
       <span class="kit-day-weekday" aria-hidden="true">{gutter.weekday}</span>
       <span class="kit-day-number" aria-hidden="true">{gutter.day}</span>
-    {:else}
-      {heading}
-    {/if}
-  </svelte:element>
+    </svelte:element>
+  {/if}
   <div class="kit-day-body">{@render children()}</div>
 </section>
 

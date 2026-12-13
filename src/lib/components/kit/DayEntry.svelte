@@ -262,7 +262,21 @@
      no notes to put in it (EntryDays without a map) leaves the block empty, and an empty
      block takes no room. */
   .kit-entry-annotations {
-    padding: 0 0 var(--space-4) calc(26px + var(--space-3));
+    position: relative;
+    padding: 0 0 0 calc(26px + var(--space-3));
+  }
+  /* The day's rail runs on through the block between two entries (kit.css draws it on each
+     entry's own mark column, and this block is not one), so the line from the first face to
+     the last is unbroken. Nothing below the last entry: the rail ends on its face. */
+  .kit-entry-annotations::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 calc(13px - 0.5px);
+    width: 1px;
+    background: var(--hairline);
+  }
+  .kit-entry-annotations:last-child::before {
+    display: none;
   }
   .kit-entry-annotations:not(:has(*)) {
     display: none;
