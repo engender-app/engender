@@ -10,6 +10,7 @@
 import type { Action } from 'svelte/action';
 import { isDoorActive } from '../navigation/doorActivity';
 import type { TransitionConfig } from 'svelte/transition';
+import { cubicInOut } from 'svelte/easing';
 
 import { EASE_OUT, EASE_OUT_CSS, EASE_OUT_SOFT_CSS, NIL_OPACITY, crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from './tokens';
 import { markScreenArrival, endScreenArrival, stillArriving, readRevealDuration } from './screenArrival';
@@ -238,6 +239,17 @@ export function disclose(
  */
 export function discloseOrFade(node: Element): TransitionConfig {
   return disclose(node, { crossfade: true });
+}
+
+/**
+ * `discloseOrFade` with a start that does not lunge. The quintic ease-out moves a 60px row
+ * 18px in its first frame, which reads as a jump when the row is small and sits beside
+ * content that is not moving; an in-out ease begins at about 1px and still arrives in the
+ * same time. For a single link or row that opens and closes on its own (a link under a
+ * grid, a row between two cards), not for the panels the app's other disclosures share.
+ */
+export function discloseSoft(node: Element): TransitionConfig {
+  return { ...disclose(node, { crossfade: true }), easing: cubicInOut };
 }
 
 /**

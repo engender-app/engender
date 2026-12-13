@@ -9,12 +9,13 @@
      controls above it. It sits on the page now at the width of the screen,
      which is also the width the collage was made at. */
   import { scrollBehavior } from '$lib/motion/tokens';
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { page } from '$app/state';
   import { replaceRoute } from '$lib/navigation/smart-back';
   import { m } from '$lib/paraglide/messages';
   import DatePicker from '$lib/components/DatePicker.svelte';
-  import { liveList } from '$lib/data/live/journal.svelte';
+  import { liveList, type LiveList } from '$lib/data/live/journal.svelte';
+  import { poseLabel } from '$lib/data/vocabulary/poseLabels';
   import { fmtDay, photoCaptionDate } from '$lib/data/dates';
   import {
     customInclusiveRange,
@@ -45,7 +46,7 @@
   } from '$lib/data/photos/library';
   import { photoSourceLabel } from '$lib/data/vocabulary/photoLibraryLabels';
   import { measureCells, pinnedOut, tileIn, travelCells } from '$lib/motion/narrow';
-  import { crossfade } from '$lib/motion/reveal';
+  import { crossfade, discloseSoft } from '$lib/motion/reveal';
   import Progress from '$lib/components/Progress.svelte';
   import { createProgress } from '$lib/components/progress.svelte';
   import { deliverBlob } from '$lib/data/archive/deliver';
@@ -81,7 +82,40 @@
   const canRecord = timelapseSupported();
 
   let libraryQuery = liveList((j) => j.photoLibrary.inJournal());
-  let photos = $derived(libraryQuery.rows.filter((photo) => photo.source !== 'video'));
+
+  /* One pose's timeline can open this screen on just its shots (?pose=). The library
+     projection does not know a progress photograph's pose, so the pose is read from the
+     progress area and its photographs picked out by id. An id that names no pose is
+     ignored: the whole library, as if no pose had been asked for. */
+  const POSE_PARAM = 'pose';
+  /* Held here and written to the address after, not read off it: the address is replaced
+     a navigation later, and a line that goes with it would be cut by the screen's arrival
+     window instead of closing. The address still wins when a link brings a different pose. */
+  let poseUrl = $derived(page.url.searchParams.get(POSE_PARAM));
+  let poseId = $state<string | null>(untrack(() => page.url.searchParams.get(POSE_PARAM)));
+  let seenPoseUrl = untrack(() => poseUrl);
+  $effect(() => {
+    if (poseUrl === seenPoseUrl) return;
+    seenPoseUrl = poseUrl;
+    poseId = poseUrl;
+  });
+  let progressQuery = liveList((j) => j.progressPhotos.getPhotos());
+  let posesQuery = liveList((j) => j.progressPhotos.getPoses());
+  let poseRow = $derived(poseId ? posesQuery.rows.find((row) => row.id === poseId) : undefined);
+  let poseShots = $derived(new Set(progressQuery.rows.filter((photo) => photo.pose === poseRow?.id).map((photo) => photo.id)));
+  let photos = $derived(
+    libraryQuery.rows.filter((photo) => photo.source !== 'video' && (!poseRow || (photo.source === 'progress' && poseShots.has(photo.id))))
+  );
+  /* The grid waits for the pose as well as the library, so it is not drawn whole and then
+     narrowed. */
+  const libraryAndPoseRead: LiveList<(typeof libraryQuery.rows)[number]> = {
+    get rows() { return libraryQuery.rows; },
+    get loading() { return libraryQuery.loading || (poseId !== null && (progressQuery.loading || posesQuery.loading)); },
+    get empty() { return libraryQuery.empty; },
+    get failed() { return libraryQuery.failed || (poseId !== null && (progressQuery.failed || posesQuery.failed)); },
+    get stale() { return libraryQuery.stale; },
+    retry() { libraryQuery.retry(); progressQuery.retry(); posesQuery.retry(); }
+  };
   let bounds = $derived(journeyRangeBounds(photos));
 
   let startInput = $state('');
@@ -104,11 +138,19 @@
 
   /** Narrowing moves the grid rather than repainting it, the same three
       frames the library’s chip row plays (motion/narrow.ts). */
-  async function pickChip(next: PhotoChip) {
+  async function narrow(edit: (url: URL) => void, change?: () => void) {
     const before = measureCells(gridEl, 'data-photo-key');
     const url = new URL(page.url);
-    if (next === 'everything') url.searchParams.delete(SOURCE_PARAM);
-    else url.searchParams.set(SOURCE_PARAM, next);
+    edit(url);
+    if (change) {
+      /* The screen's own state changes first and the address follows, so the grid moves at
+         the tap rather than a navigation later. */
+      change();
+      await tick();
+      requestAnimationFrame(() => travelCells(before, gridEl, 'data-photo-key'));
+      await replaceRoute(url, { noScroll: true, keepFocus: true });
+      return;
+    }
     // `replaceRoute`, not `replaceState`: see the library screen's own note -
     // shallow routing never updates `page.url`, which is where the chip is
     // read from, and a replacing navigation owes the back-depth count a word.
@@ -117,6 +159,12 @@
     /* The keyed grid needs the same post-navigation frame as the library. */
     requestAnimationFrame(() => travelCells(before, gridEl, 'data-photo-key'));
   }
+  const pickChip = (next: PhotoChip) =>
+    narrow((url) => {
+      if (next === 'everything') url.searchParams.delete(SOURCE_PARAM);
+      else url.searchParams.set(SOURCE_PARAM, next);
+    });
+  const clearPose = () => narrow((url) => url.searchParams.delete(POSE_PARAM), () => (poseId = null));
 
   let running = $state(false);
   /* The shared bar. This screen had the app's only honest
@@ -300,6 +348,12 @@
             </div>
           {/each}
         </div>
+        {#if poseRow}
+          <div class="pose-scope" data-pose-scope transition:discloseSoft>
+            <p class="small">{m.pj_pose_only({ pose: poseLabel(poseRow) })}</p>
+            <button class="btn btn-ghost press" data-pose-clear onclick={clearPose}><span>{m.pj_pose_all()}</span></button>
+          </div>
+        {/if}
         <PhotoChipRow {chips} {chip} onPick={pickChip} />
 
         <!-- The count is said once, in the bar with the button it counts for (release: it
@@ -375,7 +429,7 @@
       </div>
   {/snippet}
 
-  <ReadGate read={libraryQuery} variant="block" count={2}>
+  <ReadGate read={libraryAndPoseRead} variant="block" count={2}>
     {#snippet rows()}{@render picker()}{/snippet}
     {#snippet empty()}{@render picker()}{/snippet}
     {#snippet failed()}
@@ -392,6 +446,7 @@
 </div>
 
 <style>
+  .pose-scope { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
   /* The picked day crossfades over the one it replaces in the same place.
      The leaving one goes absolute (reveal.ts crossfade), and its static
      position in a right-aligned cell is its left edge, which slid it 31px
