@@ -1,6 +1,7 @@
 import { arriveWithoutJournalText } from '$lib/navigation/journalTextParams';
 import { hashRowId } from '$lib/navigation/scroll-region';
 import { beginStart } from '$lib/support/lastCrash.svelte';
+import { installDevClock } from '$lib/data/demo/devClock';
 
 /* Runs once, before the router reads the address: an old link or bookmark naming a
    medication or a search (journalTextParams.ts) is rewritten in place, so the first history
@@ -12,6 +13,9 @@ import { beginStart } from '$lib/support/lastCrash.svelte';
 export const init = () => {
   /* First, so an error anywhere after this is recorded (support/lastCrash.svelte.ts). */
   beginStart(window, localStorage, __APP_VERSION__);
+  /* The development bar's day offset, before anything reads the date. Folded away in a release
+     and in the hosted demo, which takes the module with it. */
+  if (__DEMO__ && !__PUBLIC_DEMO__) installDevClock();
   const url = arriveWithoutJournalText(new URL(location.href), { cold: true }) ?? new URL(location.href);
   const malformedHash = url.hash.length > 1 && hashRowId(url.hash) === null;
   if (malformedHash) url.hash = '';
