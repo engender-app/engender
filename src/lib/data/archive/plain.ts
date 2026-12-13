@@ -17,10 +17,11 @@ import { dateInputValueFromEpochDay, epochDayFromTimestamp } from '../epochDay';
 import { ARCHIVE_FORMAT_VERSION } from './container';
 import type { ArchiveEntry, ArchiveJournal, PortablePreferences } from './payload';
 
-/** How a built-in gets its wording. Both signatures are labels.ts's, so the
-    screen hands its own lookups straight over. */
+/** What a dose row's wording is asked for. */
 export type DoseTermKind = 'route' | 'status' | 'injectionSite' | 'applicationSite' | 'vehicle';
 
+/** How a built-in gets its wording. Both signatures are labels.ts's, so the
+    screen hands its own lookups straight over. */
 export interface PlainNaming {
   dimensionName(key: string): string;
   tagLabel(id: string): string;
@@ -32,13 +33,13 @@ export interface PlainNaming {
 
 /** The parts of a journal a plain export can be limited to. They are the journal book's own
     record types (journalBook.ts), under the same keys, so the two pickers say the same words.
-    A part with rows of its own and a date to place them by is a row here: a later area such as doses or labs adds
-    its doses and its labs by adding one to PLAIN_AREAS below, and the picker lists whatever
-    the format being written can carry. Doses and labs are not journal book parts: the book's
+    A part with rows of its own and a date to place them by is a row here: an area adds itself
+    by adding one to PLAIN_AREAS below, and the picker lists whatever the format being written
+    can carry. Doses and labs are not journal book parts: the book's
     sheet never offers them, and the Care screens ask for them by name. */
 export type BookArea = 'entries' | 'milestones' | 'sideEffects';
 export type PlainArea = BookArea | 'doses' | 'labs';
-const BOOK_AREAS: readonly PlainArea[] = ['entries', 'milestones', 'sideEffects'];
+const BOOK_AREAS: readonly BookArea[] = ['entries', 'milestones', 'sideEffects'];
 
 /** A slice of the journal: both ends of the range inclusive, as epoch days, and the areas
     whose rows are kept. What this leaves out leaves the file whole: a row outside the range
@@ -220,7 +221,14 @@ export function plainScopeCounts(journal: ArchiveJournal, scope: PlainScope): Re
 export function plainAreaSpan(journal: ArchiveJournal, area: PlainArea): { start: number; end: number } | null {
   const def = PLAIN_AREAS[area];
   const days = (journal[def.section] as unknown[]).map((row) => def.day(row as never));
-  return days.length === 0 ? null : { start: Math.min(...days), end: Math.max(...days) };
+  if (days.length === 0) return null;
+  let start = days[0];
+  let end = days[0];
+  for (const day of days) {
+    if (day < start) start = day;
+    if (day > end) end = day;
+  }
+  return { start, end };
 }
 
 /** With no scope, the entries as one table: what this wrote before scopes. With one, a table
@@ -232,7 +240,7 @@ export function journalCsv(journal: ArchiveJournal, naming: PlainNaming, scope?:
   const areas = scope.areas.filter((area) => PLAIN_AREAS[area].csv);
   const tables = areas.map((area) => PLAIN_AREAS[area].csv!(rowsIn(journal, area, scope) as never, journal, naming));
   if (tables.length === 1) return csvText(tables[0]);
-  return tables.map((table, i) => csvText([[(BOOK_AREAS.includes(areas[i]) ? naming.areaName?.(areas[i] as BookArea) : undefined) ?? areas[i]], ...table])).join('\n');
+  return tables.map((table, i) => csvText([[(BOOK_AREAS.includes(areas[i] as BookArea) ? naming.areaName?.(areas[i] as BookArea) : undefined) ?? areas[i]], ...table])).join('\n');
 }
 
 const csvText = (rows: string[][]) => rows.map(csvRow).join('\n').concat('\n');

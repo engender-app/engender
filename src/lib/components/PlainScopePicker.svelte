@@ -71,6 +71,7 @@
     doses: (count) => m.n_doses({ count }),
     labs: (count) => m.results_count({ count })
   };
+  const toggleLabel = $derived(only ? m.care_csv_range_toggle() : m.plain_scope_toggle());
   const NOTHING_YET: Partial<Record<PlainArea, () => string>> = {
     doses: m.care_csv_nothing_doses,
     labs: m.care_csv_nothing_labs
@@ -81,7 +82,7 @@
   const summary = $derived.by(() => {
     if (!on && only) {
       if (counts === null) return '';
-      return counts[only] === 0 ? NOTHING_YET[only]!() : m.care_csv_all({ what: AMOUNT[only](counts[only]) });
+      return counts[only] === 0 ? (NOTHING_YET[only]?.() ?? '') : m.care_csv_all({ what: AMOUNT[only](counts[only]) });
     }
     if (!on) return format === 'csv' ? m.plain_scope_all_csv() : m.plain_scope_all_json();
     if (range === null) return m.range_required();
@@ -97,9 +98,9 @@
 
 <div class="stack-3" data-plain-scope>
   <ListCard role="chrome">
-    <ListRow static key="plain-scope" title={only ? m.care_csv_range_toggle() : m.plain_scope_toggle()}>
+    <ListRow static key="plain-scope" title={toggleLabel}>
       {#snippet trailing()}
-        <Switch checked={on} label={only ? m.care_csv_range_toggle() : m.plain_scope_toggle()} onChange={(v) => (on = v)} />
+        <Switch checked={on} label={toggleLabel} onChange={(v) => (on = v)} />
       {/snippet}
     </ListRow>
   </ListCard>
