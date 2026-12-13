@@ -6,8 +6,7 @@
 
      Local height transitions let days and entries appear or disappear as
      the query changes while the caller animates the whole list's arrival.
-     Keep kit-entry-row wrappers for the rail's first and last marks. Under reduced motion
-     a row or day leaving still crossfades (discloseOrFade), so trashing entries never cuts.
+     Keep kit-entry-row wrappers for the rail's first and last marks. 
 
      Journal, Search and Starred place this list. Where a caller passes `selection`, its rows
      can be picked for the bar over the screen (EntrySelectBar). */
@@ -15,7 +14,7 @@
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { HOME_AREA_ROLE, roleAt } from '$lib/theme/roles';
   import { currentDay } from '$lib/stores/today.svelte';
-  import { discloseOrFade } from '$lib/motion/reveal';
+  import { disclose, discloseOrFade } from '$lib/motion/reveal';
   import { entryMarks, recentDayMonths, type EntryDayGroup } from '$lib/data/recentEntries';
   import { entryTags } from '$lib/data/vocabulary/entryTags';
   import { entryPresentation } from '$lib/data/vocabulary/entryPresentation';
@@ -71,6 +70,9 @@
   /* The gutter gives a day its weekday and number only, so each month's first day carries
      the month over it, the first day of the list too: these lists have no heading of
      their own that names one, and a search runs back across months and years. */
+  /* Where rows can be picked, trashing them removes rows, and under reduced motion they still
+     crossfade away. Other lists keep their cut. */
+  const leave = (node: Element) => (selection ? discloseOrFade(node) : disclose(node));
   const months = $derived(recentDayMonths(groups));
 
   /* Entries take the days' stripe unless the screen names another, the same stripe Calendar
@@ -82,7 +84,7 @@
 <div class="entry-days" class:is-arriving={arrive}>
   {#each months.groups as group, i (group.epochDay)}
     {@const month = i === 0 ? (leadMonth ? months.month : null) : group.monthDivider}
-    <div class="entry-days-day" transition:discloseOrFade>
+    <div class="entry-days-day" transition:leave>
     {#if month}
       <svelte:element this={`h${level ?? 3}`} class="kit-month-divider">{fmtMonthYear(month.year, month.month)}</svelte:element>
     {/if}
@@ -95,7 +97,7 @@
     >
       {#each group.entries as entry (entry.id)}
         {@const presentation = entryPresentation(entry)}
-        <div class="kit-entry-row" transition:discloseOrFade>
+        <div class="kit-entry-row" transition:leave>
         <DayEntry
           key={String(entry.id)}
           href={`/entry/${entry.id}`}

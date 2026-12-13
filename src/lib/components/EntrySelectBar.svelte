@@ -58,8 +58,9 @@
           actionLabel: m.trash_restore(),
           duration: UNDO_WINDOW_MS,
           onAction: async () => {
-            const result = await restoreEntries(done, (id) => journal.entries.restoreEntry(id));
-            toast(result === 'restored' ? m.entries_restored_toast({ count: done.length }) : m.entry_restore_failed(), { kind: 'saved' });
+            const back = await restoreEntries(done, (id) => journal.entries.restoreEntry(id));
+            if (back > 0) toast(m.entries_restored_toast({ count: back }), { kind: 'saved' });
+            if (back < done.length) toast(m.entry_restore_failed(), { kind: 'failed' });
           }
         })
     );

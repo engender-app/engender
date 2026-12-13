@@ -331,6 +331,7 @@
   let screenEl = $state<HTMLElement>();
   let resultsEl = $state<HTMLElement>();
   $effect(() => {
+    if (loading) return;
     const shown = new Set(hits.map((entry) => String(entry.id)));
     untrack(() => picked.retain((id) => shown.has(id)));
   });
@@ -527,14 +528,12 @@
       <!-- The way in for a keyboard or screen reader; a hold on a result starts the same
            picking. Off while there is nothing to pick. -->
       <button
-        class="icon-btn press"
+        class="btn-ghost select-start press"
         data-entry-select-start
         aria-label={m.entries_select_start_aria()}
-        disabled={picked.active || hits.length === 0}
+        inert={picked.active || hits.length === 0}
         onclick={() => picked.start(resultsEl, '[data-entry-card]')}
-      >
-        <Icon name="check" size={22} />
-      </button>
+      >{m.photos_select_start()}</button>
     {/snippet}
   </ScreenHeader>
 

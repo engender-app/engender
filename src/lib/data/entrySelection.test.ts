@@ -18,15 +18,14 @@ describe('writeEach', () => {
 });
 
 describe('restoreEntries', () => {
-  it('brings back every entry and says so only when all came back', async () => {
+  it('counts every entry that came back', async () => {
     const restored: number[] = [];
-    const ok = await restoreEntries([1, 2], async (id) => (restored.push(id), 'restored' as const));
+    const n = await restoreEntries([1, 2], async (id) => (restored.push(id), 'restored' as const));
     expect(restored).toEqual([1, 2]);
-    expect(ok).toBe('restored');
+    expect(n).toBe(2);
   });
 
-  it('says partial when the purge took one in the meantime', async () => {
-    const ok = await restoreEntries([1, 2], async (id) => (id === 2 ? 'not-found' : 'restored'));
-    expect(ok).toBe('partial');
+  it('leaves out an entry the purge took in the meantime', async () => {
+    expect(await restoreEntries([1, 2], async (id) => (id === 2 ? 'not-found' : 'restored'))).toBe(1);
   });
 });

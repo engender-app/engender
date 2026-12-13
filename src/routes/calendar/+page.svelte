@@ -185,6 +185,7 @@
     untrack(() => held.clear());
   });
   $effect(() => {
+    if (recent.loading) return;
     const shown = new Set(dayGroups.flatMap((group) => group.entries.map((entry) => String(entry.id))));
     untrack(() => held.retain((id) => shown.has(id)));
   });

@@ -2,8 +2,9 @@
   /* The bar over a picking screen. Photos hand it `remove`: it confirms the
      deletion once and gives the batch a 10-second undo. Entries hand it their
      own `actions` instead (EntrySelectBar.svelte), which star, unstar and
-     trash without a question, since Trash is itself the way back. Put the selection bar over the nav's already reserved
-     space. A SaveBar would resize the scroll region and move the
+     trash without a question, since Trash is itself the way back.
+
+     Put the selection bar over the nav's already reserved space. A SaveBar would resize the scroll region and move the
      grid under the held finger.
 
      Register both the screen and hosted bar with overlayLock so

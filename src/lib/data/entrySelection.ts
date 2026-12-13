@@ -21,14 +21,11 @@ export async function writeEach(ids: number[], write: (id: number) => Promise<un
   return result;
 }
 
-/** Undo for a batch trash: one answer for the whole batch. 'partial' when an entry was
-    already purged or could not be brought back. */
-export async function restoreEntries(
-  ids: number[],
-  restore: (id: number) => Promise<'restored' | 'not-found'>
-): Promise<'restored' | 'partial'> {
-  const result = await writeEach(ids, async (id) => {
+/** Undo for a batch trash: how many entries came back. An entry already purged, or one that
+    could not be brought back, is not counted. */
+export async function restoreEntries(ids: number[], restore: (id: number) => Promise<'restored' | 'not-found'>): Promise<number> {
+  const { done } = await writeEach(ids, async (id) => {
     if ((await restore(id)) === 'not-found') throw new Error('gone');
   });
-  return result.failed.length === 0 ? 'restored' : 'partial';
+  return done.length;
 }
