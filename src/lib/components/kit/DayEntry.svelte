@@ -7,7 +7,11 @@
 
      A caller that supplies a destination makes the row a link. A printed day card stays
      presentational. When the row opens, its measured box is the source of the container
-     transform. Navigation and motion/container.svelte decide when the transform runs. */
+     transform. Navigation and motion/container.svelte decide when the transform runs.
+
+     A caller that supplies `selection` makes the row pickable: a hold starts picking, and
+     while picking a tap, or Space, picks the row instead of opening it. The row then reads
+     as a checkbox to a screen reader. */
   import type { Snippet } from 'svelte';
   import Icon from '../Icon.svelte';
   import MoodFace from '../MoodFace.svelte';
@@ -18,6 +22,7 @@
   import { m } from '$lib/paraglide/messages';
   import type { EntryPresentationLabel } from '$lib/data/vocabulary/entryPresentation';
   import type { ExcerptPart } from '$lib/data/searchQuery';
+  import { checkIn, type HoldSelection } from './holdSelect.svelte';
 
   let {
     time,
@@ -32,7 +37,8 @@
     href,
     key,
     clampNote = true,
-    marginNotes
+    marginNotes,
+    selection
   }: {
     /** Already formatted against the active locale by the caller. */
     time: string;
@@ -80,6 +86,8 @@
         component is drawn without the reading-room surfaces around it
         (Home, on-this-day): nothing there changes. */
     marginNotes?: Snippet;
+    /** The screen's picking, where its rows can be picked for the bar over them. */
+    selection?: HoldSelection;
   } = $props();
 
   /* The leaving words leave out of flow from the start of their own slot, the arriving ones
@@ -98,6 +106,15 @@
      the presentation; the media marks stay on the line under the note. */
   const starred = $derived(marks?.includes('star') ?? false);
   const media = $derived((marks ?? []).filter((mark) => mark !== 'star'));
+
+  /* Picking: a link cannot be Space-activated, so a screen reader's checkbox gets the key. */
+  const picking = $derived(!!selection?.active);
+  const picked = $derived(!!selection && !!key && selection.has(key));
+  function pickWithSpace(event: KeyboardEvent) {
+    if (!picking || !key || event.key !== ' ') return;
+    event.preventDefault();
+    selection?.toggle(key);
+  }
   /** What the note shows: a new excerpt or a new note swaps it, the same text does not. */
   const noteKey = $derived(
     excerpt ? excerpt.map((part) => (part.marked ? `[${part.text}]` : part.text)).join('') : note
@@ -160,11 +177,17 @@
     class="kit-entry"
     data-entry-card={key}
     data-no-press
+    class:is-selected={picked}
+    role={picking ? 'checkbox' : undefined}
+    aria-checked={picking ? picked : undefined}
     href={withListReturn(href, page.url)}
+    onkeydown={pickWithSpace}
+    {@attach key ? selection?.cell(key) : undefined}
     onclick={(event) => { if (key && opensHere(event)) openEntryContainer(key); }}
   >
     <span class="kit-entry-bg" style:view-transition-name={entryContainerName(key)}></span>
     {@render body()}
+    {#if picked}<span class="kit-entry-check" transition:checkIn><Icon name="check" size={14} /></span>{/if}
   </a>
 {:else}
   <article class="kit-entry" data-entry-card={key}>{@render body()}</article>
@@ -256,6 +279,43 @@
     margin: 0 -2px;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
+  }
+
+  /* A picked row: the area's wash on a layer a few px past the row on every side, so the
+     highlight reads as laid under the row rather than cut to its bounds. The layer is out of
+     flow, so neither the row nor its neighbours move; it is always there and fades in on
+     opacity. Opaque (--role-wash is mixed with --bg), so two picked rows in a run overlap
+     without going darker. The row is its own stacking context to keep the layer behind its
+     words and above the rows before it. */
+  .kit-entry {
+    isolation: isolate;
+  }
+  .kit-entry::before {
+    content: '';
+    position: absolute;
+    inset: -6px -8px;
+    z-index: -1;
+    border-radius: var(--r-block);
+    background: var(--role-wash);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .kit-entry.is-selected::before {
+    opacity: 1;
+  }
+  .kit-entry-check {
+    position: absolute;
+    top: 0;
+    right: var(--space-2);
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--on-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   /* Level with the entry's words, past the face. A caller that hands the snippet but has

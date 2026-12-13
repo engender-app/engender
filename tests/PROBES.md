@@ -664,6 +664,7 @@ To run one on its own, use
 | `recovery-key-replacement-check` | a recovery key replacement interrupted at each cut leaves the old key working until the new one is confirmed, says so after the restart, and finishes, redoes or discards from the screen; the gate promotes a waiting key and no key characters are stored |
 | `missing-access-recovery-check` | retained encrypted storage with missing or unreadable access refuses setup, reaches recovery or confirmed Archive/reset, and keeps entry/photo counts and decrypted media through a new access mode and another cold boot |
 | `photo-browse-compare` | browsing, selecting and wiping photos on a small library; the change-day button stays clear of every date caption at 320, 390 and 1280px |
+| `entry-select-check` | holding an entry in Journal or Search, or Select and Space, picks it; the bar stars, unstars or trashes every pick, one Undo restores a trashed batch, and picks end with the screen including the mounted Journal door |
 | `photo-grid-batching` | the grid stays whole batches deep at 3000 photos |
 | `in-place-scroll-check` | opening and closing a photo and picking a chip keep the library's scroll within 1px; forward visits still open at the top and back still restores |
 | `photo-export` | the export format and count are stated before anything is selected |

@@ -1,6 +1,8 @@
 <script lang="ts">
-  /* Confirm bulk deletion once and give the batch a 10-second
-     undo. A screen that can also star and share what is picked passes
+  /* The bar over a picking screen. Photos hand it `remove`: it confirms the deletion once and
+     gives the batch a 10-second undo. Entries hand it their own `actions` instead
+     (EntrySelectBar.svelte), which star, unstar and trash without a question, since Trash is
+     itself the way back. A screen that can also star and share what is picked passes
      `star` and `share`: the star flips the whole selection one way
      (starPlan, photos/library.ts), and share asks once, with the
      plain-file warning, before the files go to the one share path
@@ -11,6 +13,7 @@
      Register both the screen and hosted bar with overlayLock so
      Back or Escape clears selection before leaving the screen. */
   import { m } from '$lib/paraglide/messages';
+  import type { Snippet } from 'svelte';
   import type { Journal } from '$lib/data/journal/journal';
   import { offerUndo, undoable } from '$lib/stores/deleteUndo';
   import { oneAtATime } from '$lib/stores/writeOutcome';
@@ -30,14 +33,17 @@
     scope,
     remove,
     star,
-    share
+    share,
+    actions,
+    countLabel,
+    cancelIcon = false
   }: {
     selection: HoldSelection;
     /** The screen the grid is on: what Back closes picking on. */
     scope: HTMLElement | undefined;
     /** Deletes these photographs through `journal`, the deletion's own
         transaction: every write goes through it, none nests another. */
-    remove: (journal: Journal, ids: string[]) => Promise<void>;
+    remove?: (journal: Journal, ids: string[]) => Promise<void>;
     /** What the star does to this selection, or null when nothing in it can
         carry one, and how to write it. */
     star?: {
@@ -46,6 +52,12 @@
     };
     /** Hands the picked photographs to the share path. */
     share?: (ids: string[]) => Promise<Delivery>;
+    /** Replaces the star, share and Delete buttons with the screen's own. */
+    actions?: Snippet;
+    /** The count's words; photos' are the default. */
+    countLabel?: (count: number) => string;
+    /** Cancel as a cross, for a bar with several buttons to fit on a 320px phone. */
+    cancelIcon?: boolean;
   } = $props();
 
   let bar = $state<HTMLElement>();
@@ -119,10 +131,11 @@
   const removeOnce = oneAtATime(() => {}, (busy) => (deleting = busy));
   async function confirm() {
     const ids = [...selection.ids];
-    if (!ids.length) return;
+    const run = remove;
+    if (!ids.length || !run) return;
     failed = false;
     let deletion: Awaited<ReturnType<typeof undoable>> | undefined;
-    if (!(await removeOnce(async () => { deletion = await undoable((j) => remove(j, ids)); }, ''))) {
+    if (!(await removeOnce(async () => { deletion = await undoable((j) => run(j, ids)); }, ''))) {
       failed = true;
       return;
     }
@@ -134,10 +147,19 @@
 
 {#if selection.active}
   <div class="hold-bar" class:is-crowded={star || share} bind:this={bar} data-hold-select-bar {@attach hostAppOverlay} in:rise out:rise={{ leaving: true }}>
-    <button class="btn btn-ghost press" data-hold-select-cancel onclick={() => selection.clear()}>
-      <span>{m.cancel()}</span>
-    </button>
-    <p class="small hold-count" role="status" data-hold-select-count>{m.pj_selected_count({ count: selection.ids.length })}</p>
+    {#if cancelIcon}
+      <button class="icon-btn press" data-hold-select-cancel aria-label={m.cancel()} onclick={() => selection.clear()}>
+        <Icon name="x" size={22} />
+      </button>
+    {:else}
+      <button class="btn btn-ghost press" data-hold-select-cancel onclick={() => selection.clear()}>
+        <span>{m.cancel()}</span>
+      </button>
+    {/if}
+    <p class="small hold-count" role="status" data-hold-select-count>{(countLabel ?? ((count) => m.pj_selected_count({ count })))(selection.ids.length)}</p>
+    {#if actions}
+      {@render actions()}
+    {:else}
     {#if star}
       <button
         class="icon-btn press"
@@ -164,6 +186,7 @@
     <button class="btn btn-danger press" data-hold-select-delete disabled={selection.ids.length === 0} onclick={() => { failed = false; askedCount = selection.ids.length; asking = true; }}>
       <span>{m.delete()}</span>
     </button>
+    {/if}
   </div>
 {/if}
 
@@ -180,6 +203,7 @@
   </div>
 </Sheet>
 
+{#if remove}
 <ConfirmDeleteSheet
   open={asking}
   title={m.photos_select_delete_sheet()}
@@ -193,6 +217,7 @@
   onConfirm={confirm}
   onCancel={() => (asking = false)}
 />
+{/if}
 
 <style>
   /* The floating bar's own box (app.css, .app-nav): the same place, edge,

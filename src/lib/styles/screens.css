@@ -845,6 +845,9 @@ html[data-gate-arriving] .screen-gate > .gate > .step-field-below {
 }
 .select-start::after { content: ''; position: absolute; inset: -13px -12px; }
 .select-start[inert] { opacity: 0; }
+/* The same word on a section heading's own line (Journal, Search). */
+.kit-heading-action[data-entry-select-start] { transition: opacity var(--dur-fast) var(--ease-out); }
+.kit-heading-action[data-entry-select-start][inert] { opacity: 0; }
 .photo-grid { display: grid; position: relative; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--space-3); }
 /* `width: 100%` because a button sizes to its content and a grid cell should
    not: the thumbnail inside is `width: 100% !important` just below, which
