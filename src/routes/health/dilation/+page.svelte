@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { undoable } from '$lib/stores/deleteUndo';
+  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
+  import { attempt, rowWriter } from '$lib/stores/attempt.svelte';
+  import { toast } from '$lib/stores/toasts.svelte';
+  import { UNDO_WINDOW_MS } from '$lib/stores/undoWindow';
   import { journalTextAutocomplete } from '$lib/platform';
   /* Edit the single taper schedule inline and log sessions through
      recordEditor and RecordSheet. The week strip opens a session
@@ -8,8 +11,10 @@
 
      A stage can set an interval of days or several sessions a day.
      Draw one row per slot, with its ordinal on a multi-session day.
-     A gap uses adherence_nothing_logged and opens the sheet for
-     that date (ADR-0010). A logged row opens its record. The strip
+     A gap is an unticked row, whose tap logs the session for
+     that date. A row is a checkbox: one tap logs its session
+     (a note stays blank) with an undo, a tap on a ticked row takes it
+     back, and the note control beside it opens the sheet. The strip
      indicates whether a day has a session. Expected sessions stay
      out of the calendar's day-ahead marks. */
   import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
@@ -237,6 +242,51 @@
     else session.editor = { date: dateInputValueFromEpochDay(epochDay), note: '' };
   }
 
+  /* A day's sessions fill its rows top-down, so the ticked rows are always a
+     prefix. Only the first open row ticks and only the last ticked row
+     unticks: the row you tap is then the row that changes. The others stay
+     readable. Their note control is held too where it would open a blank
+     session that lands in a different row. */
+  const tickable = (epochDay: number, i: number) => {
+    const done = sessionsByDay.get(epochDay)?.length ?? 0;
+    return i === done || i === done - 1;
+  };
+
+  /** A tap on a row's tick. An open slot logs a session with no note and
+      offers Undo; a ticked slot is taken back the way a delete is, with the
+      same Undo. One write per row at a time. */
+  const tickWrite = rowWriter();
+  function tickSlot(key: string, epochDay: number, logged: TaperSession | null) {
+    void tickWrite(
+      key,
+      async () => {
+        if (logged) {
+          offerUndo(await undoable((j) => j.taper.deleteSession(logged.id)), m.dilation_session_unticked());
+          return;
+        }
+        const id = await journal.taper.upsertSession({ epochDay, note: '' });
+        toast(m.dilation_session_ticked(), {
+          kind: 'saved',
+          actionLabel: m.delete_undo(),
+          duration: UNDO_WINDOW_MS,
+          onAction: () => void untickLogged(id)
+        });
+      },
+      m.write_failed()
+    );
+  }
+  /* The tick's Undo is its own path rather than offerUndo: that one puts a
+     deletion back, and this takes a creation back. It only acts on a
+     session that is still the blank tick - one the person has since given a
+     note, or already removed, is left alone. */
+  async function untickLogged(id: string) {
+    const still = sessions.find((s) => s.id === id);
+    if (!still || still.note) return;
+    if (await attempt(() => journal.taper.deleteSession(id), m.delete_undo_failed())) {
+      toast(m.dilation_session_tick_undone(), { kind: 'saved' });
+    }
+  }
+
   /** A tap on a strip cell: a blank draft while the day still has an
       expected session with nothing logged against it, and otherwise the
       day's latest session. */
@@ -263,14 +313,6 @@
   const dilationEstimate = readReserve('dilation');
   const dilationRemember = (px: number) => rememberReserve('dilation', px);
 </script>
-
-<!-- A row's state words: logged or not, crossfaded in place when a
-     session is logged or deleted rather than swapped in one frame. -->
-{#snippet trailWord(word: string)}
-  <span class="dilation-trail-word">
-    {#key word}<span in:wordsIn out:crossfade>{word}</span>{/key}
-  </span>
-{/snippet}
 
 <div class="screen">
   <ScreenHeader title={m.dilation()} back="/health/surgery">
@@ -456,21 +498,17 @@
                   data-dilation-today={i}
                   title={i > 0 && slot ? numbered(slot) : m.today()}
                   subtitle={i > 0 && slot ? logged?.note : todaySlots.length > 1 ? [numbered(slot), logged?.note] : logged?.note || dayLong(today)}
-                  onclick={() => openSlot(today, logged)}
-                >
-                  {#snippet trailing()}
-                    <!-- Suppressed once the note is already saying it, the same
-                         rule the week's rows below follow: "Logged" beside a note
-                         about the session is the row saying it twice. -->
-                    {@render trailWord(
-                      !logged
-                        ? stateWords(slot || todayMark === 'expected' ? 'expected' : todayMark)
-                        : logged.note
-                          ? ''
-                          : m.dilation_session_logged()
-                    )}
-                  {/snippet}
-                </ListRow>
+                  checked={!!logged}
+                  disabled={!tickable(today, i)}
+                  chevron={false}
+                  onclick={() => tickSlot(`${today}-${i}`, today, logged)}
+                  action={{
+                    icon: 'note',
+                    label: m.dilation_session_note_aria({ what: i > 0 && slot ? numbered(slot) ?? '' : m.today() }),
+                    onclick: () => (logged || tickable(today, i) ? openSlot(today, logged) : undefined),
+                    attrs: logged || tickable(today, i) ? undefined : { 'aria-disabled': 'true' }
+                  }}
+                />
               </div>
             {/each}
           </ListCard>
@@ -495,12 +533,17 @@
                     data-session-slot={i}
                     title={i > 0 && slot ? numbered(slot) : dayLong(epochDay)}
                     subtitle={i > 0 && slot ? logged?.note : [numbered(slot), logged?.note]}
-                    onclick={() => openSlot(epochDay, logged)}
-                  >
-                    {#snippet trailing()}
-                      {@render trailWord(!logged ? m.adherence_nothing_logged() : logged.note ? '' : m.dilation_session_logged())}
-                    {/snippet}
-                  </ListRow>
+                    checked={!!logged}
+                    disabled={!tickable(epochDay, i)}
+                    chevron={false}
+                    onclick={() => tickSlot(`${epochDay}-${i}`, epochDay, logged)}
+                    action={{
+                      icon: 'note',
+                      label: m.dilation_session_note_aria({ what: i > 0 && slot ? numbered(slot) ?? '' : dayLong(epochDay) }),
+                      onclick: () => (logged || tickable(epochDay, i) ? openSlot(epochDay, logged) : undefined),
+                      attrs: logged || tickable(epochDay, i) ? undefined : { 'aria-disabled': 'true' }
+                    }}
+                  />
                 </div>
               {/each}
             </ListCard>
@@ -615,18 +658,14 @@
   }
   /* The leaving words are taken out of flow by crossfade, so this is
      what they stay positioned against. */
-  .dilation-stage-words,
-  .dilation-trail-word {
+  .dilation-stage-words {
     position: relative;
   }
   /* crossfade pins the leaving words at the width they measured; a block
-     measures the column, and the trailing words never wrap, so neither
-     re-lays its text out in the frame it starts to fade. */
+     measures the column, so it does not re-lay its text out in the frame
+     it starts to fade. */
   .dilation-stage-words > span {
     display: block;
-  }
-  .dilation-trail-word > span {
-    white-space: nowrap;
   }
 
   .dilation-week {

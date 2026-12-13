@@ -1872,6 +1872,48 @@ try {
 } catch (e) { fail('lab results', e); }
 });
 
+/* 6c2. the doses and the lab results each save as their own CSV, through the same
+   unencrypted-file sheet the journal export uses. Whole by default; the file is named for the
+   days it covers and holds that area's rows and nothing else. */
+await flow('doses and labs as CSV', async () => {
+try {
+  for (const [path, stem, header] of [
+    ['/care/doses', 'doses', ['date', 'time', 'drug', 'dose', 'unit', 'route', 'site', 'vehicle', 'status']],
+    ['/care/labs', 'labs', ['date', 'time', 'analyte', 'value', 'unit', 'provider', 'note']]
+  ]) {
+    await fresh(path);
+    if (stem === 'doses') {
+      // The persona has no doses, so one is logged first: the file is of what the person wrote.
+      await page.locator('[data-add]').click();
+      await page.locator('#dose-amount').fill('2');
+      await page.locator('[data-save-dose]').click();
+      await page.waitForSelector('[data-dose]');
+    }
+    await page.locator('[data-save-csv]').click();
+    await page.waitForSelector('[role="dialog"] [data-confirm-plain]');
+    if (await page.evaluate(() => document.activeElement?.hasAttribute('data-confirm-plain'))) {
+      throw new Error(`the ${stem} sheet opened with the confirm button under the cursor`);
+    }
+    await page.waitForSelector('[data-plain-summary]');
+    const [download] = await Promise.all([
+      page.waitForEvent('download', { timeout: 30000 }),
+      page.locator('[data-confirm-plain]').click()
+    ]);
+    const name = download.suggestedFilename();
+    if (!new RegExp(`^${stem}-\\d{4}-\\d\\d-\\d\\d-to-\\d{4}-\\d\\d-\\d\\d\\.csv$`).test(name)) {
+      throw new Error(`${stem} saved as ${name}`);
+    }
+    const [head, ...rows] = parseCsv(await readFile(await download.path(), 'utf8'));
+    if (head.join() !== header.join()) throw new Error(`${stem} header is ${head}`);
+    if (rows.length === 0) throw new Error(`the ${stem} file has no rows`);
+    const ragged = rows.find((row) => row.length !== head.length);
+    if (ragged) throw new Error(`a ${stem} row has ${ragged.length} fields: ${ragged}`);
+    await page.waitForSelector('[role="dialog"]', { state: 'detached' });
+  }
+  ok('doses and lab results each save as their own CSV, named for the days they cover');
+} catch (e) { fail('doses and labs as CSV', e); }
+});
+
 /* 6d. a second unit for an analyte is a second trend, not a cliff in the first one. The
    persona's estradiol history is five results in pg/mL; one result in pmol/L is a number
    about 3.7 times larger, and the screen has to keep it off that line. Estradiol picked

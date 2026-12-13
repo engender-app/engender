@@ -80,6 +80,23 @@ test('a dose pause is named by the drug of the episode it belongs to', async () 
   assert.equal(pause?.name, 'estradiol valerate');
 });
 
+/* Two episodes of one drug side by side are a dose change; the mark has to carry each dose,
+   or the two read as the same thing twice. */
+test('a regimen annotation carries its episode\'s dose', async () => {
+  const journal = await journalWith();
+  const input = { drug: 'estradiol', ester: null, doseUnit: 'mg', route: 'oral', interval: 'daily' };
+  await journal.regimen.upsertEpisode({ ...input, dose: 2, startEpochDay: 20000, endEpochDay: 20050, endReason: 'switchedDrugOrRoute' });
+  await journal.regimen.upsertEpisode({ ...input, dose: 4, startEpochDay: 20050, endEpochDay: null, endReason: null });
+
+  const found = await journal.chartAnnotations.getAnnotations(20000, 20200, TODAY);
+  const doses = found.filter((a) => a.kind === 'regimen').map((a) => a.detail);
+
+  assert.deepEqual(doses, [
+    { type: 'dose', amount: 2, unit: 'mg' },
+    { type: 'dose', amount: 4, unit: 'mg' }
+  ]);
+});
+
 /* The regimen source carries the episode's end reason straight through, null on every
    episode that is still open or has none. */
 test('a regimen annotation carries its episode\'s end reason', async () => {

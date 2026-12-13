@@ -39,11 +39,18 @@ function pdfjs(): Promise<PdfjsModule> {
     to cache the worker and fonts on demand, including retries after a failure. */
 function workerFor(module: PdfjsModule) {
   const port = new Worker(new URL('./pdf-worker.ts', import.meta.url), { type: 'module' });
+  cachePdfRenderer();
+  return { worker: module.PDFWorker.fromPort({ port }), port };
+}
+
+/** Asks the service worker to keep the renderer's worker and fonts, which
+    are outside the install. The lab import calls it when its sheet opens,
+    so a PDF picked later with no network still has them. */
+export function cachePdfRenderer(): void {
   void navigator.serviceWorker
     ?.getRegistration()
     .then((registration) => registration?.active?.postMessage(CACHE_PDF_WORKER))
     .catch(() => {});
-  return { worker: module.PDFWorker.fromPort({ port }), port };
 }
 
 /** An open document: how many pages it has, and any one of them as pixels.

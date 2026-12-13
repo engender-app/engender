@@ -9,8 +9,11 @@
     "tag-picker-find-check": "Provisional 60-second estimate pending hosted measurement",
     "today-logged-link-check": "Provisional 30-second estimate pending hosted measurement",
     "day-step-check": "Provisional 60-second estimate pending hosted measurement",
+    "lab-pdf-check": "Provisional 60-second estimate pending hosted measurement; one local Chromium run on 2026-12-13",
+    "regimen-change-dose-check": "Provisional 60-second estimate pending hosted measurement; one local Chromium run of about 20 seconds on 2026-12-13",
     "neighbour-links-check": "Provisional 60-second estimate pending hosted measurement; two local Chromium runs of about 50 seconds on 2026-12-12",
     "margin-note-dismissal-check": "Provisional 60-second estimate pending hosted measurement",
+    "dilation-session-tick": "Provisional 30-second estimate pending hosted measurement; one local Chromium run of 7 seconds on 2026-12-13",
     "range-editors-check": "Provisional 120-second estimate pending hosted measurement; EN/PL Chromium proof on 2026-10-15",
     "accessible-names-check": "Provisional 60-second estimate pending hosted measurement; EN/PL Chromium proof on 2026-10-15",
     "hosted": {
@@ -25,6 +28,8 @@
     "feedback-concealment-check": "Provisional 30-second estimate pending hosted measurement; mounted Chromium proof on 2026-10-14",
     "lock-leaves-nothing-check": "Provisional 90-second estimate pending hosted measurement; local Chromium dev-server proof on 2026-11-15",
     "amount-comma-check": "Local Fedora run on 2026-12-08, excluding build; tests/guards/amount-comma-check.mjs",
+    "lab-same-draw-check": "Provisional 30-second estimate pending hosted measurement; one local Chromium dev-server run on 2026-12-13; tests/guards/lab-same-draw-check.mjs",
+    "lab-chart-marks-check": "Provisional 30-second estimate pending hosted measurement; one local Chromium dev-server run on 2026-12-13; tests/guards/lab-chart-marks-check.mjs",
     "wear-entry-check": "Local Fedora run on 2026-10-14, excluding build; tests/guards/wear-entry-check.mjs",
     "in-place-scroll-check": "Local Fedora run on 2026-10-15, dev server; tests/guards/in-place-scroll-check.mjs",
     "deep-link-consumption-check": "Provisional 30-second estimate pending hosted measurement; mounted Chromium proof on 2026-10-15",
@@ -75,6 +80,7 @@
     "blind-edge-padding-check": 3.49,
     "gate-flag-check": 120,
     "dilation-schedule-action": 15.38,
+    "dilation-session-tick": 30,
     "letters-ready-jump": 15.87,
     "body-map-selected-context": 18.99,
     "body-map-figure-yank": 12.37,
@@ -109,11 +115,15 @@
     "tryout-milestone-felt-check": 20,
     "milestone-celebration-check": 30,
     "regimen-editor-check": 16.43,
+    "regimen-change-dose-check": 60,
+    "lab-pdf-check": 60,
     "document-import-check": 14.12,
     "unplayable-media-pickers": 5.57,
     "entry-step-stops-recording": 8.28,
     "lab-entry-check": 17.73,
     "amount-comma-check": 6,
+    "lab-same-draw-check": 30,
+    "lab-chart-marks-check": 30,
     "wear-entry-check": 6,
     "leave-lock-check": 11.66,
     "date-picker-check": 260.39,
@@ -308,6 +318,12 @@
     ],
     "amount-comma-check": [
       6
+    ],
+    "lab-same-draw-check": [
+      30
+    ],
+    "lab-chart-marks-check": [
+      30
     ],
     "wear-entry-check": [
       6

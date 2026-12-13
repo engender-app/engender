@@ -54,6 +54,10 @@ async function* onePiece(text: string): AsyncGenerator<Uint8Array> {
   yield new TextEncoder().encode(text);
 }
 
+/** A slice of only doses or only lab results is named for that, not for the journal. */
+const sliceStem = (scope: PlainScope) =>
+  scope.areas.length === 1 && (scope.areas[0] === 'doses' || scope.areas[0] === 'labs') ? scope.areas[0] : undefined;
+
 const PRODUCERS: Record<ExportPath, (source: ExportSource, watch: PackWatch) => OutgoingFile> = {
   encrypted: (source, watch) => ({
     fileName: exportFileName(ARCHIVE_FILE_EXTENSION),
@@ -74,12 +78,12 @@ const PRODUCERS: Record<ExportPath, (source: ExportSource, watch: PackWatch) => 
     )
   }),
   csv: (source) => ({
-    fileName: source.scope ? sliceFileName('.csv', source.scope.range) : exportFileName('.csv'),
+    fileName: source.scope ? sliceFileName('.csv', source.scope.range, sliceStem(source.scope)) : exportFileName('.csv'),
     type: 'text/csv',
     body: onePiece(journalCsv(source.snapshot.journal, source.naming, source.scope))
   }),
   json: (source) => ({
-    fileName: source.scope ? sliceFileName('.json', source.scope.range) : exportFileName('.json'),
+    fileName: source.scope ? sliceFileName('.json', source.scope.range, sliceStem(source.scope)) : exportFileName('.json'),
     type: 'application/json',
     body: onePiece(journalJson(source.snapshot.journal, portablePreferences(source.preferences), source.scope))
   })

@@ -19,6 +19,13 @@ full-text search over what a document says. Search finds a document by the
 title the person wrote. The viewer renders pages as images with no text
 layer.
 
+**This governs files kept in Documents.** The lab import may take a PDF
+the person picks for it: its pages are rendered to images and read on the
+device by the same lab reader as a photo, and only the values the person
+confirms on the review sheet are saved. The PDF is not stored and nothing
+it says is indexed. A file already kept in Documents is never offered to
+the lab import.
+
 **One flat dated record with an optional link.** A date, a title, the file,
 and at most one link to a roadmap goal or institution, a milestone, a
 procedure or a regimen episode. No folders, tags or categories. When a
@@ -89,4 +96,4 @@ picked through `ACTION_OPEN_DOCUMENT` with an explicit MIME list.
   nothing, narrowing costs somebody their file.
 - **A per-document sensitivity flag.** ADR-0063 forbids it.
 
-History: decided 2026-09-05; PDF asset loading added; list thumbnails 2026-09-17, restored 2026-11-02; disguise clause moved to ADR-0101 2026-11-02.
+History: decided 2026-09-05; PDF asset loading added; list thumbnails 2026-09-17, restored 2026-11-02; disguise clause moved to ADR-0101 2026-11-02; scope note for the lab import's PDF source 2026-12-13.

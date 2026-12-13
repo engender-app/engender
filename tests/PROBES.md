@@ -28,6 +28,12 @@ passphrase and backup password field, by pointer and by keyboard, and checks the
 field is hidden again when the page is left or hidden and on return. The check
 runs in `npm run test:browser`.
 
+`node tests/late-dose-check.mjs` opens the Schedule tab on a regimen with one
+unlogged past day, taps that row and checks the dose editor opens on its day and
+amount. Saving fills the row without leaving the tab, and Undo on the toast
+removes the dose so the row waits again. It runs on a first visit to Care and on
+a return to it. The check runs in `npm run test:browser`.
+
 `VITE_DEMO=1 npm run build && node tests/tools/completed-history-check.mjs` drives
 the built SPA through real links, saves, deletes and browser Back. It checks
 custom scales, existing and new reminders, new and edited tryouts and
@@ -644,6 +650,7 @@ To run one on its own, use
 | `gate-flag-check` | an undisguised unlock draws Today's sun, still, on a field whose edge cuts no ring where the window allows it (390x844, desktop) and that arrives at its height; a disguised one draws none of the flag at the base's height, by DOM and pixels on every palette and theme; gates that are not unlocks keep their titles; the accessible name, focus order and no scroll at 360x640, 360x568 and 320x568 hold |
 | `unlock-opening-check` | an unlock landing on Today or Settings holds the gate's sun still; one landing on Journal or Look back closes the gate's rings over frames on the opening's clock rather than dropping them on its first frame; a disguised unlock changes the field's colour over frames; under reduced motion the unlock is one crossfade of the whole window with nothing named; a lock inside the opening brings the gate back from how far it had faded |
 | `dilation-schedule-action` | the dilation schedule's edit action, keyboard editor and its empty and deleted states |
+| `dilation-session-tick` | a dilation session row ticks in one tap with an undo, announces its state as a checkbox, takes a ticked row back with an undo that restores its note, and keeps a separate note control, on a cold load and on a return visit |
 | `letters-ready-jump` | the ready-letters count and the jump above the waiting list |
 | `deep-link-consumption-check` | ready-letter and lab links apply once; folding, another analyte, URL replacement and return context survive |
 | `body-map-selected-context` | the figure and the cluster select one region, and each case gets an honest sentence |
@@ -688,11 +695,15 @@ To run one on its own, use
 | `dose-amount-check` | taken and changed doses refuse non-positive or non-finite amounts; fractions, skipped zero and animated EN/PL feedback survive |
 | `range-editors-check` | regimen, dose-pause and tryout end-picker limits, inverted-save guards, equal/open bounds and feedback motion in English and Polish, light and dark; `RANGE_SIGNOFF` saves crops |
 | `regimen-editor-check` | independent episode and schedule edits, retained drafts, failed writes, pending saves, pause and end actions, route discard and lock concealment |
+| `regimen-change-dose-check` | changing the dose of a running episode writes nothing until saved, then ends it the day before and opens the next on the chosen day with the schedule and reminders carried; Undo restores the single episode; Care and the regimen list read both |
+| `lab-pdf-check` | a PDF picked in the lab import reaches the review sheet page by page and only confirmed rows are saved, nothing is filed in Documents; a password-protected, 11-page, over-25-MB or unreadable PDF ends in a message and the picker; pages with no readable values end in the nothing-to-import sheet |
 | `unplayable-media-pickers` | a picked voice or video file is kept only when a media element reads a finite duration above zero from it: a text file named .mp4, a 0-byte .mp3 and a PNG named .mp3 are refused with the existing toast, a real MP4 signature that will not decode says the format is the problem, a WAV and a MediaRecorder WebM are kept |
 | `document-import-check` | document import field order, saved values, owner links, draft dismissal, failures and privacy in English and Polish |
 | `accessible-names-check` | English and Polish accessible names retain lab analytes, values, units and dates, resource numbers and domains, and benchmark pitches and dates |
 | `lab-entry-check` | lab result field order, saved values typed key by key, draft dismissal, failures and privacy in English and Polish |
 | `amount-comma-check` | with the browser in English and the app in Polish, 1,5 typed into a lab value and a regimen dose saves 1.5, and a trailing comma stays while typing |
+| `lab-same-draw-check` | three lab results from one draw take one entry of day, time and provider through the Add another offer, and the draw's cost is counted once |
+| `lab-chart-marks-check` | every mark on the lab chart is reached by Tab and opened by Enter, Space or a tap, naming itself with its day and, for a regimen start, its dose and a link to that episode; two episodes of one drug read as two doses; the list for a screen reader says the same; the marks work again on a return visit |
 | `wear-entry-check` | a wear session duration typed key by key keeps decimals and a minus, saves the hours typed and reopens as typed; empty and negative durations stay refused |
 | `leave-lock-check` | leaving locks and unmounts the journal under Immediately; two-finger swipes do not lock under any timing; Restart keeps the running journal open |
 | `milestone-era-handoff-check` | Milestones exposes era creation, shares the Settings editor with era bands and retains disclosure and scroll on return |
@@ -859,6 +870,19 @@ lab extraction, interrupted installation/retry and two compatible immutable
 generations. Generation B changes only a library comment, so this proves
 asset isolation rather than compatibility with an arbitrary future Tesseract
 upgrade. The owned Android equivalent is `tests/android-tier/ocr-offline.mjs`.
+
+`node tests/browser-tier/lab-pdf-offline.mjs` runs against a demo build
+(`VITE_DEMO=1 npm run build`) served like production. It checks that a fresh
+install holds no PDF renderer, that opening the lab import sheet online keeps
+the worker and fonts, and that with the server stopped a PDF picked in the
+import is drawn, read by the real OCR engine and reaches the review sheet.
+
+`node tests/browser-tier/provider-suggestions.mjs [root]` runs against a demo
+build. On the lab result and hair removal editors, two letters of a saved
+provider offer it as a chip under the field, one letter offers nothing, Tab from
+the field lands on the chip, and Enter fills the field with the saved name and
+closes the offer. Pass another checkout as `root` to run it against a base
+build.
 
 `restore-preferences-check` (`node tests/guards/restore-preferences-check.mjs`) uses
 production Archive encryption and Replace against isolated persistent Chromium

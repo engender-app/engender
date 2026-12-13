@@ -32,7 +32,7 @@ export async function readCare(
   // The shared fold scopes those rows to the totals window before attribution.
   const { totals } = cumulativeDoseTotals(recentDoses, episodes, today - CARE_DOSE_TOTAL_WINDOW_DAYS + 1, today);
   const depleting = depletingStocks(stock, today, SPINE_FORWARD_DAYS);
-  const running = railEpisodes(activeEpisodesAt(episodes, startOfDayTimestamp(today)));
+  const running = railEpisodes(activeEpisodesAt(episodes, startOfDayTimestamp(today)), episodes);
   const factsOver = (doses: readonly DoseEvent[]) =>
     running.map((episode) =>
       scheduleDoseFacts(
