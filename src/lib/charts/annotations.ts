@@ -395,6 +395,10 @@ export function blendPlaced(
      one that leaves fades from where it stood. */
   const settle = (before: number | undefined) => (before === undefined ? undefined : before + (1 - before) * t);
   const leave = (before: number | undefined) => (before ?? 1) * (1 - t);
+  /* With travel off nothing is matched, so the old copy of a key that is also in the new layer
+     is drawn beside the new one while it fades. The chart's each blocks are keyed, and two
+     entries under one key throw (each_key_duplicate), so the leaving copy takes its own. */
+  const leavingKey = (key: string) => (travel ? key : `${key}:leaving`);
   const bands: AnnotationBand[] = [];
   const marks: AnnotationMark[] = [];
   const oldBands = new Map(from.bands.map((band) => [band.key, band]));
@@ -425,6 +429,7 @@ export function blendPlaced(
     if (!oldBands.has(band.key)) continue;
     bands.push({
       ...band,
+      key: leavingKey(band.key),
       opacity: leave(band.opacity),
       edges: band.edges.map((edge) => ({ ...edge, opacity: leave(edge.opacity ?? band.opacity) }))
     });
@@ -440,7 +445,7 @@ export function blendPlaced(
     marks.push({ ...mark, x: lerp(old.x, mark.x), opacity: settle(old.opacity) });
   }
   for (const mark of from.marks) {
-    if (oldMarks.has(mark.key)) marks.push({ ...mark, opacity: leave(mark.opacity) });
+    if (oldMarks.has(mark.key)) marks.push({ ...mark, key: leavingKey(mark.key), opacity: leave(mark.opacity) });
   }
   return { bands, marks };
 }

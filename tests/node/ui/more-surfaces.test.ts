@@ -382,7 +382,7 @@ describe('a mark names one thing', () => {
     ['src/routes/settings/eras/+page.svelte', 'icon="ICON"\\s+key="eras-empty"', 'era', 'columns'],
     ['src/routes/coming-back/+page.svelte', 'data-coming-back-item="era"\\s+icon="ICON"', 'era', 'columns'],
     ['src/routes/transition/milestones/+page.svelte', 'data-manage-eras href="/settings/eras">\\s*<Icon name="ICON"', 'era', 'columns'],
-    ['src/routes/day/[day]/+page.svelte', '<Icon name="ICON" size=\\{20\\} /><span>{m.era_start_here\\(\\)}', 'era', 'columns'],
+    ['src/lib/components/DayBody.svelte', '<Icon name="ICON" size=\\{20\\} /><span>{m.era_start_here\\(\\)}', 'era', 'columns'],
     ['src/routes/stats/+page.svelte', 'era-offer-said">\\s*<span class="kit-row-ico"><Icon name="ICON"', 'era', 'columns'],
     ['src/lib/components/searchHitRows.ts', "eras: { icon: 'ICON'", 'era', 'columns'],
     /* /compare's period sheet: an era row is placed

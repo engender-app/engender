@@ -40,6 +40,9 @@
   import Sheet from '$lib/components/Sheet.svelte';
   import Skeleton from '$lib/components/Skeleton.svelte';
   import EntryDays from '$lib/components/EntryDays.svelte';
+  import EntrySelectBar from '$lib/components/EntrySelectBar.svelte';
+  import { holdSelection } from '$lib/components/kit/holdSelect.svelte';
+  import { untrack } from 'svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
   import ListRow from '$lib/components/kit/ListRow.svelte';
   import Notice from '$lib/components/kit/Notice.svelte';
@@ -326,6 +329,17 @@
   let total = $derived(results.total);
   let groups = $derived(entryDayGroups(hits));
 
+  /* Results picked for the bar over the list (EntrySelectBar). A result that leaves the answer
+     as the question changes leaves the picks too, so nothing is acted on unseen. */
+  const picked = holdSelection();
+  let screenEl = $state<HTMLElement>();
+  let resultsEl = $state<HTMLElement>();
+  $effect(() => {
+    if (loading) return;
+    const shown = new Set(hits.map((entry) => String(entry.id)));
+    untrack(() => picked.retain((id) => shown.has(id)));
+  });
+
   /* Batched over every entry the page currently shows, the one read
      marginNotes.ts's own reasoning asks for rather than one per row. Reads `hits` before its first await, the same
      reactivity contract every liveQuery here follows, so paging in more
@@ -512,8 +526,20 @@
   }
 </script>
 
-<div class="screen" data-screen>
-  <ScreenHeader title={m.search()} screen="search" back="/calendar" />
+<div class="screen" data-screen bind:this={screenEl}>
+  <ScreenHeader title={m.search()} screen="search" back="/calendar">
+    {#snippet actions()}
+      <!-- The way in for a keyboard or screen reader; a hold on a result starts the same
+           picking. Off while there is nothing to pick. -->
+      <button
+        class="btn-ghost select-start press"
+        data-entry-select-start
+        aria-label={m.entries_select_start_aria()}
+        inert={picked.active || hits.length === 0}
+        onclick={() => picked.start(resultsEl, '[data-entry-card]')}
+      >{m.photos_select_start()}</button>
+    {/snippet}
+  </ScreenHeader>
 
   <div class="search-controls">
     <div class="search-box">
@@ -689,7 +715,9 @@
               {#if photosShown}
                 <div transition:disclose={whileStaying}><SectionHeading text={m.search_entries_heading()} /></div>
               {/if}
-              <EntryDays {groups} {role} {marginNotesByEntry} level={photosShown ? 3 : 2} query={results.typed} />
+              <div bind:this={resultsEl}>
+                <EntryDays {groups} {role} {marginNotesByEntry} level={photosShown ? 3 : 2} query={results.typed} selection={picked} />
+              </div>
               {#if remaining > 0}
                 <button class="btn btn-soft search-more" data-search-more transition:disclose={whileStaying} onclick={() => (pages += 1)}>
                   <span>{m.list_more({ count: Math.min(PAGE, remaining) })}</span>
@@ -745,6 +773,8 @@
       </div>
     {/if}
   </div>
+
+  <EntrySelectBar selection={picked} scope={screenEl} />
 
   <Sheet bind:open={filtersOpen} title={m.search_filters()}>
     <SectionHeading text={m.search_filters()} />

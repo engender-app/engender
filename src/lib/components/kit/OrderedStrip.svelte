@@ -28,8 +28,19 @@
   let {
     steps,
     countShort = String,
-    countFull = String
-  }: { steps: StripStep[]; countShort?: (count: number) => string; countFull?: (count: number) => string } = $props();
+    countFull = String,
+    pickLabel = '',
+    onPick
+  }: {
+    steps: StripStep[];
+    countShort?: (count: number) => string;
+    countFull?: (count: number) => string;
+    /** With `onPick`, a segment that holds something is a button and this is what it does,
+        said after its name and share. A step with a count of zero has nothing to open and
+        stays a picture. */
+    pickLabel?: string;
+    onPick?: (step: number) => void;
+  } = $props();
 
   /* Under this, a percentage does not fit in its own segment. Ten percent
      of a card-width track is around 30px, which is what "34%" needs at
@@ -95,17 +106,34 @@
       <!-- The segment is the only place the step's name reaches a screen
            reader: what is drawn is a width and a colour, and the ends
            caption below names two of the five. -->
-      <span
-        class="kit-ordered-seg"
-        class:is-hovered={hovered === step.step}
-        data-strip-step={step.step}
-        role="img"
-        aria-label={`${step.name} ${step.label} · ${countFull(step.count)}`}
-        style={`--bar-share: ${step.percent}; --dist-fill: var(--mood-${step.step})`}
-        onpointerenter={(e) => enter(e, step.step)}
-        onpointerleave={(e) => leave(e, step.step)}
-        onpointerup={(e) => tap(e, step.step)}
-      ></span>
+      {#if onPick && step.count > 0}
+        <!-- A button, since it leads somewhere: a tap opens what it counts, so the touch toggle
+             of the tooltip is not wired here, and the count is in the label. -->
+        <button
+          type="button"
+          class="kit-ordered-seg is-open"
+          class:is-hovered={hovered === step.step}
+          data-strip-step={step.step}
+          data-no-press
+          aria-label={`${step.name} ${step.label} · ${countFull(step.count)}. ${pickLabel}`}
+          style={`--bar-share: ${step.percent}; --dist-fill: var(--mood-${step.step})`}
+          onpointerenter={(e) => enter(e, step.step)}
+          onpointerleave={(e) => leave(e, step.step)}
+          onclick={() => onPick(step.step)}
+        ></button>
+      {:else}
+        <span
+          class="kit-ordered-seg"
+          class:is-hovered={hovered === step.step}
+          data-strip-step={step.step}
+          role="img"
+          aria-label={`${step.name} ${step.label} · ${countFull(step.count)}`}
+          style={`--bar-share: ${step.percent}; --dist-fill: var(--mood-${step.step})`}
+          onpointerenter={(e) => enter(e, step.step)}
+          onpointerleave={(e) => leave(e, step.step)}
+          onpointerup={(e) => tap(e, step.step)}
+        ></span>
+      {/if}
     {/each}
   </div>
 
@@ -216,6 +244,26 @@
      instead darkens it on a light theme and lightens it on a dark one,
      which is a highlight either way - the same idiom
      .kit-annotation-mark.is-hovered already reads for the same reason. */
+  /* A segment that opens its entries: a bare button, drawn as the segment it is. The focus
+     ring goes inside the track's clip, which would cut an outside one. */
+  button.kit-ordered-seg {
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    cursor: pointer;
+  }
+
+  button.kit-ordered-seg:focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* A press answers with the hover's own blend, deeper: the segment is part of a bar the width
+     of its card, so the compact press depth would walk its edges off the track. */
+  button.kit-ordered-seg:active {
+    background: color-mix(in oklab, var(--dist-fill, var(--role-draw)) 70%, var(--text) 30%);
+  }
+
   .kit-ordered-seg.is-hovered {
     background: color-mix(in oklab, var(--dist-fill, var(--role-draw)) 85%, var(--text) 15%);
   }
