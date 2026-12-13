@@ -510,7 +510,7 @@ html[data-a11y-motion='reduce'] .kit-check-mark {
 /* A card with no day: a day's own screen, whose header already names the day, so the card
    is its entries. */
 .kit-day:not(.is-gutter) > .kit-day-body {
-  padding: var(--space-3) var(--space-1);
+  padding: var(--space-3) var(--space-1) 0;
 }
 
 /* One top line across a day's row: the weekday's capitals in the gutter, the face's
@@ -647,6 +647,10 @@ a.kit-entry:active {
   min-width: 0;
   padding-bottom: var(--space-4);
 }
+/* An entry followed by its margin-note block hands the step to the block, whose button is a
+   44px target with the same room above and below its words: the step between entries is the
+   one everywhere else and no extra band opens. */
+.kit-entry:has(+ .kit-entry-annotations) .kit-entry-body,
 .kit-entry:last-of-type .kit-entry-body,
 .kit-entry-row:last-child > .kit-entry .kit-entry-body {
   padding-bottom: 0;
