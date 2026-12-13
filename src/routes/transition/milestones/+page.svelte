@@ -233,7 +233,7 @@
 </script>
 
 <div class="screen">
-  <ScreenHeader title={m.milestones()} back={reopenTo ? () => void goto(reopenTo) : '/more'} subtitle={m.ms_intro()}>
+  <ScreenHeader title={m.milestones()} subtitle={m.ms_intro()} back={reopenTo ? () => void goto(reopenTo) : '/more'}>
     {#snippet actions()}
       <button class="icon-btn press" data-add aria-label={m.ms_add_heading()} onclick={openPicker}>
         <Icon name="plus" size={22} />
