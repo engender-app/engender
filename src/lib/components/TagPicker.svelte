@@ -14,7 +14,7 @@
   import { toast } from '$lib/stores/toasts.svelte';
   import { discloseOrFade, resize } from '$lib/motion/reveal';
   import { measureCells, pinnedOut, travelCells } from '$lib/motion/narrow';
-  import { crossfadeDuration, EASE_OUT, fadeOnly, isReducedMotion, motionDistance, motionDuration, NIL_OPACITY } from '$lib/motion/tokens';
+  import { crossfadeDuration, EASE_OUT, EASE_OUT_CSS, fadeOnly, isReducedMotion, motionDistance, motionDuration, NIL_OPACITY } from '$lib/motion/tokens';
   import type { Tag, TagGroup } from '$lib/data/types';
 
   let {
@@ -112,7 +112,7 @@
   async function openFind() {
     finding = true;
     await tick();
-    box?.focus();
+    box?.focus({ preventScroll: true });
   }
 
   async function closeFind() {
@@ -121,13 +121,13 @@
     choosing = false;
     problem = null;
     await tick();
-    openButton?.focus();
+    openButton?.focus({ preventScroll: true });
   }
 
   function clearOrClose() {
     if (query) {
       query = '';
-      box?.focus();
+      box?.focus({ preventScroll: true });
     } else void closeFind();
   }
 
@@ -155,7 +155,7 @@
     choosing = false;
     problem = null;
     toast(m.tags_added_to({ label, group: target.name }), { kind: 'record-saved' });
-    box?.focus();
+    box?.focus({ preventScroll: true });
   }
 
   function onKey(event: KeyboardEvent) {
@@ -179,14 +179,59 @@
       : ''
   );
   let before: ReturnType<typeof measureCells> = [];
+  /* Where everything that can leave stood before the change, against the picker's box. An
+     outro starts after Svelte has laid the new list out, so the leaving chip's own offsets
+     already say where the new list put it, not where it was seen. */
+  let stood = new Map<string, { top: number; left: number; width: number }>();
   $effect.pre(() => {
     void layout;
     before = measureCells(picker, 'data-find-key');
+    stood = new Map();
+    if (picker) {
+      const origin = picker.getBoundingClientRect();
+      for (const el of picker.querySelectorAll<HTMLElement>('[data-find-key], [data-find-pin]')) {
+        const r = el.getBoundingClientRect();
+        stood.set(pinKey(el), { top: r.top - origin.top - picker.clientTop, left: r.left - origin.left - picker.clientLeft, width: r.width });
+      }
+    }
+    if (picker) picker.style.minHeight = finding ? `${floorFor(picker)}px` : '';
   });
   $effect(() => {
     void layout;
-    travelCells(before, picker, 'data-find-key');
+    const measured = before;
+    /* A frame later, when the leaving chips have been pinned out of the flow (Svelte starts
+       their outros before this callback) and before that frame paints. */
+    requestAnimationFrame(() => travel(measured));
   });
+
+  /** Under reduced motion a chip that moved does not travel: it fades up where it now
+      stands, the crossfade that stands in for a movement. */
+  function travel(measured: ReturnType<typeof measureCells>) {
+    if (!picker) return;
+    if (!isReducedMotion()) return travelCells(measured, picker, 'data-find-key');
+    const was = new Map(measured.map((cell) => [cell.key, cell]));
+    for (const cell of picker.querySelectorAll<HTMLElement>('[data-find-key]')) {
+      if (getComputedStyle(cell).position === 'absolute') continue; // leaving, fading on its own
+      const then = was.get(cell.dataset.findKey!);
+      const now = cell.getBoundingClientRect();
+      if (!then || (Math.abs(then.left - now.left) < 1 && Math.abs(then.top - now.top) < 1)) continue;
+      cell.animate([{ opacity: NIL_OPACITY }, { opacity: 1 }], { duration: crossfadeDuration(), easing: EASE_OUT_CSS });
+    }
+  }
+
+  /** While the field is open the picker keeps at least the height that holds the page's
+      end where the screen shows it. Narrowing forty tags to three would otherwise shorten
+      the page under a screen scrolled to it, and the browser would pull everything, the
+      field being typed into included, down by the difference in one frame. */
+  function floorFor(node: HTMLElement): number {
+    let scroller: Element | null = node.parentElement;
+    while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /(auto|scroll)/.test(getComputedStyle(scroller).overflowY))) {
+      scroller = scroller.parentElement;
+    }
+    const view = scroller ?? document.scrollingElement ?? document.documentElement;
+    const rest = view.scrollHeight - node.getBoundingClientRect().height;
+    return Math.max(0, Math.ceil(view.scrollTop + view.clientHeight - rest));
+  }
 
   /** One line of recent tags: the ones that would wrap onto a second line are left out
       whole, so the row is never taller than a chip. Measured again when the width or the
@@ -214,9 +259,31 @@
     };
   }
 
-  /* A chip leaving drops out of the flow where it stood and fades there. */
+  const pinKey = (el: HTMLElement) => el.dataset.findPin ?? el.dataset.findKey ?? '';
+
+  /** Out of the flow at the place it was seen before the change. A leaving node trades its
+      keys for data-find-left, so no later walk takes it, or anything in it, for a chip that
+      stays. */
+  function pinned(node: HTMLElement): string {
+    const at = stood.get(pinKey(node)) ?? { top: node.offsetTop, left: node.offsetLeft, width: node.offsetWidth };
+    for (const el of [node, ...node.querySelectorAll<HTMLElement>('[data-find-key]')]) {
+      if (el.dataset.findKey === undefined) continue;
+      el.dataset.findLeft = el.dataset.findKey;
+      delete el.dataset.findKey;
+    }
+    return `position: absolute; top: ${at.top}px; left: ${at.left}px; width: ${at.width}px; margin: 0; pointer-events: none;`;
+  }
+
+  /* A chip leaving drops out of the flow where it stood and fades there. narrow.ts's
+     pinnedOut, without its height: the picker's resize reads a height in a child's keyframes
+     as that child opening its own room, and would stop travelling its own. */
   function chipOut(node: Element): TransitionConfig {
-    return pinnedOut(node, { opacityOnly: isReducedMotion() });
+    const pin = pinned(node as HTMLElement);
+    const reduced = isReducedMotion();
+    return {
+      duration: reduced ? crossfadeDuration() : motionDuration('--dur-fast'),
+      css: (t) => pin + `opacity: ${t};` + (reduced ? '' : `transform: scale(${0.94 + 0.06 * t});`)
+    };
   }
 
   /* The field opens from the right, where Find or add stood, and closes back into it. */
@@ -230,13 +297,12 @@
   }
 
   function fieldOut(node: Element): TransitionConfig {
-    const pinned = pinnedOut(node, { opacityOnly: true });
-    const pin = (t: number) => pinned.css!(t, 1 - t).replace(/opacity:[^;]*;/, '');
-    if (isReducedMotion()) return { ...pinned, duration: crossfadeDuration() };
+    const pin = pinned(node as HTMLElement);
+    if (isReducedMotion()) return { duration: crossfadeDuration(), css: (t) => pin + `opacity: ${t};` };
     return {
       duration: motionDuration('--dur-med'),
       easing: EASE_OUT,
-      css: (t, u) => pin(t) + `clip-path: inset(0 0 0 ${(u * 100).toFixed(2)}%);`
+      css: (_t, u) => pin + `clip-path: inset(0 0 0 ${(u * 100).toFixed(2)}%);`
     };
   }
 
@@ -262,28 +328,31 @@
   }
 </script>
 
-{#snippet chip(t: Tag, finer = false, flat = false)}
+<!-- A recent chip is the same tag again, so it carries its id under its own name: data-tag
+     stays one chip per tag. -->
+{#snippet chip(t: Tag, finer = false, flat = false, recent = false)}
   <button
     class="tag-chip"
     class:is-selected={flat && finerOf(t.id).length > 0 ? familyPicked(selected, t.id) : selected.includes(t.id)}
     aria-pressed={flat && finerOf(t.id).length > 0 ? familyPicked(selected, t.id) : selected.includes(t.id)}
-    data-tag={t.id}
+    data-tag={recent ? undefined : t.id}
+    data-recent-tag={recent ? t.id : undefined}
     onclick={() => (flat ? toggleFlat(t.id) : toggle(t.id, finer))}
   >
     {@html tagIconSvg(tagIconOf(t))}{t.label}
   </button>
 {/snippet}
 
-{#snippet pill(t: Tag, flat = false)}
+{#snippet pill(t: Tag, flat = false, recent = false)}
   {#if t.description}
     <span class="tag-chip-wrap">
-      {@render chip(t, false, flat)}
-      <button class="icon-btn tag-info-btn" data-tag-info={t.id} aria-label={m.tag_info_aria({ label: t.label })} onclick={() => (infoTag = t)}>
+      {@render chip(t, false, flat, recent)}
+      <button class="icon-btn tag-info-btn" data-tag-info={recent ? undefined : t.id} aria-label={m.tag_info_aria({ label: t.label })} onclick={() => (infoTag = t)}>
         <Icon name="info" size={14} />
       </button>
     </span>
   {:else}
-    {@render chip(t, false, flat)}
+    {@render chip(t, false, flat, recent)}
   {/if}
 {/snippet}
 
@@ -351,7 +420,7 @@
   {#if find}
     <div class="tag-find-line">
       {#if finding}
-        <div class="search-box tag-find" data-tag-find in:fieldIn out:fieldOut>
+        <div class="search-box tag-find" data-tag-find data-find-pin="field" in:fieldIn out:fieldOut>
           <Icon name="search" size={20} />
           <input
             class="search-input"
@@ -369,13 +438,19 @@
             <Icon name="x" size={20} />
           </button>
         </div>
-      {:else}
+      {/if}
+      {#if !finding}
+        <!-- Its own block, so it goes in the frame the field comes while the action fades:
+             the same name is drawn under the field and travels there. -->
         <span class="tag-group-name" data-find-key={`n:${lineNames}`}>{lineName}</span>
+      {/if}
+      {#if !finding}
         <button
           class="btn-ghost kit-heading-action tag-find-action"
           data-tag-find-open
+          data-find-pin="open"
           bind:this={openButton}
-          out:pinnedOut={{ opacityOnly: true }}
+          out:chipOut
           in:chipIn
           onclick={openFind}
         >
@@ -386,18 +461,18 @@
   {/if}
 
   {#if recent.length > 0 && !typed}
-    <div class="tag-group" data-tag-group="recent" data-tag-recent in:chipIn out:chipOut>
+    <div class="tag-group" data-tag-recent data-find-pin="recent" in:chipIn out:chipOut>
       {#if finding}<span class="tag-group-name" data-find-key="n:recent">{m.tags_recent()}</span>{/if}
       <div class="tag-row" role="group" aria-label={m.tags_recent()} use:oneLine={recent.map((t) => t.id).join()}>
         {#each recent as t (t.id)}
-          <span class="tag-cell" data-find-key={`r:${t.id}`} in:chipIn out:chipOut>{@render pill(t, true)}</span>
+          <span class="tag-cell" data-find-key={`r:${t.id}`} in:chipIn out:chipOut>{@render pill(t, true, true)}</span>
         {/each}
       </div>
     </div>
   {/if}
 
   {#each shownGroups as g, i (g.key)}
-    <div class="tag-group" data-tag-group={g.key} in:chipIn out:chipOut>
+    <div class="tag-group" data-tag-group={g.key} data-find-pin={`group:${g.key}`} in:chipIn out:chipOut>
       {#if !find || finding || i > 0 || lineNames !== g.key || typed}
         <span class="tag-group-name" data-find-key={`n:${g.key}`}>{g.name}</span>
       {/if}
@@ -406,15 +481,15 @@
   {/each}
 
   {#if offersAdd}
-    <div class="tag-group tag-add" data-tag-add in:chipIn out:chipOut>
+    <div class="tag-group tag-add" data-tag-add data-find-pin="add-row" in:chipIn out:chipOut>
       {#if !choosing}
-        <div class="tag-row" in:chipIn out:chipOut>
+        <div class="tag-row" data-find-pin="add-start" in:chipIn out:chipOut>
           <span class="tag-cell" data-find-key="add">
             <button class="tag-chip tag-add-chip" data-tag-add-start onclick={startAdd}><Icon name="plus" size={16} />{m.tags_add_named({ label: typed })}</button>
           </span>
         </div>
       {:else}
-        <div in:chipIn out:chipOut>
+        <div data-find-pin="add-where" in:chipIn out:chipOut>
           <span class="tag-group-name" data-find-key="n:add">{m.tags_add_named_to({ label: typed })}</span>
           <div class="tag-row" role="group" aria-label={m.tags_add_named_to({ label: typed })}>
             {#each targets as target (target.key)}
@@ -436,7 +511,7 @@
 </Sheet>
 
 <style>
-  /* The pinned chips and rows leaving (narrow.ts pinnedOut) are placed against this box. */
+  /* The chips, rows and field leaving (chipOut, fieldOut) are pinned against this box. */
   .tag-picker {
     position: relative;
   }

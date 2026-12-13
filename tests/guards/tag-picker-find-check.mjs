@@ -12,16 +12,16 @@ const browser = await launchChromium();
 const errors = [];
 const EXTRA = ['choir', 'climbing', 'cooking', 'gaming', 'gardening', 'journaling', 'laser', 'makeup', 'reading', 'shaving', 'singing', 'swimming'];
 const chips = (page) =>
-  page.$$eval('[data-editor-section="tags"] .tag-group:not([data-tag-recent]) .tag-chip[data-tag]', (all) =>
+  page.$$eval('[data-editor-section="tags"] .tag-chip[data-tag]', (all) =>
     all.filter((c) => c.getClientRects().length > 0).map((c) => c.getAttribute('data-tag'))
   );
 const pressed = (page) =>
-  page.$$eval('[data-editor-section="tags"] .tag-group:not([data-tag-recent]) .tag-chip[data-tag][aria-pressed="true"]', (all) =>
+  page.$$eval('[data-editor-section="tags"] .tag-chip[data-tag][aria-pressed="true"]', (all) =>
     [...new Set(all.map((c) => c.getAttribute('data-tag')))]
   );
 const recentShown = (page) =>
-  page.$$eval('[data-tag-recent] .tag-chip[data-tag]', (all) => all.filter((c) => !c.closest('[hidden]')).map((c) => c.getAttribute('data-tag')));
-const recentAll = (page) => page.$$eval('[data-tag-recent] .tag-chip[data-tag]', (all) => all.map((c) => c.getAttribute('data-tag')));
+  page.$$eval('[data-recent-tag]', (all) => all.filter((c) => !c.closest('[hidden]')).map((c) => c.getAttribute('data-recent-tag')));
+const recentAll = (page) => page.$$eval('[data-recent-tag]', (all) => all.map((c) => c.getAttribute('data-recent-tag')));
 
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'en', timezoneId: 'Europe/Warsaw' });
@@ -73,7 +73,7 @@ try {
 
   await settlePage(page, base, '/entry/new/today?seedMood=4', 'light');
   await toEntryStepWith(page, '[data-entry-step="marks"]');
-  await page.waitForSelector('[data-tag-recent] .tag-chip');
+  await page.waitForSelector('[data-recent-tag]');
   assert.ok((await recentAll(page)).includes(made), 'the new tag is offered again as recent');
   assert.ok([...carried, made].includes((await recentShown(page))[0]), 'the last entry leads the recent row');
 
