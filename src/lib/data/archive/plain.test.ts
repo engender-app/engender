@@ -261,9 +261,19 @@ test('the default CSV is byte-identical to the one written before scopes existed
   assert.equal(journalCsv(goldenJournal(), goldenNaming), golden);
 });
 
+/* The golden journal's timestamps are local times, and the JSON stores them as instants, so
+   the file holds the instants of the zone it was written in: Europe/Warsaw. The CSV writes
+   local times back out and reads the same in any zone. */
 test('the default JSON is byte-identical to the one written before scopes existed', () => {
   const golden = readFileSync(new URL('./fixtures/plain-golden.json', import.meta.url), 'utf8');
-  assert.equal(journalJson(goldenJournal(), goldenPreferences()), golden);
+  const previous = process.env.TZ;
+  try {
+    process.env.TZ = 'Europe/Warsaw';
+    assert.equal(journalJson(goldenJournal(), goldenPreferences()), golden);
+  } finally {
+    if (previous === undefined) delete process.env.TZ;
+    else process.env.TZ = previous;
+  }
 });
 
 /* 20468 + 3 (the 18th) to 20468 + 25 (the 9th of Feb). Takes entries g2, g3, g4 and the
