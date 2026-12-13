@@ -68,6 +68,7 @@
   import type { DoseEvent, DoseStatus } from '$lib/data/types';
   import Icon from '$lib/components/Icon.svelte';
   import InjectionSiteMap from '$lib/components/InjectionSiteMap.svelte';
+  import CareCsvSheet from '$lib/components/CareCsvSheet.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
   import { hashRowId, scrollToHash } from '$lib/navigation/scroll-region';
   import { careEpisodeId, careLaneReturnHref } from '$lib/navigation/sourceRecord';
@@ -165,6 +166,7 @@
   /** The old intro, folded under the tab bar rather than printed over every
       row. Closed by default: the log opens on the log. */
   let attributionOpen = $state(false);
+  let csvOpen = $state(false);
 
   /* Null when the row has no site rather than when the route has none: a
      dose imported without one shows no site line instead of a blank bullet. */
@@ -448,6 +450,9 @@
        available and fall back to /more. -->
   <ScreenHeader title={m.doses()} back={returnHref}>
     {#snippet actions()}
+      <button class="icon-btn press" data-save-csv aria-label={m.care_csv_save_doses()} onclick={() => (csvOpen = true)}>
+        <Icon name="download" size={20} />
+      </button>
       <button class="icon-btn press" data-add aria-label={m.doses_add_aria()} onclick={() => openEditor(null)}>
         <Icon name="plus" size={22} />
       </button>
@@ -1035,6 +1040,8 @@
         </div>
       {/if}
   {/snippet}
+
+  <CareCsvSheet bind:open={csvOpen} area="doses" />
 </div>
 
 <style>
