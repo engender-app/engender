@@ -16,5 +16,3 @@ body:
     id: today
     attributes:
       label: What do you do today instead?
-    validations:
-      required: false

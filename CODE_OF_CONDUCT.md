@@ -26,8 +26,7 @@ treat each other in its issues, pull requests and translation comments.
 
 ## If something goes wrong
 
-Write to help@engender.app. One person maintains the project and reads that
-mailbox, and what you send is not passed on. The
+Write to help@engender.app, the project's private support address. The
 [support policy](SUPPORT.md#correspondence) says how long mail is kept. You
 can also report a comment to GitHub from the menu on the comment itself.
 

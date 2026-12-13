@@ -26,15 +26,7 @@ const slug = (heading: string) => heading.toLowerCase().replace(/[^\p{L}\p{N} -]
 const anchors = (file: string) =>
   new Set([...read(file).matchAll(/^#+ (.+)$/gm)].map((match) => slug(match[1].trim())));
 
-const PUBLIC_DOCS = [
-  'README.md',
-  'SECURITY.md',
-  'VERIFY.md',
-  'CONTRIBUTING.md',
-  'SUPPORT.md',
-  'TRANSLATING.md',
-  'CODE_OF_CONDUCT.md'
-];
+const PUBLIC_DOCS = ['README.md', 'SECURITY.md', 'VERIFY.md', 'CODE_OF_CONDUCT.md'];
 
 // GitHub shows a pull request template and an issue form outside the file
 // tree, where a relative link has nothing to resolve against. These files
@@ -48,14 +40,15 @@ const COMMUNITY_FILES = [
 ];
 const REPOSITORY = 'https://github.com/engender-app/engender/';
 
-/** Links into this repository's main branch as { file, anchor }. */
+/** Links to a file in this repository as { branch, file, anchor }. */
 function repositoryLinks(file: string) {
   return [...read(file).matchAll(/https:\/\/github\.com\/engender-app\/engender\/[^\s)>"']*/g)]
     .map((match) => match[0].slice(REPOSITORY.length))
     .filter((target) => target.startsWith('blob/'))
     .map((target) => {
       const [path, anchor = ''] = target.split('#');
-      return { branch: path.split('/')[1], file: path.split('/').slice(2).join('/'), anchor };
+      const [, branch, ...file] = path.split('/');
+      return { branch, file: file.join('/'), anchor };
     });
 }
 

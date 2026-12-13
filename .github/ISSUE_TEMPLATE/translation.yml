@@ -23,5 +23,3 @@ body:
     attributes:
       label: What should it say?
       description: And why, if a reader who doesn't speak the language could not tell.
-    validations:
-      required: false
