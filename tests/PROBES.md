@@ -690,6 +690,7 @@ To run one on its own, use
 | `accessible-names-check` | English and Polish accessible names retain lab analytes, values, units and dates, resource numbers and domains, and benchmark pitches and dates |
 | `lab-entry-check` | lab result field order, saved values typed key by key, draft dismissal, failures and privacy in English and Polish |
 | `amount-comma-check` | with the browser in English and the app in Polish, 1,5 typed into a lab value and a regimen dose saves 1.5, and a trailing comma stays while typing |
+| `lab-same-draw-check` | three lab results from one draw take one entry of day, time and provider through the Add another offer, and the draw's cost is counted once |
 | `wear-entry-check` | a wear session duration typed key by key keeps decimals and a minus, saves the hours typed and reopens as typed; empty and negative durations stay refused |
 | `leave-lock-check` | leaving locks and unmounts the journal under Immediately; two-finger swipes do not lock under any timing; Restart keeps the running journal open |
 | `milestone-era-handoff-check` | Milestones exposes era creation, shares the Settings editor with era bands and retains disclosure and scroll on return |

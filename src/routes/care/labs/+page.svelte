@@ -241,23 +241,38 @@
   const validValue = (value: number | null): value is number => value !== null && Number.isFinite(value) && value >= 0;
 
   let unitStated = false;
-  const record = recordEditor<LabResult, LabDraft>({
-    blank: () => ({
-      date: dateInputValueFromEpochDay(todayEpochDay()),
-      time: '',
-      /* Whatever the screen is already showing - itself the most
-         recently logged analyte, or none - rather than a hormone.
+  const newDraft = (): LabDraft => ({
+    date: dateInputValueFromEpochDay(todayEpochDay()),
+    time: '',
+    /* Whatever the screen is already showing - itself the most
+       recently logged analyte, or none - rather than a hormone.
 Unit likewise: a set preferred unit wins, then the
-         last unit this analyte was actually recorded in. */
-      analyte,
-      customAnalyte: '',
-      value: null,
-      unit: defaultUnitForAnalyte(analyte, prefs.preferredLabUnits) || (results[results.length - 1]?.unit ?? ''),
-      note: '',
-      provider: '',
-      timing: null,
-      cost: blankCostDraft(deviceDefaultCurrency())
-    }),
+       last unit this analyte was actually recorded in. */
+    analyte,
+    customAnalyte: '',
+    value: null,
+    unit: defaultUnitForAnalyte(analyte, prefs.preferredLabUnits) || (results[results.length - 1]?.unit ?? ''),
+    note: '',
+    provider: '',
+    timing: null,
+    cost: blankCostDraft(deviceDefaultCurrency())
+  });
+
+  /* Another result from the draw just saved: the day, the time and the lab come with it. The
+     analyte, value, unit and note start empty, and so does the cost, which belongs to the
+     draw and was entered once, with the first result: carrying it would count the draw again
+     for every analyte (costs.ts sums each result's own cost). */
+  const sameDraw = (date: string, time: string, provider: string): LabDraft => ({
+    ...newDraft(),
+    date,
+    time,
+    provider,
+    analyte: '',
+    unit: ''
+  });
+
+  const record = recordEditor<LabResult, LabDraft>({
+    blank: newDraft,
     fromRecord: (result) => ({
       id: result.id,
       date: dateInputValueFromEpochDay(result.epochDay),
@@ -303,16 +318,32 @@ Unit likewise: a set preferred unit wins, then the
       analyte = resultAnalyte;
 
       /* Stated, not warned about: a new unit is a normal thing for a lab to
-         report, and all that follows from it is a second line. */
+         report, and all that follows from it is a second line. A new result's
+         confirmation also offers the next one from the same draw; an edit's
+         does not. */
       unitStated = otherUnits.size > 0 && !otherUnits.has(unit);
+      const another = draft.id
+        ? {}
+        : {
+            actionLabel: m.labs_add_another(),
+            onAction: ((date, time, provider) => () => (record.editor = sameDraw(date, time, provider)))(
+              draft.date,
+              draft.time,
+              draft.provider
+            ),
+            duration: 8000
+          };
       if (unitStated) {
         toast(unit ? m.labs_new_unit_toast({ unit, analyte: resultAnalyte }) : m.labs_no_unit_toast(), {
-          kind: 'lab-new-unit'
+          kind: 'lab-new-unit',
+          ...another
         });
+      } else if (!draft.id) {
+        toast(m.saved(), { kind: 'record-saved', ...another });
       }
     },
-    // The new-unit toast already says the result went in; one toast at a time.
-    saved: () => (unitStated ? null : m.saved()),
+    // A toast is already up for a new result or a new unit; one toast at a time.
+    saved: (draft) => (unitStated || !draft.id ? null : m.saved()),
     remove: (id) => undoable((j) => j.labs.deleteResult(id)),
     findById: (id) => results.find((result) => result.id === id)
   });
