@@ -1292,6 +1292,17 @@ a.kit-entry:active {
 .kit-mood[aria-checked='true'] .mood-face {
   outline-color: var(--accent);
 }
+/* Reduced motion keeps the ring's fade and runs it over --dur-crossfade, which the 1ms clamp
+   does not reach: without this the ring cut in and out in one frame, and on a later pick
+   the old face's ring and the new one's swapped with no frame between. */
+html[data-a11y-motion='reduce'] .kit-mood .mood-face {
+  transition-duration: var(--dur-crossfade) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kit-mood .mood-face {
+    transition-duration: var(--dur-crossfade) !important;
+  }
+}
 
 /* The label is one line and the five share the row's width, so a long
    translation ellipses rather than pushing its neighbours around. */

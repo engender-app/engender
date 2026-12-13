@@ -256,3 +256,20 @@ test('a legacy duplicate keeps its name through an edit that does not change it'
   const tags = (await journal.tags.getTagGroups()).find((g) => g.key === 'emotions')!.tags;
   assert.equal(tags.find((t) => t.id === 'legacy-b')?.icon, 'heart');
 });
+
+test('recent tags come from the latest entries, newest first, each once, without trashed entries', async () => {
+  const { journal } = await journalWithBuiltIns();
+  await journal.entries.upsertEntry({ epochDay: 100, timestamp: 100 * 86_400_000, mood: 3, tags: ['a-work', 'e-happy'] });
+  await journal.entries.upsertEntry({ epochDay: 101, timestamp: 101 * 86_400_000, mood: 3, tags: ['e-happy', 'g-euphoria'] });
+  const trashed = await journal.entries.upsertEntry({ epochDay: 102, timestamp: 102 * 86_400_000, mood: 3, tags: ['a-friends'] });
+  await journal.entries.deleteEntry(trashed);
+
+  assert.deepEqual(await journal.tags.recentTagIds(10), ['g-euphoria', 'e-happy', 'a-work']);
+  assert.deepEqual(await journal.tags.recentTagIds(2), ['g-euphoria', 'e-happy']);
+});
+
+test('a journal with no tagged entries has no recent tags', async () => {
+  const { journal } = await journalWithBuiltIns();
+  await journal.entries.upsertEntry({ epochDay: 100, mood: 3, tags: [] });
+  assert.deepEqual(await journal.tags.recentTagIds(10), []);
+});

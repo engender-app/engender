@@ -58,7 +58,7 @@ import {
   rowidByUuid
 } from './support';
 import { watchJournalWrites } from '../journal-busy';
-import { startOfDayTimestamp, timestampAtLocalTime } from '../epochDay';
+import { startOfDayTimestamp, timestampAtLocalTime, todayEpochDay } from '../epochDay';
 import type { CycleEventKind, DoseRoute, DoseStatus, InjectionVehicle, PersonalEffectType } from '../types';
 import type { ApplicationSiteKey, InjectionSiteKey } from '../doseSchedule';
 
@@ -302,6 +302,11 @@ export interface EntriesArea {
       its own toggle the way setTagHidden does rather than folding into a
       content save. Throws on an unknown id. */
   setEntryStarred(id: number, starred: boolean): Promise<void>;
+  /** Changes where a saved entry sits and nothing else: its day and its time, in one
+      write, so its photos, recordings and video notes, and anything unsaved in an open
+      editor, are not touched. Photos that carry a day of their own keep it; the rest read
+      the entry's. Throws on an unknown or trashed id, and on a day after today. */
+  moveEntry(id: number, to: { epochDay: number; timestamp: number }): Promise<void>;
 }
 
 interface TrashedEntry extends Entry {
@@ -1331,6 +1336,15 @@ export function makeEntriesArea(
         now(),
         id
       ]);
+      assertChanged(result, `entry: ${id}`);
+    },
+
+    async moveEntry(id, to) {
+      if (to.epochDay > todayEpochDay()) throw new Error('an entry cannot move to a future day');
+      const result = await driver.run(
+        'UPDATE entry SET epoch_day = ?, timestamp = ?, updated_at = ? WHERE id = ? AND trashed_at IS NULL',
+        [to.epochDay, to.timestamp, now(), id]
+      );
       assertChanged(result, `entry: ${id}`);
     },
 

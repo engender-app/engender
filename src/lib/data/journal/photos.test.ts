@@ -464,6 +464,23 @@ test('setStarred toggles a photo and throws on an unknown id', async () => {
   await assert.rejects(journal.photos.setStarred('no-such-id', true), /unknown photo/);
 });
 
+test('setStarredMany stars and unstars a selection at once, and an unknown id changes none of it', async () => {
+  const { journal } = await journalWithFiles();
+  const entryId = await anEntry(journal);
+  const a = await journal.photos.attach({ entryId }, shot('a', 'A'));
+  const b = await journal.photos.attach({ entryId }, shot('b', 'B'));
+  const starred = async () => (await journal.entries.getEntry(entryId))!.photos.map((p) => p.starred);
+
+  await journal.photos.setStarredMany([a, b], true);
+  assert.deepEqual(await starred(), [true, true]);
+
+  await assert.rejects(journal.photos.setStarredMany([a, 'no-such-id'], false), /unknown photo/);
+  assert.deepEqual(await starred(), [true, true], 'nothing changed when one id was unknown');
+
+  await journal.photos.setStarredMany([a, b, a], false);
+  assert.deepEqual(await starred(), [false, false]);
+});
+
 test('the sweep declines to run while a journal write is in flight', async () => {
   /* Its precondition, enforced moved it off boot's critical path (photos.ts): it reads the
      rows and then lists the files, so a photo attached across that gap would look like an

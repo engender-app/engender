@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   MIN_MARK_GAP,
+  blendPlaced,
   annotationSpan,
   annotationsAtPoint,
   annotationsInRange,
@@ -337,5 +338,58 @@ describe('the range a set of readings asks for', () => {
 
   it('is today alone when there is nothing drawn yet', () => {
     expect(annotationSpan([], 100)).toEqual({ from: 100, to: 100 });
+  });
+});
+
+describe('blendPlaced: the layer travelling to a new stretch', () => {
+  const ann = (id: string) => ({ id }) as never;
+  const mark = (key: string, x: number) => ({ key, x, annotations: [ann(key)] });
+  const band = (key: string, x1: number, x2: number) => ({
+    key,
+    x1,
+    x2,
+    edges: [{ x: x1, annotation: ann(key) }],
+    annotations: [ann(key)]
+  });
+  const from = { bands: [band('b', 10, 50)], marks: [mark('kept', 20), mark('gone', 60)] };
+  const to = { bands: [band('b', 30, 90)], marks: [mark('kept', 100), mark('new', 40)] };
+
+  it('moves a mark that is in both layers by one eased step, and never starts at its end', () => {
+    const half = blendPlaced(from, to, 0.5);
+    expect(half.marks.find((m: { key: string }) => m.key === 'kept')!.x).toBe(60);
+    const early = blendPlaced(from, to, 0.1);
+    expect(early.marks.find((m: { key: string }) => m.key === 'kept')!.x).toBeCloseTo(28);
+    const band = half.bands.find((b) => b.key === 'b')!;
+    expect([band.x1, band.x2, band.edges[0].x]).toEqual([20, 70, 20]);
+  });
+
+  it('fades a new mark in where it lands and a leaving one out where it stood', () => {
+    const half = blendPlaced(from, to, 0.25);
+    const fresh = half.marks.find((m: { key: string }) => m.key === 'new')!;
+    const leaving = half.marks.find((m: { key: string }) => m.key === 'gone')!;
+    expect([fresh.x, fresh.opacity]).toEqual([40, 0.25]);
+    expect([leaving.x, leaving.opacity]).toEqual([60, 0.75]);
+  });
+
+  it('is the target exactly once it has arrived, and the start layer at 0', () => {
+    expect(blendPlaced(from, to, 1)).toBe(to);
+    const start = blendPlaced(from, to, 0);
+    expect(start.marks.find((m: { key: string }) => m.key === 'kept')!.x).toBe(20);
+    expect(start.marks.find((m: { key: string }) => m.key === 'new')!.opacity).toBe(0);
+  });
+
+  it('crossfades without moving anything when travel is off', () => {
+    const half = blendPlaced(from, to, 0.5, false);
+    const kept = half.marks.filter((m: { key: string }) => m.key === 'kept');
+    expect(kept.map((m: { x: number; opacity?: number }) => [m.x, m.opacity]).sort()).toEqual([[100, 0.5], [20, 0.5]]);
+  });
+
+  it('carries a mark caught mid-fade through a second blend instead of snapping it to full', () => {
+    const caught = { bands: [], marks: [{ ...mark('kept', 20), opacity: 0.1 }] };
+    const next = { bands: [], marks: [mark('kept', 20)] };
+    expect(blendPlaced(caught, next, 0).marks[0].opacity).toBeCloseTo(0.1);
+    expect(blendPlaced(caught, next, 0.5).marks[0].opacity).toBeCloseTo(0.55);
+    const leaving = blendPlaced(caught, { bands: [], marks: [] }, 0.5).marks[0];
+    expect(leaving.opacity).toBeCloseTo(0.05);
   });
 });

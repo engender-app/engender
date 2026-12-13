@@ -8,7 +8,7 @@ const bridge = vi.hoisted(() => ({
 }));
 vi.mock('./native-file-delivery-bridge', () => ({ nativeFileDelivery: bridge }));
 vi.mock('../../platform', () => ({ isNative: () => true }));
-import { deliverBlob, deliverFile } from './deliver';
+import { deliverBlob, deliverBlobs, deliverFile } from './deliver';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
@@ -55,4 +55,12 @@ test('Android delivery failure rejects and removes staging instead of reporting 
   await expect(deliverBlob('backup.ttbackup', new Blob(['complete bytes']))).rejects.toThrow('destination-full');
   expect(bridge.finishFile).not.toHaveBeenCalled();
   expect(bridge.abortFile).toHaveBeenCalledWith({ transferId: 'transfer' });
+});
+
+test('Android saves each file of several, and stops when the person cancels one', async () => {
+  webview();
+  bridge.finishFile.mockResolvedValueOnce({ saved: true }).mockResolvedValueOnce({ saved: false });
+  const files = ['a', 'b', 'c'].map((n) => ({ fileName: `${n}.jpg`, blob: new Blob([n], { type: 'image/jpeg' }) }));
+  expect(await deliverBlobs(files)).toBe('downloaded');
+  expect(bridge.beginFile).toHaveBeenCalledTimes(2);
 });

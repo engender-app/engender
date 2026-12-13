@@ -658,6 +658,7 @@ To run one on its own, use
 | `record-dismissal-check` | a cancelled dismissal keeps unsaved record edits and the sheet's position |
 | `letter-composition-check` | letter dismissal, Back and navigation preserve text/date; validation, rejected and delayed storage, retry, single write, reading, lock uses real routes |
 | `save-and-failure-check` | a save confirms within 1.2s, a rejected save or delete says so and keeps its sheet, a double tap writes once, surgery notes ask before a switch, Today rings the mood saved today; effect types, appointment prep add/tick/flag, Add to appointment prep, dilation schedule and felt sense write once per double tap and say a failure |
+| `today-logged-link-check` | Today's logged-at line is a link named for what it opens to the latest entry of the day, absent when nothing is logged, still a link on a return visit; the ringed face still starts a new entry |
 | `recovery-key-departure-check` | every way off the recovery key screen asks before the key is lost; a lock hides the key from the gate and storage and the same key comes back after unlocking, until it is acknowledged |
 | `recovery-key-replacement-check` | a recovery key replacement interrupted at each cut leaves the old key working until the new one is confirmed, says so after the restart, and finishes, redoes or discards from the screen; the gate promotes a waiting key and no key characters are stored |
 | `missing-access-recovery-check` | retained encrypted storage with missing or unreadable access refuses setup, reaches recovery or confirmed Archive/reset, and keeps entry/photo counts and decrypted media through a new access mode and another cold boot |
@@ -700,6 +701,7 @@ To run one on its own, use
 | `device-bound-cleanup-check` | a failed PIN removal says it is incomplete and keeps retry available, a retry removes the old key material, and a cold PIN boot removes a surveyed leftover after a successful unlock |
 | `pin-credential-contention` | on the cold, session and Settings PIN gates in English and Polish, a correct PIN waits for held credentials without touching the throttle, a competing credential change is refused, and only a genuine wrong guess counts |
 | `restore-preferences-check` | an Archive Replace killed before, between or after its preference writes, or after COMMIT, boots into a complete row and preference pair |
+| `neighbour-links-check` | a lab result opens the regimen of its day and back lands on its analyte, a roadmap goal's milestone row opens that milestone and back reopens the goal, a surgery that calls for dilation and its schedule link both ways, and a pose with two shots opens the export on that pose alone; each absent link stays absent |
 
 ### `npm run test:guards:built` (demo build, then a production build)
 
@@ -732,6 +734,8 @@ To run one on its own, use
 | `chart-a11y-check` | every screen that places a chart card has an unbroken heading order and no axe target-size, nested-interactive or heading-order finding; the changes line's marks meet 24px and each has a 48px row, the Look back rail's reachable controls are its two 48px handles and its list holds every fact it draws at 320 and 390px |
 | `changes-methodology-check` | the changes screen's methodology disclosure and record action |
 | `entry-pending-save` | delayed encrypted attachment writes freeze every entry field, block duplicate saves and departure, retain drafts on failure, and allow correction and retry in English and Polish |
+| `entry-move-check` | a saved entry's day and time change from its date line without touching unsaved edits, Undo puts them back, a later Save keeps the moved day and Back asks nothing, in English and Polish |
+| `tag-picker-find-check` | with forty tags the entry editor's tag picker narrows on three letters, leads its recent row with the latest entry's tags, and adds a tag in place that is picked, saved with the entry and offered again |
 | `entry-step-stops-recording` | moving to an earlier step of a new entry while recording ends the microphone track and keeps the take, and a take still waiting on the permission prompt is cancelled |
 | `radio-groups-gallery` | radio groups select by keyboard and the mood faces have full targets (a guard despite its name) |
 | `prep-context-check` | an empty prep list still shows the next visit and keeps every section |
@@ -770,9 +774,9 @@ To run one on its own, use
 | `what-changed-check` | What changed on a demo build it makes itself, with invented 9.9.8 and 9.9.9 notes it writes and removes again. In both languages at 390 and 195px: nothing on a fresh journal; after an update one toast per version and a dot until the notes are opened; About's sheet shows both releases newest first, nothing clipped or sideways, a 48px close; the toast's action opens it over Today; with a return also due the toast waits for the next arrival; rebuilt in a second process with 9.9.9 set to `"announce": false`, no toast but the dot and About's notes. Leaves a demo build in `build/`. |
 | `a11y-targets-large-text` | Measures controls at 320 and 390px with text at 100% and 200%, including both steps of a new entry and opened letters. Also checks selected journal, lab, and appointment screens at 195px in both languages. Targets must reach 48px, listed controls must not overlap, and tested titles must fit. Bottom-nav names must fit in both languages at 100%, 130%, and 200%. The probe counts extensions to the layout box, checks which edges another element covers, and verifies its threshold with planted 47px and 48px controls. Calendar date links at 320px are reported only. |
 
-`browser-tier/run.mjs` also imports seven probes (`care-read`,
+`browser-tier/run.mjs` also imports eight probes (`care-read`,
 `care-spine-links`, `read-failures`, `source-record-links`,
-`timeline-fact-selection`, `pin-progress-status`, `gates-say-what-happened`), so they run in the browser job with
+`timeline-fact-selection`, `pin-progress-status`, `gates-say-what-happened`, `lookback-presets-check`), so they run in the browser job with
 `npm run test:browser`. Three of them take `--gallery` as well.
 `care-read` also checks empty timeline visibility, regimen-only schedules,
 nonprojectable stock, first and last record motion, and route departures.

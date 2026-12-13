@@ -141,7 +141,7 @@ await block('Archive after browser installation loss', 2, async () => {
 
 await block('rendered screen contracts', 192, async () => {
   const result = await load('/screen-mount.html', 'screen-mount');
-  for (const [suite, expected] of Object.entries({ direction: 73, home: 58, calendar: 64 })) {
+  for (const [suite, expected] of Object.entries({ direction: 73, home: 58, calendar: 68 })) {
     const cases = result[suite];
     if (!Array.isArray(cases)) throw new Error(`${suite}: ${cases?.error ?? 'missing results'}`);
     if (cases.length !== expected) throw new Error(`${suite}: expected ${expected} checks, received ${cases.length}`);
@@ -2962,6 +2962,11 @@ await block('Care spine links keep drug and date context', 1, async () => {
 await block('Timeline facts are selectable without precision tapping', 1, async () => {
   await import('../timeline-fact-selection.mjs');
   ok('care captions at the 48px floor, lane jumps, rail targets that own only what they draw, and the fact list');
+});
+
+await block('Look back stretch presets', 1, async () => {
+  await import('../lookback-presets-check.mjs');
+  ok('each preset sets the stretch it names on the door and on a reading, the rail travels, and the door keeps what the reading chose');
 });
 
 await block('PIN count status', 1, async () => {

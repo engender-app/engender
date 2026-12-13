@@ -134,6 +134,20 @@ describe('an undoable deletion', () => {
   });
 });
 
+test('a cleared personal-effect marker comes back exactly as it was', async () => {
+  // A marker is keyed by its effect, not by a record id, so the case table cannot hold it:
+  // the sheet's "Clear marker" goes through `undoable` like every other removal.
+  const { driver, journal } = await device();
+  await journal.personalEffects.upsertMarker({ effect: 'breast_development', firstNoticedEpochDay: 19000 });
+  const before = await dump(driver);
+
+  const deletion = await journal.undoable((j) => j.personalEffects.clearMarker('breast_development'));
+  assert.ok(!(await journal.personalEffects.getMarkers()).some((m) => m.effect === 'breast_development'), 'the marker is gone');
+
+  await deletion.undo();
+  assert.deepEqual(await dump(driver), before, 'every row is back, rowids and stamps included');
+});
+
 test('an undo that cannot put its rows back changes nothing and says so', async () => {
   const { driver, journal } = await device();
   const id = await pick(driver, 'SELECT uuid AS id FROM letter');
