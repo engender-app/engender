@@ -529,6 +529,8 @@
   "day_open_whole": "Cały dzień",
   "day_recovery_photos": "Zdjęcia z rekonwalescencji",
   "day_spread": "od {{low}} do {{high}}",
+  "day_step_next": "Następny dzień",
+  "day_step_previous": "Poprzedni dzień",
   "day_wear_running": "Wciąż trwa",
   "daylio_activities_to_tags": "Aktywności jako tagi",
   "daylio_always_merge": "Dodaje nowe dane bez zmiany obecnych wpisów.",
