@@ -147,7 +147,7 @@
 
   /* Side A moved so that the stretch after it reaches past today: side B falls back to the
      period before, as it does for a deleted era. */
-  $effect(() => {
+  $effect.pre(() => {
     if (bChoice.kind === 'following' && rangeA && !rangeB) bChoice = { kind: 'preceding' };
   });
 

@@ -37,9 +37,9 @@ export const PATHS: Record<string, string> = {
   /* Medication, wherever a dose or a regimen is drawn. Regimen drew the lab's flask, Dose
      log a clock and Reminders a heart. */
   pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7z"/><path d="m8.5 8.5 7 7"/>',
-  /* A routine kept up on a schedule: dilation, which drew the lab's flask. */
   /* Two arrows pointing opposite ways along one axis: the two sides of Compare trade places. */
   swap: '<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>',
+  /* A routine kept up on a schedule: dilation, which drew the lab's flask. */
   repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
   /* A random pick (Milestones' "show me others"). It drew `shuffle`, which
      was Hair removal's mark on the More hub. */
