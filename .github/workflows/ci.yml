@@ -362,6 +362,18 @@ jobs:
       # for OPFS, WASM SQLite and the service worker. Installing through the
       # pinned playwright-core gets the Chromium that version was built
       # against, rather than whatever the runner image happens to carry.
+      # Chromium is a download of about 150MB per job. The cache is keyed by
+      # the pinned playwright-core version, which fixes the browser build, so a
+      # restore is the same browser the install would fetch. A release's call
+      # skips it, like the WebAssembly cache, and downloads fresh.
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        if: ${{ !inputs.fresh-wasm }}
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Chromium
         run: |
           npx playwright-core install --with-deps chromium
@@ -378,6 +390,8 @@ jobs:
         run: npm run build
       - name: Verify ${{ matrix.name }}
         id: browser-check
+        env:
+          ENGENDER_FAILURE_SCREENSHOTS: ${{ github.workspace }}/ci-logs/failure-screenshots
         run: |
           mkdir -p ci-logs
           node ${{ matrix.entry }} ${{ matrix.args }} 2>&1 | tee ci-logs/${{ matrix.name }}.log
@@ -388,6 +402,20 @@ jobs:
           echo 'BLOCKED ${{ matrix.name }}: prerequisite setup or build failed'
           echo 'BLOCKED ${{ matrix.name }}: prerequisite setup or build failed' >> "$GITHUB_STEP_SUMMARY"
           exit 1
+
+      - name: Print the local command for a failed check
+        if: ${{ failure() && steps.browser-check.outcome == 'failure' }}
+        env:
+          VITE_DEMO: ${{ startsWith(matrix.name, 'walkthrough-') && '1' || '0' }}
+          ENGENDER_VERSION: ${{ startsWith(matrix.name, 'walkthrough-') && '9.9.9-walkthrough' || '' }}
+        run: |
+          build="VITE_DEMO=$VITE_DEMO npm run build"
+          [ -n "$ENGENDER_VERSION" ] && build="ENGENDER_VERSION=$ENGENDER_VERSION $build"
+          {
+            echo ""
+            echo "Run ${{ matrix.name }} locally: \`$build && node ${{ matrix.entry }} ${{ matrix.args }}\`"
+            echo "A screenshot of the page at each failed check is in the logs artifact, under failure-screenshots/."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep walkthrough timings and failed browser output
         if: ${{ always() && (startsWith(matrix.name, 'walkthrough-') || failure()) }}
@@ -453,6 +481,18 @@ jobs:
         if: matrix.tier == 'dev'
         run: npx svelte-kit sync
 
+      # Chromium is a download of about 150MB per job. The cache is keyed by
+      # the pinned playwright-core version, which fixes the browser build, so a
+      # restore is the same browser the install would fetch. A release's call
+      # skips it, like the WebAssembly cache, and downloads fresh.
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        if: ${{ !inputs.fresh-wasm }}
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Chromium
         run: |
           npx playwright-core install --with-deps chromium
@@ -468,6 +508,8 @@ jobs:
 
       - name: Run every regression guard
         id: guard-checks
+        env:
+          ENGENDER_FAILURE_SCREENSHOTS: ${{ github.workspace }}/ci-logs/failure-screenshots
         run: |
           mkdir -p ci-logs
           node tests/run-guards.mjs --tier ${{ matrix.tier }} --shard ${{ matrix.shard }} 2>&1 | tee ci-logs/guards.log
@@ -514,6 +556,18 @@ jobs:
       - uses: ./.github/actions/wasm
       - run: npm ci
 
+      # Chromium is a download of about 150MB per job. The cache is keyed by
+      # the pinned playwright-core version, which fixes the browser build, so a
+      # restore is the same browser the install would fetch. A release's call
+      # skips it, like the WebAssembly cache, and downloads fresh.
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        if: ${{ !inputs.fresh-wasm }}
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Chromium
         run: |
           npx playwright-core install --with-deps chromium
@@ -527,6 +581,8 @@ jobs:
       # work that grew with the journal rather than a slow afternoon.
       - name: Long-Journal benchmark
         id: benchmark-check
+        env:
+          ENGENDER_FAILURE_SCREENSHOTS: ${{ github.workspace }}/ci-logs/failure-screenshots
         run: |
           mkdir -p ci-logs
           npm run benchmark:long-journal 2>&1 | tee ci-logs/long-journal.log

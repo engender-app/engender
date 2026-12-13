@@ -48,3 +48,11 @@ export function execute(command, args, env, cwd = process.cwd(), logFile, timeou
 export function writeSummary(lines) {
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
 }
+
+/** The shell line that runs one command the way CI did, for a failure summary.
+ * @param {{ command: string, args: string[], env?: NodeJS.ProcessEnv, cwd?: string }} check */
+export function reproCommand({ command, args, env = {}, cwd }) {
+  const assignments = Object.entries(env).map(([key, value]) => `${key}=${value}`);
+  const line = [...assignments, command, ...args].join(' ');
+  return cwd ? `cd ${cwd} && ${line}` : line;
+}
