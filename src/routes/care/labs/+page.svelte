@@ -49,6 +49,7 @@
   import Icon from '$lib/components/Icon.svelte';
   import Progress from '$lib/components/Progress.svelte';
   import { createProgress } from '$lib/components/progress.svelte';
+  import CareCsvSheet from '$lib/components/CareCsvSheet.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
@@ -74,6 +75,7 @@
      list takes the stripe after it. */
   const SECTION_ROLE = { chart: 0, results: 1 };
 
+  let csvOpen = $state(false);
   let unitsOpen = $state(false);
 
   /* Deep link handling: resolve the lab result by its
@@ -541,6 +543,9 @@
 <div class="screen">
   <ScreenHeader title={m.lab_results()} back={returnHref} subtitle={m.labs_intro()}>
     {#snippet actions()}
+      <button class="icon-btn press" data-save-csv aria-label={m.care_csv_save_labs()} onclick={() => (csvOpen = true)}>
+        <Icon name="download" size={20} />
+      </button>
       <button class="icon-btn press" data-preferred-units aria-label={m.labs_preferred_units_title()} onclick={() => (unitsOpen = true)}>
         <Icon name="settings" size={20} />
       </button>
@@ -681,6 +686,8 @@
       />
     {/snippet}
   </ReadGate>
+
+  <CareCsvSheet bind:open={csvOpen} area="labs" />
 
   <Sheet open={unitsOpen} title={m.labs_preferred_units_title()} onClose={() => (unitsOpen = false)}>
     <h3>{m.labs_preferred_units_title()}</h3>
