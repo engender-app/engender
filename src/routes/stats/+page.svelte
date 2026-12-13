@@ -39,6 +39,7 @@
   import Icon from '$lib/components/Icon.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
   import Skeleton from '$lib/components/Skeleton.svelte';
+  import Figure from '$lib/components/Figure.svelte';
   import SpanFacts from '$lib/components/SpanFacts.svelte';
   import SpanPresets from '$lib/components/SpanPresets.svelte';
   import SpanTimeline from '$lib/components/SpanTimeline.svelte';
@@ -561,12 +562,12 @@
         <div data-lookback-facts transition:collapse onoutrostart={() => (factsExited = false)} onoutroend={() => (factsExited = true)}>
           <ListCard role={roleAt(activeFlag.roles, AREA_ROLE.lookBack)}>
             <ListRow static data-lookback-fact title={m.wrapped_stat_entries()}>
-              {#snippet trailing()}<b class="wrapped-figure-value">{entryCount}</b>{/snippet}
+              {#snippet trailing()}<Figure value={String(entryCount)} />{/snippet}
             </ListRow>
             {#if closingFacts.activeAverage}
               <div class="rows-divide" transition:collapse>
                 <ListRow static fadeSwap data-lookback-fact title={averageLabel(shown)}>
-                  {#snippet trailing()}<b class="wrapped-figure-value">{closingFacts.activeAverage}</b>{/snippet}
+                  {#snippet trailing()}<Figure value={closingFacts.activeAverage} />{/snippet}
                 </ListRow>
               </div>
             {/if}
@@ -585,7 +586,7 @@
                   })}
                 >
                   {#snippet trailing()}
-                    <b class="wrapped-figure-value">{signedValue(dimChange.change, (n) => String(Math.round(n)))}</b>
+                    <Figure value={signedValue(dimChange.change, (n) => String(Math.round(n)))} />
                   {/snippet}
                 </ListRow>
               </div>
