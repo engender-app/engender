@@ -212,10 +212,14 @@
     if (!sameBefore || cells.length === 0) return;
     beforeCells = cells;
     beforeFollowers = followers;
-    void tick().then(() => {
-      travelCells(beforeCells, gridEl, 'data-photo-key');
-      travelFollowers(beforeFollowers);
-    });
+    /* The keyed grid needs the frame after the flush, as the library's chip row does: its
+       leaving tiles are pinned out of the flow when their outros start, not before. */
+    void tick().then(() =>
+      requestAnimationFrame(() => {
+        travelCells(beforeCells, gridEl, 'data-photo-key');
+        travelFollowers(beforeFollowers);
+      })
+    );
   });
   let painted = $state(false);
   $effect(() => {
