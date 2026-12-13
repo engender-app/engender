@@ -3,7 +3,7 @@ import { appendFileSync, copyFileSync, globSync, lstatSync, mkdirSync, mkdtempSy
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
-import { execute, writeSummary } from '../scripts/check-process.mjs';
+import { execute, reproCommand, writeSummary } from '../scripts/check-process.mjs';
 
 /** @typedef {{ name: string, tier: string, holds: string, args?: string[], build?: string, diagnostics?: string[] }} Guard */
 
@@ -62,6 +62,15 @@ const BUILD_ENV = {
 /* The slowest guard took 478s on CI (2026-12-02). A hung guard fails its
    attempt at this limit instead of holding the shard until the job timeout. */
 export const GUARD_ATTEMPT_TIMEOUT_MS = 15 * 60 * 1000;
+
+/** The commands that rerun one guard the way CI did: the build it needs, then the guard.
+ * @param {Guard} guard */
+export function guardReproCommand(guard) {
+  const build = buildOf(guard);
+  const env = build ? BUILD_ENV[/** @type {keyof typeof BUILD_ENV} */ (build)] : undefined;
+  const run = reproCommand({ command: 'node', args: [`tests/guards/${guard.name}.mjs`, ...(guard.args ?? [])] });
+  return env ? `${reproCommand({ command: 'npm', args: ['run', 'build'], env })} && ${run}` : run;
+}
 
 /**
  * @param {Guard[]} guards
@@ -169,6 +178,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       '| Guard | Result | Seconds | Attempts (exit code, seconds) |', '| --- | --- | --- | --- |',
       ...results.map((row) => `| ${row.name} | ${row.outcome} | ${(row.durationMs / 1000).toFixed(2)} | ${row.buildFailed ? (args.includes('--blocked') ? 'job setup failed; guard did not run' : 'build failed; guard did not run') : row.attempts.map((attempt) => `attempt ${attempt.attempt}: exit ${attempt.code}, ${(attempt.durationMs / 1000).toFixed(2)}s`).join('; ')} |`)
     ]);
+    for (const row of results.filter((row) => !row.passed)) {
+      const guard = guards.find((/** @type {Guard} */ candidate) => candidate.name === row.name);
+      if (guard) writeSummary(['', `Run ${row.name} locally: \`${guardReproCommand(guard)}\``]);
+    }
     for (const row of results) {
       for (const attempt of row.attempts.filter((attempt) => attempt.code !== 0)) {
         const logFile = join(evidenceDir, row.name, `attempt-${attempt.attempt}`, 'output.log');

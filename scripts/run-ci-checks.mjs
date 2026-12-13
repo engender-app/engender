@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execute, writeSummary } from './check-process.mjs';
+import { execute, reproCommand, writeSummary } from './check-process.mjs';
 
 /** @typedef {{ id: string, name: string, command: string, args: string[], requires?: string[], cwd?: string, env?: NodeJS.ProcessEnv }} Check */
 
@@ -81,6 +81,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       '| Check | Result | Seconds | Detail |', '| --- | --- | --- | --- |',
       ...results.map((result) => `| ${result.name} | ${result.outcome} | ${(result.durationMs / 1000).toFixed(2)} | ${result.reason || `exit ${result.code}`} |`)
     ]);
+    const failed = CI_CHECKS[tier].filter((check) => results.find((result) => result.id === check.id)?.outcome === 'failed');
+    if (failed.length) writeSummary(['', 'Run a failed check locally:', '', ...failed.map((check) => `- ${check.name}: \`${reproCommand(check)}\``)]);
     process.exitCode = results.some((result) => result.outcome !== 'passed') ? 1 : 0;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
