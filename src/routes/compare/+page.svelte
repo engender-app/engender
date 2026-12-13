@@ -431,6 +431,9 @@
         {#snippet leading()}
           <span class="compare-mark-disc"><span class="compare-mark" class:is-b={row.side === 'b'}></span></span>
         {/snippet}
+        {#snippet trailing()}
+          <span class="compare-swap-room" aria-hidden="true"></span>
+        {/snippet}
       </ListRow>
     {/each}
   </ListCard>
@@ -603,16 +606,21 @@
   .compare-sides {
     position: relative;
   }
-  /* On the hairline between the two rows, clear of the rows' chevrons. */
+  /* On the hairline between the two rows, left of the rows' chevrons, in the room each row
+     keeps for it so a long title never runs under it. */
+  .compare-swap-room {
+    display: block;
+    width: calc(var(--touch-target) + var(--space-2));
+  }
   .compare-swap {
     position: absolute;
     top: 50%;
     right: 44px;
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
-    margin-top: -22px;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    margin-top: calc(var(--touch-target) / -2);
     padding: 0;
     border: 1px solid var(--outline);
     border-radius: 50%;
@@ -699,9 +707,18 @@
      ink are the kit's `kit-run-*`, the same as the tag card's diverging
      bars. What differs is the geometry: these grow one way out
      of a line at the start, not both ways out of one in the middle. */
+  /* The space between rows is each row's own last line, inside the height a row folds over
+     (not padding, which a folding height cannot go below): a grid gap appears whole beside a
+     row that is still at height 0, so a period whose tags differ moved the rows under it by
+     the gap in one frame. The last row's is taken back so the card's end stays where it was. */
   .compare-tags {
     display: grid;
-    gap: var(--space-3);
+    margin-bottom: calc(-1 * var(--space-3));
+  }
+  .compare-tag::after {
+    content: '';
+    grid-column: 1 / -1;
+    height: var(--space-3);
   }
   .compare-tag {
     display: grid;
