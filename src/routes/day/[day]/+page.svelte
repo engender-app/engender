@@ -1,7 +1,10 @@
 <script lang="ts">
   /* This route owns the day parameter, the header and the previous and next
      controls. DayBody draws the day and is keyed by it, so the day stepped
-     away from leaves with its own reads while the next arrives.
+     away from leaves with its own reads while the next arrives. A day that
+     is not on screen yet is mounted out of sight first, and the move starts
+     when its reads have answered (or after a short cap), so it arrives with
+     its content.
 
      The day parameter accepts today, a nonnegative epoch day or a valid ISO
      date. Derive it from the route so same-route navigation updates the header.
@@ -11,12 +14,12 @@
   import { page } from '$app/state';
   import { m } from '$lib/paraglide/messages';
   import { replaceRoute } from '$lib/navigation/smart-back';
-  import { crossesCalendarYear } from '$lib/data/epochDay';
+  import { crossesCalendarYear, epochDayFromTimestamp } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import { untrack } from 'svelte';
+  import { dayStepTargets, earliestDay } from '$lib/data/dayStep';
   import { fmtDay } from '$lib/data/dates';
   import { parseDayParam } from '$lib/data/dayParam';
-  import { dayStepTargets } from '$lib/data/dayStep';
   import { DAY_SECTION_KEYS } from '$lib/data/journal/day';
   import { liveQuery } from '$lib/data/live/journal.svelte';
   import { stepTravel } from '$lib/motion/entryStep';
@@ -40,23 +43,60 @@
         });
   }
 
+  /* The day on screen, which trails the address by the time the next day's
+     reads take (150ms at most): the header, the body and the direction all
+     follow it, so the old day stays whole while the new one gets ready. */
+  const HOLD_CAP_MS = 150;
+  let shown = $state(untrack(() => epochDay));
+  let holding = $state<number | null>(null);
+  function arrive(day: number) {
+    if (holding !== day) return;
+    shown = day;
+    holding = null;
+  }
+  $effect(() => {
+    const day = epochDay;
+    if (parsedDay === null || day === untrack(() => shown)) {
+      holding = null;
+      return;
+    }
+    holding = day;
+    const cap = setTimeout(() => arrive(day), HOLD_CAP_MS);
+    return () => clearTimeout(cap);
+  });
+
   /* Which way the last change went: later days arrive from the trailing
      edge, earlier ones from the leading edge. Read from the days themselves,
      so a link that lands on another day moves the same way a step does. The
      pre effect runs before the keyed blocks below swap, which is when their
      transitions read it. */
-  let lastDay = untrack(() => epochDay);
+  let lastDay = untrack(() => shown);
   const travel = { back: false };
   $effect.pre(() => {
-    const day = epochDay;
+    const day = shown;
     if (day !== lastDay) travel.back = day < lastDay;
     lastDay = day;
   });
 
-  /* The journal's first entry day bounds Back; nothing was written before
-     it. The day after is read only from today on, where it decides whether
-     Next has anywhere to go. */
-  let boundsRead = liveQuery((j) => j.eras.getJournalBounds());
+  /* Where the journal begins bounds Back: the first day of the kinds of record
+     that are dated on their own day. */
+  let firstRead = liveQuery(async (j) => {
+    const today = currentDay();
+    const [bounds, milestones, doses, labs] = await Promise.all([
+      j.eras.getJournalBounds(),
+      j.milestones.getMilestones(),
+      j.doses.getDoses(0, today),
+      j.labs.getResultsInRange(0, today)
+    ]);
+    return earliestDay([
+      bounds?.firstEpochDay,
+      ...milestones.filter((milestone) => milestone.epochDay <= today).map((milestone) => milestone.epochDay),
+      doses[0] ? epochDayFromTimestamp(doses[0].timestamp) : null,
+      labs.length ? Math.min(...labs.map((lab) => lab.epochDay)) : null
+    ]);
+  });
+  /* The day after is read only from today on, where it decides whether Next
+     has anywhere to go. */
   let nextRead = liveQuery(async (j) => {
     const next = epochDay + 1;
     const today = currentDay();
@@ -68,7 +108,7 @@
     dayStepTargets({
       epochDay,
       today: currentDay(),
-      firstEpochDay: boundsRead.value?.firstEpochDay ?? null,
+      firstEpochDay: firstRead.value ?? null,
       nextHasSomething: nextRead.value ?? false
     })
   );
@@ -89,7 +129,7 @@
 </script>
 
 <div class="screen" data-screen>
-  <ScreenHeader title={parsedDay === null ? m.nav_calendar() : titleOf(epochDay)} screen="day" back="/calendar" heading={parsedDay === null ? undefined : dayHeading}>
+  <ScreenHeader title={parsedDay === null ? m.nav_calendar() : titleOf(shown)} screen="day" back="/calendar" heading={parsedDay === null ? undefined : dayHeading}>
     {#snippet actions()}
       {#if parsedDay !== null}
         <!-- aria-disabled rather than disabled, so the control that has just
@@ -117,12 +157,12 @@
   </ScreenHeader>
 
   {#snippet dayHeading()}
-    {#key epochDay}
+    {#key shown}
       <span
         class="day-heading"
         in:stepTravel={{ back: travel.back }}
         out:stepTravel={{ back: travel.back }}
-      >{titleOf(epochDay)}</span>
+      >{titleOf(shown)}</span>
     {/key}
   {/snippet}
 
@@ -131,14 +171,22 @@
   {:else}
     <!-- One cell for the day leaving and the day arriving, so nothing under
          the header moves while they cross. -->
+    {#if holding !== null}
+      <!-- The next day, mounted out of sight until its reads answer. -->
+      {#key holding}
+        <div class="day-hold" inert aria-hidden="true">
+          <DayBody epochDay={holding} onReady={() => holding !== null && arrive(holding)} />
+        </div>
+      {/key}
+    {/if}
     <div class="day-stage">
-      {#key epochDay}
+      {#key shown}
         <div
           class="day-step"
           in:stepTravel={{ back: travel.back }}
           out:stepTravel={{ back: travel.back }}
         >
-          <DayBody {epochDay} />
+          <DayBody epochDay={shown} />
         </div>
       {/key}
     </div>
@@ -146,6 +194,7 @@
 </div>
 
 <style>
+  .day-hold { position: absolute; inset-inline: 0; visibility: hidden; height: 0; overflow: clip; pointer-events: none; }
   .day-stage { display: grid; margin-bottom: 0; }
   .day-step { grid-area: 1 / 1; min-width: 0; }
   /* The floor between blocks that app.css gives a screen's own children,

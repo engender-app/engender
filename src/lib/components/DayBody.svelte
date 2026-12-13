@@ -31,7 +31,7 @@
   import ReadGate from '$lib/components/kit/ReadGate.svelte';
   import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
 
-  let { epochDay }: { epochDay: number } = $props();
+  let { epochDay, onReady }: { epochDay: number; onReady?: () => void } = $props();
   let isFuture = $derived(epochDay > currentDay());
 
   /* The query reads `epochDay` before its first await, which is what makes it
@@ -195,6 +195,14 @@
      have anything real to wait for - `entryIds`/`dayDoses` are `[]` there, so both settle
      on the same frame the day read does. */
   let dayRecordsReady = $derived(!everythingLogged.loading && marginNotesReady && doseDrugsReady);
+  /* Said once every read this day draws from has answered, so the route can bring it
+     in with its content instead of the content landing inside the move. */
+  $effect(() => {
+    const answered = isFuture
+      ? !dayRead.loading && !dayAheadRead.loading && !expectedDosesRead.loading
+      : dayRecordsReady && !dayAheadRead.loading;
+    if (answered) onReady?.();
+  });
   let dayRecordsRead = {
     get rows() {
       return everythingLogged.rows;
