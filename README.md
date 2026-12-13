@@ -19,7 +19,8 @@ weeks moved.
 The journal is free, works in English and Polish, and needs no account. You
 can install the web app from your browser and use it offline after the first
 load. The Android app is on the
-[releases page](https://github.com/engender-app/engender/releases).
+[releases page](https://github.com/engender-app/engender/releases), and
+[Verify a release](VERIFY.md) shows how to check a download.
 
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-new-entry.png" width="30%" alt="A new entry with a mood picker and two scales, dysphoria to euphoria and femininity.">
