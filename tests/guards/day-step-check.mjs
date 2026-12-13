@@ -59,6 +59,8 @@ try {
   await stepTo('prev', again);
   await page.goBack();
   await page.waitForURL(url => url.pathname === '/calendar');
+  await page.waitForSelector('[data-cal-open]');
+  await settle();
   console.log('PASS return visit: the system Back also leaves the day in one press');
 
   // Today is the forward end: the control stays, reachable, and does nothing.
