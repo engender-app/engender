@@ -74,7 +74,7 @@ const REGISTRY_SURFACES = [
   'src/lib/features.ts',
   'src/lib/onboarding/features.ts',
   /* A surgery that calls for dilation draws the hub's own Dilation row,
-     hidden with it when the area is hidden (areas ticket 01). */
+     hidden with it when the area is hidden. */
   'src/routes/health/surgery/[id]/+page.svelte',
   'src/routes/more/+page.svelte',
   'src/routes/onboarding/+page.svelte',
