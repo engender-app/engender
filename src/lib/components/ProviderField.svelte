@@ -28,18 +28,34 @@
   /* Reduced motion keeps a crossfade rather than a cut: the row and its chips fade, nothing travels. */
   const chipFade = (_node: Element) =>
     fadeOnly(isReducedMotion() ? crossfadeDuration() : motionDuration('--dur-fast'));
-  /* A chip that leaves is pinned where it stands before it fades, so the chips that arrive take
-     their places at once instead of wrapping under it and jumping up when it goes. */
+  /* Where each chip stood after the last render. A chip that leaves is pinned there before it
+     fades, so the chips that arrive take their places at once instead of wrapping under it and
+     jumping up when it goes. The leaving node is only removed after the new layout, so its own
+     position is read from here. */
+  let row: HTMLElement | undefined = $state();
+  const stood = new Map<string, { top: number; left: number; width: number }>();
+  $effect(() => {
+    void offered;
+    if (!row) return;
+    const within = row.getBoundingClientRect();
+    stood.clear();
+    for (const chip of row.querySelectorAll<HTMLElement>('[data-provider-suggestion]')) {
+      const at = chip.getBoundingClientRect();
+      stood.set(chip.dataset.providerSuggestion ?? '', {
+        top: at.top - within.top,
+        left: at.left - within.left,
+        width: at.width
+      });
+    }
+  });
   const chipOut = (node: Element) => {
     const chip = node as HTMLElement;
-    const row = chip.parentElement;
-    if (row) {
-      const at = chip.getBoundingClientRect();
-      const within = row.getBoundingClientRect();
+    const was = stood.get(chip.dataset.providerSuggestion ?? '');
+    if (was) {
       chip.style.position = 'absolute';
-      chip.style.top = `${at.top - within.top}px`;
-      chip.style.left = `${at.left - within.left}px`;
-      chip.style.width = `${at.width}px`;
+      chip.style.top = `${was.top}px`;
+      chip.style.left = `${was.left}px`;
+      chip.style.width = `${was.width}px`;
       chip.style.pointerEvents = 'none';
     }
     return chipFade(node);
@@ -65,7 +81,7 @@
 </Field>
 {#if offered.length}
   <div class="pf-offered" transition:rowMotion data-provider-suggestions={name}>
-    <div class="tag-row pf-row" role="group" aria-label={label}>
+    <div class="tag-row pf-row" role="group" bind:this={row} aria-label={label}>
       {#each offered as suggestion (suggestion)}
         <button
           class="tag-chip"
