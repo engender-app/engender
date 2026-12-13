@@ -872,6 +872,13 @@ install holds no PDF renderer, that opening the lab import sheet online keeps
 the worker and fonts, and that with the server stopped a PDF picked in the
 import is drawn, read by the real OCR engine and reaches the review sheet.
 
+`node tests/browser-tier/provider-suggestions.mjs [root]` runs against a demo
+build. On the lab result and hair removal editors, two letters of a saved
+provider offer it as a chip under the field, one letter offers nothing, Tab from
+the field lands on the chip, and Enter fills the field with the saved name and
+closes the offer. Pass another checkout as `root` to run it against a base
+build.
+
 `restore-preferences-check` (`node tests/guards/restore-preferences-check.mjs`) uses
 production Archive encryption and Replace against isolated persistent Chromium
 profiles. At seed 3204 it kills the recorded browser process before preference
