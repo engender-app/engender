@@ -1,7 +1,7 @@
 /* Shared by the three browser-driven scripts (browser-tier/run.mjs,
    browser-tier/verify-build.mjs): the PASS/FAIL reporting and the Chromium launch, which
    used to be declared three times over, including three copies of the same hardcoded
-   /usr/bin/chromium-browser path. Starting the actual server each script drives Chromium
+   Chromium path (now resolved in chromium-path.mjs). Starting the actual server each script drives Chromium
    against stays with that script - a probe-page server, a built-app preview server and a
    real dev server are different enough not to share. `fillDate` joined the same way, once
    the walkthrough and a gallery script both needed it. `previewBuild` is the one exception

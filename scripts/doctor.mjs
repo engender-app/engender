@@ -9,12 +9,13 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { DEFAULT_CHROMIUM_PATH } from '../tests/chromium-path.mjs';
 import { hasVerifiedBuild, wasmDir } from './wasm.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 /** Where the browser tests and render scripts look first without CHROMIUM_PATH. */
-const SYSTEM_CHROMIUM = '/usr/bin/chromium-browser';
+const SYSTEM_CHROMIUM = DEFAULT_CHROMIUM_PATH;
 
 /** @param {string} command */
 function onPath(command) {
