@@ -11,8 +11,8 @@
 
      A stage can set an interval of days or several sessions a day.
      Draw one row per slot, with its ordinal on a multi-session day.
-     A gap uses adherence_nothing_logged and opens the sheet for
-     that date (ADR-0010). A row is a checkbox: one tap logs its session
+     A gap is an unticked row, whose tap logs the session for
+     that date. A row is a checkbox: one tap logs its session
      (a note stays blank) with an undo, a tap on a ticked row takes it
      back, and the note control beside it opens the sheet. The strip
      indicates whether a day has a session. Expected sessions stay
@@ -265,7 +265,13 @@
       m.write_failed()
     );
   }
+  /* The tick's Undo is its own path rather than offerUndo: that one puts a
+     deletion back, and this takes a creation back. It only acts on a
+     session that is still the blank tick - one the person has since given a
+     note, or already removed, is left alone. */
   async function untickLogged(id: string) {
+    const still = sessions.find((s) => s.id === id);
+    if (!still || still.note) return;
     if (await attempt(() => journal.taper.deleteSession(id), m.delete_undo_failed())) {
       toast(m.dilation_session_tick_undone(), { kind: 'saved' });
     }

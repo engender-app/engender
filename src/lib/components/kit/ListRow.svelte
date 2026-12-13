@@ -212,6 +212,7 @@
        otherwise only reachable by its class, which is structure and exactly what the
        walkthrough may not grip. -->
   <div class="kit-row is-split" data-list-row={key} {...rest}>
+    <!-- A row with an href is a link: `checked` does not apply to it. -->
     {#if href}
       <a class="kit-row-main" data-row-main={key} data-no-press {href} {onclick}>{@render body()}</a>
     {:else if isCheckbox}
