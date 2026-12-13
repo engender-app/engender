@@ -9,7 +9,7 @@ const complete: typeof realProbes = {
   wantedNode: () => '24.23.0',
   mergeDriver: () => 'node scripts/merge-catalogue.mjs %O %A %B %P',
   wasm: () => 'built',
-  fileExists: (path: string) => path === '/usr/bin/chromium-browser',
+  fileExists: (path: string) => path === '/usr/bin/chromium-browser' || path === '/cache/playwright/chrome',
   playwrightChromium: async () => '/cache/playwright/chrome',
   onPath: () => true,
   env: {},
@@ -46,21 +46,33 @@ test('a missing and a changed wasm build are told apart', async () => {
   expect(changed[0].detail).toContain('SHA256SUMS');
 });
 
-test('no Chromium anywhere is reported with the install command', async () => {
+test('no Chromium anywhere is reported for both uses, with the fixes', async () => {
   const missing = await missingWith({ fileExists: () => false });
-  expect(missing.map((f) => f.name)).toEqual(['Chromium']);
-  expect(missing[0].fix).toBe('npx playwright-core install chromium');
+  expect(missing.map((f) => f.name)).toEqual(['Chromium for the browser tests', 'Chromium for the screenshots']);
+  expect(missing[1].fix).toBe('npx playwright-core install chromium');
 });
 
-test("playwright-core's Chromium counts when the system path is empty", async () => {
-  const missing = await missingWith({ fileExists: (path) => path === '/cache/playwright/chrome' });
-  expect(missing).toEqual([]);
+test('only the system Chromium missing leaves the screenshots fine, and the reverse', async () => {
+  const noSystem = await missingWith({ fileExists: (path) => path === '/cache/playwright/chrome' });
+  expect(noSystem.map((f) => f.name)).toEqual(['Chromium for the browser tests']);
+  const noBundled = await missingWith({ fileExists: (path) => path === '/usr/bin/chromium-browser' });
+  expect(noBundled.map((f) => f.name)).toEqual(['Chromium for the screenshots']);
+});
+
+test('CHROMIUM_PATH alone covers both uses when it exists', async () => {
+  expect(await missingWith({ env: { CHROMIUM_PATH: '/mine' }, fileExists: (path) => path === '/mine' })).toEqual([]);
 });
 
 test('a CHROMIUM_PATH that points nowhere is reported, not papered over', async () => {
   const missing = await missingWith({ env: { CHROMIUM_PATH: '/nope' } });
   expect(missing.map((f) => f.name)).toEqual(['Chromium']);
   expect(missing[0].detail).toContain('/nope');
+});
+
+test('playwright-core not installed is reported, not thrown', async () => {
+  const missing = await missingWith({ playwrightChromium: async () => { throw new Error('no module'); } });
+  expect(missing.map((f) => f.name)).toEqual(['Chromium for the screenshots']);
+  expect(missing[0].detail).toContain('not installed');
 });
 
 test('each absent screenshot tool is reported on its own', async () => {
@@ -72,5 +84,5 @@ test('the report lists every missing item with its fix', async () => {
   const text = report(await diagnose({ ...complete, mergeDriver: () => '', onPath: () => false }));
   expect(text).toContain('MISSING  Catalogue merge driver');
   expect(text).toContain('MISSING  Screenshot tool cwebp');
-  expect(text).toContain('4 of 7 checks need attention.');
+  expect(text).toContain('4 of 8 checks need attention.');
 });
