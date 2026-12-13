@@ -35,6 +35,8 @@ const origin = new URL(server.resolvedUrls.local[0]).origin;
 const offOrigin = [];
 page.on('request', (request) => { if (!request.url().startsWith(origin) && !/^(data|blob):/.test(request.url())) offOrigin.push(request.url()); });
 
+/* The sheet's views crossfade, so for a moment the leaving one is still in the DOM, inert. */
+const live = (selector) => page.locator(`[data-ocr-state] > div:not([inert]) ${selector}`);
 const pdf = (lines) => Buffer.from(makePdf(lines));
 async function openImport() {
   await page.locator('[data-import-lab]').click();
@@ -42,16 +44,16 @@ async function openImport() {
 }
 async function pickPdf(file, texts = []) {
   await page.evaluate((texts) => { window.labOcrTexts = texts; window.labOcrPages = 0; }, texts);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-ocr-pick="pdf"]').click()]);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), live('[data-ocr-pick="pdf"]').click()]);
   await chooser.setFiles({ name: 'results.pdf', mimeType: 'application/pdf', buffer: file });
 }
 async function refusal(file, reason) {
   await pickPdf(file);
-  await page.locator(`[data-ocr-pdf-refused="${reason}"]`).waitFor();
+  await live(`[data-ocr-pdf-refused="${reason}"]`).waitFor();
   assert.equal(await page.evaluate(() => window.labOcrPages), 0, `${reason}: nothing was read`);
-  const said = await page.locator('[data-ocr-pdf-refused]').innerText();
+  const said = await live('[data-ocr-pdf-refused]').innerText();
   assert.ok(said.length > 20 && !/[{}]/.test(said), `${reason} says what to do, with its numbers filled in: ${said}`);
-  await page.locator('[data-ocr-retry]').click();
+  await live('[data-ocr-retry]').click();
   await page.waitForSelector('[data-ocr-state="picking"]');
 }
 const stored = (analyte) => page.evaluate(async (analyte) => {
@@ -101,8 +103,8 @@ try {
   /* Pages that draw but hold no values: the same end as a photo with nothing readable. */
   await pickPdf(pdf(['Cover letter']), ['Laboratory report\nPatient copy']);
   await page.locator('[data-ocr-state="no-rows"]').waitFor();
-  assert.equal(await page.locator('[data-ocr-manual]').count(), 1, 'type the values in');
-  assert.equal(await page.locator('[data-ocr-retry]').count(), 1, 'try another file');
+  assert.equal(await live('[data-ocr-manual]').count(), 1, 'type the values in');
+  assert.equal(await live('[data-ocr-retry]').count(), 1, 'try another file');
   console.log('PASS a PDF with no readable values ends in the nothing-to-import sheet with both next steps');
 
   assert.deepEqual(offOrigin, [], 'no request left this origin');

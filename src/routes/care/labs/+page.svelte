@@ -423,6 +423,17 @@
     view.style.width = `${width}px`;
     return { duration: fadeMs(), easing: EASE_OUT, css: (t: number) => `opacity: ${t}` };
   };
+  /* A new key for every change of view, so a view coming back while its earlier self is still
+     fading out is a new block rather than the one that is leaving. */
+  let viewSeq = 0;
+  let viewSeen = '';
+  function viewKey(view: string): number {
+    if (view !== viewSeen) {
+      viewSeen = view;
+      viewSeq += 1;
+    }
+    return viewSeq;
+  }
   let ocrBox: HTMLElement | undefined = $state();
   let ocrBoxHeight = 0;
   let ocrBoxTravel: Animation | undefined;
@@ -908,7 +919,7 @@
          `review` while the screen still showed the scan running would send a walkthrough
          clicking a row that is not there yet. -->
     <div data-ocr-state={showRecognizing ? 'recognizing' : ocrState.tag} style="position:relative;display:flow-root" bind:this={ocrBox}>
-    {#key ocrView}
+    {#key viewKey(ocrView)}
     <div in:viewIn out:viewOut>
     {#if ocrState.tag === 'picking'}
       <h3>{m.labs_ocr_pick_sheet()}</h3>
