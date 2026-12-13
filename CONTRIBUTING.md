@@ -13,6 +13,10 @@ are fresh`, compares that lock with the branch and fails the run before any
 other tier starts when a file that shapes the shots changed after the reshoot.
 Updating the branch from a main that changed the app means reshooting again.
 
+Run `npm run verify` before pushing. It runs the screenshots freshness check
+and the checks CI's node job runs; `npm run verify -- --only <check>` runs
+one, and an unknown name prints the list of names.
+
 Open a PR targeting `main`. Update its branch from current main and wait for
 the complete `Checks` workflow, including `All required checks`, to succeed
 on the updated candidate. If main advances, update the branch and rerun CI.
