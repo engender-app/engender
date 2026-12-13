@@ -58,7 +58,7 @@ test('the preset select, the clock form and the route form sit inside a developm
 });
 
 test('the built-bundle greps look for strings the development tools really contain', () => {
-  const needles = ['Clock offset (days)', 'engender-dev-clock-days', 'Locked (PIN 1234)', 'Journal state', '/any/route'];
+  const needles = ['Clock offset (days)', 'engender-dev-clock-days', 'Locked (PIN 1234)', 'Journal state', '/any/route', 'Kit galleries'];
   const source = sourceFiles('src').map(read).join('\n');
   for (const needle of needles) {
     assert.ok(source.includes(needle), `${needle} is no longer in the source`);
