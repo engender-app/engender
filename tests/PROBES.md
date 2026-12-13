@@ -866,6 +866,12 @@ generations. Generation B changes only a library comment, so this proves
 asset isolation rather than compatibility with an arbitrary future Tesseract
 upgrade. The owned Android equivalent is `tests/android-tier/ocr-offline.mjs`.
 
+`node tests/browser-tier/lab-pdf-offline.mjs` runs against a demo build
+(`VITE_DEMO=1 npm run build`) served like production. It checks that a fresh
+install holds no PDF renderer, that opening the lab import sheet online keeps
+the worker and fonts, and that with the server stopped a PDF picked in the
+import is drawn, read by the real OCR engine and reaches the review sheet.
+
 `restore-preferences-check` (`node tests/guards/restore-preferences-check.mjs`) uses
 production Archive encryption and Replace against isolated persistent Chromium
 profiles. At seed 3204 it kills the recorded browser process before preference
