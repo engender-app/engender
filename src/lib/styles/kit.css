@@ -449,7 +449,7 @@ html[data-a11y-motion='reduce'] .kit-check-mark {
 html[data-a11y-motion='reduce'] .kit-check.is-ticked .kit-check-mark {
   opacity: 1;
 }
-html[data-a11y-motion='reduce'] .kit-check {
+html[data-a11y-motion='reduce'] span.kit-check {
   transition-duration: var(--dur-crossfade) !important;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -462,7 +462,7 @@ html[data-a11y-motion='reduce'] .kit-check {
   .kit-check.is-ticked .kit-check-mark {
     opacity: 1;
   }
-  .kit-check {
+  span.kit-check {
     transition-duration: var(--dur-crossfade) !important;
   }
 }
