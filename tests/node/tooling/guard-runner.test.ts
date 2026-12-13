@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { execute } from '../../../scripts/check-process.mjs';
-import { GUARD_ATTEMPT_TIMEOUT_MS, runGuards, selectGuards } from '../../run-guards.mjs';
+import { GUARD_ATTEMPT_TIMEOUT_MS, listGuards, runGuards, selectGuard, selectGuards } from '../../run-guards.mjs';
 
 describe('guard runner', () => {
   const guards = [
@@ -12,6 +12,42 @@ describe('guard runner', () => {
     { name: 'second', tier: 'dev', holds: 'second invariant' },
     { name: 'third', tier: 'dev', holds: 'third invariant' }
   ];
+
+  it('selects one guard by name in either tier and names the roster for an unknown one', () => {
+    const roster = [...guards, { name: 'shot', tier: 'built', build: 'production', holds: 'a built invariant' }];
+    expect(selectGuard(roster, 'second')).toEqual([roster[1]]);
+    expect(selectGuard(roster, 'shot')).toEqual([roster[3]]);
+    expect(() => selectGuard(roster, 'nope')).toThrow(/Unknown guard "nope"[\s\S]*first[\s\S]*shot/);
+  });
+
+  it('lists every guard with its tier and the build it needs, from the roster', () => {
+    const roster = [...guards, { name: 'shot', tier: 'built', build: 'production', holds: 'x' }, { name: 'plain', tier: 'built', holds: 'y' }];
+    const lines = listGuards(roster);
+    expect(lines).toHaveLength(roster.length);
+    expect(lines[0]).toMatch(/^first\s+dev\s+-$/);
+    expect(lines[3]).toMatch(/^shot\s+built\s+production$/);
+    expect(lines[4]).toMatch(/^plain\s+built\s+demo$/);
+  });
+
+  it('CLI --list prints the real roster and runs nothing', () => {
+    const result = spawnSync(process.execPath, ['tests/run-guards.mjs', '--list'], { encoding: 'utf8' });
+    const roster = JSON.parse(readFileSync(new URL('../../guards.json', import.meta.url), 'utf8'));
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim().split('\n')).toHaveLength(roster.length);
+    for (const guard of roster) expect(result.stdout).toContain(guard.name);
+  });
+
+  it('CLI --only rejects an unknown guard with the list, a clashing tier and a shard', () => {
+    const run = (...args: string[]) => spawnSync(process.execPath, ['tests/run-guards.mjs', ...args], { encoding: 'utf8' });
+    const unknown = run('--only', 'no-such-guard');
+    expect(unknown.status).toBe(1);
+    expect(unknown.stderr).toContain('Unknown guard "no-such-guard"');
+    expect(unknown.stderr).toContain('gate-flag-check');
+    const clash = run('--only', 'gate-flag-check', '--tier', 'built');
+    expect(clash.status).toBe(1);
+    expect(clash.stderr).toContain('is in tier dev');
+    expect(run('--only', 'gate-flag-check', '--shard', '1/2').status).toBe(1);
+  });
 
   it('runs every guard, retries failures once and retains both attempt results', async () => {
     const calls: string[] = [];
