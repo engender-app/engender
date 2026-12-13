@@ -1,5 +1,6 @@
 <script lang="ts">
   import { undoable } from '$lib/stores/deleteUndo';
+  import { UNDO_WINDOW_MS } from '$lib/stores/undoWindow';
   import { journalTextAutocomplete } from '$lib/platform';
   /* Every dose, and how it sits against the schedule, on the surface kit.
 
@@ -65,7 +66,8 @@
     statusLabel,
     vehicleLabel
   } from '$lib/data/vocabulary/doseLabels';
-  import type { DoseEvent, DoseStatus } from '$lib/data/types';
+  import type { DoseEvent, DoseStatus, RegimenEpisode } from '$lib/data/types';
+  import type { DoseSlot } from '$lib/data/doseSchedule';
   import Icon from '$lib/components/Icon.svelte';
   import InjectionSiteMap from '$lib/components/InjectionSiteMap.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
@@ -83,6 +85,8 @@
   import Notice from '$lib/components/kit/Notice.svelte';
   import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
   import { crossfade, disclose } from '$lib/motion/reveal';
+  import { crossfadeDuration, isReducedMotion } from '$lib/motion/tokens';
+  import type { TransitionConfig } from 'svelte/transition';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
 
@@ -217,12 +221,24 @@
       const input = doseInputOfDraft(draft);
       if (!input) return false;
       const stored = allDoses.find((dose) => dose.id === draft.id);
-      await journal.doses.upsertDose(stored?.source === 'schedule' ? { ...input, source: 'schedule' } : input);
+      const fromSlot = openedFromSlot;
+      const id = await journal.doses.upsertDose(stored?.source === 'schedule' ? { ...input, source: 'schedule' } : input);
       windowDays = Math.max(windowDays, today - epochDayFromTimestamp(input.timestamp));
       extendedTo = Math.max(extendedTo ?? today, epochDayFromTimestamp(input.timestamp));
-      view = 'log';
       validationTouched = false;
-      toast(m.dose_saved(), { kind: 'dose-saved' });
+      /* A dose logged from a waiting slot stays on the Schedule tab, where
+         the row it filled is, and offers to take the dose back. */
+      if (fromSlot) {
+        toast(m.dose_saved(), {
+          kind: 'dose-saved',
+          actionLabel: m.delete_undo(),
+          duration: UNDO_WINDOW_MS,
+          onAction: () => void takeBackSlotDose(id)
+        });
+      } else {
+        view = 'log';
+        toast(m.dose_saved(), { kind: 'dose-saved' });
+      }
     },
     // "Dose saved." above says it, with the handle the walkthrough grips.
     saved: () => null,
@@ -230,6 +246,27 @@
     findById: (id) => allDoses.find((dose) => dose.id === id)
   });
   let editor = $derived(record.editor);
+  /** Set while the open editor came from a waiting schedule slot. */
+  let openedFromSlot = $state(false);
+
+  /* The two halves of the row swap below. `crossfade` cuts under reduced motion, but a
+     row that changes into another one must still cross over, so there the swap
+     runs on --dur-crossfade. */
+  const swapDuration = (config: TransitionConfig) =>
+    isReducedMotion() ? { ...config, duration: crossfadeDuration() } : config;
+  const rowIn = (node: Element) => swapDuration(crossfade(node, undefined, { direction: 'in' }));
+  const rowOut = (node: Element) => swapDuration(crossfade(node));
+
+  /* Undo on a dose logged from a slot: the dose goes and the row is waiting again. */
+  async function takeBackSlotDose(id: string) {
+    try {
+      await journal.doses.deleteDose(id);
+      toast(m.dose_removed(), { kind: 'saved' });
+    } catch (error) {
+      console.error(error);
+      toast(m.dose_undo_failed(), { kind: 'failed' });
+    }
+  }
   /** True only for a *new* dose, while it is genuinely ambiguous which of several active
       episodes it is for - not for editing an old dose, whose own drug (if any) is shown but
       never forced, and not merely for having more than one episode active, now that
@@ -299,8 +336,28 @@
     scrollToHash();
   });
 
+  /* A slot that passed with nothing logged opens the editor on its own day
+     and amount, for the regimen the Schedule tab is showing. */
+  function openSlot(slot: DoseSlot, episode: RegimenEpisode) {
+    validationTouched = false;
+    openedFromSlot = true;
+    const draft = newDoseDraft({
+      today,
+      epochDay: slot.epochDay,
+      now: Date.now(),
+      activeEpisode: episode,
+      expectedAmount: slot.amount,
+      doses,
+      routeWords: ROUTE_OPTIONS,
+      amountText: fmtAmountText
+    });
+    openGroup = draft.dose === '' ? 'what' : null;
+    record.editor = draft;
+  }
+
   function openEditor(dose: DoseEvent | null, seedDrug: string | null = null) {
     validationTouched = false;
+    openedFromSlot = false;
     if (dose) {
       openGroup = null;
       record.editor = draftOfDose(dose, fmtAmountText);
@@ -631,35 +688,51 @@
              so the branch below says `comparison.rows` where it means them; not
              `view`, which is the tab this screen is on. -->
         {@const comparison = scheduleView}
+        <!-- A dose fills the first open slot of its day, so on a day with
+             several doses only that one can be logged from its row. -->
+        {@const loggable = new Set(
+            comparison.comparison.rows
+              .filter((r, i, all) => r.dose === null && all.findIndex((o) => o.dose === null && o.slot.epochDay === r.slot.epochDay) === i)
+              .map((r) => `${r.slot.epochDay}-${r.slot.indexInDay}`)
+          )}
         <div class="screen-part">
           <p class="muted small" style="margin:var(--space-3) 0">
             {m.adherence_for_episode({ drug: comparison.activeEpisode.drug })}
           </p>
           <ListCard role={roleAt(activeFlag.roles, SECTION_ROLE.schedule)}>
             {#each [...comparison.comparison.rows].reverse() as row (`${row.slot.epochDay}-${row.slot.indexInDay}`)}
+              {@const slotKey = `${row.slot.epochDay}-${row.slot.indexInDay}`}
               <!-- The linked slot's own day, where the comparison reaches it: a
                    next dose for later than today has no row here yet - the
                    comparison is a past-facing read - so the highlight only ever
                    names a day that exists. -->
               <div class="rows-divide" class:is-target-slot={String(row.slot.epochDay) === targetSlotDate}>
-                <ListRow
-                  static
-                  data-slot={`${row.slot.epochDay}-${row.slot.indexInDay}`}
-                  title={fmtDayLong(row.slot.epochDay)}
-                  subtitle={[
-                    comparison.schedule.dosesPerDay > 1 &&
-                      m.adherence_slot_numbered({ index: row.slot.indexInDay + 1, count: comparison.schedule.dosesPerDay }),
-                    row.slot.amount && m.adherence_slot_amount({ dose: fmtAmountText(row.slot.amount.dose), unit: row.slot.amount.doseUnit })
-                  ]}
-                >
-                  {#snippet trailing()}
-                    {#if row.dose}
-                      {fmtAmountText(row.dose.dose)} {row.dose.doseUnit} · {statusLabel(row.dose.status)}
-                    {:else}
-                      {m.adherence_nothing_logged()}
-                    {/if}
-                  {/snippet}
-                </ListRow>
+                <!-- A waiting slot is a button and a filled one is not, so the row
+                     is replaced when a dose lands in it (or leaves it): the two
+                     cross over rather than cutting. -->
+                {#key row.dose?.id ?? (loggable.has(slotKey) ? '' : 'later')}
+                  <div in:rowIn out:rowOut>
+                    <ListRow
+                      static={!loggable.has(slotKey)}
+                      data-slot={`${row.slot.epochDay}-${row.slot.indexInDay}`}
+                      title={fmtDayLong(row.slot.epochDay)}
+                      subtitle={[
+                        comparison.schedule.dosesPerDay > 1 &&
+                          m.adherence_slot_numbered({ index: row.slot.indexInDay + 1, count: comparison.schedule.dosesPerDay }),
+                        row.slot.amount && m.adherence_slot_amount({ dose: fmtAmountText(row.slot.amount.dose), unit: row.slot.amount.doseUnit })
+                      ]}
+                      onclick={loggable.has(slotKey) ? () => openSlot(row.slot, comparison.activeEpisode) : undefined}
+                    >
+                      {#snippet trailing()}
+                        {#if row.dose}
+                          {fmtAmountText(row.dose.dose)} {row.dose.doseUnit} · {statusLabel(row.dose.status)}
+                        {:else}
+                          {m.adherence_nothing_logged()}
+                        {/if}
+                      {/snippet}
+                    </ListRow>
+                  </div>
+                {/key}
               </div>
             {/each}
           </ListCard>

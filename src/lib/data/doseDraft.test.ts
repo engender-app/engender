@@ -44,6 +44,18 @@ test('a new dose states what the regimen, the schedule and the last injection al
   assert.deepEqual([unknown.route, unknown.dose, unknown.doseUnit, unknown.vehicle, unknown.drug], ['oral', '', '', 'oil', '']);
 });
 
+test('a draft for a schedule slot carries the slot\'s day and amount, and the time of the moment it is opened', () => {
+  const slotDay = TODAY - 3;
+  const draft = newDoseDraft({
+    today: TODAY, epochDay: slotDay, now: NOW, activeEpisode: episode('estradiol', 'oral'),
+    expectedAmount: { dose: 3, doseUnit: 'mg' }, doses: [], routeWords: []
+  });
+  assert.equal(draft.day, dateInputValueFromEpochDay(slotDay));
+  assert.equal(draft.time, '09:30');
+  assert.deepEqual([draft.dose, draft.doseUnit, draft.drug], ['3', 'mg', 'estradiol']);
+  assert.equal(draftTimestamp(draft.day, draft.time), timestampAtLocalTime(slotDay, '09:30'));
+});
+
 test('naming a drug brings its episode amount and route, and a drug with no episode only names itself', () => {
   const blank = newDoseDraft({ today: TODAY, now: NOW, activeEpisode: null, expectedAmount: null, doses: [], routeWords: [] });
   const active = [episode('estradiol', 'oral'), episode('progesterone', 'sublingual', 100)];
