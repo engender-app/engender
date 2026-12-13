@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { createOcrMachine, type OcrImageSource, type OcrMachineState, type OcrRecognizer, type OcrSaver } from './ocr-machine';
 import { PhotoTooLargeError } from '../photos/limits';
+import { PdfRefusedError } from './pdf-pages';
 import { epochDayFromDateInputValue } from '../epochDay';
 import type { OcrReviewRow } from './ocr';
 
@@ -13,6 +14,9 @@ function imageSourceThat(result: Uint8Array | null | 'permission-denied'): OcrIm
     async pickImage() {
       if (result === 'permission-denied') throw new Error('Permission denied by user');
       return result;
+    },
+    async pickPdf() {
+      throw new Error('not a PDF test');
     }
   };
 }
@@ -784,5 +788,79 @@ describe('OcrMachine – review findings', () => {
     await new Promise((r) => setTimeout(r, 0));
     oldReport?.(0.9);
     expect(m.state).toEqual({ tag: 'recognizing', fraction: null });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// PDF source: pick -> pages -> recognize each -> review
+// ---------------------------------------------------------------------------
+
+describe('OcrMachine – PDF source', () => {
+  function pdfSource(pages: Uint8Array[] | null | PdfRefusedError): OcrImageSource {
+    return {
+      async pickImage() {
+        throw new Error('a PDF pick does not ask for an image');
+      },
+      async pickPdf() {
+        if (pages instanceof PdfRefusedError) throw pages;
+        return pages;
+      }
+    };
+  }
+  const pageRecognizer: OcrRecognizer = {
+    async recognize(image) {
+      return image[0] === 1 ? 'Date: 2026-08-12\nEstradiol 123,4 pg/mL' : 'Prolactin 18,5 ng/mL';
+    }
+  };
+
+  test('the values of every page reach the review sheet', async () => {
+    const m = createOcrMachine(pdfSource([Uint8Array.of(1), Uint8Array.of(2)]), pageRecognizer, saverWith());
+    m.open();
+    await m.pickSource('pdf');
+    const state = m.state;
+    expect(state.tag).toBe('review');
+    if (state.tag !== 'review') return;
+    expect(state.rows.map((r) => r.analyte.toLowerCase())).toEqual(['estradiol', 'prolactin']);
+  });
+
+  test('progress runs across the pages', async () => {
+    const seen: Array<number | null> = [];
+    const recognizer: OcrRecognizer = {
+      async recognize(_image, watch) {
+        watch?.onProgress?.(0.5);
+        watch?.onProgress?.(1);
+        return '';
+      }
+    };
+    const m = createOcrMachine(pdfSource([Uint8Array.of(1), Uint8Array.of(2)]), recognizer, saverWith(), (s) => {
+      if (s.tag === 'recognizing') seen.push(s.fraction);
+    });
+    m.open();
+    await m.pickSource('pdf');
+    expect(seen.filter((f) => f !== null)).toEqual([0.25, 0.5, 0.75, 1]);
+  });
+
+  test.each(['password', 'too-large', 'too-many-pages', 'unreadable'] as const)('a %s refusal ends in pdf-refused with a way back to the picker', async (reason) => {
+    const m = createOcrMachine(pdfSource(new PdfRefusedError(reason)), pageRecognizer, saverWith());
+    m.open();
+    await m.pickSource('pdf');
+    expect(m.state).toEqual({ tag: 'pdf-refused', reason });
+    m.retry();
+    expect(m.state.tag).toBe('picking');
+  });
+
+  test('pages that render but hold no values end in no-rows', async () => {
+    const blank: OcrRecognizer = { async recognize() { return 'Laboratory report\nPatient copy'; } };
+    const m = createOcrMachine(pdfSource([Uint8Array.of(1)]), blank, saverWith());
+    m.open();
+    await m.pickSource('pdf');
+    expect(m.state.tag).toBe('no-rows');
+  });
+
+  test('a dismissed picker returns to picking', async () => {
+    const m = createOcrMachine(pdfSource(null), pageRecognizer, saverWith());
+    m.open();
+    await m.pickSource('pdf');
+    expect(m.state.tag).toBe('picking');
   });
 });

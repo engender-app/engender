@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('../../platform', () => ({ isNative: vi.fn() }));
 vi.mock('../photos/native-bridge', () => ({
-  nativePhotos: { pickImages: vi.fn(), captureImage: vi.fn() }
+  nativePhotos: { pickImages: vi.fn(), captureImage: vi.fn(), pickDocument: vi.fn() }
 }));
 vi.mock('../photos/picker', () => ({ androidPickedBytes: vi.fn() }));
 vi.mock('../fileDialog', () => ({ chooseFiles: vi.fn() }));
@@ -13,6 +13,7 @@ import { nativePhotos } from '../photos/native-bridge';
 import { chooseFiles } from '../fileDialog';
 import { PHOTO_SIZE_CEILING, PhotoTooLargeError } from '../photos/limits';
 import { platformImageSource } from './ocr-adapters';
+import { LAB_PDF_MAX_BYTES, PdfRefusedError } from './pdf-pages';
 
 const fakeFile = (size: number): File =>
   ({ size, arrayBuffer: vi.fn(async () => new Uint8Array([1]).buffer) }) as unknown as File;
@@ -52,5 +53,38 @@ describe('platformImageSource', () => {
     await platformImageSource().pickImage('gallery');
 
     expect(nativePhotos.pickImages).toHaveBeenCalledWith({ multiple: false });
+  });
+
+  test('refuses a web PDF over the size ceiling without reading it', async () => {
+    vi.mocked(isNative).mockReturnValue(false);
+    const big = fakeFile(LAB_PDF_MAX_BYTES + 1);
+    vi.mocked(chooseFiles).mockResolvedValue([big]);
+
+    await expect(platformImageSource().pickPdf()).rejects.toMatchObject({ reason: 'too-large' });
+    expect(big.arrayBuffer).not.toHaveBeenCalled();
+  });
+
+  test('a dismissed PDF picker is null on the web and on Android', async () => {
+    vi.mocked(isNative).mockReturnValue(false);
+    vi.mocked(chooseFiles).mockResolvedValue([]);
+    expect(await platformImageSource().pickPdf()).toBeNull();
+
+    vi.mocked(isNative).mockReturnValue(true);
+    vi.mocked(nativePhotos.pickDocument).mockResolvedValue({ token: null });
+    expect(await platformImageSource().pickPdf()).toBeNull();
+  });
+
+  test('says too-large for the native document refusal', async () => {
+    vi.mocked(isNative).mockReturnValue(true);
+    vi.mocked(nativePhotos.pickDocument).mockRejectedValue(new Error('too-large'));
+
+    await expect(platformImageSource().pickPdf()).rejects.toBeInstanceOf(PdfRefusedError);
+  });
+
+  test('a picked file that is not a PDF is unreadable', async () => {
+    vi.mocked(isNative).mockReturnValue(false);
+    vi.mocked(chooseFiles).mockResolvedValue([fakeFile(1)]);
+
+    await expect(platformImageSource().pickPdf()).rejects.toMatchObject({ reason: 'unreadable' });
   });
 });

@@ -9,6 +9,7 @@ import {
 } from './ocr';
 import { epochDayFromDateInputValue } from '../epochDay';
 import { PhotoTooLargeError } from '../photos/limits';
+import { PdfRefusedError, type PdfRefusalReason } from './pdf-pages';
 
 // ---------------------------------------------------------------------------
 // Adapter interfaces (seams for injection and testing)
@@ -16,6 +17,10 @@ import { PhotoTooLargeError } from '../photos/limits';
 
 export interface OcrImageSource {
   pickImage(source: 'gallery' | 'camera'): Promise<Uint8Array | null>;
+  /** A PDF the person picks for this import, as one image per page. Null
+      when the picker is dismissed; throws PdfRefusedError for a file the
+      import will not read. Nothing of the PDF is kept. */
+  pickPdf(): Promise<Uint8Array[] | null>;
 }
 
 /** Watching a recognition pass that is already running. */
@@ -59,6 +64,8 @@ export type OcrMachineState =
   | { tag: 'permission-denied' }
   | { tag: 'no-rows' }
   | { tag: 'recognition-failed' }
+  /** A picked PDF the import will not read, and why. */
+  | { tag: 'pdf-refused'; reason: PdfRefusalReason }
   /** The page was read, but checking its rows against the journal for
       duplicates failed, so there is nothing safe to review yet. */
   | { tag: 'lookup-failed' }
@@ -87,7 +94,7 @@ interface OcrMachine {
   open(): void;
 
   /** User selects an image source. Acquires the image then runs recognition. */
-  pickSource(source: 'gallery' | 'camera'): Promise<void>;
+  pickSource(source: 'gallery' | 'camera' | 'pdf'): Promise<void>;
 
   /** User retries. From save-failed that is the review of the rows still
       unsaved; from every other failure it is the picker. */
@@ -151,13 +158,20 @@ export function createOcrMachine(
       const running = new AbortController();
       attempt = running;
 
-      let image: Uint8Array | null;
+      let images: Uint8Array[] | null;
       try {
-        image = await imageSource.pickImage(source);
+        if (source === 'pdf') {
+          images = await imageSource.pickPdf();
+        } else {
+          const image = await imageSource.pickImage(source);
+          images = image ? [image] : null;
+        }
       } catch (err) {
         if (stale(mine)) return;
         attempt = null;
-        if (isPermissionDenied(err)) {
+        if (err instanceof PdfRefusedError) {
+          machine.state = { tag: 'pdf-refused', reason: err.reason };
+        } else if (isPermissionDenied(err)) {
           machine.state = { tag: 'permission-denied' };
         } else if (err instanceof PhotoTooLargeError) {
           // A file the app refuses to open is a page it could not read.
@@ -170,23 +184,29 @@ export function createOcrMachine(
       }
 
       if (stale(mine)) return;
-      if (!image || running.signal.aborted) {
+      if (!images?.length || running.signal.aborted) {
         // User cancelled the picker, or stopped the pass while it was open
         attempt = null;
         machine.state = { tag: 'picking' };
         return;
       }
 
-      let text: string;
+      let text = '';
       try {
-        text = await recognizer.recognize(image, {
-          signal: running.signal,
-          onProgress: (fraction) => {
-            // Late reports from a pass the person already stopped must not
-            // put the sheet back into recognizing.
-            if (!stale(mine) && machine.state.tag === 'recognizing') machine.state = { tag: 'recognizing', fraction };
-          }
-        });
+        /* One pass per page, one after another: the bar runs across all of
+           them, and each page's text is read as if it had been a photo. */
+        for (const [index, image] of images.entries()) {
+          text += `${await recognizer.recognize(image, {
+            signal: running.signal,
+            onProgress: (fraction) => {
+              // Late reports from a pass the person already stopped must not
+              // put the sheet back into recognizing.
+              if (stale(mine) || machine.state.tag !== 'recognizing') return;
+              const across = fraction === null ? (index === 0 ? null : index / images.length) : (index + fraction) / images.length;
+              machine.state = { tag: 'recognizing', fraction: across };
+            }
+          })}\n`;
+        }
       } catch (err) {
         if (stale(mine)) return;
         attempt = null;
@@ -245,6 +265,7 @@ export function createOcrMachine(
         tag === 'permission-denied' ||
         tag === 'no-rows' ||
         tag === 'recognition-failed' ||
+        tag === 'pdf-refused' ||
         tag === 'lookup-failed'
       ) {
         machine.state = { tag: 'picking' };
