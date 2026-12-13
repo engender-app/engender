@@ -65,7 +65,6 @@ try {
   await clientRoute(page, '/day/today');
   await page.waitForSelector('[data-day-step]');
   await settle();
-  const today = dayOf();
   const next = step('next');
   assert.equal(await next.getAttribute('aria-disabled'), 'true', 'next is disabled on today');
   await next.focus();
@@ -73,7 +72,6 @@ try {
   await next.press('Enter');
   assert.equal(new URL(page.url()).pathname, `/day/today`);
   assert.equal(await step('prev').getAttribute('aria-disabled'), 'false', 'previous is open on today');
-  void today;
   console.log('PASS today: next is disabled, still focusable and inert');
   assert.deepEqual(errors, []);
 } catch (error) {
