@@ -98,7 +98,11 @@ it over npm's copies and stops if there is none. On Debian trixie with the packa
 
 Open the local URL Vite prints. The development server adds a demo bar with a
 sample journal, theme controls and a phone-frame view, so you can try every
-screen with invented data.
+screen with invented data. The bar also moves the clock by whole days, switches
+the journal between empty, persona, full fixture, ten years, locked (PIN 1234)
+and disguised, and opens any route. `/dev/kit/` serves the component galleries
+the browser tests screenshot, with palette, theme and reduced-motion switches.
+None of that is in a release or the hosted demo.
 
 Once per clone, let git merge the message catalogues by key, so two branches
 that add neighbouring strings don't conflict:
@@ -106,6 +110,10 @@ that add neighbouring strings don't conflict:
 ```sh
 git config merge.catalogue.driver "node scripts/merge-catalogue.mjs %O %A %B %P"
 ```
+
+`npm run doctor` reports what is missing on your machine (Node, the merge
+driver, the WebAssembly build, Chromium, the screenshot tools) and how to fix
+it. Every npm script is listed in [`scripts/README.md`](scripts/README.md).
 
 Build before running the type checker or tests, because the build generates
 files they read:
@@ -115,6 +123,11 @@ npm run build
 npm run check
 npm test
 ```
+
+`npm run verify` runs the screenshots freshness check and the same checks as
+CI's node job, with the build first. `npm run verify -- --only copy` runs one
+of them by name, without the build or any other check it depends on; a wrong
+name prints the list.
 
 To build a debug APK, install JDK 21 and the Android SDK, set `ANDROID_HOME`
 to the SDK directory, and copy the web build into the Android project first:

@@ -4942,6 +4942,95 @@ try {
 }
 });
 
+/* The development bar's three tools: a route field, a day offset for the clock and the
+   journal-state presets. Locked goes last, through the real PIN gate, and the persona preset
+   after it proves the journal comes back to the passphrase the later flows rely on. */
+await flow('demo bar clock presets and route', async () => {
+try {
+  await fresh('/');
+  const homeCount = async () => {
+    await page.waitForSelector('[data-home-hello]');
+    const text = await page.locator('[data-home-count]').first().textContent({ timeout: 8000 }).catch(() => null);
+    return text === null ? 0 : Number((text.match(/[\d\u00a0\u202f,. ]+(?= entr)/)?.[0] ?? '').replace(/\D/g, '')) || 0;
+  };
+  const preset = async (id, { timeout = 120000 } = {}) => {
+    await page.selectOption('#demo-preset', id);
+    await page.waitForSelector('[data-demo-busy]', { timeout: 5000 }).catch(() => {});
+    await page.waitForSelector('[data-demo-busy]', { state: 'detached', timeout });
+    await booted();
+  };
+
+  // Any route, beside the fixed jumps.
+  await page.fill('#demo-route', '/settings/tags');
+  await page.press('#demo-route', 'Enter');
+  await page.waitForURL('**/settings/tags');
+  await page.fill('#demo-route', 'https://example.com/elsewhere');
+  await page.press('#demo-route', 'Enter');
+  await page.waitForTimeout(300);
+  if (!page.url().startsWith(BASE)) throw new Error('the route field left the app: ' + page.url());
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await booted();
+
+  // Presets: the persona the build opens on, then empty, back, the full fixture, a long journal.
+  const persona = await homeCount();
+  if (persona < 50) throw new Error('the persona opened with ' + persona + ' entries');
+  await preset('empty');
+  await page.waitForFunction(() => !document.querySelector('[data-home-count]'), null, { timeout: 8000 });
+  await preset('persona');
+  if ((await homeCount()) < 50) throw new Error('the persona preset left no entries');
+  await preset('full');
+  await page.goto(BASE + '/more', { waitUntil: 'networkidle' });
+  await booted();
+  await page.waitForFunction(() => {
+    const lines = [...document.querySelectorAll('[data-hub-line]')].map((row) => row.getAttribute('data-hub-line'));
+    return lines.length > 0 && !lines.includes('not-yet');
+  }, null, { timeout: 15000 });
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await booted();
+  await preset('long', { timeout: 540000 });
+  const long = await homeCount();
+  if (long < 3000) throw new Error('the long journal holds ' + long + ' entries');
+
+  // The clock: five weeks on, Home names that day; at 0 the real clock is back.
+  await preset('persona');
+  await page.fill('#demo-clock-days', '35');
+  await Promise.all([page.waitForNavigation(), page.locator('[data-demo-clock] button').click()]);
+  await booted();
+  const shift = (await page.evaluate(() => Date.now())) - Date.now();
+  if (Math.abs(shift - 35 * 86400000) > 2 * 3600000) throw new Error('the clock moved by ' + shift + ' ms');
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await booted();
+  const hello = (await page.locator('[data-home-hello]').textContent()).replace(/,/g, '');
+  const expected = new Date(Date.now() + 35 * 86400000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/,/g, '');
+  if (!hello.includes(expected)) throw new Error(`Home greets with "${hello}", not ${expected}`);
+  await page.fill('#demo-clock-days', '0');
+  await Promise.all([page.waitForNavigation(), page.locator('[data-demo-clock] button').click()]);
+  await booted();
+  if (Math.abs((await page.evaluate(() => Date.now())) - Date.now()) > 5000) throw new Error('the clock did not come back');
+  if (await page.evaluate(() => localStorage.getItem('engender-dev-clock-days')) !== null) throw new Error('the offset was kept at 0');
+
+  // Disguised, then locked behind the PIN, then back to the passphrase.
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await booted();
+  await page.selectOption('#demo-preset', 'disguised');
+  await page.waitForFunction(() => document.documentElement.dataset.disguised !== undefined && document.title === 'Notes', null, { timeout: 120000 });
+  await booted();
+  await page.selectOption('#demo-preset', 'locked');
+  await page.waitForSelector('[data-pin-pad]', { timeout: 120000 });
+  await typePin('1234');
+  await booted();
+  await preset('persona');
+  await page.reload({ waitUntil: 'networkidle' });
+  await booted();
+  if (await page.locator('[data-pin-pad]').count()) throw new Error('the persona preset left the journal behind the PIN');
+  if (await page.evaluate(() => document.documentElement.dataset.disguised !== undefined)) throw new Error('the persona preset kept the disguise');
+
+  ok('the demo bar opens any route, moves the clock by days, and each journal-state preset produces its state');
+} catch (e) {
+  fail('demo bar clock presets and route', e);
+}
+});
+
 /* The persona alone leaves most of the More hub in its empty state, which is why this
    ticket exists - a review pass through those screens was "a tour of empty states with a
    few exceptions". "Fill every feature" layers a second seed over the persona; walked here

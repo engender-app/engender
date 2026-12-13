@@ -380,6 +380,8 @@ jobs:
         run: npm run build
       - name: Verify ${{ matrix.name }}
         id: browser-check
+        env:
+          ENGENDER_FAILURE_SCREENSHOTS: ${{ github.workspace }}/ci-logs/failure-screenshots
         run: |
           mkdir -p ci-logs
           node ${{ matrix.entry }} ${{ matrix.args }} 2>&1 | tee ci-logs/${{ matrix.name }}.log
@@ -390,6 +392,20 @@ jobs:
           echo 'BLOCKED ${{ matrix.name }}: prerequisite setup or build failed'
           echo 'BLOCKED ${{ matrix.name }}: prerequisite setup or build failed' >> "$GITHUB_STEP_SUMMARY"
           exit 1
+
+      - name: Print the local command for a failed check
+        if: ${{ failure() && steps.browser-check.outcome == 'failure' }}
+        env:
+          VITE_DEMO: ${{ startsWith(matrix.name, 'walkthrough-') && '1' || '0' }}
+          ENGENDER_VERSION: ${{ startsWith(matrix.name, 'walkthrough-') && '9.9.9-walkthrough' || '' }}
+        run: |
+          build="VITE_DEMO=$VITE_DEMO npm run build"
+          [ -n "$ENGENDER_VERSION" ] && build="ENGENDER_VERSION=$ENGENDER_VERSION $build"
+          {
+            echo ""
+            echo "Run ${{ matrix.name }} locally: \`$build && node ${{ matrix.entry }} ${{ matrix.args }}\`"
+            echo "A screenshot of the page at each failed check is in the logs artifact, under failure-screenshots/."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep walkthrough timings and failed browser output
         if: ${{ always() && (startsWith(matrix.name, 'walkthrough-') || failure()) }}
@@ -470,6 +486,8 @@ jobs:
 
       - name: Run every regression guard
         id: guard-checks
+        env:
+          ENGENDER_FAILURE_SCREENSHOTS: ${{ github.workspace }}/ci-logs/failure-screenshots
         run: |
           mkdir -p ci-logs
           node tests/run-guards.mjs --tier ${{ matrix.tier }} --shard ${{ matrix.shard }} 2>&1 | tee ci-logs/guards.log
@@ -529,6 +547,8 @@ jobs:
       # work that grew with the journal rather than a slow afternoon.
       - name: Long-Journal benchmark
         id: benchmark-check
+        env:
+          ENGENDER_FAILURE_SCREENSHOTS: ${{ github.workspace }}/ci-logs/failure-screenshots
         run: |
           mkdir -p ci-logs
           npm run benchmark:long-journal 2>&1 | tee ci-logs/long-journal.log
@@ -539,6 +559,14 @@ jobs:
           echo 'BLOCKED ten-year Journal benchmark: prerequisite setup failed'
           echo 'BLOCKED ten-year Journal benchmark: prerequisite setup failed' >> "$GITHUB_STEP_SUMMARY"
           exit 1
+
+      - name: Print the local command for a failed run
+        if: ${{ failure() && steps.benchmark-check.outcome == 'failure' }}
+        run: |
+          {
+            echo ""
+            echo "Run the benchmark locally: \`npm run benchmark:long-journal\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the output of a failed run
         if: failure()
