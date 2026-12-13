@@ -1760,7 +1760,7 @@ try {
     if (visit === 'cold') await fresh(reading);
     else await page.goto(BASE + reading, { waitUntil: 'networkidle' });
     /* A tag with more than twenty entries, wherever the reading orders it. */
-    await page.locator('[data-chart-card="tags-moved"] [data-div-row]').filter({ hasText: /\b(2[1-9]|[3-9]\d|\d{3,}) entries/ }).first().click();
+    await page.locator('[data-chart-card="tags-moved"] [data-div-row]').filter({ hasText: /\b(2[1-9]|[3-9]\d|\d{3,}) entries/ }).first().click(); // text-under-test: the row's own entry count picks a tag with more than twenty entries
     await page.waitForSelector('[data-sheet] [data-insight-sheet-capped]');
     await page.locator('[data-sheet] [data-insight-sheet-search]').click();
     await page.waitForURL((url) => url.pathname === '/search');

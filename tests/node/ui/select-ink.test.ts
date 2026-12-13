@@ -15,7 +15,7 @@ function stripesOf(palette: string): string[] {
    4.5:1 on every surface, palette and theme. Select is a word of 14px bold, so it needs the 4.5:1 of normal text. */
 describe('Select reads on the screen it sits on', () => {
   it('takes the header band\'s own ink on Search\'s header', () => {
-    expect(components).toMatch(/\.screen-field \.select-start\s*\{\s*color:\s*inherit;/);
+    expect(components).toMatch(/\.screen-field \.btn-ghost\s*\{\s*color:\s*inherit;/);
   });
 
   it('that ink clears 4.5:1 on every palette\'s band in both themes (nonbinary alone is 4.41, the title\'s own pairing)', () => {
