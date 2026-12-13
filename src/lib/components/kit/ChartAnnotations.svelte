@@ -12,6 +12,7 @@
      invisible hit area is wider than the ink. Touch uses the chart scrubber,
      so hover targets are absent there. The annotation layer is aria-hidden
      and unfocusable. AreaChart reads the same annotations as a separate list. */
+  import { MARK_HEIGHT } from '$lib/charts/annotations';
   import type {
     AnnotationEdge,
     AnnotationMark,
@@ -50,10 +51,6 @@
     pointer?: boolean;
   } = $props();
 
-  /** How far a mark rises off the baseline, as a share of the plot's height.
-      A fifth: tall enough to be a mark rather than a speck, short enough that
-      the line's own shape is never what it is drawn over. */
-  const MARK_HEIGHT = 0.2;
   /** How far the second line of a doubled mark sits from the first. */
   const DOUBLE_GAP = 3;
   /** How wide a pointer target is. Two adjacent targets cannot fight over the
@@ -116,21 +113,21 @@
         y2={foot}
       />
       {#if pointer}
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <!-- No role, and no keyboard equivalent either: the whole layer is
-           aria-hidden decoration, the pointer target draws nothing and holds
-           nothing, and every word it reveals is already in the list beside
-           the chart. A role here would put a shape into the tree that has
-           nothing to say to anyone who is not pointing at it. -->
-      <rect
-        class="kit-annotation-hit"
-        x={edge.x - HIT_WIDTH / 2}
-        y="0"
-        width={HIT_WIDTH}
-        height={foot}
-        onpointerenter={() => enter(edge.annotation.id, edgeTarget(edge))}
-        onpointerleave={() => leave(edge.annotation.id)}
-      />
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <!-- No role, and no keyboard equivalent either: the whole layer is
+             aria-hidden decoration, the pointer target draws nothing and holds
+             nothing, and every word it reveals is already in the list beside
+             the chart. A role here would put a shape into the tree that has
+             nothing to say to anyone who is not pointing at it. -->
+        <rect
+          class="kit-annotation-hit"
+          x={edge.x - HIT_WIDTH / 2}
+          y="0"
+          width={HIT_WIDTH}
+          height={foot}
+          onpointerenter={() => enter(edge.annotation.id, edgeTarget(edge))}
+          onpointerleave={() => leave(edge.annotation.id)}
+        />
       {/if}
     {/each}
   {/each}
@@ -157,16 +154,16 @@
       />
     {/if}
     {#if pointer}
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <rect
-      class="kit-annotation-hit"
-      x={mark.x - HIT_WIDTH / 2}
-      y={head}
-      width={HIT_WIDTH}
-      height={height - head}
-      onpointerenter={() => enter(mark.key, markTarget(mark))}
-      onpointerleave={() => leave(mark.key)}
-    />
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <rect
+        class="kit-annotation-hit"
+        x={mark.x - HIT_WIDTH / 2}
+        y={head}
+        width={HIT_WIDTH}
+        height={height - head}
+        onpointerenter={() => enter(mark.key, markTarget(mark))}
+        onpointerleave={() => leave(mark.key)}
+      />
     {/if}
   {/each}
 </g>

@@ -58,7 +58,7 @@ function recordName(annotation: ChartAnnotation): string | undefined {
   /* A regimen carries its dose, so two episodes of one drug read as the two doses they are. */
   const detail = annotation.detail;
   if (annotation.kind === 'regimen' && detail?.type === 'dose') {
-    return `${name} ${fmtAmountText(detail.amount)} ${detail.unit}`.trim();
+    return m.chart_annotation_named_dose({ name, dose: m.care_regimen_dose({ dose: fmtAmountText(detail.amount), unit: detail.unit }) });
   }
   return name;
 }

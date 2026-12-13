@@ -323,6 +323,7 @@
   "chart_annotation_from_day": "From {{day}}",
   "chart_annotation_milestone": "milestone",
   "chart_annotation_named": "{{name}}, {{kind}}",
+  "chart_annotation_named_dose": "{{name}} {{dose}}",
   "chart_annotation_open_regimen": "Open regimen",
   "chart_annotation_point": "{{label}}, {{day}}",
   "chart_annotation_readout_dated": "{{day}}: {{text}}",

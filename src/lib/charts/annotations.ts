@@ -142,6 +142,11 @@ export const MIN_PLOT_POSITIONS = 2;
 /* MIN_MARK_GAP stays exported only for its own test. */
 export const MIN_MARK_GAP = 5;
 
+/** How far a mark rises off the baseline, as a share of the plot's height. A fifth: tall
+    enough to be a mark rather than a speck, short enough that the line's own shape is
+    never what it is drawn over. The mark layer draws it and the buttons over it match it. */
+export const MARK_HEIGHT = 0.2;
+
 /** Everything in `sources` that falls inside the range, clipped to it and
     ordered by where it sits.
 

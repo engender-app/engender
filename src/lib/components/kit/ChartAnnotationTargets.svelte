@@ -14,7 +14,7 @@
      so the list beside the chart and these say the same thing. */
   import type { TransitionConfig } from 'svelte/transition';
   import { m } from '$lib/paraglide/messages';
-  import type { ChartAnnotation, PlacedAnnotations } from '$lib/charts/annotations';
+  import { MARK_HEIGHT, MIN_MARK_GAP, type ChartAnnotation, type PlacedAnnotations } from '$lib/charts/annotations';
   import { EASE_OUT, NIL_OPACITY, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
   import { annotationCard, annotationCardName } from './chartAnnotation';
 
@@ -42,11 +42,9 @@
   /** The widest a button gets and the least it may be, in pixels. Two marks
       closer than this share the room between them rather than overlap. */
   const WIDE = 24;
-  const NARROW = 8;
+  const NARROW = 12;
   /** Tall enough to hit with a thumb, where the drawn mark is a fifth of the plot. */
   const TALL = 32;
-  /** The share of the plot a mark rises, as ChartAnnotations draws it. */
-  const FOOT = 0.2;
   const GAP = 6;
   /** Half the card's widest, to keep it inside the plot as the hover label is. */
   const CARD_HALF = 84;
@@ -58,10 +56,20 @@
     annotations: ChartAnnotation[];
   }
 
+  /* Starts that fall on one spot (a dose change on a single day) share a button, the way
+     the layer gathers marks that close; the card then names both. */
+  let edges = $derived.by(() => {
+    const out: Target[] = [];
+    const all = placed.bands.flatMap((band) => band.edges).sort((a, b) => a.x - b.x);
+    for (const edge of all) {
+      const last = out[out.length - 1];
+      if (last && edge.x - last.x < MIN_MARK_GAP) last.annotations.push(edge.annotation);
+      else out.push({ key: edge.annotation.id, x: edge.x, edge: true, annotations: [edge.annotation] });
+    }
+    return out;
+  });
   let targets = $derived<Target[]>([
-    ...placed.bands.flatMap((band) =>
-      band.edges.map((edge) => ({ key: edge.annotation.id, x: edge.x, edge: true, annotations: [edge.annotation] }))
-    ),
+    ...edges,
     ...placed.marks.map((mark) => ({ key: mark.key, x: mark.x, edge: false, annotations: mark.annotations }))
   ]);
 
@@ -78,7 +86,7 @@
         sized.set(t.key, Math.min(Math.max(near, NARROW), WIDE));
       });
     }
-    const box = Math.max(height * FOOT, TALL);
+    const box = Math.max(height * MARK_HEIGHT, TALL);
     return [...targets]
       .sort((a, b) => a.x - b.x || Number(b.edge) - Number(a.edge))
       .map((t) => {
@@ -184,8 +192,8 @@
         class="kit-area-annotation-label is-chosen"
         data-annotation-pinned
         style:left="{openLeft}px"
-        style:top={t.edge ? `${pad + height * FOOT + GAP}px` : 'auto'}
-        style:bottom={t.edge ? 'auto' : `${pad + height * FOOT + GAP}px`}
+        style:top={t.edge ? `${pad + height * MARK_HEIGHT + GAP}px` : 'auto'}
+        style:bottom={t.edge ? 'auto' : `${pad + height * MARK_HEIGHT + GAP}px`}
         in:card={{ rise: t.edge ? -4 : 4 }}
         out:card={{ rise: t.edge ? -4 : 4 }}
       >
