@@ -383,4 +383,13 @@ describe('blendPlaced: the layer travelling to a new stretch', () => {
     const kept = half.marks.filter((m: { key: string }) => m.key === 'kept');
     expect(kept.map((m: { x: number; opacity?: number }) => [m.x, m.opacity]).sort()).toEqual([[100, 0.5], [20, 0.5]]);
   });
+
+  it('carries a mark caught mid-fade through a second blend instead of snapping it to full', () => {
+    const caught = { bands: [], marks: [{ ...mark('kept', 20), opacity: 0.1 }] };
+    const next = { bands: [], marks: [mark('kept', 20)] };
+    expect(blendPlaced(caught, next, 0).marks[0].opacity).toBeCloseTo(0.1);
+    expect(blendPlaced(caught, next, 0.5).marks[0].opacity).toBeCloseTo(0.55);
+    const leaving = blendPlaced(caught, { bands: [], marks: [] }, 0.5).marks[0];
+    expect(leaving.opacity).toBeCloseTo(0.05);
+  });
 });

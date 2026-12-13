@@ -96,7 +96,7 @@
 
 <g class="kit-annotations" aria-hidden="true">
   {#each placed.bands as band (band.key)}
-    <rect class="kit-annotation-band" x={band.x1} y="0" width={Math.max(band.x2 - band.x1, 1)} {height} opacity={band.opacity} />
+    <rect class="kit-annotation-band" data-annotation-band={band.key} x={band.x1} y="0" width={Math.max(band.x2 - band.x1, 1)} {height} opacity={band.opacity} />
     {#each band.edges as edge (edge.annotation.id)}
       <line
         class="kit-annotation-edge"
@@ -128,6 +128,7 @@
   {#each placed.marks as mark (mark.key)}
     <line
       class="kit-annotation-mark"
+      data-annotation-mark={mark.key}
       class:is-hovered={hovered === mark.key}
       x1={mark.x}
       x2={mark.x}

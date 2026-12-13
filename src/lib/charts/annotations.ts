@@ -390,6 +390,11 @@ export function blendPlaced(
 ): PlacedAnnotations {
   if (t >= 1) return to;
   const lerp = (a: number, b: number) => a + (b - a) * t;
+  /* A layer caught part way through an earlier blend carries opacities. A mark that stays
+     keeps counting up from where its opacity stood rather than starting again at full, and
+     one that leaves fades from where it stood. */
+  const settle = (before: number | undefined) => (before === undefined ? undefined : before + (1 - before) * t);
+  const leave = (before: number | undefined) => (before ?? 1) * (1 - t);
   const bands: AnnotationBand[] = [];
   const marks: AnnotationMark[] = [];
   const oldBands = new Map(from.bands.map((band) => [band.key, band]));
@@ -407,15 +412,22 @@ export function blendPlaced(
       ...band,
       x1: lerp(old.x1, band.x1),
       x2: lerp(old.x2, band.x2),
+      opacity: settle(old.opacity),
       edges: band.edges.map((edge) => {
         const before = oldEdges.get(edge.annotation.id);
-        return before ? { ...edge, x: lerp(before.x, edge.x) } : { ...edge, opacity: t };
+        return before
+          ? { ...edge, x: lerp(before.x, edge.x), opacity: settle(before.opacity) }
+          : { ...edge, opacity: t };
       })
     });
   }
   for (const band of from.bands) {
     if (!oldBands.has(band.key)) continue;
-    bands.push({ ...band, opacity: 1 - t, edges: band.edges.map((edge) => ({ ...edge, opacity: 1 - t })) });
+    bands.push({
+      ...band,
+      opacity: leave(band.opacity),
+      edges: band.edges.map((edge) => ({ ...edge, opacity: leave(edge.opacity ?? band.opacity) }))
+    });
   }
 
   for (const mark of to.marks) {
@@ -425,10 +437,10 @@ export function blendPlaced(
       continue;
     }
     oldMarks.delete(mark.key);
-    marks.push({ ...mark, x: lerp(old.x, mark.x) });
+    marks.push({ ...mark, x: lerp(old.x, mark.x), opacity: settle(old.opacity) });
   }
   for (const mark of from.marks) {
-    if (oldMarks.has(mark.key)) marks.push({ ...mark, opacity: 1 - t });
+    if (oldMarks.has(mark.key)) marks.push({ ...mark, opacity: leave(mark.opacity) });
   }
   return { bands, marks };
 }
