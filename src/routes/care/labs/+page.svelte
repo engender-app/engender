@@ -23,6 +23,7 @@
   import { replaceRoute } from '$lib/navigation/smart-back';
   import SourceRecordHandoff from '$lib/components/SourceRecordHandoff.svelte';
   import DatePicker from '$lib/components/DatePicker.svelte';
+  import ProviderField from '$lib/components/ProviderField.svelte';
   import TimePicker from '$lib/components/TimePicker.svelte';
   import { journal, liveList, liveQuery, type LiveList } from '$lib/data/live/journal.svelte';
   import type { LabSeries } from '$lib/data/journal/labs';
@@ -840,11 +841,7 @@
           {/snippet}
         </Field>
       </div>
-      <Field label={m.labs_provider_label()} id="lab-provider">
-        {#snippet children(id)}
-          <input autocomplete={journalTextAutocomplete()} class="input" {id} name="lab-provider" placeholder={m.labs_provider_placeholder()} bind:value={editor.provider} />
-        {/snippet}
-      </Field>
+      <ProviderField label={m.labs_provider_label()} id="lab-provider" name="lab-provider" placeholder={m.labs_provider_placeholder()} bind:value={editor.provider} />
       <div class="cd-endpoints lab-pair">
         <Field label={m.date_label()} id="lab-date">
           {#snippet children(id)}

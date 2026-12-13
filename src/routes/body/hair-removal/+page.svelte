@@ -9,6 +9,7 @@
      go nowhere, so they stay static rows, and the sessions themselves open the editor. */
   import { m } from '$lib/paraglide/messages';
   import DatePicker from '$lib/components/DatePicker.svelte';
+  import ProviderField from '$lib/components/ProviderField.svelte';
   import Disclosure from '$lib/components/kit/Disclosure.svelte';
   import { journal, liveList } from '$lib/data/live/journal.svelte';
   import { hairRemovalAreaName, hairRemovalMethodName, severityName } from '$lib/data/vocabulary/labels';
@@ -373,17 +374,7 @@
         {/snippet}
       </Field>
       <CostField id="hair-removal-cost" bind:draft={draft.cost} />
-      <Field label={m.hair_removal_provider_label()} id="hair-removal-provider">
-        {#snippet children(id)}
-          <input autocomplete={journalTextAutocomplete()}
-            class="input"
-            {id}
-            name="hair-removal-provider"
-            placeholder={m.hair_removal_provider_placeholder()}
-            bind:value={draft.provider}
-          />
-        {/snippet}
-      </Field>
+      <ProviderField label={m.hair_removal_provider_label()} id="hair-removal-provider" name="hair-removal-provider" placeholder={m.hair_removal_provider_placeholder()} bind:value={draft.provider} />
       <Field label={m.note_label()} id="hair-removal-note">
         {#snippet children(id)}
           <textarea autocomplete={journalTextAutocomplete()}
