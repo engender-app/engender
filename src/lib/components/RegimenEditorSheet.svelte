@@ -113,6 +113,39 @@
      as it is typed; an episode already saved keeps its stored class. */
   let classChosen = $state(false);
 
+  /* A dose change in progress: a draft of the episode that follows the running one. Nothing
+     is written until it is saved; closing it leaves the running episode as it was. */
+  let change = $state<{
+    fromId: string;
+    /** The first day of the episode being changed, which the new day has to come after. */
+    fromStartEpochDay: number;
+    /** What it says now, for the line above the fields. */
+    current: string;
+    drug: string;
+    drugClass: DrugClass;
+    ester: string;
+    dose: string;
+    doseUnit: string;
+    route: string;
+    interval: string;
+    storedInterval: string | null;
+    startDate: string;
+    endDate: string;
+    endReason: EpisodeEndReason | null;
+  } | null>(null);
+  let changeSnapshot = $derived(change ? { ...change, dose: String(change.dose ?? '') } : null);
+  let changeBaseline = $state<typeof changeSnapshot>(null);
+  let changeChanged = $derived(!sameDraft(changeSnapshot, changeBaseline));
+  let changeRequirements = $derived.by(() => {
+    if (!change) return [];
+    const day = epochDayFromDateInputValue(change.startDate);
+    return [
+      ...(!Number.isFinite(parseDecimal(change.dose)) ? [m.dose_amount_required()]
+        : parseDecimal(change.dose) < 0 ? [m.dose_amount_not_negative()] : []),
+      ...(day === null || day <= change.fromStartEpochDay || day > todayEpochDay() ? [m.regimen_change_day_invalid()] : [])
+    ];
+  });
+
   export function open(episode: RegimenEpisode | null, template: RegimenTemplate | null = null) {
     if (saving) return;
     schedule = null;
@@ -219,8 +252,8 @@
   /* The editor sheet's own close and a navigation away from the screen
      under it ask the same question (leaveGuard.ts). */
   const guard = leaveGuard({
-    holding: () => editor !== null && changed,
-    busy: () => editor !== null && saving,
+    holding: () => (editor !== null && changed) || (change !== null && changeChanged),
+    busy: () => (editor !== null || change !== null) && saving,
     onDiscard: () => { editor = null; }
   });
 
@@ -229,7 +262,7 @@
   }
 
   $effect(() => {
-    if (!editor) guard.keep();
+    if (!editor && !change) guard.keep();
   });
 
   async function write(group: typeof messageGroup, action: () => Promise<unknown>, failedMessage: string): Promise<boolean> {
@@ -270,6 +303,64 @@
     if (scheduleChanged) status = m.regimen_episode_saved_schedule_pending();
     else if (newPause || pendingEndReason) status = m.regimen_episode_saved_drafts_pending();
     else editor = null;
+  }
+
+  /* Opens the change from the episode as saved, so edits typed into the editor and not saved
+     are not carried into it: the guard asks first, the same as closing the editor does. */
+  function beginChange() {
+    const id = editor?.id;
+    const saved = episodeBaseline;
+    if (!id || !saved) return;
+    guard.request(() => {
+      const today = dateInputValueFromEpochDay(todayEpochDay());
+      change = {
+        fromId: id,
+        fromStartEpochDay: epochDayFromDateInputValueOrToday(saved.startDate),
+        current: `${saved.dose} ${saved.doseUnit}`.trim(),
+        drug: saved.drug,
+        drugClass: saved.drugClass,
+        ester: saved.ester,
+        dose: saved.dose,
+        doseUnit: saved.doseUnit,
+        route: saved.route,
+        interval: saved.interval,
+        storedInterval: saved.storedInterval,
+        startDate: today,
+        endDate: saved.endDate,
+        endReason: saved.endReason
+      };
+      changeBaseline = snapshotDraft(changeSnapshot);
+      failure = null;
+      status = null;
+      editor = null;
+    });
+  }
+
+  async function saveChange() {
+    const draft = change;
+    if (!draft || changeRequirements.length || saving) return;
+    const dose = parseDecimal(draft.dose);
+    const day = epochDayFromDateInputValue(draft.startDate)!;
+    let deletion: UndoableDelete | undefined;
+    if (!await write('episode', async () => {
+      deletion = await undoable((j) => j.regimen.changeDose({
+        fromEpisodeId: draft.fromId,
+        episode: {
+          drug: draft.drug,
+          drugClass: draft.drugClass,
+          ester: draft.ester.trim() || null,
+          dose,
+          doseUnit: draft.doseUnit.trim(),
+          route: draft.route.trim(),
+          interval: regimenIntervalToStore(draft.interval, draft.storedInterval),
+          startEpochDay: day,
+          endEpochDay: draft.endDate ? epochDayFromDateInputValue(draft.endDate) : null,
+          endReason: draft.endReason
+        }
+      }));
+    }, m.regimen_change_failed())) return;
+    change = null;
+    offerUndo(deletion!, m.regimen_change_saved({ drug: draft.drug, dose: fmtAmountText(dose), unit: draft.doseUnit.trim() }));
   }
 
   async function endEpisodeToday() {
@@ -887,6 +978,14 @@ that shape always renders the main span as a
           {@render feedback('pause')}
         </section>
       {/if}
+      {#if editor.id && editor.endDate === ''}
+        <section class="regimen-group">
+          <FieldGroupHeading legend={m.regimen_change_action()} hint={m.regimen_change_hint()} />
+          <button class="btn btn-ghost" data-change-dose onclick={beginChange}>
+            <span>{m.regimen_change_action()}</span>
+          </button>
+        </section>
+      {/if}
       {#if editor.id}
         <section class="regimen-group">
           {#if editor.endDate === ''}
@@ -939,6 +1038,57 @@ that shape always renders the main span as a
         <span>{m.regimen_all_episodes()}</span>
       </a>
     {/if}
+  {/if}
+</Sheet>
+<Sheet open={change !== null} title={m.regimen_change_sheet()} onRequestClose={() => requestDismiss(() => { change = null; })}>
+  {#if change}
+    <fieldset class="regimen-editor" disabled={saving} aria-busy={saving}>
+      <section class="regimen-group">
+        <p class="muted small" data-change-current style="margin-bottom: var(--space-3)">{m.regimen_change_lead({ current: change.current })}</p>
+        <div class="cd-endpoints">
+          <Field label={m.dose_label()} id="change-dose">
+            {#snippet children(id, _hint, touched)}
+              <input class="input" type="text" {id} name="change-dose" autocomplete={journalTextAutocomplete()} placeholder={m.dose_amount_placeholder()} inputmode="decimal" aria-invalid={touched && !Number.isFinite(parseDecimal(change!.dose))} aria-describedby="change-requirements" bind:value={change!.dose} />
+            {/snippet}
+          </Field>
+          <Field label={m.unit_label()} id="change-dose-unit">
+            {#snippet children(id)}
+              <input autocomplete={journalTextAutocomplete()} class="input" {id} name="change-dose-unit" placeholder={m.dose_unit_placeholder()} bind:value={change!.doseUnit} />
+            {/snippet}
+          </Field>
+        </div>
+        <Field label={m.regimen_change_from_label()} id="change-from">
+          {#snippet children(id)}
+            <DatePicker name="change-from" min={dateInputValueFromEpochDay(change!.fromStartEpochDay + 1)} max={dateInputValueFromEpochDay(todayEpochDay())} bind:value={change!.startDate} {id} />
+          {/snippet}
+        </Field>
+        <Field label={m.regimen_ester_label()} id="change-ester">
+          {#snippet children(id)}
+            <input autocomplete={journalTextAutocomplete()} class="input" {id} name="change-ester" placeholder={m.regimen_ester_placeholder()} bind:value={change!.ester} />
+          {/snippet}
+        </Field>
+        <Field label={m.route_label()} id="change-route">
+          {#snippet children(id)}
+            <input autocomplete={journalTextAutocomplete()} class="input" {id} name="change-route" placeholder={m.regimen_route_placeholder()} bind:value={change!.route} />
+          {/snippet}
+        </Field>
+        <Field label={m.regimen_interval_label()} id="change-interval">
+          {#snippet children(id)}
+            <input autocomplete={journalTextAutocomplete()} class="input" {id} name="change-interval" placeholder={m.regimen_interval_placeholder()} bind:value={change!.interval} />
+          {/snippet}
+        </Field>
+        <div id="change-requirements" class="muted small" aria-live="polite">
+          {#each changeRequirements as requirement (requirement)}<p transition:collapse>{requirement}</p>{/each}
+        </div>
+        <button class="btn btn-primary" data-save-change disabled={changeRequirements.length > 0} onclick={saveChange}>
+          <span>{m.regimen_change_save()}</span>
+        </button>
+        {@render feedback('episode')}
+      </section>
+    </fieldset>
+    <button class="btn btn-ghost" data-close-change disabled={saving} onclick={() => requestDismiss(() => { change = null; })}>
+      <span>{m.regimen_close()}</span>
+    </button>
   {/if}
 </Sheet>
 <DiscardSheet {guard} />

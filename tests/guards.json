@@ -274,6 +274,11 @@
     "holds": "independent episode and schedule edits, retained drafts, failed writes, pending saves, pause and end actions, route discard and lock concealment"
   },
   {
+    "name": "regimen-change-dose-check",
+    "tier": "dev",
+    "holds": "changing the dose of a running episode writes nothing until saved, then ends it the day before and opens the next on the chosen day with the schedule and reminders carried; Undo restores the single episode; Care and the regimen list read both"
+  },
+  {
     "name": "unplayable-media-pickers",
     "tier": "dev",
     "holds": "a picked voice or video file is kept only when a media element reads a finite duration above zero from it: a text file named .mp4, a 0-byte .mp3 and a PNG named .mp3 are refused with the existing toast, a real MP4 signature that will not decode says the format is the problem, a WAV and a MediaRecorder WebM are kept"
