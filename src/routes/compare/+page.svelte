@@ -21,7 +21,6 @@
   import {
     biggestChange,
     changeBetween,
-    chronological,
     defaultSideA,
     orderScales,
     tagPairs,
@@ -268,7 +267,6 @@
     if (!shown) return null;
     const { a, b, ranges } = shown;
     const scales = scaleSides(a, b, vocabulary.activeDimensions, m.mood());
-    const order = chronological(ranges.a, ranges.b);
     /* Alphabetical rather than by count, so a change of period never
        reorders the rows that stay: a re-sort would need a flip, and a flip
        beside rows that leave pulls the leaving ones out of flow in one
@@ -278,7 +276,6 @@
     return {
       a,
       b,
-      order,
       scales,
       rank: new Map(orderScales(scales).map((scale, i) => [scale.key, i])),
       headline: biggestChange(scales),
@@ -294,12 +291,12 @@
     };
   });
 
-  /* The headline reads earlier period to later, whichever side is which
-     (`order` names the earlier side first). */
+  /* The headline reads from side B (the reference) to side A, so a swap turns every figure
+     round: the two values trade places and each change takes the opposite sign. */
 
   let headline = $derived.by(() => {
     if (!model) return null;
-    const { order, headline: scale } = model;
+    const { headline: scale } = model;
     if (scale && scale.a !== null && scale.b !== null) {
       const values = { a: scale.a, b: scale.b };
       return {
@@ -307,8 +304,8 @@
         label: m.wrapped_scale_arc(),
         name: scale.name,
         metric: scale.key,
-        from: values[order.first],
-        to: values[order.second]
+        from: values.b,
+        to: values.a
       };
     }
     const counts = { a: model.a.entryCount, b: model.b.entryCount };
@@ -317,8 +314,8 @@
       label: m.compare_entries_label(),
       name: null,
       metric: 'entries',
-      from: counts[order.first],
-      to: counts[order.second]
+      from: counts.b,
+      to: counts.a
     };
   });
 
@@ -373,10 +370,10 @@
     }
   });
 
-  /* A scale's change, later minus earlier, for the figure beside its name. */
+  /* A scale's change, side A minus side B, for the figure beside its name. */
   const scaleChange = (row: PairedRow) =>
     model
-      ? changeBetween(row.with, row.without, model.order, { a: model.a.entryCount, b: model.b.entryCount })
+      ? changeBetween(row.with, row.without, { a: model.a.entryCount, b: model.b.entryCount })
       : null;
 
 
@@ -441,7 +438,7 @@
       {#if model && headline}
         <div class="compare-result" bind:this={resultEl} data-compare-result>
           <!-- The answer first: the scale that moved furthest for its range,
-               earlier period to later. -->
+               side B to side A. -->
           <section class="compare-headline" data-compare-headline>
             {#key headline.key}
               <div class="compare-headline-body" in:fade={{ duration: motionDuration('--dur-med') }} out:fade={{ duration: motionDuration('--dur-med') }}>

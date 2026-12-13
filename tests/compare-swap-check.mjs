@@ -60,31 +60,58 @@ try {
   const rowB = () => page.locator('[data-compare-pick="b"]').innerText();
   const before = { a: await dates('a'), b: await dates('b') };
 
+  /* A scale's change reads "+0.4" or "−0.4": signed, B against A as the screen says it. */
+  const changes = () =>
+    page.evaluate(() =>
+      Object.fromEntries(
+        [...document.querySelectorAll('[data-compare-scale]')]
+          .map((e) => [e.dataset.compareScale, Number(e.textContent.trim().replace('\u2212', '-'))])
+          .filter(([, v]) => Number.isFinite(v))
+      )
+    );
+  const startChanges = await changes();
+  const key = Object.keys(startChanges).find((k) => Math.abs(startChanges[k]) >= 0.1);
+  assert.ok(key, `some scale has a change to flip (${JSON.stringify(startChanges)})`);
+
   const rolled = async (action, from, to) => {
     const sampling = page.evaluate(
-      () =>
+      (key) =>
         new Promise((resolve) => {
           const seen = new Set();
+          const series = [];
           const t0 = performance.now();
           const tick = () => {
             seen.add([...document.querySelectorAll('[data-compare-entries] .compare-roll')].map((e) => e.textContent).join('|'));
+            const v = Number(document.querySelector(`[data-compare-scale="${key}"]`)?.textContent.trim().replace('\u2212', '-'));
+            if (Number.isFinite(v) && series[series.length - 1] !== v) series.push(v);
             if (performance.now() - t0 < 900) requestAnimationFrame(tick);
-            else resolve([...seen]);
+            else resolve({ seen: [...seen], series });
           };
           requestAnimationFrame(tick);
-        })
+        }),
+      key
     );
     await action();
-    const seen = await sampling;
+    const { seen, series } = await sampling;
     assert.ok(seen.length > 3, `the entry counts rolled from ${from} to ${to} (${seen.length} distinct readings: ${seen.join(' ')})`);
+    return series;
   };
 
   await page.locator('[data-compare-swap]').waitFor();
-  await rolled(() => page.locator('[data-compare-swap]').click(), `${a0}|${b0}`, `${b0}|${a0}`);
+  const series = await rolled(() => page.locator('[data-compare-swap]').click(), `${a0}|${b0}`, `${b0}|${a0}`);
   await settled([b0, a0]);
+  /* Every change takes the opposite sign, and the figure counts through zero to get there. */
+  const flipped = await changes();
+  for (const [k, v] of Object.entries(startChanges)) {
+    assert.ok(Math.abs(flipped[k] + v) < 0.011, `${k}: ${v} became ${flipped[k]} after the swap, not ${-v}`);
+  }
+  const sign = Math.sign(startChanges[key]);
+  assert.equal(Math.sign(series[0]), sign, `the first frame still shows the old sign (${series.join(' ')})`);
+  assert.equal(Math.sign(series.at(-1)), -sign, 'and the last the new one');
+  assert.ok(series.length > 3, `${key} counted from ${startChanges[key]} to ${-startChanges[key]} (${series.join(' ')})`);
+  assert.equal(series.filter((v, i) => i && Math.sign(v) !== Math.sign(series[i - 1])).length, 1, 'the sign changes once, at zero');
   assert.equal(await dates('a'), before.b, 'side A now holds the dates side B held');
   assert.equal(await dates('b'), before.a, 'side B now holds the dates side A held');
-  /* The mood scale's change follows: the same two values, read the other way round. */
   await page.locator('[data-compare-swap]').click();
   await settled([a0, b0]);
   assert.equal(await dates('a'), before.a, 'swapping back restores side A');
