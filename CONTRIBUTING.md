@@ -9,8 +9,9 @@ before integration. Use a merge commit to preserve each change's history.
 Before opening a PR into `main` from a branch of this repository, run
 `npm run screenshots` on it. It reshoots the store listing and the landing
 screenshots from the demo build and commits them with `screenshots.lock`. The
-first job of `Checks`, `Screenshots are fresh`, compares that lock with the branch and fails the run before any
-other tier starts when a file that shapes the shots changed after the reshoot.
+first job of `Checks`, `Screenshots are fresh`, compares that lock with the
+branch and fails the run before any other tier starts when a file that shapes
+the shots changed after the reshoot.
 Updating the branch from a main that changed the app means reshooting again.
 
 A PR from a fork does not need the reshoot. There that job only warns, and the
