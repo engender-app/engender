@@ -36,7 +36,7 @@ export function installDevClock(
   if (days === 0) return { days, restore: () => {} };
   const RealDate = scope.Date;
   /* Calendar days, not 86 400 000 ms steps, so the time of day survives a DST change. */
-  const shifted = () => {
+  const shiftedNow = () => {
     const moved = new RealDate(RealDate.now());
     moved.setDate(moved.getDate() + days);
     return moved.getTime();
@@ -45,8 +45,8 @@ export function installDevClock(
      statics (UTC, parse) all keep working. */
   scope.Date = new Proxy(RealDate, {
     construct: (target, args, newTarget) =>
-      Reflect.construct(target, args.length === 0 ? [shifted()] : args, newTarget),
-    get: (target, key) => (key === 'now' ? shifted : Reflect.get(target, key, target))
+      Reflect.construct(target, args.length === 0 ? [shiftedNow()] : args, newTarget),
+    get: (target, key) => (key === 'now' ? shiftedNow : Reflect.get(target, key, target))
   });
   return { days, restore: () => { scope.Date = RealDate; } };
 }

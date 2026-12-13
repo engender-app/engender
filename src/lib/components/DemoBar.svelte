@@ -111,7 +111,7 @@
   function setClock(e: SubmitEvent) {
     e.preventDefault();
     const days = Number(clockInput);
-    if (!Number.isInteger(days)) return;
+    if (!Number.isInteger(days) || Math.abs(days) > 3650) return;
     saveDevClockDays(days);
     location.reload();
   }
@@ -336,7 +336,7 @@
   </div>
   <form class="demo-field" data-demo-clock onsubmit={setClock}>
     <label for="demo-clock-days">Clock offset (days)</label>
-    <input id="demo-clock-days" type="number" step="1" bind:value={clockInput} />
+    <input id="demo-clock-days" type="number" step="1" min="-3650" max="3650" bind:value={clockInput} />
     <button class="demo-btn" class:is-active={clockDays !== 0}>Set clock</button>
   </form>
   <form class="demo-field" data-demo-route onsubmit={openRoute}>

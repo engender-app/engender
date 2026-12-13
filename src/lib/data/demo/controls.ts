@@ -150,15 +150,17 @@ export type DemoPresetId = 'empty' | 'persona' | 'full' | 'long' | 'locked' | 'd
 
 /** `reload` presets need a boot to show their state: the lock gate and the disguise are
     both decided before the app draws. */
+/** Every preset but the locked one leaves the journal on the demo passphrase. */
+const onPassphrase = (run: () => Promise<void>) => async () => { await moveAccessMode('passphrase'); await run(); };
+
 export const DEMO_PRESETS: { id: DemoPresetId; label: string; reload: boolean; run: () => Promise<void> }[] = [
-  { id: 'empty', label: 'Empty', reload: false, run: async () => { await moveAccessMode('passphrase'); await reseed(async () => {}); } },
-  { id: 'persona', label: 'Persona', reload: false, run: async () => { await moveAccessMode('passphrase'); await resetDemo(); } },
-  { id: 'full', label: 'Full fixture', reload: false, run: async () => { await moveAccessMode('passphrase'); await resetDemoFull(); } },
-  { id: 'long', label: 'Long journal', reload: false, run: async () => { await moveAccessMode('passphrase'); await reseed(seedLongJournal); } },
+  { id: 'empty', label: 'Empty', reload: false, run: onPassphrase(() => reseed(async () => {})) },
+  { id: 'persona', label: 'Persona', reload: false, run: onPassphrase(resetDemo) },
+  { id: 'full', label: 'Full fixture', reload: false, run: onPassphrase(resetDemoFull) },
+  { id: 'long', label: 'Long journal', reload: false, run: onPassphrase(() => reseed(seedLongJournal)) },
   { id: 'locked', label: 'Locked (PIN 1234)', reload: true, run: async () => { await resetDemo(); await moveAccessMode('pin'); } },
-  { id: 'disguised', label: 'Disguised', reload: true, run: async () => {
-    await moveAccessMode('passphrase');
+  { id: 'disguised', label: 'Disguised', reload: true, run: onPassphrase(async () => {
     await resetDemo();
     await setPreferenceDurably('disguise', true);
-  } }
+  }) }
 ];
