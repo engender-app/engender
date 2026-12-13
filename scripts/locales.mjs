@@ -23,9 +23,11 @@ export const OTHER_LOCALES = LOCALES.filter((locale) => locale !== BASE_LOCALE);
 /** The languages with their own web manifest (`static/manifest-<language>.webmanifest`); the
     others install under the English one. @param {string} [root] */
 export function manifestLocales(root = HERE) {
-  return readdirSync(join(root, 'static'))
-    .map((file) => file.match(/^manifest-([\w-]+)\.webmanifest$/)?.[1])
-    .filter((locale) => locale && readLocales(root).locales.includes(locale));
+  const { locales } = readLocales(root);
+  return readdirSync(join(root, 'static')).flatMap((file) => {
+    const locale = file.match(/^manifest-([\w-]+)\.webmanifest$/)?.[1];
+    return locale && locales.includes(locale) ? [locale] : [];
+  });
 }
 
 /** What the document's pre-paint script needs to pick a language and name a disguised tab:

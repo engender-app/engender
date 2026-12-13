@@ -44,26 +44,26 @@ export function shellParts(html) {
  * @param {Record<string, string>} documents the built index.html of each language, by language */
 export function composeShell(documents) {
   const [baseLanguage, ...otherLanguages] = Object.keys(documents);
-  const english = documents[baseLanguage];
-  const en = shellParts(english);
+  const base = documents[baseLanguage];
+  const baseParts = shellParts(base);
   const parts = Object.fromEntries(Object.entries(documents).map(([language, html]) => [language, shellParts(html)]));
   const globals = Object.values(parts).map((each) => each.startup[1].match(/(__sveltekit_\w+)\s*=/)?.[1]);
   if (!globals[0] || globals.some((name) => name !== globals[0])) throw new Error('Locale builds must share one SvelteKit version');
   /** @param {string} html */
   const styles = (html) => [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*>/g)].map((match) => match[0]);
   for (const language of otherLanguages) {
-    if (JSON.stringify(styles(english)) !== JSON.stringify(styles(documents[language]))) throw new Error('Locale shells must share their startup stylesheets');
+    if (JSON.stringify(styles(base)) !== JSON.stringify(styles(documents[language]))) throw new Error('Locale shells must share their startup stylesheets');
   }
   const graphs = Object.fromEntries(Object.entries(parts).map(([language, each]) => [language, { entries: each.entries, hints: each.hints }]));
   const selector = `\nconst engenderLocaleGraphs = ${JSON.stringify(graphs)};\nlet engenderSavedLocale;\ntry { engenderSavedLocale = localStorage.getItem('PARAGLIDE_LOCALE'); } catch {}\nconst engenderLocale = (${selectLocale.toString()})(engenderSavedLocale, navigator.languages, ${JSON.stringify(Object.keys(documents))});\ntry { localStorage.setItem('PARAGLIDE_LOCALE', engenderLocale); } catch {}\ndocument.documentElement.lang = engenderLocale;\nconst engenderLocaleGraph = engenderLocaleGraphs[engenderLocale];\ndocument.write(engenderLocaleGraph.hints.join(''));\n`;
-  const bootScripts = [...english.matchAll(/<script>([\s\S]*?)<\/script>/g)].filter((match) => match[0] !== en.startup[0]);
+  const bootScripts = [...base.matchAll(/<script>([\s\S]*?)<\/script>/g)].filter((match) => match[0] !== baseParts.startup[0]);
   if (bootScripts.length !== 1) throw new Error('Locale shell must contain exactly one boot preference script');
   const boot = selector + bootScripts[0][1];
-  let html = english.replace(bootScripts[0][0], `<script>${boot}</script>`);
-  for (const hint of en.hints) html = html.replace(hint, '');
-  let startup = en.startup[1];
-  en.entries.forEach((entry, index) => { startup = startup.replace(`import(${JSON.stringify(entry)})`, `import(engenderLocaleGraph.entries[${index}])`); });
-  html = html.replace(en.startup[0], `<script>${startup}</script>`);
+  let html = base.replace(bootScripts[0][0], `<script>${boot}</script>`);
+  for (const hint of baseParts.hints) html = html.replace(hint, '');
+  let startup = baseParts.startup[1];
+  baseParts.entries.forEach((entry, index) => { startup = startup.replace(`import(${JSON.stringify(entry)})`, `import(engenderLocaleGraph.entries[${index}])`); });
+  html = html.replace(baseParts.startup[0], `<script>${startup}</script>`);
   const hashes = [boot, startup].map((script) => `'sha256-${createHash('sha256').update(script).digest('base64')}'`);
   if (!/script-src [^;]+/.test(html)) throw new Error('Locale shell must contain a script-src CSP');
   html = html.replace(/script-src ([^;]+)/, (_, policy) => `script-src ${policy} ${hashes.join(' ')}`);

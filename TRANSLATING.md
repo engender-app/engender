@@ -14,8 +14,9 @@ thing everywhere. Read the glossary before you start.
 3. Strings you leave untranslated stay out of the file, and the app shows the
    English for them.
 
-Address the reader without gendering them. Only the Polish catalogue has an
-automatic check for this, so a speaker should read the finished file for it,
+Where your language has gendered forms, address the reader without them. Only
+the Polish catalogue has an automatic check for this, so a speaker should read
+the finished file for it,
 along with the voice reading passage and every line about medication.
 
 ## Listing a language in the app
@@ -23,7 +24,7 @@ along with the voice reading passage and every line about medication.
 A language Weblate adds reaches the app only when it is listed. Add its code
 to `locales` in `project.inlang/settings.json`, with its `messages/<code>.json`
 beside the others (`{}` is a valid file for a language not started yet). That
-is the only list: Settings, the welcome screen, the build and the type checks
+is the one list of languages: Settings, the welcome screen, the build and the type checks
 read it, and `npm run build` and `npm run check:copy` should pass without
 another edit.
 

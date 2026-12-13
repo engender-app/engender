@@ -101,7 +101,7 @@ const UNSCANNED = new Map([
  * @returns {string[]}
  */
 export function catalogueProblems(en, pl) {
-  return missingKeyFindings(en, pl).map(({ message }) => message);
+  return missingKeyFindings(en, pl, 'pl', true).map(({ message }) => message);
 }
 
 /** The messages a catalogue holds: a plural group counts once, under its base key.
@@ -110,12 +110,12 @@ function messageKeys(catalogue) {
   return [...new Set(Object.keys(catalogue).map((key) => pluralPart(key).base))];
 }
 
-/** @param {Record<string, unknown>} en @param {Record<string, unknown>} pl
- * @param {string} [locale] the language of the second catalogue
- * @param {boolean} [complete] whether it may not leave a key out */
-function missingKeyFindings(en, pl, locale = 'pl', complete = true) {
-  const enKeys = messageKeys(en);
-  const plKeys = messageKeys(pl);
+/** @param {Record<string, unknown>} base @param {Record<string, unknown>} other
+ * @param {string} locale the language of `other`
+ * @param {boolean} complete whether it may not leave a key out */
+function missingKeyFindings(base, other, locale, complete) {
+  const enKeys = messageKeys(base);
+  const plKeys = messageKeys(other);
 
   return [
     ...(complete ? enKeys.filter((key) => !plKeys.includes(key)).map((key) => ({ key, message: `${key} is missing from messages/${locale}.json` })) : []),
@@ -244,7 +244,7 @@ function deadKeyFindings(catalogue, referenced, allowList) {
  * @param {Set<string>} referenced @returns {{ key: string, message: string }[]} */
 export function catalogueFindings(en, pl, referenced) {
   return [
-    ...missingKeyFindings(en, pl),
+    ...missingKeyFindings(en, pl, 'pl', true),
     ...genderedReaderFindings(pl),
     ...deadKeyFindings({ ...en, ...pl }, referenced, DEAD_ALLOW)
   ];
