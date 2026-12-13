@@ -66,7 +66,12 @@ async function save(stem) {
   const button = await untilNode((nodes) => nodes.find((n) => n.text.toUpperCase() === 'SAVE' && /button|save/i.test(n.id)), 'a Save button');
   adb('shell', 'input', 'tap', String(Math.round(button.x)), String(Math.round(button.y)));
   await page.waitForFunction(() => document.body.innerText.includes('CSV exported'));
-  const found = adb('shell', 'ls', '/sdcard/Download').split('\n').find((line) => line.trim() === name.text);
+  /* The provider reports the write done a beat before the listing shows it. */
+  let found;
+  for (let i = 0; i < 20 && !found; i++) {
+    found = adb('shell', 'ls', '/sdcard/Download').split('\n').find((line) => line.trim() === name.text);
+    if (!found) await sleep(250);
+  }
   assert.ok(found, `${name.text} is not in Downloads`);
   for (let i = 0; i < 20; i++) {
     const text = adb('shell', 'cat', `/sdcard/Download/${name.text}`);
