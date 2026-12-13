@@ -2969,6 +2969,11 @@ await block('Look back stretch presets', 1, async () => {
   ok('each preset sets the stretch it names on the door and on a reading, the rail travels, and the door keeps what the reading chose');
 });
 
+await block('Look back opens the days behind its charts', 1, async () => {
+  await import('../lookback-opens-days-check.mjs');
+  ok('a chart point and Enter open that day, a mood segment lists its entries, Back keeps the stretch, the door keeps its place');
+});
+
 await block('PIN count status', 1, async () => {
   const { verifyPinProgressStatus } = await import('../pin-progress-status.mjs');
   await verifyPinProgressStatus();
