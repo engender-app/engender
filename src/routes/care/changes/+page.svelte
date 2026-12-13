@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { undoable } from '$lib/stores/deleteUndo';
+  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
+  import type { UndoableDelete } from '$lib/data/journal/undoableDelete';
   import { journalTextAutocomplete } from '$lib/platform';
   /* NoticedAxis shows recorded dates before any group opens. Keep
      personal effects and side effects in the axis and their own
@@ -363,11 +364,18 @@
     editor = null;
   }
 
+  /* Cleared through `undoable`, like the side-effect sheet's Delete beside it: the toast says
+     it worked and keeps Undo up for the window. */
+  const markerWrite = writer();
   async function clearMarker() {
     if (!editor) return;
     const key = editor.effect.key;
     editor = null;
-    await journal.personalEffects.clearMarker(key);
+    let deletion: UndoableDelete | undefined;
+    const cleared = await markerWrite.run(async () => {
+      deletion = await undoable((j) => j.personalEffects.clearMarker(key));
+    }, m.write_failed());
+    if (cleared) offerUndo(deletion!, m.effect_cleared());
   }
 
   let manageOpen = $state(false);

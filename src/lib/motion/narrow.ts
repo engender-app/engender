@@ -111,8 +111,10 @@ export function pinnedOut(node: Element, { opacityOnly = false } = {}): Transiti
   const left = cell.offsetLeft;
   const width = cell.offsetWidth;
   const height = cell.offsetHeight;
+  /* Under reduced motion a leaving tile keeps a crossfade rather than vanishing in a frame. */
+  const fadeOnly = opacityOnly || isReducedMotion();
   return {
-    duration: opacityOnly ? crossfadeDuration() : motionDuration('--dur-fast'),
+    duration: fadeOnly ? crossfadeDuration() : motionDuration('--dur-fast'),
     css: (t) =>
       `position: absolute;` +
       `top: ${top}px;` +
@@ -122,7 +124,7 @@ export function pinnedOut(node: Element, { opacityOnly = false } = {}): Transiti
       `margin: 0;` +
       `pointer-events: none;` +
       `opacity: ${t};` +
-      (opacityOnly ? '' : `transform: scale(${0.94 + 0.06 * t});`)
+      (fadeOnly ? '' : `transform: scale(${0.94 + 0.06 * t});`)
   };
 }
 
@@ -139,9 +141,13 @@ export function pinnedOut(node: Element, { opacityOnly = false } = {}): Transiti
 
     `motionDuration` returns 0 under reduced motion, which is the instant cut
     this owes that setting. */
-export function tileIn(_node: Element, params: { when: boolean }): TransitionConfig {
+export function tileIn(_node: Element, params: { when: boolean; delay?: number }): TransitionConfig {
   if (!params.when) return { duration: 0 };
+  /* `delay` holds the arrival until tiles that are travelling have landed, so a tile
+     fading in never has another walking over it. */
+  if (isReducedMotion()) return { duration: crossfadeDuration(), delay: params.delay ?? 0, css: (t) => `opacity: ${t}` };
   return {
+    delay: params.delay ?? 0,
     duration: motionDuration('--dur-fast'),
     css: (t) => `opacity: ${t}; transform: scale(${0.94 + 0.06 * t});`
   };

@@ -19,6 +19,7 @@
      how to read it. Sources and the review date sit below. The heading
      counts unchecked steps in words (ADR-0012). */
   import { page } from '$app/state';
+  import { withSourceReturn } from '$lib/navigation/sourceRecord';
   import { m } from '$lib/paraglide/messages';
   import { attempt, deleter, writer } from '$lib/stores/attempt.svelte';
   import { toast } from '$lib/stores/toasts.svelte';
@@ -351,6 +352,15 @@
         ? selectedGoal.title
         : (customGoals.find((goal) => goal.id === selectedGoal!.key)?.text ?? selectedGoal.title)
   );
+
+  /* The milestone itself, not the list it sits in. Back from it reopens this goal's sheet
+     through the `?goal=` the roadmap already answers. */
+  function milestoneHref(milestoneId: string, goalKey: string): string {
+    const here = new URL(page.url);
+    here.hash = '';
+    here.searchParams.set('goal', goalKey);
+    return withSourceReturn(`/transition/milestones?edit=${encodeURIComponent(milestoneId)}`, here);
+  }
 
   const openBuiltInGoal = (key: RoadmapGoalKey) => (selectedGoal = { key, title: roadmapGoalTitle(key), builtin: true });
   const openCustomGoal = (goal: { id: string; text: string }) => {
@@ -996,7 +1006,7 @@
           icon="summit"
           title={selectedMilestone.name}
           subtitle={m.roadmap_goal_milestone_sub()}
-          href="/transition/milestones"
+          href={milestoneHref(selectedMilestone.id, selectedGoal.key)}
         />
       </ListCard>
     {/if}

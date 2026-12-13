@@ -4988,6 +4988,42 @@ try {
   }
   await page.locator('[data-benchmark-delta]').waitFor();
 
+  /* A benchmark's note is read back: on its row, beside each side of a comparison, and it
+     can be edited. The fixture's third and fifth takes carry one. */
+  await page.getByRole('button', { name: 'Back to all benchmarks' }).click();
+  await page.waitForSelector('[data-voice-cell]');
+  await page.locator('[data-compare]').waitFor({ state: 'detached', timeout: 5000 });
+  const rowNotes = await page.locator('[data-benchmark-row-note]').allTextContents();
+  if (JSON.stringify(rowNotes) !== JSON.stringify(['After warming up', 'New phone, quiet room'])) {
+    throw new Error(`the compare tab's rows show the notes ${JSON.stringify(rowNotes)}`);
+  }
+  await picking.nth(2).locator('[aria-pressed]').click();
+  await picking.nth(4).locator('[aria-pressed]').click();
+  await page.locator('[data-compare]').click();
+  await page.waitForSelector('[data-benchmark-note]');
+  const sideNotes = await page.locator('[data-benchmark-note]').allTextContents();
+  if (JSON.stringify(sideNotes.map((text) => text.trim())) !== JSON.stringify(['After warming up', 'New phone, quiet room'])) {
+    throw new Error(`the comparison shows the notes ${JSON.stringify(sideNotes)} beside its sides`);
+  }
+  await page.locator('[data-benchmark-note="left"]').click();
+  await page.locator('[data-benchmark-note-input]').fill('After warming up, second try');
+  await page.locator('[data-benchmark-note-save]').click();
+  await page.waitForFunction(
+    () => [...document.querySelectorAll('[data-toast]')].some((t) => t.textContent.includes('Saved.')),
+    null,
+    { timeout: 5000 }
+  );
+  await page.waitForFunction(
+    () => document.querySelector('[data-benchmark-note="left"]')?.textContent.includes('second try'),
+    null,
+    { timeout: 5000 }
+  );
+  await page.goto(BASE + '/voice?tab=compare', { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-benchmark-row-note]');
+  if (!(await page.locator('[data-benchmark-row-note]').first().textContent()).includes('second try')) {
+    throw new Error('an edited benchmark note did not persist');
+  }
+
   /* The metric reference, a sheet over the voice screen rather than a screen of its own.
      Reached from a figure in the app, and there is no figure to press here: a benchmark
      needs a microphone this browser does not have, so the link itself is asserted in the
@@ -6078,6 +6114,65 @@ try {
 }
 });
 
+/* The body map's stretch. Opened with no query it reads the last 30 days; the window row under
+   the figure changes it, and the figure and the sentence follow. A span carried in from Look
+   back stays one choice in the row, so trying another window never loses it. */
+await flow('body map stretch', async () => {
+try {
+  // What the screen says for the picked region and what the figure paints, as one string.
+  const reading = () =>
+    [...document.querySelectorAll('[data-region-art]')].map((el) => el.dataset.regionArt + ':' + el.dataset.regionLevel).join(' ') +
+    ' | ' + document.querySelector('[data-body-map-summary]')?.textContent.trim();
+  const read = () => page.evaluate(reading);
+  const until = (before, same) =>
+    page.waitForFunction(
+      ({ before, same }) => {
+        const now =
+          [...document.querySelectorAll('[data-region-art]')].map((el) => el.dataset.regionArt + ':' + el.dataset.regionLevel).join(' ') +
+          ' | ' + document.querySelector('[data-body-map-summary]')?.textContent.trim();
+        return same ? now === before : now !== before;
+      },
+      { before, same },
+      { timeout: 5000 }
+    );
+  const changedFrom = (before) => until(before, false);
+  const backTo = (before) => until(before, true);
+  const segment = (value) => page.locator(`[data-segmented="body-map-stretch"] [data-segment="${value}"]`);
+
+  await page.goto(BASE + '/body-map', { waitUntil: 'networkidle' });
+  await booted();
+  await page.waitForSelector('[data-body-map-summary]');
+  if ((await segment('30').getAttribute('aria-checked')) !== 'true') {
+    throw new Error('the body map is not opened on the last 30 days');
+  }
+  const month = await read();
+  await segment('7').click();
+  await changedFrom(month);
+  await segment('365').click();
+  await changedFrom(await read());
+  await segment('30').click();
+  await backTo(month);
+
+  // Look back's span is the first choice and stays one while other windows are tried.
+  const { dateInputValueFromEpochDay } = await import('../src/lib/data/epochDay.ts');
+  const day = Math.floor(Date.now() / 86400000);
+  const query = `from=${dateInputValueFromEpochDay(day - 9)}&to=${dateInputValueFromEpochDay(day - 3)}`;
+  await page.goto(`${BASE}/body-map?${query}`, { waitUntil: 'networkidle' });
+  await booted();
+  await page.waitForSelector('[data-body-map-summary]');
+  if ((await segment('look-back').getAttribute('aria-checked')) !== 'true') {
+    throw new Error('a body map opened from Look back is not on its span');
+  }
+  const carried = await read();
+  await segment('90').click();
+  await changedFrom(carried);
+  await segment('look-back').click();
+  await backTo(carried);
+} catch (e) {
+  fail('body map stretch', e);
+}
+});
+
 /* The span offer: dragging or tapping a span on Look
    back's rail offers to name it, once, on the rail itself - never a Today
    notice or a tile. Two things worth walking that a unit test cannot reach
@@ -6957,7 +7052,12 @@ try {
   await page.click('[data-clear-effect]');
   await page.waitForSelector('[data-noticed-mark="breast_development"]', { state: 'detached', timeout: 8000 });
 
-  ok('personal effects: a change marked from the list lands on the axis, and its mark opens the editor again');
+  // Clearing is the one removal on this screen that used to have no way back.
+  await page.waitForSelector('[data-toast-kind="record-deleted"] [data-toast-action]', { timeout: 8000 });
+  await page.click('[data-toast-kind="record-deleted"] [data-toast-action]');
+  await page.waitForSelector('[data-noticed-mark="breast_development"]', { timeout: 8000 });
+
+  ok('personal effects: a change marked from the list lands on the axis, its mark opens the editor again, and clearing it can be undone');
 } catch (e) { fail('changes noticed axis', e); }
 });
 
@@ -7355,6 +7455,42 @@ try {
 
   ok('a document is filed with a title and a day from 1994, opens on its own page, and deleting it takes it off the list');
 } catch (e) { fail('a place for paper', e); }
+});
+
+/* The camera button beside the plus: a page photographed through the
+   in-page camera sheet lands in the same import sheet as a picked file. Headless
+   Chromium has no camera, so the sheet offers its file fallback and the shot comes
+   through that - the same path as a shot, one file, one document. */
+await flow('a page scanned for paper', async () => {
+try {
+  await fresh('/media/documents');
+  await page.locator('[data-scan]').waitFor();
+  const rowsBefore = await page.locator('[data-list-row]').count();
+
+  await page.locator('[data-scan]').click();
+  await page.locator('[data-progress-file]').waitFor();
+  const letter = await labSlipImage(['TAX OFFICE', 'Letter, 2003']);
+  page.once('filechooser', (chooser) =>
+    chooser.setFiles({ name: 'camera.png', mimeType: 'image/png', buffer: letter })
+  );
+  await page.locator('[data-progress-file]').click();
+  await page.waitForSelector('#document-title');
+  await page.locator('#document-title').fill('Letter, 2003');
+  await page.locator('[data-save-document]').click();
+  await page.waitForFunction((before) => document.querySelectorAll('[data-list-row]').length > before, rowsBefore);
+  const filed = (await page.locator('[data-list-row]').allTextContents()).findIndex((text) => text.includes('Letter, 2003'));
+  if (filed === -1) throw new Error('the scanned page did not become a document');
+  await page.locator('[data-list-row]').nth(filed).click();
+  await page.waitForSelector('[data-document-page]', { timeout: 15000 });
+
+  await page.waitForSelector('[data-delete-document]');
+  await page.locator('[data-delete-document]').click();
+  await page.locator('[data-confirm-delete-document]').click();
+  await page.waitForURL('**/media/documents');
+  await page.waitForFunction((before) => document.querySelectorAll('[data-list-row]').length === before, rowsBefore);
+
+  ok('a page taken with the camera button becomes one document that opens on its own page');
+} catch (e) { fail('a page scanned for paper', e); }
 });
 
 /* Import bytes that sniff as PDF despite a .png name. An unreadable

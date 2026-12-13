@@ -6,6 +6,7 @@
      motion keeps a crossfade. The first value is the screen's own arrival and is drawn as
      it is. */
   import { untrack } from 'svelte';
+  import { formatPlaces } from '$lib/data/numbers';
   import { EASE_OUT, EASE_OUT_CSS, NIL_OPACITY, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
 
   let { value }: { value: string } = $props();
@@ -38,7 +39,8 @@
       const step = (now: number) => {
         const t = Math.min(1, (now - began) / duration);
         const n = from.signed + (to.signed - from.signed) * EASE_OUT(t);
-        const abs = Math.abs(n).toFixed(to.places).replace('.', to.mark);
+        /* The figure's own decimal mark picks the locale, so a tween keeps what the value printed. */
+        const abs = formatPlaces(Math.abs(n), to.places, to.mark === ',' ? 'pl' : 'en');
         shown = t >= 1 ? next : `${to.hasSign ? (n >= 0 ? '+' : '−') : n < 0 ? '−' : ''}${abs}`;
         if (t < 1) frame = requestAnimationFrame(step);
       };
@@ -47,8 +49,8 @@
       return;
     }
     shown = next;
-    /* A value that is not a plain number cuts, as names and durations do elsewhere
-       (DIRECTION.md); reduced motion keeps a crossfade on the numbers. */
+    /* A value that is not a plain number cuts, as names and durations do elsewhere;
+       reduced motion keeps a crossfade on the numbers. */
     if (from && to && isReducedMotion()) {
       const fade = crossfadeDuration();
       if (fade > 0) node.animate([{ opacity: NIL_OPACITY }, { opacity: 1 }], { duration: fade, easing: EASE_OUT_CSS });

@@ -3,8 +3,8 @@
      from the tile's query (lookBackReadings.ts). Report a missing span
      or unsupported reading key. Derive page.params.reading because
      SvelteKit reuses this component across reading keys. */
-  import { goto } from '$app/navigation';
   import { page } from '$app/state';
+  import { replaceRoute } from '$lib/navigation/smart-back';
   import { m } from '$lib/paraglide/messages';
   import { currentDay } from '$lib/stores/today.svelte';
   import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
@@ -60,7 +60,7 @@
   function pickSpan(next: Span) {
     if (!reading) return;
     setLastLookBackSpan(next);
-    void goto(readingHref(reading, next), { replaceState: true, noScroll: true, keepFocus: true });
+    void replaceRoute(readingHref(reading, next), { noScroll: true, keepFocus: true });
   }
 
   /* The dates fade into each other when the stretch changes; the first one is the screen's
