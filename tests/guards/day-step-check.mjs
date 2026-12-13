@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import { realpathSync } from 'node:fs';
 import { createServer } from 'vite';
-import { launchChromium, untilSplashLets } from './browser-harness.mjs';
-import { clientRoute } from './browser-tier/built-flow.mjs';
+import { launchChromium, untilSplashLets } from '../browser-harness.mjs';
+import { clientRoute } from '../browser-tier/built-flow.mjs';
 
-const server = await createServer({ server: { port: 0, fs: { allow: [process.cwd(), realpathSync('node_modules')] } }, plugins: [{ name: 'day-step-no-watch', configResolved(config) { config.server.watch = null; } }] });
+const server = await createServer({ cacheDir: '.svelte-kit/day-step-vite', server: { port: 0, fs: { allow: [process.cwd(), realpathSync('node_modules')] } }, plugins: [{ name: 'day-step-no-watch', configResolved(config) { config.server.watch = null; } }] });
 await server.listen();
 const browser = await launchChromium();
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
