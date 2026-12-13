@@ -85,6 +85,8 @@
   import Notice from '$lib/components/kit/Notice.svelte';
   import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
   import { crossfade, disclose } from '$lib/motion/reveal';
+  import { crossfadeDuration, isReducedMotion } from '$lib/motion/tokens';
+  import type { TransitionConfig } from 'svelte/transition';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
 
@@ -247,8 +249,13 @@
   /** Set while the open editor came from a waiting schedule slot. */
   let openedFromSlot = $state(false);
 
-  /* The arriving half of the row swap below; `crossfade` alone is the leaving half. */
-  const rowIn = (node: Element) => crossfade(node, undefined, { direction: 'in' });
+  /* The two halves of the row swap below. `crossfade` cuts under reduced motion, but a
+     row that changes into another one must still cross over, so there the swap
+     runs on --dur-crossfade. */
+  const swapDuration = (config: TransitionConfig) =>
+    isReducedMotion() ? { ...config, duration: crossfadeDuration() } : config;
+  const rowIn = (node: Element) => swapDuration(crossfade(node, undefined, { direction: 'in' }));
+  const rowOut = (node: Element) => swapDuration(crossfade(node));
 
   /* Undo on a dose logged from a slot: the dose goes and the row is waiting again. */
   async function takeBackSlotDose(id: string) {
@@ -704,7 +711,7 @@
                      is replaced when a dose lands in it (or leaves it): the two
                      cross over rather than cutting. -->
                 {#key row.dose?.id ?? (loggable.has(slotKey) ? '' : 'later')}
-                  <div in:rowIn out:crossfade>
+                  <div in:rowIn out:rowOut>
                     <ListRow
                       static={!loggable.has(slotKey)}
                       data-slot={`${row.slot.epochDay}-${row.slot.indexInDay}`}
