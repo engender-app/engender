@@ -1,8 +1,8 @@
 <script lang="ts">
   /* A provider written as text (a lab, a hair removal clinic), suggesting the people the
      appointments already keep. What is stored is whatever is in the input, so nothing links
-     and the Archive is unchanged. The suggestions are chips under the field that fill it, the
-     way the appointment kinds do, and appear only once two letters match. */
+     and the Archive is unchanged. The suggestions are chips under the field that fill it, like the
+     appointment kinds, and appear only once two letters match; unlike those, they animate in and out. */
   import { collapse } from '$lib/motion/reveal';
   import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
   import { flip } from 'svelte/animate';
@@ -33,6 +33,7 @@
      jumping up when it goes. The leaving node is only removed after the new layout, so its own
      position is read from here. */
   let row: HTMLElement | undefined = $state();
+  let input: HTMLInputElement | undefined = $state();
   const stood = new Map<string, { top: number; left: number; width: number }>();
   $effect(() => {
     void offered;
@@ -77,6 +78,7 @@
       {name}
       {placeholder}
       bind:value
+      bind:this={input}
     />
   {/snippet}
 </Field>
@@ -88,7 +90,10 @@
           class="tag-chip"
           type="button"
           data-provider-suggestion={suggestion}
-          onclick={() => (value = suggestion)}
+          onclick={() => {
+            value = suggestion;
+            input?.focus({ preventScroll: true });
+          }}
           animate:flip={{ duration: chipTravel }}
           in:chipFade
           out:chipOut

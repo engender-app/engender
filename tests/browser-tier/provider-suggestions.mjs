@@ -31,21 +31,22 @@ try {
     assert.equal(await page.locator('[data-provider-suggestion]').count(), 0, `${route}: nothing offered before typing`);
 
     await page.locator(input).fill('p');
-    await page.waitForTimeout(400);
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState === 'finished'));
     assert.equal(await page.locator('[data-provider-suggestion]').count(), 0, `${route}: one letter offers nothing`);
 
     await page.locator(input).fill('psych');
     const chip = page.locator('[data-provider-suggestion]');
-    await chip.first().waitFor({ timeout: 5000 }).catch(() => {});
+    await chip.first().waitFor({ timeout: 5000 }).catch(() => {}); // the count assert below names the failure
     assert.equal(await chip.count(), 1, `${route}: two letters of a saved provider offer it`);
     const name = await chip.first().getAttribute('data-provider-suggestion');
-    assert.ok(/psycholog|psycholo/i.test(name ?? ''), `${route}: offered ${name}`);
+    assert.ok(/psycholo/i.test(name ?? ''), `${route}: offered ${name}`);
 
     // The keyboard reaches the chip straight after the field, and Enter fills it.
     await page.locator(input).focus();
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-provider-suggestion')), name, `${route}: Tab from the field lands on the suggestion`);
     await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), input.slice(1), `${route}: focus returns to the field`);
     assert.equal(await page.locator(input).inputValue(), name, `${route}: the chip fills the field with the saved name`);
     await page.waitForFunction(() => document.querySelectorAll('[data-provider-suggestion]').length === 0);
     console.log(`PASS ${route}: "psych" offers ${name}, Tab then Enter fills it, the offer closes`);
