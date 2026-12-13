@@ -19,15 +19,16 @@
   import { journal, liveList, type LiveList } from '$lib/data/live/journal.svelte';
   import { fmtApart, fmtDay, photoCaptionDate } from '$lib/data/dates';
   import { todayEpochDay } from '$lib/data/epochDay';
-  import type { BuiltInProgressPose, ProgressPhoto, ProgressPose, ProgressPoseRow } from '$lib/data/journal/progressPhotos';
+  import type { ProgressPhoto, ProgressPose, ProgressPoseRow } from '$lib/data/journal/progressPhotos';
+  import { builtInPoseLabel, poseLabel } from '$lib/data/vocabulary/poseLabels';
   import type { NormalizedPhoto } from '$lib/data/journal/photos';
   import { orderAnchorsByJourney, toComparePair } from '$lib/data/photos/compare-state';
   import { readPhoto } from '$lib/stores/photoFiles';
   import { offerUndo, undoable } from '$lib/stores/deleteUndo';
   import { toast } from '$lib/stores/toasts.svelte';
   import { attempt, writer } from '$lib/stores/attempt.svelte';
-  import { collapse, crossfade } from '$lib/motion/reveal';
-  import { pinnedOut, tileIn } from '$lib/motion/narrow';
+  import { collapse, crossfade, discloseSoft } from '$lib/motion/reveal';
+  import { measureCells, measureFollowers, pinnedOut, tileIn, travelCells, travelFollowers } from '$lib/motion/narrow';
   import { motionDuration } from '$lib/motion/tokens';
   import { fade } from 'svelte/transition';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
@@ -49,13 +50,6 @@
   import ProgressPoseSheet from '$lib/components/ProgressPoseSheet.svelte';
   import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
 
-  const BUILT_IN_LABEL: Record<BuiltInProgressPose, () => string> = {
-    front: m.pph_pose_front,
-    side: m.pph_pose_side,
-    back: m.pph_pose_back,
-    hair: m.pph_pose_hair
-  };
-
   let photosQuery = liveList((j) => j.progressPhotos.getPhotos());
   let photos = $derived(photosQuery.rows);
 
@@ -64,10 +58,9 @@
   let posesQuery = liveList((j) => j.progressPhotos.getPoses());
   let poses = $derived(posesQuery.rows);
   let shownPoses = $derived(poses.filter((p) => !p.hidden));
-  const poseLabel = (p: ProgressPoseRow) => p.name || (BUILT_IN_LABEL[p.id as BuiltInProgressPose]?.() ?? p.name);
   const labelOf = (id: ProgressPose) => {
     const row = poses.find((p) => p.id === id);
-    return row ? poseLabel(row) : (BUILT_IN_LABEL[id as BuiltInProgressPose]?.() ?? '');
+    return row ? poseLabel(row) : builtInPoseLabel(id);
   };
 
   /* The pose the person picked; the one shown falls back to the first pose
@@ -201,6 +194,33 @@
      after that - a pose switched, a shot added - fade in. The library's
      own rule, with the library's own transitions (motion/narrow.ts). */
   let gridEl = $state<HTMLElement>();
+  /* A shot deleted, or brought back by Undo, changes how many rows the grid has. The tiles that
+     stay and everything under the grid used to take their new place in one frame (the last
+     shot dropped 143px when three came back). Measured before the DOM follows the list and
+     walked from there after it, the way the library's chip row does. Within one pose only:
+     switching pose swaps every tile, which has its own crossfade. */
+  let beforeCells: ReturnType<typeof measureCells> = [];
+  let beforeFollowers: ReturnType<typeof measureFollowers> = new Map();
+  let beforeSignature = '';
+  $effect.pre(() => {
+    const signature = `${pose}:${shots.map((photo) => photo.id).join(',')}`;
+    if (signature === beforeSignature) return;
+    const sameBefore = beforeSignature.split(':')[0] === pose;
+    const cells = measureCells(gridEl, 'data-photo-key');
+    const followers = measureFollowers(gridEl?.closest<HTMLElement>('.screen') ?? undefined);
+    beforeSignature = signature;
+    if (!sameBefore || cells.length === 0) return;
+    beforeCells = cells;
+    beforeFollowers = followers;
+    /* The keyed grid needs the frame after the flush, as the library's chip row does: its
+       leaving tiles are pinned out of the flow when their outros start, not before. */
+    void tick().then(() =>
+      requestAnimationFrame(() => {
+        travelCells(beforeCells, gridEl, 'data-photo-key');
+        travelFollowers(beforeFollowers);
+      })
+    );
+  });
   let painted = $state(false);
   $effect(() => {
     if (gridEl) painted = true;
@@ -318,11 +338,20 @@
           </div>
         {/each}
       </div>
-      <div class="pose-empty">
+      <div class="pose-empty" data-narrow-follow>
         {#if shots.length === 0}
           <p class="muted small" data-progress-pose-empty in:countIn out:crossfade>{m.pph_pose_empty()}</p>
         {/if}
       </div>
+      <!-- Two shots make a collage or a timelapse; one makes neither. It opens and closes
+           its own height as a pose gains or loses its second shot or is switched. -->
+      {#if shots.length >= 2}
+        <div class="pose-export" data-narrow-follow transition:discloseSoft>
+          <a class="btn btn-soft press" data-pose-export href={`/media/photos/export?pose=${encodeURIComponent(pose)}`}>
+            <Icon name="image" size={20} /><span>{m.pj_open()}</span>
+          </a>
+        </div>
+      {/if}
     {/snippet}
     {#snippet empty()}
       <Notice
@@ -441,6 +470,7 @@
   /* Holds the line's place, so the line arriving or leaving with a pose
      switch fades where it stands rather than moving what is around it. */
   .pose-empty { position: relative; min-height: 1.5em; }
+  .pose-export { padding-top: var(--space-3); }
   /* Sized by .sheet-fit-frame (components.css). */
   .view-frame {
     position: relative;

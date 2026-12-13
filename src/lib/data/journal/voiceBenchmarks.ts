@@ -10,7 +10,7 @@ import type { VoiceBenchmark } from '../types';
 import type { PhotoFileStore } from '../photos/photo-file-store';
 import { removeRecordingFilesAfterCommit, stageRecording } from './voiceRecordings';
 import { ANALYZER_VERSION } from '../../audio/analyzerVersion';
-import { mintUuid, now } from './support';
+import { assertChanged, mintUuid, now } from './support';
 
 /** What the recording flow hands over: a day, which passage was read, the
     two takes' bytes, and the numbers the engine got out of them.
@@ -64,6 +64,8 @@ export interface VoiceBenchmarksArea {
   getBenchmarksOnDay(epochDay: number): Promise<VoiceBenchmark[]>;
   /** Writes both takes, then the row. Returns the benchmark's uuid. */
   saveBenchmark(input: NewVoiceBenchmark): Promise<string>;
+  /** Replaces the person's own words about a take. Blank clears it. */
+  updateNote(id: string, note: string): Promise<void>;
   /** Removes the row, then both audio files - the row-then-files
       ordering voiceRecordings.ts's own delete helper already carries.
       Idempotent, like the journal's other deletes: a row already gone
@@ -175,6 +177,15 @@ export function makeVoiceBenchmarksArea(driver: SqliteDriver, files: PhotoFileSt
         ]
       );
       return uuid;
+    },
+
+    async updateNote(id, note) {
+      const result = await driver.run('UPDATE voice_benchmark SET note = ?, updated_at = ? WHERE uuid = ?', [
+        note.trim() || null,
+        now(),
+        id
+      ]);
+      assertChanged(result, `voice benchmark: ${id}`);
     },
 
     async deleteBenchmark(id) {

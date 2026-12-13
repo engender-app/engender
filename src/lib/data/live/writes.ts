@@ -396,6 +396,7 @@ const OPERATIONS: { [Area in keyof Omit<Journal, JournalWideOperation>]: Classif
       attach: ['photo', 'entry', 'milestone'],
       remove: ['photo', 'entry', 'milestone'],
       setStarred: ['photo', 'entry', 'milestone'],
+      setStarredMany: ['photo', 'entry', 'milestone'],
       // Changes which day the photo itself reads as, which both
       // reads below fold into what they hand an entry or milestone.
       setEpochDayOverride: ['photo', 'entry', 'milestone']
@@ -472,7 +473,7 @@ const OPERATIONS: { [Area in keyof Omit<Journal, JournalWideOperation>]: Classif
   // Unlike `voice`, this area owns its rows: a benchmark is not written
   // through the entry editor, so the save announces its own table.
   voiceBenchmarks: classify<Journal['voiceBenchmarks']>()({
-    writes: { saveBenchmark: ['voiceBenchmark'], deleteBenchmark: ['voiceBenchmark'] },
+    writes: { saveBenchmark: ['voiceBenchmark'], updateNote: ['voiceBenchmark'], deleteBenchmark: ['voiceBenchmark'] },
     reads: {
       getBenchmarks: ['voiceBenchmark'],
       getBenchmarksOnDay: ['voiceBenchmark'],
