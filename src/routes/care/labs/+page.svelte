@@ -246,7 +246,7 @@
     time: '',
     /* Whatever the screen is already showing - itself the most
        recently logged analyte, or none - rather than a hormone.
-Unit likewise: a set preferred unit wins, then the
+       Unit likewise: a set preferred unit wins, then the
        last unit this analyte was actually recorded in. */
     analyte,
     customAnalyte: '',
@@ -322,15 +322,17 @@ Unit likewise: a set preferred unit wins, then the
          confirmation also offers the next one from the same draw; an edit's
          does not. */
       unitStated = otherUnits.size > 0 && !otherUnits.has(unit);
+      const { date, time, provider } = draft;
+      /* Eight seconds rather than four: the offer is for a person who has just typed a
+         result and has to reach for it. */
       const another = draft.id
         ? {}
         : {
             actionLabel: m.labs_add_another(),
-            onAction: ((date, time, provider) => () => (record.editor = sameDraw(date, time, provider)))(
-              draft.date,
-              draft.time,
-              draft.provider
-            ),
+            /* Never over a sheet the person has opened since: it would drop what they typed. */
+            onAction: () => {
+              if (record.editor === null) record.editor = sameDraw(date, time, provider);
+            },
             duration: 8000
           };
       if (unitStated) {
