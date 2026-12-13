@@ -9,9 +9,9 @@
    CI runs `node scripts/screenshots.mjs --check` before any other job. It
    fails, and the rest of the run never starts, when a file that shapes the
    shots changed after the last reshoot, except on a pull request from a fork,
-   where it warns and the maintainer reshoots before merging. Needs Chromium, cwebp and ImageMagick;
-   it uses playwright-core's Chromium, the one CI pins, unless CHROMIUM_PATH
-   says otherwise. */
+   where it warns and the maintainer reshoots before merging. Needs Chromium,
+   cwebp and ImageMagick; it uses playwright-core's Chromium, the one CI
+   pins, unless CHROMIUM_PATH says otherwise. */
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';

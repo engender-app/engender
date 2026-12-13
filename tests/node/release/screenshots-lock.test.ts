@@ -107,7 +107,7 @@ describe('node scripts/screenshots.mjs --check', () => {
   }
 
   /** Runs the check with the event context CI passes in and nothing else of the runner's env. */
-  function check(env: Record<string, string>) {
+  function runCheck(env: Record<string, string>) {
     const summary = `${repo}-summary.md`;
     const run = spawnSync('node', [script, '--check'], {
       cwd: repo,
@@ -127,12 +127,12 @@ describe('node scripts/screenshots.mjs --check', () => {
   it('passes when the shots are fresh', () => {
     freshRepo();
     writeFileSync(join(repo, 'screenshots.lock'), formatLock(inputDigests(repo)));
-    expect(check({ GITHUB_EVENT_NAME: 'push' }).status).toBe(0);
+    expect(runCheck({ GITHUB_EVENT_NAME: 'push' }).status).toBe(0);
   });
 
   it('warns and passes on a pull request from a fork', () => {
     staleRepo();
-    const run = check({ GITHUB_EVENT_NAME: 'pull_request', PR_HEAD_REPO: 'someone/engender' });
+    const run = runCheck({ GITHUB_EVENT_NAME: 'pull_request', PR_HEAD_REPO: 'someone/engender' });
     expect(run.status).toBe(0);
     expect(run.out).toMatch(/^::warning .*::/m);
     expect(run.out).toContain('messages/en.json');
@@ -141,29 +141,29 @@ describe('node scripts/screenshots.mjs --check', () => {
 
   it('fails on a pull request from this repository', () => {
     staleRepo();
-    expect(check({ GITHUB_EVENT_NAME: 'pull_request', PR_HEAD_REPO: 'engender-app/engender' }).status).toBe(1);
+    expect(runCheck({ GITHUB_EVENT_NAME: 'pull_request', PR_HEAD_REPO: 'engender-app/engender' }).status).toBe(1);
   });
 
   it('fails on a push to main', () => {
     staleRepo();
-    expect(check({ GITHUB_EVENT_NAME: 'push', PR_HEAD_REPO: '' }).status).toBe(1);
+    expect(runCheck({ GITHUB_EVENT_NAME: 'push' }).status).toBe(1);
   });
 
   it('fails on a release, which runs the check as a called workflow', () => {
     staleRepo();
-    for (const event of ['workflow_dispatch', 'push', 'release']) {
-      expect(check({ GITHUB_EVENT_NAME: event }).status, event).toBe(1);
+    for (const event of ['workflow_dispatch', 'release']) {
+      expect(runCheck({ GITHUB_EVENT_NAME: event }).status, event).toBe(1);
     }
   });
 
   it('fails when the pull request names no head repository', () => {
     staleRepo();
-    expect(check({ GITHUB_EVENT_NAME: 'pull_request', PR_HEAD_REPO: '' }).status).toBe(1);
+    expect(runCheck({ GITHUB_EVENT_NAME: 'pull_request' }).status).toBe(1);
   });
 
   it('fails off CI, where there is no event', () => {
     staleRepo();
-    expect(check({}).status).toBe(1);
+    expect(runCheck({}).status).toBe(1);
   });
 });
 
@@ -175,11 +175,14 @@ describe('the Checks workflow', () => {
 
   it('checks the lock before anything else', () => {
     expect(jobs.screenshots).toContain('node scripts/screenshots.mjs --check');
-    expect(jobs.screenshots).toContain('PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}');
     expect(jobs.wasm).toMatch(/^    needs: screenshots$/m);
     for (const name of ['node', 'android', 'browser', 'guards', 'benchmark']) {
       expect(jobs[name], name).toMatch(/^    needs: \[screenshots, wasm, verified\]$/m);
     }
     expect(jobs.results).toMatch(/^    needs: \[screenshots, /m);
+  });
+
+  it('hands the check the pull request head repository, so a fork can be told from this repo', () => {
+    expect(jobs.screenshots).toContain('PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}');
   });
 });
