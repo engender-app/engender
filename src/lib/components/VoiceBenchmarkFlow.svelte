@@ -217,7 +217,7 @@
   /** The gate this step's take is judged by, and the same one the live
       readout is running - quality.ts's contract is that those cannot
       disagree, and passing one value to both is how that is kept. */
-  let language = $derived(passageLanguage(passageKey) ?? (getLocale() === 'pl' ? 'pl' : 'en'));
+  let language = $derived(passageLanguage(passageKey) ?? getLocale());
   let passageFloorSeconds = $derived(readingFloorSeconds(wordCountOf(passageText), language));
   let gate = $derived(step === 'vowel' ? VOWEL_GATE : passageGate(wordCountOf(passageText), language));
 

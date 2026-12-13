@@ -11,7 +11,7 @@ import type { DocumentFile } from '../documents/accept';
 import type { PersonaLocale } from './persona';
 import { DEMO_DOCUMENT_THUMBS } from './demoDocumentThumbs';
 
-export const DEMO_DOCUMENT_TEXT: Record<PersonaLocale, string> = {
+export const DEMO_DOCUMENT_TEXT: Record<'en' | 'pl', string> = {
   en: 'Cleared for surgery.',
   pl: 'Zakwalifikowano do zabiegu.'
 };

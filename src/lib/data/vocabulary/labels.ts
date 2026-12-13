@@ -10,6 +10,7 @@
    screens. */
 
 import { m } from '$lib/paraglide/messages';
+import type { Locale } from '../../i18n/locales';
 import type { BodyRegionAxis } from '$lib/data/types';
 import type {
   BuiltInBodyRegionKey,
@@ -24,7 +25,7 @@ import type {
 import type { CycleEventKind, HairRemovalMethod, ProcedureKind, TryoutKind } from '../types';
 import type { HairRemovalAreaKey } from '../hairRemovalAreas';
 
-type Message = (inputs?: {}, options?: { locale?: 'en' | 'pl' }) => string;
+type Message = (inputs?: {}, options?: { locale?: Locale }) => string;
 
 /* Name a scale with two named poles after its endpoints, such as Dysphoria
    <-> euphoria. Name an amount scale after its subject, such as Femininity.

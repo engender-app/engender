@@ -19,6 +19,10 @@ declare global {
      nothing here can be mistaken for a release. */
   const __APP_VERSION__: string;
 
+  /* The app's languages from project.inlang/settings.json, the languages with a manifest of
+     their own, and the disguised tab's name in each, written by vite.config.ts. */
+  const __BOOT_LANGUAGES__: { locales: string[]; baseLocale: string; manifests: string[]; disguised: Record<string, string> };
+
   /* User-Agent Client Hints, which `lib.dom` does not declare yet. Only
      the hints this app reads: the device model, for a voice benchmark's
      capture chain (stores/voiceRecording.ts, ADR-0061), and the browser, system and

@@ -1,0 +1,40 @@
+/* The one list of app languages for the scripts. It is `locales` in
+   project.inlang/settings.json, the file Paraglide and Weblate already read;
+   the app reads the same list through the compiled runtime
+   (src/lib/i18n/locales.ts). `root` is for a checkout other than the
+   working directory. */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/** @param {string} [root] @returns {{ locales: string[], baseLocale: string }} */
+export function readLocales(root = '.') {
+  const settings = JSON.parse(readFileSync(join(root, 'project.inlang', 'settings.json'), 'utf8'));
+  return { locales: settings.locales, baseLocale: settings.baseLocale };
+}
+
+export const { locales: LOCALES, baseLocale: BASE_LOCALE } = readLocales();
+
+/** The languages other than the base one, in list order. */
+export const OTHER_LOCALES = LOCALES.filter((locale) => locale !== BASE_LOCALE);
+
+/** The languages with their own web manifest (`static/manifest-<language>.webmanifest`); the
+    others install under the English one. @param {string} [root] */
+export function manifestLocales(root = '.') {
+  return readdirSync(join(root, 'static'))
+    .map((file) => file.match(/^manifest-([\w-]+)\.webmanifest$/)?.[1])
+    .filter((locale) => locale && readLocales(root).locales.includes(locale));
+}
+
+/** What the document's pre-paint script needs to pick a language and name a disguised tab:
+    the list, the languages with a manifest of their own, and the disguise name in each
+    language (a language without one reads the base language's). @param {string} [root] */
+export function bootLanguages(root = '.') {
+  const { locales, baseLocale } = readLocales(root);
+  /** @type {Record<string, string>} */
+  const disguised = {};
+  for (const locale of locales) {
+    const name = JSON.parse(readFileSync(join(root, 'messages', `${locale}.json`), 'utf8')).disguise_name;
+    if (name) disguised[locale] = name;
+  }
+  return { locales, baseLocale, manifests: manifestLocales(root), disguised };
+}

@@ -8,6 +8,7 @@
   import { frame, SIMULATED_INSETS } from '$lib/data/demo/frame.svelte';
   import { m } from '$lib/paraglide/messages';
   import { getLocale } from '$lib/paraglide/runtime';
+  import { endonym, locales } from '$lib/i18n/locales';
 
   /* Review-only controls (dev/demo builds): theme, phone frame, reset, jump.
      The palette picker is NOT here - it lives in Settings, as in the real app.
@@ -17,10 +18,7 @@
      over, worded in the app's language. It cannot be hidden. The development
      controls keep their English labels, which harnesses match on. */
 
-  const LANGUAGES = [
-    { code: 'en', short: 'EN', name: 'English' },
-    { code: 'pl', short: 'PL', name: 'Polski' }
-  ] as const;
+  const LANGUAGES = locales.map((code) => ({ code, short: code.toUpperCase(), name: endonym(code) }));
 
   const JUMPS: [string, string][] = [
     ['first-run', 'Onboarding (first run)'],

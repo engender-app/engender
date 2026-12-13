@@ -9,11 +9,12 @@
    values. Notes cover procedure, deadlines and fees. */
 
 import { m } from '$lib/paraglide/messages';
+import type { Locale } from '../../i18n/locales';
 import { INSTITUTION_STATUSES, isOneOf } from '../rowValues';
 import type { LEGACY_ROADMAP_TRACKS, RoadmapGoalKey, RoadmapInstitutionKey, RoadmapPackKey } from '../roadmap';
 import type { RoadmapCategory } from '../types';
 
-type Message = (inputs?: {}, options?: { locale?: 'en' | 'pl' }) => string;
+type Message = (inputs?: {}, options?: { locale?: Locale }) => string;
 
 const PACK_NAME: Record<RoadmapPackKey, Message> = {
   pl: m.roadmap_pack_pl

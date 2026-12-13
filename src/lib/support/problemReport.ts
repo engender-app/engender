@@ -6,12 +6,11 @@
    import list). The app sends nothing itself. The person's own mail app does, from a
    mailto draft, or they copy the text. */
 import { m } from '$lib/paraglide/messages';
+import { endonym, type Locale } from '../i18n/locales';
 import type { Platform } from '$lib/platform';
 import type { CrashRecord } from './crashRecord';
 
 export const SUPPORT_ADDRESS = 'help@engender.app';
-
-type Locale = 'en' | 'pl';
 
 export interface ReportFacts {
   appVersion: string;
@@ -29,7 +28,6 @@ export interface ReportFacts {
 }
 
 const PLATFORM_NAMES: Record<Platform, string> = { android: 'Android', ios: 'iOS', web: 'Web' };
-const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', pl: 'Polski' };
 
 /** The report exactly as the sheet shows it and the mail carries it. A `lastError`
     (crashRecord.ts) goes in as its own block before the line to fill in: type, the version
@@ -47,7 +45,7 @@ export function problemReportText(facts: ReportFacts, lastError?: CrashRecord | 
     line(m.problem_report_line_schema({}, locale), String(facts.schema)),
     line(m.problem_report_line_access({}, locale), facts.accessMode),
     line(m.problem_report_line_disguise({}, locale), facts.disguiseOn ? m.on({}, locale) : m.off({}, locale)),
-    line(m.language({}, locale), LANGUAGE_NAMES[facts.locale]),
+    line(m.language({}, locale), endonym(facts.locale)),
     ...(lastError
       ? [
           '',

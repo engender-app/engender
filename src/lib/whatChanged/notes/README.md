@@ -11,7 +11,8 @@ language. A release candidate reads the file of the release it becomes.
 }
 ```
 
-Both languages, the same number of paragraphs, none blank. A release too small to interrupt
+English is required. Any other language that has notes needs the same number of
+paragraphs, and one without them reads the English. None blank. A release too small to interrupt
 anyone with adds `"announce": false`: About still lists its notes and the dot still marks
 them, but Today raises no "Updated to" toast for it. An agent drafts them from the
 release's changelog section in its changelog ticket, English through `humanizer` and

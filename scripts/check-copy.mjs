@@ -1,6 +1,7 @@
 /* Check catalogue order, translated keys, unlocalized copy, Polish reader forms and caller
-   coverage. Paraglide falls back to the base language for a missing Polish translation. A
-   missing generated accessor is already a type error.
+   coverage. Paraglide falls back to the base language for a message a language lacks, so a
+   language still being translated may leave keys out; COMPLETE_LOCALES names the ones that
+   may not. A missing generated accessor is already a type error.
 
    Message calls use named accessors in shipped source, including vocabulary labels.
    DEAD_ALLOW lists callers the source scan cannot see. The Polish check catches
@@ -15,9 +16,18 @@ import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'svelte/compiler';
 import { isSerialized, pluralPart, serializeCatalogue } from './catalogue.mjs';
+import { BASE_LOCALE, LOCALES } from './locales.mjs';
 
 const BASELINE = 'messages/untranslated-literals.txt';
-const CATALOGUES = ['messages/en.json', 'messages/pl.json'];
+const CATALOGUES = LOCALES.map((locale) => `messages/${locale}.json`);
+
+/**
+ * Languages whose catalogue must hold every key of the base one. A language Weblate is still
+ * filling is left out: it may omit keys, which then read as the base text, but it may not hold
+ * a key the base catalogue lacks. A language joins this set when its translators finish and a
+ * speaker has reviewed it.
+ */
+const COMPLETE_LOCALES = new Set(['en', 'pl']);
 
 /** Attributes a person reads or hears. The rest are for the machine. */
 const SPOKEN_ATTRIBUTES = new Set([
@@ -100,15 +110,24 @@ function messageKeys(catalogue) {
   return [...new Set(Object.keys(catalogue).map((key) => pluralPart(key).base))];
 }
 
-/** @param {Record<string, unknown>} en @param {Record<string, unknown>} pl */
-function missingKeyFindings(en, pl) {
+/** @param {Record<string, unknown>} en @param {Record<string, unknown>} pl
+ * @param {string} [locale] the language of the second catalogue
+ * @param {boolean} [complete] whether it may not leave a key out */
+function missingKeyFindings(en, pl, locale = 'pl', complete = true) {
   const enKeys = messageKeys(en);
   const plKeys = messageKeys(pl);
 
   return [
-    ...enKeys.filter((key) => !plKeys.includes(key)).map((key) => ({ key, message: `${key} is missing from messages/pl.json` })),
-    ...plKeys.filter((key) => !enKeys.includes(key)).map((key) => ({ key, message: `${key} is missing from messages/en.json` }))
+    ...(complete ? enKeys.filter((key) => !plKeys.includes(key)).map((key) => ({ key, message: `${key} is missing from messages/${locale}.json` })) : []),
+    ...plKeys.filter((key) => !enKeys.includes(key)).map((key) => ({ key, message: `${key} is missing from messages/${BASE_LOCALE}.json` }))
   ];
+}
+
+/** Per-language key findings for every catalogue against the base one.
+ * @param {Record<string, Record<string, unknown>>} catalogues by language */
+export function localeKeyFindings(catalogues) {
+  return Object.entries(catalogues).filter(([locale]) => locale !== BASE_LOCALE).flatMap(([locale, catalogue]) =>
+    missingKeyFindings(catalogues[BASE_LOCALE], catalogue, locale, COMPLETE_LOCALES.has(locale)));
 }
 
 /**
@@ -359,13 +378,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
   if (process.argv.includes('--fix')) fixCatalogues(CATALOGUES);
 
-  const enCatalogue = JSON.parse(readFileSync('messages/en.json', 'utf8'));
-  const plCatalogue = JSON.parse(readFileSync('messages/pl.json', 'utf8'));
+  const catalogues = Object.fromEntries(LOCALES.map((locale) => [locale, JSON.parse(readFileSync(`messages/${locale}.json`, 'utf8'))]));
   const referenced = collectReferencedKeys(refFiles);
   const problems = [
     ...catalogueOrderProblems(Object.fromEntries(CATALOGUES.map((file) => [file, readFileSync(file, 'utf8')]))),
     ...ratchetProblems(counts, readBaseline()),
-    ...catalogueFindings(enCatalogue, plCatalogue, referenced).map(({ message }) => message)
+    ...localeKeyFindings(catalogues).map(({ message }) => message),
+    ...genderedReaderFindings(catalogues.pl ?? {}).map(({ message }) => message),
+    ...deadKeyFindings(Object.assign({}, ...Object.values(catalogues)), referenced, DEAD_ALLOW).map(({ message }) => message)
   ];
 
   for (const problem of problems) console.log('FAIL', problem);
@@ -374,8 +394,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1);
   }
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  console.log('PASS both catalogues are in serializer order');
-  console.log('PASS both catalogues hold the same keys');
+  console.log(`PASS every catalogue is in serializer order (${LOCALES.join(', ')})`);
+  console.log(`PASS no catalogue holds a key the base one lacks, and ${[...COMPLETE_LOCALES].join(', ')} hold every key`);
   console.log(
     `PASS no new user-facing literals (${total} known, in ${Object.keys(counts).length} file(s), ` +
       `${UNSCANNED.size} file(s) not scanned)`
