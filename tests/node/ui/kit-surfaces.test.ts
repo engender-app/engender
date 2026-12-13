@@ -70,6 +70,9 @@ describe('the surfaces', () => {
       'BarRows.svelte',
       'BareStrip.svelte',
       'BatchedList.svelte',
+      /* Not a surface: the buttons and the card that make a chart's marks something to choose,
+         for a chart that is handed a way to link them. Beside the layer it stands over. */
+      'ChartAnnotationTargets.svelte',
       /* Not a surface: a `<g>` the area chart composes into its own plot,
          drawing what was happening around the readings. Beside the chart kit rather than inside any one screen,
          because five charts across four screens draw it and none of them

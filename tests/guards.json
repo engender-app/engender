@@ -309,6 +309,11 @@
     "holds": "three lab results from one draw take one entry of day, time and provider through the Add another offer, and the draw's cost is counted once"
   },
   {
+    "name": "lab-chart-marks-check",
+    "tier": "dev",
+    "holds": "every mark on the lab chart is reached by Tab and opened by Enter, Space or a tap, naming itself with its day and, for a regimen start, its dose and a link to that episode; two episodes of one drug read as two doses; the list for a screen reader says the same; the marks work again on a return visit"
+  },
+  {
     "name": "wear-entry-check",
     "tier": "dev",
     "holds": "a wear session duration typed key by key keeps decimals and a minus, saves the hours typed and reopens as typed; empty and negative durations stay refused"

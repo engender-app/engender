@@ -68,7 +68,10 @@ const SHAPE: Record<ChartAnnotationKind, 'point' | 'span'> = {
 export type ChartAnnotationDetail =
   /** A milestone's description, a procedure's notes, an appointment's note:
       the person's own words, already known to be non-empty. */
-  | { type: 'note'; text: string };
+  | { type: 'note'; text: string }
+  /** The dose a regimen episode was set to. Two episodes of one drug side by
+      side are a dose change, and the name alone cannot tell them apart. */
+  | { type: 'dose'; amount: number; unit: string };
 
 /** One dated thing, as the query hands it over: stored days, untouched.
 
@@ -138,6 +141,11 @@ export const MIN_PLOT_POSITIONS = 2;
     the readout names all of it. */
 /* MIN_MARK_GAP stays exported only for its own test. */
 export const MIN_MARK_GAP = 5;
+
+/** How far a mark rises off the baseline, as a share of the plot's height. A fifth: tall
+    enough to be a mark rather than a speck, short enough that the line's own shape is
+    never what it is drawn over. The mark layer draws it and the buttons over it match it. */
+export const MARK_HEIGHT = 0.2;
 
 /** Everything in `sources` that falls inside the range, clipped to it and
     ordered by where it sits.
