@@ -137,7 +137,8 @@ set, trusts every finger enrolled on the phone at that moment.
 
 ## Android signing certificates
 
-The Android app's package is `dev.engender.app`.
+The Android app's package is `dev.engender.app`. [Verify a release](VERIFY.md)
+runs these checks and the others a release supports, step by step.
 
 The release verifier checks certificate SHA-256 fingerprints as well as
 cryptographic signature validity. It requires one signer per artifact and
