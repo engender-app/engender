@@ -125,8 +125,9 @@ export function devKit() {
       server.httpServer?.once('close', () => void tier?.then((started) => started.close()));
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url ?? '').split('?')[0];
-        if (!path.startsWith(DEV_KIT_BASE.slice(0, -1))) return next();
-        if (path === DEV_KIT_BASE.slice(0, -1)) {
+        const bare = DEV_KIT_BASE.slice(0, -1);
+        if (!path.startsWith(bare)) return next();
+        if (path === bare) {
           res.statusCode = 302;
           res.setHeader('Location', DEV_KIT_BASE);
           res.end();

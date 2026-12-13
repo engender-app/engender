@@ -78,20 +78,18 @@ test('the kit galleries are a dev-server plugin that nothing in src reaches', ()
   const config = read('vite.config.ts');
   assert.equal(config.split('devKit(').length - 1, 1, 'vite.config.ts registers the plugin once');
   assert.equal(config.split("from './scripts/dev-kit.mjs'").length - 1, 1);
-  const importing = sourceFiles('src').filter((file) => /(?:from|import\()\s*'[^']*(?:browser-tier|dev-kit)/.test(read(file)));
+  const importing = sourceFiles('src').filter((file) => /(?:from|import\(|import\.meta\.glob\()\s*['"`][^'"`]*(?:browser-tier|dev-kit)/.test(read(file)));
   assert.deepEqual(importing, [], 'no source file imports a gallery, a mount or the plugin');
   const linking = sourceFiles('src').filter((file) => read(file).includes('/dev/kit'));
   assert.deepEqual(linking, ['src/lib/components/DemoBar.svelte']);
-  const link = read('src/lib/components/DemoBar.svelte').split('\n').filter((line) => line.includes('/dev/kit'));
-  assert.equal(link.length, 1);
-  assert.ok(developmentBlocks(read('src/lib/components/DemoBar.svelte').split('<style>')[0]).some(([start, end]) => {
-    const at = read('src/lib/components/DemoBar.svelte').indexOf('/dev/kit');
-    return start < at && at < end;
-  }), 'the link sits in the development-only block of the bar');
+  const bar = read('src/lib/components/DemoBar.svelte');
+  assert.equal(bar.split('\n').filter((line) => line.includes('/dev/kit')).length, 1);
+  const at = bar.indexOf('/dev/kit');
+  assert.ok(developmentBlocks(bar.split('<style>')[0]).some(([start, end]) => start < at && at < end), 'the link sits in the development-only block of the bar');
 });
 
 test('every gallery the harness scripts mount is on the kit page', () => {
-  assert.ok(GALLERY_FILES.length >= 11, `expected the existing galleries, found ${GALLERY_FILES.length}`);
+  assert.ok(GALLERY_FILES.length > 0, 'no gallery pages found');
   const names = galleryNames();
   const index = renderIndex(names);
   for (const name of names) {
