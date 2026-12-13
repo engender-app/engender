@@ -33,7 +33,8 @@ try {
   await page.waitForSelector('[data-app-root][data-boot="ready"]', { timeout: 60000 });
   if (await page.locator('[data-leave-setup]').count()) await page.locator('[data-leave-setup]').click();
 
-  // A daily 2 mg schedule that began ten days ago; every day is logged except today - 3.
+  // A twice-daily schedule (2 mg, then 3 mg) that began ten days ago; both doses are logged every day
+  // except today - 3 (neither) and today - 5 (only the first).
   const { today } = await page.evaluate(async () => {
     const { journal: j } = await import('/src/lib/data/live/journal.svelte.ts');
     const { todayEpochDay, startOfDayTimestamp } = await import('/src/lib/data/epochDay.ts');
@@ -43,12 +44,15 @@ try {
       startEpochDay: today - 10, endEpochDay: null, endReason: null
     });
     await j.doses.upsertSchedule({
-      episodeId, recurrence: { kind: 'everyNDays', everyNDays: 1 }, dosesPerDay: 1,
-      doseAmounts: [{ dose: 2, doseUnit: 'mg' }], autoLogFromEpochDay: null
+      episodeId, recurrence: { kind: 'everyNDays', everyNDays: 1 }, dosesPerDay: 2,
+      doseAmounts: [{ dose: 2, doseUnit: 'mg' }, { dose: 3, doseUnit: 'mg' }], autoLogFromEpochDay: null
     });
     for (let day = today - 10; day < today; day++) {
       if (day === today - 3) continue;
-      await j.doses.upsertDose({ drug: 'Late dose proof', timestamp: startOfDayTimestamp(day) + 8 * 3600000, route: 'oral', dose: 2, doseUnit: 'mg', status: 'taken' });
+      const doses = day === today - 5 ? [[8, 2]] : [[8, 2], [20, 3]];
+      for (const [hour, dose] of doses) {
+        await j.doses.upsertDose({ drug: 'Late dose proof', timestamp: startOfDayTimestamp(day) + hour * 3600000, route: 'oral', dose, doseUnit: 'mg', status: 'taken' });
+      }
     }
     return { today };
   });
@@ -61,11 +65,15 @@ try {
       await page.locator(slot).waitFor();
       assert.equal(await page.locator(logged).evaluate((el) => el.tagName), 'DIV', 'a logged slot is still a plain row');
       assert.equal(await page.locator(slot).evaluate((el) => el.tagName), 'BUTTON', 'the waiting slot is a button');
-      ok(`${visit}: the waiting slot is a button, a logged one is not`);
+      // A dose fills the first open slot of its day: the second of two open ones waits its turn,
+      // and the second of a day whose first is logged is the one to tap.
+      assert.equal(await page.locator(`[data-slot="${today - 3}-1"]`).evaluate((el) => el.tagName), 'DIV', 'a later open slot is not tappable yet');
+      assert.equal(await page.locator(`[data-slot="${today - 5}-1"]`).evaluate((el) => el.tagName), 'BUTTON', 'the open second slot after a logged first is');
+      ok(`${visit}: the waiting slot is a button, a logged one is not, and only the next open slot of a day is`);
 
       await page.locator(slot).click();
       await page.locator('[data-dose-what]').waitFor();
-      assert.match(await page.locator('[data-dose-what] .dose-line-amount').textContent(), /2\s*mg/);
+      assert.match(await page.locator('[data-dose-what] .dose-line-amount').textContent(), /^\s*2\s*mg/);
       await page.locator('[data-dose-when]').click();
       await page.locator('#dose-day').waitFor();
       assert.equal(await page.locator('#dose-day').getAttribute('data-date-value'), await page.evaluate(async (day) => {

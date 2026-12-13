@@ -681,12 +681,20 @@
              so the branch below says `comparison.rows` where it means them; not
              `view`, which is the tab this screen is on. -->
         {@const comparison = scheduleView}
+        <!-- A dose fills the first open slot of its day, so on a day with
+             several doses only that one can be logged from its row. -->
+        {@const loggable = new Set(
+            comparison.comparison.rows
+              .filter((r, i, all) => r.dose === null && all.findIndex((o) => o.dose === null && o.slot.epochDay === r.slot.epochDay) === i)
+              .map((r) => `${r.slot.epochDay}-${r.slot.indexInDay}`)
+          )}
         <div class="screen-part">
           <p class="muted small" style="margin:var(--space-3) 0">
             {m.adherence_for_episode({ drug: comparison.activeEpisode.drug })}
           </p>
           <ListCard role={roleAt(activeFlag.roles, SECTION_ROLE.schedule)}>
             {#each [...comparison.comparison.rows].reverse() as row (`${row.slot.epochDay}-${row.slot.indexInDay}`)}
+              {@const slotKey = `${row.slot.epochDay}-${row.slot.indexInDay}`}
               <!-- The linked slot's own day, where the comparison reaches it: a
                    next dose for later than today has no row here yet - the
                    comparison is a past-facing read - so the highlight only ever
@@ -695,10 +703,10 @@
                 <!-- A waiting slot is a button and a filled one is not, so the row
                      is replaced when a dose lands in it (or leaves it): the two
                      cross over rather than cutting. -->
-                {#key row.dose?.id ?? ''}
+                {#key row.dose?.id ?? (loggable.has(slotKey) ? '' : 'later')}
                   <div in:rowIn out:crossfade>
                     <ListRow
-                      static={row.dose !== null}
+                      static={!loggable.has(slotKey)}
                       data-slot={`${row.slot.epochDay}-${row.slot.indexInDay}`}
                       title={fmtDayLong(row.slot.epochDay)}
                       subtitle={[
@@ -706,7 +714,7 @@
                           m.adherence_slot_numbered({ index: row.slot.indexInDay + 1, count: comparison.schedule.dosesPerDay }),
                         row.slot.amount && m.adherence_slot_amount({ dose: fmtAmountText(row.slot.amount.dose), unit: row.slot.amount.doseUnit })
                       ]}
-                      onclick={row.dose ? undefined : () => openSlot(row.slot, comparison.activeEpisode)}
+                      onclick={loggable.has(slotKey) ? () => openSlot(row.slot, comparison.activeEpisode) : undefined}
                     >
                       {#snippet trailing()}
                         {#if row.dose}
