@@ -958,6 +958,26 @@ function restoreScrollPositions(positions: Array<[Element, number]>) {
   }
 }
 
+/** What the content of a held box needs, in layout pixels. scrollHeight also counts a child
+    pinned out of the flow while it fades, a narrowing list's leaving chips standing where they
+    stood (the tag picker's find), and a travel toward the shorter list grew back toward them
+    and then cut to the real height once they went. So the bottom of the lowest child still in
+    the flow measures the content, and scrollHeight stays the measure where it is the smaller. */
+function heldContent(node: HTMLElement): number {
+  const full = node.scrollHeight + (node.offsetHeight - node.clientHeight);
+  const children = node.children ? [...node.children] as HTMLElement[] : [];
+  if (typeof getComputedStyle !== 'function' || children.length === 0) return full;
+  let bottom = 0;
+  for (const child of children) {
+    const position = getComputedStyle(child).position;
+    if (position === 'absolute' || position === 'fixed') continue;
+    const top = child.offsetParent === node ? child.offsetTop : child.offsetTop - node.offsetTop - node.clientTop;
+    bottom = Math.max(bottom, top + child.offsetHeight);
+  }
+  const padding = parseFloat(getComputedStyle(node).paddingBottom) || 0;
+  return Math.min(full, bottom + padding + (node.offsetHeight - node.clientHeight));
+}
+
 export const resize: Action<HTMLElement, unknown> = (node) => {
   if (isReducedMotion() || typeof ResizeObserver === 'undefined') return;
   watchScrolls();
@@ -1173,7 +1193,7 @@ export const resize: Action<HTMLElement, unknown> = (node) => {
     // The travel is retargeted from where the edge is instead. The held box
     // clips, so its scroll height is the content's own once that is taller.
     if (animating) {
-      const content = node.scrollHeight + (node.offsetHeight - node.clientHeight);
+      const content = heldContent(node);
       if (Number.isFinite(content) && onScreen(content) > travelEnd + 1) {
         // Where the edge is, in the layout pixels the height keyframes are
         // written in. getBoundingClientRect reads through a CSS zoom: at 2x
