@@ -438,14 +438,32 @@
 }
 
 /* Reduced motion substitutes rather than deletes, the same way press.css
-   does: the mark is simply there, and the box's colour still changes. A
-   drawn line is movement, and this is the tier-3 contract's instant cut. */
+   does: no line is drawn, the mark and the box's colour crossfade over
+   --dur-crossfade, which the 1ms clamp does not reach. */
 html[data-a11y-motion='reduce'] .kit-check-mark {
-  transition: none;
+  transition: opacity var(--dur-crossfade) linear;
+  transition-duration: var(--dur-crossfade) !important;
+  stroke-dashoffset: 0;
+  opacity: 0;
+}
+html[data-a11y-motion='reduce'] .kit-check.is-ticked .kit-check-mark {
+  opacity: 1;
+}
+html[data-a11y-motion='reduce'] .kit-check {
+  transition-duration: var(--dur-crossfade) !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .kit-check-mark {
-    transition: none;
+    transition: opacity var(--dur-crossfade) linear;
+    transition-duration: var(--dur-crossfade) !important;
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  .kit-check.is-ticked .kit-check-mark {
+    opacity: 1;
+  }
+  .kit-check {
+    transition-duration: var(--dur-crossfade) !important;
   }
 }
 

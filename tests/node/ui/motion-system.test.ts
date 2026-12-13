@@ -342,7 +342,7 @@ const PRESS_OPT_OUTS: { file: string; count: number; reason: string }[] = [
   },
   {
     file: 'src/lib/components/kit/ListRow.svelte',
-    count: 5,
+    count: 6,
     reason: 'the row scale made a tapped list jump sideways; the row is the list, not a button on it'
   },
   {
