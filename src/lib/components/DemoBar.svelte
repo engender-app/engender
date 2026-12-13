@@ -344,6 +344,8 @@
     <input id="demo-route" type="text" placeholder="/any/route" autocomplete="off" bind:value={route} />
     <button class="demo-btn">Open</button>
   </form>
+  <!-- The browser tier's gallery pages, served by the dev server alone (scripts/dev-kit.mjs). -->
+  <a class="demo-btn" href="/dev/kit/" data-sveltekit-reload>Kit galleries</a>
   <div class="demo-jump">
     <label class="visually-hidden" for="demo-jump">Jump to screen</label>
     <select id="demo-jump" disabled={busy} onchange={jump}>
