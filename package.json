@@ -20,6 +20,7 @@
     "test:android:upgrade:kit": "node tests/android-tier/installed-upgrade-kit.mjs",
     "test:android:upgrade:prepare": "node tests/android-tier/installed-upgrade-prepare.mjs",
     "test:walkthrough": "node scripts/prepare-vendor-assets.mjs && ENGENDER_VERSION=9.9.9-walkthrough VITE_DEMO=1 npm run build && node tests/walkthrough.test.mjs",
+    "verify": "node scripts/run-ci-checks.mjs --tier verify",
     "verify:capabilities": "node tests/browser-tier/capability-run.mjs",
     "verify:capabilities:lifecycle": "node tests/browser-tier/capability-run.mjs lifecycle",
     "verify:build": "node scripts/prepare-vendor-assets.mjs && npm run build && node tests/browser-tier/verify-build.mjs && node tests/browser-tier/ocr-offline.mjs",
