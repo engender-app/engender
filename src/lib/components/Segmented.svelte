@@ -266,7 +266,13 @@
     const target = grows
       ? track?.querySelector<HTMLElement>(`.segment[data-segment="${CSS.escape(value)}"]:not([data-leaving])`) ?? undefined
       : buttons[options.findIndex((o) => o.value === value)];
-    if (!target) return;
+    /* An empty value says nothing is chosen (a stretch dragged to its own two days matches
+       none of the presets): the pill fades out where it stood instead of sitting under a
+       segment that is not the answer, and fades back in, placed, on the next choice. */
+    if (!target) {
+      if (value === '' && pill.shown) pill = { ...pill, shown: false };
+      return;
+    }
     /* Make the active segment visible by adjusting the track's scrollLeft.
        scrollIntoView can scroll ancestors, including the page, even with
        block: 'nearest'. Keep first placement instant and ease later

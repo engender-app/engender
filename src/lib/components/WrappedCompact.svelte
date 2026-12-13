@@ -38,6 +38,7 @@
     topTags,
     anchorDuration = null,
     insights = [],
+    onPickTag,
   }: {
     title: string;
     subtitle: string;
@@ -55,6 +56,8 @@
     /** Which tags went with better or worse days, already named. Empty
         where the period has nothing to say (spec 06). */
     insights?: (WrappedTagInsight & { label: string })[];
+    /** What a tag's bar opens, given the tag's id. */
+    onPickTag?: (id: string) => void;
   } = $props();
 
   /* Which stripe each area takes, and the two ways this app writes a
@@ -157,7 +160,7 @@
   <ChartCard level={3}
     heading={m.tag_insights_of({ metric: vocabulary.metricNameOf(metric) })}
     kind="wrapped-insights" role={roleAt(activeFlag.roles, AREA_ROLE.charts)}>
-    <BarRows rows={insightRows} />
+    <BarRows rows={insightRows} onPick={onPickTag} />
   </ChartCard>
   <p class="wrapped-note">{m.insights_note()}</p>
 {/if}

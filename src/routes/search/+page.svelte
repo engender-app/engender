@@ -15,7 +15,7 @@
      Recent searches come from recentSearches.ts and stay on this device. */
   import { m } from '$lib/paraglide/messages';
   import { afterNavigate, beforeNavigate } from '$app/navigation';
-  import { EMPTY_SEARCH, holdSearch, takeHandedQuery, takeHeldSearch, type SearchSnapshot } from '$lib/navigation/searchReturn';
+  import { EMPTY_SEARCH, holdSearch, takeHandedFilters, takeHandedQuery, takeHeldSearch, type SearchSnapshot } from '$lib/navigation/searchReturn';
   import { takeLegacyQuery } from '$lib/navigation/journalTextParams';
   import { page } from '$app/state';
   import DatePicker from '$lib/components/DatePicker.svelte';
@@ -40,6 +40,9 @@
   import Sheet from '$lib/components/Sheet.svelte';
   import Skeleton from '$lib/components/Skeleton.svelte';
   import EntryDays from '$lib/components/EntryDays.svelte';
+  import EntrySelectBar from '$lib/components/EntrySelectBar.svelte';
+  import { holdSelection } from '$lib/components/kit/holdSelect.svelte';
+  import { untrack } from 'svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
   import ListRow from '$lib/components/kit/ListRow.svelte';
   import Notice from '$lib/components/kit/Notice.svelte';
@@ -67,6 +70,10 @@
   let endDate = $state('');
   let hasNote = $state(false);
   let hasPhoto = $state(false);
+  let hasRecording = $state(false);
+  let hasVideo = $state(false);
+  /* An order, not a filter: it narrows nothing and is not a criterion on its own. */
+  let oldestFirst = $state(false);
   /* On when the current address asks for the starred filter. */
   let starredOnly = $state(page.url.searchParams.has('starred'));
   /* The transition fields: mode, body region
@@ -84,8 +91,12 @@
      bookmarked by hand: it is taken out of the address as it arrives and
      handed over the same way (journalTextParams.ts). */
   const handedQuery = takeHandedQuery() ?? takeLegacyQuery();
+  /* A reading that holds more entries than it shows hands over a tag and
+     the stretch it was read for, the same way (searchReturn.ts). */
+  const handedFilters = takeHandedFilters();
   const asked = (): SearchSnapshot => ({
     ...EMPTY_SEARCH,
+    ...handedFilters,
     query: handedQuery ?? page.url.searchParams.get('q') ?? '',
     starredOnly: page.url.searchParams.has('starred')
   });
@@ -144,6 +155,9 @@
     endDate = '';
     hasNote = false;
     hasPhoto = false;
+    hasRecording = false;
+    hasVideo = false;
+    oldestFirst = false;
     starredOnly = false;
   };
 
@@ -157,6 +171,9 @@
     if (endEpochDay != null) out.endEpochDay = endEpochDay;
     if (hasNote) out.hasNote = true;
     if (hasPhoto) out.hasPhoto = true;
+    if (hasRecording) out.hasRecording = true;
+    if (hasVideo) out.hasVideo = true;
+    if (oldestFirst) out.oldestFirst = true;
     if (starredOnly) out.starred = true;
     if (selectedPresentationIds.length) out.presentationIds = selectedPresentationIds;
     if (selectedRegions.length) out.bodyRegions = selectedRegions;
@@ -170,6 +187,8 @@
       !!endDate ||
       hasNote ||
       hasPhoto ||
+      hasRecording ||
+      hasVideo ||
       starredOnly ||
       selectedPresentationIds.length > 0 ||
       selectedRegions.length > 0 ||
@@ -200,13 +219,13 @@
      the same filters (searchReturn.ts). Arriving any other way, the held
      snapshot was stale and the search starts empty. */
   const current = (): SearchSnapshot => ({
-    query, selectedTagIds, selectedMoods, startDate, endDate, hasNote, hasPhoto, starredOnly,
-    selectedPresentationIds, selectedRegions, scale
+    query, selectedTagIds, selectedMoods, startDate, endDate, hasNote, hasPhoto, hasRecording, hasVideo, oldestFirst,
+    starredOnly, selectedPresentationIds, selectedRegions, scale
   });
   const restore = (s: SearchSnapshot) => {
     ({
-      query, selectedTagIds, selectedMoods, startDate, endDate, hasNote, hasPhoto, starredOnly,
-      selectedPresentationIds, selectedRegions, scale
+      query, selectedTagIds, selectedMoods, startDate, endDate, hasNote, hasPhoto, hasRecording, hasVideo, oldestFirst,
+      starredOnly, selectedPresentationIds, selectedRegions, scale
     } = s);
     debouncedQuery = s.query.trim();
   };
@@ -249,7 +268,7 @@
      its count come back together or not at all, and defaulting them
      separately was two chances for a screen to report a total over hits that
      were not from the same read. */
-  const NOTHING_ASKED = { key: '', hits: [], total: 0 };
+  const NOTHING_ASKED = { key: '', typed: '', oldest: false, hits: [], total: 0 };
 
   /* Each answer carries the question it answers. A read keeps
      its last value while the next run is out, so between a pause in the
@@ -259,7 +278,8 @@
      every first search, then cut it for the rows. `settled` below is the
      two keys agreeing with what is being asked. */
   const entriesKeyOf = (typed: string, f: EntrySearchFilters) => JSON.stringify([typed, f]);
-  const elsewhereKeyOf = (typed: string, start: number | null, end: number | null) => JSON.stringify([typed, start, end]);
+  const elsewhereKeyOf = (typed: string, start: number | null, end: number | null, oldest: boolean) =>
+    JSON.stringify([typed, start, end, oldest]);
 
   let search = liveQuery((j) => {
     const typed = debouncedQuery;
@@ -270,7 +290,7 @@
     return Promise.all([
       j.entries.searchEntries(typed, tagIds, filters, limit),
       j.entries.countSearchMatches(typed, tagIds, filters)
-    ]).then(([hits, total]) => ({ key, hits, total }));
+    ]).then(([hits, total]) => ({ key, typed, oldest: !!filters.oldestFirst, hits, total }));
   });
   /* Everything the journal holds that is not an entry, in one scan across
      the registry (textSearch.ts). Reads the debounced query, the range and
@@ -286,10 +306,11 @@
     const limit = PAGE * hitPages;
     const startEpochDay = filters.startEpochDay ?? null;
     const endEpochDay = filters.endEpochDay ?? null;
-    const key = elsewhereKeyOf(typed, startEpochDay, endEpochDay);
+    const oldest = !!filters.oldestFirst;
+    const key = elsewhereKeyOf(typed, startEpochDay, endEpochDay, oldest);
     if (!typed) return Promise.resolve({ ...NOTHING_ELSEWHERE, key });
     return j.textSearch
-      .search({ query: typed, today: currentDay(), startEpochDay, endEpochDay, limit })
+      .search({ query: typed, today: currentDay(), startEpochDay, endEpochDay, limit, oldestFirst: oldest })
       .then((answer) => ({ ...answer, key }));
   });
 
@@ -307,6 +328,17 @@
   let hits = $derived(results.hits);
   let total = $derived(results.total);
   let groups = $derived(entryDayGroups(hits));
+
+  /* Results picked for the bar over the list (EntrySelectBar). A result that leaves the answer
+     as the question changes leaves the picks too, so nothing is acted on unseen. */
+  const picked = holdSelection();
+  let screenEl = $state<HTMLElement>();
+  let resultsEl = $state<HTMLElement>();
+  $effect(() => {
+    if (loading) return;
+    const shown = new Set(hits.map((entry) => String(entry.id)));
+    untrack(() => picked.retain((id) => shown.has(id)));
+  });
 
   /* Batched over every entry the page currently shows, the one read
      marginNotes.ts's own reasoning asks for rather than one per row. Reads `hits` before its first await, the same
@@ -349,7 +381,7 @@
   );
   let settled = $derived(
     search.value?.key === entriesKeyOf(debouncedQuery, filters) &&
-      elsewhere.value?.key === elsewhereKeyOf(debouncedQuery, filters.startEpochDay ?? null, filters.endEpochDay ?? null) &&
+      elsewhere.value?.key === elsewhereKeyOf(debouncedQuery, filters.startEpochDay ?? null, filters.endEpochDay ?? null, !!filters.oldestFirst) &&
       (!starredOnly || !starredPhotosQuery.loading)
   );
   /* Whether this question has had an answer drawn yet. The opening state
@@ -382,6 +414,15 @@
     return isReducedMotion() ? { duration: 0 } : fadeOnly(motionDuration('--dur-fast'));
   };
 
+  /* The chip row's own box opens and closes with the reduced-motion substitute: the room
+     still opens over --dur-crossfade with the box fading, so the list under it does not jump
+     by the row's whole height in one frame. */
+  const chipsMotion = {
+    get skip() {
+      return whileStaying.skip;
+    },
+    crossfade: true
+  };
   const chipTravel = () => (isReducedMotion() ? 0 : motionDuration('--dur-fast'));
 
   /* One area of colour on this screen, and it is the days. Role 0, the only
@@ -428,6 +469,8 @@
     }
     if (hasNote) chips.push({ key: 'has-note', label: m.search_filter_has_note(), remove: () => (hasNote = false) });
     if (hasPhoto) chips.push({ key: 'has-photo', label: m.search_filter_has_photo(), remove: () => (hasPhoto = false) });
+    if (hasRecording) chips.push({ key: 'has-recording', label: m.search_filter_has_recording(), remove: () => (hasRecording = false) });
+    if (hasVideo) chips.push({ key: 'has-video', label: m.search_filter_has_video(), remove: () => (hasVideo = false) });
     if (starredOnly) chips.push({ key: 'starred', label: m.search_filter_starred(), remove: () => (starredOnly = false) });
     for (const id of selectedPresentationIds) {
       const name = vocabulary.presentation(id)?.name;
@@ -437,6 +480,7 @@
       const name = vocabulary.bodyRegions.find((r) => r.id === id)?.name;
       if (name) chips.push({ key: `region-${id}`, label: m.search_filter_region_chip({ region: name }), remove: () => toggleRegion(id) });
     }
+    if (oldestFirst) chips.push({ key: 'oldest-first', label: m.search_sort_oldest_first(), remove: () => (oldestFirst = false) });
     if (scale && scaleDim) {
       chips.push({
         key: 'scale',
@@ -482,8 +526,20 @@
   }
 </script>
 
-<div class="screen" data-screen>
-  <ScreenHeader title={m.search()} screen="search" back="/calendar" />
+<div class="screen" data-screen bind:this={screenEl}>
+  <ScreenHeader title={m.search()} screen="search" back="/calendar">
+    {#snippet actions()}
+      <!-- The way in for a keyboard or screen reader; a hold on a result starts the same
+           picking. Off while there is nothing to pick. -->
+      <button
+        class="btn-ghost select-start press"
+        data-entry-select-start
+        aria-label={m.entries_select_start_aria()}
+        inert={picked.active || hits.length === 0}
+        onclick={() => picked.start(resultsEl, '[data-entry-card]')}
+      >{m.photos_select_start()}</button>
+    {/snippet}
+  </ScreenHeader>
 
   <div class="search-controls">
     <div class="search-box">
@@ -539,7 +595,11 @@
          state of the query is visible. -->
     <!-- A chip taken off fades where it stood while the rest slide into its place, Clear
          all with them, and the row travels to its new height when that takes a line away. -->
-    <div class="search-chips" transition:disclose={whileStaying} use:resize>
+    <div class="search-chips" transition:disclose={chipsMotion}>
+     <!-- `resize` sits on the run inside the box that discloses, not on the box itself: both
+          animated the same height, the row shrank, grew back and was then removed in one frame,
+          taking the list under it 44px with it. -->
+     <div class="search-chips-run" use:resize>
       {#each chipRow as chip (chip.key)}
         <button
           class="tag-chip press"
@@ -555,6 +615,7 @@
           {chip.label}
         </button>
       {/each}
+     </div>
     </div>
   {/if}
 
@@ -587,14 +648,25 @@
 
         {#if popularTags.length}
           <p class="search-filter-label">{m.tags_label()}</p>
-          <div class="tag-row" role="group" aria-label={m.tags_label()}>
+        {/if}
+        <div class="tag-row" role={popularTags.length ? 'group' : undefined} aria-label={popularTags.length ? m.tags_label() : undefined}>
+          <button
+            class="tag-chip press"
+            class:is-selected={starredOnly}
+            aria-pressed={starredOnly}
+            data-idle-starred-chip
+            onclick={() => (starredOnly = !starredOnly)}
+          >
+            {m.search_filter_starred()}
+          </button>
+          {#if popularTags.length}
             {#each popularTags as tag (tag.id)}
               <button class="tag-chip press" data-idle-tag-chip={tag.id} onclick={() => toggleTag(tag.id)}>
                 {tag.label}
               </button>
             {/each}
-          </div>
-        {/if}
+          {/if}
+        </div>
 
         {#if recentSearchList.length}
           <p class="search-filter-label">{m.search_recent_label()}</p>
@@ -623,75 +695,86 @@
       <!-- Inside the results, each list opens and gives back its own height
            as a refined question adds or drops one. -->
       <div in:fadeUp out:crossfade>
-        {#if starredOnly && starredPhotos.length}
-          <!-- Ported from the old /search/starred: the same grid,
-               the same unstar affordance, shown now under this screen's own
-               Starred toggle instead of behind a second door. -->
-          <div transition:disclose={whileStaying}>
-            {#if hits.length || hitRows.length}<SectionHeading text={m.photos_label()} />{/if}
-            <StarredPhotoGrid photos={starredPhotos} />
-          </div>
-        {/if}
+        <!-- A reorder is not a row moving: the answer's own order changed, so the whole
+             list crossfades into the other order rather than 30 days travelling past each
+             other, and reduced motion keeps the same crossfade. -->
+        {#key results.oldest}
+          <div in:fadeUp out:crossfade>
+          {#if starredOnly && starredPhotos.length}
+            <!-- Ported from the old /search/starred: the same grid,
+                 the same unstar affordance, shown now under this screen's own
+                 Starred toggle instead of behind a second door. -->
+            <div transition:disclose={whileStaying}>
+              {#if hits.length || hitRows.length}<SectionHeading text={m.photos_label()} />{/if}
+              <StarredPhotoGrid photos={starredPhotos} />
+            </div>
+          {/if}
 
-        {#if hits.length}
-          <div transition:disclose={whileStaying}>
-            {#if photosShown}
-              <div transition:disclose={whileStaying}><SectionHeading text={m.search_entries_heading()} /></div>
-            {/if}
-            <EntryDays {groups} {role} {marginNotesByEntry} level={photosShown ? 3 : 2} />
-            {#if remaining > 0}
-              <button class="btn btn-soft search-more" data-search-more transition:disclose={whileStaying} onclick={() => (pages += 1)}>
-                <span>{m.list_more({ count: Math.min(PAGE, remaining) })}</span>
-              </button>
-            {/if}
-          </div>
-        {/if}
+          {#if hits.length}
+            <div transition:disclose={whileStaying}>
+              {#if photosShown}
+                <div transition:disclose={whileStaying}><SectionHeading text={m.search_entries_heading()} /></div>
+              {/if}
+              <div bind:this={resultsEl}>
+                <EntryDays {groups} {role} {marginNotesByEntry} level={photosShown ? 3 : 2} query={results.typed} selection={picked} />
+              </div>
+              {#if remaining > 0}
+                <button class="btn btn-soft search-more" data-search-more transition:disclose={whileStaying} onclick={() => (pages += 1)}>
+                  <span>{m.list_more({ count: Math.min(PAGE, remaining) })}</span>
+                </button>
+              {/if}
+            </div>
+          {/if}
 
-        {#if hitRows.length}
-          <div transition:disclose={whileStaying}>
-            {#if hits.length || photosShown}
-              <div transition:disclose={whileStaying}><SectionHeading text={m.search_elsewhere_heading()} /></div>
-            {/if}
-            <ListCard role={hitsRole}>
-              {#each hitRows as row (row.key)}
-                <!-- Each row opens and gives back its own height as the
-                     answer changes under the typing (the Transition door's
-                     rows, rule 10). -->
-                <div class="rows-divide" transition:disclose={whileStaying}>
-                  <ListRow
-                    key={row.key}
-                    icon={row.icon}
-                    title={row.excerpt}
-                    subtitle={row.label}
-                    href={withEntryListReturn(row.href, page.url)}
-                    data-search-hit={row.area}
-                  >
-                    {#snippet trailing()}
-                      {#if row.date}<span class="search-hit-date">{row.date}</span>{/if}
-                    {/snippet}
-                  </ListRow>
-                </div>
-              {/each}
-            </ListCard>
-            {#if hitsRemaining > 0}
-              <button class="btn btn-soft search-more" data-search-hits-more transition:disclose={whileStaying} onclick={() => (hitPages += 1)}>
-                <span>{m.list_more({ count: Math.min(PAGE, hitsRemaining) })}</span>
-              </button>
-            {/if}
-          </div>
-        {/if}
+          {#if hitRows.length}
+            <div transition:disclose={whileStaying}>
+              {#if hits.length || photosShown}
+                <div transition:disclose={whileStaying}><SectionHeading text={m.search_elsewhere_heading()} /></div>
+              {/if}
+              <ListCard role={hitsRole}>
+                {#each hitRows as row (row.key)}
+                  <!-- Each row opens and gives back its own height as the
+                       answer changes under the typing (the Transition door's
+                       rows, rule 10). -->
+                  <div class="rows-divide" transition:disclose={whileStaying}>
+                    <ListRow
+                      key={row.key}
+                      icon={row.icon}
+                      title={row.excerpt}
+                      subtitle={row.label}
+                      href={withEntryListReturn(row.href, page.url)}
+                      data-search-hit={row.area}
+                    >
+                      {#snippet trailing()}
+                        {#if row.date}<span class="search-hit-date">{row.date}</span>{/if}
+                      {/snippet}
+                    </ListRow>
+                  </div>
+                {/each}
+              </ListCard>
+              {#if hitsRemaining > 0}
+                <button class="btn btn-soft search-more" data-search-hits-more transition:disclose={whileStaying} onclick={() => (hitPages += 1)}>
+                  <span>{m.list_more({ count: Math.min(PAGE, hitsRemaining) })}</span>
+                </button>
+              {/if}
+            </div>
+          {/if}
 
-        <!-- One count, the total. Under the results rather than over them: a
-             line of its own above the first day put the first entry at
-             y 316 of 844, past the first third, where the results are
-             meant to start. The screen reader hears it first anyway, from
-             the status line above. -->
-        <p class="search-count" data-search-count>
-          {#key foundTotal}<span in:fadeUp out:crossfade>{m.results_count({ count: foundTotal })}</span>{/key}
-        </p>
+          <!-- One count, the total. Under the results rather than over them: a
+               line of its own above the first day put the first entry at
+               y 316 of 844, past the first third, where the results are
+               meant to start. The screen reader hears it first anyway, from
+               the status line above. -->
+          <p class="search-count" data-search-count>
+            {#key foundTotal}<span in:fadeUp out:crossfade>{m.results_count({ count: foundTotal })}</span>{/key}
+          </p>
+          </div>
+        {/key}
       </div>
     {/if}
   </div>
+
+  <EntrySelectBar selection={picked} scope={screenEl} />
 
   <Sheet bind:open={filtersOpen} title={m.search_filters()}>
     <SectionHeading text={m.search_filters()} />
@@ -708,6 +791,12 @@
          are entry fields, so a letter or a consult question ignores them,
          and the dates are the one filter that reaches further. -->
     <p class="search-hint" data-search-scope>{m.search_filters_entries_only()}</p>
+
+    <p class="search-filter-label" id="search-filter-dates-label">{m.search_filter_dates_label()}</p>
+    <div class="search-filter-dates" role="group" aria-labelledby="search-filter-dates-label">
+      <DatePicker id="search-filter-start" max={dayRangeStartMax(endDate)} bind:value={startDate} ariaLabel={m.search_filter_start_label()} data-filter-start />
+      <DatePicker id="search-filter-end" min={dayRangeEndMin(startDate)} max={todayInput} bind:value={endDate} ariaLabel={m.search_filter_end_label()} data-filter-end />
+    </div>
 
     <p class="search-filter-label">{m.tags_label()}</p>
     <TagPicker groups={vocabulary.tagGroups} selected={selectedTagIds} onChange={(next) => (selectedTagIds = next)} />
@@ -791,13 +880,6 @@
       {/if}
     {/if}
 
-    <div class="search-filter-dates">
-      <label for="search-filter-start">{m.search_filter_start_label()}</label>
-      <DatePicker id="search-filter-start" max={dayRangeStartMax(endDate)} bind:value={startDate} ariaLabel={m.search_filter_start_label()} data-filter-start />
-      <label for="search-filter-end">{m.search_filter_end_label()}</label>
-      <DatePicker id="search-filter-end" min={dayRangeEndMin(startDate)} max={todayInput} bind:value={endDate} ariaLabel={m.search_filter_end_label()} data-filter-end />
-    </div>
-
     <div class="tag-row" role="group" aria-label={m.search_filters()}>
       <button
         class="tag-chip press"
@@ -817,6 +899,24 @@
       >
         {m.search_filter_has_photo()}
       </button>
+      <button
+        class="tag-chip press"
+        class:is-selected={hasRecording}
+        aria-pressed={hasRecording}
+        data-filter-has-recording
+        onclick={() => (hasRecording = !hasRecording)}
+      >
+        {m.search_filter_has_recording()}
+      </button>
+      <button
+        class="tag-chip press"
+        class:is-selected={hasVideo}
+        aria-pressed={hasVideo}
+        data-filter-has-video
+        onclick={() => (hasVideo = !hasVideo)}
+      >
+        {m.search_filter_has_video()}
+      </button>
       <!-- The starred shelf's filter. Entry-only like the three
            beside it - a starred photo is the photo library's own read
            (photoLibrary.starred, below), not this filter's. -->
@@ -830,6 +930,21 @@
         {m.search_filter_starred()}
       </button>
     </div>
+
+    <!-- The order of the whole answer, entries and everything else found: not a filter, so
+         its own group under its own word rather than a fourth chip among the has-chips. -->
+    <p class="search-filter-label">{m.search_sort_label()}</p>
+    <div class="tag-row" role="group" aria-label={m.search_sort_label()}>
+      <button
+        class="tag-chip press"
+        class:is-selected={oldestFirst}
+        aria-pressed={oldestFirst}
+        data-sort-oldest-first
+        onclick={() => (oldestFirst = !oldestFirst)}
+      >
+        {m.search_sort_oldest_first()}
+      </button>
+    </div>
   </Sheet>
 
 </div>
@@ -841,6 +956,12 @@
     margin: var(--space-3) 0 var(--space-3);
     /* Crossfade lifts outgoing words out of flow over incoming words. */
     position: relative;
+  }
+
+  .search-chips-run {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
 
   /* The page control says how many results come next. */

@@ -235,6 +235,9 @@
 }
 /* The controls on the field take its ink, not the page's text colour. */
 .screen-field .icon-btn { color: inherit; }
+/* A text action on the field (Search's Select) takes the same ink: the accent ink of a word
+   on the page is faint on a flag colour. */
+.screen-field .btn-ghost { color: inherit; }
 /* And hover with a tint of that ink, not the page's --surface-2: on the
    coloured field that was a solid disc, near the arrow's own darkness in the
    dark theme (rgb 29 42 52 behind an ink of 16 24 32), so the arrow sank into

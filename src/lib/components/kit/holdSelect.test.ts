@@ -60,7 +60,7 @@ describe('Select enters picking without a hold', () => {
 
   it('lets picking start empty and stay until it is left', () => {
     const source = read('src/lib/components/kit/holdSelect.svelte.ts');
-    expect(source).toMatch(/start\(grid\)\s*\{\s*picking = true;/);
+    expect(source).toMatch(/start\(grid, first = [^)]*\)\s*\{\s*picking = true;/);
     expect(source).toMatch(/get active\(\)\s*\{\s*return picking \|\| ids\.length > 0;/);
   });
 

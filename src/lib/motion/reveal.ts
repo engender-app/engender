@@ -893,10 +893,17 @@ export function crossfade(
      it in the flush that mounted it, and fading out something nobody saw would draw it for
      the first time, over the content, on its way out. */
   const instant = (params as { instant?: boolean } | undefined)?.instant === true;
+  /* `{ keep: true }`: a line whose words swap keeps its fade under reduced motion. */
+  const keep = (params as { keep?: boolean } | undefined)?.keep === true;
   /* A hidden retained door still re-renders (a day changing under it, for one), and a swap
      there is seen by nobody: it ends at once rather than running in a display:none tree. */
   return {
-    duration: instant || !isDoorActive(node) ? 0 : motionDuration('--dur-fast'),
+    duration:
+      instant || !isDoorActive(node)
+        ? 0
+        : keep && isReducedMotion()
+          ? crossfadeDuration()
+          : motionDuration('--dur-fast'),
     easing: EASE_OUT,
     css: (t) => `opacity: ${t}`
   };
@@ -961,6 +968,26 @@ function restoreScrollPositions(positions: Array<[Element, number]>) {
   for (const [el, top] of positions) {
     if (el.scrollTop !== top) el.scrollTop = top;
   }
+}
+
+/** What the content of a held box needs, in layout pixels. scrollHeight also counts a child
+    pinned out of the flow while it fades, a narrowing list's leaving chips standing where they
+    stood (the tag picker's find), and a travel toward the shorter list grew back toward them
+    and then cut to the real height once they went. So the bottom of the lowest child still in
+    the flow measures the content, and scrollHeight stays the measure where it is the smaller. */
+function heldContent(node: HTMLElement): number {
+  const full = node.scrollHeight + (node.offsetHeight - node.clientHeight);
+  const children = node.children ? [...node.children] as HTMLElement[] : [];
+  if (typeof getComputedStyle !== 'function' || children.length === 0) return full;
+  let bottom = 0;
+  for (const child of children) {
+    const position = getComputedStyle(child).position;
+    if (position === 'absolute' || position === 'fixed') continue;
+    const top = child.offsetParent === node ? child.offsetTop : child.offsetTop - node.offsetTop - node.clientTop;
+    bottom = Math.max(bottom, top + child.offsetHeight);
+  }
+  const padding = parseFloat(getComputedStyle(node).paddingBottom) || 0;
+  return Math.min(full, bottom + padding + (node.offsetHeight - node.clientHeight));
 }
 
 export const resize: Action<HTMLElement, unknown> = (node) => {
@@ -1178,7 +1205,7 @@ export const resize: Action<HTMLElement, unknown> = (node) => {
     // The travel is retargeted from where the edge is instead. The held box
     // clips, so its scroll height is the content's own once that is taller.
     if (animating) {
-      const content = node.scrollHeight + (node.offsetHeight - node.clientHeight);
+      const content = heldContent(node);
       if (Number.isFinite(content) && onScreen(content) > travelEnd + 1) {
         // Where the edge is, in the layout pixels the height keyframes are
         // written in. getBoundingClientRect reads through a CSS zoom: at 2x

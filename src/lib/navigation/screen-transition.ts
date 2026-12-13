@@ -128,8 +128,9 @@ export function screenTransition(facts: NavigationFacts): ScreenTransition {
  */
 const NO_CONTAINER = '/doubt';
 
-/** Routes whose sub-paths are views of one screen rather than steps into it. */
-const SWITCHES_VIEWS_IN_PLACE = ['/wrapped/'];
+/** Routes whose sub-paths are views of one screen rather than steps into it. A day stepping
+    to its neighbour moves its own content (routes/day/[day]); the whole screen stays put. */
+const SWITCHES_VIEWS_IN_PLACE = ['/wrapped/', '/day/'];
 
 /** The editor for an entry that already exists. `/entry/new/...` is a
     different screen for this purpose, whatever it shares underneath. */

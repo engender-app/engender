@@ -20,6 +20,8 @@
   import Notice from '$lib/components/kit/Notice.svelte';
   import WrappedCompact from '$lib/components/WrappedCompact.svelte';
   import WrappedYear from '$lib/components/WrappedYear.svelte';
+  import TagEntriesSheet, { type TagEntriesTarget } from '$lib/components/TagEntriesSheet.svelte';
+  import { rangeLabel } from '$lib/components/compare/PeriodSheet.svelte';
   import { notificationsTitle } from '$lib/notificationsTitle';
 
   const today = $derived(currentDay());
@@ -49,6 +51,17 @@
   const subtitle = $derived(cadence === 'week'
     ? m.range_from_to({ from: fmtDay(period.start, { day: 'numeric', month: 'short' }), to: fmtDay(period.end, { day: 'numeric', month: 'short' }) })
     : cadence === 'month' ? '' : m.wrapped_year_intro());
+  /* A tag's bar opens its entries over the period the figure was read for. */
+  let tagSheet = $state<TagEntriesTarget | null>(null);
+  const openTag = (id: string) => {
+    tagSheet = {
+      id,
+      label: vocabulary.tag(id)?.label ?? id,
+      start: period.start,
+      end: period.end,
+      rangeLabel: rangeLabel({ start: period.start, end: period.end })
+    };
+  };
   const loading = $derived(consentQuery.loading || periodQuery.loading);
   const tabs = [
     { key: 'week', label: () => m.wrapped_cadence_week() },
@@ -79,9 +92,11 @@
     </div>
   {:else if cadence === 'year'}
     <WrappedYear year={period.year} intro={subtitle} {recap} {scaleTrend} {dimChange} {topTags}
-      {anchorDuration} {insights} letters={yearLetters} />
+      {anchorDuration} {insights} letters={yearLetters} onPickTag={openTag} />
   {:else}
     <WrappedCompact {title} {subtitle} {recap} {moodTrend} {dimChange} {topTags}
-      {anchorDuration} {insights} />
+      {anchorDuration} {insights} onPickTag={openTag} />
   {/if}
 </div>
+
+<TagEntriesSheet target={tagSheet} onClose={() => (tagSheet = null)} />

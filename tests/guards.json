@@ -125,6 +125,16 @@
     "holds": "a save confirms within 1.2s, a rejected save or delete says so and keeps its sheet, a double tap writes once, surgery notes ask before a switch, Today rings the mood saved today; effect types, appointment prep add/tick/flag, Add to appointment prep, dilation schedule and felt sense write once per double tap and say a failure"
   },
   {
+    "name": "today-logged-link-check",
+    "tier": "dev",
+    "holds": "Today's logged-at line is a link named for what it opens to the latest entry of the day, absent when nothing is logged, still a link on a return visit; the ringed face still starts a new entry"
+  },
+  {
+    "name": "day-step-check",
+    "tier": "dev",
+    "holds": "the day screen's previous and next controls step to the adjacent calendar day, one Back leaves the day for the screen it was opened from on a first and a return visit, and next stays focusable but inert on today"
+  },
+  {
     "name": "recovery-key-departure-check",
     "tier": "dev",
     "holds": "every way off the recovery key screen asks before the key is lost; a lock hides the key from the gate and storage and the same key comes back after unlocking, until it is acknowledged"
@@ -143,6 +153,11 @@
     "name": "photo-browse-compare",
     "tier": "dev",
     "holds": "browsing, selecting and wiping photos on a small library; the change-day button stays clear of every date caption at 320, 390 and 1280px"
+  },
+  {
+    "name": "entry-select-check",
+    "tier": "dev",
+    "holds": "holding an entry in Journal or Search, or Select and Space, picks it; the bar stars, unstars or trashes every pick, one Undo restores a trashed batch, and picks end with the screen including the mounted Journal door"
   },
   {
     "name": "photo-grid-batching",
@@ -522,6 +537,16 @@
     "diagnostics": [
       ".claude/entry-pending-save-shots/*"
     ]
+  },
+  {
+    "name": "entry-move-check",
+    "tier": "built",
+    "holds": "a saved entry's day and time change from its date line without touching unsaved edits, Undo puts them back, a later Save keeps the moved day and Back asks nothing, in English and Polish"
+  },
+  {
+    "name": "tag-picker-find-check",
+    "tier": "built",
+    "holds": "with forty tags the entry editor's tag picker narrows on three letters, leads its recent row with the latest entry's tags, and adds a tag in place that is picked, saved with the entry and offered again"
   },
   {
     "name": "entry-step-stops-recording",

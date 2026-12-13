@@ -35,9 +35,11 @@ const searchBoxes = sources
   });
 
 describe('search boxes', () => {
-  it('finds the four search boxes the app has', () => {
+  it('finds the five search boxes the app has', () => {
     expect(searchBoxes.map((box) => box.file).sort()).toEqual([
       'src/lib/components/EffectPickerSheet.svelte',
+      // The entry editor's tag picker: Find or add, over the person's own tags.
+      'src/lib/components/TagPicker.svelte',
       'src/routes/more/+page.svelte',
       'src/routes/search/+page.svelte',
       // Settings search: a filter over the static settings list.

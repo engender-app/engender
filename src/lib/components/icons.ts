@@ -37,6 +37,8 @@ export const PATHS: Record<string, string> = {
   /* Medication, wherever a dose or a regimen is drawn. Regimen drew the lab's flask, Dose
      log a clock and Reminders a heart. */
   pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7z"/><path d="m8.5 8.5 7 7"/>',
+  /* Two arrows pointing opposite ways along one axis: the two sides of Compare trade places. */
+  swap: '<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>',
   /* A routine kept up on a schedule: dilation, which drew the lab's flask. */
   repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
   /* A random pick (Milestones' "show me others"). It drew `shuffle`, which
@@ -108,6 +110,8 @@ export const PATHS: Record<string, string> = {
   expand: '<path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/>',
   collapse: '<path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/>',
   star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  // A star struck through: take the star off. Beside `star` in a bar that offers both.
+  starOff: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/><path d="M3.5 3.5l17 17"/>',
   bookmark: '<path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5-7 4.5V4.5a1 1 0 0 1 1-1z"/>',
   // A margin note: a page with its corner
   // turned down, the way a person folds one to mark a place they came back
