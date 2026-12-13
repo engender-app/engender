@@ -42,6 +42,7 @@
     topTags,
     anchorDuration = null,
     insights = [],
+    onPickTag,
     letters = []
   }: {
     /** The calendar year, as a number: the cover prints it and the month
@@ -63,6 +64,8 @@
         is left out rather than shown as a gap. */
     anchorDuration?: { name: string; duration: string } | null;
     insights?: (WrappedTagInsight & { label: string })[];
+    /** What a tag's bar opens, given the tag's id. */
+    onPickTag?: (id: string) => void;
     /** The year's unlocked letters, already selected by the caller
         (letterRetrospective.ts): written inside the period, sealed ones
         kept out. A retrospective shows a past self's words only once the
@@ -197,7 +200,7 @@
   <ChartCard level={3}
     heading={m.tag_insights_of({ metric: vocabulary.metricNameOf(metric) })}
     kind="wrapped-insights" role={roleAt(activeFlag.roles, AREA_ROLE.charts)}>
-    <BarRows rows={insightRows} />
+    <BarRows rows={insightRows} onPick={onPickTag} />
   </ChartCard>
   <p class="wrapped-note">{m.insights_note()}</p>
 {/if}

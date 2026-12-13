@@ -45,6 +45,7 @@
   import type { PairedRow } from '$lib/components/kit/pairedRow';
   import PeriodSheet, { rangeLabel, type PeriodChoice, type PresetOption } from '$lib/components/compare/PeriodSheet.svelte';
   import RollingNumber from '$lib/components/compare/RollingNumber.svelte';
+  import TagEntriesSheet, { type TagEntriesTarget } from '$lib/components/TagEntriesSheet.svelte';
   import { vocabulary } from '$lib/data/vocabulary/vocabulary';
 
   let today = $derived(currentDay());
@@ -259,6 +260,21 @@
       });
     }, () => (held = null));
   });
+
+  /* A tag's bar opens that tag's entries over the side the bar is of. The
+     range is taken when the bar is pressed, so a sheet left open keeps the
+     stretch it was opened for if a side changes behind it. */
+  let tagSheet = $state<TagEntriesTarget | null>(null);
+  const openTag = (id: string, side: 'a' | 'b') => {
+    const range = shown?.ranges[side];
+    if (!range) return;
+    tagSheet = { id, label: tagLabel(id), start: range.start, end: range.end, rangeLabel: rangeLabel(range) };
+  };
+
+  const tagEntriesName = (id: string, side: 'a' | 'b') => {
+    const range = shown?.ranges[side];
+    return range ? m.compare_tag_entries({ tag: tagLabel(id), range: rangeLabel(range) }) : '';
+  };
 
   const dimensionOf = (key: string) => vocabulary.activeDimensions.find((d) => d.key === key);
   const scaleName = (key: string) => (key === 'mood' ? m.mood() : (dimensionOf(key)?.name ?? key));
@@ -502,18 +518,27 @@
                   <div class="compare-tag" data-compare-tag={tag.id} transition:rowFold>
                     <span class="compare-tag-name">{tagLabel(tag.id)}</span>
                     {#each [{ side: 'a', count: tag.a }, { side: 'b', count: tag.b }] as bar (bar.side)}
-                      <span class="kit-run-track" aria-hidden="true">
-                        <span class="kit-run-zero compare-tag-zero"></span>
-                        <span class="compare-tag-run">
-                          <span
-                            class="kit-run-bar compare-tag-bar"
-                            class:is-ring={bar.side === 'b'}
-                            class:is-zero={bar.count === 0}
-                            style={`--share: ${bar.count / model.tagMax}`}
-                          ></span>
+                      <button
+                        type="button"
+                        class="compare-tag-line"
+                        data-compare-tag-bar={bar.side}
+                        data-no-press
+                        onclick={() => openTag(tag.id, bar.side as 'a' | 'b')}
+                      >
+                        <span class="kit-run-track" aria-hidden="true">
+                          <span class="kit-run-zero compare-tag-zero"></span>
+                          <span class="compare-tag-run">
+                            <span
+                              class="kit-run-bar compare-tag-bar"
+                              class:is-ring={bar.side === 'b'}
+                              class:is-zero={bar.count === 0}
+                              style={`--share: ${bar.count / model.tagMax}`}
+                            ></span>
+                          </span>
                         </span>
-                      </span>
-                      <span class="compare-tag-count"><RollingNumber value={bar.count} format={fmtCount} /></span>
+                        <span class="compare-tag-count"><RollingNumber value={bar.count} format={fmtCount} /></span>
+                        <span class="visually-hidden">{tagEntriesName(tag.id, bar.side as 'a' | 'b')}</span>
+                      </button>
                     {/each}
                     <span class="visually-hidden">{m.compare_scale_values({ a: String(tag.a), b: String(tag.b) })}</span>
                   </div>
@@ -564,6 +589,8 @@
     {/snippet}
   </ReadGate>
 </div>
+
+<TagEntriesSheet target={tagSheet} onClose={() => (tagSheet = null)} />
 
 <PeriodSheet
   side={pickingSide}
@@ -701,6 +728,35 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* One side's bar and count, pressable: the same reset and wash as the
+     diverging bars' open row, spanning both columns of the tag's grid. */
+  .compare-tag-line {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-2);
+    width: calc(100% + var(--space-2) * 2);
+    margin: 0 calc(var(--space-2) * -1);
+    padding: 2px var(--space-2);
+    border: 0;
+    border-radius: var(--r-block);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition-property: background-color;
+    transition-duration: var(--dur-fast);
+  }
+  .compare-tag-line:active {
+    background: var(--role-wash);
+    transition-duration: 0s;
+  }
+  .compare-tag-line:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
   }
   .compare-tag-zero {
     left: 1px;

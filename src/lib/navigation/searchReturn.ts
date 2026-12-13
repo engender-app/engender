@@ -7,6 +7,7 @@
    hands over below. */
 
 import { forgetOnLock } from '../lock/forget-content.ts';
+import { dateInputValueFromEpochDay } from '../data/epochDay.ts';
 
 export interface SearchSnapshot {
   query: string;
@@ -70,8 +71,30 @@ export function takeHandedQuery(): string | null {
   return query;
 }
 
+/* A tag and a stretch of days, from a reading that has more entries than it
+   shows (the tag sheets). Handed over in memory for the one navigation, the
+   same way the query is, and taken by a lock too. */
+export type HandedFilters = Pick<SearchSnapshot, 'selectedTagIds' | 'startDate' | 'endDate'>;
+let handedFilters: HandedFilters | null = null;
+
+export function handOverFilters(filters: { tagId: string; startEpochDay: number; endEpochDay: number }): void {
+  handedFilters = {
+    selectedTagIds: [filters.tagId],
+    startDate: dateInputValueFromEpochDay(filters.startEpochDay),
+    endDate: dateInputValueFromEpochDay(filters.endEpochDay)
+  };
+}
+
+/** The handed-over tag and stretch, once. */
+export function takeHandedFilters(): HandedFilters | null {
+  const filters = handedFilters;
+  handedFilters = null;
+  return filters;
+}
+
 /* Both searches belong to this unlocked page only. */
 forgetOnLock(() => {
   heldSearch = null;
   handedQuery = null;
+  handedFilters = null;
 });

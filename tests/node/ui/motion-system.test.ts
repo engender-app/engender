@@ -282,6 +282,11 @@ describe('the reduced-motion invariant', () => {
     one side without the other fails instead of drifting quietly. */
 const PRESS_OPT_OUTS: { file: string; count: number; reason: string }[] = [
   {
+    file: 'src/routes/compare/+page.svelte',
+    count: 1,
+    reason: 'a tag bar is a row as wide as its card, so it answers with a wash rather than a scale that would move the card around it'
+  },
+  {
     file: 'src/lib/components/Segmented.svelte',
     count: 2,
     reason: "the pill crossing the set is already the response; scaling the label too answers the same touch twice"
