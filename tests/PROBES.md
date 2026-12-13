@@ -326,11 +326,9 @@ the other two import, plus `walkthrough.test` (`walkthrough.test.mjs`), which ha
 script and [test conventions](../CONTRIBUTING.md#test-conventions). Keep a
 probe if it guards behavior or supplies frame evidence people will use again.
 Describe retained probes here. A probe that `src/` or a node test names as the source of a number
-counts as the second kind, as long as it still runs. On 2026-09-23 that rule
-sorted 201 files into 38 guards, 24 galleries and tools, 13 helpers and the
-walkthrough, and 125 deletions. Deleted probes are still in history, and a
-few kept files still name them as the source of a pattern:
-`git log --all -- tests/<name>.mjs` finds the last version.
+counts as the second kind, as long as it still runs. Deleted probes are
+still in history, and a few kept files still name them as the source of a
+pattern: `git log --all -- tests/<name>.mjs` finds the last version.
 
 Most of these start their own Vite server or serve a build. Anything that
 says "demo build" serves `build/`, which has to be a `VITE_DEMO=1` build. A
@@ -616,10 +614,8 @@ a failed group does not cancel its siblings.
 | features | Nina persona. The demo-jump overlap check stays before fill-every-feature and its consumers. Coming-back restores the full fixture before letters, comparison, import, injection map and eras. | 205 seconds |
 | actions | Nina persona plus the full fixture, needed by quick-add dose. The full-fixture reset stays before appointments; effects reset stays before media. Recovery-key creation, mode changes and recovery at the gate stay together at the end. | 263 seconds |
 
-The split uses timestamps from passing [Checks run 37223064935](https://github.com/engender-app/engender/actions/runs/37223064935),
-job 111497183448. The unsplit job took 1064 seconds (17.73 runner minutes),
-including setup and build. The spans above exclude preparation and are not a
-claim about parallel speed. No assertion or fixture scale was reduced.
+The spans exclude preparation and are not a claim about parallel speed. No
+assertion or fixture scale was reduced.
 `walkthrough-groups.test.ts` checks complete ordered
 coverage and the command's selection behavior.
 
