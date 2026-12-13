@@ -2,7 +2,7 @@
   import { intlLocale } from '$lib/data/dates';
   import { m } from '$lib/paraglide/messages';
   import { runExport, type ExportPath } from '$lib/data/archive/backup';
-  import { PLAIN_AREA_KEYS, PLAIN_CSV_AREAS, plainScopeCounts, type PlainArea, type PlainScope } from '$lib/data/archive/plain';
+  import { PLAIN_AREA_KEYS, PLAIN_CSV_AREAS, plainScopeCounts, type BookArea, type PlainScope } from '$lib/data/archive/plain';
   import { customInclusiveRange, dateInputValueFromEpochDay, epochDayFromDateInputValue, ongoingWindowRange, todayEpochDay } from '$lib/data/epochDay';
   import { JOURNAL_BOOK_DEFAULT_INCLUSION, JOURNAL_BOOK_INCLUSION_KEYS } from '$lib/data/journal/journalBook';
   import type { ArchiveJournal } from '$lib/data/archive/payload';
@@ -123,14 +123,14 @@
   let sliceOn = $state(false);
   let sliceStart = $state('');
   let sliceEnd = $state('');
-  let sliceAreas = $state<Partial<Record<PlainArea, boolean>>>({});
+  let sliceAreas = $state<Partial<Record<BookArea, boolean>>>({});
   /* The journal the sheet counts a slice from, read once the first time a slice is asked for. */
   let sliceJournal = $state.raw<ArchiveJournal | null>(null);
   const sliceAvailable = $derived(plainSheet === 'csv' ? PLAIN_CSV_AREAS : PLAIN_AREA_KEYS);
   const sliceRange = $derived(customInclusiveRange(epochDayFromDateInputValue(sliceStart), epochDayFromDateInputValue(sliceEnd)));
   const sliceScope = $derived<PlainScope | null>(
     sliceOn && sliceRange
-      ? { range: sliceRange, areas: JOURNAL_BOOK_INCLUSION_KEYS.filter((k): k is PlainArea => sliceAvailable.includes(k as PlainArea) && !!sliceAreas[k as PlainArea]) }
+      ? { range: sliceRange, areas: JOURNAL_BOOK_INCLUSION_KEYS.filter((k): k is BookArea => sliceAvailable.includes(k as BookArea) && !!sliceAreas[k as BookArea]) }
       : null
   );
   const sliceCounts = $derived(sliceJournal && sliceScope ? plainScopeCounts(sliceJournal, sliceScope) : null);

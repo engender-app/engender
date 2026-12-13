@@ -322,5 +322,5 @@ test('a range with nothing in it still writes a readable file', () => {
 
 test('what a scope will write is counted by the same filter that writes it', () => {
   const counts = plainScopeCounts(goldenJournal(), { range: RANGE, areas: ['entries', 'milestones', 'sideEffects'] });
-  assert.deepEqual(counts, { entries: 3, milestones: 1, sideEffects: 2 });
+  assert.deepEqual(counts, { entries: 3, milestones: 1, sideEffects: 2, doses: 0, labs: 0 });
 });
