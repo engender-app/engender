@@ -88,6 +88,12 @@
     full?: boolean;
   } = $props();
 
+  /* The file's name, compared by value. A live read hands every tile a fresh `photo`
+     object whenever any column of any photograph changes (starring one), and an effect that
+     read `photo.fileName` directly re-ran for all of them: each cleared its picture and read
+     it again, so the whole grid blanked to its placeholder for a frame. */
+  const storedName = $derived(photo.fileName);
+
   let url = $state<string | null>(null);
   let element = $state<HTMLElement | null>(null);
   let near = $state(false);
@@ -116,7 +122,7 @@
      a grid's memory to what is on screen rather than to what has been. */
   $effect(() => {
     const given = bytes;
-    const fileName = photo.fileName;
+    const fileName = storedName;
     const visible = near;
     url = null;
     // Given bytes are already in hand - a photo the editor just picked,

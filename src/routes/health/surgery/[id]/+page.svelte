@@ -12,7 +12,7 @@
   import { tick } from 'svelte';
   import { m } from '$lib/paraglide/messages';
   import DatePicker from '$lib/components/DatePicker.svelte';
-  import { journal, liveList } from '$lib/data/live/journal.svelte';
+  import { journal, liveList, liveQuery } from '$lib/data/live/journal.svelte';
   import { SURGERY_RECOVERY_CUTOFF_DAYS, procedurePhase, recoveryDay, type ProcedurePhase } from '$lib/data/recoveryDay';
   import { fmtDay, intlLocale } from '$lib/data/dates';
   import { dateInputValueFromEpochDay, epochDayFromDateInputValue } from '$lib/data/epochDay';
@@ -23,7 +23,7 @@
   import { toast } from '$lib/stores/toasts.svelte';
   import { attempt, deleter, writer } from '$lib/stores/attempt.svelte';
   import { OFFERS, answerOffer, type OfferAnswer } from '$lib/data/offers';
-  import { collapse, crossfade, resize } from '$lib/motion/reveal';
+  import { collapse, crossfade, discloseSoft, resize } from '$lib/motion/reveal';
   import { motionDuration, scrollBehavior } from '$lib/motion/tokens';
   import { replaceRoute } from '$lib/navigation/smart-back';
   import Icon from '$lib/components/Icon.svelte';
@@ -37,6 +37,9 @@
   import Field from '$lib/components/kit/Field.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
   import ListRow from '$lib/components/kit/ListRow.svelte';
+  import { dilationEligible } from '$lib/data/taperSchedule';
+  import { HUB_ROWS, rowHidden } from '$lib/data/hubRows';
+  import { hubRowTitle } from '$lib/data/vocabulary/hubLabels';
   import Notice from '$lib/components/kit/Notice.svelte';
   import PhotoSection from '$lib/components/kit/PhotoSection.svelte';
   import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
@@ -91,6 +94,15 @@
   });
   let draft = $derived(detail.draft);
   let stored = $derived(detail.record);
+
+  /* Whether to offer the dilation schedule: only a procedure that calls for dilation, and
+     only while the person has not hidden the area. Read with the procedure, so the row is
+     there when the page is, not a late arrival. */
+  let statesQuery = liveQuery((j) => j.areaStates.getAreaStates());
+  const DILATION_ROW = HUB_ROWS.find((row) => row.key === 'dilation')!;
+  let showDilation = $derived(
+    !!stored && dilationEligible(stored) && statesQuery.value !== undefined && !rowHidden(DILATION_ROW, statesQuery.value)
+  );
 
   let phase = $derived<ProcedurePhase | null>(
     stored ? procedurePhase(stored.surgeryEpochDay, today, stored.archived) : null
@@ -557,7 +569,7 @@
       text={stored ? m.read_stale_body() : undefined}
       action={{ label: m.read_retry(), onclick: () => detail.retry() }} />
   {/if}
-  {#if detail.loading && !detail.failed}
+  {#if (detail.loading || statesQuery.loading) && !detail.failed}
     <div out:crossfade><Skeleton variant="block" count={3} /></div>
   {:else if stored && phase}
     <div class="procedure" data-recovery-log={stored.id} data-procedure-screen={stored.id} data-phase={phase}>
@@ -676,6 +688,18 @@
            document filed against a procedure stays visible whichever phase
            the procedure is in now. -->
       <LinkedDocuments kind="procedure" id={stored.id} role={roleAt(activeFlag.roles, SECTION_ROLE.procedure)} />
+
+      <!-- The dilation schedule, from the procedure it follows: the hub's own row, so a hidden
+           Dilation or Surgery area takes it away here too. The gap and the recovery stripe keep
+           it from reading as one of the documents above. One wrapper decides, so a save that
+           changes what the procedure calls for opens or closes the whole of it. -->
+      {#if showDilation}
+        <div class="dilation-link" transition:discloseSoft>
+          <ListCard role={roleAt(activeFlag.roles, SECTION_ROLE.recovery)}>
+            <ListRow key="dilation" icon="repeat" title={hubRowTitle('dilation')} href="/health/dilation" />
+          </ListCard>
+        </div>
+      {/if}
 
       <!-- The procedure's own facts, edited where they stand. They used to
            live in a sheet behind a pencil on the index card. Last, because
@@ -852,6 +876,7 @@
 <DiscardSheet guard={detail.guard} />
 
 <style>
+  .dilation-link { padding-top: var(--space-6); }
   .consult-actions {
     display: flex;
     flex-wrap: wrap;

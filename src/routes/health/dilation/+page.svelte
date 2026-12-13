@@ -37,7 +37,7 @@
   import { currentDay } from '$lib/stores/today.svelte';
   import { dilationEligible, expectedSessionDays, sessionSlots, sessionsExpectedOn, sessionsPerDay, stageOn, stagesFromInput } from '$lib/data/taperSchedule';
   import type { TaperSession, TaperStage } from '$lib/data/types';
-  import { crossfade, disclose, resize } from '$lib/motion/reveal';
+  import { crossfade, disclose, discloseSoft, resize } from '$lib/motion/reveal';
   import { fadeOnly, motionDuration } from '$lib/motion/tokens';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
@@ -531,6 +531,19 @@
             fadeSwap
             onclick={openScheduleEditor}
           />
+          <!-- Beside the schedule row, so a schedule that comes to follow a procedure, or stops,
+               opens or closes its own height rather than cutting. -->
+          {#if followedProcedure}
+            <div class="rows-divide" transition:discloseSoft>
+              <ListRow
+                key="dilation-procedure"
+                data-dilation-procedure-link
+                icon="clipboard"
+                title={m.dilation_procedure_label()}
+                href={`/health/surgery/${followedProcedure.id}`}
+              />
+            </div>
+          {/if}
         </ListCard>
       </div>
 

@@ -50,6 +50,7 @@
   import Segmented from '$lib/components/Segmented.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
   import VoiceBenchmarkFlow from '$lib/components/VoiceBenchmarkFlow.svelte';
+  import VoiceBenchmarkNoteSheet from '$lib/components/VoiceBenchmarkNoteSheet.svelte';
   import VoiceComfortBand from '$lib/components/VoiceComfortBand.svelte';
   import VoiceMetricSection from '$lib/components/VoiceMetricSection.svelte';
   import VoiceOwnSeries from '$lib/components/VoiceOwnSeries.svelte';
@@ -69,7 +70,7 @@
   import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
   import SaveBar from '$lib/components/SaveBar.svelte';
   import { roleAttrs } from '$lib/components/kit/role';
-  import { collapse, disclose } from '$lib/motion/reveal';
+  import { collapse, crossfade, disclose, discloseOrFade } from '$lib/motion/reveal';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
 
@@ -171,6 +172,7 @@
   let selected = $state<string[]>([]);
   let comparing = $state(false);
   let deleteTarget = $state<string | null>(null);
+  let noteSheet = $state<ReturnType<typeof VoiceBenchmarkNoteSheet> | undefined>();
 
   let orderedSelected = $derived(orderAnchorsByJourney(selected, anchors));
   let pair = $derived(toComparePair(selected, anchors));
@@ -312,6 +314,18 @@
     }
   }
 
+  /* A note's words crossfade when they change, the new ones fading in over the old, so an
+     edit never swaps them in a single frame. The leaving words come out of flow at the
+     start of their slot (as ListRow does for a subtitle). */
+  const noteIn = (node: Element) => crossfade(node, undefined, { direction: 'in' });
+  const noteOut = (node: Element) => {
+    const transition = crossfade(node);
+    const style = (node as HTMLElement).style;
+    style.top = '0';
+    style.left = '0';
+    return transition;
+  };
+
   const removing = deleter();
   async function confirmDeleteBenchmark() {
     const target = deleteTarget;
@@ -332,6 +346,10 @@
     return value > 0 ? `+${fixed}` : `-${fixed}`;
   }
 </script>
+
+{#snippet noteText(note: string)}
+  {#key note}<span class="vc-note-words" in:noteIn out:noteOut>{note}</span>{/key}
+{/snippet}
 
 <div class="screen">
   {#if comparing && pair}
@@ -376,6 +394,14 @@
             <button class="icon-btn" disabled={!side.canNext}
               aria-label={m.vc_later()} onclick={() => step(side.which, 1)}><Icon name="chevronRight" size={18} /></button>
           </div>
+          <button type="button" class="vc-note-open press" data-benchmark-note={side.which}
+            aria-label={m.vc_note_edit_aria({ date: fmtDay(benchmark.epochDay, { day: 'numeric', month: 'long', year: 'numeric' }) })}
+            onclick={() => noteSheet?.edit(benchmark)}>
+            {#if benchmark.note}
+              <span class="vc-note-text" transition:discloseOrFade>{@render noteText(benchmark.note)}</span>
+            {/if}
+            <Icon name="pencil" size={16} />
+          </button>
         </div>
       {/each}
     </div>
@@ -540,10 +566,22 @@
                   <span class="vc-row-pitch" data-voice-row-pitch>{m.vb_hz({ value: String(Math.round(b.f0MedianHz)) })}</span>
                   <span class="kit-row-text">
                     <span class="kit-row-title">{fmtDay(b.epochDay, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                    {#if b.note}
+                      <span class="kit-row-sub vc-row-note" data-benchmark-row-note transition:discloseOrFade>{@render noteText(b.note)}</span>
+                    {/if}
                   </span>
                   <span class="kit-row-trail">
                     {#if orderedSelected.includes(b.id)}<Icon name="check" size={20} />{/if}
                   </span>
+                </button>
+                <button
+                  type="button"
+                  class="kit-row-act press"
+                  data-edit-benchmark-note={b.id}
+                  aria-label={m.vc_note_edit_aria({ date: fmtDay(b.epochDay, { day: 'numeric', month: 'long', year: 'numeric' }) })}
+                  onclick={() => noteSheet?.edit(b)}
+                >
+                  <Icon name="pencil" size={18} />
                 </button>
                 <button
                   type="button"
@@ -599,6 +637,8 @@
     {/each}
     <p class="muted small" data-metrics-reviewed>{m.roadmap_reviewed_on({ date: metricsReviewedOn })}</p>
   </Sheet>
+
+  <VoiceBenchmarkNoteSheet bind:this={noteSheet} />
 
   <ConfirmDeleteSheet
     open={deleteTarget !== null}
@@ -661,6 +701,44 @@
     align-items: center;
     gap: var(--space-1);
   }
+
+  /* A note is context for a take, not a heading: muted, small and capped, in the row on one
+     line and beside each side of a comparison on two. */
+  .vc-row-note {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* As wide as its words, not the column, so the press scale does not walk a full-width
+     edge inward (DIRECTION's press paragraph). */
+  .vc-note-open {
+    display: inline-flex;
+    align-items: center;
+    max-inline-size: 100%;
+    gap: var(--space-2);
+    min-height: var(--touch-target);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-2);
+    font: inherit;
+    font-size: var(--text-sm);
+    text-align: start;
+    cursor: pointer;
+  }
+  .vc-note-open > :global(svg) { flex: none; }
+  .vc-note-text {
+    position: relative;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+  .vc-note-words { display: block; }
+  .vc-row-note .vc-note-words { overflow: hidden; text-overflow: ellipsis; }
 
   .vc-take {
     display: flex;
