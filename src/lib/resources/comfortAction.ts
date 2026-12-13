@@ -113,12 +113,19 @@ function emailIn(entry: string): string | null {
   return null;
 }
 
+/* The person's own address, as a link the phone's browser opens. The app never requests
+   it. The build scanner (scripts/scan-build-urls.mjs) allows this one template only as the
+   other branch of this exact scheme test, so keep both in this shape. */
+function webHref(found: string): string {
+  return /^https?:/i.test(found) ? found : `https://${found}`;
+}
+
 function addressIn(entry: string): string | null {
   const full = SCHEME_OR_WWW.exec(entry);
   SCHEME_OR_WWW.lastIndex = 0;
   if (full) {
     const found = trimEnd(full[0]);
-    return /^https?:/i.test(found) ? found : `https://${found}`;
+    return webHref(found);
   }
   for (const match of entry.matchAll(BARE_DOMAIN)) {
     const start = match.index;
@@ -131,7 +138,7 @@ function addressIn(entry: string): string | null {
     const labels = match[1].split('.');
     const registrable = labels[labels.length - 2];
     if (/^\d+$/.test(registrable) && registrable.length < 4) continue;
-    return `https://${trimEnd(match[1] + (match[2] ?? ''))}`;
+    return webHref(trimEnd(match[1] + (match[2] ?? '')));
   }
   return null;
 }

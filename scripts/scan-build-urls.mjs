@@ -139,6 +139,15 @@ export const ALLOWED_URLS = new Set([
 const WWW_LINK_TEMPLATE = /^http:\/\/\$\{[A-Za-z_$][\w$]*\}$/;
 const WWW_LINK_CONTEXT = /startsWith\("www\."\)/;
 
+/** A `https://${name}` template that turns an address a person typed on their
+    comfort list into a link the phone's browser opens (webHref in
+    src/lib/resources/comfortAction.ts). The app never requests it. Allowed
+    only as the other branch of a test that the same name does not already
+    start with http or https, the shape webHref bundles to. */
+const COMFORT_LINK_TEMPLATE = /^https:\/\/\$\{([A-Za-z_$][\w$]*)\}$/;
+/** @param {string} name */
+const COMFORT_LINK_CONTEXT = (name) => new RegExp(`/\\^https\\?:/i\\.test\\(${name.replace(/\$/g, '\\$')}\\)\\?${name.replace(/\$/g, '\\$')}:\`$`);
+
 /** A scheme with its address, or a protocol-relative `//host` right after a
     quote, backtick or opening bracket. An address ends at whitespace, a
     quote, a backtick, a backslash, an angle bracket or `)`. */
@@ -166,6 +175,8 @@ function allowed(url, before) {
   if (ALLOWED_URLS.has(url)) return true;
   if (ALLOWED_PREFIXES.some(([prefix]) => url.startsWith(prefix) && (prefix.endsWith('/') || /^[/?#]?$/.test(url.slice(prefix.length, prefix.length + 1))))) return true;
   if (WWW_LINK_TEMPLATE.test(url)) return WWW_LINK_CONTEXT.test(before.slice(-160));
+  const comfort = COMFORT_LINK_TEMPLATE.exec(url);
+  if (comfort && COMFORT_LINK_CONTEXT(comfort[1]).test(before)) return true;
   const host = /^(?:[a-z]+:)?\/\/([^/?#:]*)/i.exec(url)?.[1].toLowerCase() ?? '';
   return url.startsWith('http') && ALLOWED_HOSTS.has(host);
 }
