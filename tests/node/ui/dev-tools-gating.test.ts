@@ -55,3 +55,13 @@ test('the preset select, the clock form and the route form sit inside a developm
     assert.ok(blocks.some(([start, end]) => start < at && at < end), `${marker} is outside the development-only block`);
   }
 });
+
+test('the built-bundle greps look for strings the development tools really contain', () => {
+  const needles = ['Clock offset (days)', 'engender-dev-clock-days', 'Locked (PIN 1234)', 'Journal state', '/any/route'];
+  const source = sourceFiles('src').map(read).join('\n');
+  for (const needle of needles) {
+    assert.ok(source.includes(needle), `${needle} is no longer in the source`);
+    assert.ok(read('tests/browser-tier/verify-build.mjs').includes(`'${needle}'`), `verify-build.mjs does not grep for ${needle}`);
+    assert.ok(read('tests/guards/public-demo-check.mjs').includes(`'${needle}'`), `public-demo-check.mjs does not grep for ${needle}`);
+  }
+});
