@@ -56,23 +56,37 @@ export async function deliverFile(file: {
 /** The same hand-off for something already whole in memory: collage and timelapse come off
     a canvas as a Blob, and this is what keeps them on the one share path rather than
     growing a second one. */
-export async function deliverBlob(fileName: string, blob: Blob): Promise<Delivery> {
+export function deliverBlob(fileName: string, blob: Blob): Promise<Delivery> {
+  return deliverBlobs([{ fileName, blob }]);
+}
+
+/** Several whole files in one hand-off: a single share sheet where the browser takes
+    several files, one save per file on Android. Cancelling after some files have left
+    still reports what left. */
+export async function deliverBlobs(files: { fileName: string; blob: Blob }[]): Promise<Delivery> {
   if (isNative()) {
-    return (await import('./native-file-delivery')).deliverNativeFile({
-      fileName,
-      type: blob.type,
-      body: (async function* () {
-        for (let at = 0; at < blob.size; at += 1024 * 1024) {
-          yield new Uint8Array(await blob.slice(at, at + 1024 * 1024).arrayBuffer());
-        }
-      })()
-    });
+    const { deliverNativeFile } = await import('./native-file-delivery');
+    let delivered = false;
+    for (const { fileName, blob } of files) {
+      const result = await deliverNativeFile({
+        fileName,
+        type: blob.type,
+        body: (async function* () {
+          for (let at = 0; at < blob.size; at += 1024 * 1024) {
+            yield new Uint8Array(await blob.slice(at, at + 1024 * 1024).arrayBuffer());
+          }
+        })()
+      });
+      if (result === 'cancelled') break;
+      delivered = true;
+    }
+    return delivered ? 'downloaded' : 'cancelled';
   }
   const sharing = navigator as Navigator & Sharing;
-  const shared = new File([blob], fileName, { type: blob.type });
-  if (sharing.canShare?.({ files: [shared] }) && sharing.share) {
+  const shared = files.map(({ fileName, blob }) => new File([blob], fileName, { type: blob.type }));
+  if (sharing.canShare?.({ files: shared }) && sharing.share) {
     try {
-      await sharing.share({ files: [shared], title: fileName });
+      await sharing.share({ files: shared, title: shared.length === 1 ? shared[0].name : undefined });
       return 'shared';
     } catch (error) {
       // The one error worth reading: the user closed the sheet. Anything
@@ -82,11 +96,13 @@ export async function deliverBlob(fileName: string, blob: Blob): Promise<Deliver
     }
   }
 
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  URL.revokeObjectURL(url);
+  for (const { fileName, blob } of files) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
   return 'downloaded';
 }

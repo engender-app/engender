@@ -256,6 +256,10 @@ export interface PreferenceValues {
       a choice about what this installation's screen currently shows, not
       something the journal itself remembers. */
   adherenceRegimenPick: string | null;
+  /** Which country's list Resources was last left on, `'pl'` or `'int'`. Null until the
+      person picks one, and Resources then opens on the list that matches the app's language.
+      Device-local: it describes how this installation was used, not the journal. */
+  resourcesRegion: 'pl' | 'int' | null;
   /** Ordered Home pins use hub row keys, resolved by `pinnedRows.ts`.
       An empty list means no pins. Null resolves defaults from
       `onboardingAreas` or the legacy default set. Resolve defaults
@@ -349,6 +353,7 @@ export const PREFERENCE_DEFAULTS: PreferenceValues = {
   whatChangedAnnouncedVersion: null,
   clinicianSummaryDrugExcluded: {},
   adherenceRegimenPick: null,
+  resourcesRegion: null,
   pinnedRows: null,
   onboardingAreas: null,
   acknowledgements: { snoozes: {}, readLetterIds: [], greetedLetterIds: [], hasEntries: null },
@@ -432,6 +437,7 @@ export const DEVICE_LOCAL_KEYS = [
   'whatChangedAnnouncedVersion',
   'clinicianSummaryDrugExcluded',
   'adherenceRegimenPick',
+  'resourcesRegion',
   'layoutReserves'
 ] as const satisfies readonly PreferenceKey[];
 

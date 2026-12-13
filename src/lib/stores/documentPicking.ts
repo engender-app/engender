@@ -15,13 +15,19 @@ import {
   type DocumentFile,
   type DocumentRefusalKind
 } from '../data/documents/accept';
-import { androidPickedBytes, documentPicker, PickDeferredError } from '../data/photos/picker';
+import { androidPickedBytes, CameraDeniedError, cameraPhotoPicker, documentPicker, PickDeferredError } from '../data/photos/picker';
+import { PhotoTooLargeError } from '../data/photos/limits';
 import { claimPending, holdPending, type ClaimBy } from './pendingPick';
 import { isSessionLocked } from './lock.svelte';
 import { UnsupportedImageError } from '../data/photos/normalize';
 import { toast } from './toasts.svelte';
 
 const picker = documentPicker({ deferIf: isSessionLocked });
+/* A paper page, photographed: the same camera as photos and the lab photo import
+   (cameraPhotoPicker), one shot at a time, so it is still one file for ADR-0065. */
+const camera = cameraPhotoPicker({ deferIf: isSessionLocked });
+
+export type DocumentSource = 'file' | 'camera';
 
 /** DocumentRefusedError's own messages, by kind - shared by both catch
     blocks below, which reach a DocumentRefusedError by two different
@@ -39,11 +45,13 @@ function toastDocumentRefusal(kind: DocumentRefusalKind): void {
 /** Whatever the user chose, accepted and ready to store - or null if they
     backed out or the file was refused, both reported the same way
     pickPhotos() reports them: a toast naming what happened, nothing
-    thrown past this point. */
-export async function pickDocument(claimBy?: ClaimBy): Promise<DocumentFile | null> {
+    thrown past this point. `source` is the file dialog or the camera; either yields one
+    file's bytes. */
+export async function pickDocument(claimBy?: ClaimBy, source: DocumentSource = 'file'): Promise<DocumentFile | null> {
+  const chosen = source === 'camera' ? camera : picker;
   let files: Uint8Array[];
   try {
-    files = await picker.pick();
+    files = await chosen.pick();
   } catch (error) {
     if (error instanceof PickDeferredError) {
       // The screen that asked is gone: keep the token for the unlock, or say it cannot be kept.
@@ -51,6 +59,10 @@ export async function pickDocument(claimBy?: ClaimBy): Promise<DocumentFile | nu
       else toast(m.picked_while_locked_lost());
     } else if (error instanceof DocumentRefusedError) {
       toastDocumentRefusal(error.kind);
+    } else if (error instanceof PhotoTooLargeError) {
+      toastDocumentRefusal('too-large');
+    } else if (error instanceof CameraDeniedError) {
+      toast(m.photo_camera_denied());
     } else {
       console.error('the document picker failed', error);
       toast(m.picker_failed());
@@ -63,7 +75,7 @@ export async function pickDocument(claimBy?: ClaimBy): Promise<DocumentFile | nu
   const document = await acceptPickedDocument(bytes);
   try {
     // The lock can land while the file was being accepted: it goes back to native for the unlock.
-    await picker.recheck?.();
+    await chosen.recheck?.();
   } catch (error) {
     if (!(error instanceof PickDeferredError)) throw error;
     if (claimBy) holdPending(claimBy, location.pathname, error.tokens);
