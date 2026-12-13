@@ -39,7 +39,7 @@
   import ChartEmpty from './ChartEmpty.svelte';
   import { annotationLine, annotationReadout } from './chartAnnotation';
   import { wipe } from '$lib/motion/reveal';
-  import { EASE_OUT, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { EASE_OUT, crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
 
   let {
     points,
@@ -53,7 +53,9 @@
     annotations = [],
     name,
     overlay,
-    highlight
+    highlight,
+    onOpen,
+    openLabel
   }: {
     /** Already bucketed to the grain the caller chose. */
     points: SeriesPoint[];
@@ -128,6 +130,13 @@
       at: boolean[];
       role: Role;
     };
+    /** Where a position leads. A tap or click on the plot, and Enter on a focused one, call
+        this with the position's index. Without it the plot is only read, as before. */
+    onOpen?: (index: number) => void;
+    /** What opening a position does, in words: the line the readout ends on and what a screen
+        reader hears with the value. Null for a position that leads nowhere, which a tap then
+        leaves alone. */
+    openLabel?: (index: number) => string | null;
   } = $props();
 
   /* An overlay whose values do not line up with the positions they are
@@ -329,6 +338,15 @@
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
   });
+  /* The range's two dates swap on the marks' clock: --dur-slow, or --dur-crossfade when motion
+     is reduced. The leaving one is taken out of flow by crossfade(), so the new one never waits
+     for it to finish. */
+  const endDuration = () => (isReducedMotion() ? crossfadeDuration() : motionDuration('--dur-slow'));
+  const endIn = (_node: Element) => fadeOnly(endDuration());
+  const endOut = (node: Element) => ({
+    ...crossfade(node, undefined, { direction: 'out' }),
+    duration: endDuration()
+  });
   /* What the pointer is on, and what to write beside it. A hover names one
      mark where the scrub names a whole bucket, which is the difference
      between pointing at a thing and reading a position - so this is its own
@@ -381,11 +399,73 @@
   /* Named rather than written inline. An arrow in an attribute is also an
      arrow to anything reading this markup with a regex, and
      tests/node/ui/kit-surfaces.test.ts strips tags with one. */
-  const scrubTo = (event: PointerEvent) => (scrub = nearest(event));
+  /* A press that ends where it began is a tap, and a tap on a position that leads somewhere
+     goes there. A drag across the plot reads it and goes nowhere. */
+  const TAP_SLOP = 10;
+  let pressedAt: { x: number; y: number } | null = null;
+  const scrubTo = (event: PointerEvent) => {
+    pressedAt = { x: event.clientX, y: event.clientY };
+    scrub = nearest(event);
+  };
   const scrubIfHeld = (event: PointerEvent) => {
     if (scrub !== null || event.pointerType === 'mouse') scrub = nearest(event);
   };
-  const clearScrub = () => (scrub = null);
+  const releaseScrub = (event: PointerEvent) => {
+    const start = pressedAt;
+    pressedAt = null;
+    const index = scrub;
+    scrub = null;
+    if (!start || index === null || !onOpen || openLabel?.(index) == null) return;
+    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) <= TAP_SLOP) onOpen(index);
+  };
+  const clearScrub = () => {
+    pressedAt = null;
+    scrub = null;
+  };
+
+  /* Without a pointer: the plot is one stop, a slider along its positions. Left and right step
+     to the next position that has a reading, Home and End go to the ends, Enter opens. */
+  const hasReading = (index: number) => points[index]?.y != null;
+  function stepTo(from: number, direction: 1 | -1) {
+    for (let i = from + direction; i >= 0 && i < points.length; i += direction) if (hasReading(i)) return i;
+    return from;
+  }
+  const lastReading = () => stepTo(points.length, -1);
+  function keyScrub(event: KeyboardEvent) {
+    if (!onOpen) return;
+    const at = scrub ?? lastReading();
+    let next: number | null = null;
+    if (event.key === 'ArrowRight') next = stepTo(at, 1);
+    else if (event.key === 'ArrowLeft') next = stepTo(at, -1);
+    else if (event.key === 'Home') next = stepTo(-1, 1);
+    else if (event.key === 'End') next = lastReading();
+    else if (event.key === 'Enter' && scrub !== null && openLabel?.(scrub) != null) {
+      event.preventDefault();
+      onOpen(scrub);
+      return;
+    }
+    if (next === null) return;
+    event.preventDefault();
+    scrub = next;
+  }
+  const focusScrub = () => {
+    if (onOpen && scrub === null) scrub = lastReading();
+  };
+  const blurScrub = () => {
+    if (pressedAt === null) scrub = null;
+  };
+  /* What a screen reader is told at the position: the value, which position, and where opening goes. */
+  let spoken = $derived(
+    scrub !== null && points[scrub]?.y != null
+      ? [
+          formatValue(points[scrub].y as number),
+          scrubLabel?.(points[scrub], scrub),
+          openLabel?.(scrub)
+        ]
+          .filter(Boolean)
+          .join(', ')
+      : undefined
+  );
 
   function nearest(event: PointerEvent) {
     const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
@@ -405,21 +485,33 @@
        the <svg> inside carries the same name for the tree that ignores the
        wrapper. There is nothing here to tab to, which is why the exact
        numbers also live in a list the screen offers separately. -->
+  <!-- A plot that opens somewhere is a slider along its positions, which is the interactive role
+       the tab stop needs. -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div
     class="kit-area"
     class:has-overlay={overlaid}
+    class:is-opening={onOpen !== undefined}
     data-chart="area"
-    role="img"
+    role={onOpen ? 'slider' : 'img'}
+    tabindex={onOpen ? 0 : undefined}
     aria-label={ariaLabel}
+    aria-valuemin={onOpen ? 0 : undefined}
+    aria-valuemax={onOpen ? Math.max(points.length - 1, 0) : undefined}
+    aria-valuenow={onOpen ? (scrub ?? lastReading()) : undefined}
+    aria-valuetext={onOpen ? (spoken ?? ariaLabel) : undefined}
     style:--role-2={overlay?.role?.paired}
     style:--role-2-edge-in={overlay?.role?.pairedEdge}
     style:--highlight={highlight?.role.mark}
     in:wipe={{ authored: true }}
     onpointerdown={scrubTo}
     onpointermove={scrubIfHeld}
-    onpointerup={clearScrub}
+    onpointerup={releaseScrub}
     onpointercancel={clearScrub}
     onpointerleave={clearScrub}
+    onkeydown={keyScrub}
+    onfocus={focusScrub}
+    onblur={blurScrub}
   >
     <!-- The value gutter. No gridlines, no legend, no tick marks: the ends
          of the scale and its middle, and the marks carry the rest.
@@ -665,6 +757,9 @@
           {#if atAnnotations.rest}
             <span class="kit-area-readout-annotation">{restLabel}</span>
           {/if}
+          {#if scrub !== null && openLabel?.(scrub)}
+            <span class="kit-area-readout-open" data-chart-open>{openLabel(scrub)}</span>
+          {/if}
         </output>
       {/if}
     </div>
@@ -692,9 +787,12 @@
   {/if}
 
   {#if from || to}
+    <!-- The two dates change when the stretch does, and they change with the marks: the old one
+         fades out where it stood as the new one fades in over it, on the marks' own clock
+         (a crossfade over --dur-crossfade under reduced motion). -->
     <div class="kit-area-range" aria-hidden="true">
-      <span>{from ?? ''}</span>
-      <span>{to ?? ''}</span>
+      <span class="kit-area-end">{#key from}<span in:endIn out:endOut>{from ?? ''}</span>{/key}</span>
+      <span class="kit-area-end is-last">{#key to}<span in:endIn out:endOut>{to ?? ''}</span>{/key}</span>
     </div>
   {/if}
 
@@ -720,6 +818,31 @@
 {/if}
 
 <style>
+  /* One end of the range. The date leaving and the date arriving share its one cell, so the
+     swap is a crossfade in place and the row never changes height or shifts the other end. */
+  .kit-area-end {
+    display: grid;
+    justify-items: start;
+  }
+
+  .kit-area-end.is-last {
+    justify-items: end;
+  }
+
+  .kit-area-end > :global(*) {
+    grid-area: 1 / 1;
+  }
+
+  /* What a tap or Enter does at the position, the readout's last line. */
+  .kit-area-readout-open {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+  }
+
   /* The casing under each line: the same path a pixel wider each side, in the line's edge.
      It is transparent wherever the stripe clears 3:1 against the plot by itself, so only
      the lines that could not be found get a boundary, and the line on top stays the flag's

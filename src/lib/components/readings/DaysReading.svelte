@@ -3,8 +3,15 @@
      Leave it out below the entry floor or when no day
      in the span has a mood. Look back already explains sparse spans. */
   import { m } from '$lib/paraglide/messages';
-  import { liveList } from '$lib/data/live/journal.svelte';
+  import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
   import { moodDistribution } from '$lib/data/statsCharts';
+  import type { Entry } from '$lib/data/types';
+  import { moodStep } from '$lib/data/metricRange';
+  import { todayEpochDay } from '$lib/data/epochDay';
+  import { spanLabel } from '$lib/data/spanLabel';
+  import { entryDayGroups } from '$lib/data/recentEntries';
+  import EntryDays from '$lib/components/EntryDays.svelte';
+  import Sheet from '$lib/components/Sheet.svelte';
   import { moodName } from '$lib/data/vocabulary/labels';
   import type { Span } from '$lib/data/lookBackSpan';
   import ChartCard from '$lib/components/kit/ChartCard.svelte';
@@ -21,6 +28,37 @@
   let moodSteps = $derived(distribution.map((step) => ({ ...step, name: moodName(step.step) })));
   let anyDays = $derived(distribution.some((step) => step.count > 0));
 
+  /* A segment opens the entries behind it, in a sheet over the door: the entries on the days in
+     the stretch whose mood landed at that step (moodDistribution's own rounding), the twenty
+     most recent as the tag sheet shows. The sheet opens once they are read, so it rises with its
+     list in it and does not grow in one frame when they arrive; a closing sheet keeps its
+     heading and list until it has left. */
+  const SHEET_ENTRIES = 20;
+  let wantedStep = $state<number | null>(null);
+  let sheetOpen = $state(false);
+  let shownStep = $state(3);
+  let shownEntries = $state<Entry[]>([]);
+  let entriesQuery = liveQuery(async (j) => {
+    const step = wantedStep;
+    if (step === null) return { step, rows: [] as Entry[] };
+    const days = new Set(moodQuery.rows.filter((day) => moodStep(day.value) === step).map((day) => day.day));
+    return { step, rows: (await j.entries.entriesBetween(from, to)).filter((entry) => days.has(entry.epochDay)) };
+  });
+  $effect(() => {
+    const answer = entriesQuery.value;
+    if (wantedStep !== null && answer?.step === wantedStep) {
+      shownStep = wantedStep;
+      shownEntries = answer.rows;
+      sheetOpen = true;
+    }
+  });
+  const closeSheet = () => {
+    sheetOpen = false;
+    wantedStep = null;
+  };
+  let sheetEntries = $derived(shownEntries.slice(0, SHEET_ENTRIES));
+  let sheetCapped = $derived(shownEntries.length > SHEET_ENTRIES);
+
   /* Whether there is a card is settled once the mood read answers
      (ReadGroup), so it arrives with the tiles under it, never after. */
   joinReadGroup(() => !moodQuery.loading);
@@ -32,6 +70,21 @@
       steps={moodSteps}
       countShort={(n) => m.strip_days_short({ n })}
       countFull={(n) => m.n_days({ count: n })}
+      pickLabel={m.strip_open()}
+      onPick={(step) => (wantedStep = step)}
     />
   </ChartCard>
+  <Sheet open={sheetOpen} title={moodName(shownStep)} onClose={closeSheet}>
+    <h3>{moodName(shownStep)}</h3>
+    <p class="reading-note" data-mood-sheet-range>{spanLabel(span, todayEpochDay())}</p>
+    {#if sheetCapped}
+      <p class="reading-note">{m.insight_sheet_capped({ shown: String(SHEET_ENTRIES) })}</p>
+    {/if}
+    <div data-mood-sheet>
+      <EntryDays groups={entryDayGroups(sheetEntries)} />
+    </div>
+    <button class="btn btn-ghost" onclick={closeSheet}>
+      <span>{m.done()}</span>
+    </button>
+  </Sheet>
 {/if}

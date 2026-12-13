@@ -2163,6 +2163,12 @@ a.kit-notice-body {
   font-variant-numeric: tabular-nums;
 }
 
+/* A plot that leads somewhere says so with the cursor. It is one stop for the keyboard and
+   takes the app's own focus ring. */
+.kit-area.is-opening {
+  cursor: pointer;
+}
+
 /* Use a full-width single-hue bar with its name and value above it.
    The largest value gets the undiluted stripe. */
 .kit-bars {
