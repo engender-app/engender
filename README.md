@@ -107,6 +107,10 @@ that add neighbouring strings don't conflict:
 git config merge.catalogue.driver "node scripts/merge-catalogue.mjs %O %A %B %P"
 ```
 
+`npm run doctor` reports what is missing on your machine (Node, the merge
+driver, the WebAssembly build, Chromium, the screenshot tools) and how to fix
+it. Every npm script is listed in [`scripts/README.md`](scripts/README.md).
+
 Build before running the type checker or tests, because the build generates
 files they read:
 
@@ -115,6 +119,11 @@ npm run build
 npm run check
 npm test
 ```
+
+`npm run verify` runs the screenshots freshness check and the same checks as
+CI's node job, with the build first. `npm run verify -- --only copy` runs one
+of them by name, without the build or any other check it depends on; a wrong
+name prints the list.
 
 To build a debug APK, install JDK 21 and the Android SDK, set `ANDROID_HOME`
 to the SDK directory, and copy the web build into the Android project first:
