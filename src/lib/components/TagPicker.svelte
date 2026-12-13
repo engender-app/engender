@@ -41,7 +41,7 @@
   let open = $state<string | null>(null);
   let switching = $state(false);
 
-  /* Find or add (ticket 07). The field takes the first heading line's place; typing narrows
+  /* Find or add. The field takes the first heading line's place; typing narrows
      every group, and a name no shown tag carries can be added in place. */
   let finding = $state(false);
   let query = $state('');

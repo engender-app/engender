@@ -67,7 +67,12 @@ const SHEETS = [
          rail's first and last segment rules count through - so they sit beside those rules
          in kit.css, where the cascade between them is read in one place. */
       'is-gutter',
-      'kit-entry-row'
+      'kit-entry-row',
+      /* DayEntry's margin-note block. kit.css names it only as the sibling that zeroes an
+         entry body's bottom step, in the same group as the rail's last-entry rules and
+         before the `.kit-entry-row:not(:last-child)` rule that restores it; a scoped copy
+         in DayEntry would outrank that rule on specificity alone. */
+      'kit-entry-annotations'
     ])
   },
   {
