@@ -153,7 +153,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       ...results.map((row) => `| ${row.name} | ${row.outcome} | ${(row.durationMs / 1000).toFixed(2)} | ${row.buildFailed ? (args.includes('--blocked') ? 'job setup failed; guard did not run' : 'build failed; guard did not run') : row.attempts.map((attempt) => `attempt ${attempt.attempt}: exit ${attempt.code}, ${(attempt.durationMs / 1000).toFixed(2)}s`).join('; ')} |`)
     ]);
     for (const row of results.filter((row) => !row.passed)) {
-      const guard = guards.find((candidate) => candidate.name === row.name);
+      const guard = guards.find((/** @type {Guard} */ candidate) => candidate.name === row.name);
       if (guard) writeSummary(['', `Run ${row.name} locally: \`${guardReproCommand(guard)}\``]);
     }
     for (const row of results) {

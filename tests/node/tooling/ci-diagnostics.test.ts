@@ -21,7 +21,7 @@ describe('repro commands', () => {
 });
 
 describe('failure screenshots', () => {
-  const page = () => ({ screenshot: vi.fn(async () => {}) });
+  const page = () => ({ screenshot: vi.fn(async (_options: { path: string }) => {}) });
   const browserOf = (pages: unknown[]) => ({ contexts: () => [{ pages: () => pages }], close: vi.fn(async () => {}) });
 
   it('does nothing without a directory', () => {
