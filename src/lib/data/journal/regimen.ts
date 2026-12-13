@@ -66,7 +66,9 @@ ending an episode with no reason chosen stays valid. */
       times. The two meet with no gap or overlap, so the chosen day must come after the old
       episode's first day and be no later than today. An episode with an end day, an unknown
       one or a hidden one throws and writes nothing.
-      Returns the new episode's id. Pauses stay with the episode they were made on. */
+      Doses the old schedule auto-logged on or after the chosen day keep their amount and move
+      to the new episode's slots. Returns the new episode's id. Pauses stay with the episode
+      they were made on. */
   changeDose(input: DoseChangeInput): Promise<string>;
   /** Puts an episode away, or brings it back. Hiding an unknown id throws. */
   setEpisodeHidden(id: string, hidden: boolean): Promise<void>;
@@ -253,6 +255,13 @@ export function makeRegimenArea(driver: SqliteDriver): RegimenArea {
         );
         const id = await insertEpisode(driver, episode);
         await carrySchedule(driver, { uuid: old.uuid, dose: old.dose, doseUnit: old.dose_unit }, id, episode);
+        /* Doses the old schedule already auto-logged from the chosen day on keep the amount they
+           were logged at; only their slot moves to the new episode, so its schedule sees those
+           days as filled and writes no second dose. */
+        await driver.run(
+          'UPDATE dose_event SET auto_log_episode_uuid = ? WHERE auto_log_episode_uuid = ? AND auto_log_epoch_day >= ?',
+          [id, old.uuid, day]
+        );
         await syncDoseReminders(driver, todayEpochDay());
         return id;
       });

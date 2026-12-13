@@ -202,3 +202,59 @@ test('a drug whose dose changed keeps its lane where the course began', async ()
   const care = await readCare(journal, today);
   assert.deepEqual(care.lanes.map((lane) => lane.episode.drug), ['estradiol', 'progesterone']);
 });
+
+test('a backdated change keeps doses already auto-logged and writes no second dose for those days', async () => {
+  const { journal } = await journalWithBuiltIns();
+  const words = [{ value: 'im' as const, label: 'im' }];
+  const oldId = await journal.regimen.upsertEpisode({
+    drug: 'estradiol', ester: null, dose: 4, doseUnit: 'mg', route: 'im', interval: 'daily',
+    startEpochDay: today - 30, endEpochDay: null, endReason: null
+  });
+  await journal.doses.upsertSchedule({
+    episodeId: oldId, recurrence: { kind: 'everyNDays', everyNDays: 1 }, dosesPerDay: 1,
+    doseAmounts: [{ dose: 4, doseUnit: 'mg' }], autoLogFromEpochDay: today - 10
+  });
+  assert.equal(await journal.doses.autoLogDueDoses(today, words), 10);
+
+  const newId = await journal.regimen.changeDose({
+    fromEpisodeId: oldId,
+    episode: {
+      drug: 'estradiol', ester: null, dose: 6, doseUnit: 'mg', route: 'im', interval: 'daily',
+      startEpochDay: today - 3, endEpochDay: null, endReason: null
+    }
+  });
+  assert.equal(await journal.doses.autoLogDueDoses(today, words), 0, 'every past day already has its dose');
+
+  const doses = await journal.doses.getDoses(today - 10, today);
+  const perDay = new Map<number, number[]>();
+  for (const dose of doses) {
+    const day = Math.floor((dose.timestamp - startOfDayTimestamp(today - 10)) / 86_400_000) + today - 10;
+    perDay.set(day, [...(perDay.get(day) ?? []), dose.dose]);
+  }
+  for (const [day, amounts] of perDay) assert.deepEqual(amounts, [4], `day ${day - today}: one dose, at the amount it was logged at`);
+  assert.equal(perDay.size, 10);
+  // From here on the new episode's schedule writes at the new dose.
+  assert.equal(await journal.doses.autoLogDueDoses(today + 1, words), 1);
+  const [tomorrow] = (await journal.doses.getDoses(today, today)).filter((d) => d.autoLogSlot?.episodeId === newId);
+  assert.equal(tomorrow.dose, 6);
+});
+
+test('undoing a backdated change gives the auto-logged doses back to the old episode', async () => {
+  const driver = await migratedDb();
+  const files = fakeFileStore();
+  const journal = openJournal(driver, files);
+  const words = [{ value: 'im' as const, label: 'im' }];
+  const oldId = await journal.regimen.upsertEpisode({
+    drug: 'estradiol', ester: null, dose: 4, doseUnit: 'mg', route: 'im', interval: 'daily',
+    startEpochDay: today - 30, endEpochDay: null, endReason: null
+  });
+  await journal.doses.upsertSchedule({
+    episodeId: oldId, recurrence: { kind: 'everyNDays', everyNDays: 1 }, dosesPerDay: 1,
+    doseAmounts: [{ dose: 4, doseUnit: 'mg' }], autoLogFromEpochDay: today - 5
+  });
+  await journal.doses.autoLogDueDoses(today, words);
+  const before = await journal.doses.getDoses(today - 5, today);
+  const deletion = await captureDelete(driver, files, openJournal, (j) => change(j, oldId, today - 3));
+  await deletion.undo();
+  assert.deepEqual(await journal.doses.getDoses(today - 5, today), before);
+});
