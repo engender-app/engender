@@ -68,7 +68,10 @@ const SHAPE: Record<ChartAnnotationKind, 'point' | 'span'> = {
 export type ChartAnnotationDetail =
   /** A milestone's description, a procedure's notes, an appointment's note:
       the person's own words, already known to be non-empty. */
-  | { type: 'note'; text: string };
+  | { type: 'note'; text: string }
+  /** The dose a regimen episode was set to. Two episodes of one drug side by
+      side are a dose change, and the name alone cannot tell them apart. */
+  | { type: 'dose'; amount: number; unit: string };
 
 /** One dated thing, as the query hands it over: stored days, untouched.
 

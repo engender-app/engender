@@ -27,7 +27,7 @@
   import { journal, liveList, liveQuery, type LiveList } from '$lib/data/live/journal.svelte';
   import type { LabSeries } from '$lib/data/journal/labs';
   import { paddedSeries } from '$lib/charts/geometry';
-  import { annotationSpan, narrowAnnotations } from '$lib/charts/annotations';
+  import { annotationSpan, narrowAnnotations, type ChartAnnotation } from '$lib/charts/annotations';
   import { seriesComparability } from '$lib/data/labTiming';
   import { comparabilityLabels, labTimingLabel } from '$lib/data/vocabulary/labContextLabel';
   import { prefs } from '$lib/data/prefs/store.svelte';
@@ -504,6 +504,14 @@
     return withSourceReturn(`/care/regimen#${episodeId}`, here);
   }
 
+  /* A regimen mark on the chart opens its episode, and back lands on this analyte. */
+  function episodeHref(annotation: ChartAnnotation): string | null {
+    if (annotation.kind !== 'regimen') return null;
+    const here = new URL(page.url);
+    here.hash = '';
+    return withSourceReturn(`/care/regimen#${annotation.id}`, here);
+  }
+
   /** What the analyte select is set to, spelled out: the custom option
       carries its name in a field of its own. */
   const analyteOf = (draft: LabDraft) => (draft.analyte === 'custom' ? draft.customAnalyte : draft.analyte);
@@ -592,6 +600,7 @@
                 formatValue={(v) => `${fmtAmountText(Math.round(v * 100) / 100)} ${s.unit || m.labs_no_unit()}`}
                 scrubLabel={(_point, index) => scrubLine(s.results[index])}
                 annotations={narrowAnnotations(annotationsQuery.rows, chart.from, chart.to)}
+                annotationHref={episodeHref}
                 ariaLabel={m.values_title({ name: analyte })}
               />
             {:else}

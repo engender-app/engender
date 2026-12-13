@@ -2115,6 +2115,13 @@ a.kit-notice-body {
   }
 }
 
+/* The mark a selectable chart has chosen or focused: the hover answer, for the
+   hands that have no hover. */
+.kit-annotation-mark.is-active,
+.kit-annotation-edge.is-active {
+  stroke: color-mix(in oklab, var(--text) 80%, transparent);
+}
+
 /* What one mark is, beside the mark. The scrub's pill answers "what is at
    this position"; this answers "what is this", so it stands at the mark
    rather than in the corner, and it is the only text this layer draws. */
@@ -2140,6 +2147,60 @@ a.kit-notice-body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The card a chosen mark opens. The same plate as the hover label, but it is
+   a thing to read and to press, so it takes the pointer and wraps where the
+   hover label clips. */
+.kit-area-annotation-label.is-chosen {
+  pointer-events: auto;
+  max-width: 200px;
+  gap: var(--space-2);
+}
+
+.kit-area-annotation-label.is-chosen span {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.kit-area-annotation-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.kit-area-annotation-name {
+  font-weight: 600;
+}
+
+.kit-area-annotation-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 24px;
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* The buttons that stand over a selectable chart's marks. The layer takes no
+   pointer of its own, so a drag across the plot still scrubs it; only the
+   buttons do. Drawn as nothing: the mark under each is the picture. */
+.kit-annotation-targets {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.kit-annotation-target {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* The range beneath, under the plot rather than under the gutter. */

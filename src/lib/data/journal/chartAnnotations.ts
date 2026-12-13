@@ -88,7 +88,8 @@ export function makeChartAnnotationsArea(areas: Areas): ChartAnnotationsArea {
           endEpochDay: episode.endEpochDay,
           // Null on every episode still open, and on every one
           // ended before the ticket shipped.
-          endReason: episode.endReason
+          endReason: episode.endReason,
+          detail: { type: 'dose' as const, amount: episode.dose, unit: episode.doseUnit }
         })),
         ...dosePauses.map((pause) => ({
           id: pause.id,

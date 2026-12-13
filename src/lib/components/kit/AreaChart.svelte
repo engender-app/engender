@@ -34,6 +34,7 @@
   } from '$lib/charts/annotations';
   /* Unlocked chart annotations retain their written detail. */
   import ChartAnnotations, { type HoveredAnnotations } from './ChartAnnotations.svelte';
+  import ChartAnnotationTargets from './ChartAnnotationTargets.svelte';
   import ChartEmpty from './ChartEmpty.svelte';
   import { annotationLine, annotationReadout } from './chartAnnotation';
   import { wipe } from '$lib/motion/reveal';
@@ -49,6 +50,7 @@
     formatValue = (v: number) => String(Math.round(v)),
     scrubLabel,
     annotations = [],
+    annotationHref,
     name,
     overlay,
     highlight
@@ -58,7 +60,7 @@
     min?: number;
     max?: number;
     /** What the whole chart is, for a screen reader. The marks are
-        decoration to it: there is nothing here to tab to. */
+        decoration to it unless `annotationHref` makes them buttons. */
     ariaLabel: string;
     /** The two ends of the range, formatted by the caller - dates are
         written against the active locale in $lib/data/dates, and a chart is
@@ -79,6 +81,11 @@
         chart opts into annotations, and a chart that would be worse for them
         passes none. */
     annotations?: ChartAnnotation[];
+    /** Turns the marks into things to choose: each is a button, reached by Tab
+        or a tap, that opens a card naming it and dating it. This says where a
+        mark's record lives, or null for a mark with no page of its own. Left
+        out, the marks stay hover-only decoration beside the list under the chart. */
+    annotationHref?: (annotation: ChartAnnotation) => string | null;
     /** What this series is. Only read when a second metric shares the plot,
         where the heading no longer answers it on its own. */
     name?: string;
@@ -302,6 +309,8 @@
      between pointing at a thing and reading a position - so this is its own
      label rather than a second way of filling the readout. */
   let hovered = $state<HoveredAnnotations | null>(null);
+  /* The mark a selectable chart has chosen, focused or under a mouse. */
+  let lit = $state<string | null>(null);
 
   /* The readout's own annotations go quiet while a mark is hovered. A mouse
      moving across the plot scrubs it as well as hovering, so both would
@@ -377,7 +386,7 @@
     class="kit-area"
     class:has-overlay={overlaid}
     data-chart="area"
-    role="img"
+    role={annotationHref ? 'group' : 'img'}
     aria-label={ariaLabel}
     style:--role-2={overlay?.role?.paired}
     style:--role-2-edge-in={overlay?.role?.pairedEdge}
@@ -439,7 +448,13 @@
         >
           <!-- Under the fill and the line, never over them: context sits
                behind the readings it is context for. -->
-          <ChartAnnotations {placed} height={HEIGHT - PAD * 2} onHover={(next) => (hovered = next)} />
+          <ChartAnnotations
+            {placed}
+            height={HEIGHT - PAD * 2}
+            onHover={(next) => (hovered = next)}
+            active={lit}
+            pointer={!annotationHref}
+          />
           <!-- The fill goes when a second metric arrives. A filled line
                beside an unfilled one reads as the reading and its footnote,
                and neither of these two is the other's footnote - so both are
@@ -564,6 +579,10 @@
         </g>
         {/key}
       </svg>
+
+      {#if annotationHref}
+        <ChartAnnotationTargets {placed} height={HEIGHT - PAD * 2} pad={PAD} {plotWidth} href={annotationHref} bind:active={lit} />
+      {/if}
 
       {#if hovered}
         <!-- Beside the mark rather than in the corner: a hover is somebody

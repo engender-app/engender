@@ -32,7 +32,9 @@
   let {
     placed,
     height,
-    onHover
+    onHover,
+    active = null,
+    pointer = true
   }: {
     /** Already laid out against the plot's own positions. */
     placed: PlacedAnnotations;
@@ -40,6 +42,12 @@
     height: number;
     /** What the pointer is on, or null when it is on none of them. */
     onHover?: (hovered: HoveredAnnotations | null) => void;
+    /** A mark the chart is lighting from outside this layer: the one chosen
+        or focused through the buttons that stand over a selectable chart. */
+    active?: string | null;
+    /** Whether this layer draws its own pointer targets. A selectable chart
+        turns them off, since its buttons are the targets there. */
+    pointer?: boolean;
   } = $props();
 
   /** How far a mark rises off the baseline, as a share of the plot's height.
@@ -101,11 +109,13 @@
       <line
         class="kit-annotation-edge"
         class:is-hovered={hovered === edge.annotation.id}
+        class:is-active={active === edge.annotation.id}
         x1={edge.x}
         x2={edge.x}
         y1="0"
         y2={foot}
       />
+      {#if pointer}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <!-- No role, and no keyboard equivalent either: the whole layer is
            aria-hidden decoration, the pointer target draws nothing and holds
@@ -121,6 +131,7 @@
         onpointerenter={() => enter(edge.annotation.id, edgeTarget(edge))}
         onpointerleave={() => leave(edge.annotation.id)}
       />
+      {/if}
     {/each}
   {/each}
 
@@ -128,6 +139,7 @@
     <line
       class="kit-annotation-mark"
       class:is-hovered={hovered === mark.key}
+      class:is-active={active === mark.key}
       x1={mark.x}
       x2={mark.x}
       y1={height}
@@ -137,12 +149,14 @@
       <line
         class="kit-annotation-mark"
         class:is-hovered={hovered === mark.key}
+        class:is-active={active === mark.key}
         x1={mark.x + DOUBLE_GAP}
         x2={mark.x + DOUBLE_GAP}
         y1={height}
         y2={head + DOUBLE_GAP}
       />
     {/if}
+    {#if pointer}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <rect
       class="kit-annotation-hit"
@@ -153,5 +167,6 @@
       onpointerenter={() => enter(mark.key, markTarget(mark))}
       onpointerleave={() => leave(mark.key)}
     />
+    {/if}
   {/each}
 </g>
