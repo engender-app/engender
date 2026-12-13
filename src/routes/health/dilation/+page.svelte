@@ -242,6 +242,16 @@
     else session.editor = { date: dateInputValueFromEpochDay(epochDay), note: '' };
   }
 
+  /* A day's sessions fill its rows top-down, so the ticked rows are always a
+     prefix. Only the first open row ticks and only the last ticked row
+     unticks: the row you tap is then the row that changes. The others stay
+     readable. Their note control is held too where it would open a blank
+     session that lands in a different row. */
+  const tickable = (epochDay: number, i: number) => {
+    const done = sessionsByDay.get(epochDay)?.length ?? 0;
+    return i === done || i === done - 1;
+  };
+
   /** A tap on a row's tick. An open slot logs a session with no note and
       offers Undo; a ticked slot is taken back the way a delete is, with the
       same Undo. One write per row at a time. */
@@ -489,12 +499,14 @@
                   title={i > 0 && slot ? numbered(slot) : m.today()}
                   subtitle={i > 0 && slot ? logged?.note : todaySlots.length > 1 ? [numbered(slot), logged?.note] : logged?.note || dayLong(today)}
                   checked={!!logged}
+                  disabled={!tickable(today, i)}
                   chevron={false}
                   onclick={() => tickSlot(`${today}-${i}`, today, logged)}
                   action={{
                     icon: 'note',
                     label: m.dilation_session_note_aria({ what: i > 0 && slot ? numbered(slot) ?? '' : m.today() }),
-                    onclick: () => openSlot(today, logged)
+                    onclick: () => (logged || tickable(today, i) ? openSlot(today, logged) : undefined),
+                    attrs: logged || tickable(today, i) ? undefined : { 'aria-disabled': 'true' }
                   }}
                 />
               </div>
@@ -522,12 +534,14 @@
                     title={i > 0 && slot ? numbered(slot) : dayLong(epochDay)}
                     subtitle={i > 0 && slot ? logged?.note : [numbered(slot), logged?.note]}
                     checked={!!logged}
+                    disabled={!tickable(epochDay, i)}
                     chevron={false}
                     onclick={() => tickSlot(`${epochDay}-${i}`, epochDay, logged)}
                     action={{
                       icon: 'note',
                       label: m.dilation_session_note_aria({ what: i > 0 && slot ? numbered(slot) ?? '' : dayLong(epochDay) }),
-                      onclick: () => openSlot(epochDay, logged)
+                      onclick: () => (logged || tickable(epochDay, i) ? openSlot(epochDay, logged) : undefined),
+                      attrs: logged || tickable(epochDay, i) ? undefined : { 'aria-disabled': 'true' }
                     }}
                   />
                 </div>

@@ -338,6 +338,15 @@
   background: var(--role-wash);
 }
 
+/* A tick row that is shown but not a target right now. */
+.kit-row-main[aria-disabled='true'],
+.kit-row-act[aria-disabled='true'] {
+  cursor: default;
+}
+.kit-row-main[aria-disabled='true']:active {
+  background: none;
+}
+
 .kit-row-act {
   flex: 0 0 auto;
   width: var(--touch-target);

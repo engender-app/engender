@@ -108,6 +108,45 @@ try {
   await page.goto(`${base}/health/dilation`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-app-root][data-boot="ready"]', { timeout: 60000 });
   await waitChecked(today - 1, true);
+  // A day that expects two sessions: the row tapped is the row that changes.
+  await page.evaluate(async (day) => {
+    const { journal } = await import('/src/lib/data/live/journal.svelte.ts');
+    for (const s of await journal.taper.getSessions()) if (s.epochDay === day) await journal.taper.deleteSession(s.id);
+    const taper = await journal.taper.getTaper();
+    await journal.taper.upsertTaper({ id: taper.id, procedureId: taper.procedureId, startEpochDay: taper.startEpochDay, stages: [{ everyNDays: 1, timesPerDay: 2, days: 30 }] });
+  }, today);
+  await page.goto(`${base}/health/dilation`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('[data-app-root][data-boot="ready"]', { timeout: 60000 });
+  const second = page.locator('[data-row-main="dilation-today-1"]');
+  await second.waitFor();
+  const checked = (key) => page.locator(`[data-row-main="${key}"]`).getAttribute('aria-checked');
+  const countToday = async () => (await sessions()).filter((s) => s.epochDay === today).length;
+
+  // The second row is not a tick target while the first is open.
+  assert.equal(await second.getAttribute('aria-disabled'), 'true', 'a later open row is not a tick target');
+  await second.click({ force: true });
+  await page.waitForTimeout(400);
+  assert.equal(await countToday(), 0, 'tapping the second row while the first is open logs nothing');
+  assert.equal(await checked('dilation-today'), 'false');
+  assert.equal(await checked('dilation-today-1'), 'false');
+
+  // The first row ticks itself, and the second stays open.
+  await todayMain.click();
+  await waitChecked('dilation-today', true);
+  assert.equal(await checked('dilation-today-1'), 'false', 'ticking the first row leaves the second open');
+
+  // Now the second is the target; the first is held once the second is ticked.
+  assert.notEqual(await second.getAttribute('aria-disabled'), 'true');
+  await second.click();
+  await waitChecked('dilation-today-1', true);
+  assert.equal(await todayMain.getAttribute('aria-disabled'), 'true', 'a ticked row with a ticked row after it is held');
+  assert.equal(await checked('dilation-today'), 'true');
+
+  // Unticking the second leaves the first ticked, in place.
+  await second.click();
+  await waitChecked('dilation-today-1', false);
+  assert.equal(await checked('dilation-today'), 'true', 'unticking the second row leaves the first ticked');
+  assert.equal(await countToday(), 1);
   console.log('PASS: a dilation session ticks in one tap, undoes, keeps its note control, and says its state');
 } finally {
   await browser.close();
