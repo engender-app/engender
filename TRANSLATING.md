@@ -1,6 +1,7 @@
 # Translating engender
 
-Translation happens on Hosted Weblate, in the project `engender`. It has two
+Translation happens on Hosted Weblate, in the project
+[`engender`](https://hosted.weblate.org/projects/engender/). It has two
 components. `app` holds the app's text: `messages/en.json` is the English
 source and each language gets its own `messages/<code>.json`. `glossary` holds
 the app's terms, each with a note on what it means, so a word means the same
