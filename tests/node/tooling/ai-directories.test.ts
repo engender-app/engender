@@ -18,8 +18,8 @@ function add(path: string, tracked = true) {
   writeFileSync(join(root, path), 'fixture');
   if (tracked) execFileSync('git', ['-C', root, 'add', '-f', '--', path]);
 }
-/* The ceiling stops Git at the fixture: with TMPDIR inside a checkout, as .scratch/internal is,
-   a fixture without its .git would otherwise find the checkout's index and read that. */
+/* The ceiling stops Git at the fixture: with TMPDIR inside a checkout, a fixture without its
+   .git would otherwise find the checkout's index and read that. */
 function check() {
   return spawnSync(process.execPath, [script], {
     cwd: root,
