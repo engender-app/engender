@@ -325,25 +325,32 @@
         location.assign('/');
       })}>Backup notice due again</button
   >
-  <div class="demo-field">
-    <label class="visually-hidden" for="demo-preset">Journal state</label>
-    <select id="demo-preset" disabled={busy} onchange={applyPreset}>
-      <option value="">Journal state…</option>
-      {#each DEMO_PRESETS as preset (preset.id)}<option value={preset.id}>{preset.label}</option>{/each}
-    </select>
-  </div>
-  <form class="demo-field" data-demo-clock onsubmit={setClock}>
-    <label for="demo-clock-days">Clock offset (days)</label>
-    <input id="demo-clock-days" type="number" step="1" min="-3650" max="3650" bind:value={clockInput} />
-    <button class="demo-btn" class:is-active={clockDays !== 0}>Set clock</button>
-  </form>
-  <form class="demo-field" data-demo-route onsubmit={openRoute}>
-    <label class="visually-hidden" for="demo-route">Open route</label>
-    <input id="demo-route" type="text" placeholder="/any/route" autocomplete="off" bind:value={route} />
-    <button class="demo-btn">Open</button>
-  </form>
-  <!-- The browser tier's gallery pages, served by the dev server alone (scripts/dev-kit.mjs). -->
-  <a class="demo-btn" href="/dev/kit/" data-sveltekit-reload>Kit galleries</a>
+  <!-- Folded, because open on a 390px phone these four rows took the bar to about 500px and
+       left setup a field too short to tap its flags. -->
+  <details class="demo-more" data-demo-more>
+    <summary class="demo-btn">More tools</summary>
+    <div class="demo-more-body">
+      <div class="demo-field">
+        <label class="visually-hidden" for="demo-preset">Journal state</label>
+        <select id="demo-preset" disabled={busy} onchange={applyPreset}>
+          <option value="">Journal state…</option>
+          {#each DEMO_PRESETS as preset (preset.id)}<option value={preset.id}>{preset.label}</option>{/each}
+        </select>
+      </div>
+      <form class="demo-field" data-demo-clock onsubmit={setClock}>
+        <label for="demo-clock-days">Clock offset (days)</label>
+        <input id="demo-clock-days" type="number" step="1" min="-3650" max="3650" bind:value={clockInput} />
+        <button class="demo-btn" class:is-active={clockDays !== 0}>Set clock</button>
+      </form>
+      <form class="demo-field" data-demo-route onsubmit={openRoute}>
+        <label class="visually-hidden" for="demo-route">Open route</label>
+        <input id="demo-route" type="text" placeholder="/any/route" autocomplete="off" bind:value={route} />
+        <button class="demo-btn">Open</button>
+      </form>
+      <!-- The browser tier's gallery pages, served by the dev server alone (scripts/dev-kit.mjs). -->
+      <a class="demo-btn" href="/dev/kit/" data-sveltekit-reload>Kit galleries</a>
+    </div>
+  </details>
   <div class="demo-jump">
     <label class="visually-hidden" for="demo-jump">Jump to screen</label>
     <select id="demo-jump" disabled={busy} onchange={jump}>
@@ -402,6 +409,10 @@
   :global(.demo-field input[type='number']) { width: 5rem; }
   :global(.demo-field input[type='text']) { width: 11rem; }
   :global(.demo-field select:disabled) { opacity: 0.45; cursor: progress; }
+  :global(.demo-more > summary) { list-style: none; }
+  :global(.demo-more > summary::-webkit-details-marker) { display: none; }
+  :global(.demo-more[open]) { flex-basis: 100%; }
+  :global(.demo-more-body) { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding-top: var(--space-2); }
   :global(.demo-jump) { margin-left: auto; }
   :global(.demo-jump select) {
   font-size: var(--text-sm);

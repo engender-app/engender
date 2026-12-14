@@ -4953,7 +4953,14 @@ try {
     const text = await page.locator('[data-home-count]').first().textContent({ timeout: 8000 }).catch(() => null);
     return text === null ? 0 : Number((text.match(/[\d\u00a0\u202f,. ]+(?= entr)/)?.[0] ?? '').replace(/\D/g, '')) || 0;
   };
+  /* The three tools sit folded under More tools, and a reload folds them again. */
+  const moreTools = async () => {
+    if (!(await page.locator('[data-demo-more]').evaluate((more) => more.open))) {
+      await page.locator('[data-demo-more] > summary').click();
+    }
+  };
   const preset = async (id, { timeout = 120000 } = {}) => {
+    await moreTools();
     await page.selectOption('#demo-preset', id);
     await page.waitForSelector('[data-demo-busy]', { timeout: 5000 }).catch(() => {});
     await page.waitForSelector('[data-demo-busy]', { state: 'detached', timeout });
@@ -4961,9 +4968,11 @@ try {
   };
 
   // Any route, beside the fixed jumps.
+  await moreTools();
   await page.fill('#demo-route', '/settings/tags');
   await page.press('#demo-route', 'Enter');
   await page.waitForURL('**/settings/tags');
+  await moreTools();
   await page.fill('#demo-route', 'https://example.com/elsewhere');
   await page.press('#demo-route', 'Enter');
   await page.waitForTimeout(300);
@@ -4993,6 +5002,7 @@ try {
 
   // The clock: five weeks on, Home names that day; at 0 the real clock is back.
   await preset('persona');
+  await moreTools();
   await page.fill('#demo-clock-days', '35');
   await Promise.all([page.waitForNavigation(), page.locator('[data-demo-clock] button').click()]);
   await booted();
@@ -5003,6 +5013,7 @@ try {
   const hello = (await page.locator('[data-home-hello]').textContent()).replace(/,/g, '');
   const expected = new Date(Date.now() + 35 * 86400000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/,/g, '');
   if (!hello.includes(expected)) throw new Error(`Home greets with "${hello}", not ${expected}`);
+  await moreTools();
   await page.fill('#demo-clock-days', '0');
   await Promise.all([page.waitForNavigation(), page.locator('[data-demo-clock] button').click()]);
   await booted();
@@ -5012,9 +5023,11 @@ try {
   // Disguised, then locked behind the PIN, then back to the passphrase.
   await page.goto(BASE + '/', { waitUntil: 'networkidle' });
   await booted();
+  await moreTools();
   await page.selectOption('#demo-preset', 'disguised');
   await page.waitForFunction(() => document.documentElement.dataset.disguised !== undefined && document.title === 'Notes', null, { timeout: 120000 });
   await booted();
+  await moreTools();
   await page.selectOption('#demo-preset', 'locked');
   await page.waitForSelector('[data-pin-pad]', { timeout: 120000 });
   await typePin('1234');
