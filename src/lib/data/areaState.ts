@@ -133,6 +133,7 @@ export const NOT_FINISHABLE: Record<Unfinishable, string> = {
   tagGroups: 'reference data, not a series (CONTEXT: "Reference data")',
   bodyRegions: 'reference data, not a series (CONTEXT: "Reference data")',
   progressPoses: 'reference data, not a series (CONTEXT: "Reference data")',
+  tryoutTypes: 'reference data, not a series (CONTEXT: "Reference data")',
   presentations: 'reference data, not a series (CONTEXT: "Reference data")',
   effectCategories: 'reference data, not a series (CONTEXT: "Reference data")',
   personalEffectTypes: 'reference data, not a series (CONTEXT: "Reference data")'

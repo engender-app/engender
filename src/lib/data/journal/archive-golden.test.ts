@@ -70,6 +70,7 @@ const SECTIONS = [
   'dosePauses',
   'medicationStock',
   'tryouts',
+  'tryoutTypes',
   'feltSenseEntries',
   'checklists',
   'wearSessions',
