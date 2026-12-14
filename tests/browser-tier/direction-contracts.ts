@@ -252,7 +252,7 @@ export async function directionContracts(): Promise<Result[]> {
       );
     });
   });
-  await check("A day row's weekday, face, hour and the words beside the hour top out on one line, at both text sizes", async () => {
+  await check("A day row's weekday, face, hour and the words beside the hour top out on one line, at every text size", async () => {
     /* The three tops may differ by 0.25px, half a device pixel at 2x, so they land on
        the same pixel row. A line of text's ink starts at its baseline less the ascent of
        `sample` in the element's own font. Canvas rounds a measured ascent to whole
@@ -283,7 +283,10 @@ export async function directionContracts(): Promise<Result[]> {
           const square = entry.querySelector('.mood-face-disc');
           const time = entry.querySelector<HTMLElement>('.kit-entry-time');
           if (!square || !time) continue;
-          const tops: Record<string, number> = { face: square.getBoundingClientRect().top };
+          /* At 1x kit.css lifts the face 0.6px to meet the hour's digits as hinting paints them
+             (measured on pixels); the ink read here is unhinted, so that lift is put back. */
+          const hinted = matchMedia('(max-resolution: 1.2dppx)').matches ? 0.6 : 0;
+          const tops: Record<string, number> = { face: square.getBoundingClientRect().top + hinted };
           /* Every word on the hour's line, the presentation's name included, read from
              its own letters, so a name with an ascender is held to the line too. */
           for (const word of entry.querySelectorAll<HTMLElement>('.kit-entry-head > *'))

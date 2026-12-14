@@ -84,8 +84,12 @@ export async function calendarContracts(): Promise<Result[]> {
   });
   await check('Back to top shows past the second entry and takes the region back up', async () => {
     const button = () => root().querySelector<HTMLElement>('[data-cal-to-top]');
-    region().scrollTo({ top: region().scrollHeight, behavior: 'instant' });
-    await until(() => button(), 'back to top');
+    /* Scrolled the way a person does, on to the end again after the list grows: the first
+       end can come before the second entry has left the top. */
+    await until(() => {
+      region().scrollTo({ top: region().scrollHeight, behavior: 'instant' });
+      return button();
+    }, 'back to top');
     button()!.click();
     await until(() => region().scrollTop === 0 && !button(), 'back at the top');
     return document.activeElement === region();
