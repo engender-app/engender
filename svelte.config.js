@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import adapter from '@sveltejs/adapter-static';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { appVersion, isReleaseVersion } from './scripts/app-version.mjs';
+import { bootLanguages } from './scripts/locales.mjs';
 
 /* SvelteKit's build id, which the offline-shell cache is keyed to and which is
    kept separate from the public version name. Its default is the time of the
@@ -22,11 +23,14 @@ const version = appVersion();
     without this the boot-preference stamp - the script that has to run
     before the first paint, which is why it is inline at all, and which also
     gives the build's held module hints back (src/hooks.server.ts) - is the
-    script the policy blocks. The template copies these through verbatim, so hashing
-    the source is hashing what ships; `tests/node/security/csp.test.ts` hashes the built
-    document instead and fails if that ever stops being true. */
+    script the policy blocks. The server writes the app's languages into the stamp
+    (hooks.server.ts), so the hash is taken of the stamp with them written in: the dev
+    server sends this list and nothing else. `tests/node/security/csp.test.ts` hashes the
+    built document instead and fails if the two ever differ. */
 function appHtmlScriptHashes() {
-  const html = readFileSync('src/app.html', 'utf8');
+  const html = readFileSync('src/app.html', 'utf8').replace('/*boot-languages*/{}', () =>
+    JSON.stringify(bootLanguages())
+  );
   return [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(
     (match) => `'sha256-${createHash('sha256').update(match[1]).digest('base64')}'`
   );

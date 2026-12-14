@@ -96,6 +96,11 @@ hour the first time and is kept in `~/.cache/engender/wasm`; `npm ci` installs
 it over npm's copies and stops if there is none. On Debian trixie with the packages in
 `wasm/debian-packages`, `--native` builds without a container.
 
+To only develop, run `node scripts/wasm.mjs fetch` in its place. It downloads
+the build the latest release published, checks it against that release's
+`SHA256SUMS` and build attestation (this needs the GitHub CLI, `gh`, signed in with `gh auth login`), and
+needs no container. CI and releases refuse a build fetched this way.
+
 Open the local URL Vite prints. The development server adds a demo bar with a
 sample journal, theme controls and a phone-frame view, so you can try every
 screen with invented data. The bar also moves the clock by whole days, switches
@@ -115,8 +120,8 @@ git config merge.catalogue.driver "node scripts/merge-catalogue.mjs %O %A %B %P"
 driver, the WebAssembly build, Chromium, the screenshot tools) and how to fix
 it. Every npm script is listed in [`scripts/README.md`](scripts/README.md).
 
-Build before running the type checker or tests, because the build generates
-files they read:
+The type checker and tests read files the build generates, and stop with the
+command that makes them when they are missing. To build first:
 
 ```sh
 npm run build
@@ -143,12 +148,13 @@ Where to go next:
 - To find where a change belongs, read the [architecture guide](ARCHITECTURE.md).
 - To run the browser, walkthrough and Android suites, see [Running tests](tests/README.md).
 - To get a change merged, follow [Contributing](CONTRIBUTING.md).
+- To translate engender or add a language, read [Translating](TRANSLATING.md).
 - To host the web app on your own domain, follow the [self-hosting guide](deploy/SELF-HOSTING.md).
 - To publish a release, see [Integrating a change](CONTRIBUTING.md#integrating-a-change).
 
 ## Help and licence
 
 When you report a bug, use invented entries, never your real journal.
-[Get support](SUPPORT.md) · [Report a security issue privately](SECURITY.md)
+[Get support](SUPPORT.md) · [Report a security issue privately](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
 
 engender is licensed under [GPL-3.0-only](LICENSE).

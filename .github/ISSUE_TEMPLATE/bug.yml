@@ -1,0 +1,40 @@
+name: Bug
+description: Something in the app does not work as it should.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Describe the problem with invented entries and leave your real journal out of it. The [support policy](https://github.com/engender-app/engender/blob/main/SUPPORT.md) lists what a report needs and what nobody will ask you for.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: And what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from a new journal or the demo if you can, and use entries invented for this report.
+    validations:
+      required: true
+  - type: textarea
+    id: problem-report
+    attributes:
+      label: Problem report
+      description: >-
+        In the app, open Settings, then About, then Report a problem, and choose Copy.
+        Paste the text here. It holds the app version and details of your device and
+        browser, and nothing from the journal. If you can't get that far, write the app
+        version, web or Android, and your browser and system version by hand.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: no-journal-content
+    attributes:
+      label: Before you send
+      options:
+        - label: Nothing here comes from my real journal. There are no entries, notes, screenshots of them, backup files, passwords or recovery keys.
+          required: true

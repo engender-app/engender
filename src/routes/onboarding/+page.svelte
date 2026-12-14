@@ -19,6 +19,7 @@
   import { isNative } from '$lib/platform';
   import { chooseLanguage, flushPreferences, prefs, setPreferenceDurably, type AppLanguage } from '$lib/data/prefs/store.svelte';
   import { getLocale } from '$lib/paraglide/runtime';
+  import { baseLocale, endonym, locales } from '$lib/i18n/locales';
   import { playOpening } from '$lib/onboarding/opening';
   import { appWordmark } from '$lib/disguise/identity';
   import { fieldPart } from '$lib/motion/navigation';
@@ -245,11 +246,10 @@
      which name each language in itself; the visible text is the code.
      Picking one reloads the page (setLocale), back onto this welcome, and
      chooseLanguage holds the choice across that reload when there is no
-     journal yet to write it to. */
-  const LANGUAGES = [
-    ['pl', 'Polski'],
-    ['en', 'English']
-  ] as const;
+     journal yet to write it to. English comes last, as it always has. */
+  const LANGUAGES = [...locales]
+    .sort((a, b) => Number(a === baseLocale) - Number(b === baseLocale))
+    .map((code) => [code, endonym(code)] as const);
   const locale = getLocale();
   let language = $state<AppLanguage>(locale);
   let languageSwitch: Segmented | undefined = $state();

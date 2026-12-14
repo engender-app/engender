@@ -17,6 +17,7 @@
    vocabulary every real user needs used to live in this same file, which
    is what made the persona impossible to leave out. */
 
+import type { Locale } from '../../i18n/locales';
 import type { PreferenceValues } from '../prefs/catalogue';
 import type { LabResultInput } from '../journal/labs';
 import type { EntryInput } from '../journal/entries';
@@ -43,8 +44,9 @@ const VOICE_PRACTICE = { groupKey: 'gender', label: 'voice practice', icon: 'mic
 /** The language the persona writes in: the pl-PL store screenshots and the Polish landing
     guide are taken from this journal, and a Polish app full of English diary entries reads
     as an untranslated one. Only the free text a person would type changes; every day, mood,
-    tag and draw stays where it is. */
-export type PersonaLocale = 'en' | 'pl';
+    tag and draw stays where it is. English and Polish are the languages with a persona text of
+    their own; any other language reads the English. */
+export type PersonaLocale = Locale;
 
 /** An entry plus how many photos hang off it. The journal mints photo
     identity and stores files, so the persona says how many rather than

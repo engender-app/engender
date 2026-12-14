@@ -20,8 +20,8 @@ node scripts/site-screens/capture-guide-screens.mjs http://localhost:5199
 ```
 
 `capture-landing-screens.mjs` takes an optional second argument, `tour` or
-`crops`, to refresh one set. Set `CHROMIUM_PATH` if Chromium is not at
-`/usr/bin/chromium-browser`.
+`crops`, to refresh one set. Set `CHROMIUM_PATH` to use a different Chromium than the one the browser
+tests find.
 
 They show the built-in demo on 12 October 2026, with a 42-minute binder
 timer and a dose logged that evening. The tour and hero switch the dose panel

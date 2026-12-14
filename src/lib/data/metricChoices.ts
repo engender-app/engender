@@ -8,6 +8,7 @@
    review's one finding. Called inside a `$derived`, so a scale ticked or
    unticked in settings re-derives the list where it is read. */
 import { m } from '$lib/paraglide/messages';
+import type { Locale } from '../i18n/locales';
 import { MOOD_RANGE } from './metricRange';
 import { vocabulary } from './vocabulary/vocabulary';
 
@@ -47,7 +48,7 @@ export function nameInSentence(name: string): string {
     its own, "Średni nastrój", because Polish agrees the adjective with the
     noun and a user's own scale has no known gender; every other scale keeps
     the name-first pattern. `locale` is for tests. */
-export function averageLabel(metric: MetricChoice, locale?: 'en' | 'pl'): string {
+export function averageLabel(metric: MetricChoice, locale?: Locale): string {
   const options = locale ? { locale } : undefined;
   return metric.key === 'mood'
     ? m.lookback_facts_average_mood({}, options)

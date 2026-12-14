@@ -5,12 +5,13 @@
 
 import { formatAmountText, formatNumber, formatPlaces } from './numbers';
 import { getLocale } from '$lib/paraglide/runtime';
+import { formattingTag } from '../i18n/locales';
 import { m } from '$lib/paraglide/messages';
 import { calendarDuration, crossesCalendarYear, durationParts, localDateFromEpochDay, zoneKey } from './epochDay';
 import type { CalendarDuration, DurationUnit } from './epochDay';
 
 export function intlLocale(): string {
-  return getLocale() === 'pl' ? 'pl-PL' : 'en-GB';
+  return formattingTag(getLocale());
 }
 
 export function fmtNumber(value: number, options: Intl.NumberFormatOptions = {}): string {

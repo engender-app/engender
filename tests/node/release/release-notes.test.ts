@@ -99,7 +99,6 @@ describe('the What changed notes every release owes', () => {
     return '';
   };
   const bad: Record<string, string | null> = {
-    'English only': JSON.stringify({ en: ['Gone.'] }),
     'empty pl': JSON.stringify({ en: ['Gone.'], pl: [] }),
     'blank en': JSON.stringify({ en: [' '], pl: ['Nie ma.'] }),
     'unequal': JSON.stringify({ en: ['One.', 'Two.'], pl: ['Raz.'] }),
@@ -117,6 +116,10 @@ describe('the What changed notes every release owes', () => {
 
   it('passes at tag time with notes in both languages, whatever the call-outs say', () => {
     expect(failure('1.4.0', true, files(both))).toBe('');
+  });
+
+  it('passes notes in English alone: another language reads them as written', () => {
+    expect(failure('1.4.0', true, () => JSON.stringify({ en: ['Gone.'] }))).toBe('');
   });
 
   it('passes a release that asks Today not to announce it', () => {

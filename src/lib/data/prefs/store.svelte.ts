@@ -7,6 +7,7 @@
 
 import { untrack } from 'svelte';
 import { getLocale, setLocale } from '$lib/paraglide/runtime';
+import { baseLocale, localeOfTag, type Locale } from '../../i18n/locales';
 import { useReserveStore } from '../homeReserve';
 import { PREFERENCE_DEFAULTS, isPreferenceKey, type PreferenceKey, type PreferenceValues } from './catalogue';
 import type { BootPreferences, Preferences } from './preferences';
@@ -144,13 +145,13 @@ export function applyCachedBootPreferences(cached: Partial<BootPreferences>) {
    than paraglide's own PARAGLIDE_LOCALE, which outlives a reset too. */
 const HELD_LANGUAGE_KEY = 'setup-language';
 
-/** The two languages the app ships in. */
-export type AppLanguage = 'en' | 'pl';
+/** A language the app ships in. */
+export type AppLanguage = Locale;
 
 function heldLanguage(): AppLanguage | null {
   try {
     const held = localStorage.getItem(HELD_LANGUAGE_KEY);
-    return held === 'en' || held === 'pl' ? held : null;
+    return localeOfTag(held) === held ? (held as AppLanguage) : null;
   } catch {
     return null;
   }
@@ -203,9 +204,9 @@ export function preparePreferencePublication() {
 /** The locale strategy keeps its own choice; SQLite owns the preference.
     Activate only after a durable change or authoritative boot attachment. */
 export function activateLanguagePreference() {
-  const target = prefs.language === 'en' || prefs.language === 'pl'
+  const target = prefs.language !== 'system' && localeOfTag(prefs.language) === prefs.language
     ? prefs.language
-    : ((navigator.language || 'en').toLowerCase().startsWith('pl') ? 'pl' : 'en');
+    : (localeOfTag(navigator.language) ?? baseLocale);
   if (target !== getLocale()) setLocale(target);
 }
 

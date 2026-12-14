@@ -2,9 +2,10 @@
    none were published. Keep this Paraglide module out of Node imports. */
 
 import { m } from '$lib/paraglide/messages';
+import type { Locale } from '../i18n/locales';
 import type { ResourceKey } from './directory';
 
-type Message = (inputs?: {}, options?: { locale?: 'en' | 'pl' }) => string;
+type Message = (inputs?: {}, options?: { locale?: Locale }) => string;
 
 const DESCRIPTION: Record<ResourceKey, Message> = {
   'pl-lambda': m.resources_pl_lambda,

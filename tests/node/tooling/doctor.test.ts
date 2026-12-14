@@ -49,12 +49,13 @@ test('a missing and a changed wasm build are told apart', async () => {
 test('no Chromium anywhere is reported for both uses, with the fixes', async () => {
   const missing = await missingWith({ fileExists: () => false });
   expect(missing.map((f) => f.name)).toEqual(['Chromium for the browser tests', 'Chromium for the screenshots']);
+  expect(missing[0].fix).toContain('npx playwright-core install chromium');
   expect(missing[1].fix).toBe('npx playwright-core install chromium');
 });
 
-test('only the system Chromium missing leaves the screenshots fine, and the reverse', async () => {
+test('the browser tests fall back to playwright-core Chromium, the screenshots do not need the system one', async () => {
   const noSystem = await missingWith({ fileExists: (path) => path === '/cache/playwright/chrome' });
-  expect(noSystem.map((f) => f.name)).toEqual(['Chromium for the browser tests']);
+  expect(noSystem).toEqual([]);
   const noBundled = await missingWith({ fileExists: (path) => path === '/usr/bin/chromium-browser' });
   expect(noBundled.map((f) => f.name)).toEqual(['Chromium for the screenshots']);
 });
