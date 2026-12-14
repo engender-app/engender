@@ -84,17 +84,23 @@
   let draft = $derived(detail.draft);
 
   /* The built-in kinds, then the person's own. A hidden own kind stays offered on the
-     tryout already filed under it, so it can be kept, but is offered nowhere else. */
+     tryout already filed under it, and while it is the one picked here, so hiding it in
+     the sheet does not take the pick away; it is offered nowhere else. */
   let typesQuery = liveList((j) => j.tryouts.getTypes());
   let types = $derived(typesQuery.rows);
   let kindOptions = $derived([
     ...TRYOUT_KINDS.map((value) => ({ value, label: tryoutKindName(value) })),
-    ...types.filter((type) => !type.hidden || type.id === detail.record?.kind).map((type) => ({ value: type.id, label: type.name }))
+    ...types.filter((type) => !type.hidden || type.id === detail.record?.kind || type.id === draft.kind).map((type) => ({ value: type.id, label: type.name }))
   ]);
   let editingKinds = $state(false);
   function pickAddedKind(type: TryoutType) {
     draft.kind = type.id;
     editingKinds = false;
+  }
+  /* Only an unused kind can be deleted, so the saved tryout's own kind never goes; a kind
+     picked here and not saved yet can, and the pick falls back to what was saved. */
+  function dropDeletedKind(type: TryoutType) {
+    if (draft.kind === type.id) draft.kind = detail.record?.kind ?? 'name';
   }
   let rangeInverted = $derived(spanIsInverted({
     startEpochDay: epochDayFromDateInputValueOrToday(draft.start),
@@ -607,7 +613,7 @@
     {/if}
   {/if}
 
-  <TryoutTypeSheet open={editingKinds} {types} onClose={() => (editingKinds = false)} onAdded={pickAddedKind} />
+  <TryoutTypeSheet open={editingKinds} {types} onClose={() => (editingKinds = false)} onAdded={pickAddedKind} onDeleted={dropDeletedKind} />
 
   <RecordSheet
     record={feelingRecord}

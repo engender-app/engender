@@ -20,13 +20,16 @@
     open,
     types,
     onClose,
-    onAdded
+    onAdded,
+    onDeleted
   }: {
     open: boolean;
     types: TryoutType[];
     onClose: () => void;
     /** Told about a kind the field just added, so the tryout form can pick it. */
     onAdded?: (type: TryoutType) => void;
+    /** Told about a kind just deleted, so the tryout form can let go of it if picked. */
+    onDeleted?: (type: TryoutType) => void;
   } = $props();
 
   /** The kind the field is renaming, or null while it names a new one. */
@@ -82,6 +85,7 @@
     if (renaming?.id === type.id) stopRename();
     let deletion: Awaited<ReturnType<typeof undoable>> | undefined;
     if (!(await removing.run(async () => { deletion = await undoable((j) => j.tryouts.deleteType(type.id)); }, m.write_failed()))) return;
+    onDeleted?.(type);
     offerUndo(deletion!, m.record_deleted());
   }
 

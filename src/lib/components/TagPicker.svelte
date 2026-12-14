@@ -557,14 +557,6 @@
     flex: 1;
     margin-bottom: var(--space-2);
   }
-  .tag-add-chip {
-    color: var(--accent-ink);
-    font-weight: var(--weight-bold);
-  }
-  .tag-add-chip :global(.icon) {
-    flex: none;
-    margin-left: -3px;
-  }
   .tag-add-problem {
     margin: var(--space-2) 0 0;
   }

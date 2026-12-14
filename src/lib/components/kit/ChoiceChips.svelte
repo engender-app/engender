@@ -68,7 +68,9 @@
       </button>
     {/each}
     {#if add}
-      <!-- Not a radio: rovingRadio walks only the radios, so this is its own Tab stop. -->
+      <!-- Not a radio: rovingRadio walks only the radios, so this is its own Tab stop. Its
+           data-chip key starts with a space so it can never equal an option's value, and
+           travelCells walks it with the chips. -->
       <button type="button" class="tag-chip tag-add-chip press" data-chip=" add" data-choice-add onclick={add.onclick}>
         <Icon name="plus" size={16} />{add.label}
       </button>
@@ -83,14 +85,5 @@
   .choice-chips {
     position: relative;
     padding: 6px 0;
-  }
-  /* TagPicker's add chip. */
-  .tag-add-chip {
-    color: var(--accent-ink);
-    font-weight: var(--weight-bold);
-  }
-  .tag-add-chip :global(.icon) {
-    flex: none;
-    margin-left: -3px;
   }
 </style>
