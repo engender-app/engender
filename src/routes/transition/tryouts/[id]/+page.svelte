@@ -15,12 +15,13 @@
   import { currentDay } from '$lib/stores/today.svelte';
   import { fmtDay } from '$lib/data/dates';
   import { moodName, tryoutKindName } from '$lib/data/vocabulary/labels';
-  import type { FeltSenseEntry, Tryout, TryoutKind, TryoutPhoto } from '$lib/data/types';
+  import type { FeltSenseEntry, Tryout, TryoutPhoto, TryoutType } from '$lib/data/types';
   import { TRYOUT_KINDS } from '$lib/data/rowValues';
   import type { NormalizedPhoto } from '$lib/data/journal/photos';
   import Icon from '$lib/components/Icon.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
   import ChoiceChips from '$lib/components/kit/ChoiceChips.svelte';
+  import TryoutTypeSheet from '$lib/components/TryoutTypeSheet.svelte';
   import MoodFace from '$lib/components/MoodFace.svelte';
   import MoodPicker from '$lib/components/MoodPicker.svelte';
   import EntryDays from '$lib/components/EntryDays.svelte';
@@ -55,16 +56,14 @@
      what was written while it ran. */
   const SECTION_ROLE = { feeling: 0, photos: 1, entries: 2 };
 
-  const KIND_OPTIONS = TRYOUT_KINDS.map((value) => ({ value, label: tryoutKindName(value) }));
-
   // A name or pronoun set already gets a placeholder shaped for it; every
-  // other kind gets the free-text description instead (own
-  // scope split).
-  const hasDescription = (kind: TryoutKind) => kind !== 'name' && kind !== 'pronouns';
+  // other kind, the person's own included, gets the free-text description
+  // instead (own scope split).
+  const hasDescription = (kind: string) => kind !== 'name' && kind !== 'pronouns';
 
   const dayLabel = (epochDay: number) => fmtDay(epochDay, { day: 'numeric', month: 'short', year: 'numeric' });
 
-  const detail = detailDraft<Tryout, { kind: TryoutKind; label: string; description: string; start: string; end: string }>({
+  const detail = detailDraft<Tryout, { kind: string; label: string; description: string; start: string; end: string }>({
     read: async (j, id) => (await j.tryouts.getTryouts()).find((t) => t.id === id),
     blank: () => ({
       kind: 'name',
@@ -83,6 +82,20 @@
     saving: () => saving
   });
   let draft = $derived(detail.draft);
+
+  /* The built-in kinds, then the person's own. A hidden own kind stays offered on the
+     tryout already filed under it, so it can be kept, but is offered nowhere else. */
+  let typesQuery = liveList((j) => j.tryouts.getTypes());
+  let types = $derived(typesQuery.rows);
+  let kindOptions = $derived([
+    ...TRYOUT_KINDS.map((value) => ({ value, label: tryoutKindName(value) })),
+    ...types.filter((type) => !type.hidden || type.id === detail.record?.kind).map((type) => ({ value: type.id, label: type.name }))
+  ]);
+  let editingKinds = $state(false);
+  function pickAddedKind(type: TryoutType) {
+    draft.kind = type.id;
+    editingKinds = false;
+  }
   let rangeInverted = $derived(spanIsInverted({
     startEpochDay: epochDayFromDateInputValueOrToday(draft.start),
     endEpochDay: epochDayFromDateInputValue(draft.end)
@@ -265,7 +278,7 @@
   });
   /* One example per kind, so changing the picker changes the hint too.
      "Other" has none to give: its label already asks what it is. */
-  function labelPlaceholder(kind: TryoutKind): string | undefined {
+  function labelPlaceholder(kind: string): string | undefined {
     if (kind === 'name') return m.tryout_label_placeholder_name();
     if (kind === 'pronouns') return m.tryout_label_placeholder_pronouns();
     if (kind === 'style') return m.tryout_label_placeholder_style();
@@ -345,7 +358,7 @@
       text={detail.record ? m.read_stale_body() : undefined}
       action={{ label: m.read_retry(), onclick: () => detail.retry() }} />
   {/if}
-  {#if detail.loading && !detail.failed}
+  {#if (detail.loading || typesQuery.loading) && !detail.failed}
     <div out:crossfade><Skeleton variant="block" count={3} /></div>
   {:else if detail.isNew || detail.record}
 
@@ -357,10 +370,11 @@
       {#snippet children()}
         <ChoiceChips
           name={m.tryout_kind_label()}
-          options={KIND_OPTIONS}
+          options={kindOptions}
           value={draft.kind}
-          onChange={(v) => (draft.kind = v as TryoutKind)}
+          onChange={(v) => (draft.kind = v)}
           key="tryout-kind"
+          add={{ label: m.tryout_kind_new(), onclick: () => (editingKinds = true) }}
         />
       {/snippet}
     </Field>
@@ -592,6 +606,8 @@
       </div>
     {/if}
   {/if}
+
+  <TryoutTypeSheet open={editingKinds} {types} onClose={() => (editingKinds = false)} onAdded={pickAddedKind} />
 
   <RecordSheet
     record={feelingRecord}

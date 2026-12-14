@@ -12,11 +12,12 @@
   import { fmtDay } from '$lib/data/dates';
   import { moodName, tryoutKindName } from '$lib/data/vocabulary/labels';
   import { tryoutReading } from '$lib/data/tryoutReading';
-  import type { FeltSenseEntry, Tryout } from '$lib/data/types';
+  import type { FeltSenseEntry, Tryout, TryoutType } from '$lib/data/types';
 
   let {
     tryout,
     entries = [],
+    types = [],
     today,
     ondelete,
     ...rest
@@ -25,6 +26,8 @@
     tryout: Tryout;
     /** This tryout's felt-sense readings, in any order. */
     entries?: readonly FeltSenseEntry[];
+    /** The person's own kinds, for a tryout filed under one. */
+    types?: readonly TryoutType[];
     today: number;
     ondelete?: () => void;
     [key: string]: unknown;
@@ -34,7 +37,7 @@
 
   const dayLabel = (epochDay: number) => fmtDay(epochDay, { day: 'numeric', month: 'short', year: 'numeric' });
 
-  let kindLabel = $derived(tryoutKindName(tryout.kind));
+  let kindLabel = $derived(tryoutKindName(tryout.kind, types));
   let spanLabel = $derived(
     m.tryout_day_since({ n: reading.dayCount, start: dayLabel(tryout.startEpochDay) })
   );

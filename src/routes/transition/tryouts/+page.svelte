@@ -15,6 +15,7 @@
   import Icon from '$lib/components/Icon.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
   import TryoutCard from '$lib/components/TryoutCard.svelte';
+  import TryoutTypeSheet from '$lib/components/TryoutTypeSheet.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
   import ListRow from '$lib/components/kit/ListRow.svelte';
   import Notice from '$lib/components/kit/Notice.svelte';
@@ -39,7 +40,14 @@
   let feltQuery = liveQuery((j) => j.feltSense.byTryout());
   let feltByTryout = $derived(feltQuery.value ?? new Map<string, FeltSenseEntry[]>());
 
-  /* The gate waits for both. Gated on the
+  /* The person's own kinds, for the name a tryout filed under one shows, and for the
+     sheet that manages them. */
+  let typesQuery = liveList((j) => j.tryouts.getTypes());
+  let types = $derived(typesQuery.rows);
+  let editingKinds = $state(false);
+
+  /* The gate waits for all three - the kinds too, or a tryout under an own kind would
+     name itself "Other" for a frame. Gated on the
      tryouts alone, a running card painted before its readings had
      answered and said "No felt sense recorded yet" about a tryout that
      had some, then swapped in the reading, the arc and the tally without
@@ -51,20 +59,21 @@
       return tryoutsQuery.rows;
     },
     get loading() {
-      return tryoutsQuery.loading || feltQuery.loading;
+      return tryoutsQuery.loading || feltQuery.loading || typesQuery.loading;
     },
     get empty() {
       return tryoutsQuery.empty;
     },
     get failed() {
-      return tryoutsQuery.failed || feltQuery.failed;
+      return tryoutsQuery.failed || feltQuery.failed || typesQuery.failed;
     },
     get stale() {
-      return tryoutsQuery.stale || feltQuery.stale;
+      return tryoutsQuery.stale || feltQuery.stale || typesQuery.stale;
     },
     retry: () => {
       tryoutsQuery.retry();
       feltQuery.retry();
+      typesQuery.retry();
     }
   };
 
@@ -77,7 +86,7 @@
   /* An ended tryout's row gains the one fact the two dates only imply:
      how long it ran. The kind and the range stay where they were. */
   const endedSubtitle = (t: Tryout) =>
-    `${tryoutKindName(t.kind)} · ${m.tryout_range({ start: dayLabel(t.startEpochDay), end: dayLabel(t.endEpochDay ?? t.startEpochDay) })} · ${m.tryout_ran_days({ count: tryoutReading(t, [], today).dayCount })}`;
+    `${tryoutKindName(t.kind, types)} · ${m.tryout_range({ start: dayLabel(t.startEpochDay), end: dayLabel(t.endEpochDay ?? t.startEpochDay) })} · ${m.tryout_ran_days({ count: tryoutReading(t, [], today).dayCount })}`;
 
   const record = recordEditor<Tryout>({
     remove: (id) => undoable((j) => j.tryouts.deleteTryout(id)),
@@ -88,6 +97,9 @@
 <div class="screen">
   <ScreenHeader title={m.tryout_title()} back="/more">
     {#snippet actions()}
+      <button class="icon-btn press" data-tryout-kinds-edit aria-label={m.tryout_kinds_edit()} onclick={() => (editingKinds = true)}>
+        <Icon name="pencil" size={22} />
+      </button>
       <a class="icon-btn press" href="/transition/tryouts/new" aria-label={m.tryout_add()}><Icon name="plus" size={22} /></a>
     {/snippet}
   </ScreenHeader>
@@ -103,6 +115,7 @@
                 <TryoutCard
                   tryout={t}
                   entries={feltByTryout.get(t.id) ?? []}
+                  {types}
                   {today}
                   ondelete={() => record.askToDelete(t)}
                 />
@@ -142,6 +155,8 @@
       />
     {/snippet}
   </ReadGate>
+
+  <TryoutTypeSheet open={editingKinds} {types} onClose={() => (editingKinds = false)} />
 
   <RecordSheet
     {record}
