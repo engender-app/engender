@@ -207,3 +207,19 @@ test('a deletion naming a table this build does not merge is left out', async ()
   });
   assert.deepEqual(await db.query('SELECT * FROM deletion'), []);
 });
+
+test('a Merged deletion of a tryout type leaves it while a tryout here is filed under it', async () => {
+  const db = await migratedDb();
+  const journal = openJournal(db, fakeFileStore());
+  const used = await journal.tryouts.addType('Voice');
+  const unused = await journal.tryouts.addType('Hair');
+  await journal.tryouts.upsertTryout({ kind: used.id, label: 'lower pitch', startEpochDay: 100, endEpochDay: null });
+  const later = Date.now() + 60_000;
+
+  await applyDeletions({
+    driver: db, mode: 'merge', ts: 0,
+    journal: { deletions: [used.id, unused.id].map((id) => ({ table: 'tryout_type', id, deletedAt: later })) } as unknown as ArchiveJournal
+  });
+
+  assert.deepEqual((await journal.tryouts.getTypes()).map((t) => t.name), ['Voice']);
+});

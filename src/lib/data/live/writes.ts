@@ -712,13 +712,18 @@ const OPERATIONS: { [Area in keyof Omit<Journal, JournalWideOperation>]: Classif
       deleteTryout: ['tryout', 'feltSense', 'milestone'],
       addPhoto: ['tryout'],
       deletePhoto: ['tryout'],
-      adoptTryout: ['tryout', 'milestone']
+      adoptTryout: ['tryout', 'milestone'],
+      addType: ['tryout'],
+      renameType: ['tryout'],
+      setTypeHidden: ['tryout'],
+      deleteType: ['tryout']
     },
     reads: {
       getTryouts: ['tryout'],
       getPhotos: ['tryout'],
       getPhotosOnDay: ['tryout'],
-      lastWriteEpochDay: ['tryout']
+      lastWriteEpochDay: ['tryout'],
+      getTypes: ['tryout']
     }
   }),
   feltSense: classify<Journal['feltSense']>()({

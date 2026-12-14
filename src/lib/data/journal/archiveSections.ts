@@ -832,6 +832,21 @@ const SECTIONS = [
     read: read.readTryouts,
     apply: apply.applyTryouts
   }),
+  /* The types a tryout can be filed under beside the built-in kinds. Flat: one table,
+     no children, no built-in rows. No `after`: a tryout's kind is plain text, not a
+     rowid. Stays home with the tryouts, which do not travel either. */
+  flat({
+    name: 'tryoutTypes',
+    travels: 'none',
+    table: 'tryout_type',
+    identity: 'uuid',
+    orderBy: 'id',
+    columns: {
+      uuid: 'id',
+      name: 'name',
+      hidden: { field: 'hidden', bool: true }
+    }
+  }),
   // A felt-sense row hangs off a tryout's rowid, the
   // same way a dose schedule hangs off an episode's.
   section({

@@ -636,6 +636,14 @@ export interface ArchiveTryout extends ArchiveStamped {
   photos: ArchiveTryoutPhoto[];
 }
 
+/** A tryout type the person named themselves (version 126). An archive written before it
+    has no such section, and restore reads it as empty. */
+export interface ArchiveTryoutType extends ArchiveStamped {
+  id: string;
+  name: string;
+  hidden: boolean;
+}
+
 /** One point in a tryout's felt-sense history, named by the tryout's own travelling uuid
     rather than its rowid, which means nothing on the device importing this (ADR-0002).
     Restore drops milestone readings from older archives (restore.ts). */
@@ -794,6 +802,7 @@ export interface ArchiveJournal {
   dosePauses: ArchiveDosePause[];
   medicationStock: ArchiveMedicationStock[];
   tryouts: ArchiveTryout[];
+  tryoutTypes: ArchiveTryoutType[];
   feltSenseEntries: ArchiveFeltSenseEntry[];
   checklists: ArchiveChecklist[];
   wearSessions: ArchiveWearSession[];
@@ -972,6 +981,7 @@ const postAlphaSections = [
   'dosePauses',
   'medicationStock',
   'tryouts',
+  'tryoutTypes',
   'feltSenseEntries',
   'checklists',
   'wearSessions',

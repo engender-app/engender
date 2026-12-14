@@ -56,8 +56,9 @@ test('an unknown word already stored reads back and renders as other', async () 
   assert.equal(labels.hairRemovalAreaName(session.area), m.hair_removal_area_misc());
   assert.equal(labels.hairRemovalMethodName(session.method), m.hair_removal_method_misc());
   assert.equal(session.painRating, null);
-  // A word the code knows still gets its own name.
+  // A word the code knows still gets its own name, and an own type its own.
   assert.equal(labels.tryoutKindName('name'), m.tryout_kind_name());
+  assert.equal(labels.tryoutKindName('y1', [{ id: 'y1', name: 'Voice', hidden: true, tryoutCount: 1 }]), 'Voice');
 });
 
 test('a hair-removal session with no pain rating or cost survives export and import', async () => {

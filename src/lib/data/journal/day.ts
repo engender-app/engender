@@ -272,6 +272,7 @@ export const DAY_OPT_OUTS: Record<Exclude<ArchiveSectionName, Covered>, string> 
   tagGroups: 'reference data',
   bodyRegions: 'reference data',
   progressPoses: 'reference data',
+  tryoutTypes: 'reference data',
   presentations: 'reference data',
   effectCategories: 'reference data',
   personalEffectTypes: 'reference data',

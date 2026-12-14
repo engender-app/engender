@@ -159,6 +159,65 @@ test('cut tryout kinds are refused by the write path', async () => {
   assert.deepEqual(await journal.tryouts.getTryouts(), []);
 });
 
+/* The person's own types, beside the four built-in kinds. */
+
+test('an own type is added, renamed and hidden, and a tryout can be filed under it', async () => {
+  const { journal } = await journalWithBuiltIns();
+  const voice = await journal.tryouts.addType('  Voice ');
+  assert.match(voice.id, UUID_PATTERN);
+  assert.deepEqual(voice, { id: voice.id, name: 'Voice', hidden: false, tryoutCount: 0 });
+
+  const id = await journal.tryouts.upsertTryout({ kind: voice.id, label: 'lower pitch', startEpochDay: 100, endEpochDay: null });
+  assert.equal((await journal.tryouts.getTryouts())[0].kind, voice.id);
+
+  await journal.tryouts.renameType(voice.id, 'Speaking voice');
+  await journal.tryouts.setTypeHidden(voice.id, true);
+  assert.deepEqual(await journal.tryouts.getTypes(), [{ id: voice.id, name: 'Speaking voice', hidden: true, tryoutCount: 1 }]);
+
+  // Hidden takes a type out of the picker, not off the tryouts already under it.
+  await journal.tryouts.upsertTryout({ id, kind: voice.id, label: 'lower pitch', startEpochDay: 100, endEpochDay: 120 });
+  assert.equal((await journal.tryouts.getTryouts())[0].endEpochDay, 120);
+});
+
+test('adding a type with a name already on the list gives back that type, shown again', async () => {
+  const { journal } = await journalWithBuiltIns();
+  const voice = await journal.tryouts.addType('Voice');
+  await journal.tryouts.setTypeHidden(voice.id, true);
+
+  const again = await journal.tryouts.addType('voice');
+  assert.equal(again.id, voice.id);
+  assert.deepEqual(await journal.tryouts.getTypes(), [{ id: voice.id, name: 'Voice', hidden: false, tryoutCount: 0 }]);
+});
+
+test('a blank type name is refused, on add and on rename', async () => {
+  const { journal } = await journalWithBuiltIns();
+  await assert.rejects(journal.tryouts.addType('   '), /a tryout type needs a name/);
+  const voice = await journal.tryouts.addType('Voice');
+  await assert.rejects(journal.tryouts.renameType(voice.id, ' '), /a tryout type needs a name/);
+  await assert.rejects(journal.tryouts.renameType('nope', 'Hair'), /tryout type: nope/);
+});
+
+test('a type is deleted only while no tryout is filed under it', async () => {
+  const { journal } = await journalWithBuiltIns();
+  const voice = await journal.tryouts.addType('Voice');
+  const id = await journal.tryouts.upsertTryout({ kind: voice.id, label: 'lower pitch', startEpochDay: 100, endEpochDay: null });
+
+  await assert.rejects(journal.tryouts.deleteType(voice.id), /tryout type in use/);
+  assert.equal((await journal.tryouts.getTypes()).length, 1);
+
+  await journal.tryouts.deleteTryout(id);
+  await journal.tryouts.deleteType(voice.id);
+  assert.deepEqual(await journal.tryouts.getTypes(), []);
+});
+
+test('a kind that is neither a built-in word nor an own type is refused', async () => {
+  const { journal } = await journalWithBuiltIns();
+  await assert.rejects(
+    journal.tryouts.upsertTryout({ kind: '00000000-0000-4000-8000-000000000000', label: 'x', startEpochDay: 100, endEpochDay: null }),
+    /invalid tryout kind/
+  );
+});
+
 test('a blank description is stored as null, the same as an absent one', async () => {
   const { journal } = await journalWithBuiltIns();
   const id = await journal.tryouts.upsertTryout({

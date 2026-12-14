@@ -47,7 +47,7 @@ export const SQL_TABLES: Record<TableName, readonly string[]> = {
   procedure: ['procedure', 'procedure_photo'],
   appointment: ['appointment', 'appointment_status', 'provider'],
   comfortItem: ['comfort_item'],
-  tryout: ['tryout', 'tryout_photo'],
+  tryout: ['tryout', 'tryout_photo', 'tryout_type'],
   feltSense: ['felt_sense'],
   letter: ['letter'],
   voiceRecording: ['voice_recording'],

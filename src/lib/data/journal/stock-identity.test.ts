@@ -135,6 +135,9 @@ for (const mode of ['merge', 'replace'] as const) {
         name TEXT NOT NULL DEFAULT '', hidden INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)`);
       // v125: a tag's icon.
       await sourceDb.exec('ALTER TABLE tag ADD COLUMN icon TEXT');
+      // v126: tryout types.
+      await sourceDb.exec(`CREATE TABLE tryout_type (id INTEGER PRIMARY KEY AUTOINCREMENT, uuid TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)`);
       await source.reconcileBuiltIns();
       for (const [id, drug, quantity, day, updated] of [
         ['first', firstDrug, 7, 20010, 200], ['last', lastDrug, 59, 20000, 100]

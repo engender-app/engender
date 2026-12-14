@@ -6,19 +6,20 @@
    table's owner CHECK in place. Reuse the normalized file-before-row
    pipeline and shared file removal. */
 
-import { assertOneOf, TRYOUT_KINDS } from '../rowValues';
+import { isOneOf, TRYOUT_KINDS } from '../rowValues';
 import { assertSpanOrdered } from '../span';
 import type { SqliteDriver } from '../sqlite/driver';
-import type { Tryout, TryoutKind, TryoutPhoto } from '../types';
+import type { Tryout, TryoutPhoto, TryoutType } from '../types';
 import type { PhotoFileStore } from '../photos/photo-file-store';
 import { makeMilestonesArea } from './milestones';
 import { todayEpochDay } from '../epochDay';
 import { removeFilesOf, stagePhoto, type NormalizedPhoto } from './photos';
-import { assertChanged, mintUuid, now, rowidByUuid } from './support';
+import { assertChanged, bool, mintUuid, now, rowidByUuid } from './support';
 
 interface TryoutInput {
   id?: string;
-  kind: TryoutKind;
+  /** A built-in kind word or an own type's id; anything else is refused. */
+  kind: string;
   label: string;
   description?: string | null;
   startEpochDay: number;
@@ -78,11 +79,22 @@ export interface TryoutsArea {
       milestone carries no felt-sense reading: a milestone holds none.
       */
   adoptTryout(id: string, options?: AdoptTryoutOptions): Promise<AdoptTryoutResult>;
+  /** The person's own types, hidden ones included, in the order they were added. */
+  getTypes(): Promise<TryoutType[]>;
+  /** Trims the name. A name already on the list, in any case, gives back that type and
+      shows it again rather than adding a second one. A blank name throws. */
+  addType(name: string): Promise<TryoutType>;
+  /** A blank name or an unknown id throws. */
+  renameType(id: string, name: string): Promise<void>;
+  /** An unknown id throws. */
+  setTypeHidden(id: string, hidden: boolean): Promise<void>;
+  /** Throws while any tryout is filed under the type; idempotent otherwise. */
+  deleteType(id: string): Promise<void>;
 }
 
 type TryoutRow = {
   uuid: string;
-  kind: TryoutKind;
+  kind: string;
   label: string;
   description: string | null;
   start_epoch_day: number;
@@ -98,6 +110,23 @@ const toTryout = (row: TryoutRow): Tryout => ({
   endEpochDay: row.end_epoch_day
 });
 
+type TryoutTypeRow = { uuid: string; name: string; hidden: number; tryout_count: number };
+
+const toTryoutType = (row: TryoutTypeRow): TryoutType => ({
+  id: row.uuid,
+  name: row.name,
+  hidden: bool(row.hidden),
+  tryoutCount: row.tryout_count
+});
+
+const TYPE_COLUMNS = 'y.uuid, y.name, y.hidden, (SELECT COUNT(*) FROM tryout t WHERE t.kind = y.uuid) AS tryout_count';
+
+function typeName(name: string): string {
+  const trimmed = name.trim();
+  if (trimmed.length === 0) throw new Error('a tryout type needs a name');
+  return trimmed;
+}
+
 export function makeTryoutsArea(
   driver: SqliteDriver,
   files: PhotoFileStore
@@ -111,7 +140,10 @@ export function makeTryoutsArea(
     },
 
     async upsertTryout(input) {
-      assertOneOf(TRYOUT_KINDS, 'tryout kind', input.kind);
+      if (!isOneOf(TRYOUT_KINDS, input.kind)) {
+        const own = await driver.query('SELECT 1 FROM tryout_type WHERE uuid = ?', [input.kind]);
+        if (own.length === 0) throw new Error(`invalid tryout kind: ${String(input.kind)}`);
+      }
       assertSpanOrdered(input);
       const label = input.label.trim();
       if (label.length === 0) throw new Error('a tryout needs a label');
@@ -242,6 +274,52 @@ export function makeTryoutsArea(
         }
         return { tryoutId: id, milestoneId };
       });
+    },
+
+    async getTypes() {
+      const rows = await driver.query<TryoutTypeRow>(`SELECT ${TYPE_COLUMNS} FROM tryout_type y ORDER BY y.id`);
+      return rows.map(toTryoutType);
+    },
+
+    async addType(name) {
+      const trimmed = typeName(name);
+      return driver.transaction(async (driver) => {
+        const [existing] = await driver.query<{ uuid: string; hidden: number }>(
+          'SELECT uuid, hidden FROM tryout_type WHERE lower(name) = lower(?) ORDER BY id LIMIT 1',
+          [trimmed]
+        );
+        if (existing && bool(existing.hidden)) {
+          await driver.run('UPDATE tryout_type SET hidden = 0, updated_at = ? WHERE uuid = ?', [now(), existing.uuid]);
+        }
+        const uuid = existing?.uuid ?? mintUuid();
+        if (!existing) {
+          await driver.run('INSERT INTO tryout_type (uuid, name, updated_at) VALUES (?, ?, ?)', [uuid, trimmed, now()]);
+        }
+        const [row] = await driver.query<TryoutTypeRow>(`SELECT ${TYPE_COLUMNS} FROM tryout_type y WHERE y.uuid = ?`, [uuid]);
+        return toTryoutType(row);
+      });
+    },
+
+    async renameType(id, name) {
+      const result = await driver.run('UPDATE tryout_type SET name = ?, updated_at = ? WHERE uuid = ?', [typeName(name), now(), id]);
+      assertChanged(result, `tryout type: ${id}`);
+    },
+
+    async setTypeHidden(id, hidden) {
+      const result = await driver.run('UPDATE tryout_type SET hidden = ?, updated_at = ? WHERE uuid = ?', [hidden ? 1 : 0, now(), id]);
+      assertChanged(result, `tryout type: ${id}`);
+    },
+
+    async deleteType(id) {
+      // One statement, so a tryout filed under the type between a check and the delete
+      // cannot be left naming a type that is gone.
+      const result = await driver.run(
+        'DELETE FROM tryout_type WHERE uuid = ? AND NOT EXISTS (SELECT 1 FROM tryout WHERE kind = ?)',
+        [id, id]
+      );
+      if (result.changes > 0) return;
+      const left = await driver.query('SELECT 1 FROM tryout_type WHERE uuid = ?', [id]);
+      if (left.length > 0) throw new Error(`tryout type in use: ${id}`);
     }
   };
 }

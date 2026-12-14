@@ -58,6 +58,7 @@ const SECTION_IDENTITY: { [K in keyof ArchiveJournal]: (row: ArchiveJournal[K][n
   dosePauses: (r) => r.id,
   medicationStock: (r) => r.id,
   tryouts: (r) => r.id,
+  tryoutTypes: (r) => r.id,
   feltSenseEntries: (r) => r.id,
   marginNotes: (r) => r.id,
   documents: (r) => r.id,

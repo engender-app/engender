@@ -402,6 +402,40 @@ test("an older archive's milestone felt-sense readings are dropped on restore; a
   assert.deepEqual((await target.feltSense.forTryout(tryout)).map((entry) => entry.id), [feltSense]);
 });
 
+test('a tryout filed under an own type comes back under it, hidden types included', async () => {
+  const source = openJournal(await migratedDb(), fakeFileStore());
+  await source.reconcileBuiltIns();
+  const voice = await source.tryouts.addType('Voice');
+  const hair = await source.tryouts.addType('Hair');
+  await source.tryouts.setTypeHidden(hair.id, true);
+  const tryout = await source.tryouts.upsertTryout({ kind: voice.id, label: 'lower pitch', startEpochDay: 19900, endEpochDay: null });
+  const snapshot = unstamped(await source.archive.snapshot());
+
+  const target = openJournal(await migratedDb(), fakeFileStore());
+  await target.reconcileBuiltIns();
+  await target.archive.replace({ journal: snapshot.journal, files: (async function* () {})() });
+
+  assert.deepEqual(await target.tryouts.getTypes(), [
+    { id: voice.id, name: 'Voice', hidden: false, tryoutCount: 1 },
+    { id: hair.id, name: 'Hair', hidden: true, tryoutCount: 0 }
+  ]);
+  assert.deepEqual((await target.tryouts.getTryouts()).map((t) => [t.id, t.kind]), [[tryout, voice.id]]);
+});
+
+test('an archive written before tryout types (125) restores with none', async () => {
+  const { journal } = await populated();
+  const older = { ...unstamped(await journal.archive.snapshot()).journal } as Record<string, unknown>;
+  delete older.tryoutTypes;
+
+  const target = openJournal(await migratedDb(), fakeFileStore());
+  await target.reconcileBuiltIns();
+  await target.tryouts.addType('Leftover');
+  await target.archive.replace({ journal: older as never, files: (async function* () {})() });
+
+  assert.deepEqual(await target.tryouts.getTypes(), []);
+  assert.equal((await target.tryouts.getTryouts()).length, 1);
+});
+
 test('dose events travel whole, including the route-conditional fields and a changed dose\'s scheduled value', async () => {
   const { journal, dose, changedDose } = await populated();
 

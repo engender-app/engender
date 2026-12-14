@@ -95,6 +95,7 @@ export const MERGE_CLASSES: Readonly<Record<string, MergeClass>> = {
   taper_session: uuid,
   tryout: uuid,
   tryout_photo: uuid,
+  tryout_type: uuid,
   video_note: uuid,
   voice_benchmark: uuid,
   voice_practice_take: uuid,
@@ -201,6 +202,13 @@ const BUILT_IN: Readonly<Record<string, string>> = {
   tag_group: 'uuid IS NULL'
 };
 
+/** Rows a Merge keeps while something here still names them, the same rule the area's
+    own delete holds: a tryout type deleted on a device that had no tryout under it must
+    not take the name off a tryout filed under it here. */
+const KEPT_WHILE_NAMED: Readonly<Record<string, string>> = {
+  tryout_type: 'EXISTS (SELECT 1 FROM tryout WHERE tryout.kind = tryout_type.uuid)'
+};
+
 /**
  * Restore tombstones before applying rows. Replace keeps the imported
  * set and clears tombstones its own discard produced. Merge applies
@@ -211,6 +219,7 @@ const BUILT_IN: Readonly<Record<string, string>> = {
  * tombstones for reconciled built-ins, which may still have dependent
  * rows. Apply all row decisions through RowGate.
  */
+
 export async function applyDeletions({ driver, mode, journal }: Restoring): Promise<void> {
   for (const deletion of journal.deletions) {
     if (MERGE_CLASSES[deletion.table]?.by !== 'updatedAt') continue;
@@ -222,6 +231,10 @@ export async function applyDeletions({ driver, mode, journal }: Restoring): Prom
       const builtIn = BUILT_IN[deletion.table];
       if (builtIn && (await driver.query(
         `SELECT 1 FROM ${deletion.table} WHERE ${identity} = ? AND ${builtIn}`, [deletion.id]
+      )).length > 0) continue;
+      const named = KEPT_WHILE_NAMED[deletion.table];
+      if (named && (await driver.query(
+        `SELECT 1 FROM ${deletion.table} WHERE ${identity} = ? AND ${named}`, [deletion.id]
       )).length > 0) continue;
       const [row] = await driver.query<{ updated_at: number }>(
         `SELECT updated_at FROM ${deletion.table} WHERE ${identity} = ?`, [deletion.id]

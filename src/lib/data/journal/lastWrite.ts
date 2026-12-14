@@ -207,6 +207,7 @@ export const LAST_WRITE_OPT_OUTS: Record<Exclude<ArchiveSectionName, LastWriteKe
   tagGroups: 'reference data, not a written stream',
   bodyRegions: 'reference data, not a written stream',
   progressPoses: 'reference data, not a written stream',
+  tryoutTypes: 'reference data, not a written stream',
   presentations: 'reference data, not a written stream',
   effectCategories: 'reference data, not a written stream',
   personalEffectTypes: 'reference data, not a written stream',
