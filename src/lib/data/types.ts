@@ -323,11 +323,22 @@ export type TryoutKind = (typeof TRYOUT_KINDS)[number];
     felt-sense history and photos. Read matching entries by date (ADR-0010). */
 export interface Tryout {
   id: string;
-  kind: TryoutKind;
+  /** A built-in TryoutKind word, or the id of one of the person's own TryoutTypes. */
+  kind: string;
   label: string;
   description: string | null;
   startEpochDay: number;
   endEpochDay: number | null;
+}
+
+/** A kind of tryout the person named themselves, beside the built-in TryoutKinds. Hidden
+    takes it out of the kind picker; the tryouts already filed under it keep its name.
+    `tryoutCount` is how many tryouts name it, since only an unused type can be deleted. */
+export interface TryoutType {
+  id: string;
+  name: string;
+  hidden: boolean;
+  tryoutCount: number;
 }
 
 /** One dated tryout photo. Its own shape rather than
