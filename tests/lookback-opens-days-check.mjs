@@ -11,6 +11,7 @@
    Included in the browser tier. */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { existsSync, renameSync, rmSync } from 'node:fs';
 import { launchChromium, settlePage } from './browser-harness.mjs';
 import { serveBuild } from './serve-build.mjs';
 
@@ -18,8 +19,16 @@ const PHONE = { width: 390, height: 844 };
 const given = process.argv.find((arg) => arg.startsWith('--url='))?.slice(6);
 let server = null;
 let base = given;
+/* Inside the browser tier the build/ on disk is the production build later checks serve, so it is
+   set aside and put back. NODE_ENV is set because the tier's own dev server sets it to development,
+   and a build inheriting that compiles Svelte's dev code, whose top-level await the target refuses. */
+const SAVED = 'build.before-lookback';
 if (!base) {
-  execFileSync('npx', ['vite', 'build', '--logLevel', 'error'], { stdio: 'inherit', env: { ...process.env, VITE_DEMO: '1' } });
+  if (existsSync('build')) renameSync('build', SAVED);
+  execFileSync('npx', ['vite', 'build', '--logLevel', 'error'], {
+    stdio: 'inherit',
+    env: { ...process.env, NODE_ENV: 'production', VITE_DEMO: '1' }
+  });
   server = await serveBuild(process.cwd());
   base = `http://localhost:${server.httpServer.address().port}`;
 }
@@ -130,4 +139,8 @@ try {
 } finally {
   await browser.close();
   await server?.close();
+  if (existsSync(SAVED)) {
+    rmSync('build', { recursive: true, force: true });
+    renameSync(SAVED, 'build');
+  }
 }
