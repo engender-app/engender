@@ -109,7 +109,10 @@ try {
   assert.equal(Math.sign(series[0]), sign, `the first frame still shows the old sign (${series.join(' ')})`);
   assert.equal(Math.sign(series.at(-1)), -sign, 'and the last the new one');
   assert.ok(series.length > 3, `${key} counted from ${startChanges[key]} to ${-startChanges[key]} (${series.join(' ')})`);
-  assert.equal(series.filter((v, i) => i && Math.sign(v) !== Math.sign(series[i - 1])).length, 1, 'the sign changes once, at zero');
+  /* A frame may or may not land on 0 itself, so zero readings are passed over: what counts is
+     that the figure goes from one sign to the other once. */
+  const signs = series.map(Math.sign).filter(Boolean);
+  assert.equal(signs.filter((v, i) => i && v !== signs[i - 1]).length, 1, `the sign changes once, at zero (${series.join(' ')})`);
   assert.equal(await dates('a'), before.b, 'side A now holds the dates side B held');
   assert.equal(await dates('b'), before.a, 'side B now holds the dates side A held');
   await page.locator('[data-compare-swap]').click();
