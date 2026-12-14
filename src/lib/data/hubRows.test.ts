@@ -73,6 +73,9 @@ const REGISTRY_SURFACES = [
      typecheck, so it is a check on this module rather than a second list. */
   'src/lib/features.ts',
   'src/lib/onboarding/features.ts',
+  /* A surgery that calls for dilation draws the hub's own Dilation row,
+     hidden with it when the area is hidden. */
+  'src/routes/health/surgery/[id]/+page.svelte',
   'src/routes/more/+page.svelte',
   'src/routes/onboarding/+page.svelte',
   'src/routes/settings/+page.svelte'

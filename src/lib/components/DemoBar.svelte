@@ -1,11 +1,14 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import Icon from './Icon.svelte';
-  import { resetDemo, resetDemoFull, resetDemoComingBack, markFirstRun, switchDemoLanguage } from '$lib/data/demo/controls';
+  import { BACKUP_NOTICE_RETURN_MS } from '$lib/data/backupHealth';
+  import { resetDemo, resetDemoFull, resetDemoComingBack, markFirstRun, switchDemoLanguage, DEMO_PRESETS } from '$lib/data/demo/controls';
+  import { readDevClockDays, saveDevClockDays } from '$lib/data/demo/devClock';
   import { flushPreferences, prefs } from '$lib/data/prefs/store.svelte';
   import { frame, SIMULATED_INSETS } from '$lib/data/demo/frame.svelte';
   import { m } from '$lib/paraglide/messages';
   import { getLocale } from '$lib/paraglide/runtime';
+  import { endonym, locales } from '$lib/i18n/locales';
 
   /* Review-only controls (dev/demo builds): theme, phone frame, reset, jump.
      The palette picker is NOT here - it lives in Settings, as in the real app.
@@ -15,10 +18,7 @@
      over, worded in the app's language. It cannot be hidden. The development
      controls keep their English labels, which harnesses match on. */
 
-  const LANGUAGES = [
-    { code: 'en', short: 'EN', name: 'English' },
-    { code: 'pl', short: 'PL', name: 'Polski' }
-  ] as const;
+  const LANGUAGES = locales.map((code) => ({ code, short: code.toUpperCase(), name: endonym(code) }));
 
   const JUMPS: [string, string][] = [
     ['first-run', 'Onboarding (first run)'],
@@ -83,6 +83,43 @@
     if (!v) return;
     if (v === 'first-run') await stateJump(markFirstRun);
     else goto(v);
+  }
+
+  /* The development bar's own tools: a journal-state preset, a day offset for the clock
+     and a field that opens any route. Everything that touches them sits inside the
+     `!__PUBLIC_DEMO__` block of the template, and the clock itself is installed behind the
+     same test in hooks.client.ts. */
+  async function applyPreset(e: Event) {
+    const select = e.currentTarget as HTMLSelectElement;
+    const preset = DEMO_PRESETS.find((p) => p.id === select.value);
+    select.value = '';
+    if (!preset) return;
+    await stateJump(async () => {
+      await preset.run();
+      if (preset.reload) {
+        await flushPreferences();
+        location.assign('/');
+      } else await goto('/');
+    });
+  }
+
+  let clockDays = $state(__PUBLIC_DEMO__ ? 0 : readDevClockDays());
+  let clockInput = $state(String(clockDays));
+  /* The offset is read before the app starts, so a change takes a reload. */
+  function setClock(e: SubmitEvent) {
+    e.preventDefault();
+    const days = Number(clockInput);
+    if (!Number.isInteger(days) || Math.abs(days) > 3650) return;
+    saveDevClockDays(days);
+    location.reload();
+  }
+
+  let route = $state('');
+  function openRoute(e: SubmitEvent) {
+    e.preventDefault();
+    const target = new URL(route.trim() || '/', location.origin);
+    if (target.origin !== location.origin) return;
+    goto(target.pathname + target.search + target.hash);
   }
 
   /* A reviewer wants the real chrome, not a strip of dev controls sitting on
@@ -259,6 +296,61 @@
         location.assign('/');
       })}>After an update</button
   >
+  <!-- The backup notice's first state: the persona's last backup (34 days old) is the stale
+       state, and this puts the journal where it has never been exported, dismissals cleared.
+       Where the storage notice shows (Safari, or persistence refused), it goes first and this
+       state waits behind it. A reload, for the reason the jump above gives. -->
+  <button
+    class="demo-btn"
+    data-demo-no-backup
+    disabled={busy}
+    onclick={() =>
+      stateJump(async () => {
+        prefs.lastBackupAt = null;
+        prefs.backupNoticeDismissedAt = null;
+        await flushPreferences();
+        location.assign('/');
+      })}>No backup yet</button
+  >
+  <!-- A dismissal made exactly the return interval ago, so the notice's return is one tap
+       away instead of two weeks. Works on whichever state the journal is in. -->
+  <button
+    class="demo-btn"
+    data-demo-notice-due
+    disabled={busy}
+    onclick={() =>
+      stateJump(async () => {
+        prefs.backupNoticeDismissedAt = Date.now() - BACKUP_NOTICE_RETURN_MS;
+        await flushPreferences();
+        location.assign('/');
+      })}>Backup notice due again</button
+  >
+  <!-- Folded, because open on a 390px phone these four rows took the bar to about 500px and
+       left setup a field too short to tap its flags. -->
+  <details class="demo-more" data-demo-more>
+    <summary class="demo-btn">More tools</summary>
+    <div class="demo-more-body">
+      <div class="demo-field">
+        <label class="visually-hidden" for="demo-preset">Journal state</label>
+        <select id="demo-preset" disabled={busy} onchange={applyPreset}>
+          <option value="">Journal state…</option>
+          {#each DEMO_PRESETS as preset (preset.id)}<option value={preset.id}>{preset.label}</option>{/each}
+        </select>
+      </div>
+      <form class="demo-field" data-demo-clock onsubmit={setClock}>
+        <label for="demo-clock-days">Clock offset (days)</label>
+        <input id="demo-clock-days" type="number" step="1" min="-3650" max="3650" bind:value={clockInput} />
+        <button class="demo-btn" class:is-active={clockDays !== 0}>Set clock</button>
+      </form>
+      <form class="demo-field" data-demo-route onsubmit={openRoute}>
+        <label class="visually-hidden" for="demo-route">Open route</label>
+        <input id="demo-route" type="text" placeholder="/any/route" autocomplete="off" bind:value={route} />
+        <button class="demo-btn">Open</button>
+      </form>
+      <!-- The browser tier's gallery pages, served by the dev server alone (scripts/dev-kit.mjs). -->
+      <a class="demo-btn" href="/dev/kit/" data-sveltekit-reload>Kit galleries</a>
+    </div>
+  </details>
   <div class="demo-jump">
     <label class="visually-hidden" for="demo-jump">Jump to screen</label>
     <select id="demo-jump" disabled={busy} onchange={jump}>
@@ -306,6 +398,21 @@
     :global(.demo-btn:disabled:hover) { background: none; }
   }
   :global(.demo-btn.is-active) { background: light-dark(#fdfcfb, #57504a); font-weight: var(--weight-bold); }
+  :global(.demo-field) { display: inline-flex; align-items: center; gap: 6px; }
+  :global(.demo-field select), :global(.demo-field input) {
+  font-size: var(--text-sm);
+  padding: 5px 10px; border-radius: 8px;
+  border: 1px solid light-dark(#c5bfb8, #4a443e);
+  background: light-dark(#fdfcfb, #37322d); color: inherit;
+  }
+  :global(.demo-field select) { max-width: 220px; }
+  :global(.demo-field input[type='number']) { width: 5rem; }
+  :global(.demo-field input[type='text']) { width: 11rem; }
+  :global(.demo-field select:disabled) { opacity: 0.45; cursor: progress; }
+  :global(.demo-more > summary) { list-style: none; }
+  :global(.demo-more > summary::-webkit-details-marker) { display: none; }
+  :global(.demo-more[open]) { flex-basis: 100%; }
+  :global(.demo-more-body) { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding-top: var(--space-2); }
   :global(.demo-jump) { margin-left: auto; }
   :global(.demo-jump select) {
   font-size: var(--text-sm);

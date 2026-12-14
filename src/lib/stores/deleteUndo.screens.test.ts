@@ -16,7 +16,18 @@ const root = process.cwd();
 
 const NOT_UNDOABLE: Record<string, string> = {
   'entries.deleteEntry': 'moves the entry to Trash, which is its own way back (phase 5 ticket 19)',
-  'entries.purgeEntry': 'Delete forever, from Trash, is final on purpose (functional audit ticket 46)'
+  'entries.purgeEntry': 'Delete forever, from Trash, is final on purpose (functional audit ticket 46)',
+  'entries.purgeEntries': 'Empty Trash is Delete forever for every entry in it, so it is final too'
+};
+
+/* Deletes that are themselves an Undo: each takes back a record the same screen
+   created a moment earlier, from that save's own toast. Named with the screen, so a
+   new direct delete of the same kind elsewhere is still caught. */
+const UNDO_OF_A_CREATION: Record<string, string> = {
+  'doses.deleteDose in src/routes/care/doses/+page.svelte':
+    'Undo on a dose logged from a waiting schedule slot; the slot waits again',
+  'taper.deleteSession in src/routes/health/dilation/+page.svelte':
+    'Undo on a session ticked from its row, only while it is still the blank tick'
 };
 
 function sources(directory: string): string[] {
@@ -31,7 +42,8 @@ test('every deletion a screen offers can be undone, or is named here with the re
   const direct = new Set<string>();
   for (const path of [...sources(join(root, 'src/routes')), ...sources(join(root, 'src/lib/components'))]) {
     for (const [, call] of readFileSync(path, 'utf8').matchAll(/\bjournal\.(\w+\.(?:delete|remove|purge)\w*)\(/g)) {
-      if (!(call in NOT_UNDOABLE)) direct.add(`${call} in ${relative(root, path)}`);
+      const site = `${call} in ${relative(root, path)}`;
+      if (!(call in NOT_UNDOABLE) && !(site in UNDO_OF_A_CREATION)) direct.add(site);
     }
   }
   assert.deepEqual([...direct].sort(), []);

@@ -9,7 +9,8 @@
   import Switch from './Switch.svelte';
   import DisguisePreview from './DisguisePreview.svelte';
 
-  let disguiseSheet = $state(false);
+  /* Bound by Settings, so a search result can raise the sheet. */
+  let { open: disguiseSheet = $bindable(false) }: { open?: boolean } = $props();
   const disguiseWrite = writer();
   let disguiseAnswer = $state<boolean | null>(null);
 

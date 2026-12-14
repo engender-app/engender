@@ -58,6 +58,14 @@ export async function calendarContracts(): Promise<Result[]> {
       !root().querySelector('.card,.list-group,.list-row,.empty-state')
   );
 
+  await check(
+    'Journal rows mark the starred entry with a labelled star and no other',
+    () =>
+      root().querySelectorAll('[data-entry-card] [data-entry-star]').length === 1 &&
+      node(root(), '[data-entry-star]').closest('[data-entry-card]')!.textContent!.includes('Contract entry 1') &&
+      node(root(), '[data-entry-star]').textContent!.trim() === m.entry_row_starred()
+  );
+
   for (const handle of ['cal-month', 'cal-step', 'cal-open'])
     await check(`Calendar keeps data-${handle}`, () => root().querySelector(`[data-${handle}]`));
   await check(
@@ -76,8 +84,12 @@ export async function calendarContracts(): Promise<Result[]> {
   });
   await check('Back to top shows past the second entry and takes the region back up', async () => {
     const button = () => root().querySelector<HTMLElement>('[data-cal-to-top]');
-    region().scrollTo({ top: region().scrollHeight, behavior: 'instant' });
-    await until(() => button(), 'back to top');
+    /* Scrolled the way a person does, on to the end again after the list grows: the first
+       end can come before the second entry has left the top. */
+    await until(() => {
+      region().scrollTo({ top: region().scrollHeight, behavior: 'instant' });
+      return button();
+    }, 'back to top');
     button()!.click();
     await until(() => region().scrollTop === 0 && !button(), 'back at the top');
     return document.activeElement === region();
@@ -225,6 +237,14 @@ export async function calendarContracts(): Promise<Result[]> {
       !root().querySelector('.card,.list-group,.list-row,.empty-state')
   );
 
+  await check(
+    'Day rows mark the starred entry with a star and not its neighbour',
+    () => {
+      const cards = [...root().querySelectorAll('[data-entry-card]')];
+      const starred = cards.filter((c) => c.querySelector('[data-entry-star]'));
+      return cards.length === 2 && starred.length === 1 && starred[0].textContent!.includes('Contract entry 1');
+    }
+  );
   await check(
     'Day keeps add and shared entry handles and named title',
     () =>
@@ -394,6 +414,10 @@ export async function calendarContracts(): Promise<Result[]> {
   search.dispatchEvent(new Event('input', { bubbles: true }));
   await until(() => root().querySelector('[data-search-more]'), 'search results');
   await check(
+    'Search results mark the starred entry with a star and no other',
+    () => root().querySelectorAll('[data-entry-card] [data-entry-star]').length === 1
+  );
+  await check(
     'Search renders first thirty results and reports full entries-plus-records match count',
     () =>
       root().querySelectorAll('[data-entry-card]').length === 30 &&
@@ -499,7 +523,24 @@ export async function calendarContracts(): Promise<Result[]> {
       );
       return (
         root().querySelectorAll('[data-entry-card]').length === 1 &&
+        root().querySelectorAll('[data-entry-card] [data-entry-star]').length === 1 &&
         root().querySelectorAll('.starred-photo-cell').length === 1
+      );
+    }
+  );
+  await screen.remove();
+  screen = await mountScreen('/search', f);
+  await until(() => root().querySelector('[data-idle-starred-chip]'), 'idle Starred chip');
+  node(root(), '[data-idle-starred-chip]').click();
+  await check(
+    'Starred chip on idle Search lists only starred entries',
+    async () => {
+      await until(() => root().querySelector('[data-entry-card]'), 'starred entries');
+      const cards = [...root().querySelectorAll('[data-entry-card]')];
+      return (
+        cards.length === 1 &&
+        cards[0].querySelector('[data-entry-star]') &&
+        cards[0].textContent!.includes('Contract entry 1')
       );
     }
   );

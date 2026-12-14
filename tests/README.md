@@ -12,6 +12,8 @@ Run commands from the repository root.
 | Hosting and offline build | [Hosting checks](hosting/) and [browser tier](browser-tier/) | `npm run verify:hosting` or `npm run verify:build` |
 | Manual probes | [Galleries, measurements and sweeps](tools/README.md) | Use the command listed for the probe |
 
+`node tests/run-guards.mjs --list` prints every guard with its tier and build. `node tests/run-guards.mjs --only <guard>` runs one guard, building what its tier needs first.
+
 On a fresh checkout, install dependencies, build the app, and generate the full message catalogue. The Android signing tests also need JDK 21 and `ANDROID_HOME` set to the Android SDK.
 
 ```sh
@@ -20,5 +22,7 @@ npm run build
 node scripts/paraglide.mjs
 npm test
 ```
+
+Browser scripts launch the Chromium named by `CHROMIUM_PATH`. Without it they use `/usr/bin/chromium-browser`, then the Chromium that playwright-core installs, and stop with the install command (`npx playwright-core install chromium`) if neither exists.
 
 To run one Node suite, pass its path to Vitest with `npm test -- tests/node/security/csp.test.ts`.

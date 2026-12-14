@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/engender-app/engender/security/advisories/new
+    about: Report a vulnerability privately. Please don't open a public issue for it.
+  - name: Private support
+    url: https://github.com/engender-app/engender/blob/main/SUPPORT.md
+    about: Issues are public. The support policy has the address for anything you would not post here.

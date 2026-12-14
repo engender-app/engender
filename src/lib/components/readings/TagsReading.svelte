@@ -8,7 +8,7 @@
      same good-day SQL as On this day. Dose-day rows stay in their scale
      sections. */
   import { m } from '$lib/paraglide/messages';
-  import { liveList, liveListIn, liveQuery } from '$lib/data/live/journal.svelte';
+  import { liveListIn, liveQuery } from '$lib/data/live/journal.svelte';
   import { nativeValue } from '$lib/data/wrappedDisplay';
   import { readingHref } from '$lib/data/lookBackReadings';
   import type { Span } from '$lib/data/lookBackSpan';
@@ -17,9 +17,7 @@
   import { cardKey, groupCardsByScale } from '$lib/data/tagScaleGroups';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
-  import EntryDays from '$lib/components/EntryDays.svelte';
-  import { entryDayGroups } from '$lib/data/recentEntries';
-  import Sheet from '$lib/components/Sheet.svelte';
+  import TagEntriesSheet, { type TagEntriesTarget } from '$lib/components/TagEntriesSheet.svelte';
   import ChartCard from '$lib/components/kit/ChartCard.svelte';
   import ChartEmpty from '$lib/components/kit/ChartEmpty.svelte';
   import DivergingBars from '$lib/components/kit/DivergingBars.svelte';
@@ -50,9 +48,6 @@
   let from = $derived(span.start);
   let to = $derived(span.end);
   const CHART_ROLE = 0;
-
-  /** How many entries the sheet behind a tag row lists. */
-  const INSIGHT_ENTRIES = 20;
 
   /* The answer carries the span it was read for, so the figure swaps on
      the answer and never draws the old span's rows under the new span's
@@ -113,26 +108,22 @@
     return isReducedMotion() ? { ...leaving, duration: crossfadeDuration() } : leaving;
   };
 
-  let insightSheet = $state<{ label: string; id: string } | null>(null);
+  let insightSheet = $state<TagEntriesTarget | null>(null);
 
   /* Only a tag row opens the sheet: a dose day has no tag id to look one
      up by. */
   const pickCorrelationRow = (key: string) => {
     const card = correlationCards.find((c) => cardKey(c) === key);
     if (card?.occurrence.kind === 'tag') {
-      insightSheet = { id: card.occurrence.id, label: vocabulary.tag(card.occurrence.id)?.label ?? card.occurrence.id };
+      insightSheet = {
+        id: card.occurrence.id,
+        label: vocabulary.tag(card.occurrence.id)?.label ?? card.occurrence.id,
+        start: from,
+        end: to,
+        rangeLabel: spanLabel
+      };
     }
   };
-
-  /* Ranged to the span, fetched one past the cap so a
-     full page can say it is one. */
-  let insightEntriesQuery = liveList((j) => {
-    const sheet = insightSheet;
-    if (!sheet) return Promise.resolve([]);
-    return j.entries.entriesWithTag(sheet.id, from, to, INSIGHT_ENTRIES + 1);
-  });
-  let insightEntriesCapped = $derived(insightEntriesQuery.rows.length > INSIGHT_ENTRIES);
-  let insightEntries = $derived(insightEntriesQuery.rows.slice(0, INSIGHT_ENTRIES));
 
   /* Share by tag. `tagShare` and not the recap's `topTags`: a
      parts-of-a-whole form computes each share against the sum of what it
@@ -217,22 +208,7 @@
     </ReadGate>
   </ChartCard>
 
-  <Sheet open={insightSheet !== null} title={insightSheet?.label ?? ''} onClose={() => (insightSheet = null)}>
-    {#if insightSheet}
-      <h3>{insightSheet.label}</h3>
-      <p class="reading-note" data-insight-sheet-range>{spanLabel}</p>
-      {#if insightEntriesCapped}
-        <p class="reading-note" data-insight-sheet-capped>
-          {m.insight_sheet_capped({ shown: String(INSIGHT_ENTRIES) })}
-        </p>
-      {/if}
-      <!-- Days of entries, the drawing every list of entries uses (release). -->
-      <EntryDays groups={entryDayGroups(insightEntries)} />
-      <button class="btn btn-ghost" onclick={() => (insightSheet = null)}>
-        <span>{m.done()}</span>
-      </button>
-    {/if}
-  </Sheet>
+  <TagEntriesSheet target={insightSheet} onClose={() => (insightSheet = null)} />
 
   <ChartCard level={2} heading={m.stats_tag_share()} kind="tag-share" role={roleAt(activeFlag.roles, CHART_ROLE)}>
     {#snippet control()}

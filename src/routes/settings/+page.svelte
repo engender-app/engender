@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import { navigating } from '$app/state';
   import { rovingRadio } from '$lib/components/rovingRadio';
   /* Settings, on the surface kit, in five open areas.
 
@@ -7,10 +8,13 @@
      the kit's own row classes. */
   import { m } from '$lib/paraglide/messages';
   import { getLocale } from '$lib/paraglide/runtime';
+  import { endonym, locales } from '$lib/i18n/locales';
   import { backupAgeDays } from '$lib/data/backupHealth';
   import { journal, liveList, liveQuery } from '$lib/data/live/journal.svelte';
   import { cycleTrackingVisible } from '$lib/data/cycleTracking';
   import { featureAreas, rowHidden, type HubRow } from '$lib/data/hubRows';
+  import TextSizeChoice from '$lib/components/TextSizeChoice.svelte';
+  import { TEXT_SIZE_PERCENT } from '$lib/data/prefs/catalogue';
   import { activateLanguagePreference, prefs, setPreferenceDurably } from '$lib/data/prefs/store.svelte';
   import { ui } from '$lib/stores/ui.svelte';
   import Icon from '$lib/components/Icon.svelte';
@@ -27,6 +31,7 @@
   import ScaleChecklist from '$lib/components/ScaleChecklist.svelte';
   import FeatureVisibilityList from '$lib/components/FeatureVisibilityList.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
+  import CheckForUpdatesRow from '$lib/components/CheckForUpdatesRow.svelte';
   import ProblemReportSheet from '$lib/components/ProblemReportSheet.svelte';
   import { currentReportFacts } from '$lib/support/reportFacts';
   import type { ReportFacts } from '$lib/support/problemReport';
@@ -36,8 +41,13 @@
   import { changePalette, changeTheme, isAppearancePending } from '$lib/motion/paletteChange';
   import { paletteRing } from '$lib/motion/paletteRing';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { crossfadeDuration, fadeOnly } from '$lib/motion/tokens';
-  import { collapse, resize } from '$lib/motion/reveal';
+  import { crossfadeDuration, fadeOnly, scrollBehavior } from '$lib/motion/tokens';
+  import { collapse, disclose, resize } from '$lib/motion/reveal';
+  import Notice from '$lib/components/kit/Notice.svelte';
+  import { roleAt } from '$lib/theme/roles';
+  import { findSettings, type SettingsDestination, type SettingsJump, type SettingsSheet } from '$lib/settings/registry';
+  import { appearanceDefaults, appearanceDiffers, readAppearance, writeAppearance, type AppearanceSnapshot } from '$lib/settings/resetAppearance';
+  import { toast } from '$lib/stores/toasts.svelte';
   import { bootState, resetApp } from '$lib/stores/boot.svelte';
   import { accessModeHasSecret } from '$lib/data/journal-access-mode';
   import { lockAfterSub } from '$lib/lock/lock-after-words';
@@ -53,6 +63,66 @@
   ];
 
   let isWeb = $derived(!isNative());
+
+  /* Search in Settings: a filter over the static list in $lib/settings/registry.ts, which is
+     where a new row's entry goes. It reads nothing from the journal, so it answers on the
+     keystroke and is the same under a disguise as everywhere else on this screen. While
+     something is typed the list below stands in for the areas, the way the hub's search does;
+     emptying the box brings them back. */
+  let query = $state('');
+  let box = $state<HTMLInputElement | undefined>(undefined);
+  let typed = $derived(query.trim());
+  let searching = $derived(typed.length > 0);
+  let found = $derived(
+    searching
+      ? findSettings(typed, { native: !isWeb, android: platform() === 'android', notes: hasNotes })
+      : []
+  );
+  /* A Svelte out-transition also runs when navigation unmounts the block, and this module
+     cannot see a SvelteKit navigation, so the screen says so (the hub does the same). */
+  let leaving = $derived(navigating.to !== null);
+  let foundRole = $derived(roleAt(activeFlag.roles, 0));
+
+  /* A control that sits on this page rather than behind a sheet or a route. The list is on
+     screen while somebody is searching and the areas are not, so the jump waits for the areas
+     to arrive again, then scrolls to the control and puts focus on it. */
+  const JUMP_TARGET: Record<SettingsJump, string> = {
+    palette: '.palette-grid',
+    theme: '[data-segmented="theme"]',
+    language: '[data-segmented="language"]',
+    appIcon: '[data-launcher-icon-shape]',
+    resetAppearance: '[data-reset-appearance]'
+  };
+  let pendingJump: SettingsJump | null = null;
+  /* The disguise sheet belongs to its row, which is on screen only with the areas, so its
+     result brings the areas back first and raises the sheet once they have arrived. */
+  let pendingDisguise = false;
+  function areasArrived() {
+    if (pendingDisguise) {
+      pendingDisguise = false;
+      disguiseSheet = true;
+    }
+    const jump = pendingJump;
+    pendingJump = null;
+    if (!jump) return;
+    const target = document.querySelector<HTMLElement>(JUMP_TARGET[jump]);
+    if (!target) return;
+    target.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+    (target.matches('button') ? target : target.querySelector<HTMLElement>('[role="radio"][tabindex="0"], [role="radio"][aria-checked="true"], [role="radio"]'))?.focus({ preventScroll: true });
+  }
+
+  function openFound(destination: SettingsDestination) {
+    const target = destination.target;
+    if ('sheet' in target && target.sheet === 'disguiseApp') {
+      pendingDisguise = true;
+      query = '';
+    } else if ('sheet' in target) {
+      sheetOpeners[target.sheet]();
+    } else if ('jump' in target) {
+      pendingJump = target.jump;
+      query = '';
+    }
+  }
   /* The row's subtitle names the ticked scales rather than counting them.
      PR-001 chose names over "3 scales" when the row had a preset name to
      beat; with the preset gone the names are all there is to say, and they
@@ -161,6 +231,27 @@
     if (href) void goto(href);
   }
   let eraseSheet = $state(false);
+  let disguiseSheet = $state(false);
+  /* What opening each sheet is. A sheet that is only a flag is set here; About's two hand-overs
+     are not, because their rows close About first and the sheet arrives once it has gone. */
+  const sheetOpeners: Record<SettingsSheet, () => void> = {
+    mood: () => (moodSheet = true),
+    accessibility: () => (a11ySheet = true),
+    scales: () => (scalesSheet = true),
+    tagGroups: () => (tagGroupsSheet = true),
+    features: () => (featuresSheet = true),
+    modes: () => (ui.raisedManager = 'modes'),
+    disguiseApp: () => (disguiseSheet = true),
+    erase: () => (eraseSheet = true),
+    about: () => (aboutSheet = true),
+    report: () => void openReportDirect(),
+    whatChanged: () => (ui.whatChangedOpen = true)
+  };
+  /* The report from a search result: About is not open, so there is nothing to wait for. */
+  async function openReportDirect() {
+    reportFacts = await currentReportFacts();
+    reportSheet = true;
+  }
   let erasing = $state(false);
   let eraseError = $state('');
   /* The button's words and the failure line both change in place: the old
@@ -188,7 +279,7 @@
   let moodName = $derived(MOOD_PRESETS.find(([key]) => key === prefs.moodPreset)?.[1]());
   let a11yOn = $derived(
     [
-      prefs.a11yTextSizeBoost && m.a11y_text_size_boost(),
+      prefs.a11yTextSize !== 'normal' && m.a11y_text_size_reading({ size: TEXT_SIZE_PERCENT[prefs.a11yTextSize] }),
       prefs.a11yLegibilityBoost && m.a11y_legibility_boost(),
       prefs.a11yMotionReduce && m.a11y_motion_reduce_override()
     ]
@@ -211,6 +302,33 @@
     if (prefs.palette !== key || isAppearancePending('palette')) changePalette(() => { prefs.palette = key; });
   }
 
+  /* Reset appearance. One change, so one bloom when the palette or the theme moves; the rest
+     (mood colours, the accessibility pack) land in the same frame. The toast carries the way
+     back for as long as the toast lives, and undoing says that it worked as well. */
+  function applyAppearance(next: AppearanceSnapshot) {
+    const commit = () => writeAppearance(prefs, next);
+    if (prefs.palette !== next.palette || prefs.theme !== next.theme) changePalette(commit);
+    else commit();
+  }
+
+  function resetAppearance() {
+    const before = readAppearance(prefs);
+    if (!appearanceDiffers(before)) {
+      toast(m.settings_reset_appearance_already(), { kind: 'saved' });
+      return;
+    }
+    applyAppearance(appearanceDefaults());
+    toast(m.settings_reset_appearance_done(), {
+      kind: 'saved',
+      actionLabel: m.delete_undo(),
+      duration: 8000,
+      onAction: () => {
+        applyAppearance(before);
+        toast(m.settings_reset_appearance_undone(), { kind: 'saved' });
+      }
+    });
+  }
+
   function pickMoodPreset(key: string) {
     prefs.moodPreset = key;
   }
@@ -220,7 +338,7 @@
   let guideUrl = $derived(`${SITE_URL}${getLocale()}/guide/`);
   // The landing site publishes the repository's canonical policy in both languages.
   const SOURCE_URL = 'https://github.com/engender-app/engender';
-  let privacyUrl = $derived(`${SITE_URL}${getLocale() === 'pl' ? 'pl' : 'en'}/privacy/`);
+  let privacyUrl = $derived(`${SITE_URL}${getLocale()}/privacy/`);
 
 </script>
 
@@ -241,215 +359,297 @@
     {/snippet}
   </ScreenHeader>
 
-  <!-- Five named areas, every one open. They were three
-       accordions, which hid most of the screen behind a tap and still ran
-       to 3735px open at 390. Rows now carry a second line only where it is
-       a reading - a value, a count, a state - and anything that is more
-       than one control opens as a sheet from a row of its own, so the hub
-       is a list of names and what each is set to. -->
-  <SectionHeading text={m.settings_appearance()} />
-  <!-- On the page rather than in a card, and with no dropdown in front of
-       it: a flag is a block of its own (rule 13), the grid is the one setup
-       draws (screens.css), and the card's padding left each flag too narrow
-       for its name. The frame travels between flags (paletteRing). -->
-  <div class="palette-grid" role="radiogroup" use:rovingRadio use:paletteRing aria-label={m.colour_palette()}>
-    <span class="palette-selection-ring" aria-hidden="true"></span>
-    {#each PALETTES as [key, label] (key)}
-      <button
-        class="palette-swatch press"
-        class:is-active={prefs.palette === key}
-        role="radio"
-        aria-label={spokenPaletteName(label())}
-        aria-checked={prefs.palette === key}
-        data-palette-pick={key}
-        onclick={() => pickPalette(key)}
-      >
-        <span class="swatch-preview" data-swatch={key}></span>
-        <span class="swatch-name">{label()}</span>
-      </button>
-    {/each}
-  </div>
-  <ListCard role="chrome">
-    <div class="kit-row settings-unit-row" style="cursor:default">
-      <span class="kit-row-ico"><Icon name="sun" size={22} /></span>
-      <span class="kit-row-text">
-        <span class="kit-row-title">{m.theme()}</span>
-      </span>
-      <span class="kit-row-trail">
-        <Segmented
-          name={m.theme()}
-          key="theme"
-          compact
-          options={[
-            { value: 'system', label: m.theme_system() },
-            { value: 'light', label: m.theme_light() },
-            { value: 'dark', label: m.theme_dark() },
-          ]}
-          value={prefs.theme}
-          onChange={(v) => {
-            if (prefs.theme !== v || isAppearancePending('theme')) changeTheme(() => { prefs.theme = v as typeof prefs.theme; });
-          }}
-        />
-      </span>
-    </div>
-    {#if platform() === 'android'}
-      <div class="kit-row settings-unit-row" data-launcher-icon-shape>
-        <span class="kit-row-ico settings-icon-preview">
-          <LauncherIconPreview />
-        </span>
-        <span class="kit-row-text"><span class="kit-row-title">{m.settings_app_icon()}</span></span>
-        <span class="kit-row-trail">
-          <Segmented
-            name={m.settings_app_icon()}
-            key="launcher-icon-shape"
-            compact
-            options={[
-              { value: 'current', label: m.settings_icon_current() },
-              { value: 'round', label: m.settings_icon_round() }
-            ]}
-            value={prefs.launcherIconShape}
-            onChange={(shape) => { prefs.launcherIconShape = shape as typeof prefs.launcherIconShape; }}
-          />
-        </span>
-      </div>
-    {/if}
-    <ListRow key="mood-colours" icon="mood" title={m.mood_colours()} subtitle={moodName} chevron={false} onclick={() => (moodSheet = true)}>
-      {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
-    </ListRow>
-    <!-- On the row, like the theme above it, rather than a row that opens a sheet holding
-         the same three choices. -->
-    <div class="kit-row settings-unit-row" style="cursor:default">
-      <span class="kit-row-ico"><Icon name="globe" size={22} /></span>
-      <span class="kit-row-text">
-        <span class="kit-row-title">{m.language()}</span>
-      </span>
-      <span class="kit-row-trail">
-        <Segmented
-          name={m.language()}
-          key="language"
-          compact
-          options={[
-            { value: 'system', label: m.theme_system() },
-            { value: 'en', label: 'English' },
-            { value: 'pl', label: 'Polski' },
-          ]}
-          value={prefs.language}
-          selectOnArrow={false}
-          onChange={setLanguage}
-        />
-      </span>
-    </div>
-    <ListRow key="accessibility" icon="access" title={m.settings_accessibility_pack()} subtitle={a11yOn || m.settings_row_off()} chevron={false} onclick={() => (a11ySheet = true)}>
-      {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
-    </ListRow>
-  </ListCard>
-
-  <SectionHeading text={m.settings_tracking()} />
-  <!-- What an entry asks and how it reads back. `data-settings-list` stays on
-       this area: the walkthrough waits on it as the screen's own settle. -->
-  <div data-settings-list>
-    <ListCard role="chrome">
-      <ListRow
-        key="scales"
-        icon="scales"
-        title={m.gender_scales()}
-        subtitle={tickedNames || m.scales_none_ticked()}
-        chevron={false}
-        onclick={() => (scalesSheet = true)}
-      >
-        <!-- SH-103: chevronDown ("opens in place") rather than chevronRight
-             ("navigates away"), so a sheet-opening row no longer looks
-             identical to the href rows around it. -->
-        {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
-      </ListRow>
-      <ListRow key="tag-groups" icon="tag" title={m.tag_groups()} subtitle={enabledTagGroups || m.settings_row_off()} chevron={false} onclick={() => (tagGroupsSheet = true)}>
-        {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
-      </ListRow>
-      <ListRow key="features" icon="eye" title={m.features_to_show()} chevron={false} onclick={() => (featuresSheet = true)}>
-        {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
-      </ListRow>
-    </ListCard>
-  </div>
-
-  <SectionHeading text={m.settings_reminders()} />
-  <!-- The app speaking up, and the words it uses when it does. -->
-  <ListCard role="chrome">
-    {#if !isWeb}
-      <ListRow
-        key="reminders"
-        icon="bell"
-        title={m.reminders()}
-        subtitle={m.settings_reminders_sub({ count: String(activeReminders), state: prefs.checkInEnabled ? m.on() : m.off() })}
-        href="/settings/reminders"
-        chevron={false}
-      >
-        {#snippet trailing()}<Icon name="chevronRight" size={20} />{/snippet}
-      </ListRow>
-    {/if}
-    <!-- One screen over the unprompted registry: what may show on Today and what may buzz
-         the phone are two questions about the same list. `badge` rather than a second bell
-         beside the reminders row, and not `zap`, which is battery optimisation in
-         Permissions. -->
-    <ListRow key="notifications" icon="badge" title={notificationsTitle()} href="/settings/notifications" />
-  </ListCard>
-
-  <SectionHeading text={m.settings_lists()} />
-  <!-- The reference areas (ADR-0084): each is spent on other screens - the
-       entry editor's chips, the body map, the bands behind the milestone
-       rail - and created only here. Modes raise as a
-       sheet without navigating away from this list. -->
-  <ListCard role="chrome">
-    <ListRow key="presentations" icon="palette" title={m.presentations_title()} chevron={false} onclick={() => (ui.raisedManager = 'modes')}>
-      {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
-    </ListRow>
-    <ListRow key="body-regions" icon="figure" title={m.body_regions_group()} href="/settings/body-regions" />
-    <ListRow key="eras" icon="era" title={m.eras_title()} href="/settings/eras" />
-  </ListCard>
-
-  <SectionHeading text={m.settings_privacy()} />
-  <ListCard role="chrome">
-    <ListRow key="security" icon="lock" title={m.settings_lock_row()} subtitle={lockLine} href="/settings/security" />
-    <DisguiseSetting />
-    <ListRow
-      key="export"
-      icon="download"
-      title={m.exp_title()}
-      subtitle={backupLine}
-      href="/settings/export"
-    />
-    <!-- Beside the lock: the list is the
-         no-network claim made concrete, and setup's step promises this row
-         is here. -->
-    <ListRow key="permissions" icon="toggle" title={m.perms_screen_title()} href="/settings/permissions" />
-    <ListRow key="trash" icon="trash" title={m.trash_title()} href="/settings/trash" />
-    <ListRow key="journal-book" icon="book" title={m.journal_book_title()} href="/settings/journal-book" />
-    <ListRow
-      key="erase"
-      icon="alert"
-      title={m.erase_row()}
-      chevron={false}
-      onclick={() => (eraseSheet = true)}
-    >
-      {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
-    </ListRow>
-  </ListCard>
-
   <!-- What changed's unread dot, said as well as shown (whatChanged/unread.ts). -->
   {#snippet unreadDot()}<span class="unread-dot" data-what-changed-dot={whatChangedUnread()} aria-hidden="true"></span>{#if whatChangedUnread()}<span class="visually-hidden">{m.what_changed_unread()}</span>{/if}{/snippet}
 
-  <!-- No heading: these rows are about the app rather than a setting. -->
-  <ListCard role="chrome">
-    <ListRow key="support" icon="heart" title={m.support_row()} href="{SITE_URL}support" target="_blank" rel="noreferrer" chevron={false}>
-      {#snippet trailing()}<Icon name="external" size={20} />{/snippet}
-    </ListRow>
-    <ListRow key="about" icon="info" title={m.about()} chevron={false} onclick={() => (aboutSheet = true)}>
-      {#snippet trailing()}{@render unreadDot()}<Icon name="chevronDown" size={20} />{/snippet}
-    </ListRow>
-  </ListCard>
+  <!-- The field sits on the page rather than in the header's field: the header here is the
+       block with the breathing sun behind it, and a box on the sun is a box on a moving ground.
+       The cross is ours for the reasons the hub's is (screens.css, `.search-box`). -->
+  <div class="search-box settings-search">
+    <Icon name="search" size={20} />
+    <input
+      class="search-input"
+      bind:this={box}
+      name="settings-q"
+      type="search"
+      placeholder={m.settings_find_placeholder()}
+      aria-label={m.settings_find_placeholder()}
+      autocomplete="off"
+      autocapitalize="none"
+      spellcheck="false"
+      enterkeyhint="search"
+      data-settings-search
+      bind:value={query}
+    />
+    {#if searching}
+      <button
+        class="field-search-clear press"
+        data-settings-search-clear
+        aria-label={m.hub_search_clear()}
+        transition:collapse={{ skip: leaving }}
+        onclick={() => {
+          query = '';
+          box?.focus();
+        }}
+      >
+        <Icon name="x" size={20} />
+      </button>
+    {/if}
+  </div>
 
-  <p class="muted small" style="text-align:center;margin-top:var(--space-5);max-inline-size:none">
-    <span translate="no">{m.app_name()}</span>
+  <!-- The count is announced rather than seen: a live region in the document before its
+       content changes, so the change is read out. With nothing found the notice says it, so
+       the line is then only for the reader that cannot see it. -->
+  <p class="settings-count" aria-live="polite">
+    {#if searching}
+      <span class="settings-count-line" class:visually-hidden={!found.length} transition:disclose={{ skip: leaving }}>{m.results_count({ count: found.length })}</span>
+    {/if}
   </p>
+
+  {#if searching}
+    <div class="screen-part" data-settings-results transition:collapse={{ skip: leaving }}>
+      {#if found.length}
+        <div transition:disclose={{ skip: leaving }}>
+          <ListCard role={foundRole}>
+            {#each found as destination (destination.key)}
+              {@const target = destination.target}
+              <div class="rows-divide" transition:disclose={{ skip: leaving }}>
+                <ListRow
+                  key={`find-${destination.key}`}
+                  icon={destination.icon}
+                  title={destination.title()}
+                  subtitle={destination.where()}
+                  href={'href' in target ? target.href : undefined}
+                  target={'external' in target ? '_blank' : undefined}
+                  rel={'external' in target ? 'noreferrer' : undefined}
+                  chevron={'href' in target && !('external' in target)}
+                  onclick={'href' in target ? undefined : () => openFound(destination)}
+                  data-settings-find={destination.key}
+                >
+                  {#snippet trailing()}
+                    {#if 'external' in target}<Icon name="external" size={20} />{:else if !('href' in target)}<Icon name="chevronDown" size={20} />{/if}
+                  {/snippet}
+                </ListRow>
+              </div>
+            {/each}
+          </ListCard>
+        </div>
+      {:else}
+        <div transition:disclose={{ skip: leaving }}>
+          <Notice icon="search" key="settings-search-none" title={m.no_results()} text={m.settings_find_none_body()} />
+        </div>
+      {/if}
+    </div>
+  {:else}
+    <div class="screen-part" data-settings-index onintroend={areasArrived} transition:collapse={{ skip: leaving }}>
+    <!-- Five named areas, every one open. They were three
+         accordions, which hid most of the screen behind a tap and still ran
+         to 3735px open at 390. Rows now carry a second line only where it is
+         a reading - a value, a count, a state - and anything that is more
+         than one control opens as a sheet from a row of its own, so the hub
+         is a list of names and what each is set to. -->
+    <SectionHeading text={m.settings_appearance()} />
+    <!-- On the page rather than in a card, and with no dropdown in front of
+         it: a flag is a block of its own (rule 13), the grid is the one setup
+         draws (screens.css), and the card's padding left each flag too narrow
+         for its name. The frame travels between flags (paletteRing). -->
+    <div class="palette-grid" role="radiogroup" use:rovingRadio use:paletteRing aria-label={m.colour_palette()}>
+      <span class="palette-selection-ring" aria-hidden="true"></span>
+      {#each PALETTES as [key, label] (key)}
+        <button
+          class="palette-swatch press"
+          class:is-active={prefs.palette === key}
+          role="radio"
+          aria-label={spokenPaletteName(label())}
+          aria-checked={prefs.palette === key}
+          data-palette-pick={key}
+          onclick={() => pickPalette(key)}
+        >
+          <span class="swatch-preview" data-swatch={key}></span>
+          <span class="swatch-name">{label()}</span>
+        </button>
+      {/each}
+    </div>
+    <ListCard role="chrome">
+      <div class="kit-row settings-unit-row" style="cursor:default">
+        <span class="kit-row-ico"><Icon name="sun" size={22} /></span>
+        <span class="kit-row-text">
+          <span class="kit-row-title">{m.theme()}</span>
+        </span>
+        <span class="kit-row-trail">
+          <Segmented
+            name={m.theme()}
+            key="theme"
+            compact
+            options={[
+              { value: 'system', label: m.theme_system() },
+              { value: 'light', label: m.theme_light() },
+              { value: 'dark', label: m.theme_dark() },
+            ]}
+            value={prefs.theme}
+            onChange={(v) => {
+              if (prefs.theme !== v || isAppearancePending('theme')) changeTheme(() => { prefs.theme = v as typeof prefs.theme; });
+            }}
+          />
+        </span>
+      </div>
+      {#if platform() === 'android'}
+        <div class="kit-row settings-unit-row" data-launcher-icon-shape>
+          <span class="kit-row-ico settings-icon-preview">
+            <LauncherIconPreview />
+          </span>
+          <span class="kit-row-text"><span class="kit-row-title">{m.settings_app_icon()}</span></span>
+          <span class="kit-row-trail">
+            <Segmented
+              name={m.settings_app_icon()}
+              key="launcher-icon-shape"
+              compact
+              options={[
+                { value: 'current', label: m.settings_icon_current() },
+                { value: 'round', label: m.settings_icon_round() }
+              ]}
+              value={prefs.launcherIconShape}
+              onChange={(shape) => { prefs.launcherIconShape = shape as typeof prefs.launcherIconShape; }}
+            />
+          </span>
+        </div>
+      {/if}
+      <ListRow key="mood-colours" icon="mood" title={m.mood_colours()} subtitle={moodName} fadeSwap chevron={false} onclick={() => (moodSheet = true)}>
+        {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
+      </ListRow>
+      <!-- On the row, like the theme above it, rather than a row that opens a sheet holding
+           the same three choices. -->
+      <div class="kit-row settings-unit-row" style="cursor:default">
+        <span class="kit-row-ico"><Icon name="globe" size={22} /></span>
+        <span class="kit-row-text">
+          <span class="kit-row-title">{m.language()}</span>
+        </span>
+        <span class="kit-row-trail">
+          <Segmented
+            name={m.language()}
+            key="language"
+            compact
+            options={[
+              { value: 'system', label: m.theme_system() },
+              ...locales.map((code) => ({ value: code, label: endonym(code) })),
+            ]}
+            value={prefs.language}
+            selectOnArrow={false}
+            onChange={setLanguage}
+          />
+        </span>
+      </div>
+      <ListRow key="accessibility" icon="access" title={m.settings_accessibility_pack()} subtitle={a11yOn || m.settings_row_off()} fadeSwap chevron={false} onclick={() => (a11ySheet = true)}>
+        {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
+      </ListRow>
+      <ListRow key="reset-appearance" icon="repeat" title={m.settings_reset_appearance()} chevron={false} onclick={resetAppearance} data-reset-appearance />
+    </ListCard>
+
+    <SectionHeading text={m.settings_tracking()} />
+    <!-- What an entry asks and how it reads back. `data-settings-list` stays on
+         this area: the walkthrough waits on it as the screen's own settle. -->
+    <div data-settings-list>
+      <ListCard role="chrome">
+        <ListRow
+          key="scales"
+          icon="scales"
+          title={m.gender_scales()}
+          subtitle={tickedNames || m.scales_none_ticked()}
+          chevron={false}
+          onclick={() => (scalesSheet = true)}
+        >
+          <!-- SH-103: chevronDown ("opens in place") rather than chevronRight
+               ("navigates away"), so a sheet-opening row no longer looks
+               identical to the href rows around it. -->
+          {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
+        </ListRow>
+        <ListRow key="tag-groups" icon="tag" title={m.tag_groups()} subtitle={enabledTagGroups || m.settings_row_off()} chevron={false} onclick={() => (tagGroupsSheet = true)}>
+          {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
+        </ListRow>
+        <ListRow key="features" icon="eye" title={m.features_to_show()} chevron={false} onclick={() => (featuresSheet = true)}>
+          {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
+        </ListRow>
+      </ListCard>
+    </div>
+
+    <SectionHeading text={m.settings_reminders()} />
+    <!-- The app speaking up, and the words it uses when it does. -->
+    <ListCard role="chrome">
+      {#if !isWeb}
+        <ListRow
+          key="reminders"
+          icon="bell"
+          title={m.reminders()}
+          subtitle={m.settings_reminders_sub({ count: String(activeReminders), state: prefs.checkInEnabled ? m.on() : m.off() })}
+          href="/settings/reminders"
+          chevron={false}
+        >
+          {#snippet trailing()}<Icon name="chevronRight" size={20} />{/snippet}
+        </ListRow>
+      {/if}
+      <!-- One screen over the unprompted registry: what may show on Today and what may buzz
+           the phone are two questions about the same list. `badge` rather than a second bell
+           beside the reminders row, and not `zap`, which is battery optimisation in
+           Permissions. -->
+      <ListRow key="notifications" icon="badge" title={notificationsTitle()} href="/settings/notifications" />
+    </ListCard>
+
+    <SectionHeading text={m.settings_lists()} />
+    <!-- The reference areas (ADR-0084): each is spent on other screens - the
+         entry editor's chips, the body map, the bands behind the milestone
+         rail - and created only here. Modes raise as a
+         sheet without navigating away from this list. -->
+    <ListCard role="chrome">
+      <ListRow key="presentations" icon="palette" title={m.presentations_title()} chevron={false} onclick={() => (ui.raisedManager = 'modes')}>
+        {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
+      </ListRow>
+      <ListRow key="body-regions" icon="figure" title={m.body_regions_group()} href="/settings/body-regions" />
+      <ListRow key="eras" icon="era" title={m.eras_title()} href="/settings/eras" />
+    </ListCard>
+
+    <SectionHeading text={m.settings_privacy()} />
+    <ListCard role="chrome">
+      <ListRow key="security" icon="lock" title={m.settings_lock_row()} subtitle={lockLine} href="/settings/security" />
+      <DisguiseSetting bind:open={disguiseSheet} />
+      <ListRow
+        key="export"
+        icon="download"
+        title={m.exp_title()}
+        subtitle={backupLine}
+        href="/settings/export"
+      />
+      <!-- Beside the lock: the list is the
+           no-network claim made concrete, and setup's step promises this row
+           is here. -->
+      <ListRow key="permissions" icon="toggle" title={m.perms_screen_title()} href="/settings/permissions" />
+      <ListRow key="trash" icon="trash" title={m.trash_title()} href="/settings/trash" />
+      <ListRow key="journal-book" icon="book" title={m.journal_book_title()} href="/settings/journal-book" />
+      <ListRow
+        key="erase"
+        icon="alert"
+        title={m.erase_row()}
+        chevron={false}
+        onclick={() => (eraseSheet = true)}
+      >
+        {#snippet trailing()}<Icon name="chevronDown" size={20} />{/snippet}
+      </ListRow>
+    </ListCard>
+
+    <!-- No heading: these rows are about the app rather than a setting. -->
+    <ListCard role="chrome">
+      <ListRow key="support" icon="heart" title={m.support_row()} href="{SITE_URL}support" target="_blank" rel="noreferrer" chevron={false}>
+        {#snippet trailing()}<Icon name="external" size={20} />{/snippet}
+      </ListRow>
+      <ListRow key="about" icon="info" title={m.about()} chevron={false} onclick={() => (aboutSheet = true)}>
+        {#snippet trailing()}{@render unreadDot()}<Icon name="chevronDown" size={20} />{/snippet}
+      </ListRow>
+    </ListCard>
+
+    <p class="muted small" style="text-align:center;margin-top:var(--space-5);max-inline-size:none">
+      <span translate="no">{m.app_name()}</span>
+    </p>
+    </div>
+  {/if}
 
   <Sheet bind:open={scalesSheet} title={m.gender_scales()}>
     <h3>{m.gender_scales()}</h3>
@@ -593,15 +793,13 @@
   <Sheet bind:open={a11ySheet} title={m.settings_accessibility_pack()}>
     <h3>{m.settings_accessibility_pack()}</h3>
     <div class="stack-3">
-      <div class="spread">
-        <span class="kit-row-text">
-          <span class="kit-row-title">{m.a11y_text_size_boost()}</span>
-        </span>
-        <Switch
-          checked={prefs.a11yTextSizeBoost}
-          label={m.a11y_text_size_boost()}
+      <div class="stack-3">
+        <span class="kit-row-title" id="text-size-name">{m.a11y_text_size()}</span>
+        <TextSizeChoice
+          aria-labelledby="text-size-name"
+          value={prefs.a11yTextSize}
           onChange={(v) => {
-            prefs.a11yTextSizeBoost = v;
+            prefs.a11yTextSize = v;
           }}
         />
       </div>
@@ -682,6 +880,8 @@
         </ListCard>
       </nav>
 
+      <CheckForUpdatesRow />
+
       <ListCard role="chrome">
         {#if hasNotes}
           <ListRow key="about-what-changed" icon="sparkle" title={m.what_changed()} chevron={false} onclick={openWhatChanged} data-about-what-changed>
@@ -699,6 +899,19 @@
 </div>
 
 <style>
+  .settings-count {
+    font-size: var(--text-sm);
+    color: var(--text-2);
+    margin: 0;
+  }
+  :global(.screen) > .settings-count {
+    margin-bottom: 0;
+  }
+  .settings-count-line {
+    display: block;
+    margin-bottom: var(--space-5);
+  }
+
   @container app (max-width: 239px) {
     [data-feature-visibility] .kit-row-ico {
       display: none;

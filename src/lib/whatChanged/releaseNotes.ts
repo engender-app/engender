@@ -10,16 +10,15 @@
 
    Free of Vite and paraglide so it runs on the Node tier; bundledNotes.ts loads the files. */
 
-/** One release's notes: short paragraphs a person reads, one list per app language. */
-export interface ReleaseNotes {
-  en: string[];
-  pl: string[];
+import type { Localized } from '../i18n/locales';
+
+/** One release's notes: short paragraphs a person reads, one list per app language, English always and any other
+    language that has one; a language without a list reads the English. */
+export interface ReleaseNotes extends Localized<string[]> {
   /** false for a release too small to interrupt anyone with: About still lists its notes,
       but Today raises no toast for it. */
   announce?: false;
 }
-
-export type NotesLocale = 'en' | 'pl';
 
 /** One release the sheet shows, already in the app's language. */
 export interface ListedNotes {

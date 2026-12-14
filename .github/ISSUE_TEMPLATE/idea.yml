@@ -1,0 +1,18 @@
+name: Idea
+description: Suggest a change or something new.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public, so say only as much about yourself as you would in public. If the idea is a whole new area of the app, [Adding a module](https://github.com/engender-app/engender/blob/main/CONTRIBUTING.md#adding-a-module) lists what one has to do.
+  - type: textarea
+    id: situation
+    attributes:
+      label: What would you like to be able to do?
+      description: Describe the situation you are in. It says more than the name of a feature.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What do you do today instead?

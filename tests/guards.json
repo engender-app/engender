@@ -40,6 +40,11 @@
     "holds": "the dilation schedule's edit action, keyboard editor and its empty and deleted states"
   },
   {
+    "name": "dilation-session-tick",
+    "tier": "dev",
+    "holds": "a dilation session row ticks in one tap with an undo, announces its state as a checkbox, takes a ticked row back with an undo that restores its note, and keeps a separate note control, on a cold load and on a return visit"
+  },
+  {
     "name": "letters-ready-jump",
     "tier": "dev",
     "holds": "the ready-letters count and the jump above the waiting list"
@@ -125,6 +130,16 @@
     "holds": "a save confirms within 1.2s, a rejected save or delete says so and keeps its sheet, a double tap writes once, surgery notes ask before a switch, Today rings the mood saved today; effect types, appointment prep add/tick/flag, Add to appointment prep, dilation schedule and felt sense write once per double tap and say a failure"
   },
   {
+    "name": "today-logged-link-check",
+    "tier": "dev",
+    "holds": "Today's logged-at line is a link named for what it opens to the latest entry of the day, absent when nothing is logged, still a link on a return visit; the ringed face still starts a new entry"
+  },
+  {
+    "name": "day-step-check",
+    "tier": "dev",
+    "holds": "the day screen's previous and next controls step to the adjacent calendar day, one Back leaves the day for the screen it was opened from on a first and a return visit, and next stays focusable but inert on today"
+  },
+  {
     "name": "recovery-key-departure-check",
     "tier": "dev",
     "holds": "every way off the recovery key screen asks before the key is lost; a lock hides the key from the gate and storage and the same key comes back after unlocking, until it is acknowledged"
@@ -143,6 +158,11 @@
     "name": "photo-browse-compare",
     "tier": "dev",
     "holds": "browsing, selecting and wiping photos on a small library; the change-day button stays clear of every date caption at 320, 390 and 1280px"
+  },
+  {
+    "name": "entry-select-check",
+    "tier": "dev",
+    "holds": "holding an entry in Journal or Search, or Select and Space, picks it; the bar stars, unstars or trashes every pick, one Undo restores a trashed batch, and picks end with the screen including the mounted Journal door"
   },
   {
     "name": "photo-grid-batching",
@@ -269,6 +289,16 @@
     "holds": "independent episode and schedule edits, retained drafts, failed writes, pending saves, pause and end actions, route discard and lock concealment"
   },
   {
+    "name": "regimen-change-dose-check",
+    "tier": "dev",
+    "holds": "changing the dose of a running episode writes nothing until saved, then ends it the day before and opens the next on the chosen day with the schedule and reminders carried; Undo restores the single episode; Care and the regimen list read both"
+  },
+  {
+    "name": "lab-pdf-check",
+    "tier": "dev",
+    "holds": "a PDF picked in the lab import reaches the review sheet page by page and only confirmed rows are saved, nothing is filed in Documents; a password-protected, 11-page, over-25-MB or unreadable PDF ends in a message and the picker; pages with no readable values end in the nothing-to-import sheet"
+  },
+  {
     "name": "unplayable-media-pickers",
     "tier": "dev",
     "holds": "a picked voice or video file is kept only when a media element reads a finite duration above zero from it: a text file named .mp4, a 0-byte .mp3 and a PNG named .mp3 are refused with the existing toast, a real MP4 signature that will not decode says the format is the problem, a WAV and a MediaRecorder WebM are kept"
@@ -292,6 +322,16 @@
     "name": "amount-comma-check",
     "tier": "dev",
     "holds": "with the browser in English and the app in Polish, 1,5 typed into a lab value and a regimen dose saves 1.5, and a trailing comma stays while typing"
+  },
+  {
+    "name": "lab-same-draw-check",
+    "tier": "dev",
+    "holds": "three lab results from one draw take one entry of day, time and provider through the Add another offer, and the draw's cost is counted once"
+  },
+  {
+    "name": "lab-chart-marks-check",
+    "tier": "dev",
+    "holds": "every mark on the lab chart is reached by Tab and opened by Enter, Space or a tap, naming itself with its day and, for a regimen start, its dose and a link to that episode; two episodes of one drug read as two doses; the list for a screen reader says the same; the marks work again on a return visit"
   },
   {
     "name": "wear-entry-check",
@@ -342,6 +382,16 @@
     "name": "restore-preferences-check",
     "tier": "dev",
     "holds": "an Archive Replace killed before, between or after its preference writes, or after COMMIT, boots into a complete row and preference pair"
+  },
+  {
+    "name": "neighbour-links-check",
+    "tier": "dev",
+    "holds": "a lab result opens the regimen of its day and back lands on its analyte, a roadmap goal's milestone row opens that milestone and back reopens the goal, a surgery that calls for dilation and its schedule link both ways, and a pose with two shots opens the export on that pose alone; each absent link stays absent"
+  },
+  {
+    "name": "third-language-check",
+    "tier": "dev",
+    "holds": "a made-up third language added to `project.inlang/settings.json` with an empty catalogue passes the type check, the catalogue check and the production build with no other edit; the build holds a startup graph and a locale selector entry for it, and its messages read as English"
   },
   {
     "name": "bfcache-journal-check",
@@ -519,6 +569,16 @@
     ]
   },
   {
+    "name": "entry-move-check",
+    "tier": "built",
+    "holds": "a saved entry's day and time change from its date line without touching unsaved edits, Undo puts them back, a later Save keeps the moved day and Back asks nothing, in English and Polish"
+  },
+  {
+    "name": "tag-picker-find-check",
+    "tier": "built",
+    "holds": "with forty tags the entry editor's tag picker narrows on three letters, leads its recent row with the latest entry's tags, and adds a tag in place that is picked, saved with the entry and offered again"
+  },
+  {
     "name": "entry-step-stops-recording",
     "tier": "built",
     "holds": "moving to an earlier step of a new entry while recording ends the microphone track and keeps the take, and a take still waiting on the permission prompt is cancelled"
@@ -645,6 +705,12 @@
     "tier": "built",
     "holds": "the hosted demo build (ENGENDER_PUBLIC_DEMO=1): a no-index document with no manifest, no development controls in the bundle, the invented-journal line on Home, a barless editor and a sheet in English and Polish, a bar with language, theme, Phone or Web and Start over only, the journal under its own database name, no install offer, export and import stopping with the demo line, a language switch that rebuilds Nina's journal, and no page-opening count",
     "build": "public-demo"
+  },
+  {
+    "name": "setup-offers-check",
+    "tier": "built",
+    "holds": "against a production build, a passphrase setup ends on a recovery key offer and a no-lock setup does not, finishing untouched lands on Today, and the recovery key row finishes setup and opens the key screen over Today",
+    "build": "production"
   },
   {
     "name": "device-recovery-check",

@@ -88,7 +88,7 @@ test('round-trips every value shape a preference can hold', async () => {
   await written.set('metricDimension', 'g-voice');
   await written.set('metricKind', 'dimension');
   await written.set('lastBackupAt', null);
-  await written.set('backupNoticeDismissed', true);
+  await written.set('backupNoticeDismissedAt', 1_700_000_500_000);
   await written.set('a11yTextSizeBoost', true);
   await written.set('a11yLegibilityBoost', true);
   await written.set('a11yMotionReduce', true);
@@ -101,7 +101,7 @@ test('round-trips every value shape a preference can hold', async () => {
   expect(reread.get('metricDimension')).toBe('g-voice');
   expect(reread.get('metricKind')).toBe('dimension');
   expect(reread.get('lastBackupAt')).toBe(null);
-  expect(reread.get('backupNoticeDismissed')).toBe(true);
+  expect(reread.get('backupNoticeDismissedAt')).toBe(1_700_000_500_000);
   expect(reread.get('a11yTextSizeBoost')).toBe(true);
   expect(reread.get('a11yLegibilityBoost')).toBe(true);
   expect(reread.get('a11yMotionReduce')).toBe(true);
@@ -120,7 +120,7 @@ test('SQLite wins over the cache, because the cache is only a cache', async () =
     palette: 'stale-from-a-past-session',
     moodPreset: 'teal',
     language: 'system',
-    a11yTextSizeBoost: false,
+    a11yTextSize: 'normal',
     a11yLegibilityBoost: false,
     a11yMotionReduce: false,
     lockAfter: 'restart',
@@ -336,4 +336,54 @@ test('acknowledgements travel in a backup and come back sanitised on restore', a
     await source.close();
     await target.close();
   }
+});
+
+/* The text size moved from a boolean (`a11yTextSizeBoost`) to four steps (`a11yTextSize`).
+   The old row is never rewritten: a missing new row plus an old `true` reads as the step the
+   switch used to give, and the new row, once it exists, is the only one that counts. */
+test('an old text-size switch that was on reads as the 112.5% step', async () => {
+  const driver = await migratedDb();
+  await driver.run('INSERT INTO pref (key, value) VALUES (?, ?)', ['a11yTextSizeBoost', 'true']);
+
+  const prefs = await openPreferences(driver);
+
+  expect(prefs.get('a11yTextSize')).toBe('larger');
+});
+
+test('an old text-size switch that was off, or never touched, reads as the normal step', async () => {
+  const driver = await migratedDb();
+  expect((await openPreferences(driver)).get('a11yTextSize')).toBe('normal');
+
+  await driver.run('INSERT INTO pref (key, value) VALUES (?, ?)', ['a11yTextSizeBoost', 'false']);
+  expect((await openPreferences(driver)).get('a11yTextSize')).toBe('normal');
+});
+
+test('a chosen step outranks the old switch, and choosing normal sticks beside an old true', async () => {
+  const driver = await migratedDb();
+  await driver.run('INSERT INTO pref (key, value) VALUES (?, ?)', ['a11yTextSizeBoost', 'true']);
+  const prefs = await openPreferences(driver);
+
+  await prefs.set('a11yTextSize', 'normal');
+  expect((await openPreferences(driver)).get('a11yTextSize')).toBe('normal');
+
+  await prefs.set('a11yTextSize', 'largest');
+  const reread = await openPreferences(driver);
+  expect(reread.get('a11yTextSize')).toBe('largest');
+  /* The old row is left exactly as the older app wrote it. */
+  expect(await driver.query("SELECT value FROM pref WHERE key = 'a11yTextSizeBoost'")).toEqual([{ value: 'true' }]);
+});
+
+test('a step this build does not know reads as the normal step', async () => {
+  const driver = await migratedDb();
+  await driver.run('INSERT INTO pref (key, value) VALUES (?, ?)', ['a11yTextSize', '"huge"']);
+  expect((await openPreferences(driver)).get('a11yTextSize')).toBe('normal');
+});
+
+test('the boot mirror carries the step and no longer the old switch', async () => {
+  const driver = await migratedDb();
+  await driver.run('INSERT INTO pref (key, value) VALUES (?, ?)', ['a11yTextSizeBoost', 'true']);
+  const { cache, current } = recordingCache();
+  await openPreferences(driver, cache);
+  expect(current().a11yTextSize).toBe('larger');
+  expect('a11yTextSizeBoost' in current()).toBe(false);
 });

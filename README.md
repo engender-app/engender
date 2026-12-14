@@ -19,7 +19,8 @@ weeks moved.
 The journal is free, works in English and Polish, and needs no account. You
 can install the web app from your browser and use it offline after the first
 load. The Android app is on the
-[releases page](https://github.com/engender-app/engender/releases).
+[releases page](https://github.com/engender-app/engender/releases), and
+[Verify a release](VERIFY.md) shows how to check a download.
 
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-new-entry.png" width="30%" alt="A new entry with a mood picker and two scales, dysphoria to euphoria and femininity.">
@@ -95,9 +96,18 @@ hour the first time and is kept in `~/.cache/engender/wasm`; `npm ci` installs
 it over npm's copies and stops if there is none. On Debian trixie with the packages in
 `wasm/debian-packages`, `--native` builds without a container.
 
+To only develop, run `node scripts/wasm.mjs fetch` in its place. It downloads
+the build the latest release published, checks it against that release's
+`SHA256SUMS` and build attestation (this needs the GitHub CLI, `gh`, signed in with `gh auth login`), and
+needs no container. CI and releases refuse a build fetched this way.
+
 Open the local URL Vite prints. The development server adds a demo bar with a
 sample journal, theme controls and a phone-frame view, so you can try every
-screen with invented data.
+screen with invented data. The bar also moves the clock by whole days, switches
+the journal between empty, persona, full fixture, ten years, locked (PIN 1234)
+and disguised, and opens any route. `/dev/kit/` serves the component galleries
+the browser tests screenshot, with palette, theme and reduced-motion switches.
+None of that is in a release or the hosted demo.
 
 Once per clone, let git merge the message catalogues by key, so two branches
 that add neighbouring strings don't conflict:
@@ -106,14 +116,23 @@ that add neighbouring strings don't conflict:
 git config merge.catalogue.driver "node scripts/merge-catalogue.mjs %O %A %B %P"
 ```
 
-Build before running the type checker or tests, because the build generates
-files they read:
+`npm run doctor` reports what is missing on your machine (Node, the merge
+driver, the WebAssembly build, Chromium, the screenshot tools) and how to fix
+it. Every npm script is listed in [`scripts/README.md`](scripts/README.md).
+
+The type checker and tests read files the build generates, and stop with the
+command that makes them when they are missing. To build first:
 
 ```sh
 npm run build
 npm run check
 npm test
 ```
+
+`npm run verify` runs the screenshots freshness check and the same checks as
+CI's node job, with the build first. `npm run verify -- --only copy` runs one
+of them by name, without the build or any other check it depends on; a wrong
+name prints the list.
 
 To build a debug APK, install JDK 21 and the Android SDK, set `ANDROID_HOME`
 to the SDK directory, and copy the web build into the Android project first:
@@ -129,12 +148,13 @@ Where to go next:
 - To find where a change belongs, read the [architecture guide](ARCHITECTURE.md).
 - To run the browser, walkthrough and Android suites, see [Running tests](tests/README.md).
 - To get a change merged, follow [Contributing](CONTRIBUTING.md).
+- To translate engender or add a language, read [Translating](TRANSLATING.md).
 - To host the web app on your own domain, follow the [self-hosting guide](deploy/SELF-HOSTING.md).
 - To publish a release, see [Integrating a change](CONTRIBUTING.md#integrating-a-change).
 
 ## Help and licence
 
 When you report a bug, use invented entries, never your real journal.
-[Get support](SUPPORT.md) · [Report a security issue privately](SECURITY.md)
+[Get support](SUPPORT.md) · [Report a security issue privately](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
 
 engender is licensed under [GPL-3.0-only](LICENSE).

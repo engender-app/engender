@@ -23,6 +23,13 @@ export function precedingWindow(stretch: EpochRange): EpochRange {
   return { start: stretch.start - length, end: stretch.start - 1 };
 }
 
+/** The same-length window immediately after `stretch`, both ends
+    inclusive: the mirror of `precedingWindow`. */
+export function followingWindow(stretch: EpochRange): EpochRange {
+  const length = stretch.end - stretch.start + 1;
+  return { start: stretch.end + 1, end: stretch.end + length };
+}
+
 /** Whether `stretch` sits too early in the journal for a same-length
     window before it to hold any real day: the preceding window's last day
     falls before the journal's own first one, or there is no journal to

@@ -46,6 +46,13 @@ const MESSAGE_ALLOWLIST: Record<string, string[]> = {
   clinician_summary_dob_placeholder: ['1995-04-12']
 };
 
+/** Matches only one catalogue carries. Vetted 2026-12-13: the Polish label
+    of the comfort list's text action, "Napisz SMS: {{text}}", is a word and
+    a colon, not an sms: link. */
+const LOCALE_ALLOWLIST: Record<string, Record<string, string[]>> = {
+  pl: { comfort_list_text: ['SMS:'] }
+};
+
 const LINKISH = [
   /(?:https?|ftp|tel|mailto|sms|intent|javascript|data):[^\s"<)]*/gi,
   /\bwww\.[^\s"<)]+/gi,
@@ -68,7 +75,8 @@ describe('red-team K3: message catalogues carry no stray URL, address or phone n
         const unique = [...new Set(hits)].filter((h, _, all) => !all.some((o) => o !== h && o.includes(h)));
         if (unique.length) found[key] = unique.sort();
       }
-      expect(found).toEqual(Object.fromEntries(Object.entries(MESSAGE_ALLOWLIST).map(([k, v]) => [k, [...v].sort()])));
+      const allowlist = { ...MESSAGE_ALLOWLIST, ...LOCALE_ALLOWLIST[locale] };
+      expect(found).toEqual(Object.fromEntries(Object.entries(allowlist).map(([k, v]) => [k, [...v].sort()])));
     });
   }
 });

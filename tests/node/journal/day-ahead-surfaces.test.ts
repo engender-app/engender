@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL('../../..', import.meta.url));
 const read = (path: string) => readFileSync(root + path, 'utf8');
 const markupOf = (source: string) => source.replace(/<script[\s\S]*?<\/script>/g, '');
 
-const DAY_ROUTE = 'src/routes/day/[day]/+page.svelte';
+const DAY_ROUTE = 'src/lib/components/DayBody.svelte';
 const day = read(DAY_ROUTE);
 const dayAheadRows = read('src/lib/components/dayAheadRows.ts');
 
@@ -51,7 +51,7 @@ describe('the day after today', () => {
       expect(futureBranch, `${offered} reaches a day that has not happened`).not.toContain(offered);
     }
     // And they are all still on the screen, in the branch a past day takes.
-    expect(markupOf(day)).toMatch(/\{:else\}[\s\S]*<ReadGate[\s\S]*data-add[\s\S]*data-start-era[\s\S]*\{\/if\}\s*<\/div>/);
+    expect(markupOf(day)).toMatch(/\{:else\}[\s\S]*<ReadGate[\s\S]*data-add[\s\S]*data-start-era[\s\S]*\{\/if\}\s*$/);
   });
 
   it('never calls the old nothing-logged notice from outside that guard', () => {

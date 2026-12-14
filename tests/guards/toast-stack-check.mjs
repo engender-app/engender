@@ -22,6 +22,14 @@ const server = await createServer({
 await server.listen();
 const browser = await launchChromium();
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB' });
+/* The stack is what is checked here, not a toast's four seconds (toasts.svelte.ts), and every
+   toast leaves through its own Restore. On a slow runner the two deletes and the arrival's
+   sampling outlasted the first toast, so it had gone before the two could be measured
+   (CI run 49353119030). Toasts live a minute in this page. */
+await context.addInitScript(() => {
+  const set = window.setTimeout;
+  window.setTimeout = (handler, ms, ...args) => set(handler, ms === 4000 ? 60000 : ms, ...args);
+});
 const page = await context.newPage();
 page.setDefaultTimeout(30000);
 const errors = [];
@@ -123,7 +131,7 @@ try {
     `the second toast fades in over several frames (first opacity ${arrival[0]?.opacity.toFixed(3)})`);
 
   let shown = await boxes('[data-toast-kind="trashed"]');
-  ok(shown.length === 2 && apart(shown[0], shown[1]), 'two Restore toasts do not overlap');
+  ok(shown.length === 2 && apart(shown[0], shown[1]), `two Restore toasts do not overlap (${JSON.stringify(shown.map(({ top, bottom }) => [top, bottom]))})`);
   ok(shown.every((t) => t.reachable), 'both Restore actions answer at their centre and across a 48px target');
   ok(shown[0].probe === 'B' && shown[1].probe === 'A' && shown[0].bottom <= shown[1].top,
     'the newer toast sits above the earlier one, and reading order follows what is drawn');

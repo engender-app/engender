@@ -45,6 +45,8 @@ Retained journal storage without its access wrap is a recovery case, not a fresh
 ## Rejected
 
 - **An onboarding step or first-setup offer.** Onboarding has the least context and the highest skip rate, and nothing is written yet. The offer belongs where the risk is legible: moving an existing journal to device-bound mode on the web.
+
+  Amended: setup's last screen may carry a row opening the Settings key screen, where the key is minted.
 - **A QR code beside the digits.** It makes the paper scannable by whoever finds it.
 - **Showing the key again.** Impossible: only the wrap is stored. Settings offers replace and revoke.
 - **Carrying the recovery wrap in an archive.** A second copy of the bypass in the file the person puts on other storage. A deliberate non-registration (ADR-0027).

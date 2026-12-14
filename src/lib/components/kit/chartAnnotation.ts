@@ -11,7 +11,7 @@
    rules out, written by the label rather than by the data. */
 
 import { m } from '$lib/paraglide/messages';
-import { fmtDay } from '$lib/data/dates';
+import { fmtAmountText, fmtDay } from '$lib/data/dates';
 import { areaGroupName } from '$lib/data/vocabulary/areaLabels';
 import { episodeEndReasonLabel } from '$lib/data/vocabulary/doseLabels';
 import type { ChartAnnotation, ChartAnnotationKind } from '$lib/charts/annotations';
@@ -54,7 +54,15 @@ function kindWord(kind: ChartAnnotationKind): string {
 function recordName(annotation: ChartAnnotation): string | undefined {
   const name = annotation.name?.trim();
   if (!name) return undefined;
-  return annotation.kind === 'finishedArea' || annotation.kind === 'suspendedArea' ? areaGroupName(name) : name;
+  if (annotation.kind === 'finishedArea' || annotation.kind === 'suspendedArea') return areaGroupName(name);
+  /* A regimen carries its dose, so two episodes of one drug read as the two doses they are. */
+  const detail = annotation.detail;
+  if (annotation.kind === 'regimen' && detail?.type === 'dose') {
+    const amount = fmtAmountText(detail.amount);
+    const unit = detail.unit.trim();
+    return m.chart_annotation_named_dose({ name, dose: unit ? m.care_regimen_dose({ dose: amount, unit }) : amount });
+  }
+  return name;
 }
 
 /** The long form, for the readout and for the list a screen reader takes.
@@ -116,8 +124,7 @@ function annotationNote(annotation: ChartAnnotation): string | undefined {
   }
 
   const detail = annotation.detail;
-  if (!detail) return undefined;
-  return detail.text;
+  return detail?.type === 'note' ? detail.text : undefined;
 }
 
 /** One tick as the readout writes it. */
@@ -176,3 +183,35 @@ export function annotationReadout(
   };
 }
 
+
+/** One mark written out in full, for the card a chosen mark opens and the name a screen reader
+    hears on it: what it is, the day it began or happened, and what the record itself says.
+    A stretch reads from its start, because the mark is drawn at the start. */
+export interface AnnotationCard {
+  id: string;
+  label: string;
+  day: string;
+  note?: string;
+}
+
+export function annotationCard(annotation: ChartAnnotation): AnnotationCard {
+  const entry = readoutEntry(annotation, {});
+  const day = fmtDay(annotation.fromEpochDay, { day: 'numeric', month: 'short', year: 'numeric' });
+  /* An era's sentence stands in for its name, so it becomes the label here. */
+  return {
+    id: annotation.id,
+    label: entry.label ?? entry.note ?? annotationLabel(annotation),
+    day: annotation.shape === 'span' ? m.chart_annotation_from_day({ day }) : day,
+    note: entry.label ? entry.note : undefined
+  };
+}
+
+/** The card as one phrase, for a button's name. */
+export function annotationCardName(annotations: readonly ChartAnnotation[]): string {
+  return annotations
+    .map((annotation) => {
+      const card = annotationCard(annotation);
+      return `${card.label}, ${card.day}`;
+    })
+    .join('. ');
+}

@@ -56,7 +56,7 @@ export type DoseDraft = {
 /** `<input type="time">` value for a timestamp. Local wall-clock both ways:
     the field shows the time of day the user took the dose at, which is the
     thing being recorded. */
-function timeInputValue(timestamp: number): string {
+export function timeInputValue(timestamp: number): string {
   const date = new Date(timestamp);
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 }
@@ -85,6 +85,9 @@ type AmountText = (value: number) => string;
     injection's vehicle across drugs because episodes do not store it. */
 export function newDoseDraft(known: {
   today: number;
+  /** The day being logged when it is not today: a schedule slot that passed
+      with nothing logged. The time stays the moment the editor opens. */
+  epochDay?: number;
   now: number;
   activeEpisode: RegimenEpisode | null;
   /** The slot the schedule still expects today, if any. */
@@ -94,9 +97,9 @@ export function newDoseDraft(known: {
   /** How a stored amount is written into the field. Plain String by default; the app passes the locale's. */
   amountText?: AmountText;
 }): DoseDraft {
-  const { today, now, activeEpisode, expectedAmount, doses, routeWords, amountText = String } = known;
+  const { today, epochDay = today, now, activeEpisode, expectedAmount, doses, routeWords, amountText = String } = known;
   return {
-    day: dateInputValueFromEpochDay(today),
+    day: dateInputValueFromEpochDay(epochDay),
     time: timeInputValue(now),
     route: (activeEpisode && matchDoseRoute(activeEpisode.route, routeWords)) || 'oral',
     dose: expectedAmount ? amountText(expectedAmount.dose) : activeEpisode ? amountText(activeEpisode.dose) : '',

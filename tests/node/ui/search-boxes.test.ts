@@ -3,7 +3,7 @@
    colour the app owns, and Firefox draws none, so the box hides it and puts
    a 48px `.field-search-clear` button beside the input instead. One rule
    hides the cross and one class draws the button, both in screens.css, so a
-   fourth search box gets them by being a `.search-box` with a
+   further search box gets them by being a `.search-box` with a
    `.search-input` in it. The rendered half (the cross really is hidden, and
    clearing keeps focus and empties the results) is in
    tests/browser-tier/calendar-contracts.ts and direction-contracts.ts, and
@@ -35,11 +35,15 @@ const searchBoxes = sources
   });
 
 describe('search boxes', () => {
-  it('finds the three search boxes the app has', () => {
+  it('finds the five search boxes the app has', () => {
     expect(searchBoxes.map((box) => box.file).sort()).toEqual([
       'src/lib/components/EffectPickerSheet.svelte',
+      // The entry editor's tag picker: Find or add, over the person's own tags.
+      'src/lib/components/TagPicker.svelte',
       'src/routes/more/+page.svelte',
-      'src/routes/search/+page.svelte'
+      'src/routes/search/+page.svelte',
+      // Settings search: a filter over the static settings list.
+      'src/routes/settings/+page.svelte'
     ]);
   });
 

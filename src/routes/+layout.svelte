@@ -28,6 +28,7 @@
   import { MediaQuery } from 'svelte/reactivity';
   import { m } from '$lib/paraglide/messages';
   import { getLocale } from '$lib/paraglide/runtime';
+  import { manifestFor } from '$lib/i18n/manifests';
   import { todayEpochDay } from '$lib/data/epochDay';
   import { journal, onTablesWritten } from '$lib/data/live/journal.svelte';
   import { prefs } from '$lib/data/prefs/store.svelte';
@@ -246,7 +247,7 @@
         (result) => {
           if (result.backupAt !== undefined) {
             prefs.lastBackupAt = Math.max(prefs.lastBackupAt ?? 0, result.backupAt);
-            prefs.backupNoticeDismissed = false;
+            prefs.backupNoticeDismissedAt = null;
           }
           toast(result.outcome === 'saved' ? m.exp_file_saved()
             : result.outcome === 'cancelled' ? m.exp_cancelled()
@@ -422,7 +423,7 @@
     document.querySelector('link[rel="icon"]')?.setAttribute('href', `${assets}/${tab.icon}`);
     document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', `${assets}/apple-touch-icon${outsideDisguise(prefs) ? '-notes' : ''}.png`);
     /* The installed app's identity follows the disguise preference. */
-    const manifest = getLocale() === 'pl' ? chrome.manifest.replace('.webmanifest', '-pl.webmanifest') : chrome.manifest;
+    const manifest = manifestFor(chrome.manifest, getLocale());
     document.querySelector('link[rel="manifest"]')?.setAttribute('href', `${assets}/${manifest}`);
     document
       .querySelector('meta[name="theme-color"]')

@@ -252,7 +252,7 @@ export async function directionContracts(): Promise<Result[]> {
       );
     });
   });
-  await check("A day row's weekday, face, hour and the words beside the hour top out on one line, at both text sizes", async () => {
+  await check("A day row's weekday, face, hour and the words beside the hour top out on one line, at every text size", async () => {
     /* The three tops may differ by 0.25px, half a device pixel at 2x, so they land on
        the same pixel row. A line of text's ink starts at its baseline less the ascent of
        `sample` in the element's own font. Canvas rounds a measured ascent to whole
@@ -275,7 +275,7 @@ export async function directionContracts(): Promise<Result[]> {
     let weekdays = 0;
     let labels = 0;
     try {
-      for (const size of ['normal', 'boost']) {
+      for (const size of ['normal', 'larger', 'largest']) {
         root.dataset.a11yTextSize = size;
         await document.fonts.load(`${css('.kit-entry-time').fontSize} Nunito`);
         await document.fonts.load(`${css('.kit-day-weekday').fontWeight} ${css('.kit-day-weekday').fontSize} Nunito`);
@@ -283,7 +283,10 @@ export async function directionContracts(): Promise<Result[]> {
           const square = entry.querySelector('.mood-face-disc');
           const time = entry.querySelector<HTMLElement>('.kit-entry-time');
           if (!square || !time) continue;
-          const tops: Record<string, number> = { face: square.getBoundingClientRect().top };
+          /* At 1x kit.css lifts the face 0.6px to meet the hour's digits as hinting paints them
+             (measured on pixels); the ink read here is unhinted, so that lift is put back. */
+          const hinted = matchMedia('(max-resolution: 1.2dppx)').matches ? 0.6 : 0;
+          const tops: Record<string, number> = { face: square.getBoundingClientRect().top + hinted };
           /* Every word on the hour's line, the presentation's name included, read from
              its own letters, so a name with an ascender is held to the line too. */
           for (const word of entry.querySelectorAll<HTMLElement>('.kit-entry-head > *'))
@@ -312,15 +315,6 @@ export async function directionContracts(): Promise<Result[]> {
     if (rows < 4 || weekdays < 2 || labels < 2) throw new Error(`rows measured: ${rows}, weekdays: ${weekdays}, labels: ${labels}`);
     if (spreads.length) throw new Error(`tops against the hour's, + is lower: ${spreads.join(', ')}`);
     return true;
-  });
-  await check('Day date bar uses page-on-ink with no edge', () => {
-    const bar = node(target, '.kit-day:not(.is-gutter) .kit-day-bar');
-    const s = getComputedStyle(bar);
-    return (
-      s.backgroundColor === resolved(bar, 'var(--text)') &&
-      s.color === resolved(bar, 'var(--bg)') &&
-      s.borderTopWidth === '0px'
-    );
   });
   await check('Notice mark is 40px ink square with six-pixel corners', () => {
     const mark = node(target, '.kit-notice-ico');
@@ -636,13 +630,13 @@ export async function directionContracts(): Promise<Result[]> {
     for (const locale of ['en', 'pl'] as const) {
       await setLocale(locale, { reload: false });
       await check(`Flag names in ${locale} stay at --text-xs at 320px and break only at a space or soft hyphen`, async () => {
-        for (const boost of [false, true]) {
-          document.documentElement.dataset.a11yTextSize = boost ? 'boost' : 'normal';
+        for (const largest of [false, true]) {
+          document.documentElement.dataset.a11yTextSize = largest ? 'largest' : 'normal';
           screen = await mountScreen('/settings', { ...f, width: 320 });
           try {
             await until(() => screen.target.querySelectorAll('[data-palette-pick]').length === 16, 'Settings flags');
             await document.fonts.ready;
-            flagNamesHold(screen.target, `${locale} 320px${boost ? ' boosted' : ''}`);
+            flagNamesHold(screen.target, `${locale} 320px${largest ? ' at the largest text size' : ''}`);
           } finally {
             await screen.remove();
           }

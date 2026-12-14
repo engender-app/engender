@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { appVersion, isReleaseVersion } from './app-version.mjs';
+import { assertNotFetched } from './wasm.mjs';
 
 /** Text that must never reach a downloadable artifact, whatever holds it. */
 const SECRETS = [
@@ -36,6 +37,8 @@ if (!isReleaseVersion(version)) {
   );
   process.exit(1);
 }
+
+assertNotFetched();
 
 const run = (command, args, env) =>
   execFileSync(command, args, { stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, ...env } });

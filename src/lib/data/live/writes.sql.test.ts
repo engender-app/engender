@@ -254,6 +254,7 @@ beforeAll(async () => {
   // tag.
   await drive('tags', 'deleteTag', () => journal.tags.deleteTag(tag3.id));
   await drive('entries', 'setEntryStarred', () => journal.entries.setEntryStarred(entryId, true));
+  await drive('entries', 'moveEntry', () => journal.entries.moveEntry(entryId, { epochDay: 20003, timestamp: 1_700_000_000_000 }));
   const secondEntryId = (await drive('entries', 'upsertEntry', () =>
     journal.entries.upsertEntry({ epochDay: 20001, mood: 3, note: 'a second entry' })
   )) as number;
@@ -264,6 +265,11 @@ beforeAll(async () => {
   )) as number;
   await drive('entries', 'deleteEntry', () => journal.entries.deleteEntry(purgedEntryId));
   await drive('entries', 'purgeEntry', () => journal.entries.purgeEntry(purgedEntryId));
+  const emptiedEntryId = (await drive('entries', 'upsertEntry', () =>
+    journal.entries.upsertEntry({ epochDay: 20003, mood: 2, attachPhotos: [photo('emptied entry')] })
+  )) as number;
+  await drive('entries', 'deleteEntry', () => journal.entries.deleteEntry(emptiedEntryId));
+  await drive('entries', 'purgeEntries', () => journal.entries.purgeEntries([emptiedEntryId]));
 
   // --- milestones -------------------------------------------------------
   const milestoneId = (await drive('milestones', 'upsertMilestone', () =>
@@ -285,6 +291,7 @@ beforeAll(async () => {
     journal.photos.attach({ milestoneId: secondMilestoneId }, photo('loose'))
   )) as string;
   await drive('photos', 'setStarred', () => journal.photos.setStarred(looseMilestonePhoto, true));
+  await drive('photos', 'setStarredMany', () => journal.photos.setStarredMany([looseMilestonePhoto], false));
   await drive('photos', 'setEpochDayOverride', () => journal.photos.setEpochDayOverride(looseMilestonePhoto, 19000));
   await drive('photos', 'remove', () => journal.photos.remove(looseMilestonePhoto));
   await drive('milestones', 'deleteMilestone', () => journal.milestones.deleteMilestone(secondMilestoneId));
@@ -330,6 +337,7 @@ beforeAll(async () => {
       resonanceScale: null
     })
   )) as string;
+  await drive('voiceBenchmarks', 'updateNote', () => journal.voiceBenchmarks.updateNote(secondBenchmarkId, 'a note'));
   await drive('voiceBenchmarks', 'deleteBenchmark', () => journal.voiceBenchmarks.deleteBenchmark(secondBenchmarkId));
 
   // --- voicePracticeTakes -----------------------------------------------
@@ -415,6 +423,42 @@ beforeAll(async () => {
     await journal.regimen.setEpisodeHidden(secondEpisodeId, true);
     await journal.regimen.setEpisodeHidden(secondEpisodeId, false);
   });
+
+  const changingEpisodeId = await journal.regimen.upsertEpisode({
+    drug: 'estradiol',
+    ester: null,
+    dose: 2,
+    doseUnit: 'mg',
+    route: 'oral',
+    interval: 'daily',
+    startEpochDay: 19000,
+    endEpochDay: null,
+    endReason: null
+  });
+  await journal.doses.upsertSchedule({
+    episodeId: changingEpisodeId,
+    recurrence: { kind: 'everyNDays', everyNDays: 1 },
+    dosesPerDay: 1,
+    doseAmounts: [{ dose: 2, doseUnit: 'mg' }],
+    autoLogFromEpochDay: null,
+    reminderTimes: ['09:00']
+  });
+  await drive('regimen', 'changeDose', () =>
+    journal.regimen.changeDose({
+      fromEpisodeId: changingEpisodeId,
+      episode: {
+        drug: 'estradiol',
+        ester: null,
+        dose: 3,
+        doseUnit: 'mg',
+        route: 'oral',
+        interval: 'daily',
+        startEpochDay: 19200,
+        endEpochDay: null,
+        endReason: null
+      }
+    })
+  );
 
   const doseId = (await drive('doses', 'upsertDose', () =>
     journal.doses.upsertDose({
@@ -894,6 +938,7 @@ beforeAll(async () => {
   await driveRead('entries', 'countDistinctDays', () => journal.entries.countDistinctDays());
   await driveRead('entries', 'entriesBetween', () => journal.entries.entriesBetween(19000, 21000));
   await driveRead('tags', 'getTagGroups', () => journal.tags.getTagGroups());
+  await driveRead('tags', 'recentTagIds', () => journal.tags.recentTagIds(12));
   await driveRead('presentations', 'getPresentations', () => journal.presentations.getPresentations());
   await driveRead('bodyRegions', 'getBodyRegions', () => journal.bodyRegions.getBodyRegions());
   await driveRead('dimensions', 'getDimensions', () => journal.dimensions.getDimensions());

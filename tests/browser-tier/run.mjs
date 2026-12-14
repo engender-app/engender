@@ -20,6 +20,7 @@ import { checkRadioGroup } from './radio-controls.mjs';
 import { entryContextualText } from './entry-contextual-text.mjs';
 import { focusSwaps } from './focus-swaps.mjs';
 import { trashRestore } from './trash-restore.mjs';
+import { settingsActions } from './settings-actions.mjs';
 import { focusArrival } from './focus-arrival.mjs';
 import { coldUnlock } from './cold-unlock.mjs';
 import { firstRunSetup } from './first-run-setup.mjs';
@@ -92,6 +93,10 @@ await block('Trash restore admits one write, reports failure and collapses', 14,
     for (const result of await trashRestore(browser, `http://localhost:${port}`, motion)) ok(`${motion}: ${result}`);
 });
 
+await block('Empty Trash, Reset appearance and Check for updates', 8, async () => {
+  for (const result of await settingsActions(browser, `http://localhost:${port}`)) ok(result);
+});
+
 await block('cold unlock focuses the arrived screen', 1, async () => {
   for (const result of await focusArrival(browser)) ok(result);
 });
@@ -136,7 +141,7 @@ await block('Archive after browser installation loss', 2, async () => {
 
 await block('rendered screen contracts', 192, async () => {
   const result = await load('/screen-mount.html', 'screen-mount');
-  for (const [suite, expected] of Object.entries({ direction: 73, home: 58, calendar: 64 })) {
+  for (const [suite, expected] of Object.entries({ direction: 72, home: 58, calendar: 68 })) {
     const cases = result[suite];
     if (!Array.isArray(cases)) throw new Error(`${suite}: ${cases?.error ?? 'missing results'}`);
     if (cases.length !== expected) throw new Error(`${suite}: expected ${expected} checks, received ${cases.length}`);
@@ -2957,6 +2962,21 @@ await block('Care spine links keep drug and date context', 1, async () => {
 await block('Timeline facts are selectable without precision tapping', 1, async () => {
   await import('../timeline-fact-selection.mjs');
   ok('care captions at the 48px floor, lane jumps, rail targets that own only what they draw, and the fact list');
+});
+
+await block('Look back stretch presets', 1, async () => {
+  await import('../lookback-presets-check.mjs');
+  ok('each preset sets the stretch it names on the door and on a reading, the rail travels, and the door keeps what the reading chose');
+});
+
+await block('Look back opens the days behind its charts', 1, async () => {
+  await import('../lookback-opens-days-check.mjs');
+  ok('a chart point and Enter open that day, a mood segment lists its entries, Back keeps the stretch, the door keeps its place');
+});
+
+await block('Compare swap and the stretch after', 1, async () => {
+  await import('../compare-swap-check.mjs');
+  ok('the swap exchanges the two periods and the figures roll to follow, and the stretch after side A is offered only when it ends by today');
 });
 
 await block('PIN count status', 1, async () => {

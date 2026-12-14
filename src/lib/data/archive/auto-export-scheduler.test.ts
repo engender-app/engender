@@ -19,7 +19,7 @@ const {
   toast: vi.fn(),
   preferenceState: {
     lastBackupAt: null as number | null,
-    backupNoticeDismissed: true,
+    backupNoticeDismissedAt: 5 as number | null,
     exportFailureNoticeEnabled: true,
     heldExportFailureNotice: false,
     lastExportFailureNotifiedAt: null as number | null,
@@ -113,7 +113,7 @@ describe('auto-export scheduler', () => {
     snapshot.mockResolvedValue({ journal: { entries: [], dimensions: [], presets: [], tagGroups: [], milestones: [], labResults: [], sideEffects: [], reminders: [] }, files: [], readFile: async () => new Uint8Array() });
     runNativeAutoExport.mockResolvedValue({ outcome: 'ok', writtenAt: 10 });
     prefs.lastBackupAt = null;
-    prefs.backupNoticeDismissed = true;
+    prefs.backupNoticeDismissedAt = 5;
     prefs.exportFailureNoticeEnabled = true;
     prefs.heldExportFailureNotice = false;
     prefs.lastExportFailureNotifiedAt = null;
@@ -232,6 +232,24 @@ describe('auto-export scheduler', () => {
     startAutoExportScheduler();
     await flush();
     expect(runNativeAutoExport).toHaveBeenCalledTimes(2);
+  });
+
+  test('a scheduled backup that opened itself stamps last verified, unless the run was stopped', async () => {
+    let verified!: (at: number) => void;
+    let release!: () => void;
+    runNativeAutoExport.mockImplementationOnce((_source, deps) => {
+      verified = deps.recordVerified;
+      return new Promise((resolve) => { release = () => resolve({ outcome: 'cancelled' }); });
+    });
+    startAutoExportScheduler();
+    await flush();
+    verified(456);
+    expect(prefs.lastVerifiedAt).toBe(456);
+    const stopping = stopAutoExportScheduler();
+    verified(789);
+    expect(prefs.lastVerifiedAt).toBe(456);
+    release();
+    await stopping;
   });
 
   test('a stopped snapshot never starts packing or posts a failure', async () => {

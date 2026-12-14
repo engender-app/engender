@@ -1,11 +1,13 @@
 /* Pitch axes and the person's optional comfort bracket.
    No population ranges are drawn or stored here. */
 
-export type BandLanguage = 'en' | 'pl';
+import { baseLocale, localeOfTag, type Locale } from '../i18n/locales';
+
+export type BandLanguage = Locale;
 
 export function passageLanguage(passageKey: string): BandLanguage | null {
   if (!passageKey.startsWith('builtin-')) return null;
-  return passageKey.slice('builtin-'.length) === 'pl' ? 'pl' : 'en';
+  return localeOfTag(passageKey.slice('builtin-'.length)) ?? baseLocale;
 }
 
 export interface PitchAxis {

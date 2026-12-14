@@ -4,7 +4,17 @@
     "home-ambient-check": "Provisional 60-second estimate pending hosted measurement; two 7-second idle deadlines and up to a breath each to settle",
     "route-swap-nav-reads": "Provisional 45-second estimate pending hosted measurement; 32 seconds locally on 2026-12-09",
     "dose-amount-check": "Provisional 60-second estimate pending hosted measurement",
+    "entry-move-check": "Provisional 60-second estimate pending hosted measurement",
+    "entry-select-check": "Provisional 60-second estimate pending hosted measurement; about 25 seconds locally on 2026-12-13",
+    "tag-picker-find-check": "Provisional 60-second estimate pending hosted measurement",
+    "today-logged-link-check": "Provisional 30-second estimate pending hosted measurement",
+    "day-step-check": "Provisional 60-second estimate pending hosted measurement",
+    "lab-pdf-check": "Provisional 60-second estimate pending hosted measurement; one local Chromium run on 2026-12-13",
+    "regimen-change-dose-check": "Provisional 60-second estimate pending hosted measurement; one local Chromium run of about 20 seconds on 2026-12-13",
+    "third-language-check": "One local run of 119 seconds on 2026-12-13, holding a production build of three languages",
+    "neighbour-links-check": "Provisional 60-second estimate pending hosted measurement; two local Chromium runs of about 50 seconds on 2026-12-12",
     "margin-note-dismissal-check": "Provisional 60-second estimate pending hosted measurement",
+    "dilation-session-tick": "Provisional 30-second estimate pending hosted measurement; one local Chromium run of 7 seconds on 2026-12-13",
     "range-editors-check": "Provisional 120-second estimate pending hosted measurement; EN/PL Chromium proof on 2026-10-15",
     "accessible-names-check": "Provisional 60-second estimate pending hosted measurement; EN/PL Chromium proof on 2026-10-15",
     "hosted": {
@@ -19,6 +29,8 @@
     "feedback-concealment-check": "Provisional 30-second estimate pending hosted measurement; mounted Chromium proof on 2026-10-14",
     "lock-leaves-nothing-check": "Provisional 90-second estimate pending hosted measurement; local Chromium dev-server proof on 2026-11-15",
     "amount-comma-check": "Local Fedora run on 2026-12-08, excluding build; tests/guards/amount-comma-check.mjs",
+    "lab-same-draw-check": "Provisional 30-second estimate pending hosted measurement; one local Chromium dev-server run on 2026-12-13; tests/guards/lab-same-draw-check.mjs",
+    "lab-chart-marks-check": "Provisional 30-second estimate pending hosted measurement; one local Chromium dev-server run on 2026-12-13; tests/guards/lab-chart-marks-check.mjs",
     "wear-entry-check": "Local Fedora run on 2026-10-14, excluding build; tests/guards/wear-entry-check.mjs",
     "in-place-scroll-check": "Local Fedora run on 2026-10-15, dev server; tests/guards/in-place-scroll-check.mjs",
     "deep-link-consumption-check": "Provisional 30-second estimate pending hosted measurement; mounted Chromium proof on 2026-10-15",
@@ -69,6 +81,7 @@
     "blind-edge-padding-check": 3.49,
     "gate-flag-check": 120,
     "dilation-schedule-action": 15.38,
+    "dilation-session-tick": 30,
     "letters-ready-jump": 15.87,
     "body-map-selected-context": 18.99,
     "body-map-figure-yank": 12.37,
@@ -103,11 +116,15 @@
     "tryout-milestone-felt-check": 20,
     "milestone-celebration-check": 30,
     "regimen-editor-check": 16.43,
+    "regimen-change-dose-check": 60,
+    "lab-pdf-check": 60,
     "document-import-check": 14.12,
     "unplayable-media-pickers": 5.57,
     "entry-step-stops-recording": 8.28,
     "lab-entry-check": 17.73,
     "amount-comma-check": 6,
+    "lab-same-draw-check": 30,
+    "lab-chart-marks-check": 30,
     "wear-entry-check": 6,
     "leave-lock-check": 11.66,
     "date-picker-check": 260.39,
@@ -134,6 +151,9 @@
     "chart-a11y-check": 228.26,
     "changes-methodology-check": 10.55,
     "entry-pending-save": 118.44,
+    "entry-move-check": 60,
+    "entry-select-check": 60,
+    "tag-picker-find-check": 60,
     "radio-groups-gallery": 68.68,
     "prep-context-check": 48.49,
     "debrief-offer-check": 82.59,
@@ -154,9 +174,12 @@
     "public-demo-check": 60,
     "long-names-check": 90,
     "name-refusals-check": 60,
+    "setup-offers-check": 30,
     "device-recovery-check": 19.76,
     "settings-erase-check": 81.24,
     "save-and-failure-check": 30,
+    "today-logged-link-check": 30,
+    "day-step-check": 60,
     "pending-unlock-lock-check": 60,
     "bfcache-journal-check": 60,
     "gate-retry-other-tab": 12,
@@ -178,6 +201,8 @@
     "restore-preferences-check": 70,
     "search-return-privacy": 6,
     "reset-restart-check": 403,
+    "neighbour-links-check": 60,
+    "third-language-check": 120,
     "unlock-opening-check": 48
   },
   "attempts": {
@@ -295,6 +320,12 @@
     ],
     "amount-comma-check": [
       6
+    ],
+    "lab-same-draw-check": [
+      30
+    ],
+    "lab-chart-marks-check": [
+      30
     ],
     "wear-entry-check": [
       6

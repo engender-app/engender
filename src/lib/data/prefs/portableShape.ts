@@ -6,6 +6,7 @@
    from a backup file is allowed to be lives here, tested against fake input
    rather than through the reactive store. */
 
+import { localeOfTag } from '../../i18n/locales';
 import type { PortablePreferences } from '../archive/payload';
 import { sanitizePreferredLabUnits, type PreferredLabUnits } from '../labs/units';
 import { sanitizeAcknowledgements } from '../acknowledgements';
@@ -39,7 +40,7 @@ const PORTABLE_SHAPE: Record<PortableKey, (value: unknown) => boolean> = {
   launcherIconShape: (v) => v === 'current' || v === 'round',
   moodPreset: (v) => typeof v === 'string' && SLUG_SHAPE.test(v),
   theme: (v) => v === 'system' || v === 'light' || v === 'dark',
-  language: (v) => v === 'system' || v === 'en' || v === 'pl',
+  language: (v) => v === 'system' || localeOfTag(v) === v,
   checkInEnabled: (v) => typeof v === 'boolean',
   checkInTime: (v) => typeof v === 'string' && TIME_SHAPE.test(v),
   checkInPausedThrough: (v) => v === null || Number.isInteger(v),

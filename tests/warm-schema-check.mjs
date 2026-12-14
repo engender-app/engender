@@ -82,6 +82,11 @@ export async function verifyWarmSchema() {
         });
         const refused = await resume(page, mode, key);
         if (mode === 'unlock') assert.equal(refused, 'SchemaTooNewError');
+        /* The refusal reaches the caller before the gate changes: failBoot asks whether this
+           window can keep a journal before it dispatches (boot.svelte.ts), so the status
+           follows a step later. Nothing private may be read meanwhile, which the reads below
+           still cover. */
+        await page.waitForFunction(() => fixtureBoot.bootState.status !== 'ready');
         assert.deepEqual(await page.evaluate(async () => ({
           status: fixtureBoot.bootState.status,
           journal: fixtureBoot.bootState.journal,

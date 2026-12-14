@@ -2,6 +2,12 @@
   import { intlLocale } from '$lib/data/dates';
   import { m } from '$lib/paraglide/messages';
   import { runExport, type ExportPath } from '$lib/data/archive/backup';
+  import { PLAIN_AREA_KEYS, PLAIN_CSV_AREAS, plainScopeCounts, type BookArea, type PlainScope } from '$lib/data/archive/plain';
+  import { customInclusiveRange, dateInputValueFromEpochDay, epochDayFromDateInputValue, ongoingWindowRange, todayEpochDay } from '$lib/data/epochDay';
+  import { JOURNAL_BOOK_DEFAULT_INCLUSION, JOURNAL_BOOK_INCLUSION_KEYS } from '$lib/data/journal/journalBook';
+  import type { ArchiveJournal } from '$lib/data/archive/payload';
+  import PlainScopePicker from '$lib/components/PlainScopePicker.svelte';
+  import SecretInput from '$lib/components/SecretInput.svelte';
   import { runNativeAutoExport } from '$lib/data/archive/native-auto-export';
   import { nativeAutoExport, type AutoExportStatus, type FolderSyncOutcome } from '$lib/data/archive/native-auto-export-bridge';
   import { backupAgeDays, backupStanding } from '$lib/data/backupHealth';
@@ -40,6 +46,7 @@
   import type { ArchiveImportLogRecord } from '$lib/data/archive/payload';
   import { chooseFiles } from '$lib/data/fileDialog';
   import { dimensionName, moodName, tagLabel } from '$lib/data/vocabulary/labels';
+  import { journalBookPartName } from '$lib/data/vocabulary/journalBookLabels';
   import { journal } from '$lib/data/live/journal.svelte';
   import { toast } from '$lib/stores/toasts.svelte';
   import Icon from '$lib/components/Icon.svelte';
@@ -110,6 +117,47 @@
      yet" and belongs to the field rather than to the flow. */
   let impErrorKind = $state<RestoreFailureKind | ''>('');
   let plainSheet = $state<'csv' | 'json' | null>(null);
+  /* The plain sheet's choice between the whole journal, as it always was, and a slice of it.
+     It starts on the whole and on the journal book's own defaults for what a slice holds, so
+     the one-tap export is still one tap. */
+  let sliceOn = $state(false);
+  let sliceStart = $state('');
+  let sliceEnd = $state('');
+  let sliceAreas = $state<Partial<Record<BookArea, boolean>>>({});
+  /* The journal the sheet counts a slice from, read once the first time a slice is asked for. */
+  let sliceJournal = $state.raw<ArchiveJournal | null>(null);
+  const sliceAvailable = $derived(plainSheet === 'csv' ? PLAIN_CSV_AREAS : PLAIN_AREA_KEYS);
+  const sliceRange = $derived(customInclusiveRange(epochDayFromDateInputValue(sliceStart), epochDayFromDateInputValue(sliceEnd)));
+  const sliceScope = $derived<PlainScope | null>(
+    sliceOn && sliceRange
+      ? { range: sliceRange, areas: JOURNAL_BOOK_INCLUSION_KEYS.filter((k): k is BookArea => sliceAvailable.includes(k as BookArea) && !!sliceAreas[k as BookArea]) }
+      : null
+  );
+  const sliceCounts = $derived(sliceJournal && sliceScope ? plainScopeCounts(sliceJournal, sliceScope) : null);
+  const sliceNothing = $derived(sliceOn && (!sliceScope || sliceCounts === null || sliceScope.areas.length === 0 || (sliceCounts !== null && sliceScope.areas.every((a) => sliceCounts[a] === 0))));
+  $effect(() => {
+    if (!sliceOn || sliceJournal) return;
+    let live = true;
+    journal.archive.snapshot().then((s) => { if (live) sliceJournal = s.journal; });
+    return () => { live = false; };
+  });
+  /* Opened afresh each time, on the whole journal: a slice chosen for one file does not
+     quietly narrow the next. */
+  function resetSlice() {
+    const day = todayEpochDay();
+    const window = ongoingWindowRange(day, 365);
+    sliceOn = false;
+    sliceStart = dateInputValueFromEpochDay(window.start);
+    sliceEnd = dateInputValueFromEpochDay(day);
+    sliceAreas = Object.fromEntries(JOURNAL_BOOK_INCLUSION_KEYS.map((k) => [k, JOURNAL_BOOK_DEFAULT_INCLUSION[k]]));
+    sliceJournal = null;
+  }
+  function openPlain(format: 'csv' | 'json') {
+    resetSlice();
+    plainSheet = format;
+  }
+  /* How a journal gets to another device: the steps, and what a backup leaves behind. */
+  let moveSheet = $state(false);
   /* One Daylio sheet for both of Daylio's files. Which preview is set says
      which file was picked: a CSV export or a .daylio backup. */
   let daylioSheet = $state(false);
@@ -436,7 +484,10 @@
         {
           recordBackup: (at) => {
             prefs.lastBackupAt = at;
-            prefs.backupNoticeDismissed = false;
+            prefs.backupNoticeDismissedAt = null;
+          },
+          recordVerified: (at) => {
+            prefs.lastVerifiedAt = at;
           },
           watch: {
             signal: stop.signal,
@@ -696,7 +747,7 @@
      Deriving the archive key takes about a second by design (ADR-0013) and
      the photos are read one at a time after it, so this is the one button
      in the app that has to say it is working. */
-  async function exportNow(path: ExportPath) {
+  async function exportNow(path: ExportPath, scope?: PlainScope) {
     if (running) return;
     running = path;
     exportLabel = m.exp_running_packing();
@@ -719,14 +770,15 @@
           password: expPass,
           // Built-ins are stored as keys and worded at display time
           // (labels.ts), and a CSV is read by a person.
-          naming: { dimensionName, tagLabel }
+          naming: { dimensionName, tagLabel, areaName: journalBookPartName },
+          scope
         },
         {
           recordBackup: (at) => {
             prefs.lastBackupAt = at;
             // The journal is freshly backed up, so the Home notice starts
             // over: dismissing it once does not silence it forever.
-            prefs.backupNoticeDismissed = false;
+            prefs.backupNoticeDismissedAt = null;
           },
           watch: { signal: stop.signal, onProgress: (done, total) => exportProgress.report(done, total) }
         }
@@ -765,8 +817,10 @@
      copy of someone's journal that has not been through it (F22). */
   function confirmPlain() {
     const path = plainSheet;
+    const scope = sliceScope ?? undefined;
+    if (sliceOn && !scope) return;
     plainSheet = null;
-    if (path) exportNow(path);
+    if (path) exportNow(path, scope);
   }
 
   async function choose() {
@@ -1151,7 +1205,7 @@ The rows stand from the first frame and only their
        and a password manager should not offer to save it as one. -->
   <Field label={m.backup_password_label()} id="exp-pass">
     {#snippet children(id)}
-      <input class="input" type="password" {id} name="exp-pass" placeholder={m.exp_password_placeholder()}
+      <SecretInput class="input" {id} name="exp-pass" placeholder={m.exp_password_placeholder()}
         autocomplete="off" bind:value={expPass} />
     {/snippet}
   </Field>
@@ -1169,6 +1223,11 @@ The rows stand from the first frame and only their
   {#if running === 'encrypted'}
     <Progress run={exportProgress} label={exportLabel} handle="export" />
   {/if}
+  <!-- Moving is this export restored during the other device's setup, and nothing on
+       this screen said so. A row in a list card, like Daylio's under Import. -->
+  <ListCard role="chrome">
+    <ListRow icon="route" title={m.exp_move_title()} onclick={() => (moveSheet = true)} data-move-device />
+  </ListCard>
 
   {#if native}
     <!-- The card had been the only thing saying where this area began, and
@@ -1353,7 +1412,7 @@ The rows stand from the first frame and only their
   </Field>
   <Field label={m.backup_password_label()} id="imp-pass">
     {#snippet children(id)}
-      <input class="input" type="password" {id} name="imp-pass" autocomplete="off"
+      <SecretInput class="input" {id} name="imp-pass" autocomplete="off"
         placeholder={m.imp_password_placeholder()} bind:value={impPass} />
     {/snippet}
   </Field>
@@ -1431,8 +1490,8 @@ The rows stand from the first frame and only their
   <SectionHeading text={m.plain_section()} />
   <p class="small" style="margin-bottom:var(--space-3)">{m.plain_body()}</p>
   <div class="spread">
-    <button class="btn btn-soft" data-plain="csv" disabled={running !== null} onclick={() => (plainSheet = 'csv')}><span>{m.plain_csv()}</span></button>
-    <button class="btn btn-soft" data-plain="json" disabled={running !== null} onclick={() => (plainSheet = 'json')}><span>{m.plain_json()}</span></button>
+    <button class="btn btn-soft" data-plain="csv" disabled={running !== null} onclick={() => openPlain('csv')}><span>{m.plain_csv()}</span></button>
+    <button class="btn btn-soft" data-plain="json" disabled={running !== null} onclick={() => openPlain('json')}><span>{m.plain_json()}</span></button>
   </div>
 
   <Sheet open={exportWarningOpen} title={exportWithoutPassword ? m.exp_nopass_title() : m.exp_warning_title()} onClose={() => (exportWarningOpen = false)}>
@@ -1466,7 +1525,7 @@ The rows stand from the first frame and only their
     <form onsubmit={saveBackupPassword} data-backup-password-form>
       <Field label={m.exp_backup_password_new()}>
         {#snippet children(id)}
-          <input class="input" type="password" {id} name="new-backup-password" autocomplete="off"
+          <SecretInput class="input" {id} name="new-backup-password" autocomplete="off"
             bind:value={newBackupPass} oninput={clearPasswordError} readonly={passwordSaving}
             aria-invalid={passwordErrorAt === 'new'}
             aria-describedby={passwordErrorAt === 'new' ? 'backup-password-error' : undefined}
@@ -1475,7 +1534,7 @@ The rows stand from the first frame and only their
       </Field>
       <Field label={m.exp_backup_password_repeat()}>
         {#snippet children(id)}
-          <input class="input" type="password" {id} name="repeat-backup-password" autocomplete="off"
+          <SecretInput class="input" {id} name="repeat-backup-password" autocomplete="off"
             bind:value={repeatBackupPass} oninput={clearPasswordError} readonly={passwordSaving}
             aria-invalid={passwordErrorAt === 'repeat'}
             aria-describedby={passwordErrorAt === 'repeat' ? 'backup-password-error' : undefined}
@@ -1506,11 +1565,24 @@ The rows stand from the first frame and only their
           {m.plain_notice_body()}
         </div>
       </div>
+      <div style="margin-bottom:var(--space-4)">
+        <PlainScopePicker
+          bind:on={sliceOn}
+          bind:start={sliceStart}
+          bind:end={sliceEnd}
+          bind:areas={sliceAreas}
+          available={sliceAvailable}
+          today={todayEpochDay()}
+          counts={sliceCounts}
+          range={sliceRange}
+          format={plainSheet}
+        />
+      </div>
       <div class="stack-3">
         {#if __PUBLIC_DEMO__}
           {@render demoStopsHere()}
         {:else}
-          <button class="btn btn-danger" data-confirm-plain onclick={confirmPlain}>
+          <button class="btn btn-danger" data-confirm-plain disabled={sliceNothing} onclick={confirmPlain}>
             <span>{m.plain_confirm({ format: plainSheet.toUpperCase() })}</span>
           </button>
         {/if}
@@ -1548,6 +1620,19 @@ The rows stand from the first frame and only their
         <span>{m.erase_keep()}</span>
       </button>
     </div>
+  </Sheet>
+
+  <!-- The third step names setup's own button by its own key, so the two cannot drift
+       (move-device-sheet.test.ts also holds the last line to what a backup leaves out). -->
+  <Sheet bind:open={moveSheet} title={m.exp_move_title()}>
+    <h3>{m.exp_move_title()}</h3>
+    <ol class="move-steps" data-move-steps>
+      <li>{m.exp_move_step_export()}</li>
+      <li>{m.exp_move_step_copy()}</li>
+      <li>{m.exp_move_step_restore({ button: m.ob_have_backup() })}</li>
+    </ol>
+    <p class="small muted" style="margin:var(--space-4) 0">{m.exp_move_left_behind()}</p>
+    <button class="btn btn-ghost" data-move-close onclick={() => (moveSheet = false)}><span>{m.close()}</span></button>
   </Sheet>
 
   <Sheet bind:open={daylioSheet} title={m.daylio_sheet_title()}>
@@ -1882,6 +1967,14 @@ The rows stand from the first frame and only their
   .backup-password-error {
     color: var(--danger);
     margin: 0 0 var(--space-4);
+  }
+  /* InstallSheet's numbered steps. */
+  .move-steps {
+    margin: 0;
+    padding-inline-start: var(--space-5);
+  }
+  .move-steps li + li {
+    margin-top: var(--space-2);
   }
   .mode-mark {
     display: inline-flex;

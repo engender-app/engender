@@ -3,7 +3,7 @@ import { appendFileSync, copyFileSync, globSync, lstatSync, mkdirSync, mkdtempSy
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
-import { execute, writeSummary } from '../scripts/check-process.mjs';
+import { execute, reproCommand, writeSummary } from '../scripts/check-process.mjs';
 
 /** @typedef {{ name: string, tier: string, holds: string, args?: string[], build?: string, diagnostics?: string[] }} Guard */
 
@@ -22,7 +22,7 @@ export function selectGuards(guards, tier, shard, timings) {
   }
   const groups = Array.from({ length: total }, () => ({ seconds: 0, builds: new Set(), names: new Set() }));
   for (const guard of [...selected].sort((a, b) => measured.guards[b.name] - measured.guards[a.name])) {
-    const build = tier === 'built' ? guard.build ?? 'demo' : null;
+    const build = buildOf(guard);
     if (build && !(measured.builds[build] > 0)) throw new Error(`Missing duration for build: ${build}`);
     const cost = (/** @type {typeof groups[number]} */ group) => group.seconds + (build && !group.builds.has(build) ? measured.builds[build] : 0);
     const group = groups.reduce((best, candidate) => cost(candidate) < cost(best) ? candidate : best);
@@ -32,6 +32,22 @@ export function selectGuards(guards, tier, shard, timings) {
   }
   // Preserve roster order so production runs after demo in each job's build directory.
   return selected.filter((guard) => groups[part - 1].names.has(guard.name));
+}
+
+/** The build a guard needs: none for the dev tier, demo unless the roster says otherwise for the built tier. @param {Guard} guard */
+const buildOf = (guard) => guard.tier === 'built' ? guard.build ?? 'demo' : null;
+
+/** One guard by name, whichever tier it is in; runGuards then prepares the build its tier needs. @param {Guard[]} guards @param {string} name */
+export function selectGuard(guards, name) {
+  const guard = guards.find((candidate) => candidate.name === name);
+  if (!guard) throw new Error(`Unknown guard "${name}". Guards:\n${listGuards(guards).join('\n')}`);
+  return [guard];
+}
+
+/** One line per guard: name, tier, and the build it runs against. @param {Guard[]} guards */
+export function listGuards(guards) {
+  const width = Math.max(0, ...guards.map((guard) => guard.name.length));
+  return guards.map((guard) => `${guard.name.padEnd(width)}  ${guard.tier.padEnd(5)}  ${buildOf(guard) ?? '-'}`);
 }
 
 /* What each kind of build is asked for. Builds share build/, so the roster
@@ -47,6 +63,15 @@ const BUILD_ENV = {
    attempt at this limit instead of holding the shard until the job timeout. */
 export const GUARD_ATTEMPT_TIMEOUT_MS = 15 * 60 * 1000;
 
+/** The commands that rerun one guard the way CI did: the build it needs, then the guard.
+ * @param {Guard} guard */
+export function guardReproCommand(guard) {
+  const build = buildOf(guard);
+  const env = build ? BUILD_ENV[/** @type {keyof typeof BUILD_ENV} */ (build)] : undefined;
+  const run = reproCommand({ command: 'node', args: [`tests/guards/${guard.name}.mjs`, ...(guard.args ?? [])] });
+  return env ? `${reproCommand({ command: 'npm', args: ['run', 'build'], env })} && ${run}` : run;
+}
+
 /**
  * @param {Guard[]} guards
  * @param {{ run?: typeof execute, log?: (line: string) => void, blocked?: boolean, evidenceDir?: string, revision?: string }} options
@@ -56,7 +81,7 @@ export async function runGuards(guards, { run = execute, log = console.log, bloc
   const results = [];
   for (const guard of guards) {
     const start = performance.now();
-    const build = guard.tier === 'built' ? guard.build ?? 'demo' : null;
+    const build = buildOf(guard);
     if (!blocked && build && !builds.has(build)) {
       log(`\nBuild: ${build}`);
       const env = BUILD_ENV[/** @type {keyof typeof BUILD_ENV} */ (build)];
@@ -130,19 +155,33 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const args = process.argv.slice(2);
   const tier = args[args.indexOf('--tier') + 1];
   const shard = args.includes('--shard') ? args[args.indexOf('--shard') + 1] : undefined;
+  const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : undefined;
   try {
-    if (!args.includes('--tier') || !tier || (args.includes('--shard') && !shard)) throw new Error('Usage: node tests/run-guards.mjs --tier dev|built [--shard N/M] [--blocked]');
+    const usage = 'Usage: node tests/run-guards.mjs --tier dev|built [--shard N/M] [--blocked] | --only <guard> [--blocked] | --list';
     const guards = JSON.parse(readFileSync(new URL('./guards.json', import.meta.url), 'utf8'));
+    if (args.includes('--list')) {
+      console.log(listGuards(guards).join('\n'));
+      process.exit(0);
+    }
+    if (args.includes('--only') && (!only || only.startsWith('--'))) throw new Error(usage);
+    if (only === undefined && (!args.includes('--tier') || !tier || (args.includes('--shard') && !shard))) throw new Error(usage);
+    if (only !== undefined && shard) throw new Error('--only runs one guard; it cannot be sharded.');
+    const chosen = only === undefined ? selectGuards(guards, tier, shard) : selectGuard(guards, only);
+    if (only !== undefined && args.includes('--tier') && chosen[0].tier !== tier) throw new Error(`Guard "${only}" is in tier ${chosen[0].tier}, not ${tier}.`);
     const revision = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout?.trim() || 'unavailable';
     mkdirSync('ci-logs/guards', { recursive: true });
     const evidenceDir = mkdtempSync('ci-logs/guards/run-');
-    const results = await runGuards(selectGuards(guards, tier, shard), { blocked: args.includes('--blocked'), evidenceDir, revision });
-    writeFileSync(join(evidenceDir, 'results.json'), JSON.stringify({ revision, tier, shard, results }, null, 2) + '\n');
+    const results = await runGuards(chosen, { blocked: args.includes('--blocked'), evidenceDir, revision });
+    writeFileSync(join(evidenceDir, 'results.json'), JSON.stringify({ revision, tier: only === undefined ? tier : chosen[0].tier, shard, results }, null, 2) + '\n');
     writeSummary([
       `Tested revision: \`${revision}\``, '', `Attempt logs and diagnostics: \`${evidenceDir}\``, '',
       '| Guard | Result | Seconds | Attempts (exit code, seconds) |', '| --- | --- | --- | --- |',
       ...results.map((row) => `| ${row.name} | ${row.outcome} | ${(row.durationMs / 1000).toFixed(2)} | ${row.buildFailed ? (args.includes('--blocked') ? 'job setup failed; guard did not run' : 'build failed; guard did not run') : row.attempts.map((attempt) => `attempt ${attempt.attempt}: exit ${attempt.code}, ${(attempt.durationMs / 1000).toFixed(2)}s`).join('; ')} |`)
     ]);
+    for (const row of results.filter((row) => !row.passed)) {
+      const guard = guards.find((/** @type {Guard} */ candidate) => candidate.name === row.name);
+      if (guard) writeSummary(['', `Run ${row.name} locally: \`${guardReproCommand(guard)}\``]);
+    }
     for (const row of results) {
       for (const attempt of row.attempts.filter((attempt) => attempt.code !== 0)) {
         const logFile = join(evidenceDir, row.name, `attempt-${attempt.attempt}`, 'output.log');

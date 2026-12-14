@@ -9,7 +9,7 @@
    interrupted cleanup to the orphan sweep. */
 
 import { CorruptArchiveError, UnsupportedArchiveError } from '../archive/container';
-import { openArchive } from '../archive/pack';
+import { openArchive, type KeyDerivation } from '../archive/pack';
 import type { ArchiveJournal, PortablePreferences } from '../archive/payload';
 import { restorePortablePreferencesWithin } from '../prefs/preferences';
 import type { PreferenceValues } from '../prefs/catalogue';
@@ -362,10 +362,18 @@ async function countRows(
     OpenedArchive doc, ADR-0007). */
 export async function verifyArchive(
   source: AsyncIterable<Uint8Array>,
-  password: string,
-  onProgress?: (done: number, total: number) => void
+  /** A typed password, or the derivation Android's scheduled backup packs with, so the
+      saved password never reaches JS (pack.ts). */
+  keyOrPassword: string | KeyDerivation,
+  onProgress?: (done: number, total: number) => void,
+  /** Called once the archive has decrypted and parsed, before the restore checks and the
+      photo drain. A caller that must tell "cannot be opened" from "opens, but would not
+      restore" reads it: the shared error types cannot, since a corrupt payload and a refused
+      row are both CorruptArchiveError. */
+  onOpened?: () => void
 ): Promise<void> {
-  const { payload, files } = await openArchive(source, password);
+  const { payload, files } = await openArchive(source, keyOrPassword);
+  onOpened?.();
   // Called for its refusals only: it throws on an unrestorable journal, and the result is not needed.
   restorableJournal(payload.journal);
 

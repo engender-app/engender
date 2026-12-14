@@ -68,7 +68,10 @@ const SHAPE: Record<ChartAnnotationKind, 'point' | 'span'> = {
 export type ChartAnnotationDetail =
   /** A milestone's description, a procedure's notes, an appointment's note:
       the person's own words, already known to be non-empty. */
-  | { type: 'note'; text: string };
+  | { type: 'note'; text: string }
+  /** The dose a regimen episode was set to. Two episodes of one drug side by
+      side are a dose change, and the name alone cannot tell them apart. */
+  | { type: 'dose'; amount: number; unit: string };
 
 /** One dated thing, as the query hands it over: stored days, untouched.
 
@@ -138,6 +141,11 @@ export const MIN_PLOT_POSITIONS = 2;
     the readout names all of it. */
 /* MIN_MARK_GAP stays exported only for its own test. */
 export const MIN_MARK_GAP = 5;
+
+/** How far a mark rises off the baseline, as a share of the plot's height. A fifth: tall
+    enough to be a mark rather than a speck, short enough that the line's own shape is
+    never what it is drawn over. The mark layer draws it and the buttons over it match it. */
+export const MARK_HEIGHT = 0.2;
 
 /** Everything in `sources` that falls inside the range, clipped to it and
     ordered by where it sits.
@@ -226,6 +234,8 @@ export function narrowAnnotations(
 export interface AnnotationEdge {
   x: number;
   annotation: ChartAnnotation;
+  /** Only while the layer is changing stretch (blendPlaced): how much of the mark shows. */
+  opacity?: number;
 }
 
 /** A stretch, as a rectangle behind the plot. */
@@ -238,6 +248,7 @@ interface AnnotationBand {
       by the chart's own left edge has none. */
   edges: AnnotationEdge[];
   annotations: ChartAnnotation[];
+  opacity?: number;
 }
 
 /** A moment, as a tick off the baseline. Several where they land together. */
@@ -245,6 +256,7 @@ export interface AnnotationMark {
   key: string;
   x: number;
   annotations: ChartAnnotation[];
+  opacity?: number;
 }
 
 export interface PlacedAnnotations {
@@ -366,4 +378,82 @@ export function annotationsAtPoint(
 
   const here = annotations.filter((a) => a.fromEpochDay <= to && a.toEpochDay >= point.x);
   return [...here.filter((a) => a.shape === 'point'), ...here.filter((a) => a.shape === 'span')];
+}
+
+
+/** The annotation layer part way from one stretch to the next, `t` from 0 to 1 (already
+    eased by the caller).
+
+    A band or mark that is in both layers (same key) travels from its old place to its new one.
+    One only in the new layer is drawn where it ends and fades in; one only in the old layer
+    stays where it stood and fades out. With `travel` off - reduced motion - nothing is
+    matched, so every old mark fades out where it stood and every new one fades in where it
+    lands: a crossfade, never a move. At t of 1 the result is `to`, unmarked, so the settled
+    layer is exactly what placeAnnotations drew. */
+export function blendPlaced(
+  from: PlacedAnnotations,
+  to: PlacedAnnotations,
+  t: number,
+  travel = true
+): PlacedAnnotations {
+  if (t >= 1) return to;
+  const lerp = (a: number, b: number) => a + (b - a) * t;
+  /* A layer caught part way through an earlier blend carries opacities. A mark that stays
+     keeps counting up from where its opacity stood rather than starting again at full, and
+     one that leaves fades from where it stood. */
+  const settle = (before: number | undefined) => (before === undefined ? undefined : before + (1 - before) * t);
+  const leave = (before: number | undefined) => (before ?? 1) * (1 - t);
+  /* With travel off nothing is matched, so the old copy of a key that is also in the new layer
+     is drawn beside the new one while it fades. The chart's each blocks are keyed, and two
+     entries under one key throw (each_key_duplicate), so the leaving copy takes its own. */
+  const leavingKey = (key: string) => (travel ? key : `${key}:leaving`);
+  const bands: AnnotationBand[] = [];
+  const marks: AnnotationMark[] = [];
+  const oldBands = new Map(from.bands.map((band) => [band.key, band]));
+  const oldMarks = new Map(from.marks.map((mark) => [mark.key, mark]));
+
+  for (const band of to.bands) {
+    const old = travel ? oldBands.get(band.key) : undefined;
+    if (!old) {
+      bands.push({ ...band, opacity: t, edges: band.edges.map((edge) => ({ ...edge, opacity: t })) });
+      continue;
+    }
+    oldBands.delete(band.key);
+    const oldEdges = new Map(old.edges.map((edge) => [edge.annotation.id, edge]));
+    bands.push({
+      ...band,
+      x1: lerp(old.x1, band.x1),
+      x2: lerp(old.x2, band.x2),
+      opacity: settle(old.opacity),
+      edges: band.edges.map((edge) => {
+        const before = oldEdges.get(edge.annotation.id);
+        return before
+          ? { ...edge, x: lerp(before.x, edge.x), opacity: settle(before.opacity) }
+          : { ...edge, opacity: t };
+      })
+    });
+  }
+  for (const band of from.bands) {
+    if (!oldBands.has(band.key)) continue;
+    bands.push({
+      ...band,
+      key: leavingKey(band.key),
+      opacity: leave(band.opacity),
+      edges: band.edges.map((edge) => ({ ...edge, opacity: leave(edge.opacity ?? band.opacity) }))
+    });
+  }
+
+  for (const mark of to.marks) {
+    const old = travel ? oldMarks.get(mark.key) : undefined;
+    if (!old) {
+      marks.push({ ...mark, opacity: t });
+      continue;
+    }
+    oldMarks.delete(mark.key);
+    marks.push({ ...mark, x: lerp(old.x, mark.x), opacity: settle(old.opacity) });
+  }
+  for (const mark of from.marks) {
+    if (oldMarks.has(mark.key)) marks.push({ ...mark, key: leavingKey(mark.key), opacity: leave(mark.opacity) });
+  }
+  return { bands, marks };
 }

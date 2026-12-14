@@ -67,6 +67,7 @@
   import ListCard from './kit/ListCard.svelte';
   import ListRow from './kit/ListRow.svelte';
   import PinPad from './PinPad.svelte';
+  import SecretInput from './SecretInput.svelte';
   import Icon from './Icon.svelte';
 
   type Mode = AccessSetupMode;
@@ -413,9 +414,8 @@
              its characters hidden, and this screen is the gate's own. -->
         <div class="typed">
           <label class="field-label" for="am-passphrase">{m.pp_label_setup()}</label>
-          <input
+          <SecretInput
             class="rule-input"
-            type="password"
             id="am-passphrase"
             name="passphrase"
             autocomplete="new-password"
@@ -425,9 +425,8 @@
         </div>
         <div class="typed">
           <label class="field-label" for="am-passphrase-confirm">{m.pp_label_confirm()}</label>
-          <input
+          <SecretInput
             class="rule-input"
-            type="password"
             id="am-passphrase-confirm"
             name="confirmation"
             autocomplete="new-password"

@@ -58,7 +58,7 @@ import {
   rowidByUuid
 } from './support';
 import { watchJournalWrites } from '../journal-busy';
-import { startOfDayTimestamp, timestampAtLocalTime } from '../epochDay';
+import { startOfDayTimestamp, timestampAtLocalTime, todayEpochDay } from '../epochDay';
 import type { CycleEventKind, DoseRoute, DoseStatus, InjectionVehicle, PersonalEffectType } from '../types';
 import type { ApplicationSiteKey, InjectionSiteKey } from '../doseSchedule';
 
@@ -169,6 +169,11 @@ export interface EntrySearchFilters {
   endEpochDay?: number | null;
   hasNote?: boolean;
   hasPhoto?: boolean;
+  hasRecording?: boolean;
+  hasVideo?: boolean;
+  /** Oldest first rather than newest first. An order, not a filter: it narrows nothing, and
+      alone it still asks no question (searchMatches returns null for it). */
+  oldestFirst?: boolean;
   /** Starred entries only - the starred shelf's own
       query, reached from search. */
   starred?: boolean;
@@ -284,6 +289,11 @@ export interface EntriesArea {
       checked inside the purge's own transaction so a restore that lands
       first wins. */
   purgeEntry(id: number): Promise<void>;
+  /** Empty Trash: Delete forever for exactly the entries named, in one
+      transaction. An id that is not in Trash by then (restored, or never
+      trashed) is left alone, so an entry restored or trashed after the list
+      was read is never taken. Returns how many it took. */
+  purgeEntries(ids: number[]): Promise<number>;
   /** Every trashed entry, most recently trashed first - the dedicated trash
       view's only read (out of scope: any other screen surfacing them). */
   trashedEntries(): Promise<TrashedEntry[]>;
@@ -292,6 +302,11 @@ export interface EntriesArea {
       its own toggle the way setTagHidden does rather than folding into a
       content save. Throws on an unknown id. */
   setEntryStarred(id: number, starred: boolean): Promise<void>;
+  /** Changes where a saved entry sits and nothing else: its day and its time, in one
+      write, so its photos, recordings and video notes, and anything unsaved in an open
+      editor, are not touched. Photos that carry a day of their own keep it; the rest read
+      the entry's. Throws on an unknown or trashed id, and on a day after today. */
+  moveEntry(id: number, to: { epochDay: number; timestamp: number }): Promise<void>;
 }
 
 interface TrashedEntry extends Entry {
@@ -666,6 +681,12 @@ export function makeEntriesArea(
     if (filters.hasPhoto) {
       clauses.push('EXISTS (SELECT 1 FROM photo p WHERE p.entry_id = e.id)');
     }
+    if (filters.hasRecording) {
+      clauses.push('EXISTS (SELECT 1 FROM voice_recording r WHERE r.entry_id = e.id)');
+    }
+    if (filters.hasVideo) {
+      clauses.push('EXISTS (SELECT 1 FROM video_note v WHERE v.entry_id = e.id)');
+    }
     if (filters.starred) {
       clauses.push('e.starred = 1');
     }
@@ -1009,7 +1030,7 @@ export function makeEntriesArea(
       const rows = await driver.query<EntryRow>(
         `SELECT e.id, e.epoch_day, e.timestamp, e.mood, e.note, e.starred, e.presentation_uuid FROM entry e
          WHERE e.trashed_at IS NULL AND ${matches.where}
-         ORDER BY e.epoch_day DESC, e.timestamp DESC, e.id DESC
+         ORDER BY ${args.filters.oldestFirst ? 'e.epoch_day, e.timestamp, e.id' : 'e.epoch_day DESC, e.timestamp DESC, e.id DESC'}
          ${args.limit == null ? '' : 'LIMIT ?'}`,
         args.limit == null ? matches.params : [...matches.params, args.limit]
       );
@@ -1292,12 +1313,38 @@ export function makeEntriesArea(
       if (owned) await removeFilesOfEntries(driver, files, owned);
     },
 
+    async purgeEntries(ids) {
+      if (ids.length === 0) return 0;
+      const taken = await driver.transaction(async (driver) => {
+        const still = await driver.query<{ id: number }>(
+          `SELECT id FROM entry WHERE id IN (${ids.map(() => '?').join(', ')}) AND trashed_at IS NOT NULL`,
+          ids
+        );
+        if (still.length === 0) return null;
+        const owned = await filesOfEntries(driver, still.map((row) => row.id));
+        await deleteEntryRows(driver, still.map((row) => row.id));
+        return { count: still.length, owned };
+      });
+      if (!taken) return 0;
+      await removeFilesOfEntries(driver, files, taken.owned);
+      return taken.count;
+    },
+
     async setEntryStarred(id, starred) {
       const result = await driver.run('UPDATE entry SET starred = ?, updated_at = ? WHERE id = ?', [
         starred ? 1 : 0,
         now(),
         id
       ]);
+      assertChanged(result, `entry: ${id}`);
+    },
+
+    async moveEntry(id, to) {
+      if (to.epochDay > todayEpochDay()) throw new Error('an entry cannot move to a future day');
+      const result = await driver.run(
+        'UPDATE entry SET epoch_day = ?, timestamp = ?, updated_at = ? WHERE id = ? AND trashed_at IS NULL',
+        [to.epochDay, to.timestamp, now(), id]
+      );
       assertChanged(result, `entry: ${id}`);
     },
 

@@ -18,6 +18,22 @@ without reloading. Enter then applies Polish; Space applies English and a
 touch applies Polish. Each choice is checked again after the resulting reload.
 The check runs in `npm run test:browser`.
 
+`node tests/settings-search-check.mjs` types part of a setting's name into the
+Settings search field, in English and in Polish, and opens the page or sheet the
+result names; a word that matches nothing shows the no-result notice. The check
+runs in `npm run test:browser`.
+
+`node tests/secret-reveal-check.mjs` shows and hides what was typed in each
+passphrase and backup password field, by pointer and by keyboard, and checks the
+field is hidden again when the page is left or hidden and on return. The check
+runs in `npm run test:browser`.
+
+`node tests/late-dose-check.mjs` opens the Schedule tab on a regimen with one
+unlogged past day, taps that row and checks the dose editor opens on its day and
+amount. Saving fills the row without leaving the tab, and Undo on the toast
+removes the dose so the row waits again. It runs on a first visit to Care and on
+a return to it. The check runs in `npm run test:browser`.
+
 `VITE_DEMO=1 npm run build && node tests/tools/completed-history-check.mjs` drives
 the built SPA through real links, saves, deletes and browser Back. It checks
 custom scales, existing and new reminders, new and edited tryouts and
@@ -310,11 +326,9 @@ the other two import, plus `walkthrough.test` (`walkthrough.test.mjs`), which ha
 script and [test conventions](../CONTRIBUTING.md#test-conventions). Keep a
 probe if it guards behavior or supplies frame evidence people will use again.
 Describe retained probes here. A probe that `src/` or a node test names as the source of a number
-counts as the second kind, as long as it still runs. On 2026-09-23 that rule
-sorted 201 files into 38 guards, 24 galleries and tools, 13 helpers and the
-walkthrough, and 125 deletions. Deleted probes are still in history, and a
-few kept files still name them as the source of a pattern:
-`git log --all -- tests/<name>.mjs` finds the last version.
+counts as the second kind, as long as it still runs. Deleted probes are
+still in history, and a few kept files still name them as the source of a
+pattern: `git log --all -- tests/<name>.mjs` finds the last version.
 
 Most of these start their own Vite server or serve a build. Anything that
 says "demo build" serves `build/`, which has to be a `VITE_DEMO=1` build. A
@@ -600,10 +614,8 @@ a failed group does not cancel its siblings.
 | features | Nina persona. The demo-jump overlap check stays before fill-every-feature and its consumers. Coming-back restores the full fixture before letters, comparison, import, injection map and eras. | 205 seconds |
 | actions | Nina persona plus the full fixture, needed by quick-add dose. The full-fixture reset stays before appointments; effects reset stays before media. Recovery-key creation, mode changes and recovery at the gate stay together at the end. | 263 seconds |
 
-The split uses timestamps from passing [Checks run 37223064935](https://github.com/engender-app/engender/actions/runs/37223064935),
-job 111497183448. The unsplit job took 1064 seconds (17.73 runner minutes),
-including setup and build. The spans above exclude preparation and are not a
-claim about parallel speed. No assertion or fixture scale was reduced.
+The spans exclude preparation and are not a claim about parallel speed. No
+assertion or fixture scale was reduced.
 `walkthrough-groups.test.ts` checks complete ordered
 coverage and the command's selection behavior.
 
@@ -634,6 +646,7 @@ To run one on its own, use
 | `gate-flag-check` | an undisguised unlock draws Today's sun, still, on a field whose edge cuts no ring where the window allows it (390x844, desktop) and that arrives at its height; a disguised one draws none of the flag at the base's height, by DOM and pixels on every palette and theme; gates that are not unlocks keep their titles; the accessible name, focus order and no scroll at 360x640, 360x568 and 320x568 hold |
 | `unlock-opening-check` | an unlock landing on Today or Settings holds the gate's sun still; one landing on Journal or Look back closes the gate's rings over frames on the opening's clock rather than dropping them on its first frame; a disguised unlock changes the field's colour over frames; under reduced motion the unlock is one crossfade of the whole window with nothing named; a lock inside the opening brings the gate back from how far it had faded |
 | `dilation-schedule-action` | the dilation schedule's edit action, keyboard editor and its empty and deleted states |
+| `dilation-session-tick` | a dilation session row ticks in one tap with an undo, announces its state as a checkbox, takes a ticked row back with an undo that restores its note, and keeps a separate note control, on a cold load and on a return visit |
 | `letters-ready-jump` | the ready-letters count and the jump above the waiting list |
 | `deep-link-consumption-check` | ready-letter and lab links apply once; folding, another analyte, URL replacement and return context survive |
 | `body-map-selected-context` | the figure and the cluster select one region, and each case gets an honest sentence |
@@ -648,10 +661,13 @@ To run one on its own, use
 | `record-dismissal-check` | a cancelled dismissal keeps unsaved record edits and the sheet's position |
 | `letter-composition-check` | letter dismissal, Back and navigation preserve text/date; validation, rejected and delayed storage, retry, single write, reading, lock uses real routes |
 | `save-and-failure-check` | a save confirms within 1.2s, a rejected save or delete says so and keeps its sheet, a double tap writes once, surgery notes ask before a switch, Today rings the mood saved today; effect types, appointment prep add/tick/flag, Add to appointment prep, dilation schedule and felt sense write once per double tap and say a failure |
+| `today-logged-link-check` | Today's logged-at line is a link named for what it opens to the latest entry of the day, absent when nothing is logged, still a link on a return visit; the ringed face still starts a new entry |
+| `day-step-check` | the day screen's previous and next controls step to the adjacent calendar day, one Back leaves the day for the screen it was opened from on a first and a return visit, and next stays focusable but inert on today |
 | `recovery-key-departure-check` | every way off the recovery key screen asks before the key is lost; a lock hides the key from the gate and storage and the same key comes back after unlocking, until it is acknowledged |
 | `recovery-key-replacement-check` | a recovery key replacement interrupted at each cut leaves the old key working until the new one is confirmed, says so after the restart, and finishes, redoes or discards from the screen; the gate promotes a waiting key and no key characters are stored |
 | `missing-access-recovery-check` | retained encrypted storage with missing or unreadable access refuses setup, reaches recovery or confirmed Archive/reset, and keeps entry/photo counts and decrypted media through a new access mode and another cold boot |
 | `photo-browse-compare` | browsing, selecting and wiping photos on a small library; the change-day button stays clear of every date caption at 320, 390 and 1280px |
+| `entry-select-check` | holding an entry in Journal or Search, or Select and Space, picks it; the bar stars, unstars or trashes every pick, one Undo restores a trashed batch, and picks end with the screen including the mounted Journal door |
 | `photo-grid-batching` | the grid stays whole batches deep at 3000 photos |
 | `in-place-scroll-check` | opening and closing a photo and picking a chip keep the library's scroll within 1px; forward visits still open at the top and back still restores |
 | `photo-export` | the export format and count are stated before anything is selected |
@@ -675,11 +691,15 @@ To run one on its own, use
 | `dose-amount-check` | taken and changed doses refuse non-positive or non-finite amounts; fractions, skipped zero and animated EN/PL feedback survive |
 | `range-editors-check` | regimen, dose-pause and tryout end-picker limits, inverted-save guards, equal/open bounds and feedback motion in English and Polish, light and dark; `RANGE_SIGNOFF` saves crops |
 | `regimen-editor-check` | independent episode and schedule edits, retained drafts, failed writes, pending saves, pause and end actions, route discard and lock concealment |
+| `regimen-change-dose-check` | changing the dose of a running episode writes nothing until saved, then ends it the day before and opens the next on the chosen day with the schedule and reminders carried; Undo restores the single episode; Care and the regimen list read both |
+| `lab-pdf-check` | a PDF picked in the lab import reaches the review sheet page by page and only confirmed rows are saved, nothing is filed in Documents; a password-protected, 11-page, over-25-MB or unreadable PDF ends in a message and the picker; pages with no readable values end in the nothing-to-import sheet |
 | `unplayable-media-pickers` | a picked voice or video file is kept only when a media element reads a finite duration above zero from it: a text file named .mp4, a 0-byte .mp3 and a PNG named .mp3 are refused with the existing toast, a real MP4 signature that will not decode says the format is the problem, a WAV and a MediaRecorder WebM are kept |
 | `document-import-check` | document import field order, saved values, owner links, draft dismissal, failures and privacy in English and Polish |
 | `accessible-names-check` | English and Polish accessible names retain lab analytes, values, units and dates, resource numbers and domains, and benchmark pitches and dates |
 | `lab-entry-check` | lab result field order, saved values typed key by key, draft dismissal, failures and privacy in English and Polish |
 | `amount-comma-check` | with the browser in English and the app in Polish, 1,5 typed into a lab value and a regimen dose saves 1.5, and a trailing comma stays while typing |
+| `lab-same-draw-check` | three lab results from one draw take one entry of day, time and provider through the Add another offer, and the draw's cost is counted once |
+| `lab-chart-marks-check` | every mark on the lab chart is reached by Tab and opened by Enter, Space or a tap, naming itself with its day and, for a regimen start, its dose and a link to that episode; two episodes of one drug read as two doses; the list for a screen reader says the same; the marks work again on a return visit |
 | `wear-entry-check` | a wear session duration typed key by key keeps decimals and a minus, saves the hours typed and reopens as typed; empty and negative durations stay refused |
 | `leave-lock-check` | leaving locks and unmounts the journal under Immediately; two-finger swipes do not lock under any timing; Restart keeps the running journal open |
 | `milestone-era-handoff-check` | Milestones exposes era creation, shares the Settings editor with era bands and retains disclosure and scroll on return |
@@ -690,6 +710,8 @@ To run one on its own, use
 | `device-bound-cleanup-check` | a failed PIN removal says it is incomplete and keeps retry available, a retry removes the old key material, and a cold PIN boot removes a surveyed leftover after a successful unlock |
 | `pin-credential-contention` | on the cold, session and Settings PIN gates in English and Polish, a correct PIN waits for held credentials without touching the throttle, a competing credential change is refused, and only a genuine wrong guess counts |
 | `restore-preferences-check` | an Archive Replace killed before, between or after its preference writes, or after COMMIT, boots into a complete row and preference pair |
+| `neighbour-links-check` | a lab result opens the regimen of its day and back lands on its analyte, a roadmap goal's milestone row opens that milestone and back reopens the goal, a surgery that calls for dilation and its schedule link both ways, and a pose with two shots opens the export on that pose alone; each absent link stays absent |
+| `third-language-check` | a made-up third language added to `project.inlang/settings.json` with an empty catalogue passes the type check, the catalogue check and the production build with no other edit; the build holds a startup graph and a locale selector entry for it, and its messages read as English |
 
 ### `npm run test:guards:built` (demo build, then a production build)
 
@@ -722,6 +744,8 @@ To run one on its own, use
 | `chart-a11y-check` | every screen that places a chart card has an unbroken heading order and no axe target-size, nested-interactive or heading-order finding; the changes line's marks meet 24px and each has a 48px row, the Look back rail's reachable controls are its two 48px handles and its list holds every fact it draws at 320 and 390px |
 | `changes-methodology-check` | the changes screen's methodology disclosure and record action |
 | `entry-pending-save` | delayed encrypted attachment writes freeze every entry field, block duplicate saves and departure, retain drafts on failure, and allow correction and retry in English and Polish |
+| `entry-move-check` | a saved entry's day and time change from its date line without touching unsaved edits, Undo puts them back, a later Save keeps the moved day and Back asks nothing, in English and Polish |
+| `tag-picker-find-check` | with forty tags the entry editor's tag picker narrows on three letters, leads its recent row with the latest entry's tags, and adds a tag in place that is picked, saved with the entry and offered again |
 | `entry-step-stops-recording` | moving to an earlier step of a new entry while recording ends the microphone track and keeps the take, and a take still waiting on the permission prompt is cancelled |
 | `radio-groups-gallery` | radio groups select by keyboard and the mood faces have full targets (a guard despite its name) |
 | `prep-context-check` | an empty prep list still shows the next visit and keeps every section |
@@ -743,6 +767,7 @@ To run one on its own, use
 | `day-addresses` | malformed day addresses keep the unavailable notice, navigation and Back; ISO dates select the right day, future entries are refused, and same-route navigation reads the second letter |
 | `search-return-privacy` | a search restored after opening an entry never writes its query to Web Storage, and a closed profile holds no trace of it |
 | `public-demo-check` | the hosted demo build (ENGENDER_PUBLIC_DEMO=1): a no-index document with no manifest, no development controls in the bundle, the invented-journal line on Home, a barless editor and a sheet in English and Polish, a bar with language, theme, Phone or Web and Start over only, the journal under its own database name, no install offer, export and import stopping with the demo line, a language switch that rebuilds Nina's journal, and no page-opening count |
+| `setup-offers-check` | against a production build, a passphrase setup ends on a recovery key offer and a no-lock setup does not, finishing untouched lands on Today, and the recovery key row finishes setup and opens the key screen over Today |
 | `device-recovery-check` | recovery after real key loss, against a production build, where the first run is real |
 | `gate-retry-other-tab` | against a production build, a passphrase journal locked immediately and unlocked in a second tab leaves the first tab's unlock failing with nothing written; Try opening again returns to the passphrase gate and never opens the journal by itself, and once the second tab is closed the passphrase there opens it without a reload |
 | `settings-erase-check` | Settings' Delete everything in passphrase, PIN, biometric (virtual authenticator with PRF) and device-bound (the web's Unlocked) mode, against a production build: Support my work link (engender.app/support) immediately above About; a saved photo makes the OPFS fixture independent of deferred housekeeping; cancelling preserves every root entry and photo byte; confirming lands at first run saying so once (a reload does not repeat it) with no device key left; a new journal finds nothing from before (a control search finds the entry first) |
@@ -759,9 +784,9 @@ To run one on its own, use
 | `what-changed-check` | What changed on a demo build it makes itself, with invented 9.9.8 and 9.9.9 notes it writes and removes again. In both languages at 390 and 195px: nothing on a fresh journal; after an update one toast per version and a dot until the notes are opened; About's sheet shows both releases newest first, nothing clipped or sideways, a 48px close; the toast's action opens it over Today; with a return also due the toast waits for the next arrival; rebuilt in a second process with 9.9.9 set to `"announce": false`, no toast but the dot and About's notes. Leaves a demo build in `build/`. |
 | `a11y-targets-large-text` | Measures controls at 320 and 390px with text at 100% and 200%, including both steps of a new entry and opened letters. Also checks selected journal, lab, and appointment screens at 195px in both languages. Targets must reach 48px, listed controls must not overlap, and tested titles must fit. Bottom-nav names must fit in both languages at 100%, 130%, and 200%. The probe counts extensions to the layout box, checks which edges another element covers, and verifies its threshold with planted 47px and 48px controls. Calendar date links at 320px are reported only. |
 
-`browser-tier/run.mjs` also imports seven probes (`care-read`,
+`browser-tier/run.mjs` also imports ten probes (`care-read`,
 `care-spine-links`, `read-failures`, `source-record-links`,
-`timeline-fact-selection`, `pin-progress-status`, `gates-say-what-happened`), so they run in the browser job with
+`timeline-fact-selection`, `pin-progress-status`, `gates-say-what-happened`, `lookback-presets-check`, `lookback-opens-days-check`, `compare-swap-check`), so they run in the browser job with
 `npm run test:browser`. Three of them take `--gallery` as well.
 `care-read` also checks empty timeline visibility, regimen-only schedules,
 nonprojectable stock, first and last record motion, and route departures.
@@ -791,7 +816,7 @@ See [manual test tools](tools/README.md) for commands and build requirements.
 ## Helpers
 
 Imported or read by the probes above, never run on their own:
-`browser-harness` (Chromium launch, reporting, `settlePage`), `serve-build` (build/ as production serves it),
+`browser-harness` (Chromium launch, reporting, `settlePage`), `chromium-path` (which Chromium to launch), `serve-build` (build/ as production serves it),
 `build-requests` (context request observer for the build origin),
 `cold-screen-sampler` (shared frame capture),
 `probe-handshake`, `palettes`, `png-decode`, `pdf-fixture`, `photo-fixture`,
@@ -842,6 +867,19 @@ lab extraction, interrupted installation/retry and two compatible immutable
 generations. Generation B changes only a library comment, so this proves
 asset isolation rather than compatibility with an arbitrary future Tesseract
 upgrade. The owned Android equivalent is `tests/android-tier/ocr-offline.mjs`.
+
+`node tests/browser-tier/lab-pdf-offline.mjs` runs against a demo build
+(`VITE_DEMO=1 npm run build`) served like production. It checks that a fresh
+install holds no PDF renderer, that opening the lab import sheet online keeps
+the worker and fonts, and that with the server stopped a PDF picked in the
+import is drawn, read by the real OCR engine and reaches the review sheet.
+
+`node tests/browser-tier/provider-suggestions.mjs [root]` runs against a demo
+build. On the lab result and hair removal editors, two letters of a saved
+provider offer it as a chip under the field, one letter offers nothing, Tab from
+the field lands on the chip, and Enter fills the field with the saved name and
+closes the offer. Pass another checkout as `root` to run it against a base
+build.
 
 `restore-preferences-check` (`node tests/guards/restore-preferences-check.mjs`) uses
 production Archive encryption and Replace against isolated persistent Chromium
@@ -1131,6 +1169,16 @@ Polish, reduced motion, the backup link and dismissal. This is Linux engine
 emulation with Safari user agents, not Safari eviction proof or Apple hardware
 verification. Apple menu sources: [iPhone](https://support.apple.com/guide/iphone/iph42ab2f3a7/ios)
 and [macOS](https://support.apple.com/104996).
+
+### No Check for updates on Android
+
+`node tests/android-tier/update-row-absent.mjs <emulator-serial> <dev.engender.app.test.x> <output-dir>`
+drives a real isolated debug APK (never the release package) on an emulator. Build it with `npm run build`,
+`npx cap sync android` and `:app:assembleDebug` under an init script that sets `applicationId`, as the
+runner's isolated stages do. The probe completes setup in Unlocked mode, opens Settings > About, and
+searches Settings for "update", then for "aktualiz" after switching to Polish. It fails if the About row,
+the update answer or a search result for the row exists, and writes a screenshot per state.
+Checked against a mutant build with the guards removed, which fails on the About row.
 
 ### Android Back at lock and key gates
 

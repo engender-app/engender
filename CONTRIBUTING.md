@@ -6,12 +6,24 @@ before integration. Use a merge commit to preserve each change's history.
 
 ## Integrating a change
 
-Before opening a PR into `main`, run `npm run screenshots` on its branch. It
-reshoots the store listing and the landing screenshots from the demo build and
-commits them with `screenshots.lock`. The first job of `Checks`, `Screenshots
-are fresh`, compares that lock with the branch and fails the run before any
-other tier starts when a file that shapes the shots changed after the reshoot.
-Updating the branch from a main that changed the app means reshooting again.
+Before opening a PR into `main` from a branch of this repository, run
+`npm run screenshots` on it. It reshoots the store listing and the landing
+screenshots from the demo build and commits them with `screenshots.lock`. The
+first job of `Checks`, `Screenshots are fresh`, compares that lock with the
+branch and fails the run before any other tier starts when a file that shapes
+the shots changed after the reshoot. Updating the branch from a main that changed the app means reshooting again.
+
+A PR from a fork does not need the reshoot. There that job only warns, and the
+maintainer reshoots on the branch before merging. The reshoot needs Chromium
+(`npx playwright-core install chromium`, or `CHROMIUM_PATH`), `cwebp` and
+ImageMagick; it makes the demo build itself. Stale shots still fail on `main`,
+on PRs from branches of this repository and on a release. The same check
+in `npm run verify` has no way to tell, so from a fork it reports stale shots;
+ignore that line.
+
+Run `npm run verify` before pushing. It runs the screenshots freshness check
+and the checks CI's node job runs; `npm run verify -- --only <check>` runs
+one, and an unknown name prints the list of names.
 
 Open a PR targeting `main`. Update its branch from current main and wait for
 the complete `Checks` workflow, including `All required checks`, to succeed

@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execute, writeSummary } from './check-process.mjs';
+import { execute, reproCommand, writeSummary } from './check-process.mjs';
 
 /** @typedef {{ id: string, name: string, command: string, args: string[], requires?: string[], cwd?: string, env?: NodeJS.ProcessEnv }} Check */
 
@@ -30,6 +30,23 @@ export const CI_CHECKS = {
   ]
 };
 
+/** What `npm run verify` runs: the screenshots job of CI, then its node job. */
+export const VERIFY_CHECKS = [
+  { id: 'screenshots', name: 'Screenshots are fresh', command: 'node', args: ['scripts/screenshots.mjs', '--check'] },
+  ...CI_CHECKS.node
+];
+
+/** @type {Record<string, Check[]>} */
+const TIERS = { ...CI_CHECKS, verify: VERIFY_CHECKS };
+
+/** One check by id, run on its own so without its prerequisites; every check when `only` is not given. @param {Check[]} checks @param {string | undefined} only */
+export function selectChecks(checks, only) {
+  if (only === undefined) return checks;
+  const check = checks.find((candidate) => candidate.id === only);
+  if (!check) throw new Error(`Unknown check "${only}". Checks: ${checks.map((candidate) => candidate.id).join(', ')}`);
+  return [{ ...check, requires: [] }];
+}
+
 /** @param {Check[]} checks @param {{ run?: typeof execute, log?: (line: string) => void, blocked?: boolean }} options */
 export async function runChecks(checks, { run = execute, log = console.log, blocked = false } = {}) {
   /** @type {{ id: string, name: string, outcome: string, code: number | null, durationMs: number, reason: string }[]} */
@@ -56,13 +73,16 @@ export async function runChecks(checks, { run = execute, log = console.log, bloc
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const tier = args[args.indexOf('--tier') + 1];
+  const only = args.includes('--only') ? args[args.indexOf('--only') + 1] ?? '' : undefined;
   try {
-    if (!args.includes('--tier') || !CI_CHECKS[tier]) throw new Error('Usage: node scripts/run-ci-checks.mjs --tier node|android [--blocked]');
-    const results = await runChecks(CI_CHECKS[tier], { blocked: args.includes('--blocked') });
+    if (!args.includes('--tier') || !TIERS[tier]) throw new Error('Usage: node scripts/run-ci-checks.mjs --tier node|android|verify [--only <check>] [--blocked]');
+    const results = await runChecks(selectChecks(TIERS[tier], only), { blocked: args.includes('--blocked') });
     writeSummary([
       '| Check | Result | Seconds | Detail |', '| --- | --- | --- | --- |',
       ...results.map((result) => `| ${result.name} | ${result.outcome} | ${(result.durationMs / 1000).toFixed(2)} | ${result.reason || `exit ${result.code}`} |`)
     ]);
+    const failed = TIERS[tier].filter((check) => results.find((result) => result.id === check.id)?.outcome === 'failed');
+    if (failed.length) writeSummary(['', 'Run a failed check locally:', '', ...failed.map((check) => `- ${check.name}: \`${reproCommand(check)}\``)]);
     process.exitCode = results.some((result) => result.outcome !== 'passed') ? 1 : 0;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

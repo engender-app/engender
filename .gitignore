@@ -7,6 +7,9 @@ build/
 # rewrites build/ and .svelte-kit/ under whatever is serving them, which kills
 # a dev server mid-review; a snapshot in its own directory survives that.
 build-live/
+# The production build tests/lookback-opens-days-check.mjs sets aside while it
+# builds and checks a demo, put back when it ends.
+build.before-lookback/
 src/lib/paraglide/
 vite.config.ts.timestamp-*
 

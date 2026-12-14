@@ -244,9 +244,6 @@
    filters moved into a sheet, so they sit directly under
    the field rather than under the count. */
 .search-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
   margin: var(--space-3) 0 var(--space-2);
 }
 /* One run of day cards, whichever screen is drawing it (EntryDays.svelte). */
@@ -267,12 +264,12 @@
   color: var(--text-2);
   margin: var(--space-4) 0 var(--space-2);
 }
+/* From and To side by side under one heading; each field takes half the sheet's width. */
 .search-filter-dates {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
   text-align: left;
-  margin-top: var(--space-3);
 }
 
 
@@ -848,6 +845,9 @@ html[data-gate-arriving] .screen-gate > .gate > .step-field-below {
 }
 .select-start::after { content: ''; position: absolute; inset: -13px -12px; }
 .select-start[inert] { opacity: 0; }
+/* The same word on a section heading's own line (Journal, Search). */
+.kit-heading-action[data-entry-select-start] { transition: opacity var(--dur-fast) var(--ease-out); }
+.kit-heading-action[data-entry-select-start][inert] { opacity: 0; }
 .photo-grid { display: grid; position: relative; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--space-3); }
 /* `width: 100%` because a button sizes to its content and a grid cell should
    not: the thumbnail inside is `width: 100% !important` just below, which
@@ -919,11 +919,16 @@ html[data-gate-arriving] .screen-gate > .gate > .step-field-below {
      else (above), so "Panseksualna" (75.2px) breaks as "Pan-/seksualna". */
   .palette-grid .swatch-name,
   .palette-grid .palette-swatch.is-active .swatch-name { overflow-wrap: normal; }
-  /* With the text-size boost a name is 12.5% wider, and the grid goes
+  /* With a larger text size a name is 12.5% or more wider, and the grid goes
      back to the four across it has below this width. */
-  html[data-a11y-text-size='boost'] .palette-grid {
+  html:not([data-a11y-text-size='normal']) .palette-grid {
     grid-template-columns: repeat(auto-fill, minmax(max(56px, calc((100% - 3 * var(--space-3)) / 4)), 1fr));
   }
+}
+/* At 130% a flag's name is 15.6px, and at 320 wide with four across "Biseksualna" ran 9.8px and
+   "Rainbow" 1.8px past its flag. Three across gives each flag a third. */
+html[data-a11y-text-size='largest'] .palette-grid {
+  grid-template-columns: repeat(auto-fill, minmax(max(56px, calc((100% - 2 * var(--space-3)) / 3)), 1fr));
 }
 
 /* ---------- Stats hub ---------- */

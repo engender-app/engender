@@ -394,6 +394,56 @@ describe('the job that holds the signing key', () => {
   });
 });
 
+describe('the job that attests build provenance', () => {
+  const job = jobs.attest ?? '';
+  const code = job.replace(/^\s*#.*$/gm, ''); // comments may name what the job lacks
+
+  it('exists, and runs after the signed files and the web digests are settled', () => {
+    expect(job).not.toBe('');
+    expect(needsOf(job).sort()).toEqual(['package', 'resolve', 'sign', 'verify-web']);
+  });
+
+  it('holds only the three permissions attesting takes, and neither a secret nor an environment', () => {
+    expect(code).toMatch(/permissions:\n      id-token: write\n      attestations: write\n      contents: read\n/);
+    expect(code).not.toMatch(/environment:|secrets\.|contents: write/);
+  });
+
+  it('runs no repository code: no checkout, no install, no script', () => {
+    expect(code).not.toMatch(/actions\/checkout|actions\/setup-|\bnpm\b|\bnpx\b|\bnode\b|\.\/\.github\/actions|\bbash scripts\//);
+  });
+
+  it('takes the files from the package job and checks them against the recorded digests first', () => {
+    expect(code).toContain('name: release');
+    expect(code).not.toContain('name: unsigned-android');
+    expect(code).toContain('SIGNED_APK_SHA256: ${{ needs.sign.outputs.apk_sha256 }}');
+    expect(code).toContain('SIGNED_AAB_SHA256: ${{ needs.sign.outputs.aab_sha256 }}');
+    expect(code).toContain('WEB_SHA256: ${{ needs.package.outputs.web_sha256 }}');
+    expect(code.indexOf('sha256sum -c')).toBeGreaterThan(-1);
+    expect(code.indexOf('sha256sum -c')).toBeLessThan(code.indexOf('attest-build-provenance@'));
+  });
+
+  it('attests exactly the APK, the AAB, the web tarball and the wasm build', () => {
+    const subjects = code.match(/subject-path: \|\n((?: {12}\S.*\n)+)/)?.[1].trim().split('\n').map((line) => line.trim());
+    expect(subjects).toEqual([
+      'dist/release/engender-android-release-${{ needs.resolve.outputs.version }}.apk',
+      'dist/release/engender-android-release-${{ needs.resolve.outputs.version }}.aab',
+      'dist/release/engender-web-${{ needs.resolve.outputs.version }}.tar.gz',
+      'dist/release/engender-wasm-*.tar.gz'
+    ]);
+  });
+
+  it('gates publication, so no release goes out without its attestation', () => {
+    expect(needsOf(jobs.publish)).toContain('attest');
+  });
+
+  it('leaves the signing and publishing jobs with the permissions they had', () => {
+    expect(jobs.sign).toMatch(/permissions:\n      contents: read\n/);
+    expect(jobs.sign).not.toMatch(/id-token|attestations/);
+    expect(jobs.publish).toMatch(/permissions:\n      contents: write\n/);
+    expect(jobs.publish).not.toMatch(/id-token|attestations/);
+  });
+});
+
 describe('pinned actions', () => {
   const files = ['release.yml', 'ci.yml'];
   it.each(files)('pins every non-local action in %s to a full commit SHA', (file) => {

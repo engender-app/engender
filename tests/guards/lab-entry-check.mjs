@@ -75,11 +75,14 @@ async function installFault() {
     journalIsOpen();
   });
 }
+/* The sheet's views crossfade, and a view that leaves stays in the page, inert, until its fade
+   ends: right after a retry two pickers can be there. */
+const GALLERY_PICK = '[data-ocr-state] > div:not([inert]) [data-ocr-pick="gallery"]';
 async function review() {
   await page.locator('[data-import-lab]').click();
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'),
-    page.locator('[data-ocr-pick="gallery"]').click()
+    page.locator(GALLERY_PICK).click()
   ]);
   await chooser.setFiles({ name: 'fixture.png', mimeType: 'image/png', buffer: Buffer.from([1, 2, 3]) });
 }
@@ -232,7 +235,7 @@ try {
   await page.locator('[data-ocr-state="recognition-failed"]').waitFor();
   await page.locator('[data-ocr-retry]').click();
   await page.evaluate(() => { window.labOcrFail = false; });
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-ocr-pick="gallery"]').click()]);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator(GALLERY_PICK).click()]);
   await chooser.setFiles({ name: 'fixture.png', mimeType: 'image/png', buffer: Buffer.from([1, 2, 3]) });
   await page.locator('#ocr-analyte-0').waitFor();
   assert.equal(await page.locator('#ocr-analyte-0').inputValue(), 'shbg');

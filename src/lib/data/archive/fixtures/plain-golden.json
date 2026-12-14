@@ -1,0 +1,240 @@
+{
+  "formatVersion": 2,
+  "journal": {
+    "deletions": [],
+    "dimensions": [
+      {
+        "key": "femininity",
+        "name": "",
+        "low": "",
+        "high": "",
+        "min": 0,
+        "max": 100,
+        "builtIn": true,
+        "hidden": false
+      },
+      {
+        "key": "voice",
+        "name": "Voice",
+        "low": "off",
+        "high": "mine",
+        "min": 0,
+        "max": 10,
+        "builtIn": false,
+        "hidden": false
+      }
+    ],
+    "presets": [],
+    "tagGroups": [
+      {
+        "key": "emotions",
+        "name": "",
+        "enabled": true,
+        "builtIn": true,
+        "tags": [
+          {
+            "id": "e-happy",
+            "label": "",
+            "builtIn": true,
+            "hidden": false
+          },
+          {
+            "id": "tag-uuid",
+            "label": "karaoke",
+            "builtIn": false,
+            "hidden": false
+          }
+        ]
+      }
+    ],
+    "presentations": [],
+    "bodyRegions": [],
+    "entries": [
+      {
+        "uuid": "g1",
+        "epochDay": 20468,
+        "timestamp": 1768457100000,
+        "mood": 4,
+        "note": "first, \"quoted\"\nsecond line",
+        "dims": {
+          "femininity": 60,
+          "voice": 7
+        },
+        "tags": [
+          "e-happy",
+          "tag-uuid"
+        ],
+        "photos": [],
+        "recordings": [],
+        "videos": [],
+        "bodyRegions": {},
+        "starred": false,
+        "presentationId": null
+      },
+      {
+        "uuid": "g2",
+        "epochDay": 20471,
+        "timestamp": 1768766700000,
+        "mood": 2,
+        "note": "=SUM(A1)",
+        "dims": {
+          "voice": 3
+        },
+        "tags": [],
+        "photos": [],
+        "recordings": [],
+        "videos": [],
+        "bodyRegions": {},
+        "starred": false,
+        "presentationId": null
+      },
+      {
+        "uuid": "g3",
+        "epochDay": 20477,
+        "timestamp": 1769252700000,
+        "mood": null,
+        "note": "zażółć gęślą jaźń",
+        "dims": {},
+        "tags": [],
+        "photos": [],
+        "recordings": [],
+        "videos": [],
+        "bodyRegions": {},
+        "starred": false,
+        "presentationId": null
+      },
+      {
+        "uuid": "g4",
+        "epochDay": 20488,
+        "timestamp": 1770188700000,
+        "mood": 5,
+        "note": "",
+        "dims": {
+          "femininity": 71
+        },
+        "tags": [
+          "e-happy"
+        ],
+        "photos": [],
+        "recordings": [],
+        "videos": [],
+        "bodyRegions": {},
+        "starred": false,
+        "presentationId": null
+      }
+    ],
+    "marginNotes": [],
+    "documents": [],
+    "milestones": [
+      {
+        "id": "m1",
+        "name": "First day out",
+        "epochDay": 20471,
+        "description": "A good one",
+        "templateKey": null,
+        "roadmapGoalKey": null,
+        "procedureId": null,
+        "tryoutId": null,
+        "photo": null
+      },
+      {
+        "id": "m2",
+        "name": "Name change",
+        "epochDay": 20498,
+        "description": "",
+        "templateKey": null,
+        "roadmapGoalKey": null,
+        "procedureId": null,
+        "tryoutId": null,
+        "photo": null
+      }
+    ],
+    "labResults": [],
+    "taper": [],
+    "taperSessions": [],
+    "sideEffects": [
+      {
+        "id": "s1",
+        "name": "Dry skin",
+        "severity": 2,
+        "epochDay": 20472,
+        "resolvedEpochDay": 20478
+      },
+      {
+        "id": "s2",
+        "name": "Headache",
+        "severity": null,
+        "epochDay": 20493
+      }
+    ],
+    "cycleEvents": [],
+    "eras": [],
+    "eraMutes": [],
+    "effectCategories": [],
+    "personalEffectTypes": [],
+    "personalEffects": [],
+    "progressPhotos": [],
+    "progressPoses": [],
+    "hairRemovalSessions": [],
+    "procedures": [],
+    "providers": [],
+    "appointments": [],
+    "reminders": [],
+    "letters": [],
+    "voicePracticeTakes": [],
+    "roadmapChecks": [],
+    "roadmapCategories": [],
+    "roadmapGoals": [],
+    "roadmapInstitutions": [],
+    "roadmapInstitutionChanges": [],
+    "regimenEpisodes": [],
+    "doseEvents": [],
+    "doseSchedules": [],
+    "dosePauses": [],
+    "medicationStock": [],
+    "tryouts": [],
+    "feltSenseEntries": [],
+    "checklists": [],
+    "wearSessions": [],
+    "voiceBenchmarks": [],
+    "comfortItems": [],
+    "areaStates": [],
+    "importLog": []
+  },
+  "preferences": {
+    "name": "Ola",
+    "activeScales": [
+      "euphoria_dysphoria",
+      "femininity",
+      "masculinity"
+    ],
+    "metricKind": "mood",
+    "metricDimension": null,
+    "palette": "trans",
+    "launcherIconShape": "current",
+    "moodPreset": "teal",
+    "theme": "system",
+    "language": "system",
+    "checkInEnabled": false,
+    "checkInTime": "21:00",
+    "checkInPausedThrough": null,
+    "preferredLabUnits": {},
+    "journeyAnchorMilestoneId": null,
+    "hrtStartEpochDay": null,
+    "cycleTrackingChoice": null,
+    "voiceComfortLowHz": null,
+    "voiceComfortHighHz": null,
+    "surfaceOverrides": {},
+    "areaFinishOfferDeclined": [],
+    "roadmapPolishStepsChoice": null,
+    "roadmapSocialStepsShown": true,
+    "pinnedRows": null,
+    "onboardingAreas": null,
+    "acknowledgements": {
+      "snoozes": {},
+      "readLetterIds": [],
+      "greetedLetterIds": [],
+      "hasEntries": null
+    }
+  }
+}

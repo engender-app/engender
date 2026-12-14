@@ -8,6 +8,56 @@ update, and "none" is a perfectly good answer to any of them. From 1.3.0, every
 release also needs What changed notes in English and Polish in
 `src/lib/whatChanged/notes/<version>.json`, and the tag cannot be cut without them.
 
+## 1.4.0
+
+1.4.0 collects about fifty small changes, most of them a step or a detour
+taken out.
+
+In the journal, "Logged at" on Today opens the entry it names, and a saved
+entry's day and time can be changed. A day steps to the one before or after
+it. Starred entries show a star, and Search offers Starred when it is empty.
+Search now shows the words a result matched on, filters for recordings and
+videos, sorts oldest first, and opens on a tag and a stretch from the tag
+sheet, Wrapped and Compare. The tag picker finds, reuses and adds tags without
+leaving the entry. A hold on a row in Journal or Search selects several entries
+to star, unstar or move to Trash. Look back picks a common stretch in one tap,
+and its charts and mood strip open the days behind them. Compare swaps its two
+sides and offers the stretch after the first one.
+
+In Meds, a dose the schedule is still waiting for can be logged from its row,
+and a running regimen's dose can be changed in one step. Saving a lab result
+offers another from the same draw, lab results can be read from a PDF, and a
+mark on the lab chart says what it is. Doses and lab results each save as
+their own CSV.
+
+Elsewhere, records that belong together link to each other, provider fields
+suggest the people already in the journal, a dilation session is ticked on its
+row, a comfort list entry calls, texts or opens what it holds, voice benchmark notes show and can
+be edited, the body map takes a stretch, several photos can be starred or
+shared at once, a paper document can be photographed into Documents, and
+clearing an effect can be undone.
+
+Backups: a journal that was never backed up gets a notice, and a dismissed
+notice comes back after two weeks. A scheduled backup that read itself back
+counts as verified. Setup's last screen offers a recovery key and scheduled
+backups. Every passphrase and backup password field can show what was typed.
+CSV and JSON export take a date range and chosen areas, and Export & import
+says how to move to another device.
+
+Settings has a search field, text size has three steps (100%, 112.5% and
+130%) instead of one switch, Trash can be emptied at once, the web app can
+check for an update, and appearance can be reset.
+
+Releases now carry build provenance, and VERIFY.md explains how to check that
+a download is the one published. The other changes are internal: CONTRIBUTING
+and the developer tools got easier to start with, and the development build's
+demo bar gained a clock offset, journal states and a route field.
+
+- Schema changes: none. This release uses schema 125, the same as 1.3.5.
+- Archive format changes: none.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.3.5
 
 What changed in About now lists the last two releases instead of every one

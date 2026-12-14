@@ -5,12 +5,24 @@
    plaintext localStorage. Keep secrets such as the PIN hash behind encryption (ADR-0018).
    catalogue.test.ts checks that each preference is classified as portable or device-local. */
 
+import type { LanguageChoice } from '../../i18n/locales';
 import type { Acknowledgements } from '../acknowledgements';
 
 /** The four answers to "when does it ask again", in the order screens list
     them. */
 export const LOCK_AFTER_CHOICES = ['immediately', 'one-minute', 'five-minutes', 'restart'] as const;
 export type LockAfter = (typeof LOCK_AFTER_CHOICES)[number];
+
+/** The text sizes, smallest first. The names are what `data-a11y-text-size` carries and what
+    sits in the stored row and the boot mirror; base.css gives each its root font size. */
+export const TEXT_SIZES = ['normal', 'larger', 'largest'] as const;
+export type TextSize = (typeof TEXT_SIZES)[number];
+/** What each step sets, which is also its whole label on screen, in both languages. */
+export const TEXT_SIZE_PERCENT: Record<TextSize, string> = {
+  normal: '100%',
+  larger: '112.5%',
+  largest: '130%'
+};
 
 export interface PreferenceValues {
   onboarded: boolean;
@@ -36,7 +48,12 @@ export interface PreferenceValues {
       selectable on its own so a mood dot never has to double as a gender
       colour. */
   moodPreset: string;
-  language: 'system' | 'en' | 'pl';
+  language: LanguageChoice;
+  /** The page's text size in three steps: 100%, 112.5% and 130%. Replaced
+      `a11yTextSizeBoost`, whose on was the second step. The old row is never rewritten and
+      never written again; `readPreferences` reads it only while this one has no row. */
+  a11yTextSize: TextSize;
+  /** Legacy, read only: the switch this was before the steps. */
   a11yTextSizeBoost: boolean;
   a11yLegibilityBoost: boolean;
   a11yMotionReduce: boolean;
@@ -183,7 +200,10 @@ export interface PreferenceValues {
   autoExportSchedule: 'weekly' | 'monthly';
   /** Epoch milliseconds, not an epoch day. */
   lastBackupAt: number | null;
-  backupNoticeDismissed: boolean;
+  /** When Home's backup notice (first backup or stale) was last put away, epoch milliseconds.
+      The notice returns after `BACKUP_NOTICE_RETURN_DAYS`, and a backup voids the dismissal.
+      Device-local, like `lastBackupAt`. */
+  backupNoticeDismissedAt: number | null;
   /** Home's "this browser may clear your journal" notice, put away. Device-local: it is
       about this browser. */
   storageNoticeDismissed: boolean;
@@ -237,6 +257,10 @@ export interface PreferenceValues {
       a choice about what this installation's screen currently shows, not
       something the journal itself remembers. */
   adherenceRegimenPick: string | null;
+  /** Which country's list Resources was last left on, `'pl'` or `'int'`. Null until the
+      person picks one, and Resources then opens on the list that matches the app's language.
+      Device-local: it describes how this installation was used, not the journal. */
+  resourcesRegion: 'pl' | 'int' | null;
   /** Ordered Home pins use hub row keys, resolved by `pinnedRows.ts`.
       An empty list means no pins. Null resolves defaults from
       `onboardingAreas` or the legacy default set. Resolve defaults
@@ -281,6 +305,7 @@ export const PREFERENCE_DEFAULTS: PreferenceValues = {
   launcherIconShape: 'current',
   moodPreset: 'teal',
   language: 'system',
+  a11yTextSize: 'normal',
   a11yTextSizeBoost: false,
   a11yLegibilityBoost: false,
   a11yMotionReduce: false,
@@ -317,7 +342,7 @@ export const PREFERENCE_DEFAULTS: PreferenceValues = {
   autoExportEnabled: false,
   autoExportSchedule: 'weekly',
   lastBackupAt: null,
-  backupNoticeDismissed: false,
+  backupNoticeDismissedAt: null,
   storageNoticeDismissed: false,
   lastVerifiedAt: null,
   roadmapMilestoneSyncEnabled: true,
@@ -329,6 +354,7 @@ export const PREFERENCE_DEFAULTS: PreferenceValues = {
   whatChangedAnnouncedVersion: null,
   clinicianSummaryDrugExcluded: {},
   adherenceRegimenPick: null,
+  resourcesRegion: null,
   pinnedRows: null,
   onboardingAreas: null,
   acknowledgements: { snoozes: {}, readLetterIds: [], greetedLetterIds: [], hasEntries: null },
@@ -379,6 +405,7 @@ export const PORTABLE_KEYS = [
    roadmap-milestone-sync.test.ts. */
 export const DEVICE_LOCAL_KEYS = [
   'onboarded',
+  'a11yTextSize',
   'a11yTextSizeBoost',
   'a11yLegibilityBoost',
   'a11yMotionReduce',
@@ -401,7 +428,7 @@ export const DEVICE_LOCAL_KEYS = [
   'autoExportEnabled',
   'autoExportSchedule',
   'lastBackupAt',
-  'backupNoticeDismissed',
+  'backupNoticeDismissedAt',
   'storageNoticeDismissed',
   'lastVerifiedAt',
   'roadmapMilestoneSyncEnabled',
@@ -411,6 +438,7 @@ export const DEVICE_LOCAL_KEYS = [
   'whatChangedAnnouncedVersion',
   'clinicianSummaryDrugExcluded',
   'adherenceRegimenPick',
+  'resourcesRegion',
   'layoutReserves'
 ] as const satisfies readonly PreferenceKey[];
 
@@ -426,7 +454,7 @@ export const BOOT_KEYS = [
   'palette',
   'moodPreset',
   'language',
-  'a11yTextSizeBoost',
+  'a11yTextSize',
   'a11yLegibilityBoost',
   'a11yMotionReduce',
   'lockAfter',

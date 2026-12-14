@@ -1,0 +1,1 @@
+Change an entry's day and time, step between days, select several entries at once, and see what a search result matched. Look back picks a stretch in one tap and its charts open their days. Log a late dose from its schedule row and read lab results from a PDF. Settings has search and three text sizes, and setup offers a recovery key and scheduled backups.

@@ -9,15 +9,17 @@
      when the flag changes. Onboarding runs before
      unlock, so disguise keeps the neutral field and hides the sun. */
 
-  import { afterNavigate, pushState } from '$app/navigation';
+  import { afterNavigate, goto, pushState } from '$app/navigation';
   import { page } from '$app/state';
   import { onMount, untrack } from 'svelte';
   import { registerSetupBack } from '$lib/onboarding/back';
   import { m } from '$lib/paraglide/messages';
   import { toast } from '$lib/stores/toasts.svelte';
+  import SecretInput from '$lib/components/SecretInput.svelte';
   import { isNative } from '$lib/platform';
   import { chooseLanguage, flushPreferences, prefs, setPreferenceDurably, type AppLanguage } from '$lib/data/prefs/store.svelte';
   import { getLocale } from '$lib/paraglide/runtime';
+  import { baseLocale, endonym, locales } from '$lib/i18n/locales';
   import { playOpening } from '$lib/onboarding/opening';
   import { appWordmark } from '$lib/disguise/identity';
   import { fieldPart } from '$lib/motion/navigation';
@@ -71,6 +73,9 @@
   import DisguisePreview from '$lib/components/DisguisePreview.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
   import ListRow from '$lib/components/kit/ListRow.svelte';
+  import RecoveryKeyOffer from '$lib/components/RecoveryKeyOffer.svelte';
+  import { hasBackup } from '$lib/data/backupHealth';
+  import { folderPickerAvailable } from '$lib/data/archive/web-backup-destination';
   import LockAfterChoice from '$lib/components/LockAfterChoice.svelte';
   import { accessModeHasSecret } from '$lib/data/journal-access-mode';
   import type { LockAfter } from '$lib/data/prefs/catalogue';
@@ -241,11 +246,10 @@
      which name each language in itself; the visible text is the code.
      Picking one reloads the page (setLocale), back onto this welcome, and
      chooseLanguage holds the choice across that reload when there is no
-     journal yet to write it to. */
-  const LANGUAGES = [
-    ['pl', 'Polski'],
-    ['en', 'English']
-  ] as const;
+     journal yet to write it to. English comes last, as it always has. */
+  const LANGUAGES = [...locales]
+    .sort((a, b) => Number(a === baseLocale) - Number(b === baseLocale))
+    .map((code) => [code, endonym(code)] as const);
   const locale = getLocale();
   let language = $state<AppLanguage>(locale);
   let languageSwitch: Segmented | undefined = $state();
@@ -298,6 +302,10 @@
   /** Whether the mode just set up has a secret to ask for again, which is
       whether the lock step has a question left once the module is done. */
   let lockAsks = $derived(accessModeHasSecret(bootState.accessMode, isNative()));
+  /* What the finish offers, each optional and neither a step: a recovery key where the mode
+     has a secret to lose, scheduled backups where this platform has them and nothing has
+     been backed up yet. */
+  let offerBackups = $derived((isNative() || folderPickerAvailable()) && !hasBackup(prefs.lastBackupAt));
 
   let question = $derived.by(() => {
     if (awaitingAccessMode) {
@@ -634,7 +642,7 @@
      through the lock step first, the same way the old app-lock toggle used
      to route an early leave through its own PIN screen before that was one
      choice made in the security module rather than two. */
-  async function complete() {
+  async function complete(destination?: string) {
     if (setupBusy) return;
     setupBusy = true;
     setupError = '';
@@ -694,7 +702,14 @@
         turnOnDisguise: () => setPreferenceDurably('disguise', true),
         leaveSetup: async () => {
           await finishHistory?.();
-          await replaceRoute(onboardingDestination());
+          if (destination) {
+            /* An offer taken up opens over Today, so Back from it lands there. Today is
+               put under it in history without being rendered: routing to it first painted
+               Today for three frames before the screen that was asked for. The entry keeps
+               its router state, so Back navigates to it as to any other. */
+            history.replaceState(history.state, '', onboardingDestination());
+            await goto(destination);
+          } else await replaceRoute(onboardingDestination());
         }
       });
     } catch (error) {
@@ -967,9 +982,8 @@
                      what a 3px rule does everywhere else in the app. -->
                 <div class="typed">
                   <label class="field-label" for="ob-restore-pass">{m.backup_password_label()}</label>
-                  <input
+                  <SecretInput
                     class="rule-input"
-                    type="password"
                     id="ob-restore-pass"
                     name="ob-restore-pass"
                     autocomplete="off"
@@ -1130,6 +1144,25 @@
                      be worse than none, and two copies is how that
                      happens. -->
                 <DisguisePreview on={disguise} />
+              {:else if step === 'done' && (lockAsks || offerBackups)}
+                <!-- Offers, not steps: finishing without touching them is the button below. Taking
+                     one finishes setup first (the answers are held until then) and opens its
+                     screen over Today. -->
+                <ListCard role="chrome">
+                  {#if lockAsks}
+                    <RecoveryKeyOffer variant="setup" disabled={setupBusy || archiveBusy} onMake={() => complete('/settings/recovery-key')} />
+                  {/if}
+                  {#if offerBackups}
+                    <ListRow
+                      key="setup-scheduled-backups"
+                      icon="download"
+                      title={m.exp_auto_title()}
+                      subtitle={m.ob_done_backup_sub()}
+                      disabled={setupBusy || archiveBusy}
+                      onclick={() => complete('/settings/export')}
+                    />
+                  {/if}
+                </ListCard>
               {/if}
 
               <!-- One line for every refusal on the restore path, holding
@@ -1172,7 +1205,7 @@
           style={`--fill:${(archiveProgress.fraction ?? 0) * 100}%`}
           data-finish
           disabled={archiveBusy || setupBusy}
-          onclick={complete}
+          onclick={() => complete()}
         >
           <span>
             {#if restoring && archiveReady}

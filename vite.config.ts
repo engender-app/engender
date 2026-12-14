@@ -4,6 +4,8 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { paraglide } from './scripts/paraglide.mjs';
 import { defineConfig, type Plugin, type PreviewServer, type ViteDevServer } from 'vite';
 import { appVersion } from './scripts/app-version.mjs';
+import { bootLanguages } from './scripts/locales.mjs';
+import { devKit } from './scripts/dev-kit.mjs';
 import { lockfilePackages } from './scripts/check-licences.mjs';
 import { noticesFromDisk, packagePathOf } from './scripts/licence-notices.mjs';
 import capacitorConfig from './capacitor.config';
@@ -370,7 +372,10 @@ export default defineConfig(({ command }) => ({
     __PUBLIC_DEMO__: JSON.stringify(
       command === 'build' && process.env.VITE_DEMO === '1' && process.env.ENGENDER_PUBLIC_DEMO === '1'
     ),
-    __APP_VERSION__: JSON.stringify(appVersion())
+    __APP_VERSION__: JSON.stringify(appVersion()),
+    // The languages, their own manifests and the disguised tab's name in each, for
+    // app.html's pre-paint script (hooks.server.ts) and the layout's manifest link.
+    __BOOT_LANGUAGES__: JSON.stringify(bootLanguages())
   },
   // Pre-bundling would inline the sqlite3mc wasm module in a way that
   // breaks its URL-relative sqlite3.wasm loading inside mc-worker.ts.
@@ -395,6 +400,8 @@ export default defineConfig(({ command }) => ({
     },
     sveltekit(),
     sharedWasmAssets(),
+    // /dev/kit/: the browser tier's gallery pages, dev server only.
+    devKit(),
     notices.main,
     writeEmittedClientAssets(),
     // SQLite needs isolation in both Vite servers. Production hosting

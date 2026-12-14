@@ -93,3 +93,12 @@ test('an entry\'s marks are the media it carries, in drawing order', () => {
   assert.deepEqual(media({ recordings: one }), ['mic']);
   assert.deepEqual(media({ photos: one, recordings: one, videos: one }), ['image', 'mic', 'video']);
 });
+
+test('a starred entry carries the star mark ahead of its media, an unstarred one does not', () => {
+  const one = [{}] as unknown;
+  const marks = (fields: Record<string, unknown>) =>
+    entryMarks({ ...entry(1, 20676), ...fields } as unknown as Entry);
+  assert.deepEqual(marks({ starred: true }), ['star']);
+  assert.deepEqual(marks({ starred: false, photos: one }), ['image']);
+  assert.deepEqual(marks({ starred: true, photos: one, videos: one }), ['star', 'image', 'video']);
+});

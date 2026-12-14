@@ -146,3 +146,17 @@ for (const path of EXPORT_PATHS) {
     assert.match(delivered[0].fileName, /^backup-\d{4}-\d{2}-\d{2}\.(gnd|csv|json)$/);
   });
 }
+
+/* A slice of the journal is not a copy of it: stamping it would tell someone the whole
+   journal is backed up when only a month of entries left the device. */
+test('a plain export limited to a range is a slice, named as one and never recorded as a backup', async () => {
+  const scope = { range: { start: 20468, end: 20470 }, areas: ['entries' as const] };
+  for (const path of ['csv', 'json'] as const) {
+    const { deliver, delivered } = fakeDelivery();
+    let recorded: number | null = null;
+    await runExport(path, { ...source, scope }, { deliver, recordBackup: (at) => (recorded = at) });
+    assert.equal(recorded, null, `${path} stamped a backup for a slice`);
+    assert.equal(delivered[0].recordBackup, false);
+    assert.match(delivered[0].fileName, new RegExp(`^journal-2026-01-15-to-2026-01-17\\.${path}$`));
+  }
+});

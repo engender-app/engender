@@ -1,10 +1,11 @@
 /* Attach `cell` to a tile in either photo grid. Hold, right-click
    or press the context menu key to select. The accessible Select
    button starts the same mode with no picks. Tap toggles a tile
-   until Cancel, Back or dropping the last selection leaves the mode.
+   until Cancel, Back or dropping the last selection leaves the mode. Entry rows
+   (DayEntry) take the same selection.
 
    A moving press remains a scroll. This module never cancels touchmove.
-   HoldSelectBar handles deletion. */
+   HoldSelectBar handles deletion, starring and sharing. */
 import { tick } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { scale, type TransitionConfig } from 'svelte/transition';
@@ -19,8 +20,11 @@ export interface HoldSelection {
   /** Picking with nothing picked: the Select button's way in. Select
       fades out and goes inert as picking starts, so focus moves on to the
       first tile in `grid` rather than being dropped. */
-  start(grid?: HTMLElement): void;
+  start(grid?: HTMLElement, first?: string): void;
   clear(): void;
+  /** Drops every pick `keep` does not name, for a list that changed under the selection: a
+      pick the screen no longer shows would be acted on unseen. */
+  retain(keep: (id: string) => boolean): void;
   /** On a tile: the hold that starts picking, and while picking, the tap
       that picks. `selectable` false leaves the tile out of both. */
   cell(id: string, selectable?: boolean): Attachment<HTMLElement>;
@@ -31,7 +35,7 @@ export interface HoldSelection {
    foot rises under the held finger, so a click left to land would press
    Delete or Cancel. Swallowed window-wide, once, and forgotten at the next
    press in case the lift fired no click at all. */
-function swallowNextClick(): void {
+export function swallowNextClick(): void {
   const window_ = globalThis.window;
   if (!window_) return;
   const swallow = (event: MouseEvent) => {
@@ -127,9 +131,12 @@ export function holdSelection(): HoldSelection {
     },
     has: (id) => ids.includes(id),
     toggle,
-    start(grid) {
+    start(grid, first = '[data-photo-cell]') {
       picking = true;
-      void tick().then(() => grid?.querySelector<HTMLElement>('[data-photo-cell]')?.focus({ preventScroll: true }));
+      void tick().then(() => grid?.querySelector<HTMLElement>(first)?.focus({ preventScroll: true }));
+    },
+    retain(keep) {
+      if (ids.some((id) => !keep(id))) ids = ids.filter(keep);
     },
     clear: () => {
       ids = [];

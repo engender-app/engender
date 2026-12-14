@@ -339,7 +339,8 @@ describe('runNativeAutoExport', () => {
       { recordBackup: () => {} }
     );
 
-    expect(nativeAutoExport.deriveKey).toHaveBeenCalledTimes(1);
+    // Once to pack, once more to read the finished archive back (the salt is its own).
+    expect(nativeAutoExport.deriveKey).toHaveBeenCalledTimes(2);
     const firstCall = vi.mocked(nativeAutoExport.deriveKey).mock.calls[0][0];
     expect(typeof firstCall.salt).toBe('string');
     expect(firstCall.salt.length).toBeGreaterThan(0);
@@ -354,8 +355,8 @@ describe('runNativeAutoExport', () => {
       { recordBackup: () => {} }
     );
 
-    expect(nativeAutoExport.deriveKey).toHaveBeenCalledTimes(2);
-    const secondCall = vi.mocked(nativeAutoExport.deriveKey).mock.calls[1][0];
+    expect(nativeAutoExport.deriveKey).toHaveBeenCalledTimes(4);
+    const secondCall = vi.mocked(nativeAutoExport.deriveKey).mock.calls[2][0];
     expect(secondCall.salt).not.toBe(firstCall.salt);
   });
 
@@ -462,6 +463,129 @@ describe('runNativeAutoExport progress and cancellation', () => {
     expect(nativeAutoExport.abortBackup).toHaveBeenCalledWith({ transferId: 'transfer-1' });
     expect(nativeAutoExport.finishBackup).not.toHaveBeenCalled();
     expect(recordBackup).not.toHaveBeenCalled();
+  });
+
+  /* A journal with photos, so the read-back crosses chunk boundaries and drains files. */
+  const photoSnapshot = (sizes: number[]): ArchiveSnapshot => ({
+    journal: emptyArchiveJournal(),
+    files: sizes.map((length, i) => ({ name: `photo-${i}.jpg`, length })),
+    readFile: async (name) => {
+      const length = sizes[Number(/photo-(\d+)/.exec(name)![1])];
+      const bytes = new Uint8Array(length);
+      for (let i = 0; i < length; i++) bytes[i] = (i * 31 + length) & 0xff;
+      return bytes;
+    }
+  });
+
+  test('a delivered backup that opened while it was packed stamps last verified once', async () => {
+    const recordBackup = vi.fn();
+    const recordVerified = vi.fn();
+    const result = await runNativeAutoExport(
+      { snapshot: photoSnapshot([700_000, 1_800_000, 5]), snapshotAt: 11, preferences: PREFERENCE_DEFAULTS },
+      { now: () => 17, scheduled: true, recordBackup, recordVerified }
+    );
+    expect(result).toEqual({ outcome: 'ok', writtenAt: 12345 });
+    expect(recordBackup).toHaveBeenCalledWith(11);
+    expect(recordVerified).toHaveBeenCalledTimes(1);
+    expect(recordVerified).toHaveBeenCalledWith(expect.any(Number));
+  });
+
+  test('an archive that does not open fails the backup and is never delivered or stamped', async () => {
+    // The packing key and the reading key differ, as a bad derivation would make them.
+    vi.mocked(nativeAutoExport.deriveKey)
+      .mockResolvedValueOnce({ key: btoa('01234567890123456789012345678901') })
+      .mockResolvedValue({ key: btoa('ABCDEFGHIJKLMNOPQRSTUVWXYZ012345') });
+    const recordBackup = vi.fn();
+    const recordVerified = vi.fn();
+    const result = await runNativeAutoExport(
+      { snapshot: photoSnapshot([300_000]), preferences: PREFERENCE_DEFAULTS },
+      { scheduled: true, recordBackup, recordVerified }
+    );
+    expect(result).toEqual({ outcome: 'failed', reason: 'verification-failed' });
+    expect(nativeAutoExport.finishBackup).not.toHaveBeenCalled();
+    expect(recordBackup).not.toHaveBeenCalled();
+    expect(recordVerified).not.toHaveBeenCalled();
+  });
+
+  test('native refusing the bytes leaves last verified alone', async () => {
+    vi.mocked(nativeAutoExport.finishBackup).mockRejectedValue(new Error('verification-failed'));
+    const recordVerified = vi.fn();
+    const result = await runNativeAutoExport(
+      { snapshot, preferences: PREFERENCE_DEFAULTS },
+      { scheduled: true, recordBackup: vi.fn(), recordVerified }
+    );
+    expect(result.outcome).toBe('failed');
+    expect(recordVerified).not.toHaveBeenCalled();
+  });
+
+  test('a staged backup is not stamped verified', async () => {
+    vi.mocked(nativeAutoExport.finishBackup).mockResolvedValue({ writtenAt: null, staged: true });
+    const recordVerified = vi.fn();
+    expect(await runNativeAutoExport(
+      { snapshot, preferences: PREFERENCE_DEFAULTS },
+      { scheduled: true, recordBackup: vi.fn(), recordVerified }
+    )).toEqual({ outcome: 'staged' });
+    expect(recordVerified).not.toHaveBeenCalled();
+  });
+
+  test('a pack stopped part way is cancelled, with nothing stamped and no stray rejection', async () => {
+    const stray: unknown[] = [];
+    const noted = (reason: unknown) => stray.push(reason);
+    process.on('unhandledRejection', noted);
+    try {
+      const stop = new AbortController();
+      const recordVerified = vi.fn();
+      vi.mocked(nativeAutoExport.appendBackup).mockImplementationOnce(async () => { stop.abort(); });
+      const result = await runNativeAutoExport(
+        { snapshot: photoSnapshot([900_000]), preferences: PREFERENCE_DEFAULTS },
+        { recordBackup: vi.fn(), recordVerified, watch: { signal: stop.signal } }
+      );
+      expect(result.outcome).toBe('cancelled');
+      expect(recordVerified).not.toHaveBeenCalled();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(stray).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', noted);
+    }
+  });
+
+  test('a wrong key stops the run early instead of sending the whole archive first', async () => {
+    const sizes = [4_000_000, 4_000_000, 4_000_000];
+    await runNativeAutoExport(
+      { snapshot: photoSnapshot(sizes), preferences: PREFERENCE_DEFAULTS },
+      { recordBackup: vi.fn() }
+    );
+    const whole = vi.mocked(nativeAutoExport.appendBackup).mock.calls.length;
+    vi.mocked(nativeAutoExport.appendBackup).mockClear();
+    vi.mocked(nativeAutoExport.deriveKey)
+      .mockResolvedValueOnce({ key: btoa('01234567890123456789012345678901') })
+      .mockResolvedValue({ key: btoa('ABCDEFGHIJKLMNOPQRSTUVWXYZ012345') });
+    const result = await runNativeAutoExport(
+      { snapshot: photoSnapshot(sizes), preferences: PREFERENCE_DEFAULTS },
+      { scheduled: true, recordBackup: vi.fn() }
+    );
+    expect(result).toEqual({ outcome: 'failed', reason: 'verification-failed' });
+    expect(vi.mocked(nativeAutoExport.appendBackup).mock.calls.length).toBeLessThan(whole);
+  });
+
+  test('an archive that opens but would not restore is delivered and recorded, never stamped', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const refused: ArchiveSnapshot = {
+      ...photoSnapshot([300_000]),
+      journal: { ...emptyArchiveJournal(), notASection: [] } as unknown as ArchiveSnapshot['journal']
+    };
+    const recordBackup = vi.fn();
+    const recordVerified = vi.fn();
+    const result = await runNativeAutoExport(
+      { snapshot: refused, snapshotAt: 11, preferences: PREFERENCE_DEFAULTS },
+      { now: () => 17, scheduled: true, recordBackup, recordVerified }
+    );
+    expect(result).toEqual({ outcome: 'ok', writtenAt: 12345 });
+    expect(nativeAutoExport.finishBackup).toHaveBeenCalledTimes(1);
+    expect(recordBackup).toHaveBeenCalledWith(11);
+    expect(recordVerified).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('would not restore'), expect.anything());
+    warn.mockRestore();
   });
 
 });

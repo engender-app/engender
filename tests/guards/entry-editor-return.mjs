@@ -343,7 +343,7 @@ try {
         if (action === 'save') {
           await page.locator('[data-save]').click();
         } else {
-          await page.locator('.screen-header [aria-label]').last().click();
+          await page.locator('.screen-header .header-action [aria-label]').last().click();
           await page.locator('[data-sheet] .btn-danger, .sheet .btn-danger').first().click();
         }
         await page.waitForTimeout(1200);
@@ -388,7 +388,7 @@ try {
         return original.call(this, data, ...rest);
       };
     });
-    await page.locator('.screen-header [aria-label]').last().click();
+    await page.locator('.screen-header .header-action [aria-label]').last().click();
     await page.locator('.sheet .btn-danger, [data-sheet] .btn-danger').first().click();
     await page.waitForTimeout(1500);
     const stayed = page.url().includes('/entry/');

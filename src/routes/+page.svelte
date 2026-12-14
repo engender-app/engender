@@ -18,7 +18,7 @@
   import { TODAY_PHOTO_HREF } from '$lib/data/entrySections';
   import { todayEpochDay } from '$lib/data/epochDay';
   import { currentDay, currentZone } from '$lib/stores/today.svelte';
-  import { backupAgeDays, backupIsStale, storageNoticeShows, safariInstallationTarget } from '$lib/data/backupHealth';
+  import { backupAgeDays, backupNoticeKind, storageNoticeDismissal, storageNoticeShows, safariInstallationTarget } from '$lib/data/backupHealth';
   import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
   import { storageRisk } from '$lib/stores/boot.svelte';
   import { ui } from '$lib/stores/ui.svelte';
@@ -533,9 +533,21 @@
   let recoveryKeyRead = $state(recoveryKeyPresence.known);
   void refreshRecoveryKeyPresence().then(() => (recoveryKeyRead = true));
   let showRecoveryKeyNotice = $derived(recoveryKeyPresence.known && recoveryKeyPresence.pending && !ui.appOpening);
-  let showBackupNotice = $derived(
-    backupIsStale(prefs.lastBackupAt, today) && !prefs.backupNoticeDismissed && !ui.appOpening
+  /* The backup notice has two states: the last copy is old, or no copy exists yet and the
+     journal holds something to lose. The storage notice asks for the same first export, so
+     while it shows this one waits. A dismissal holds either state back for a while, then it
+     comes back (backupHealth.ts). */
+  let backupNoticeState = $derived(
+    backupNoticeKind({
+      lastBackupAt: prefs.lastBackupAt,
+      dismissedAt: prefs.backupNoticeDismissedAt,
+      entryCount: entryCount ?? null,
+      firstEntryDay: journalBoundsQuery.value?.firstEpochDay ?? null,
+      today,
+      now: Date.now()
+    })
   );
+  let showBackupNotice = $derived(backupNoticeState !== null && !showStorageNotice && !ui.appOpening);
 
   /* The appointment debrief offer (ADR-0066): the most recent past appointment
      (appointments.ts's own pure selector, over the one read the appointments screen already
@@ -586,7 +598,8 @@
 
      The agenda and grid must both answer before their shared projection can draw. The
      debrief offer also waits for the current appointment id's answer, carried with its
-     result. A failed read counts as answered - it will not answer any better by waiting. */
+     result. The entry count and bounds wait too, since the first-backup notice is decided by
+     them. A failed read counts as answered - it will not answer any better by waiting. */
   const settledFor = <T,>(read: { loading: boolean; failed: boolean; value: T | undefined }, askedWith: (value: T) => boolean) =>
     !read.loading && (read.failed || (read.value !== undefined && askedWith(read.value)));
   let foldReadsAgree = $derived(
@@ -596,7 +609,9 @@
       !appointmentsQuery.loading &&
       settledFor(debriefStateQuery, (answer) => answer.appointmentId === lastAppointmentId) &&
       !stockProjectionsQuery.loading &&
-      !anniversaryConsent.loading
+      !anniversaryConsent.loading &&
+      settledFor(entryCountQuery, () => true) &&
+      settledFor(journalBoundsQuery, () => true)
   );
   /* Latched, because the second condition is not one-way the way `loading`
      is: an appointment change can leave the debrief answer a round trip
@@ -637,7 +652,7 @@
   /* Today's latest mood, ringed on the strip, and when it was logged, on the heading's own
      line: after a save, Today used to ask "How is today?" with nothing picked, as if
      nothing had been written. A face still opens a new entry, the ringed one included, so
-     the strip stays the way to add another. */
+     the strip stays the way to add another; the line that says when opens the entry it times. */
   let todayEntriesQuery = liveQuery((j) => j.entries.entriesForDay(today));
   let latestToday = $derived(latestMood(todayEntriesQuery.value ?? []));
   /* Written in the zone read by currentZone(), so a same-day zone change redraws the time. */
@@ -930,7 +945,12 @@
       <span class="home-log-logged">
         {#if latestToday}
           {#key latestToday.timestamp}
-            <span data-home-log-logged transition:loggedFade>{m.home_log_logged({ time: loggedTime })}</span>
+            <a
+              data-home-log-logged
+              href={`/entry/${latestToday.id}`}
+              aria-label={m.home_log_logged_open({ time: loggedTime })}
+              transition:loggedFade|global
+            >{m.home_log_logged({ time: loggedTime })}</a>
           {/key}
         {/if}
       </span>
@@ -975,7 +995,7 @@
             ? m.storage_notice_safari_mac_body()
             : m.storage_notice_body()}
         action={{ label: m.backup_now(), href: '/settings/export' }}
-        dismiss={{ label: m.dismiss(), onclick: () => (prefs.storageNoticeDismissed = true) }}
+        dismiss={{ label: m.dismiss(), onclick: () => Object.assign(prefs, storageNoticeDismissal(Date.now())) }}
         aria-live="polite"
         data-storage-notice=""
       />
@@ -985,10 +1005,10 @@
       <Notice
         icon="download"
         key="backup"
-        title={m.backup_stale_title({ days: String(backupAge) })}
+        title={backupNoticeState === 'first' ? m.backup_first_title() : m.backup_stale_title({ days: String(backupAge) })}
         text={m.backup_stale_body()}
         action={{ label: m.backup_now(), href: '/settings/export' }}
-        dismiss={{ label: m.dismiss(), onclick: () => (prefs.backupNoticeDismissed = true) }}
+        dismiss={{ label: m.dismiss(), onclick: () => (prefs.backupNoticeDismissedAt = Date.now()) }}
         aria-live="polite"
         data-backup-notice=""
       />
@@ -1588,9 +1608,26 @@
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
   }
-  .home-log-logged > span {
+  .home-log-logged > span,
+  .home-log-logged > a {
     grid-area: 1 / 1;
     white-space: nowrap;
+  }
+  /* The line is a link now and looks like the line it was; the underline is the only sign.
+     The touch floor is reached by a hit area that overhangs the text, so nothing moves. */
+  .home-log-logged > a {
+    position: relative;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .home-log-logged > a::after {
+    content: '';
+    position: absolute;
+    inset: 50% -8px auto;
+    block-size: var(--touch-target);
+    transform: translateY(-50%);
   }
 
   /* A grid of one cell, so the outgoing and incoming labels stand on the

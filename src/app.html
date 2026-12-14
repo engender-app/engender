@@ -67,7 +67,14 @@
         /* Under disguise the first frame carries no mark, the same rule every surface that
            draws it follows: the ground alone. */
         if (boot.disguise) root.dataset.disguised = '';
-        root.dataset.a11yTextSize = boot.a11yTextSizeBoost ? 'boost' : 'normal';
+        /* The four steps; a mirror an older build wrote holds only the old switch, whose on
+           is the second step. Same rule as documentChrome.ts. */
+        root.dataset.a11yTextSize =
+          boot.a11yTextSize === 'larger' || boot.a11yTextSize === 'largest'
+            ? boot.a11yTextSize
+            : boot.a11yTextSize === 'normal' || !boot.a11yTextSizeBoost
+              ? 'normal'
+              : 'larger';
         root.dataset.a11yLegibility = boot.a11yLegibilityBoost ? 'boost' : 'normal';
         root.dataset.a11yMotion = boot.a11yMotionReduce || matchMedia('(prefers-reduced-motion: reduce)').matches
           ? 'reduce'
@@ -97,11 +104,18 @@
           const touchIcon = document.querySelector('link[rel="apple-touch-icon"]');
           if (touchIcon) touchIcon.href = touchIcon.href.replace('apple-touch-icon.png', 'apple-touch-icon-notes.png');
         }
-        const savedLocale = localStorage.getItem('PARAGLIDE_LOCALE');
-        const locale = savedLocale === 'en' || savedLocale === 'pl' ? savedLocale : navigator.language;
-        if (boot.disguise) document.title = locale.toLowerCase().startsWith('pl') ? 'Notatki' : 'Notes';
-        if (manifest && locale.toLowerCase().startsWith('pl')) {
-          manifest.href = manifest.href.replace('.webmanifest', '-pl.webmanifest');
+        /* The app's languages, written in at build (hooks.server.ts). A tag names the language
+           it equals or starts with ("pl-PL" is "pl"); none named is the base language. */
+        const languages = /*boot-languages*/{};
+        const named = (tag) => {
+          const lower = String(tag || '').toLowerCase();
+          const find = (code) => (languages.locales || []).find((locale) => locale.toLowerCase() === code);
+          return find(lower) || find(lower.split('-')[0]);
+        };
+        const locale = named(localStorage.getItem('PARAGLIDE_LOCALE')) || named(navigator.language) || languages.baseLocale;
+        if (boot.disguise) document.title = languages.disguised[locale] || languages.disguised[languages.baseLocale];
+        if (manifest && languages.manifests.includes(locale)) {
+          manifest.href = manifest.href.replace('.webmanifest', '-' + locale + '.webmanifest');
         }
       } catch {
         /* no mirror yet, or storage is unavailable */

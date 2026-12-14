@@ -18,8 +18,14 @@ function add(path: string, tracked = true) {
   writeFileSync(join(root, path), 'fixture');
   if (tracked) execFileSync('git', ['-C', root, 'add', '-f', '--', path]);
 }
+/* The ceiling stops Git at the fixture: with TMPDIR inside a checkout, a fixture without its
+   .git would otherwise find the checkout's index and read that. */
 function check() {
-  return spawnSync(process.execPath, [script], { cwd: root, encoding: 'utf8' });
+  return spawnSync(process.execPath, [script], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, GIT_CEILING_DIRECTORIES: dirname(root) }
+  });
 }
 
 it('rejects forced tracked files in AI directories and in docs outside docs/adr, at any depth', () => {

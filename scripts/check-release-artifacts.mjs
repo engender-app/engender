@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { wasmAssetName } from './wasm.mjs';
 
 // Public certificate digests recorded from rc.1 artifacts and Play Console.
 // Keep the GitHub APK and AAB upload roles separate even while they match.
@@ -23,7 +24,8 @@ export function expectedArtifactNames(version) {
     `engender-android-mapping-${version}.txt`,
     `engender-src-${version}.tar.gz`,
     `engender-android-release-${version}.apk`,
-    `engender-android-release-${version}.aab`
+    `engender-android-release-${version}.aab`,
+    wasmAssetName()
   ];
 }
 

@@ -282,6 +282,11 @@ describe('the reduced-motion invariant', () => {
     one side without the other fails instead of drifting quietly. */
 const PRESS_OPT_OUTS: { file: string; count: number; reason: string }[] = [
   {
+    file: 'src/routes/compare/+page.svelte',
+    count: 1,
+    reason: 'a tag bar is a row as wide as its card, so it answers with a wash rather than a scale that would move the card around it'
+  },
+  {
     file: 'src/lib/components/Segmented.svelte',
     count: 2,
     reason: "the pill crossing the set is already the response; scaling the label too answers the same touch twice"
@@ -307,6 +312,12 @@ const PRESS_OPT_OUTS: { file: string; count: number; reason: string }[] = [
     count: 1,
     reason:
       "a diverging row is the width of its card and fills with a wash instead, the same shape BarRows' opt-out above is for (ticket 20)"
+  },
+  {
+    file: 'src/lib/components/kit/OrderedStrip.svelte',
+    count: 1,
+    reason:
+      'a mood segment is part of a bar the width of its card and answers a press with a deeper wash instead; scaling it would walk its edges off the track'
   },
   {
     file: 'src/lib/components/kit/PairedDots.svelte',
@@ -342,7 +353,7 @@ const PRESS_OPT_OUTS: { file: string; count: number; reason: string }[] = [
   },
   {
     file: 'src/lib/components/kit/ListRow.svelte',
-    count: 5,
+    count: 6,
     reason: 'the row scale made a tapped list jump sideways; the row is the list, not a button on it'
   },
   {

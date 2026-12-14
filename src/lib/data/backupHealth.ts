@@ -20,9 +20,54 @@ export function backupAgeDays(lastBackupAt: number | null, today: number = today
   return lastBackupAt === null ? null : today - epochDayFromTimestamp(lastBackupAt);
 }
 
+/** A never-backed-up journal gets the notice once it holds this many entries, or once its
+    first entry is this many days old: something a person would mind losing. */
+export const BACKUP_FIRST_NOTICE_ENTRIES = 5;
+export const BACKUP_FIRST_NOTICE_DAYS = 14;
+/** A dismissed backup notice, first-backup or stale, stays away this long and then returns. */
+export const BACKUP_NOTICE_RETURN_DAYS = 14;
+export const BACKUP_NOTICE_RETURN_MS = BACKUP_NOTICE_RETURN_DAYS * 86_400_000;
+
+/** Whether any backup has ever been made from this device. Home reads it here, and setup's
+    done screen asks the same way, so there is one way to ask. */
+export function hasBackup(lastBackupAt: number | null): boolean {
+  return lastBackupAt !== null;
+}
+
 export function backupIsStale(lastBackupAt: number | null, today: number = todayEpochDay()): boolean {
   const age = backupAgeDays(lastBackupAt, today);
   return age !== null && age > BACKUP_STALE_DAYS;
+}
+
+/** Which backup notice Home draws, if any: `first` when no copy exists yet and the journal
+    holds something to lose, `stale` when the last copy is old, null otherwise. One notice in
+    two states, not two notices.
+
+    A dismissal (epoch millis) holds either state back for BACKUP_NOTICE_RETURN_DAYS, then the
+    notice returns; dismissing it again holds it again. A dismissal stamped in the future (a
+    clock set back) counts as expired, so it cannot silence the notice for good. (A dismissal
+    from before the last backup needs no rule: the notice shows only with no backup or one
+    over 30 days old, and a dismissal that old has long expired.) `entryCount` is null until the count answers:
+    nothing shows meanwhile. */
+export function backupNoticeKind(state: {
+  lastBackupAt: number | null;
+  dismissedAt: number | null;
+  entryCount: number | null;
+  firstEntryDay: number | null;
+  today: number;
+  now: number;
+}): 'first' | 'stale' | null {
+  const { lastBackupAt, dismissedAt, entryCount, firstEntryDay, today, now } = state;
+  let kind: 'first' | 'stale' | null = null;
+  if (hasBackup(lastBackupAt)) {
+    if (backupIsStale(lastBackupAt, today)) kind = 'stale';
+  } else if (entryCount !== null) {
+    const old = firstEntryDay !== null && today - firstEntryDay >= BACKUP_FIRST_NOTICE_DAYS;
+    if (entryCount >= BACKUP_FIRST_NOTICE_ENTRIES || old) kind = 'first';
+  }
+  if (kind === null || dismissedAt === null) return kind;
+  const held = now - dismissedAt;
+  return held >= 0 && held < BACKUP_NOTICE_RETURN_MS ? null : kind;
 }
 
 /** Which of three things Export & import's last-backup row says. Not stale is not the same
@@ -51,6 +96,13 @@ export function storageNoticeShows(state: {
   safariInstallation?: 'ios' | 'mac' | null;
 }): boolean {
   return (state.persistDenied || !!state.safariInstallation) && !state.dismissed && state.lastBackupAt === null;
+}
+
+/** What dismissing the storage notice writes. It also holds the backup notice back for its
+    interval: both ask for the same first export, so a person who said "not now" to one must
+    not see the other take its place (measured: the swap moved Pinned 20px in one frame). */
+export function storageNoticeDismissal(now: number): { storageNoticeDismissed: true; backupNoticeDismissedAt: number } {
+  return { storageNoticeDismissed: true, backupNoticeDismissedAt: now };
 }
 
 /** macOS first offers Add to Dock in Safari 17.

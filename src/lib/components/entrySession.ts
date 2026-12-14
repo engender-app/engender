@@ -182,8 +182,19 @@ export function entrySessionCore(options: EntrySessionOptions, state = initialEn
     return { id, moodOnly, navigated: await leaveSaved() };
   }
 
+  /* The stored entry moved to another day and time outside the draft, so the draft is told:
+     Save sends its day and time, and would otherwise put the old ones back. The baseline
+     takes the same values, so the move on its own is not an edit the leave guard holds for. */
+  function retime(epochDay: number, timestamp: number) {
+    state.draft.epochDay = epochDay;
+    state.draft.timestamp = timestamp;
+    if (state.baseline !== null) {
+      state.baseline = JSON.stringify({ ...JSON.parse(state.baseline), epochDay, timestamp });
+    }
+  }
+
   return {
-    state, guardOptions, prepare, resume, establishBaseline, mirror, dispose, save, leave,
+    state, guardOptions, prepare, resume, retime, establishBaseline, mirror, dispose, save, leave,
     acceptDiscard: () => { state.baseline = entryDraftFingerprint(state.draft); },
     get preparing() { return preparing(); }
   };

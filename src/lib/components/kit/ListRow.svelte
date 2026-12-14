@@ -38,6 +38,7 @@
     onclick,
     key,
     checked,
+    disabled = false,
     static: isStatic = false,
     chevron = true,
     leading,
@@ -72,6 +73,9 @@
         row - which is what a list of things to tick wants, and what a row
         holding a switch deliberately does not do. */
     checked?: boolean;
+    /** A checkbox row that shows its state but is not a target right now:
+        it announces itself as disabled and its tap does nothing. */
+    disabled?: boolean;
     /** A row that states something and goes nowhere - the exposure counters,
         a clinician summary's lines, a Wrapped figure. It renders as a plain
         container rather than a link or a button, so it neither takes the
@@ -212,8 +216,22 @@
        otherwise only reachable by its class, which is structure and exactly what the
        walkthrough may not grip. -->
   <div class="kit-row is-split" data-list-row={key} {...rest}>
+    <!-- A row with an href is a link: `checked` does not apply to it. -->
     {#if href}
       <a class="kit-row-main" data-row-main={key} data-no-press {href} {onclick}>{@render body()}</a>
+    {:else if isCheckbox}
+      <!-- A tick with a control of its own beside it: the main half is the
+           checkbox, the action is the way into what the tick leaves out. -->
+      <button
+        type="button"
+        class="kit-row-main"
+        role="checkbox"
+        aria-checked={checked}
+        aria-disabled={disabled || undefined}
+        data-row-main={key}
+        data-no-press
+        onclick={disabled ? undefined : onclick}>{@render body()}</button
+      >
     {:else}
       <button type="button" class="kit-row-main" data-row-main={key} data-no-press {onclick}
         >{@render body()}</button
@@ -233,9 +251,10 @@
     class="kit-row"
     role="checkbox"
     aria-checked={checked}
+    aria-disabled={disabled || undefined}
     data-list-row={key}
     data-no-press
-    {onclick}
+    onclick={disabled ? undefined : onclick}
     {...rest}
   >{@render body()}</button>
 {:else}

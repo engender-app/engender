@@ -6,27 +6,35 @@
 
      Local height transitions let days and entries appear or disappear as
      the query changes while the caller animates the whole list's arrival.
-     Keep kit-entry-row wrappers for the rail's first and last marks. */
+     Keep kit-entry-row wrappers for the rail's first and last marks. 
+
+     Journal, Search and Starred place this list. Where a caller passes `selection`, its rows
+     can be picked for the bar over the screen (EntrySelectBar). */
   import { fmtDayBar, fmtMonthYear, fmtTime } from '$lib/data/dates';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { HOME_AREA_ROLE, roleAt } from '$lib/theme/roles';
   import { currentDay } from '$lib/stores/today.svelte';
-  import { disclose } from '$lib/motion/reveal';
+  import { disclose, discloseOrFade } from '$lib/motion/reveal';
   import { entryMarks, recentDayMonths, type EntryDayGroup } from '$lib/data/recentEntries';
   import { entryTags } from '$lib/data/vocabulary/entryTags';
   import { entryPresentation } from '$lib/data/vocabulary/entryPresentation';
   import type { MarginNote } from '$lib/data/types';
+  import { noteExcerpt } from '$lib/data/searchQuery';
   import type { Role } from '$lib/theme/roles';
   import MarginNotes from './MarginNotes.svelte';
   import DayCard from './kit/DayCard.svelte';
   import DayEntry from './kit/DayEntry.svelte';
+  import type { HoldSelection } from './kit/holdSelect.svelte';
 
   let {
     groups,
     role: givenRole,
     marginNotesByEntry,
     arrive = false,
-    level
+    level,
+    query,
+    selection,
+    leadMonth = true
   }: {
     groups: EntryDayGroup[];
     role?: Role;
@@ -43,6 +51,14 @@
     /** Each day's heading level, handed to DayCard: the placing screen's
         to say. */
     level?: 2 | 3;
+    /** What was searched for, where this list is a search's answer: each note then shows the
+        stretch round the words that matched, those words marked. Omitted, notes read as
+        they always did. */
+    query?: string;
+    /** The screen's picking, handed to every row. */
+    selection?: HoldSelection;
+    /** Off where the screen's own heading already names the first month. */
+    leadMonth?: boolean;
   } = $props();
 
   /* A day heads its card the way the day screen heads itself: weekday, day and month, and
@@ -54,6 +70,9 @@
   /* The gutter gives a day its weekday and number only, so each month's first day carries
      the month over it, the first day of the list too: these lists have no heading of
      their own that names one, and a search runs back across months and years. */
+  /* Where rows can be picked, trashing them removes rows, and under reduced motion they still
+     crossfade away. Other lists keep their cut. */
+  const leave = (node: Element) => (selection ? discloseOrFade(node) : disclose(node));
   const months = $derived(recentDayMonths(groups));
 
   /* Entries take the days' stripe unless the screen names another, the same stripe Calendar
@@ -64,8 +83,8 @@
 
 <div class="entry-days" class:is-arriving={arrive}>
   {#each months.groups as group, i (group.epochDay)}
-    {@const month = i === 0 ? months.month : group.monthDivider}
-    <div class="entry-days-day" transition:disclose>
+    {@const month = i === 0 ? (leadMonth ? months.month : null) : group.monthDivider}
+    <div class="entry-days-day" transition:leave>
     {#if month}
       <svelte:element this={`h${level ?? 3}`} class="kit-month-divider">{fmtMonthYear(month.year, month.month)}</svelte:element>
     {/if}
@@ -78,16 +97,19 @@
     >
       {#each group.entries as entry (entry.id)}
         {@const presentation = entryPresentation(entry)}
-        <div class="kit-entry-row" transition:disclose>
+        <div class="kit-entry-row" transition:leave>
         <DayEntry
           key={String(entry.id)}
           href={`/entry/${entry.id}`}
           time={fmtTime(entry.timestamp)}
           mood={entry.mood}
           note={entry.note ?? undefined}
+          excerpt={entry.note && query ? (noteExcerpt(entry.note, query) ?? undefined) : undefined}
+          swapNote={query !== undefined}
           tags={entryTags(entry)}
           marks={entryMarks(entry)}
           {presentation}
+          {selection}
         >
           {#snippet marginNotes()}
             {#if marginNotesByEntry}
@@ -103,6 +125,12 @@
 </div>
 
 <style>
+  /* A day opening or closing clips its height with overflow hidden, which makes it a scroll
+     container, so the date's sticky offset (16px) is taken from the day's own top and the date
+     sits 16px low until the animation ends, then jumps back. Clip is not a scroll container. */
+  .entry-days-day:global([style*='overflow']) {
+    overflow: clip !important;
+  }
   /* The stagger is written out and capped the way kit.css writes the tile
      grid's: a fourteenth day counting its own way up would wait most of a
      second for a turn nobody is watching for, so everything past the sixth

@@ -88,7 +88,8 @@ try {
           const own = caption.closest('[data-photo-cell]');
           for (const x of [text.left + 1, text.left + text.width / 2, text.right - 1]) {
             const at = document.elementFromPoint(x, text.top + text.height / 2);
-            if (at && !own.contains(at)) return `caption "${caption.textContent}" at x=${x} answers as ${at.outerHTML.slice(0, 80)}`;
+            // A row that scrolled under the fixed nav is the nav's to answer, not a neighbour's.
+            if (at && !own.contains(at) && !at.closest('[data-app-nav]')) return `caption "${caption.textContent}" at x=${x} answers as ${at.outerHTML.slice(0, 80)}`;
           }
         }
         return null;

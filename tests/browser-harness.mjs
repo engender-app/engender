@@ -1,25 +1,63 @@
 /* Shared by the three browser-driven scripts (browser-tier/run.mjs,
    browser-tier/verify-build.mjs): the PASS/FAIL reporting and the Chromium launch, which
    used to be declared three times over, including three copies of the same hardcoded
-   /usr/bin/chromium-browser path. Starting the actual server each script drives Chromium
+   Chromium path (now resolved in chromium-path.mjs). Starting the actual server each script drives Chromium
    against stays with that script - a probe-page server, a built-app preview server and a
    real dev server are different enough not to share. `fillDate` joined the same way, once
    the walkthrough and a gallery script both needed it. `previewBuild` is the one exception
    to that: every probe that takes `--root` needs the same chdir, and twelve copies of it
    had already gone wrong. */
 import { chromium, firefox, webkit } from 'playwright-core';
+import { mkdirSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
+import { resolveChromiumPath } from './chromium-path.mjs';
 import { serveBuild } from './serve-build.mjs';
 import { SETTLE_PAGE_EXPRESSION } from './yank-sweep-core.mjs';
 
-const DEFAULT_CHROMIUM_PATH = '/usr/bin/chromium-browser';
 const NO_CRASH_REPORTER = ['--disable-crash-reporter', '--disable-breakpad'];
 
+/** A screenshot of every open page, taken when a check fails, so a failed CI
+    job leaves what the browser showed next to its log. Off unless
+    ENGENDER_FAILURE_SCREENSHOTS names a directory, so a local run is
+    untouched. Nothing is recorded while a check passes, which keeps timing
+    probes undisturbed. Capped, because a probe can fail hundreds of checks.
+    Closing a watched browser waits for the shots already started.
+    @param {{ dir?: string, max?: number, script?: string }} options */
+export function createFailureCapture({ dir, max = 6, script = basename(process.argv[1] ?? 'probe', '.mjs') } = {}) {
+  /** @type {Set<{ contexts?: () => import('playwright-core').BrowserContext[], pages?: () => import('playwright-core').Page[], close: (...args: any[]) => Promise<void> }>} */
+  const watched = new Set();
+  /** @type {Promise<unknown>[]} */
+  const pending = [];
+  let taken = 0;
+  /** @template {{ close: (...args: any[]) => Promise<void> }} T @param {T} target */
+  const watch = (target) => {
+    if (!dir) return target;
+    const close = target.close.bind(target);
+    target.close = async (...args) => { await Promise.allSettled(pending); return close(...args); };
+    watched.add(target);
+    return target;
+  };
+  /** @param {string} name */
+  const capture = (name) => {
+    if (!dir) return;
+    const pages = [...watched].flatMap((t) => t.contexts ? t.contexts().flatMap((c) => c.pages()) : t.pages?.() ?? []);
+    for (const page of pages.slice(0, 3)) {
+      if (taken >= max) return;
+      if (!taken) mkdirSync(dir, { recursive: true });
+      taken++;
+      const file = `${script}-${taken}-${name.replace(/[^a-z0-9]+/gi, '-').slice(0, 50)}.png`;
+      pending.push(page.screenshot({ path: join(dir, file), timeout: 5000 }).catch(() => {}));
+    }
+  };
+  return { watch, capture };
+}
+const failureCapture = createFailureCapture({ dir: process.env.ENGENDER_FAILURE_SCREENSHOTS });
+
 /** Launches headless Chromium. Set CHROMIUM_PATH to point at a different
-    binary (e.g. on a machine or CI image where chromium-browser lives
-    somewhere else) instead of editing source.
+    binary; without it the Debian path is used, then the Chromium that
+    playwright-core installs (see chromium-path.mjs).
 
     The crash reporter is off in both launchers: system
     Chromium aborted at startup inside crash_reporter::InitializeCrashpad
@@ -44,11 +82,11 @@ function explainLaunchFailure(error) {
 /** @param {import('playwright-core').LaunchOptions} options */
 export function launchChromium(options = {}) {
   return chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH ?? DEFAULT_CHROMIUM_PATH,
+    executablePath: resolveChromiumPath(),
     headless: true,
     ...options,
     args: [...NO_CRASH_REPORTER, ...(options.args ?? [])],
-  }).catch(explainLaunchFailure);
+  }).catch(explainLaunchFailure).then(failureCapture.watch);
 }
 
 /** Launches headless Chromium against a real profile directory and returns
@@ -60,11 +98,11 @@ Chromium calls an incognito profile uninstallable before it
  * @param {Parameters<typeof chromium.launchPersistentContext>[1]} options */
 export function launchPersistentChromium(userDataDir, options = {}) {
   return chromium.launchPersistentContext(userDataDir, {
-    executablePath: process.env.CHROMIUM_PATH ?? DEFAULT_CHROMIUM_PATH,
+    executablePath: resolveChromiumPath(),
     headless: true,
     ...options,
     args: [...NO_CRASH_REPORTER, ...(options.args ?? [])],
-  }).catch(explainLaunchFailure);
+  }).catch(explainLaunchFailure).then(failureCapture.watch);
 }
 
 /** Selects the runtime for capability checks without changing Chromium callers. */
@@ -327,6 +365,7 @@ export function createReporter() {
     failures++;
     const message = detail instanceof Error ? (detail.message ?? String(detail)) : detail;
     console.log('FAIL', name, '—', message);
+    failureCapture.capture(name);
   };
   /* Sets the exit code itself. Six probes called finish() and ignored what
      it returned, so a run that printed FAILURE(S) still exited 0 and the
@@ -358,6 +397,7 @@ export function createReporter() {
     if (ran < expected) {
       failures++;
       console.log('FAIL', label, `— ran ${ran} of ${expected} checks, the rest never ran`);
+      failureCapture.capture(label);
     }
   };
 

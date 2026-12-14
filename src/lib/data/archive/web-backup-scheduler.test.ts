@@ -125,6 +125,17 @@ describe('scheduled backups on the web', () => {
     expect(folder.asked).not.toContain('request');
   });
 
+  test('a backup that read itself back stamps last verified; one that did not leaves it alone', async () => {
+    const earlier = START - 3 * DAY;
+    preferenceState.lastVerifiedAt = earlier;
+    options.garble = true;
+    await openAt(START);
+    expect(preferenceState.lastVerifiedAt).toBe(earlier);
+    options.garble = false;
+    await openAt(START + 4 * 60 * 60 * 1000);
+    expect(preferenceState.lastVerifiedAt).toBe(START + 4 * 60 * 60 * 1000);
+  });
+
   test('a new setup is weekly: the next backup is due seven days after the last', async () => {
     expect(PREFERENCE_DEFAULTS.autoExportSchedule).toBe('weekly');
     await openAt(START);

@@ -18,22 +18,27 @@
   import { page } from '$app/state';
   import { m } from '$lib/paraglide/messages';
   import { hashRowId, scrollToHash } from '$lib/navigation/scroll-region';
-  import { careLaneReturnHref } from '$lib/navigation/sourceRecord';
+  import { careLaneReturnHref, withSourceReturn } from '$lib/navigation/sourceRecord';
+  import { activeEpisodesAt } from '$lib/data/regimenEpisode';
   import { replaceRoute } from '$lib/navigation/smart-back';
   import SourceRecordHandoff from '$lib/components/SourceRecordHandoff.svelte';
   import DatePicker from '$lib/components/DatePicker.svelte';
+  import ProviderField from '$lib/components/ProviderField.svelte';
   import TimePicker from '$lib/components/TimePicker.svelte';
   import { journal, liveList, liveQuery, type LiveList } from '$lib/data/live/journal.svelte';
   import type { LabSeries } from '$lib/data/journal/labs';
   import { paddedSeries } from '$lib/charts/geometry';
-  import { annotationSpan, narrowAnnotations } from '$lib/charts/annotations';
+  import { annotationSpan, narrowAnnotations, type ChartAnnotation } from '$lib/charts/annotations';
   import { seriesComparability } from '$lib/data/labTiming';
   import { comparabilityLabels, labTimingLabel } from '$lib/data/vocabulary/labContextLabel';
   import { prefs } from '$lib/data/prefs/store.svelte';
-  import { createOcrMachine, type OcrMachineState, type OcrSaver } from '$lib/data/labs/ocr-machine';
+  import { createOcrMachine, type OcrMachineState, type OcrSaver, type OcrSource } from '$lib/data/labs/ocr-machine';
   import { ALLOWED_PREFERRED_UNITS, PREFERRED_UNIT_ANALYTES, preferredUnitForAnalyte, normalizeUnit, type PreferredUnitAnalyte } from '$lib/data/labs/units';
   import { defaultUnitForAnalyte, nextUnitAfterAnalyteChange } from '$lib/data/labs/preferred-units';
   import { platformImageSource, tesseractOcrRecognizer } from '$lib/data/labs/ocr-adapters';
+  import { DOCUMENT_SIZE_CEILING } from '$lib/data/documents/limits';
+  import { cachePdfRenderer } from '$lib/data/documents/pdf';
+  import { LAB_PDF_MAX_PAGES } from '$lib/data/labs/pdf-pages';
   import { journalTextAutocomplete } from '$lib/platform';
   import {
   formatLabReviewValue,
@@ -42,12 +47,13 @@
   import { toast } from '$lib/stores/toasts.svelte';
   import { writer } from '$lib/stores/attempt.svelte';
   import { intlLocale, fmtAmountText, fmtDay, fmtRangeEnds } from '$lib/data/dates';
-  import { todayEpochDay, epochDayFromDateInputValueOrToday, dateInputValueFromEpochDay } from '$lib/data/epochDay';
+  import { todayEpochDay, epochDayFromDateInputValueOrToday, dateInputValueFromEpochDay, startOfDayTimestamp } from '$lib/data/epochDay';
   import { currentDay } from '$lib/stores/today.svelte';
   import type { LabResult } from '$lib/data/types';
   import Icon from '$lib/components/Icon.svelte';
   import Progress from '$lib/components/Progress.svelte';
   import { createProgress } from '$lib/components/progress.svelte';
+  import CareCsvSheet from '$lib/components/CareCsvSheet.svelte';
   import ScreenHeader from '$lib/components/ScreenHeader.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
@@ -56,6 +62,7 @@
   import ChartEmpty from '$lib/components/kit/ChartEmpty.svelte';
   import Field from '$lib/components/kit/Field.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
+  import ListRow from '$lib/components/kit/ListRow.svelte';
   import Notice from '$lib/components/kit/Notice.svelte';
   import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
   import CostField from '$lib/components/CostField.svelte';
@@ -63,7 +70,8 @@
   import { deviceDefaultCurrency } from '$lib/data/cost';
   import { costLine } from '$lib/data/vocabulary/costLabel';
   import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { collapse, disclose } from '$lib/motion/reveal';
+  import { collapse, disclose, discloseSoft } from '$lib/motion/reveal';
+  import { EASE_OUT, EASE_OUT_SOFT_CSS, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
   import ReadGate from '$lib/components/kit/ReadGate.svelte';
@@ -72,6 +80,7 @@
      list takes the stripe after it. */
   const SECTION_ROLE = { chart: 0, results: 1 };
 
+  let csvOpen = $state(false);
   let unitsOpen = $state(false);
 
   /* Deep link handling: resolve the lab result by its
@@ -113,9 +122,12 @@
   function openLinkedLab() {
     if (!deepLinkedLab) return;
     analyte = deepLinkedLab.analyte;
+    const reopen = page.url.searchParams.has('open');
+    if (reopen) record.openEditor(deepLinkedLab);
     if (page.url.searchParams.has('lab')) {
       const url = new URL(page.url);
       url.searchParams.delete('lab');
+      url.searchParams.delete('open');
       void replaceRoute(url, { noScroll: true, keepFocus: true });
     }
   }
@@ -236,23 +248,38 @@
   const validValue = (value: number | null): value is number => value !== null && Number.isFinite(value) && value >= 0;
 
   let unitStated = false;
+  const newDraft = (): LabDraft => ({
+    date: dateInputValueFromEpochDay(todayEpochDay()),
+    time: '',
+    /* Whatever the screen is already showing - itself the most
+       recently logged analyte, or none - rather than a hormone.
+       Unit likewise: a set preferred unit wins, then the
+       last unit this analyte was actually recorded in. */
+    analyte,
+    customAnalyte: '',
+    value: null,
+    unit: defaultUnitForAnalyte(analyte, prefs.preferredLabUnits) || (results[results.length - 1]?.unit ?? ''),
+    note: '',
+    provider: '',
+    timing: null,
+    cost: blankCostDraft(deviceDefaultCurrency())
+  });
+
+  /* Another result from the draw just saved: the day, the time and the lab come with it. The
+     analyte, value, unit and note start empty, and so does the cost, which belongs to the
+     draw and was entered once, with the first result: carrying it would count the draw again
+     for every analyte (costs.ts sums each result's own cost). */
+  const sameDraw = (date: string, time: string, provider: string): LabDraft => ({
+    ...newDraft(),
+    date,
+    time,
+    provider,
+    analyte: '',
+    unit: ''
+  });
+
   const record = recordEditor<LabResult, LabDraft>({
-    blank: () => ({
-      date: dateInputValueFromEpochDay(todayEpochDay()),
-      time: '',
-      /* Whatever the screen is already showing - itself the most
-         recently logged analyte, or none - rather than a hormone.
-Unit likewise: a set preferred unit wins, then the
-         last unit this analyte was actually recorded in. */
-      analyte,
-      customAnalyte: '',
-      value: null,
-      unit: defaultUnitForAnalyte(analyte, prefs.preferredLabUnits) || (results[results.length - 1]?.unit ?? ''),
-      note: '',
-      provider: '',
-      timing: null,
-      cost: blankCostDraft(deviceDefaultCurrency())
-    }),
+    blank: newDraft,
     fromRecord: (result) => ({
       id: result.id,
       date: dateInputValueFromEpochDay(result.epochDay),
@@ -298,16 +325,34 @@ Unit likewise: a set preferred unit wins, then the
       analyte = resultAnalyte;
 
       /* Stated, not warned about: a new unit is a normal thing for a lab to
-         report, and all that follows from it is a second line. */
+         report, and all that follows from it is a second line. A new result's
+         confirmation also offers the next one from the same draw; an edit's
+         does not. */
       unitStated = otherUnits.size > 0 && !otherUnits.has(unit);
+      const { date, time, provider } = draft;
+      /* Eight seconds rather than four: the offer is for a person who has just typed a
+         result and has to reach for it. */
+      const another = draft.id
+        ? {}
+        : {
+            actionLabel: m.labs_add_another(),
+            /* Never over a sheet the person has opened since: it would drop what they typed. */
+            onAction: () => {
+              if (record.editor === null) record.editor = sameDraw(date, time, provider);
+            },
+            duration: 8000
+          };
       if (unitStated) {
         toast(unit ? m.labs_new_unit_toast({ unit, analyte: resultAnalyte }) : m.labs_no_unit_toast(), {
-          kind: 'lab-new-unit'
+          kind: 'lab-new-unit',
+          ...another
         });
+      } else if (!draft.id) {
+        toast(m.saved(), { kind: 'record-saved', ...another });
       }
     },
-    // The new-unit toast already says the result went in; one toast at a time.
-    saved: () => (unitStated ? null : m.saved()),
+    // A toast is already up for a new result or a new unit; one toast at a time.
+    saved: (draft) => (unitStated || !draft.id ? null : m.saved()),
     remove: (id) => undoable((j) => j.labs.deleteResult(id)),
     findById: (id) => results.find((result) => result.id === id)
   });
@@ -350,23 +395,96 @@ Unit likewise: a set preferred unit wins, then the
   let ocrSettling = $state(false);
   let showRecognizing = $derived(ocrState.tag === 'recognizing' || ocrSettling);
 
+  /* One view per kind of thing the sheet says, so the content crossfades between picking,
+     reading, a refusal, a failure, nothing found and the review, and the sheet itself only
+     changes height. The review's own states (validation, saving, a failed save) stay one
+     view: editing must not flash the form. */
+  let ocrView = $derived(
+    ocrState.tag === 'picking' ? 'pick'
+    : showRecognizing ? 'read'
+    : ocrState.tag === 'pdf-refused' ? 'refused'
+    : ocrState.tag === 'permission-denied' || ocrState.tag === 'recognition-failed' || ocrState.tag === 'lookup-failed' ? 'failed'
+    : ocrState.tag === 'no-rows' ? 'empty'
+    : 'review'
+  );
+  /* The sheet changes height with its content, so a swap would move the surface in one frame.
+     The leaving view is lifted out of flow as it starts to fade (its width pinned, so it does
+     not reflow), the box is as tall as the arriving view at once, and its height is travelled
+     from the old one. Reduced motion keeps the fade, over the crossfade token: opacity moves
+     nothing, and the height is simply the new one. */
+  const fadeMs = () => (isReducedMotion() ? crossfadeDuration() : motionDuration('--dur-fast'));
+  const viewIn = (_node: Element) => ({ duration: fadeMs(), easing: EASE_OUT, css: (t: number) => `opacity: ${t}` });
+  const viewOut = (node: Element) => {
+    const view = node as HTMLElement;
+    const width = view.getBoundingClientRect().width;
+    view.inert = true;
+    view.dataset.leaving = '';
+    view.style.position = 'absolute';
+    view.style.top = '0';
+    view.style.width = `${width}px`;
+    return { duration: fadeMs(), easing: EASE_OUT, css: (t: number) => `opacity: ${t}` };
+  };
+  /* A new key for every change of view, so a view coming back while its earlier self is still
+     fading out is a new block rather than the one that is leaving. */
+  let viewSeq = 0;
+  let viewSeen = '';
+  function viewKey(view: string): number {
+    if (view !== viewSeen) {
+      viewSeen = view;
+      viewSeq += 1;
+    }
+    return viewSeq;
+  }
+  let ocrBox: HTMLElement | undefined = $state();
+  let ocrBoxHeight = 0;
+  let ocrBoxTravel: Animation | undefined;
+  /* Also when the reading bar appears or goes: it is part of the same box and would otherwise
+     cut in and out at full height. */
+  $effect.pre(() => {
+    void ocrView;
+    void ocrProgress.visible;
+    ocrBoxHeight = ocrBox?.getBoundingClientRect().height ?? 0;
+  });
+  $effect(() => {
+    void ocrView;
+    void ocrProgress.visible;
+    const box = ocrBox;
+    if (!box) return;
+    // A travel still running holds the height it has reached; the arriving view's own is read without it.
+    ocrBoxTravel?.cancel();
+    if (!ocrBoxHeight || isReducedMotion()) return;
+    // Clipped before it is measured: a clipped box keeps its first child's margin inside it.
+    box.style.overflow = 'clip';
+    const to = box.getBoundingClientRect().height;
+    if (Math.abs(to - ocrBoxHeight) < 1) {
+      box.style.overflow = '';
+      return;
+    }
+    ocrBoxTravel = box.animate([{ height: `${ocrBoxHeight}px` }, { height: `${to}px` }], { duration: motionDuration('--dur-med'), easing: EASE_OUT_SOFT_CSS });
+    const travel = ocrBoxTravel;
+    void travel.finished.then(() => { box.style.overflow = ''; }, () => {});
+  });
+
   /* Around the call rather than in an $effect on the state. The machine
      reassigns ocrState on every progress tick, so an effect reading
      `ocrState.tag` re-runs per tick - which would tear the run down and
      start it again, re-arming the 300ms show delay each time, and a bar
      reporting faster than that would never appear at all. */
-  async function scan(source: 'gallery' | 'camera') {
+  async function scan(source: OcrSource) {
     // Stoppable because this state has written nothing: it reads a picked
     // file and runs Tesseract against it. `saving`, after the review, has,
     // and gets no stop button.
     ocrProgress.start({ onCancel: () => ocr.cancel() });
+    /* Held from the start, not set once the pass lands: the review would otherwise be drawn for
+       the flush between the state arriving and this flag, and crossfaded in and straight out. */
+    ocrSettling = true;
     await ocr.pickSource(source);
     if (ocrState.tag !== 'review') {
       // Stopped, refused or unreadable. Nothing to hold at full for.
+      ocrSettling = false;
       ocrProgress.abandon();
       return;
     }
-    ocrSettling = true;
     await ocrProgress.finish();
     ocrSettling = false;
   }
@@ -427,6 +545,7 @@ Unit likewise: a set preferred unit wins, then the
   );
 
   function openOcrImport() {
+    cachePdfRenderer();
     ocr.open();
   }
 
@@ -443,6 +562,35 @@ Unit likewise: a set preferred unit wins, then the
     if (unit) next[analyteName] = unit;
     else delete next[analyteName];
     prefs.preferredLabUnits = next;
+  }
+
+  /* The regimen that was running on the day a stored result was drawn, for the row in its
+     sheet. One episode: the HRT one when several ran together, since a hormone level is
+     read against it. The link arrives with the sheet's own content, so the read is the
+     screen's, not the sheet's. */
+  let episodesQuery = liveList((j) => j.regimen.getEpisodes());
+  function regimenOf(id: string | undefined): { id: string; drug: string } | null {
+    const day = id ? results.find((r) => r.id === id)?.epochDay : undefined;
+    if (day === undefined) return null;
+    const running = activeEpisodesAt(episodesQuery.rows, startOfDayTimestamp(day));
+    const episode = running.find((e) => e.drugClass === 'hrt') ?? running[0];
+    return episode ? { id: episode.id, drug: episode.drug } : null;
+  }
+  /* Back from the regimen lands on this analyte and this row, through the deep link above. */
+  function regimenHref(episodeId: string, labId: string): string {
+    const here = new URL(page.url);
+    here.hash = '';
+    here.searchParams.set('lab', labId);
+    here.searchParams.set('open', '1');
+    return withSourceReturn(`/care/regimen#${episodeId}`, here);
+  }
+
+  /* A regimen mark on the chart opens its episode, and back lands on this analyte. */
+  function episodeHref(annotation: ChartAnnotation): string | null {
+    if (annotation.kind !== 'regimen') return null;
+    const here = new URL(page.url);
+    here.hash = '';
+    return withSourceReturn(`/care/regimen#${annotation.id}`, here);
   }
 
   /** What the analyte select is set to, spelled out: the custom option
@@ -474,6 +622,9 @@ Unit likewise: a set preferred unit wins, then the
 <div class="screen">
   <ScreenHeader title={m.lab_results()} back={returnHref} subtitle={m.labs_intro()}>
     {#snippet actions()}
+      <button class="icon-btn press" data-save-csv aria-label={m.care_csv_save_labs()} onclick={() => (csvOpen = true)}>
+        <Icon name="download" size={20} />
+      </button>
       <button class="icon-btn press" data-preferred-units aria-label={m.labs_preferred_units_title()} onclick={() => (unitsOpen = true)}>
         <Icon name="settings" size={20} />
       </button>
@@ -533,6 +684,7 @@ Unit likewise: a set preferred unit wins, then the
                 formatValue={(v) => `${fmtAmountText(Math.round(v * 100) / 100)} ${s.unit || m.labs_no_unit()}`}
                 scrubLabel={(_point, index) => scrubLine(s.results[index])}
                 annotations={narrowAnnotations(annotationsQuery.rows, chart.from, chart.to)}
+                annotationHref={episodeHref}
                 ariaLabel={m.values_title({ name: analyte })}
               />
             {:else}
@@ -614,6 +766,8 @@ Unit likewise: a set preferred unit wins, then the
     {/snippet}
   </ReadGate>
 
+  <CareCsvSheet bind:open={csvOpen} area="labs" />
+
   <Sheet open={unitsOpen} title={m.labs_preferred_units_title()} onClose={() => (unitsOpen = false)}>
     <h3>{m.labs_preferred_units_title()}</h3>
     <p class="muted small" style="margin-bottom:var(--space-3)">{m.labs_preferred_units_intro()}</p>
@@ -687,11 +841,7 @@ Unit likewise: a set preferred unit wins, then the
           {/snippet}
         </Field>
       </div>
-      <Field label={m.labs_provider_label()} id="lab-provider">
-        {#snippet children(id)}
-          <input autocomplete={journalTextAutocomplete()} class="input" {id} name="lab-provider" placeholder={m.labs_provider_placeholder()} bind:value={editor.provider} />
-        {/snippet}
-      </Field>
+      <ProviderField label={m.labs_provider_label()} id="lab-provider" name="lab-provider" placeholder={m.labs_provider_placeholder()} bind:value={editor.provider} />
       <div class="cd-endpoints lab-pair">
         <Field label={m.date_label()} id="lab-date">
           {#snippet children(id)}
@@ -730,6 +880,23 @@ Unit likewise: a set preferred unit wins, then the
           {/if}
         </div>
       {/if}
+      {#if editor.id}
+        {@const regimen = regimenOf(editor.id)}
+        {#if regimen}
+          <div class="disclosed" transition:discloseSoft>
+            <ListCard role={roleAt(activeFlag.roles, SECTION_ROLE.results)}>
+              <ListRow
+                key="lab-regimen"
+                data-lab-regimen-link
+                icon="pill"
+                title={regimen.drug}
+                subtitle={m.labs_regimen_that_day()}
+                href={regimenHref(regimen.id, editor.id)}
+              />
+            </ListCard>
+          </div>
+        {/if}
+      {/if}
     {/snippet}
     {#snippet extraActions(editor)}
       <button class="btn btn-soft" data-add-to-appointment-prep disabled={prepWrite.busy} onclick={() => addToAppointmentPrep(editor)}>
@@ -748,16 +915,21 @@ Unit likewise: a set preferred unit wins, then the
          because the bar's hold at full outlives the pass by design: a handle that said
          `review` while the screen still showed the scan running would send a walkthrough
          clicking a row that is not there yet. -->
-    <div data-ocr-state={showRecognizing ? 'recognizing' : ocrState.tag}>
+    <div data-ocr-state={showRecognizing ? 'recognizing' : ocrState.tag} style="position:relative;display:flow-root" bind:this={ocrBox}>
+    {#key viewKey(ocrView)}
+    <div in:viewIn out:viewOut>
     {#if ocrState.tag === 'picking'}
       <h3>{m.labs_ocr_pick_sheet()}</h3>
-      <p class="muted small" style="margin-bottom:var(--space-4)">{m.labs_ocr_pick_intro()}</p>
+      <p class="muted small" style="margin-bottom:var(--space-4)">{m.labs_ocr_pick_intro({ pages: String(LAB_PDF_MAX_PAGES), mb: String(DOCUMENT_SIZE_CEILING / (1024 * 1024)) })}</p>
       <div class="stack-3">
         <button class="btn btn-soft" data-ocr-pick="gallery" onclick={() => scan('gallery')}>
           <span>{m.labs_ocr_pick_gallery()}</span>
         </button>
         <button class="btn btn-soft" data-ocr-pick="camera" onclick={() => scan('camera')}>
           <span>{m.take_a_photo()}</span>
+        </button>
+        <button class="btn btn-soft" data-ocr-pick="pdf" onclick={() => scan('pdf')}>
+          <span>{m.labs_ocr_pick_pdf()}</span>
         </button>
       </div>
     {:else if showRecognizing}
@@ -775,6 +947,19 @@ Unit likewise: a set preferred unit wins, then the
       <div class="notice notice-danger" role="alert" style="margin-bottom:var(--space-3)">
         <Icon name="alert" size={20} />
         <div class="notice-body">{m.labs_ocr_failed()}</div>
+      </div>
+      <button class="btn btn-soft" data-ocr-retry onclick={() => ocr.retry()}><span>{m.read_retry()}</span></button>
+    {:else if ocrState.tag === 'pdf-refused'}
+      <h3>{m.labs_ocr_pick_sheet()}</h3>
+      <div class="notice notice-danger" role="alert" style="margin-bottom:var(--space-3)" data-ocr-pdf-refused={ocrState.reason}>
+        <Icon name="alert" size={20} />
+        <div class="notice-body">{ocrState.reason === 'password'
+          ? m.labs_ocr_pdf_password()
+          : ocrState.reason === 'too-large'
+            ? m.labs_ocr_pdf_too_large({ mb: String(DOCUMENT_SIZE_CEILING / (1024 * 1024)) })
+            : ocrState.reason === 'too-many-pages'
+              ? m.labs_ocr_pdf_too_many_pages({ pages: String(LAB_PDF_MAX_PAGES) })
+              : m.labs_ocr_pdf_unreadable()}</div>
       </div>
       <button class="btn btn-soft" data-ocr-retry onclick={() => ocr.retry()}><span>{m.read_retry()}</span></button>
     {:else if ocrState.tag === 'lookup-failed'}
@@ -845,6 +1030,8 @@ Unit likewise: a set preferred unit wins, then the
       </div>
       <button class="btn btn-primary" data-ocr-save disabled={ocrState.tag === 'saving'} onclick={() => ocr.save()}><span>{m.labs_ocr_save()}</span></button>
     {/if}
+    </div>
+    {/key}
     </div>
   </Sheet>
 </div>

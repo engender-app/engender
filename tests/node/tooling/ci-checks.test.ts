@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { CI_CHECKS, runChecks } from '../../../scripts/run-ci-checks.mjs';
+import { CI_CHECKS, VERIFY_CHECKS, runChecks, selectChecks } from '../../../scripts/run-ci-checks.mjs';
 
 describe('CI check collection', () => {
   it('runs every independent check after failures and returns every failure', async () => {
@@ -169,4 +169,38 @@ if (process.argv.includes(':app:assembleRelease')) {
       }
     });
   }
+});
+
+describe('npm run verify', () => {
+  const workflow = readFileSync(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const jobBody = (job: string) => workflow.split(/^  (?=[\w-]+:$)/m).find((block) => block.startsWith(`${job}:`)) ?? '';
+  const command = (check: { command: string, args: string[] }) => [check.command, ...check.args].join(' ');
+
+  it('runs the checks the screenshots and node jobs of CI run, in that order', () => {
+    const fresh = [...jobBody('screenshots').matchAll(/- run: (node scripts\/screenshots\.mjs --check)$/gm)].map((match) => match[1]);
+    const tiers = [...jobBody('node').matchAll(/node scripts\/run-ci-checks\.mjs --tier (\w+) 2>&1/g)].map((match) => match[1]);
+    expect(fresh).toHaveLength(1);
+    expect(tiers).toEqual(['node']);
+    expect(VERIFY_CHECKS.map(command)).toEqual([...fresh, ...tiers.flatMap((tier) => CI_CHECKS[tier].map(command))]);
+    expect(VERIFY_CHECKS.map((check) => check.env?.TZ)).toEqual([undefined, ...CI_CHECKS.node.map((check) => check.env?.TZ)]);
+  });
+
+  it('is wired to the runner in package.json', () => {
+    const manifest = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
+    expect(manifest.scripts.verify).toBe('node scripts/run-ci-checks.mjs --tier verify');
+  });
+
+  it('selects one check by id, without its prerequisites, and rejects an unknown id with the list', () => {
+    expect(selectChecks(VERIFY_CHECKS, undefined)).toBe(VERIFY_CHECKS);
+    const [only] = selectChecks(VERIFY_CHECKS, 'types');
+    expect(only.id).toBe('types');
+    expect(only.requires ?? []).toEqual([]);
+    expect(() => selectChecks(VERIFY_CHECKS, 'nope')).toThrow(`Unknown check "nope". Checks: ${VERIFY_CHECKS.map((check) => check.id).join(', ')}`);
+  });
+
+  it('prints that list and exits nonzero from the command line', () => {
+    const result = spawnSync(process.execPath, ['scripts/run-ci-checks.mjs', '--tier', 'verify', '--only', 'nope'], { encoding: 'utf8', env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`Checks: ${VERIFY_CHECKS.map((check) => check.id).join(', ')}`);
+  });
 });

@@ -1377,6 +1377,89 @@ try {
 } catch (e) { fail('structured search filters', e); }
 });
 
+/* 5b2. search shows why an entry matched, filters by recording and video, and sorts. */
+await flow('search marks the match, filters and sorts', async () => {
+try {
+  const LONG_NOTE =
+    'Rano długi spacer przez park i zakupy na targu, potem obiad u mamy i długa rozmowa o wszystkim po kolei, ' +
+    'aż w końcu wieczorem ticket05 zażółć wyszło na wierzch. Potem herbata i sen.';
+  await fresh('/entry/new/today');
+  await page.locator('[data-mood="3"]').click();
+  await toTheRest();
+  await page.locator('#ed-note').fill(LONG_NOTE);
+  await page.locator('[data-save]').click();
+  await page.waitForSelector('[data-home-log]');
+
+  await fresh('/search');
+  /* A Polish word typed without its accents: found through the fold, and marked as written. */
+  await page.locator('#q').fill('zazolc');
+  await page.waitForSelector('[data-entry-hit]');
+  const marked = await page.locator('[data-entry-hit]').allInnerTexts();
+  if (marked.join('|') !== 'zażółć') throw new Error(`marked ${JSON.stringify(marked)} instead of the folded Polish word`);
+  const excerpt = await page.locator('[data-entry-excerpt]').first().innerText();
+  if (!excerpt.startsWith('…') || excerpt.includes('Rano długi')) {
+    throw new Error(`the excerpt should start round the match, not at the note's first line: "${excerpt}"`);
+  }
+  ok('a word deep in a long note is shown and marked in its result, through the fold');
+
+  const open = async () => {
+    await page.locator('[data-filter-toggle]').click();
+    await page.waitForSelector('[data-sheet]');
+  };
+  const close = async () => {
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-sheet]', { state: 'detached' });
+  };
+  /* The list as it stands once rows leaving and arriving have finished, since both are in the
+     document while they travel. */
+  const hrefs = async () => {
+    const read = () => page.locator('[data-entry-card]').evaluateAll((nodes) => nodes.map((n) => n.getAttribute('href')));
+    let before = await read();
+    for (let i = 0; i < 20; i += 1) {
+      await page.waitForTimeout(400);
+      const now = await read();
+      if (JSON.stringify(now) === JSON.stringify(before)) return now;
+      before = now;
+    }
+    throw new Error('the result list never settled');
+  };
+
+  /* The two filters add a chip each and narrow the answer to entries that hold the media. */
+  await open();
+  await page.locator('[data-filter-has-recording]').click();
+  await page.locator('[data-filter-has-video]').click();
+  await close();
+  await page.waitForFunction(() => document.querySelectorAll('[data-active-filter-chip]').length === 2);
+  await page.waitForSelector('[data-entry-card]', { state: 'detached', timeout: 5000 });
+  await page.locator('[data-filter-clear]').click();
+  await page.waitForSelector('[data-active-filter-chip]', { state: 'detached' });
+
+  /* Oldest first reverses a whole answer, and survives a visit to an entry and the way back. */
+  await page.locator('#q').fill('coffee');
+  await page.waitForSelector('[data-entry-card]');
+  const newest = await hrefs();
+  await open();
+  await page.locator('[data-sort-oldest-first]').click();
+  await close();
+  await page.waitForFunction((first) => document.querySelector('[data-entry-card]')?.getAttribute('href') !== first, newest[0]);
+  const oldest = await hrefs();
+  const whole = (await page.locator('[data-search-more]').count()) === 0;
+  if (whole && JSON.stringify(oldest) !== JSON.stringify([...newest].reverse())) {
+    throw new Error('oldest first is not the newest-first answer turned round');
+  }
+  await page.locator('[data-entry-card]').first().click();
+  await page.waitForFunction(() => location.pathname.startsWith('/entry/'));
+  await page.locator('[data-screen-back]').first().click();
+  await page.waitForFunction(() => location.pathname === '/search');
+  await page.waitForSelector('[data-entry-card]');
+  await page.waitForSelector('[data-active-filter-chip]');
+  const back = await hrefs();
+  if (JSON.stringify(back) !== JSON.stringify(oldest)) throw new Error('the sort did not survive the round trip into an entry');
+
+  ok('has recording and has video add their chips, and oldest first reverses the answer and survives the round trip');
+} catch (e) { fail('search marks the match, filters and sorts', e); }
+});
+
 /* 5c. search reaches past entries.
 
    The registry itself is tested in the node tier; what only the real screen can show is the
@@ -1665,6 +1748,69 @@ try {
 } catch (e) { fail('tag insight entries', e); }
 });
 
+/* A capped tag sheet hands its tag and stretch to Search, which lists every
+   entry of it rather than twenty; Back returns to the reading with its
+   stretch unchanged, and does so again on a second visit (the Look back door
+   stays mounted). The tag bars in Wrapped and Compare open the same sheet. */
+await flow('tag sheet hands over to Search', async () => {
+try {
+  const ago = (days) => new Date(Date.now() - days * 86400000).toLocaleDateString('sv');
+  const reading = `/stats/tags?from=${ago(400)}&to=${ago(0)}`;
+  for (const visit of ['cold', 'warm']) {
+    if (visit === 'cold') await fresh(reading);
+    else await page.goto(BASE + reading, { waitUntil: 'networkidle' });
+    /* A tag with more than twenty entries, wherever the reading orders it. */
+    await page.locator('[data-chart-card="tags-moved"] [data-div-row]').filter({ hasText: /\b(2[1-9]|[3-9]\d|\d{3,}) entries/ }).first().click(); // text-under-test: the row's own entry count picks a tag with more than twenty entries
+    await page.waitForSelector('[data-sheet] [data-insight-sheet-capped]');
+    await page.locator('[data-sheet] [data-insight-sheet-search]').click();
+    await page.waitForURL((url) => url.pathname === '/search');
+    await page.waitForSelector('[data-entry-card]');
+    await page.waitForSelector('[data-active-filter-chip]');
+    /* The first card can be the list before the handed-over filters apply; counted at that
+       moment the list was mid-swap and read 0 (CI run 49360005982). */
+    await page.waitForFunction(() => document.querySelectorAll('[data-entry-card]').length > 20, null, { timeout: 10000 }).catch(() => {});
+    const chips = (await page.locator('[data-active-filter-chip]').allTextContents()).join(' | ');
+    const cards = await page.locator('[data-entry-card]').count();
+    if (cards <= 20) throw new Error(`${visit}: Search listed ${cards} entries, chips: ${chips}`);
+    if (!/From:/.test(chips) || !/To:/.test(chips)) throw new Error(`${visit}: the stretch did not arrive: ${chips}`);
+    /* Into an entry and back: the tag and the stretch ride the snapshot. */
+    await page.locator('[data-entry-card]').first().click();
+    await page.waitForURL((url) => url.pathname.startsWith('/entry/'));
+    await page.locator('[data-screen-back]').first().click();
+    await page.waitForURL((url) => url.pathname === '/search');
+    await page.waitForSelector('[data-entry-card]');
+    await page.waitForSelector('[data-active-filter-chip]');
+    const back = (await page.locator('[data-active-filter-chip]').allTextContents()).join(' | ');
+    if (back !== chips) throw new Error(`${visit}: Search lost its filters on the way back: ${back}`);
+    await page.locator('[data-screen-back]').first().click();
+    await page.waitForURL((url) => url.pathname === '/stats/tags');
+    if (new URL(page.url()).search !== new URL(BASE + reading).search) {
+      throw new Error(`${visit}: the reading's stretch changed: ${page.url()}`);
+    }
+  }
+  ok('a capped tag sheet opens Search with the tag and stretch, and Back keeps the reading\'s stretch, cold and warm');
+
+  await fresh('/compare');
+  await page.locator('[data-compare-tag] [data-compare-tag-bar="a"]').first().click();
+  await page.waitForSelector('[data-sheet] [data-insight-sheet-range]');
+  const rangeOfA = (await page.locator('[data-sheet] [data-insight-sheet-range]').textContent())?.trim();
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-sheet]', { state: 'detached' });
+  await page.locator('[data-compare-tag] [data-compare-tag-bar="b"]').first().click();
+  await page.waitForSelector('[data-sheet] [data-insight-sheet-range]');
+  const rangeOfB = (await page.locator('[data-sheet] [data-insight-sheet-range]').textContent())?.trim();
+  if (!rangeOfA || !rangeOfB || rangeOfA === rangeOfB) throw new Error(`Compare's two sides opened one range: ${rangeOfA} / ${rangeOfB}`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-sheet]', { state: 'detached' });
+  ok('a tag bar in Compare opens its entries over its own side\'s range');
+
+  await fresh('/wrapped/year');
+  await page.locator('[data-chart-card="wrapped-insights"] [data-bar-row]').first().click();
+  await page.waitForSelector('[data-sheet] [data-insight-sheet-range]');
+  ok('a tag bar in Wrapped opens its entries');
+} catch (e) { fail('tag sheet hands over to Search', e); }
+});
+
 /* 6b. three view-only screens: chronological milestones with a compressed gap,
    thumbnail-backed photo comparison with both sides step-able, and the on-demand recap
    sequence with its Rive fallback.
@@ -1727,6 +1873,48 @@ try {
   await page.waitForSelector('[data-segment="SHBG"]', { state: 'detached' });
   ok('lab result custom create, edit, delete and per-analyte chart');
 } catch (e) { fail('lab results', e); }
+});
+
+/* 6c2. the doses and the lab results each save as their own CSV, through the same
+   unencrypted-file sheet the journal export uses. Whole by default; the file is named for the
+   days it covers and holds that area's rows and nothing else. */
+await flow('doses and labs as CSV', async () => {
+try {
+  for (const [path, stem, header] of [
+    ['/care/doses', 'doses', ['date', 'time', 'drug', 'dose', 'unit', 'route', 'site', 'vehicle', 'status']],
+    ['/care/labs', 'labs', ['date', 'time', 'analyte', 'value', 'unit', 'provider', 'note']]
+  ]) {
+    await fresh(path);
+    if (stem === 'doses') {
+      // The persona has no doses, so one is logged first: the file is of what the person wrote.
+      await page.locator('[data-add]').click();
+      await page.locator('#dose-amount').fill('2');
+      await page.locator('[data-save-dose]').click();
+      await page.waitForSelector('[data-dose]');
+    }
+    await page.locator('[data-save-csv]').click();
+    await page.waitForSelector('[role="dialog"] [data-confirm-plain]');
+    if (await page.evaluate(() => document.activeElement?.hasAttribute('data-confirm-plain'))) {
+      throw new Error(`the ${stem} sheet opened with the confirm button under the cursor`);
+    }
+    await page.waitForSelector('[data-plain-summary]');
+    const [download] = await Promise.all([
+      page.waitForEvent('download', { timeout: 30000 }),
+      page.locator('[data-confirm-plain]').click()
+    ]);
+    const name = download.suggestedFilename();
+    if (!new RegExp(`^${stem}-\\d{4}-\\d\\d-\\d\\d-to-\\d{4}-\\d\\d-\\d\\d\\.csv$`).test(name)) {
+      throw new Error(`${stem} saved as ${name}`);
+    }
+    const [head, ...rows] = parseCsv(await readFile(await download.path(), 'utf8'));
+    if (head.join() !== header.join()) throw new Error(`${stem} header is ${head}`);
+    if (rows.length === 0) throw new Error(`the ${stem} file has no rows`);
+    const ragged = rows.find((row) => row.length !== head.length);
+    if (ragged) throw new Error(`a ${stem} row has ${ragged.length} fields: ${ragged}`);
+    await page.waitForSelector('[role="dialog"]', { state: 'detached' });
+  }
+  ok('doses and lab results each save as their own CSV, named for the days they cover');
+} catch (e) { fail('doses and labs as CSV', e); }
 });
 
 /* 6d. a second unit for an analyte is a second trend, not a cliff in the first one. The
@@ -1925,8 +2113,8 @@ await flow('accessibility tuning', async () => {
 try {
   await fresh('/settings');
   await page.locator('[data-list-row="accessibility"]').click(); // A sheet
-  await page.getByRole('switch', { name: 'Larger text' }).click();
-  await page.waitForFunction(() => document.documentElement.dataset.a11yTextSize === 'boost');
+  await page.locator('[data-text-size-choice="largest"]').click();
+  await page.waitForFunction(() => document.documentElement.dataset.a11yTextSize === 'largest');
 
   await page.goto(BASE + '/search', { waitUntil: 'networkidle' });
   await booted();
@@ -1935,9 +2123,9 @@ try {
 
   await page.reload({ waitUntil: 'networkidle' });
   await booted();
-  const stillBoosted = await page.evaluate(() => document.documentElement.dataset.a11yTextSize === 'boost');
-  if (!stillBoosted) throw new Error('text-size boost did not persist after reload');
-  ok('accessibility text-size boost persists and affects search rendering');
+  const stillBoosted = await page.evaluate(() => document.documentElement.dataset.a11yTextSize === 'largest');
+  if (!stillBoosted) throw new Error('text size did not persist after reload');
+  ok('accessibility text size persists and affects search rendering');
 } catch (e) { fail('accessibility tuning', e); }
 });
 
@@ -2241,7 +2429,12 @@ try {
   await page.locator('[data-plain="csv"]').focus();
   await page.keyboard.press('Enter');
   await page.waitForSelector('[role="dialog"]');
-  await page.keyboard.press('Tab');
+  // The sheet's own controls (the part-of-the-journal switch, its dates and areas) sit between
+  // the opening focus and the confirm, so Tab until the confirm has it, and fail if it never does.
+  for (let tabs = 0; !(await page.evaluate(() => document.activeElement?.hasAttribute('data-confirm-plain'))); tabs++) {
+    if (tabs === 6) throw new Error('six Tabs from the opening focus never reached the confirm button');
+    await page.keyboard.press('Tab');
+  }
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 30000 }),
     page.keyboard.press('Enter')
@@ -4752,6 +4945,108 @@ try {
 }
 });
 
+/* The development bar's three tools: a route field, a day offset for the clock and the
+   journal-state presets. Locked goes last, through the real PIN gate, and the persona preset
+   after it proves the journal comes back to the passphrase the later flows rely on. */
+await flow('demo bar clock presets and route', async () => {
+try {
+  await fresh('/');
+  const homeCount = async () => {
+    await page.waitForSelector('[data-home-hello]');
+    const text = await page.locator('[data-home-count]').first().textContent({ timeout: 8000 }).catch(() => null);
+    return text === null ? 0 : Number((text.match(/[\d\u00a0\u202f,. ]+(?= entr)/)?.[0] ?? '').replace(/\D/g, '')) || 0;
+  };
+  /* The three tools sit folded under More tools, and a reload folds them again. */
+  const moreTools = async () => {
+    if (!(await page.locator('[data-demo-more]').evaluate((more) => more.open))) {
+      await page.locator('[data-demo-more] > summary').click();
+    }
+  };
+  const preset = async (id, { timeout = 120000 } = {}) => {
+    await moreTools();
+    await page.selectOption('#demo-preset', id);
+    await page.waitForSelector('[data-demo-busy]', { timeout: 5000 }).catch(() => {});
+    await page.waitForSelector('[data-demo-busy]', { state: 'detached', timeout });
+    await booted();
+  };
+
+  // Any route, beside the fixed jumps.
+  await moreTools();
+  await page.fill('#demo-route', '/settings/tags');
+  await page.press('#demo-route', 'Enter');
+  await page.waitForURL('**/settings/tags');
+  await moreTools();
+  await page.fill('#demo-route', 'https://example.com/elsewhere');
+  await page.press('#demo-route', 'Enter');
+  await page.waitForTimeout(300);
+  if (!page.url().startsWith(BASE)) throw new Error('the route field left the app: ' + page.url());
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await booted();
+
+  // Presets: the persona the build opens on, then empty, back, the full fixture, a long journal.
+  const persona = await homeCount();
+  if (persona < 50) throw new Error('the persona opened with ' + persona + ' entries');
+  await preset('empty');
+  await page.waitForFunction(() => !document.querySelector('[data-home-count]'), null, { timeout: 8000 });
+  await preset('persona');
+  if ((await homeCount()) < 50) throw new Error('the persona preset left no entries');
+  await preset('full');
+  await page.goto(BASE + '/more', { waitUntil: 'networkidle' });
+  await booted();
+  await page.waitForFunction(() => {
+    const lines = [...document.querySelectorAll('[data-hub-line]')].map((row) => row.getAttribute('data-hub-line'));
+    return lines.length > 0 && !lines.includes('not-yet');
+  }, null, { timeout: 15000 });
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await booted();
+  await preset('long', { timeout: 540000 });
+  const long = await homeCount();
+  if (long < 3000) throw new Error('the long journal holds ' + long + ' entries');
+
+  // The clock: five weeks on, Home names that day; at 0 the real clock is back.
+  await preset('persona');
+  await moreTools();
+  await page.fill('#demo-clock-days', '35');
+  await Promise.all([page.waitForNavigation(), page.locator('[data-demo-clock] button').click()]);
+  await booted();
+  const shift = (await page.evaluate(() => Date.now())) - Date.now();
+  if (Math.abs(shift - 35 * 86400000) > 2 * 3600000) throw new Error('the clock moved by ' + shift + ' ms');
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await booted();
+  const hello = (await page.locator('[data-home-hello]').textContent()).replace(/,/g, '');
+  const expected = new Date(Date.now() + 35 * 86400000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/,/g, '');
+  if (!hello.includes(expected)) throw new Error(`Home greets with "${hello}", not ${expected}`);
+  await moreTools();
+  await page.fill('#demo-clock-days', '0');
+  await Promise.all([page.waitForNavigation(), page.locator('[data-demo-clock] button').click()]);
+  await booted();
+  if (Math.abs((await page.evaluate(() => Date.now())) - Date.now()) > 5000) throw new Error('the clock did not come back');
+  if (await page.evaluate(() => localStorage.getItem('engender-dev-clock-days')) !== null) throw new Error('the offset was kept at 0');
+
+  // Disguised, then locked behind the PIN, then back to the passphrase.
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await booted();
+  await moreTools();
+  await page.selectOption('#demo-preset', 'disguised');
+  await page.waitForFunction(() => document.documentElement.dataset.disguised !== undefined && document.title === 'Notes', null, { timeout: 120000 });
+  await booted();
+  await moreTools();
+  await page.selectOption('#demo-preset', 'locked');
+  await page.waitForSelector('[data-pin-pad]', { timeout: 120000 });
+  await typePin('1234');
+  await booted();
+  await preset('persona');
+  await page.reload({ waitUntil: 'networkidle' });
+  await booted();
+  if (await page.locator('[data-pin-pad]').count()) throw new Error('the persona preset left the journal behind the PIN');
+  if (await page.evaluate(() => document.documentElement.dataset.disguised !== undefined)) throw new Error('the persona preset kept the disguise');
+
+  ok('the demo bar opens any route, moves the clock by days, and each journal-state preset produces its state');
+} catch (e) {
+  fail('demo bar clock presets and route', e);
+}
+});
+
 /* The persona alone leaves most of the More hub in its empty state, which is why this
    ticket exists - a review pass through those screens was "a tour of empty states with a
    few exceptions". "Fill every feature" layers a second seed over the persona; walked here
@@ -4899,6 +5194,42 @@ try {
     throw new Error('the pair view still draws each take its own time plot');
   }
   await page.locator('[data-benchmark-delta]').waitFor();
+
+  /* A benchmark's note is read back: on its row, beside each side of a comparison, and it
+     can be edited. The fixture's third and fifth takes carry one. */
+  await page.getByRole('button', { name: 'Back to all benchmarks' }).click();
+  await page.waitForSelector('[data-voice-cell]');
+  await page.locator('[data-compare]').waitFor({ state: 'detached', timeout: 5000 });
+  const rowNotes = await page.locator('[data-benchmark-row-note]').allTextContents();
+  if (JSON.stringify(rowNotes) !== JSON.stringify(['After warming up', 'New phone, quiet room'])) {
+    throw new Error(`the compare tab's rows show the notes ${JSON.stringify(rowNotes)}`);
+  }
+  await picking.nth(2).locator('[aria-pressed]').click();
+  await picking.nth(4).locator('[aria-pressed]').click();
+  await page.locator('[data-compare]').click();
+  await page.waitForSelector('[data-benchmark-note]');
+  const sideNotes = await page.locator('[data-benchmark-note]').allTextContents();
+  if (JSON.stringify(sideNotes.map((text) => text.trim())) !== JSON.stringify(['After warming up', 'New phone, quiet room'])) {
+    throw new Error(`the comparison shows the notes ${JSON.stringify(sideNotes)} beside its sides`);
+  }
+  await page.locator('[data-benchmark-note="left"]').click();
+  await page.locator('[data-benchmark-note-input]').fill('After warming up, second try');
+  await page.locator('[data-benchmark-note-save]').click();
+  await page.waitForFunction(
+    () => [...document.querySelectorAll('[data-toast]')].some((t) => t.textContent.includes('Saved.')),
+    null,
+    { timeout: 5000 }
+  );
+  await page.waitForFunction(
+    () => document.querySelector('[data-benchmark-note="left"]')?.textContent.includes('second try'),
+    null,
+    { timeout: 5000 }
+  );
+  await page.goto(BASE + '/voice?tab=compare', { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-benchmark-row-note]');
+  if (!(await page.locator('[data-benchmark-row-note]').first().textContent()).includes('second try')) {
+    throw new Error('an edited benchmark note did not persist');
+  }
 
   /* The metric reference, a sheet over the voice screen rather than a screen of its own.
      Reached from a figure in the app, and there is no figure to press here: a benchmark
@@ -5990,6 +6321,65 @@ try {
 }
 });
 
+/* The body map's stretch. Opened with no query it reads the last 30 days; the window row under
+   the figure changes it, and the figure and the sentence follow. A span carried in from Look
+   back stays one choice in the row, so trying another window never loses it. */
+await flow('body map stretch', async () => {
+try {
+  // What the screen says for the picked region and what the figure paints, as one string.
+  const reading = () =>
+    [...document.querySelectorAll('[data-region-art]')].map((el) => el.dataset.regionArt + ':' + el.dataset.regionLevel).join(' ') +
+    ' | ' + document.querySelector('[data-body-map-summary]')?.textContent.trim();
+  const read = () => page.evaluate(reading);
+  const until = (before, same) =>
+    page.waitForFunction(
+      ({ before, same }) => {
+        const now =
+          [...document.querySelectorAll('[data-region-art]')].map((el) => el.dataset.regionArt + ':' + el.dataset.regionLevel).join(' ') +
+          ' | ' + document.querySelector('[data-body-map-summary]')?.textContent.trim();
+        return same ? now === before : now !== before;
+      },
+      { before, same },
+      { timeout: 5000 }
+    );
+  const changedFrom = (before) => until(before, false);
+  const backTo = (before) => until(before, true);
+  const segment = (value) => page.locator(`[data-segmented="body-map-stretch"] [data-segment="${value}"]`);
+
+  await page.goto(BASE + '/body-map', { waitUntil: 'networkidle' });
+  await booted();
+  await page.waitForSelector('[data-body-map-summary]');
+  if ((await segment('30').getAttribute('aria-checked')) !== 'true') {
+    throw new Error('the body map is not opened on the last 30 days');
+  }
+  const month = await read();
+  await segment('7').click();
+  await changedFrom(month);
+  await segment('365').click();
+  await changedFrom(await read());
+  await segment('30').click();
+  await backTo(month);
+
+  // Look back's span is the first choice and stays one while other windows are tried.
+  const { dateInputValueFromEpochDay } = await import('../src/lib/data/epochDay.ts');
+  const day = Math.floor(Date.now() / 86400000);
+  const query = `from=${dateInputValueFromEpochDay(day - 9)}&to=${dateInputValueFromEpochDay(day - 3)}`;
+  await page.goto(`${BASE}/body-map?${query}`, { waitUntil: 'networkidle' });
+  await booted();
+  await page.waitForSelector('[data-body-map-summary]');
+  if ((await segment('look-back').getAttribute('aria-checked')) !== 'true') {
+    throw new Error('a body map opened from Look back is not on its span');
+  }
+  const carried = await read();
+  await segment('90').click();
+  await changedFrom(carried);
+  await segment('look-back').click();
+  await backTo(carried);
+} catch (e) {
+  fail('body map stretch', e);
+}
+});
+
 /* The span offer: dragging or tapping a span on Look
    back's rail offers to name it, once, on the rail itself - never a Today
    notice or a tile. Two things worth walking that a unit test cannot reach
@@ -6869,7 +7259,12 @@ try {
   await page.click('[data-clear-effect]');
   await page.waitForSelector('[data-noticed-mark="breast_development"]', { state: 'detached', timeout: 8000 });
 
-  ok('personal effects: a change marked from the list lands on the axis, and its mark opens the editor again');
+  // Clearing is the one removal on this screen that used to have no way back.
+  await page.waitForSelector('[data-toast-kind="record-deleted"] [data-toast-action]', { timeout: 8000 });
+  await page.click('[data-toast-kind="record-deleted"] [data-toast-action]');
+  await page.waitForSelector('[data-noticed-mark="breast_development"]', { timeout: 8000 });
+
+  ok('personal effects: a change marked from the list lands on the axis, its mark opens the editor again, and clearing it can be undone');
 } catch (e) { fail('changes noticed axis', e); }
 });
 
@@ -7267,6 +7662,42 @@ try {
 
   ok('a document is filed with a title and a day from 1994, opens on its own page, and deleting it takes it off the list');
 } catch (e) { fail('a place for paper', e); }
+});
+
+/* The camera button beside the plus: a page photographed through the
+   in-page camera sheet lands in the same import sheet as a picked file. Headless
+   Chromium has no camera, so the sheet offers its file fallback and the shot comes
+   through that - the same path as a shot, one file, one document. */
+await flow('a page scanned for paper', async () => {
+try {
+  await fresh('/media/documents');
+  await page.locator('[data-scan]').waitFor();
+  const rowsBefore = await page.locator('[data-list-row]').count();
+
+  await page.locator('[data-scan]').click();
+  await page.locator('[data-progress-file]').waitFor();
+  const letter = await labSlipImage(['TAX OFFICE', 'Letter, 2003']);
+  page.once('filechooser', (chooser) =>
+    chooser.setFiles({ name: 'camera.png', mimeType: 'image/png', buffer: letter })
+  );
+  await page.locator('[data-progress-file]').click();
+  await page.waitForSelector('#document-title');
+  await page.locator('#document-title').fill('Letter, 2003');
+  await page.locator('[data-save-document]').click();
+  await page.waitForFunction((before) => document.querySelectorAll('[data-list-row]').length > before, rowsBefore);
+  const filed = (await page.locator('[data-list-row]').allTextContents()).findIndex((text) => text.includes('Letter, 2003'));
+  if (filed === -1) throw new Error('the scanned page did not become a document');
+  await page.locator('[data-list-row]').nth(filed).click();
+  await page.waitForSelector('[data-document-page]', { timeout: 15000 });
+
+  await page.waitForSelector('[data-delete-document]');
+  await page.locator('[data-delete-document]').click();
+  await page.locator('[data-confirm-delete-document]').click();
+  await page.waitForURL('**/media/documents');
+  await page.waitForFunction((before) => document.querySelectorAll('[data-list-row]').length === before, rowsBefore);
+
+  ok('a page taken with the camera button becomes one document that opens on its own page');
+} catch (e) { fail('a page scanned for paper', e); }
 });
 
 /* Import bytes that sniff as PDF despite a .png name. An unreadable

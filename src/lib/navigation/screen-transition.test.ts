@@ -204,6 +204,12 @@ describe('the blind runs on every animated navigation', () => {
     expect(screenTransition(nav({ from: '/wrapped/year', to: '/wrapped/month' }))).toBe('none');
   });
 
+  it('leaves a day stepping to its neighbour to the day screen itself', () => {
+    expect(screenTransition(nav({ from: '/day/20690', to: '/day/20691' }))).toBe('none');
+    expect(screenTransition(nav({ from: '/day/today', to: '/day/20689' }))).toBe('none');
+    expect(screenTransition(nav({ from: '/calendar', to: '/day/20690' }))).toBe('shared-axis');
+  });
+
   it('moves for a chromeless route the app navigated to', () => {
     /* The invariant, stated over the predicates rather than over one route:
        a path with no chrome that does not replace the app is a path the

@@ -1,9 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { handOverQuery, holdSearch, takeHandedQuery, takeHeldSearch, type SearchSnapshot } from './searchReturn';
+import { dateInputValueFromEpochDay } from '../data/epochDay';
+import { handOverFilters, handOverQuery, holdSearch, takeHandedFilters, takeHandedQuery, takeHeldSearch, type SearchSnapshot } from './searchReturn';
 
 const snapshot: SearchSnapshot = {
   query: 'cold', selectedTagIds: ['a'], selectedMoods: [2], startDate: '', endDate: '',
-  hasNote: true, hasPhoto: false, starredOnly: false,
+  hasNote: true, hasPhoto: false, hasRecording: true, hasVideo: true, oldestFirst: true, starredOnly: false,
   selectedPresentationIds: ['p1'], selectedRegions: ['chest'], scale: { key: 'femininity', min: 20, max: 80 }
 };
 
@@ -19,6 +20,7 @@ function stubStorage() {
 afterEach(() => {
   takeHeldSearch();
   takeHandedQuery();
+  takeHandedFilters();
   vi.unstubAllGlobals();
 });
 
@@ -62,4 +64,17 @@ it('keeps the snapshot independent of subsequent edits to its filters', () => {
   changing.selectedRegions.push('hips_waist');
   changing.scale.max = 90;
   expect(takeHeldSearch()).toEqual(snapshot);
+});
+
+it('hands a tag and a stretch over once, as the dates the date fields hold', () => {
+  stubStorage();
+  expect(takeHandedFilters()).toBeNull();
+  handOverFilters({ tagId: 'e-happy', startEpochDay: 20_000, endEpochDay: 20_029 });
+  const handed = takeHandedFilters();
+  expect(handed).toEqual({
+    selectedTagIds: ['e-happy'],
+    startDate: dateInputValueFromEpochDay(20_000),
+    endDate: dateInputValueFromEpochDay(20_029)
+  });
+  expect(takeHandedFilters()).toBeNull();
 });

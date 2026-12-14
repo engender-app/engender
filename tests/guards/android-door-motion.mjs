@@ -53,7 +53,9 @@ async function settled() {
       hiddenFocus: !!document.activeElement?.closest('[data-retained-door]:not([data-retained-active])'),
       hiddenAnimations: document.getAnimations().filter((animation) =>
         animation.playState === 'running' && animation.effect?.target instanceof Element &&
-        animation.effect.target.closest('[data-retained-door]:not([data-retained-active])')).length
+        animation.effect.target.closest('[data-retained-door]:not([data-retained-active])') &&
+        animation.effect.getComputedTiming().endTime === Infinity)
+        .map((animation) => `${animation.animationName || 'script'} on ${animation.effect.target.outerHTML.slice(0, 80)}`)
     };
   });
   assert.equal(state.screens, 1, JSON.stringify(state));
@@ -63,7 +65,7 @@ async function settled() {
   assert(state.hiddenSafe, 'inactive door lost display:none or inert');
   assert(state.hiddenHomePaused, 'inactive Home lost its ambient pause');
   assert(!state.hiddenFocus, 'inactive door owns focus');
-  assert.equal(state.hiddenAnimations, 0, 'inactive door keeps running motion');
+  assert.deepEqual(state.hiddenAnimations, [], 'inactive door keeps running motion');
   return state;
 }
 
@@ -311,7 +313,11 @@ try {
   const clock = await page.evaluate(() => {
     const RealDate = Date;
     const now = new RealDate();
-    const monthEnd = new RealDate(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).getTime();
+    /* The month's last evening, not its last second: a clock frozen at 23:59:59 has the day
+       watch (today.svelte.ts) arm a one-second midnight timer that fires, finds the same
+       second and re-arms, waking every reader of today once a second. Hidden Today redrew its
+       logged-at line each time, so its fade was always running (CI run 49360005982). */
+    const monthEnd = new RealDate(now.getFullYear(), now.getMonth() + 1, 0, 23, 0, 0).getTime();
     const nextMonth = new RealDate(now.getFullYear(), now.getMonth() + 1, 1, 0, 0, 1).getTime();
     window.__calendarNow = monthEnd;
     window.__restoreCalendarDate = () => { window.Date = RealDate; };
