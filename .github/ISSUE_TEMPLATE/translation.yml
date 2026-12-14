@@ -4,7 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Translating happens on Hosted Weblate, in the project `engender`. [Translating engender](https://github.com/engender-app/engender/blob/main/TRANSLATING.md) says how to start a language and how it gets listed in the app. Use this form for a mistake you can't fix there, or for a question.
+        Translating happens on Hosted Weblate, in the project [`engender`](https://hosted.weblate.org/projects/engender/). [Translating engender](https://github.com/engender-app/engender/blob/main/TRANSLATING.md) says how to start a language and how it gets listed in the app. Use this form for a mistake you can't fix there, or for a question.
   - type: input
     id: language
     attributes:
