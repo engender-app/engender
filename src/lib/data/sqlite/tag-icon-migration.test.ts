@@ -18,7 +18,7 @@ test('version 125 gives every tag an icon column, empty on the rows already ther
   db.raw.exec(`INSERT INTO tag_group (key, name, updated_at) VALUES ('g', 'Group', 1);
     INSERT INTO tag (uuid, group_id, label, updated_at) SELECT 'own', id, 'mine', 1 FROM tag_group WHERE key = 'g';`);
 
-  await runMigrations(db, noopFileOps(), migrations);
+  await runMigrations(db, noopFileOps(), migrations.filter((m) => m.version <= 125));
 
   assert.equal(db.getUserVersion(), 125);
   assert.deepEqual({ ...(db.raw.prepare("SELECT label, icon FROM tag WHERE uuid = 'own'").get() as object) }, { label: 'mine', icon: null });

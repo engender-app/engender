@@ -68,6 +68,7 @@ export const TABLE_NAMES = [
   'taper_session',
   'tryout',
   'tryout_photo',
+  'tryout_type',
   'video_note',
   'voice_benchmark',
   'voice_practice_take',

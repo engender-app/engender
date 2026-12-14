@@ -25,6 +25,7 @@ import { PROGRESS_POSES_TABLE } from './progress-pose-migration.ts';
 import { ENTRY_TEMPLATES_DROP } from './entry-templates-drop-migration.ts';
 import { TALLY_AND_HAIR_FOLD } from './tally-and-hair-fold-migration.ts';
 import { TAG_ICON } from './tag-icon-migration.ts';
+import { TRYOUT_TYPE_TABLE } from './tryout-type-migration.ts';
 
 /** What were migrations 89 to 119, as development builds ran them. The
     released chain runs them as the one step at 119 (see the header). */
@@ -443,5 +444,7 @@ export const migrations: Migration[] = [
      (tally-and-hair-fold-migration.ts). */
   { version: 124, sql: TALLY_AND_HAIR_FOLD },
   /* Store the icon name for own tags. */
-  { version: 125, sql: TAG_ICON }
+  { version: 125, sql: TAG_ICON },
+  /* Tryout types the person named themselves (tryout-type-migration.ts). */
+  { version: 126, sql: TRYOUT_TYPE_TABLE }
 ];
