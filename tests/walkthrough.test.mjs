@@ -1766,6 +1766,9 @@ try {
     await page.waitForURL((url) => url.pathname === '/search');
     await page.waitForSelector('[data-entry-card]');
     await page.waitForSelector('[data-active-filter-chip]');
+    /* The first card can be the list before the handed-over filters apply; counted at that
+       moment the list was mid-swap and read 0 (CI run 49360005982). */
+    await page.waitForFunction(() => document.querySelectorAll('[data-entry-card]').length > 20, null, { timeout: 10000 }).catch(() => {});
     const chips = (await page.locator('[data-active-filter-chip]').allTextContents()).join(' | ');
     const cards = await page.locator('[data-entry-card]').count();
     if (cards <= 20) throw new Error(`${visit}: Search listed ${cards} entries, chips: ${chips}`);
