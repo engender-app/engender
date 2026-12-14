@@ -422,6 +422,20 @@ test('a tryout filed under an own type comes back under it, hidden types include
   assert.deepEqual((await target.tryouts.getTryouts()).map((t) => [t.id, t.kind]), [[tryout, voice.id]]);
 });
 
+test('an archive written before tryout types (125) restores with none', async () => {
+  const { journal } = await populated();
+  const older = { ...unstamped(await journal.archive.snapshot()).journal } as Record<string, unknown>;
+  delete older.tryoutTypes;
+
+  const target = openJournal(await migratedDb(), fakeFileStore());
+  await target.reconcileBuiltIns();
+  await target.tryouts.addType('Leftover');
+  await target.archive.replace({ journal: older as never, files: (async function* () {})() });
+
+  assert.deepEqual(await target.tryouts.getTypes(), []);
+  assert.equal((await target.tryouts.getTryouts()).length, 1);
+});
+
 test('dose events travel whole, including the route-conditional fields and a changed dose\'s scheduled value', async () => {
   const { journal, dose, changedDose } = await populated();
 
