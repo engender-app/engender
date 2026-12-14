@@ -1,0 +1,16 @@
+{
+  "en": [
+    "Change a saved entry's day and time, step to the day before or after, and select several entries at once to star or delete them.",
+    "Search shows what a result matched, filters for recordings and videos, and opens from a tag. The tag picker finds and adds tags inside the entry.",
+    "Look back picks 30 days, 90 days, this year or everything in one tap, and its charts open the days behind them.",
+    "Log a late dose from its schedule row, change a running dose in one step, and read lab results from a PDF.",
+    "Settings has a search field and three text sizes. Setup offers a recovery key and scheduled backups, and a journal with no backup gets a notice."
+  ],
+  "pl": [
+    "Zapisanemu wpisowi zmienisz dzień i godzinę, z dnia przejdziesz do poprzedniego albo następnego, a kilka wpisów naraz zaznaczysz, żeby dodać je do ulubionych albo usunąć.",
+    "Wyszukiwanie pokazuje, co pasowało w wyniku, filtruje nagrania i filmy i otwiera się z tagu. W wyborze tagów znajdziesz i dodasz tag bez wychodzenia z wpisu.",
+    "W Statystykach jednym dotknięciem wybierzesz 30 dni, 90 dni, ten rok albo wszystko, a wykresy otwierają dni, z których powstały.",
+    "Spóźnioną dawkę zapiszesz prosto z harmonogramu, dawkę trwającej kuracji zmienisz jednym krokiem, a wyniki badań odczytasz z PDF-a.",
+    "Ustawienia mają wyszukiwarkę i trzy rozmiary tekstu. Konfiguracja proponuje klucz odzyskiwania i kopie zapasowe według harmonogramu, a dziennik bez kopii zapasowej dostaje przypomnienie."
+  ]
+}
