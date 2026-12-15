@@ -5,7 +5,7 @@ import { startOfDayTimestamp } from '$lib/data/epochDay';
 import { fmtDay, fmtTime } from '$lib/data/dates';
 import { m } from '$lib/paraglide/messages';
 import { setLocale } from '$lib/paraglide/runtime';
-import { hubRowLine } from '$lib/data/vocabulary/hubLabels';
+import { gapTo, hubRowLine } from '$lib/data/vocabulary/hubLabels';
 import { freshOrigin } from './fresh-origin';
 
 publishFixture('dose-slot-screens', async () => {
@@ -28,6 +28,8 @@ publishFixture('dose-slot-screens', async () => {
     route: 'patch', dose: 100, doseUnit: 'mcg', applicationSite: 'abdomen' });
   const next = today + 7;
   const date = fmtDay(next, { weekday: 'long', day: 'numeric', month: 'long' });
+  /* Care's block says the day short, with its gap (care/+page.svelte's doseWhen). */
+  const careWhen = m.care_dose_when({ day: fmtDay(next, { weekday: 'short', day: 'numeric', month: 'short' }), gap: m.care_gap_in({ gap: gapTo(next, today) }) });
   const rowText = hubRowLine('care', { kind: 'next', epochDay: next,
     what: { area: 'dose', runOutEpochDay: null } }, today, Date.now());
   const results: { route: string; text: string }[] = [];
@@ -36,10 +38,10 @@ publishFixture('dose-slot-screens', async () => {
     try {
       const selector = route === '/' ? '[data-pinned-row="care"]'
         : route === '/care' ? '[data-care-regimen-days]' : '[data-list-row="care"]';
-      const expected = route === '/care' ? m.care_next_dose({ when: date }) : rowText;
+      const expected = route === '/care' ? [m.care_mark_next_dose(), careWhen] : [rowText];
       const row = await until(() => {
         const row = screen.target.querySelector(selector);
-        return row?.textContent?.includes(expected) ? row : null;
+        return expected.every((part) => row?.textContent?.includes(part)) ? row : null;
       }, `${route} next uncovered slot`);
       results.push({ route, text: row.textContent! });
       if (route === '/') {

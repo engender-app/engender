@@ -504,14 +504,14 @@
     "holds": "both players' transports work by keyboard, speak their position, go full screen and run offline"
   },
   {
-    "name": "care-lane-labels",
+    "name": "care-dose-days-labels",
     "tier": "built",
-    "holds": "three Care lanes' captions do not collide at 390px in Polish"
+    "holds": "Care's dose days header and each block's last and next dose do not collide at 390px, in English and Polish"
   },
   {
     "name": "care-cold-load-yank",
     "tier": "built",
-    "holds": "Care's cold load at 1x and 4x CPU: no rail caption steps sideways, nothing below the care read paints before the rail, what it answers with fades in, and the nav pill never paints wider than its tab",
+    "holds": "Care's cold load at 1x and 4x CPU: no dose days cell steps sideways, nothing below the care read paints before the grid, what it answers with fades in, and the nav pill never paints wider than its tab",
     "diagnostics": [
       ".claude/care-cold-load/*"
     ]

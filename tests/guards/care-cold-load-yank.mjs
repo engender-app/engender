@@ -1,8 +1,9 @@
 /* Sample cold /care from the first frame, including under CPU throttling
-   so the journal read can finish after first paint. Rail captions hold
-   their x, content below the skeleton waits for the rail, and the heading,
-   lane name and hosted row first paint below 0.5 opacity. The navigation
-   pill stays within the tab's width even on first placement.
+   so the journal read can finish after first paint. The dose days grid's
+   cells hold their x, content below the skeleton waits for the grid, and
+   today's ring, a row's drug name and the hosted row first paint below 0.5
+   opacity. The navigation pill stays within the tab's width even on first
+   placement.
 
    VITE_DEMO=1 npm run build
    node tests/guards/care-cold-load-yank.mjs [--runs 5] [--cpu 1,4] [--out <abs dir>]
@@ -34,7 +35,7 @@ const SAMPLER = `(() => {
   window.__careFrames = frames;
   const t0 = performance.now();
   const tick = (now) => {
-    const rail = document.querySelector('[data-care-rail]');
+    const rail = document.querySelector('[data-care-dose-days]');
     const railLeft = rail ? rail.getBoundingClientRect().left : null;
     const mood = document.querySelector('[data-chart-card="interval-mood"]');
     const hosted = document.querySelector('[data-hub-host="care"]');
@@ -50,13 +51,14 @@ const SAMPLER = `(() => {
     const pillBox = pill && pill.getBoundingClientRect();
     const marks = {};
     if (rail) {
-      for (const el of rail.querySelectorAll('.care-mark[data-care-mark]')) {
-        const lane = el.closest('[data-care-lane]')?.dataset.careLane ?? 'head';
-        const box = el.getBoundingClientRect();
-        marks[lane + ':' + el.dataset.careMark] = {
-          x: Math.round((box.left - railLeft) * 10) / 10,
-          o: Number(getComputedStyle(el.closest('.care-at-inner')).opacity)
-        };
+      for (const row of rail.querySelectorAll('[data-care-dose-row]')) {
+        [...row.querySelectorAll('[data-care-dose-day]')].forEach((el, column) => {
+          const box = el.getBoundingClientRect();
+          marks[row.dataset.careDoseRow + ':' + column] = {
+            x: Math.round((box.left - railLeft) * 10) / 10,
+            o: Number(getComputedStyle(el).opacity)
+          };
+        });
       }
     }
     frames.push({
@@ -66,8 +68,8 @@ const SAMPLER = `(() => {
       mood: mood ? Math.round(mood.getBoundingClientRect().top) : null,
       hosted: hosted ? Math.round(hosted.getBoundingClientRect().top) : null,
       seen: {
-        heading: seen(document.querySelector('[data-chart-card="care-spine"] .kit-chart-head h2')),
-        lane: seen(document.querySelector('.care-lane-name')),
+        heading: seen(document.querySelector('[data-care-today-ring]')),
+        lane: seen(document.querySelector('.dose-days-drug')),
         hosted: seen(hosted)
       },
       pill: pill && tab ? { w: pillBox.width, tab: tab.getBoundingClientRect().width, o: Number(getComputedStyle(pill).opacity) } : null,
@@ -103,10 +105,10 @@ for (const CPU of CPUS) for (let run = 0; run < RUNS; run += 1) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await page.evaluate(() => sessionStorage.removeItem('care-probe'));
 
-  /* Below the gate before the rail: any frame that lays out the mood card
-     or the hosted row while the rail is not there yet. */
+  /* Below the gate before the grid: any frame that lays out the mood card
+     or the hosted row while the grid is not there yet. */
   const early = frames.filter((f) => !f.rail && (f.mood !== null || f.hosted !== null));
-  /* A caption's worst single-frame step along the rail. */
+  /* A cell's worst single-frame step across the grid. */
   const jumps = [];
   const keys = [...new Set(frames.flatMap((f) => Object.keys(f.marks)))];
   for (const key of keys) {
@@ -135,9 +137,9 @@ for (const CPU of CPUS) for (let run = 0; run < RUNS; run += 1) {
   const label = `${CPU}x run ${run + 1}`;
   runs.push({ cpu: CPU, run, frames: frames.length, firstRail, early: early.length, worstJump, arrivals, pillOver, jumps });
   console.log(
-    `${label}: ${frames.length} frames, rail at ${firstRail}ms, ` +
-      `${early.length} frame(s) with content below the gate before the rail, ` +
-      `worst caption step ${worstJump}px over ${keys.length} captions, ` +
+    `${label}: ${frames.length} frames, grid at ${firstRail}ms, ` +
+      `${early.length} frame(s) with content below the gate before the grid, ` +
+      `worst cell step ${worstJump}px over ${keys.length} cells, ` +
       `first-frame opacity ${JSON.stringify(arrivals)}, pill up to ${Math.round(pillOver)}px wider than its tab`
   );
   for (const [key, o] of popped) console.log(`  ${key} arrived at opacity ${o}`);
@@ -156,6 +158,6 @@ const failed = runs.filter(
 ).length;
 await writeFile(`${outDir}/report.json`, JSON.stringify({ cpus: CPUS, runs, errors }, null, 2));
 if (errors.length) console.log('page errors:', errors);
-if (railless) console.log(`${railless} run(s) never drew the rail - not a measurement`);
+if (railless) console.log(`${railless} run(s) never drew the grid - not a measurement`);
 console.log(`\n${failed} of ${runs.length} run(s) with a finding; ${outDir}/report.json`);
 if (failed || railless || errors.length) process.exitCode = 1;

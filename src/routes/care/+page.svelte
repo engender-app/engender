@@ -9,19 +9,17 @@
   import { replaceRoute } from '$lib/navigation/smart-back';
   import { navigating, page } from '$app/state';
   /* Care is a feature surface in the More hub. Read draw timing, exposure and stock from
-     their existing modules. careSpine.ts only positions dates on the shared axis.
+     their existing modules. doseDays.ts says what each running drug's days held.
 
-     Each active drug gets a lane with last dose, next dose and run-out. Today and the
-     latest draw cross the shared axis. Stripes distinguish drugs without ranking them
-     (ADR-0012). Report dates and projections without judging schedules or interpreting lab
-     values. */
+     The dose days grid puts every running drug on the same fifteen days, and each
+     regimen's block says its last and next dose in words. Stripes distinguish drugs
+     without ranking them (ADR-0012). Report dates and projections without judging
+     schedules or interpreting lab values. */
   import { m } from '$lib/paraglide/messages';
-  import { scrollToHash } from '$lib/navigation/scroll-region';
   import { collapse, disclose, maskHeight } from '$lib/motion/reveal';
   import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration, EASE_OUT_SOFT_CSS } from '$lib/motion/tokens';
   import { flushSync, onDestroy } from 'svelte';
   import { deleter } from '$lib/stores/attempt.svelte';
-  import ChartCard from '$lib/components/kit/ChartCard.svelte';
   import DatePicker from '$lib/components/DatePicker.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import ListCard from '$lib/components/kit/ListCard.svelte';
@@ -37,11 +35,8 @@
   import Field from '$lib/components/kit/Field.svelte';
   import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
   import { journal, liveList, liveListIn, liveQuery } from '$lib/data/live/journal.svelte';
-  import {
-    careSpine,
-    type SpineMark,
-    type SpineMarkKind
-  } from '$lib/data/careSpine';
+  import DoseDaysGrid from './DoseDaysGrid.svelte';
+  import { gapTo } from '$lib/data/vocabulary/hubLabels';
   import {
     dateInputValueFromEpochDay,
     epochDayFromDateInputValue,
@@ -67,23 +62,26 @@
   import { CLINICIAN_SUMMARY_SECTION_KEYS } from '$lib/data/journal/clinicianSummary';
   import { activeFlag } from '$lib/theme/activeFlag.svelte';
   import { roleAt } from '$lib/theme/roles';
-  import { roleAttrs } from '$lib/components/kit/role';
 
-  /* Two areas outside the lanes: the rail's own card, and the readings that
-     do not fit on one. The rail takes role 0, the only index that is a
-     colour on every palette (roles.ts). Each lane inside it then takes
-     its own stripe by index, which is where the stripe is carrying the most
-     meaning on this screen - it is what says which line belongs to which
-     drug. */
-  const AREA_ROLE = { rail: 0, readings: 1 };
+  /* The readings that do not belong to one regimen (labs, stock, the summary) take
+     role 1; the dose days grid gives each regimen its own stripe by index. */
+  const AREA_ROLE = { readings: 1 };
 
   const today = $derived(currentDay());
   const dayLabel = (epochDay: number) => fmtDay(epochDay, { day: 'numeric', month: 'short' });
-  /* The weekday said out loud, the same format Today's own dose tile uses
-     (liveTiles.svelte.ts): a block states a day somebody has to recognise
-     as a day of their week, where the rail's captions state a date under a
-     mark and have no room for more. */
-  const dayWithWeekday = (epochDay: number) => fmtDay(epochDay, { weekday: 'long', day: 'numeric', month: 'long' });
+  /* A day in the words line: its weekday too, because a dose day is a day somebody
+     recognises as a day of their week, and short so last and next fit one line at 390. */
+  const doseDay = (epochDay: number) => fmtDay(epochDay, { weekday: 'short', day: 'numeric', month: 'short' });
+  /* How far a day is from today, in words, through `gapTo` (ADR-0067 allows a gap on an
+     area's own screen). Never a grade: "3 days ago", not "3 days late". */
+  const gapWords = (epochDay: number): string => {
+    if (epochDay === today) return m.care_gap_today();
+    if (epochDay === today - 1) return m.care_gap_yesterday();
+    if (epochDay === today + 1) return m.care_gap_tomorrow();
+    return epochDay < today ? m.care_gap_ago({ gap: gapTo(today, epochDay) }) : m.care_gap_in({ gap: gapTo(epochDay, today) });
+  };
+  const doseWhen = (epochDay: number) =>
+    epochDay === today ? m.care_gap_today() : m.care_dose_when({ day: doseDay(epochDay), gap: gapWords(epochDay) });
   /* When a course began, with its year: it can be years back, and a weekday
      says nothing about a day that long ago. */
   const longDay = (epochDay: number) => fmtDay(epochDay, { day: 'numeric', month: 'long', year: 'numeric' });
@@ -104,7 +102,12 @@
   let latestLab = $derived(careQuery.value?.latestLab ?? null);
   let stock = $derived(careQuery.value?.stock ?? []);
   let stockExcludedDoses = $derived(careQuery.value?.stockExcludedDoses ?? 0);
-  let hasTimelineRecord = $derived(latestLab !== null || stock.length > 0 || lanes.some((lane) => lane.lastDoseEpochDay !== null));
+  /* A regimen with nothing to draw (no schedule and no dose in the window) gets no row. */
+  let doseRows = $derived(
+    lanes
+      .map((lane, role) => ({ id: lane.episode.id, drug: lane.episode.drug, days: lane.days, role }))
+      .filter((row, i) => row.days.days.some((day) => day.kind !== null) || lanes[i].nextDoseEpochDay !== null)
+  );
   const runOutFor = (drug: string) => lanes.find((lane) => sameDrug(lane.episode.drug, drug))?.runOut ?? null;
 
   /* The stock editor (Recorded, Opened, window), off Care rather than its
@@ -348,135 +351,43 @@
     void replaceRoute(url, { noScroll: true, keepFocus: true });
   });
 
-  /* The rail's own drawn width, for the caption collision rule
-     (careSpine.ts's `MIN_LABEL_PX`): the rule is a number of pixels and
-     only the screen knows how many the rail has. `.care-lanes` is the
-     coordinate space every mark is placed in, so it is the thing measured;
-     0 until the first measurement, which is the fraction the module falls
-     back to. */
-  let railWidth = $state(0);
-
-  let spine = $derived(
-    careSpine(
-      {
-        labDrawEpochDay: latestLab?.epochDay ?? null,
-        labDrawId: latestLab?.id ?? null,
-        lanes: lanes.map((lane) => ({
-          episodeId: lane.episode.id,
-          drug: lane.episode.drug,
-          lastDoseEpochDay: lane.lastDoseEpochDay,
-          lastDoseId: lane.lastDoseId,
-          nextDoseEpochDay: lane.nextDoseEpochDay,
-          runOutEpochDay: lane.runOut?.actionableEpochDay ?? null
-        }))
-      },
-      today,
-      railWidth
-    )
-  );
-
-  /* A mark's label. The run-out one reads off that lane's own stock row, because the mark's
-     day is the reorder-by day once a lead time is set and the label has to say which day it
-     is naming rather than always reading "Runs out" over an order deadline. */
-  const markLabel = (kind: SpineMarkKind, leadTimeDays: number | null = null): string => {
-    switch (kind) {
-      case 'labDraw':
-        return m.care_mark_lab_draw();
-      case 'lastDose':
-        return m.care_mark_last_dose();
-      case 'today':
-        return m.care_mark_today();
-      case 'nextDose':
-        return m.care_mark_next_dose();
-      case 'runOut':
-        return leadTimeDays !== null ? m.care_mark_reorder_by() : m.care_mark_run_out();
-    }
-  };
-
-  /* Where a mark goes when it is tapped: the surface the reading came from,
-     with episode, date and record identity preserved. Today and runOut have no
-     href: today is where the reader is, and runOut opens its lane's stock
-     editor directly. lastDose opens the recorded dose event itself, nextDose
-     the schedule view that expects it - the comparison is a past-facing
-     adherence read, so the coming slot is context, not a row to land on
-     (journal/doses.ts getComparison) - and labDraw the drawn result.
-
-     A record id travels twice, as `?dose=`/`?lab=` and as the hash: the
-     hash is what scrollToHash consumes once it has scrolled. Labs also
-     consumes its parameter after selecting the result's analyte; unresolved
-     links keep the parameter so their unavailable state remains visible. */
-  const markHref = (mark: SpineMark, episodeId: string | null): string | null => {
-    if (mark.kind === 'today' || mark.kind === 'runOut') return null;
-    const params = new URLSearchParams();
-    params.set('date', String(mark.epochDay));
-    if (episodeId !== null) params.set('episode', episodeId);
-    if (mark.kind === 'nextDose') {
-      params.set('view', 'schedule');
-      return `/care/doses?${params.toString()}`;
-    }
-    if (mark.kind === 'labDraw') {
-      if (mark.recordId) params.set('lab', mark.recordId);
-      return `/care/labs?${params.toString()}${mark.recordId ? `#${mark.recordId}` : ''}`;
-    }
-    if (mark.recordId) params.set('dose', mark.recordId);
-    return `/care/doses?${params.toString()}${mark.recordId ? `#${mark.recordId}` : ''}`;
-  };
-
-  /* A lane's marks say which drug they belong to out loud: the lane's name
-     is a heading no screen reader reaches from a mark inside it, and "Next
-     dose, 21 September" three times over with nothing to tell the three
-     apart is what the one-lane rail was avoiding by drawing only one. */
-  const markAria = (mark: SpineMark, what: string, drug: string | null): string => {
-    const when = dayLabel(mark.epochDay);
-    if (drug === null) {
-      return mark.beyondSpan ? m.care_mark_off_rail_aria({ what, when }) : m.care_mark_aria({ what, when });
-    }
-    return mark.beyondSpan
-      ? m.care_lane_mark_off_rail_aria({ what, when, drug })
-      : m.care_lane_mark_aria({ what, when, drug });
-  };
-
-  /* How tall a set of captions is, in rows: the deepest label row in use
-     plus one, never a reserved row nothing is in. A fixed height left the
-     top of the card empty whenever the marks were spread out, which read as
-     a chart that had failed to draw. */
-  const labelRows = (marks: readonly SpineMark[]) =>
-    Math.max(...marks.map((mark) => mark.labelRow + 1), 1);
-
-  /** A lane's attributes: its stripe, and how many caption rows it is tall.
-      Merged into one `style` rather than written beside `{...roleAttrs()}`,
-      because a spread carrying its own `style` replaces the attribute
-      instead of adding to it - which left every lane at zero rows and its
-      captions hanging over the lane below (caught in the render, not by a
-      test: both attributes were individually correct). */
-  const laneAttrs = (index: number, rows: number) => {
-    const role = roleAttrs(roleAt(activeFlag.roles, index));
-    return { ...role, style: `${role.style ?? ''}; --care-rows: ${rows}` };
-  };
-
-  /** A medication block's own address on this screen, for the jump its
-      lane's name carries. The episode's id rather than its drug: a drug
-      name is free text and a fragment is not. */
+  /** A medication block's own address on this screen. The episode's id rather than its
+      drug: a drug name is free text and a fragment is not. */
   const blockAnchor = (episodeId: string) => `care-med-${episodeId}`;
 
   let regimenSheet: ReturnType<typeof RegimenEditorSheet>;
-
-  /** The lane's name travels down to its block rather than taking the fragment's own jump,
-      which landed the whole way in one frame ("should take you lower smoothly"). The eased
-      scroll is scroll-region.ts's, the same one a linked record lands with; the focus still
-      moves to the block, without a scroll of its own. */
-  function travelToBlock(event: MouseEvent, episodeId: string) {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    document.getElementById(blockAnchor(episodeId))?.focus({ preventScroll: true });
-    scrollToHash(`#${blockAnchor(episodeId)}`);
-  }
 
   /** Where to log this lane's next dose: the same sheet the dose panel on
       Today opens (`/care/doses?add=1`), seeded with the drug whose block the
       button sits in, so a person on three regimens does not land in a picker
       to say what the button already knew. */
   const logHref = (episodeId: string) => `/care/doses?add=1&episode=${encodeURIComponent(episodeId)}`;
+
+  /** The last dose itself, on the dose log. The record id travels twice, as `?dose=` and as
+      the hash, which the dose log's scroll consumes once it has scrolled. */
+  const lastDoseHref = (episodeId: string, epochDay: number, doseId: string | null) => {
+    const params = new URLSearchParams({ date: String(epochDay), episode: episodeId });
+    if (doseId) params.set('dose', doseId);
+    return `/care/doses?${params.toString()}${doseId ? `#${doseId}` : ''}`;
+  };
+  /** The Schedule tab on the first of the days that passed with nothing logged, where each
+      such day is a row that opens the dose editor. */
+  const passedHref = (episodeId: string, epochDay: number) =>
+    `/care/doses?${new URLSearchParams({ view: 'schedule', episode: episodeId, date: String(epochDay) }).toString()}`;
+  /** The days in the grid's window whose slot passed with nothing logged, said as days and
+      never as missed doses. Two are named; from three on they are counted. */
+  const nothingLogged = (days: readonly number[]): string => {
+    const dayMonth = (epochDay: number) => fmtDay(epochDay, { day: 'numeric', month: 'short' });
+    if (days.length === 1) return m.care_nothing_logged_on({ days: dayMonth(days[0]) });
+    if (days.length === 2) {
+      return m.care_nothing_logged_on({ days: m.care_two_days({ first: fmtDay(days[0], { day: 'numeric' }), second: dayMonth(days[1]) }) });
+    }
+    return m.care_nothing_logged_since({ count: m.n_days({ count: days.length }), day: doseDay(days[0]) });
+  };
+  /* The words crossfade in place when a dose changes them. Both halves start together on one
+     duration and one curve, so the old and the new always add up to the whole line and it
+     is never empty for a frame. */
+  const wordsFade = (_node: Element) => fadeOnly(isReducedMotion() ? crossfadeDuration() : 180);
 
   /** The drug and its ester, unless the drug's own name already carries it -
       "Estradiol valerate · valerate" is what naming both unconditionally
@@ -541,159 +452,23 @@
   <ReadGate read={careRead} variant="block" count={1}>
     {#snippet empty()}{/snippet}
     {#snippet rows()}
-  {#if spine && hasTimelineRecord}
+  {#if doseRows.length > 0}
     <div transition:disclose={{ skip: !!navigating.to }}>
-    <ChartCard level={2} heading={m.care_rail_heading()} kind="care-spine" role={roleAt(activeFlag.roles, AREA_ROLE.rail)}>
-      <div class="care-rail" data-care-rail>
-        <!-- Today and the draw head the rail, once, and their guides run
-             down through every lane below. Two reasons for the split. They
-             are shared facts - today is where the reader is and a draw is
-             one event in one bloodstream - so drawing them per lane would
-             say them three times. And it is what gives each lane its whole
-             width back for its own captions: "Next dose" is no longer
-             pushed onto a second row to get out of "Today"'s way, which is
-             what the one-lane rail spent a row on. -->
-        <div class="care-head" style="--care-rows: {labelRows(spine.shared)}">
-          {#each spine.shared as mark (mark.kind)}
-            {@const what = markLabel(mark.kind)}
-            {@const href = markHref(mark, null)}
-            <div class="care-at" style={`--care-at: ${mark.position}; --care-row: ${mark.labelRow}`}>
-              <div class="care-at-inner" class:is-beyond={mark.beyondSpan} style={`--care-settle: ${Math.abs(mark.position - 0.5).toFixed(3)}`}>
-                {#if href}
-                  <a
-                    class="care-mark"
-                    data-care-mark={mark.kind}
-                    {href}
-                    aria-label={markAria(mark, what, null)}
-                  >
-                    <span class="care-what">{what}</span>
-                    <span class="care-when">{dayLabel(mark.epochDay)}</span>
-                  </a>
-                {:else}
-                  <!-- Today is where the reader is rather than somewhere to
-                       go, so it is text and not a link that leads nowhere. -->
-                  <span class="care-mark" data-care-mark={mark.kind}>
-                    <span class="care-what">{what}</span>
-                    <span class="care-when">{dayLabel(mark.epochDay)}</span>
-                  </span>
-                {/if}
-              </div>
-            </div>
-          {/each}
-        </div>
-
-        <div class="care-lanes" bind:clientWidth={railWidth}>
-          {#each spine.shared as mark (mark.kind)}
-            <span
-              class="care-guide"
-              class:is-today={mark.kind === 'today'}
-              class:is-beyond={mark.beyondSpan}
-              style={`--care-at: ${mark.position}`}
-              aria-hidden="true"
-            ></span>
-          {/each}
-          {#if spine.lanes.length === 0}
-            <!-- A journal with a draw or a stock count but no regimen
-                 running: the two guides have nothing to cross, and a pair of
-                 bare verticals is not a rail. One line in the rail's own
-                 colour gives them something to land on, and the captions
-                 above it still say what the days are - which is the whole of
-                 what this journal has to draw. -->
-            <div class="care-lane care-lane-bare" style="--care-rows: 0">
-              <div class="care-lane-track">
-                <span class="care-line care-line-back" aria-hidden="true"></span>
-                <span class="care-line care-line-on" aria-hidden="true"></span>
-              </div>
-            </div>
-          {/if}
-          {#each spine.lanes as lane, index (lane.episodeId)}
-            {@const leadTimeDays = lanes.find((l) => l.episode.id === lane.episodeId)?.runOut?.entry.leadTimeDays ?? null}
-            <div class="care-lane" data-care-lane={lane.drug} class:is-source-lane={sourceLane !== null && lane.episodeId === sourceLane} {...laneAttrs(index, labelRows(lane.marks))}>
-              <!-- The name labels its own line from the left, above it rather than beside
-                   it: a name column would take around a hundred of the three hundred and
-                   thirty pixels a 390px screen leaves for the rail, and careSpine's
-                   collision rule is sized against the full width (careSpine.ts:62-86).
-
-                   And it is the way down to that medication's own rows: a lane says which
-                   drug it draws and the block below says what that drug is and offers Log a
-                   dose, with the whole rail in between. Sized to the name rather than to
-                   the lane, so the press is a control's press and not a full-width row's. -->
-              <a class="care-lane-name" href={`#${blockAnchor(lane.episodeId)}`} data-care-lane-jump={lane.drug} onclick={(event) => travelToBlock(event, lane.episodeId)}>
-                <span class="care-lane-drug">{lane.drug}</span>
-                <Icon name="chevronDown" size={18} cls="care-lane-go" />
-              </a>
-              <div class="care-lane-track">
-                <span class="care-line care-line-back" aria-hidden="true"></span>
-                <span class="care-line care-line-on" aria-hidden="true"></span>
-                <!-- Two elements per mark, and the split is load-bearing.
-                     Placement along the rail is a transform on the outer
-                     box, so a dose logged now moves its marks to their new
-                     days rather than repainting them there; the
-                     inner box carries the settle and the press, and
-                     press.css holds the app's press at zero specificity
-                     through :where(), so a transform of its own on the link
-                     would outrank :active and make every mark unpressable. -->
-                {#each lane.marks as mark (mark.kind)}
-                  {@const what = markLabel(mark.kind, leadTimeDays)}
-                  {@const href = markHref(mark, lane.episodeId)}
-                  <div class="care-at" style={`--care-at: ${mark.position}; --care-row: ${mark.labelRow}`}>
-                    <div
-                      class="care-at-inner"
-                      class:is-beyond={mark.beyondSpan}
-                      style={`--care-settle: ${Math.abs(mark.position - 0.5).toFixed(3)}`}
-                    >
-                      <span class="care-tick" aria-hidden="true"></span>
-                      {#if mark.kind === 'runOut'}
-                        <!-- Opens the same sheet this lane's own stock line
-                             does (ADR-0084): the mark and the line are one
-                             fact in two grammars, so they open the one
-                             editor between them. -->
-                        <button
-                          type="button"
-                          class="care-mark care-mark-btn"
-                          data-care-mark={mark.kind}
-                          aria-label={markAria(mark, what, lane.drug)}
-                          onclick={() => openStockLine(lane.drug)}
-                        >
-                          <span class="care-what">{what}</span>
-                          <span class="care-when">{dayLabel(mark.epochDay)}</span>
-                        </button>
-                      {:else if href}
-                        <!-- The lane is remembered for the return trip the
-                             header's history-back makes, so coming back
-                             names the lane the reader was sent from. -->
-                        <a
-                          class="care-mark"
-                          data-care-mark={mark.kind}
-                          {href}
-                          aria-label={markAria(mark, what, lane.drug)}
-                          onclick={() => rememberSourceLane(lane.episodeId)}
-                        >
-                          <span class="care-what">{what}</span>
-                          <span class="care-when">{dayLabel(mark.epochDay)}</span>
-                        </a>
-                      {/if}
-                    </div>
-                  </div>
-                {/each}
-              </div>
-            </div>
-          {/each}
-        </div>
-      </div>
-    </ChartCard>
+      <DoseDaysGrid rows={doseRows} {today} />
     </div>
   {/if}
 
-  <!-- Show running regimens even when careSpine has no dated records. Wait for
-       all rail reads before drawing the blocks so they do not displace the skeleton. -->
+  <!-- Show running regimens even when the grid has no row for them. Wait for
+       all of Care's reads before drawing the blocks so they do not displace the skeleton. -->
     {#each lanes as lane (lane.episode.id)}
       {@const route = blockRoute(lane.episode)}
-      <!-- `tabindex="-1"` so the jump from the lane's own name moves the
-           focus here and not only the scroll: a fragment lands on a
-           focusable target or on nothing at all. -->
+      <!-- `tabindex="-1"` so a fragment naming this block lands focus here and not
+           only the scroll: a fragment lands on a focusable target or on nothing.
+           The block a dose or schedule link was followed from is highlighted on the
+           way back. -->
       <div
         class="care-regimen-block"
+        class:is-source-lane={sourceLane !== null && lane.episode.id === sourceLane}
         id={blockAnchor(lane.episode.id)}
         tabindex="-1"
         data-care-regimen-block={lane.episode.drug}
@@ -716,18 +491,42 @@
           </span>
           <Icon name="chevronRight" size={22} cls="care-regimen-go" />
         </button>
-        <!-- The two days the lane above draws, said in words with their
-             weekday: the rail states where they fall against each other and
-             this states which days they are. -->
+        <!-- The two days, in words: the grid above shows where they fall and this says
+             which days they are. Each one is the way to its record: the last dose opens
+             that dose, the next one logs it. The words crossfade in fixed boxes, so a dose
+             logged while Care is open moves nothing below. -->
         {#if lane.lastDoseEpochDay !== null || lane.nextDoseEpochDay !== null}
+          {@const lastWhen = lane.lastDoseEpochDay === null ? null : doseWhen(lane.lastDoseEpochDay)}
+          {@const nextWhen = lane.nextDoseEpochDay === null ? null : doseWhen(lane.nextDoseEpochDay)}
           <p class="care-regimen-days" data-care-regimen-days>
-            {#if lane.lastDoseEpochDay !== null}
-              <span>{m.care_last_dose({ when: dayWithWeekday(lane.lastDoseEpochDay) })}</span>
+            {#if lane.lastDoseEpochDay !== null && lastWhen !== null}
+              <a
+                class="care-day"
+                data-care-last-dose
+                href={lastDoseHref(lane.episode.id, lane.lastDoseEpochDay, lane.lastDoseId)}
+                onclick={() => rememberSourceLane(lane.episode.id)}
+              >
+                <span class="care-day-what">{m.care_mark_last_dose()}</span>
+                <span class="care-day-when">{#key lastWhen}<span transition:wordsFade>{lastWhen}</span>{/key}</span>
+              </a>
             {/if}
-            {#if lane.nextDoseEpochDay !== null}
-              <span>{m.care_next_dose({ when: dayWithWeekday(lane.nextDoseEpochDay) })}</span>
+            {#if nextWhen !== null}
+              <a class="care-day" data-care-next-dose href={logHref(lane.episode.id)} onclick={() => rememberSourceLane(lane.episode.id)}>
+                <span class="care-day-what">{m.care_mark_next_dose()}</span>
+                <span class="care-day-when">{#key nextWhen}<span transition:wordsFade>{nextWhen}</span>{/key}</span>
+              </a>
             {/if}
           </p>
+        {/if}
+        {#if lane.days.passedDays.length > 0}
+          <div transition:collapse>
+            <a
+              class="care-regimen-nothing"
+              data-care-nothing-logged
+              href={passedHref(lane.episode.id, lane.days.passedDays[0])}
+              onclick={() => rememberSourceLane(lane.episode.id)}
+            >{nothingLogged(lane.days.passedDays)}</a>
+          </div>
         {/if}
         <!-- The whole of /settings/exposure's one useful row, (ADR-0084): a fact with its
              unit and window, no comparison, no picker. -->
@@ -756,7 +555,8 @@
             onclick={() => openStockLine(lane.episode.drug)}
           >
             <span class="care-regimen-stock-text">
-              {stockRemainingLabel(lane.runOut.projection.remaining, lane.runOut.entry.unit)} · {runOutReading.text}
+              {stockRemainingLabel(lane.runOut.projection.remaining, lane.runOut.entry.unit)} · {runOutReading.text}{#if lane.runOut.actionableEpochDay !== lane.runOut.projection.runOutEpochDay}
+                · {m.care_mark_reorder_by()} {dayLabel(lane.runOut.actionableEpochDay)}{/if}
             </span>
             <Icon name="chevronRight" size={20} cls="care-regimen-go" />
           </button>
@@ -780,12 +580,12 @@
       icon="flask"
       title={m.lab_results()}
       subtitle={latestLab &&
-        m.care_row_labs({
+        `${m.care_row_labs({
           analyte: latestLab.analyte,
           value: String(latestLab.value),
           unit: latestLab.unit,
           when: dayLabel(latestLab.epochDay)
-        })}
+        })} · ${gapWords(latestLab.epochDay)}`}
       href="/care/labs"
     />
     {#if unlanedStock.length > 0}
@@ -1136,16 +936,49 @@
     color: var(--text-2);
   }
 
-  /* The two days, one per line: a weekday and a date is most of a line's
-     width at 390px, and two of them on one line wrap into each other. */
+  /* Last dose and next dose on one line, pinned to its two ends; on a phone the pair
+     wraps, last above next. */
   .care-regimen-days {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--space-4);
     margin: 0;
-    padding: var(--space-2) 0;
+    padding: var(--space-1) 0;
     font-size: var(--text-sm);
     border-top: 1px solid var(--hairline);
+  }
+  .care-day {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    min-height: var(--touch-target);
+    color: inherit;
+    text-decoration: none;
+  }
+  .care-day-what {
+    color: var(--text-2);
+  }
+  /* Old and new words share one grid cell while they crossfade. */
+  .care-day-when {
+    display: inline-grid;
+    font-weight: var(--weight-medium);
+  }
+  .care-day-when > :global(span) {
+    grid-area: 1 / 1;
+  }
+  .care-regimen-nothing {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch-target);
+    font-size: var(--text-sm);
+    color: var(--text-2);
+    text-decoration: none;
+  }
+  /* The block a dose or schedule link was followed from, on the way back. */
+  .care-regimen-block.is-source-lane {
+    background: var(--surface-2);
+    border-radius: var(--r-block);
   }
 
   /* The dose total (ADR-0084's "a fact with its unit and window, no
@@ -1191,299 +1024,6 @@
   .care-regimen-log {
     margin-top: var(--space-3);
     text-decoration: none;
-  }
-
-  /* The runOut mark, a button now rather than a link (ADR-0084) - reset to
-     the plain `.care-mark` it already was everywhere but the box model a
-     button starts with. */
-  .care-mark-btn {
-    border: 0;
-    background: none;
-    cursor: pointer;
-  }
-
-  .care-rail {
-    /* One caption is a label over a date; one lane is its name, its line and however many
-       caption rows its own marks need. --care-stem is how far the first caption row hangs
-       below its line, which is also how long the stem from the line down to it is.
-
-       A caption row is the product's touch target, not the height of the two lines of type
-       in it. The row's height and the caption's target are one number on purpose - a taller
-       target inside a shorter row is a caption whose invisible half lies over the caption
-       in the row below, and captions land in two rows precisely when they are too close in
-       x to share one. */
-    --care-label-h: var(--touch-target);
-    /* Half what it was, because the caption row above pays the other half:
-       a caption is centred in its 48px row, so 8px of the row is air over
-       the words, and a 16px stem on top of that put the captions further
-       from their own line than they were before the row grew. */
-    --care-stem: var(--space-2);
-    display: flex;
-    flex-direction: column;
-    /* A rail otherwise starts against the card's heading, which reads as the
-       heading underlined. */
-    padding-top: var(--space-2);
-  }
-
-  /* The shared captions, and the lanes, share one horizontal coordinate
-     space: a guide drawn at 0.5 of the lanes has to land under the caption
-     drawn at 0.5 of the head. Both are inset by the same margin so a caption
-     centred on a mark at either end overflows into the rail's own margin
-     instead of out of the card. */
-  .care-head,
-  .care-lanes {
-    position: relative;
-    margin-inline: var(--space-6);
-  }
-  .care-head {
-    height: calc(var(--care-rows) * var(--care-label-h));
-  }
-  .care-lanes {
-    display: flex;
-    flex-direction: column;
-    /* The lane's own name is a 48px row now and carries the air between one
-       lane's captions and the next lane's heading, so the gap between lanes
-       is a separation rather than that air. */
-    gap: var(--space-2);
-  }
-
-  /* Today and the draw, down the whole rail: 1px in --text-2, which is what
-     a guide is - never a lane's own colour, since a
-     guide belongs to no drug. Today is solid and the draw is dashed: the two
-     are told apart by their captions above, and the dash says the draw is a
-     thing that happened where today is simply where the reader is. */
-  .care-guide {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: calc(var(--care-at) * 100%);
-    width: 1px;
-    background: repeating-linear-gradient(to bottom, var(--text-2) 0 3px, transparent 3px 6px);
-  }
-  .care-guide.is-today {
-    background: var(--text-2);
-  }
-  /* A day the rail could not reach, drawn at the end it was pulled in to.
-     The caption still says the real date; the sparser dash is what says the
-     guide is not where the day is. */
-  .care-guide.is-beyond {
-    background: repeating-linear-gradient(to bottom, var(--text-2) 0 2px, transparent 2px 8px);
-  }
-
-  .care-lane {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-  /* Highlight the linked dose or lab lane with rounded surface-2 at
-     arrival. It identifies the target as it comes into view. */
-  .care-lane.is-source-lane {
-    background: var(--surface-2);
-    border-radius: var(--r-block);
-  }
-  /* The drug the line belongs to, in its own stripe: the lane's colour and
-     its name say the same thing, so neither is carrying it alone - two lanes
-     wrap onto one stripe on a flag with fewer stripes than the person has
-     regimens (roles.ts), and the names still tell them apart.
-
-     It is also the way down to that drug's block, so it is a link the size
-     of a control: the name, the chevron and the 48px the two stand in, and
-     no more - a link the width of the lane would scale the whole rail on a
-     press. */
-  .care-lane-name {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    align-self: flex-start;
-    max-width: 100%;
-    min-height: var(--touch-target);
-    color: var(--role-ink);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    text-decoration: none;
-  }
-  .care-lane-drug {
-    /* A long drug name truncates rather than pushing the rail's own width
-       around. */
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* The chevron points down because the block it opens is further down this
-     same screen, not another one (the More hub's rows point right). */
-  .care-lane-name :global(.care-lane-go) {
-    flex: 0 0 auto;
-    color: var(--text-2);
-  }
-
-  .care-lane-track {
-    position: relative;
-    height: calc(var(--care-stem) + var(--care-rows) * var(--care-label-h));
-  }
-  /* The lane-less case: the line alone, with no name over it and no
-     captions under it, so the guides have a rail to cross. */
-  .care-lane-bare .care-lane-track {
-    height: var(--care-stem);
-  }
-
-  .care-line {
-    position: absolute;
-    top: 0;
-    height: 2px;
-    /* Square ends: a series is 2px with square caps. */
-    transform: translateY(0);
-  }
-  /* Two lines, not one: the rail is read out from today in both directions,
-     so it is drawn that way. The back line is the lane's full width in the
-     role's own tint; the front line grows out from the middle over
-     --dur-authored, which is the duration the area chart's first draw
-     settled on for the same kind of moment (motion/reveal.ts). Reduced
-     motion needs no branch here: base.css clamps every --dur-* token to
-     1ms, so the growth lands instantly and the rail is simply there. */
-  .care-line-back {
-    left: 0;
-    right: 0;
-    background: color-mix(in oklab, var(--role-mark) 22%, transparent);
-  }
-  /* Grown by transform rather than by animating left and right.
-     materials.css caps the motion palette at transform and opacity plus
-     three named materials, and a 700ms animation on two inset properties is
-     700ms of relayout on the mid-range Android WebView that cap exists for.
-     scaleX off a centred origin is the same movement and composites. */
-  .care-line-on {
-    left: 0;
-    right: 0;
-    background: var(--role-mark);
-    transform: scaleX(0);
-    transform-origin: 50% 50%;
-    animation: care-line-grow var(--dur-authored) var(--ease-out) forwards;
-  }
-  @keyframes care-line-grow {
-    to {
-      transform: scaleX(1);
-    }
-  }
-
-  /* The outer box is the whole track's width and is translated by a
-     fraction of itself, which is a fraction of the track: placement is a
-     transform, so a mark whose day changes travels to it instead
-     of being repainted there. Percentages in translateX resolve against the
-     element's own width, which is what makes that work without the track's
-     width in pixels. */
-  .care-at {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    transform: translateX(calc(var(--care-at) * 100%));
-    transition: transform var(--dur-med) var(--ease-out);
-    pointer-events: none;
-    /* A deep row's stem reaches back past every row between it and the line, so a shallow
-       neighbour close in x - a day or two apart is well inside a caption's width - sits
-       behind that stem unless shallower always wins. Here rather than on the caption
-       inside, and that is the whole point: the transform above makes each mark its own
-       stacking context, so a z-index within one never compares against another's and the
-       marks paint in document order instead - which put the next dose's stem straight
-       through the last dose's date. */
-    z-index: calc(10 - var(--care-row));
-  }
-  /* The inner box is what is centred on the mark, and what presses. */
-  .care-at-inner {
-    position: absolute;
-    left: 0;
-    /* How far this caption hangs from whatever it belongs to: the top of the
-       head for a shared one, its own lane's line for a lane's. */
-    --care-drop: calc(var(--care-row) * var(--care-label-h));
-    top: var(--care-drop);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    pointer-events: auto;
-    /* The caption is around 48px wide and the tick is 2px, so the target is
-       the caption's own box: it stays at the floor whatever the tick looks
-       like. */
-    min-width: var(--touch-target);
-    /* Settles as the line reaches it: a mark a third of the way out waits a
-       third of the growth. The delay is a multiple of a duration token
-       rather than a literal, so reduced motion collapses it along with
-       everything else - base.css clamps every --dur-* to 1ms.
-
-       `both` rather than `forwards`, so the delay is spent on the first
-       keyframe and not on this rule. With `forwards` a waiting caption had
-       no transform at all, so it sat uncentred until its delay ran out and
-       then jumped half its own width (26-30px) on the frame it began to
-       fade in. */
-    opacity: 0;
-    animation: care-mark-settle var(--dur-med) var(--ease-out) both;
-    animation-delay: calc(var(--care-settle) * var(--dur-authored));
-  }
-  @keyframes care-mark-settle {
-    from {
-      opacity: 0;
-      transform: translateX(-50%) translateY(4px);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-  }
-  /* A lane's captions hang below its line by the stem's length; the head's
-     hang from the top of the card and have no stem at all. */
-  .care-lane-track .care-at-inner {
-    --care-drop: calc(var(--care-stem) + var(--care-row) * var(--care-label-h));
-  }
-
-  .care-mark {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    line-height: 1.2;
-    /* The whole row, so the target is the 48px the row already spends and
-       the two lines of type sit in the middle of it. */
-    min-height: var(--touch-target);
-    min-width: 100%;
-    text-decoration: none;
-    color: inherit;
-    /* Backed by the card itself, so a deeper mark's stem reaching past this
-       one (z-index above) ends at this box rather than showing through the
-       gaps between letters. */
-    background: var(--surface);
-  }
-
-  /* The stem: a caption reaches back to its own lane's line rather than
-     floating beside it, so a crowded pair still reads as two marks on one
-     lane. */
-  .care-tick {
-    position: absolute;
-    top: calc(-1 * var(--care-drop));
-    width: 2px;
-    height: var(--care-drop);
-    background: var(--role-mark);
-  }
-
-  .care-what {
-    font-size: var(--text-xs);
-    color: var(--text-2);
-    white-space: nowrap;
-  }
-  .care-when {
-    font-size: var(--text-sm);
-    font-weight: var(--weight-bold);
-    color: var(--role-ink);
-    white-space: nowrap;
-  }
-  /* The shared captions belong to no lane, so they are written in the
-     screen's own ink rather than in a drug's colour - the same rule their
-     guides follow. */
-  .care-head .care-when {
-    color: var(--text);
-  }
-  /* A day the rail could not reach keeps its stem dotted, the way its guide
-     is dashed. */
-  .care-at-inner.is-beyond .care-tick {
-    background: repeating-linear-gradient(to bottom, var(--role-mark) 0 2px, transparent 2px 4px);
   }
 
   /* The warn signal on the stock sheet's list, the same disc every other
