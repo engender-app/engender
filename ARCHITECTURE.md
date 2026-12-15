@@ -1,6 +1,6 @@
 # How engender is built
 
-This guide is the entry point to the engender codebase. It covers what the app is, what it is built with, how the code is arranged, how data moves through it and how that data is protected. It stays at the level of design, so it only changes when the design does. For the detail behind any part, follow the links into the code, the [architecture decision records](docs/adr/README.md) (cited here as `ADR-NNNN`) and the tests, which are the sources of truth.
+This guide is the entry point to the engender codebase. It stays at the level of design, so it only changes when the design does. For the detail behind any part, follow the links into the code, the [architecture decision records](docs/adr/README.md) (cited here as `ADR-NNNN`) and the tests, which are the sources of truth.
 
 ## Contents
 
@@ -38,7 +38,7 @@ engender is a private journal for a gender transition. One SvelteKit codebase bu
 - **The web app**, a progressive web app (PWA). nginx serves it as static files, a service worker caches it for offline use, and the journal lives in the browser's origin-private file system (OPFS).
 - **The Android app**. The same bundle runs inside a Capacitor shell (`dev.engender.app`). The journal lives in app-private storage, and Android Keystore protects the keys.
 
-There are no accounts and no server that holds journal data. The journal is encrypted on the device and leaves it only as a file the person makes: an export, a backup, a share or a print (ADR-0100). The web origin serves static files only, and the page's Content Security Policy (`connect-src 'self'`) stops the app from contacting anything else. The Android app declares no `INTERNET` permission at all.
+There are no accounts and no server that holds journal data. The journal is encrypted on the device and leaves it only as a file the person makes (ADR-0100). Only the `.gnd` backup archive is encrypted; readable exports, structure files, shared photos and prints are plaintext by design, and the person chooses where they go. The web origin serves static files and accepts one empty page-load count (see [Errors and telemetry](#93-errors-and-telemetry)). The page's Content Security Policy (`connect-src 'self'`) stops the app from contacting anything else. The Android app declares no `INTERNET` permission at all.
 
 ```mermaid
 flowchart LR
@@ -65,7 +65,7 @@ The two platforms differ only below the UI:
 | Unlock options | Passphrase, PIN, biometric (WebAuthn PRF), device-bound | Passphrase, PIN, device lock or biometric prompt, unlocked |
 | Offline and updates | Service worker, one cache per release (ADR-0021); a new release waits until the journal is idle | Everything is in the APK; updates come through the app store |
 | Background work | None; scheduled backups run only while the app is open | Reminders, scheduled backups, home-screen widget |
-| Minimum runtime | A secure context with OPFS | Android 8 (API 26) with WebView 104 or later (ADR-0023) |
+| Minimum runtime | A secure context with OPFS | A minimum WebView version, not an API level (ADR-0023) |
 
 ## 2. Terms
 
@@ -77,7 +77,7 @@ The two platforms differ only below the UI:
 | Data key | The random 32-byte key that encrypts the database and every file. |
 | Wrap | The data key encrypted under a key derived from a secret (passphrase, PIN, biometric, device key or recovery key). Changing a secret rewrites the wrap, never the data. |
 | Access mode | How this installation opens its journal: `passphrase`, `pin`, `biometric`, `device-bound` or `unlocked`. |
-| Gate | A full-screen step drawn instead of the journal: setup, unlock, key recovery, or "this journal is newer than the app". |
+| Gate | A full-screen step drawn instead of the journal, such as setup, unlock, the Android key prompt, key recovery, or "this journal is newer than the app". |
 | Door | One of the four top-level tabs: Today, Journal, Look back and Transition. |
 | Archive | An encrypted `.gnd` backup file. It has its own password and does not depend on the data key. |
 | Travelling identity | The `uuid` (rows the person made) or `key` (built-in rows) that identifies a row across devices and archives. The SQLite rowid stays local. |
@@ -96,7 +96,7 @@ Exact versions are in [package-lock.json](package-lock.json), [android/variables
 | Language and build | TypeScript (strict), Vite | `svelte-check --fail-on-warnings` treats Svelte warnings as errors |
 | Native shell | Capacitor 8 | Android shell and JS-to-Java bridge. `@capacitor/app` is the only official plugin; the rest are local Java plugins |
 | Web database | SQLite3MultipleCiphers (`@evolu/sqlite-wasm`) | Encrypted SQLite in WebAssembly. The WASM is rebuilt from source by [wasm/build.sh](wasm/build.sh) |
-| Android database | SQLCipher for Android | Encrypted SQLite with FTS5 and window functions (ADR-0020) |
+| Android database | SQLCipher for Android | Encrypted SQLite with FTS5 (ADR-0020) |
 | Encryption | WebCrypto AES-256-GCM; Argon2id (`hash-wasm` on the web, Bouncy Castle on Android) | File and archive encryption; key derivation from secrets |
 | Translation | Paraglide JS, i18next JSON catalogues, Hosted Weblate | Compiled message catalogues per language |
 | Charts | `d3-scale`, `d3-shape` | Scales and path maths only; Svelte draws the SVG |
@@ -104,7 +104,7 @@ Exact versions are in [package-lock.json](package-lock.json), [android/variables
 | Import | `fflate` | Zip reading for Daylio backups |
 | Tests | Vitest, `playwright-core` with Chromium, Android instrumentation | See [Testing](#12-testing) |
 | Hosting | nginx, pinned by image digest | Production config in [deploy/nginx/](deploy/nginx) |
-| Toolchain | Node.js 24, JDK 21, Android SDK (min 26, target 36) | See the [README](README.md) |
+| Toolchain | Node.js, JDK, Android SDK | Versions and setup in the [README](README.md) |
 
 Two policies apply to every dependency. The app is GPL-3.0-only and F-Droid rebuilds it, so [scripts/check-licences.mjs](scripts/check-licences.mjs) keeps the npm graph to a licence allowlist. [scripts/check-android-dependencies.mjs](scripts/check-android-dependencies.mjs) keeps Firebase, Play Services, analytics and other proprietary SDKs out of the Android build.
 
@@ -121,7 +121,7 @@ Two policies apply to every dependency. The app is GPL-3.0-only and F-Droid rebu
 ├── static/                fonts, icons, manifests
 ├── android/               Capacitor project; Java sources under app/src/main/java/dev/engender/app/
 ├── wasm/                  build script and patches for the SQLite WebAssembly build
-├── tests/                 test tiers other than the unit tests, guards and tools
+├── tests/                 every test tier except the unit tests beside their modules
 ├── scripts/               build, check and release scripts (.mjs)
 ├── deploy/                nginx config, self-host Dockerfile, hosting docs
 ├── fixtures/released/     archives and databases from every released version
@@ -135,7 +135,7 @@ File-name conventions:
 
 - `*.svelte.ts` modules use runes. Plain `*.ts` modules do not, so the Node test tier can import them.
 - `*.test.ts` sits beside the module it tests.
-- `*-bridge.ts` is the JavaScript side of one native plugin.
+- `*-bridge.ts` is usually the JavaScript side of one native plugin; [plugin-registry.ts](src/lib/native/plugin-registry.ts) names each plugin's owner.
 
 ## 5. Code structure
 
@@ -149,9 +149,9 @@ File-name conventions:
 | [navigation/](src/lib/navigation) | Route policy, screen transitions, Back behaviour, tab mapping |
 | [motion/](src/lib/motion), [theme/](src/lib/theme), [styles/](src/lib/styles) | Motion primitives and tokens; palettes and flag roles; global stylesheets |
 | [native/](src/lib/native), [pwa/](src/lib/pwa) | Android plugin registry and sync; service-worker registration and updates |
-| Other folders | One concern each: [audio/](src/lib/audio), [charts/](src/lib/charts), [disguise/](src/lib/disguise), [i18n/](src/lib/i18n), [reminders/](src/lib/reminders), [onboarding/](src/lib/onboarding), [print/](src/lib/print) and so on |
+| Other folders | One concern each, named by the folder: `a11y`, `audio`, `charts`, `disguise`, `document`, `i18n`, `media`, `onboarding`, `permissions`, `print`, `reminders`, `unprompted`, `whatChanged` and a few more |
 
-Dependencies point one way, from screens down to storage:
+Dependencies mostly point one way, from screens down to storage:
 
 ```mermaid
 flowchart TD
@@ -169,7 +169,8 @@ flowchart TD
   V --> P[paraglide messages]
 ```
 
-- **`src/lib` never imports from `routes`.**
+- **`src/lib` does not import from `routes`**, with one exception: [navigation/RetainedDoor.svelte](src/lib/navigation/RetainedDoor.svelte) mounts the four door pages so they stay alive between visits.
+- **The model does not reach up into the UI**, apart from a few draft and scheduler modules in `data/` that use `stores/`.
 - **The core of the model is plain TypeScript.** [data/journal](src/lib/data/journal), [data/sqlite](src/lib/data/sqlite), [data/live/writes.ts](src/lib/data/live/writes.ts) and [crypto/](src/lib/crypto) use no runes and no translated strings (ADR-0017). That is what lets the Node tier run them against real SQLite. Wording enters only through [data/vocabulary/](src/lib/data/vocabulary): the database stores keys, and the vocabulary turns them into words.
 - **Platform code sits behind interfaces.** Database drivers implement `SqliteDriver` ([data/sqlite/driver.ts](src/lib/data/sqlite/driver.ts)), and policy modules take their dependencies as arguments from [+layout.svelte](src/routes/+layout.svelte) or [stores/boot.svelte.ts](src/lib/stores/boot.svelte.ts), so tests can pass fakes.
 
@@ -230,7 +231,7 @@ The rules:
 
 ### 7.2 Tables by area
 
-[schema.ts](src/lib/data/sqlite/schema.ts) groups tables under headed sections, and every table carries a comment explaining its columns and the links it does not enforce. The table below shows the main ones; the schema is the full list.
+[schema.ts](src/lib/data/sqlite/schema.ts) groups the baseline's tables under headed sections, and every table carries a comment explaining its columns and the links it does not enforce. Later tables (`progress_photo`, `provider`, `deletion` and others) come from migrations. The full list is generated into [tableNames.ts](src/lib/data/sqlite/tableNames.ts) by `npm run features:tables`. The table below shows the main ones.
 
 | Area | Main tables |
 |---|---|
@@ -286,10 +287,11 @@ stateDiagram-v2
   needs_authentication --> booting: key obtained
   booting --> ready: journal opened
   booting --> schema_too_new: journal newer than the app
+  booting --> legacy_refused: journal from before encryption
   booting --> error
 ```
 
-Boot first surveys storage without opening SQLite or creating a key, so it never mints a new journal over one that already exists. Once a gate yields the key, [data/sqlite/boot.ts](src/lib/data/sqlite/boot.ts) runs a fixed order: apply boot preferences, open and migrate the database, load the reference data, report `ready`. Housekeeping (purging old trash, sweeping orphaned media files, logging scheduled doses) runs afterwards on idle, off the critical path.
+The code spells the states with hyphens (`needs-setup`). Boot first surveys storage without opening SQLite or creating a key, so it never mints a new journal over one that already exists. Once a gate yields the key, [data/sqlite/boot.ts](src/lib/data/sqlite/boot.ts) runs a fixed order: apply boot preferences, open and migrate the database, load the reference data, report `ready`. Housekeeping (purging old trash, sweeping orphaned media files, logging scheduled doses) runs afterwards on idle, off the critical path.
 
 [+layout.svelte](src/routes/+layout.svelte) is the composition root. It starts boot and draws exactly one thing: one of the gates or the current route.
 
@@ -306,9 +308,9 @@ flowchart LR
   T -->|a version moved| Q
 ```
 
-- **Every operation is declared.** [live/writes.ts](src/lib/data/live/writes.ts) marks every journal operation as a read or a write and names the tables it touches. The compiler checks the list against the `Journal` interface, and [writes.sql.test.ts](src/lib/data/live/writes.sql.test.ts) checks the declarations against the SQL each operation actually runs in its fixtures.
-- **Writes bump versions.** A successful write bumps a version for each table it declares ([tableVersions.svelte.ts](src/lib/data/live/tableVersions.svelte.ts)). A write that changed nothing can say so and skip the bump.
-- **Reads re-run only on their own tables.** `liveQuery` records which operations it called and re-runs only when one of their tables moves. Saving a lab result does not re-run the entry list.
+- **Every operation is declared.** [live/writes.ts](src/lib/data/live/writes.ts) marks every journal operation as a read or a write and names the table groups it touches (logical names such as `lab` or `dimension`, each covering one or more SQL tables). The compiler checks the list against the `Journal` interface, and [writes.sql.test.ts](src/lib/data/live/writes.sql.test.ts) checks the declarations against the SQL each operation actually runs in its fixtures.
+- **Writes bump versions.** A successful write bumps a version for each table group it declares ([tableVersions.svelte.ts](src/lib/data/live/tableVersions.svelte.ts)). A write that changed nothing can say so and skip the bump.
+- **Reads re-run only on their own tables.** `liveQuery` records which operations it called and re-runs only when one of their table groups moves. Saving a lab result does not re-run the entry list.
 - **A failed refresh keeps the last result** on screen and marks the read as failed ([live/readState.ts](src/lib/data/live/readState.ts)).
 - **Reference data is mirrored.** Scales, tags and the rest of the bounded vocabulary are kept in memory and re-read after any write that touches them (ADR-0004).
 
@@ -390,7 +392,7 @@ flowchart TD
   A --> C[commit]
 ```
 
-**Replace** swaps the journal's content for the archive's and keeps device-local settings. **Merge** matches rows by travelling identity and keeps whichever copy, or deletion, was written last (ADR-0098). Device clocks decide, so a device with a fast clock can win an edit it should have lost.
+**Replace** swaps the journal's content for the archive's and keeps device-local settings. **Merge** matches rows by travelling identity and keeps whichever copy, or deletion, was written last (ADR-0098). That works because every row carries `updated_at`, and deleting a row leaves a marker in the `deletion` table, written by an `AFTER DELETE` trigger, which travels in the archive. Device clocks decide, so a device with a fast clock can win an edit it should have lost.
 
 Backups can also happen without the person doing anything. Android writes scheduled backups to a folder the person picked, deriving the archive key in native code (ADR-0042). The web app does the same while it is open, in browsers that allow writing to a folder, and can merge the newest backup another device left in that folder (ADR-0099).
 
@@ -426,11 +428,11 @@ The app protects journal content, the fact that a person uses it at all, the dat
 | Who | Design answer |
 |---|---|
 | Someone looking at the screen | Gates show no journal data; notifications hide their text by default; disguise renames the app |
-| Someone holding the unlocked phone | Lock timing, PIN throttling, the clipboard cleared after copying a secret |
+| Someone holding the unlocked phone | Lock timing, PIN throttling; on Android, the clipboard is cleared after copying the recovery key |
 | Someone holding the locked phone | Data is encrypted at rest; the key sits behind Keystore or an Argon2id wrap; launch routes need a nonce |
 | A copy of the app's stored data | Database and files are ciphertext; Android Keystore keys are not in app files |
 | A malicious archive or import file | Bounded header and key-derivation parameters, authenticated chunks, size limits in every reader |
-| Malicious web content | Hash-based CSP, no `unsafe-eval`, origin-locked message channels |
+| Malicious web content | Hash-based CSP that blocks JavaScript `eval` (only WebAssembly compilation is allowed), origin-locked message channels |
 | The supply chain | Lockfile installs, licence and Android dependency policies, checksum-pinned Gradle wrapper, digest-pinned nginx |
 | Cloud backup and device transfer | `allowBackup="false"`, and the extraction rules exclude every domain |
 
@@ -466,7 +468,7 @@ Access modes, wraps and their recovery are in [data/journal-access-mode.ts](src/
 ### 9.2 Platform hardening
 
 - **Web.** [svelte.config.js](svelte.config.js) writes a hash-based CSP into the document itself, which is the only CSP inside the Android shell. nginx adds HSTS, cross-origin isolation, frame denial and a permissions policy ([deploy/nginx/](deploy/nginx)), and [csp.test.ts](tests/node/security/csp.test.ts) checks the built document against them. The landing site and the journal use separate origins (ADR-0019).
-- **Android.** No `INTERNET` permission, checked again in the built APK by the release artifact check. No cloud backup. `MainActivity` is not exported. Notifications are private and their intents immutable. Screenshots and the Recents preview follow the Block screenshots setting, and a plain cover hides the journal whenever the app is left.
+- **Android.** The release artifact check reads the built APK's permissions, so a dependency cannot add `INTERNET` unnoticed. No cloud backup. `MainActivity` is not exported. Notifications are private and their intents immutable. Screenshots and the Recents preview follow the Block screenshots setting, and a plain cover hides the journal whenever the app is left.
 - **Disguise** (ADR-0101) changes how the app looks from outside: the launcher name and icon, the browser tab and the notification icon. [disguise/identity.ts](src/lib/disguise/identity.ts) is the one place that answers what the app is called right now. Inside the unlocked app nothing changes.
 
 ### 9.3 Errors and telemetry
@@ -491,7 +493,7 @@ flowchart LR
   T --> S[/settings/]
 ```
 
-[navigation/active-tab.ts](src/lib/navigation/active-tab.ts) maps route prefixes to doors. Feature screens are reached from the Transition hub, whose rows are declared in [data/hubRows.ts](src/lib/data/hubRows.ts); Settings holds only preferences. The person pins what Today shows, and the app ranks nothing centrally (ADR-0073). An area can be hidden and can be finished, and those are separate states (ADR-0052).
+[navigation/active-tab.ts](src/lib/navigation/active-tab.ts) maps route prefixes to doors. In code the doors are keyed `home`, `calendar`, `stats` and `settings`; the last is the Transition door, not the Settings screen. Feature screens are reached from the Transition hub, whose rows are declared in [data/hubRows.ts](src/lib/data/hubRows.ts); Settings holds only preferences. The person pins what Today shows, and the app ranks nothing centrally (ADR-0073). An area can be hidden and can be finished, and those are separate states (ADR-0052).
 
 ### 10.2 Svelte conventions
 
@@ -505,7 +507,7 @@ flowchart LR
 
 - **Tokens and palettes.** [theme/base.css](src/lib/theme/base.css) defines the tokens; [palettes.css](src/lib/theme/palettes.css) holds each pride flag in light and dark; [theme/roles.ts](src/lib/theme/roles.ts) gives each area of a screen one stripe of the active flag, with an ink that meets contrast. The palette and theme are stamped on `<html>` before the first paint.
 - **The kit.** Screens are built from [components/kit/](src/lib/components/kit) and its stylesheets, and the same action always uses the same control. Class baselines stop screen-only styles from spreading (`npm run check:screens-classes`).
-- **Motion.** Every state change animates, and nothing may yank. Only transform, opacity and clip are animated; height changes go through the primitives in [motion/reveal.ts](src/lib/motion/reveal.ts). [motion/tokens.ts](src/lib/motion/tokens.ts) mirrors the CSS easing and durations for JavaScript animations. Reduced motion clamps durations to 1ms (crossfades keep a short fade, and endless loops stop), and a test checks that every animation ends in its element's resting state.
+- **Motion.** Every state change animates, and nothing may yank. Animations use transform, opacity and clip, with the few exceptions listed in [motion-system.test.ts](tests/node/ui/motion-system.test.ts); height changes go through the primitives in [motion/reveal.ts](src/lib/motion/reveal.ts). [motion/tokens.ts](src/lib/motion/tokens.ts) mirrors the CSS easing and durations for JavaScript animations. Reduced motion clamps durations to 1ms (crossfades keep a short fade, and endless loops stop), and a test checks that every animation ends in its element's resting state.
 
 ### 10.4 Languages
 
@@ -525,13 +527,12 @@ Each native capability is one local Capacitor plugin in Java under [android/app/
 
 | Capability | How it works |
 |---|---|
-| Database | SQLCipher, with calls pipelined over the bridge and run in order (ADR-0089) |
 | Keys and unlock | Android Keystore wraps the data key; the device lock or a biometric prompt can guard it |
 | Reminders | Exact alarms where allowed, otherwise inexact, rebuilt after reboot, app update and time-zone changes |
 | Scheduled backups | WorkManager jobs write verified archives to a folder the person picked and keep the five newest |
 | Widget and shortcuts | A mood widget drawn from colours the page sends; a New entry launcher shortcut; both open the app through launch routes |
 | Share target | Images shared from other apps, held in memory until the journal is open |
-| Disguise | Launcher aliases, one per flag icon plus a neutral "Notes" one (ADR-0088, ADR-0101) |
+| Disguise | Launcher aliases, one per flag in each of two icon shapes, plus a neutral "Notes" one (ADR-0088, ADR-0101) |
 | Window privacy | Screenshot blocking, the Recents preview and the leave cover |
 | Everything else | Camera capture, printing, saving files, permissions, status bar, device reset |
 
@@ -543,17 +544,17 @@ Tests run in tiers, from fast and narrow to slow and whole-app. [tests/README.md
 |---|---|---|
 | Node | `npm test` | The data layer against real SQLite, schema and migrations, archive round trips, declarations against SQL, domain logic, state machines, stylesheet rules |
 | Browser | `npm run test:browser` | Encrypted SQLite on real OPFS, WebCrypto, media processing, the service worker, rendered screens |
-| Guards | `npm run test:guards` | One Playwright script per past regression, listed in [tests/guards.json](tests/guards.json) |
-| Walkthrough | `npm run test:walkthrough` | The whole demo build driven through real flows (about 15 minutes) |
+| Guards | `npm run test:guards`, `npm run test:guards:built` | One Playwright script per past regression, listed in [tests/guards.json](tests/guards.json) |
+| Walkthrough | `npm run test:walkthrough` | The whole demo build driven through real flows |
 | Built app | `npm run verify:build`, `npm run verify:hosting` | The installed PWA offline and after an update; nginx headers and routing |
 | Benchmarks | `npm run benchmark:long-journal` | A ten-year journal against the budgets in [tests/long-journal/budgets.json](tests/long-journal/budgets.json) |
-| Android | `npm run test:android` | Native database, Keystore, the encryption claim and the shared contract suite on emulators |
+| Android | `npm run test:android` | Native database, Keystore, the encryption claim and the shared contract suite on emulators. Run by hand: CI builds the APK and runs the JVM unit tests, not this tier |
 
 Three things tie the tiers together:
 
 - **One contract, every driver.** [contract-suite.ts](src/lib/data/journal/contract-suite.ts) runs the same journal assertions in Node, in the browser and on Android.
 - **Released formats stay readable.** [fixtures/released/](fixtures/released) keeps archives and databases from every release, and [released-formats.test.ts](tests/node/release/released-formats.test.ts) opens and migrates each one.
-- **The demo persona.** [data/demo/persona.ts](src/lib/data/demo/persona.ts) generates "Nina", a fictional journal relative to today. It exists only behind `__DEMO__`, which production builds set to `false`, and a build check proves it is gone. `VITE_DEMO=1 npm run build` gives the demo build that the guards and the walkthrough use.
+- **The demo persona.** [data/demo/persona.ts](src/lib/data/demo/persona.ts) generates "Nina", a fictional journal relative to today. It exists only behind `__DEMO__`, which is true under `npm run dev` and in `VITE_DEMO=1` builds and `false` in production builds; [verify-build.mjs](tests/browser-tier/verify-build.mjs) checks that the production bundle holds no persona. The guards and the walkthrough run against the demo builds.
 
 ## 13. Performance
 
@@ -566,15 +567,16 @@ Three things tie the tiers together:
 
 ## 14. CI and release
 
-[ci.yml](.github/workflows/ci.yml) runs on every push and pull request. Its jobs run in parallel, and the final "All required checks" job fails unless all of them pass. The `main` branch requires that job ([CONTRIBUTING.md](CONTRIBUTING.md)).
+[ci.yml](.github/workflows/ci.yml) runs on pull requests, on pushes to `main` and when the release workflow calls it. A screenshot freshness check and the WebAssembly build run first, then the test jobs run in parallel, and the final "All required checks" job fails unless all of them pass. The test jobs are skipped when the same code already passed: on a push to `main`, the same tree; on a release, the same commit on `main`. The `main` branch requires the final job ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ```mermaid
 flowchart LR
-  PR[push or PR] --> Node["node: build, types,<br/>unit tests, copy, licences,<br/>first-load budget"]
-  PR --> And["android: build,<br/>dependency policy, APK"]
-  PR --> Br["browser: browser tier,<br/>walkthrough, installed PWA,<br/>hosting"]
-  PR --> G["guards"]
-  PR --> Bm["benchmark:<br/>ten-year journal"]
+  PR[pull request,<br/>push to main,<br/>release] --> Pre["screenshots,<br/>WebAssembly build"]
+  Pre --> Node["node: build, types,<br/>unit tests, copy, licences,<br/>first-load budget"]
+  Pre --> And["android: build, JVM tests,<br/>dependency policy, APK"]
+  Pre --> Br["browser: browser tier,<br/>walkthrough, installed PWA,<br/>hosting"]
+  Pre --> G["guards:<br/>dev and built"]
+  Pre --> Bm["benchmark:<br/>ten-year journal"]
   Node --> All{All required checks}
   And --> All
   Br --> All
@@ -582,7 +584,7 @@ flowchart LR
   Bm --> All
 ```
 
-A release starts from a signed `v<semver>` tag, which is the only source of the public version (ADR-0022). [release.yml](.github/workflows/release.yml), started by hand on `main`, reruns CI on the tagged commit, builds the APK and app bundle without secrets, signs them in a separate job, builds the web bundle twice on separate runners and requires the two to match, then publishes the GitHub release and deploys the web app. Play and F-Droid follow. An ordinary checkout builds as `0.0.0-dev`.
+A release starts from a signed `v<semver>` tag, which is the only source of the public version (ADR-0022). [release.yml](.github/workflows/release.yml), started by hand on `main`, runs CI on the tagged commit, builds the APK and app bundle without secrets, signs them in a separate job, builds the web bundle twice on separate runners and requires the two to match, then publishes the GitHub release. For a stable tag it also deploys the web app and the public demo and starts the landing site's deploy. If Play upload is enabled, the bundle goes to Play's closed testing track. F-Droid builds the tag itself. An ordinary checkout builds as `0.0.0-dev`.
 
 Web releases are immutable directories on the server, switched and rolled back by `npm run deploy:release` and `npm run deploy:rollback` ([deploy/README.md](deploy/README.md)). [live-integrity.yml](.github/workflows/live-integrity.yml) checks every hour that the live site serves exactly the latest release.
 
@@ -592,11 +594,11 @@ Web releases are immutable directories on the server, switched and rolled back b
 |---|---|---|
 | Registries checked by types or tests | When something must be listed, it is one array, and a compile-time or test check catches anything left out | [archiveSections.ts](src/lib/data/journal/archiveSections.ts), [plugin-registry.ts](src/lib/native/plugin-registry.ts), [tests/guards.json](tests/guards.json) |
 | Declarations checked against SQL | Live queries rest on declared tables, and a test checks the declarations against the SQL that runs | [writes.ts](src/lib/data/live/writes.ts), [writes.sql.test.ts](src/lib/data/live/writes.sql.test.ts) |
-| Pure machine, effect interpreter | Flows where order matters are reducers that return effects; a thin adapter performs them | [boot-machine.ts](src/lib/stores/boot-machine.ts) |
+| Reducer returns effects, adapter performs them | Flows where order matters are reducers that return effects; a thin adapter performs them | [boot-machine.ts](src/lib/stores/boot-machine.ts) |
 | Dependencies passed in | Policy modules take their dependencies as arguments, so the Node tier can test them with fakes | [routeGates.ts](src/lib/navigation/routeGates.ts), [platform-sync.ts](src/lib/native/platform-sync.ts) |
 | One owner per rule | A rule lives in one module and everything else asks it | [disguise/identity.ts](src/lib/disguise/identity.ts), [platform.ts](src/lib/platform.ts) |
 | Rune-free core | Rules are plain TypeScript; runes sit only at the edge | [readState.ts](src/lib/data/live/readState.ts) beside [journal.svelte.ts](src/lib/data/live/journal.svelte.ts) |
-| Failure keeps what it had | A failed read keeps its last answer, a failed migration leaves a copy, a failed import rolls back | ADR-0006, ADR-0011 |
+| Failure keeps the last good state | A failed read keeps its last answer, a failed migration leaves a copy, a failed import rolls back | ADR-0006, ADR-0011 |
 | Budgets move with a named reason | A measured limit changes only with the change behind it written beside the number | [first-load-budget.json](scripts/first-load-budget.json) |
 
 ## 16. Where to start for common changes
@@ -606,7 +608,8 @@ Web releases are immutable directories on the server, switched and rolled back b
 1. Add a migration to [migrations.ts](src/lib/data/sqlite/migrations.ts) and bump `LATEST_SCHEMA_VERSION`. Never edit `BASELINE_SCHEMA`.
 2. Add the area's methods in `src/lib/data/journal/<area>.ts` and compose them in [journal.ts](src/lib/data/journal/journal.ts).
 3. Declare every method in [live/writes.ts](src/lib/data/live/writes.ts) and extend [writes.sql.test.ts](src/lib/data/live/writes.sql.test.ts) to run its SQL.
-4. If the data should be backed up, register a section in [archiveSections.ts](src/lib/data/journal/archiveSections.ts) and extend [payload.ts](src/lib/data/archive/payload.ts). A format change needs a payload migration.
+4. If rows are merged by `updated_at`, give the table the deletion trigger ([deletion-migration.ts](src/lib/data/sqlite/deletion-migration.ts), ADR-0098).
+5. If the data should be backed up, register a section in [archiveSections.ts](src/lib/data/journal/archiveSections.ts) and extend [payload.ts](src/lib/data/archive/payload.ts). A format change needs a payload migration.
 
 **Add a screen**
 
@@ -625,7 +628,7 @@ Web releases are immutable directories on the server, switched and rolled back b
 **Add a native plugin**
 
 1. Write the Java plugin and register it in [AndroidPluginRegistry.java](android/app/src/main/java/dev/engender/app/AndroidPluginRegistry.java).
-2. Add a `*-bridge.ts` and list it in [plugin-registry.ts](src/lib/native/plugin-registry.ts).
+2. Add its JavaScript owner (usually a `*-bridge.ts`) and list it in [plugin-registry.ts](src/lib/native/plugin-registry.ts).
 3. Keep `INTERNET` out of the manifest, and run [check-android-dependencies.mjs](scripts/check-android-dependencies.mjs).
 
 **Add a preference**
