@@ -153,6 +153,7 @@
     inset: -3px;
     border: 2px solid var(--role-mark);
     border-radius: calc(var(--r-block) + 3px);
+    scale: 1;
     pointer-events: none;
     animation: dose-day-ring-in var(--dur-med) var(--ease-out) backwards;
     animation-delay: calc(var(--i) * 14ms + var(--dur-med));
