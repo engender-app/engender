@@ -1182,13 +1182,11 @@ ownership, sizing, metadata removal and typed refusals.
 The native long-journal `photo-add` budget remains 3,135 ms.
 `tests/long-journal/return-budget.test.ts`
 checks both fixture sizes against native crossing budgets and catches repeated
-schedule reads. Timings and the count-baseline change are recorded in
-[`long-journal/photo-and-return.md`](long-journal/photo-and-return.md).
+schedule reads.
 
 `tests/long-journal/care-budget.test.ts` checks Care at both fixture sizes,
 including parity with exposure totals. The native `BudgetBreachesTest` keeps
-one-year, decade and scaling failures in the same report. Their count evidence
-is in [`long-journal/care-and-look-back.md`](long-journal/care-and-look-back.md).
+one-year, decade and scaling failures in the same report.
 
 `src/lib/data/sqlite/trash-index.test.ts` migrates 3,653 days from released
 schema 88 through schema 92. It compares journal results before and after

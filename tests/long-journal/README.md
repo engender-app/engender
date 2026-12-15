@@ -83,10 +83,5 @@ that Words read every note once. Node's synthetic mount remains a harness
 count check, not a substitute for the browser or Android screen
 measurement.
 
-The [15 October photo and return investigation](photo-and-return.md) records
-the Android idle-encoder regression and the evidence for the return surface’s
-updated count budgets. Photo timing budgets stay unchanged. Android collects
-budget failures from both fixture sizes and scaling before asserting, so a
-one-year failure cannot hide the decade result. The [Care and Look back
-investigation](care-and-look-back.md) records their count changes and the
-difference between the native recorder and the desktop worker boundary.
+Android collects budget failures from both fixture sizes and scaling before
+asserting, so a one-year failure cannot hide the decade result.
