@@ -507,13 +507,13 @@
                 onclick={() => rememberSourceLane(lane.episode.id)}
               >
                 <span class="care-day-what">{m.care_mark_last_dose()}</span>
-                <span class="care-day-when">{#key lastWhen}<span in:wordsIn|global out:wordsOut|global>{lastWhen}</span>{/key}</span>
+                <span class="care-day-when">{#key lastWhen}<span in:wordsIn out:wordsOut>{lastWhen}</span>{/key}</span>
               </a>
             {/if}
             {#if nextWhen !== null}
               <a class="care-day" data-care-next-dose href={logHref(lane.episode.id)} onclick={() => rememberSourceLane(lane.episode.id)}>
                 <span class="care-day-what">{m.care_mark_next_dose()}</span>
-                <span class="care-day-when">{#key nextWhen}<span in:wordsIn|global out:wordsOut|global>{nextWhen}</span>{/key}</span>
+                <span class="care-day-when">{#key nextWhen}<span in:wordsIn out:wordsOut>{nextWhen}</span>{/key}</span>
               </a>
             {/if}
           </p>
