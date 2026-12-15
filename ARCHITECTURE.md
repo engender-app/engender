@@ -1187,8 +1187,7 @@ flowchart LR
   attempt. Becoming visible releases pending reads immediately. The query still
   captures dependencies synchronously; superseded attempts cannot dispatch
   delayed reads. Hidden refresh continues after the bound, keeping warm caches
-  fresh. [The physical comparison](tests/retained-door-cost/RESULTS.md) records
-  the foreground gain and the longer full refresh settlement.
+  fresh.
 
 Home also limits which questions it asks. [data/pinnedRows.ts](src/lib/data/pinnedRows.ts)'s
 `pinReadScope()` supplies the selected rows, last-write areas and forward facts;
