@@ -185,20 +185,20 @@ Guards live in `tests/guards/` and are listed in `tests/guards.json`, which fixe
 
 `npm run test:browser` runs `browser-tier/run.mjs`, which mounts components and screens (`browser-tier/*.html` with a `*-probe.ts`) over encrypted SQLite in Chromium, then the scripts named in the npm script, each of which is also its own required CI browser job. Run any of them directly with `node`. Set `BROWSER_ENGINE=firefox` where a probe supports Firefox.
 
-Imported by `browser-tier/run.mjs`; three of them also take `--gallery`, and `care-read` covers every palette, theme, 200% zoom and disguise:
+Imported by `browser-tier/run.mjs`; `care-read`, `read-failures` and `source-record-links` also take `--gallery`, and `care-read` covers every palette, theme, 200% zoom and disguise:
 
 | Probe | Checks |
 | --- | --- |
 | `care-read` | Care's reads, empty timeline, regimen-only schedules, nonprojectable stock and record motion. |
-| `care-dose-links` | Links from Care's dose rows. |
+| `care-dose-links` | Care's dose days rows for concurrent regimens, and the last dose, next dose and nothing-logged links that open the dose log on that drug. |
 | `read-failures` | A refused read says so instead of rendering a partial screen. |
-| `source-record-links` | Links from a record to its source. |
-| `timeline-fact-selection` | Selecting a fact on the timeline. |
+| `source-record-links` | Opening a record from its source (a document page, a photo, a timeline milestone) and the return link back to the same place, including after an edit or a failed read. |
+| `timeline-fact-selection` | Tap targets on a crowded journal at 390 and 195px: Care's dose links, and Look back's rail bands, notches and range handles, without overlap. |
 | `pin-progress-status` | The PIN gate's progress and status sentences. |
 | `gates-say-what-happened` | Each pre-unlock gate names what happened and offers the right retry. |
-| `lookback-presets-check` | Look back presets. |
-| `lookback-opens-days-check` | Look back opening a day. |
-| `compare-swap-check` | The compare view's swap. |
+| `lookback-presets-check` | The four stretch presets on Look back and on a reading: each sets its stretch, the rail's ends travel there, and the door keeps it on return. |
+| `lookback-opens-days-check` | A point on Look back's day chart opens that day and a mood-strip segment lists its entries, with and without a pointer; Back returns to the same reading. Builds a demo build or takes `--url=<base>`. |
+| `compare-swap-check` | Compare's swap exchanges the periods with every figure rolling, and the next-stretch preset is not offered when it would pass today. |
 | `warm-schema-check` | A newer schema written by another driver is refused before private reads or key publication, on unlock and on retained return. |
 
 Run after the app is built, as part of `test:browser`:
@@ -212,10 +212,10 @@ Run after the app is built, as part of `test:browser`:
 | `restore-commit-check` | A held or failed COMMIT during restore, then reopening and the orphan sweep. |
 | `language-confirm-check` | The Settings language sheet: arrow keys do not apply, Enter, Space and touch do, and each choice survives the reload. |
 | `settings-search-check` | Settings search finds pages and sheets in English and Polish, and shows the no-result notice. |
-| `onboarding-language-check` | Language choice during onboarding. |
+| `onboarding-language-check` | The welcome's language switch on a real first run of the production build: the choice survives the reload and the access-mode step. |
 | `journal-history-check` | Journal month and expanded-row restoration across Back. Set `JOURNAL_HISTORY_ANDROID=emulator-NNNN` and `JOURNAL_HISTORY_CDP` to run it against an owned emulator's isolated APK. |
 | `secret-reveal-check` | Show and hide on passphrase and backup password fields, by pointer and keyboard, and re-hiding on leave. |
-| `photo-selection-check` | Photo selection. |
+| `photo-selection-check` | Three photos picked in the library: starred and unstarred together, and shared as three files behind the plain-file warning. |
 | `late-dose-check` | Tapping an unlogged past day on the Schedule tab opens the dose editor on that day; saving and Undo behave. |
 
 Run on their own:
