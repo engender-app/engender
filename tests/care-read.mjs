@@ -14,7 +14,7 @@ async function verifyEmptyTimeline(page, { gallery, out }) {
     const { clearJournal } = await import('/src/lib/data/demo/journal-seed.ts');
     await clearJournal(journal);
   });
-  const rail = page.locator('[data-care-rail]');
+  const rail = page.locator('[data-care-dose-days]');
   const empty = page.locator('[data-notice="care-empty"]');
   await rail.waitFor({ state: 'detached' });
   await page.locator('[data-care-regimen-block]').waitFor({ state: 'detached' });
@@ -60,13 +60,7 @@ async function verifyEmptyTimeline(page, { gallery, out }) {
   await page.evaluate(async (id) => {
     const { journal } = await import('/src/lib/data/live/journal.svelte.ts');
     await journal.stock.deleteEntry(id);
-    await journal.doses.upsertSchedule({ episodeId: window.timelineProof.episodeId,
-      recurrence: { kind: 'everyNDays', everyNDays: 1 }, dosesPerDay: 1,
-      doseAmounts: [{ dose: 2, doseUnit: 'mg' }], autoLogFromEpochDay: null });
   }, stockId);
-  await page.waitForFunction(() => document.querySelector('[data-care-regimen-block]').textContent.includes('Next dose'));
-  assert.equal(await rail.count(), 0, 'A scheduled next dose without any logged record has no timeline');
-  assert.equal(await empty.count(), 0);
 
   async function changeRecord(kind, remove = false) {
     return page.evaluate(async ({ kind, remove }) => {
@@ -111,31 +105,34 @@ async function verifyEmptyTimeline(page, { gallery, out }) {
     await page.waitForFunction((mode) => document.documentElement.dataset.a11yMotion === mode,
       reducedMotion === 'reduce' ? 'reduce' : 'normal');
     for (const kind of ['lab', 'dose', 'stock']) {
+      /* Only a dose puts this unscheduled regimen on the dose days grid: a draw and a stock
+         count belong to Labs and stock, under it. */
+      const draws = kind === 'dose';
       const opening = await changeRecord(kind);
-      assert.equal(await rail.count(), 1, `First ${kind} reveals timeline`);
+      assert.equal(await rail.count(), draws ? 1 : 0, `First ${kind} ${draws ? 'reveals' : 'leaves out'} the dose days grid`);
       assert.equal(await empty.count(), 0);
-      if (reducedMotion === 'no-preference') assertTravel(opening, `${kind} arrival`);
-      if (gallery && kind === 'lab' && reducedMotion === 'no-preference') {
-        await page.screenshot({ path: `${out}/first-lab.png`, fullPage: true });
+      if (draws && reducedMotion === 'no-preference') assertTravel(opening, `${kind} arrival`);
+      if (gallery && draws && reducedMotion === 'no-preference') {
+        await page.screenshot({ path: `${out}/first-dose.png`, fullPage: true });
       }
       const closing = await changeRecord(kind, true);
-      assert.equal(await rail.count(), 0, `Last ${kind} removal hides timeline despite running schedule`);
+      assert.equal(await rail.count(), 0, `Last ${kind} removal leaves no dose days grid`);
       assert.equal(await empty.count(), 0);
       assert.equal(await regimen.count(), 1);
-      if (reducedMotion === 'no-preference') assertTravel(closing, `${kind} removal`);
+      if (draws && reducedMotion === 'no-preference') assertTravel(closing, `${kind} removal`);
       evidence.push({ kind, reducedMotion, opening, closing });
     }
   }
   await writeFile(`${out}/timeline-motion.json`, JSON.stringify(evidence, null, 2));
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.waitForFunction(() => document.documentElement.dataset.a11yMotion === 'normal');
-  await changeRecord('lab');
+  await changeRecord('dose');
   const departureHeights = await page.evaluate(async () => {
     const heights = [];
     const started = performance.now();
     function sample() {
-      const rail = document.querySelector('[data-care-rail]');
-      if (rail) heights.push(rail.closest('[data-chart-card]').parentElement.getBoundingClientRect().height);
+      const grid = document.querySelector('[data-care-dose-days]');
+      if (grid) heights.push(grid.parentElement.getBoundingClientRect().height);
       if (performance.now() - started < 900) requestAnimationFrame(sample);
     }
     sample();
@@ -147,7 +144,7 @@ async function verifyEmptyTimeline(page, { gallery, out }) {
   assert.ok(Math.max(...departureHeights) - Math.min(...departureHeights) < 1, 'Route departure does not collapse the timeline');
   await page.evaluate(async () => {
     const { journal } = await import('/src/lib/data/live/journal.svelte.ts');
-    await journal.labs.deleteResult(window.timelineProof.recordId);
+    await journal.doses.deleteDose(window.timelineProof.recordId);
     document.querySelector('a[href="/care"]').click();
   });
   await regimen.waitFor();
@@ -195,6 +192,21 @@ async function verifyEmptyTimeline(page, { gallery, out }) {
     await page.waitForTimeout(100);
     await page.screenshot({ path: `${out}/empty-disguise.png`, fullPage: true });
   }
+
+  /* A schedule alone gives the regimen its row: nothing logged yet, and the next dose
+     today, drawn as the coming-day disc and said as "today". */
+  await page.evaluate(async () => {
+    const { journal } = await import('/src/lib/data/live/journal.svelte.ts');
+    await journal.doses.upsertSchedule({ episodeId: window.timelineProof.episodeId,
+      recurrence: { kind: 'everyNDays', everyNDays: 1 }, dosesPerDay: 1,
+      doseAmounts: [{ dose: 2, doseUnit: 'mg' }], autoLogFromEpochDay: null });
+  });
+  await rail.waitFor();
+  const row = page.locator('[data-care-dose-row="Timeline proof"]');
+  assert.equal(await row.locator('[data-care-dose-day]').count(), 15, 'a row is fifteen days');
+  assert.equal(await row.locator(`[data-care-dose-day="${await page.evaluate(() => window.timelineProof.today)}"][data-kind="next"]`).count(), 1,
+    'today holds the next dose');
+  assert.match(await regimen.locator('[data-care-next-dose]').innerText(), /Next dose\s+today/);
 }
 
 export async function verifyCareRead({ gallery = false, out = '.claude/care-read-shots' } = {}) {
@@ -253,7 +265,7 @@ export async function verifyCareRead({ gallery = false, out = '.claude/care-read
       throw error;
     });
     assert.equal(await lane.count(), 0);
-    assert.equal(await page.locator('[data-care-rail]').count(), 0);
+    assert.equal(await page.locator('[data-care-dose-days]').count(), 0);
 
     await page.evaluate(() => { window.careFault.mode = 'pending'; });
     await retry.click();

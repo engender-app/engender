@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-describe.each(['care-lane-labels', 'debrief-offer-check'])('%s process outcome', guard => {
+describe.each(['care-dose-days-labels', 'debrief-offer-check'])('%s process outcome', guard => {
   function run(outcome: string) {
     return spawnSync(process.execPath, [
       '--import', fileURLToPath(new URL('../../fixtures/guard-outcomes.mjs', import.meta.url)),

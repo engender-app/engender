@@ -141,7 +141,7 @@
     "yank-sweep": 153.69,
     "tryout-form-check": 38.6,
     "media-transport-check": 16.15,
-    "care-lane-labels": 39.46,
+    "care-dose-days-labels": 39.46,
     "care-cold-load-yank": 88.62,
     "wear-tile-close-yank": 217.13,
     "day-cold-load-yank": 84.19,
@@ -373,7 +373,7 @@
     "media-transport-check": [
       16.15
     ],
-    "care-lane-labels": [
+    "care-dose-days-labels": [
       39.46
     ],
     "care-cold-load-yank": [

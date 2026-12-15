@@ -1,10 +1,11 @@
-/* Measure three Polish care lanes at 390px. Report painted caption
-   boxes and same-row overlaps per lane and the shared pair at the
-   head. Rows may reuse the same horizontal space. careSpine.ts sizes
-   for the widest label, Następna dawka.
+/* Measure Care's text at 390px in English and Polish: the dose days grid's
+   header, where fifteen day labels share the column width, and each
+   regimen block's words line, where the last and next dose share a line
+   and wrap onto two. Report painted boxes and same-row overlaps per group.
+   Polish is the long case ("Następna dawka").
 
    VITE_DEMO=1 npm run build
-   node tests/guards/care-lane-labels.mjs */
+   node tests/guards/care-dose-days-labels.mjs */
 import { preview } from 'vite';
 import { createReporter, launchChromium } from '../browser-harness.mjs';
 
@@ -28,7 +29,7 @@ async function settle(path) {
 }
 
 try {
-  await reporter.block('Care captions', 2, async () => {
+  await reporter.block('Care dose days labels', 2, async () => {
     await settle('/');
     await page.locator('[data-fill-every-feature]').click();
     await page.waitForURL('**/more', { timeout: 180000 });
@@ -47,36 +48,48 @@ try {
       if (await page.locator('html').getAttribute('lang') !== locale) throw new Error(`Language did not switch to ${locale}`);
 
       await settle('/care');
-      await page.waitForSelector('[data-care-rail]');
-      /* Every caption settles on a delay proportional to its distance from the
-         middle, so the measurement waits out the longest of them. */
+      await page.waitForSelector('[data-care-dose-days]');
+      /* Cells and rings arrive staggered across fifteen columns; wait the stagger out. */
       await page.waitForTimeout(1200);
 
       const measured = await page.evaluate(() => {
-        const trackOf = (el) => el.closest('.care-head, .care-lane-track');
+        const box = (el) => el.getBoundingClientRect();
         const groups = [];
-        const seen = new Map();
-        for (const mark of document.querySelectorAll('[data-care-mark]')) {
-          const track = trackOf(mark);
-          const lane = track.closest('.care-lane')?.dataset.careLane ?? 'shared';
-          if (!seen.has(track)) {
-            const group = { lane, width: track.getBoundingClientRect().width, labels: [] };
-            seen.set(track, group);
-            groups.push(group);
-          }
-          const box = mark.getBoundingClientRect();
-          const inner = mark.closest('.care-at-inner');
-          seen.get(track).labels.push({
-            kind: mark.dataset.careMark,
-            what: mark.querySelector('.care-what')?.textContent ?? '',
-            when: mark.querySelector('.care-when')?.textContent ?? '',
-            /* The caption's widest line rather than its box: the box is held
-               open to the 44px touch floor, and what collides is the text. */
-            whatWidth: mark.querySelector('.care-what')?.getBoundingClientRect().width ?? 0,
-            whenWidth: mark.querySelector('.care-when')?.getBoundingClientRect().width ?? 0,
-            left: box.left,
-            right: box.right,
-            row: Number(getComputedStyle(inner).getPropertyValue('--care-row') || 0)
+        const head = document.querySelector('.dose-days-head');
+        if (head) {
+          groups.push({
+            lane: 'header',
+            left: box(head).left,
+            width: box(head).width,
+            labels: [...head.querySelectorAll('.dose-days-col')].map((col) => {
+              const [letter, number] = col.querySelectorAll('span');
+              return {
+                kind: 'day', what: letter?.textContent ?? '', when: number?.textContent ?? '',
+                whatWidth: box(letter).width, whenWidth: box(number).width,
+                left: box(letter).left < box(number).left ? box(letter).left : box(number).left,
+                right: Math.max(box(letter).right, box(number).right),
+                row: 0
+              };
+            })
+          });
+        }
+        for (const line of document.querySelectorAll('[data-care-regimen-days]')) {
+          const top = box(line).top;
+          groups.push({
+            lane: line.closest('[data-care-regimen-block]')?.dataset.careRegimenBlock ?? 'block',
+            left: box(line).left,
+            width: box(line).width,
+            labels: [...line.querySelectorAll('.care-day')].map((day) => ({
+              kind: day.hasAttribute('data-care-last-dose') ? 'lastDose' : 'nextDose',
+              what: day.querySelector('.care-day-what')?.textContent ?? '',
+              when: day.querySelector('.care-day-when')?.textContent ?? '',
+              whatWidth: box(day.querySelector('.care-day-what')).width,
+              whenWidth: box(day.querySelector('.care-day-when')).width,
+              left: box(day).left,
+              right: box(day).right,
+              /* A wrapped line puts the next dose on a second row, which may reuse the width. */
+              row: Math.round((box(day).top - top) / 20)
+            }))
           });
         }
         return groups;
@@ -85,7 +98,7 @@ try {
       console.log(`\n=== ${locale} at 390px ===`);
       let localeCollisions = 0;
       for (const group of measured) {
-        console.log(`lane "${group.lane}" - rail ${group.width.toFixed(1)}px`);
+        console.log(`group "${group.lane}" - ${group.width.toFixed(1)}px`);
         for (const label of group.labels) {
           console.log(
             `  row ${label.row}  ${label.kind.padEnd(9)} "${label.what}" ${label.whatWidth.toFixed(1)}px / "${label.when}" ${label.whenWidth.toFixed(1)}px  box ${label.left.toFixed(1)}..${label.right.toFixed(1)}`
@@ -104,12 +117,18 @@ try {
           }
         }
         localeCollisions += collisions;
-        if (collisions === 0) console.log('  no two captions on one row overlap');
+        for (const label of group.labels) {
+          if (label.right > (group.left ?? 0) + group.width + 0.5) {
+            collisions += 1;
+            console.log(`  OVERFLOW ${label.kind} "${label.what}" past the group's right edge`);
+          }
+        }
+        if (collisions === 0) console.log('  no two labels on one row overlap, none runs past its group');
       }
       if (localeCollisions > 0 || measured.length === 0) {
-        reporter.fail(`${locale} Care captions`, `${localeCollisions} collisions across ${measured.length} measured tracks`);
+        reporter.fail(`${locale} Care dose days labels`, `${localeCollisions} collisions across ${measured.length} measured groups`);
       } else {
-        reporter.ok(`${locale} Care captions do not overlap`);
+        reporter.ok(`${locale} Care dose days labels do not overlap`);
       }
     }
 
@@ -118,5 +137,5 @@ try {
   await page.close().catch(error => reporter.fail('Close Care page', error));
   await browser.close().catch(error => reporter.fail('Close Care browser', error));
   await app.close().catch(error => reporter.fail('Close Care server', error));
-  reporter.finish('Care captions passed');
+  reporter.finish('Care dose days labels passed');
 }

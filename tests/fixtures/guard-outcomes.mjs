@@ -7,7 +7,7 @@ const outcome = process.env.GUARD_OUTCOME;
 const fixture = import.meta.url;
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (/\/(care-lane-labels|debrief-offer-check)\.mjs$/.test(context.parentURL ?? '') &&
+    if (/\/(care-dose-days-labels|debrief-offer-check)\.mjs$/.test(context.parentURL ?? '') &&
       ['vite', '../browser-harness.mjs', 'node:child_process'].includes(specifier)) {
       return { url: fixture, shortCircuit: true };
     }
