@@ -187,7 +187,8 @@
      first touch or focus anywhere on the rail raises it - the lifted bands, the frame, the
      era names and the full grips clip open upwards on --dur-med - and a touch or focus that
      leaves the rail lowers it again. The rail's box never changes height, so nothing under
-     it moves either way. */
+     it moves either way. A touch on a day's notch does not raise it: the notch only names
+     its day, and a rail rising under it would cover the strip the notch sits on. */
   let root = $state<HTMLElement | undefined>();
   let active = $state(false);
   const raise = (event?: Event) => {
@@ -1040,9 +1041,9 @@
      since colour on this rail means an era: a milestone filled, a surgery
      day hollow. A bar end's 2px radius, since discs are faces. The button
      is the target, 24px tall and reaching sideways as far as `marks`
-     allows. The layer takes no z-index of its own, so the marks and the
-     label stand in the rail's own order: over the era targets, the label
-     over the handles too. */
+     allows. The layer has no z-index of its own, which would make it a
+     stacking context; the marks take 2, over the era targets, and the
+     label 4, over the handles too. */
   .span-tl-notches {
     position: absolute;
     left: 0;
@@ -1073,7 +1074,17 @@
     background: var(--text);
     border: 1px solid var(--bg);
     border-radius: 2px;
-    transition: scale var(--dur-fast) var(--ease-out);
+    transition:
+      scale var(--dur-fast) var(--ease-out),
+      opacity var(--dur-fast) var(--ease-out);
+  }
+  /* The surgery days arrive with the annotations query, which can answer
+     after the rail has faded in: a notch drawn then fades in rather than
+     being painted whole in one frame. */
+  @starting-style {
+    .span-tl-mark-ink {
+      opacity: 0;
+    }
   }
   .span-tl-mark.is-hollow .span-tl-mark-ink {
     background: var(--bg);
