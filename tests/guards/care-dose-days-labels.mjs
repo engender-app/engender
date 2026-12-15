@@ -116,17 +116,17 @@ try {
             }
           }
         }
-        localeCollisions += collisions;
         for (const label of group.labels) {
           if (label.right > (group.left ?? 0) + group.width + 0.5) {
             collisions += 1;
             console.log(`  OVERFLOW ${label.kind} "${label.what}" past the group's right edge`);
           }
         }
+        localeCollisions += collisions;
         if (collisions === 0) console.log('  no two labels on one row overlap, none runs past its group');
       }
       if (localeCollisions > 0 || measured.length === 0) {
-        reporter.fail(`${locale} Care dose days labels`, `${localeCollisions} collisions across ${measured.length} measured groups`);
+        reporter.fail(`${locale} Care dose days labels`, `${localeCollisions} collisions or overflows across ${measured.length} measured groups`);
       } else {
         reporter.ok(`${locale} Care dose days labels do not overlap`);
       }
