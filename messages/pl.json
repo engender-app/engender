@@ -1898,7 +1898,7 @@
   "photo_wipe_value": "{{percent}}% z wcześniejszego zdjęcia",
   "photos_label": "Zdjęcia",
   "photos_row": "Zdjęcia",
-  "photos_select_delete_hint": "Usunięte zdjęcia znikną ze wszystkich miejsc, w których są dodane.",
+  "photos_select_delete_hint": "Usunięte zdjęcia znikną ze wszystkich miejsc, w których są dodane. Przez 10 sekund możesz to cofnąć.",
   "photos_select_delete_q_one": "Usunąć to zdjęcie?",
   "photos_select_delete_q_few": "Usunąć {{count}} zdjęcia?",
   "photos_select_delete_q_many": "Usunąć {{count}} zdjęć?",

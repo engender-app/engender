@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { catalogueFindings, catalogueOrderProblems, catalogueProblems, fixCatalogues, findLiterals, ratchetProblems } from '../../../scripts/check-copy.mjs';
+import { bannedTermProblems, catalogueFindings, catalogueOrderProblems, catalogueProblems, fixCatalogues, findLiterals, ratchetProblems } from '../../../scripts/check-copy.mjs';
 import { serializeCatalogue } from '../../../scripts/catalogue.mjs';
 
 describe('catalogueProblems', () => {
@@ -166,5 +166,36 @@ describe('ratchetProblems', () => {
 
   it('rejects a baseline entry for a file with nothing left to fix', () => {
     expect(ratchetProblems({}, { 'a.svelte': 3 })).toHaveLength(1);
+  });
+});
+
+describe('bannedTermProblems', () => {
+  it('passes the words the app does use', () => {
+    expect(bannedTermProblems({
+      en: { a: 'Transgender, trans and nonbinary people', b: 'Pressure is normal.' },
+      pl: { a: 'Osoby transpłciowe', b: 'Ustalenie płci' }
+    })).toEqual([]);
+  });
+
+  it('catches the transsexual stem in any language, inflected or not', () => {
+    const problems = bannedTermProblems({
+      en: { a: 'Transsexual' }, de: { a: 'transsexuelle Menschen' }, es: { a: 'personas transexuales' }, pl: { a: 'osób transseksualnych' }
+    });
+    expect(problems).toHaveLength(4);
+    expect(problems[3]).toBe('a uses "transseksualnych", a banned term, in messages/pl.json');
+  });
+
+  it('catches slurs in every catalogue', () => {
+    expect(bannedTermProblems({ fr: { a: 'hermaphrodite', b: 'tranny' }, pl: { c: 'transwestyta' } })).toHaveLength(3);
+  });
+
+  it('holds the English framings to English and zmiana płci to Polish', () => {
+    expect(bannedTermProblems({ en: { a: 'after a sex change', b: 'your preferred pronouns', c: 'biological male' } })).toHaveLength(3);
+    expect(bannedTermProblems({ pl: { a: 'Po zmianie płci' } })).toEqual(['a uses "zmianie płci", a banned term, in messages/pl.json']);
+    expect(bannedTermProblems({ de: { a: 'sex change' } })).toEqual([]);
+  });
+
+  it('reads every form of a plural message', () => {
+    expect(bannedTermProblems({ en: { n_one: 'one', n_other: '{{count}} transsexuals' } })).toHaveLength(1);
   });
 });

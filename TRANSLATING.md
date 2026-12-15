@@ -15,10 +15,16 @@ thing everywhere. Read the glossary before you start.
 3. Strings you leave untranslated stay out of the file, and the app shows the
    English for them.
 
+Strings labelled `security`, `medical` or `helplines` come first. Keep their
+meaning, and every number in them, exactly as strong as the English.
+
 Where your language has gendered forms, address the reader without them. Only
-the Polish catalogue has an automatic check for this, so a speaker should read
-the finished file for it,
-along with the voice reading passage and every line about medication.
+the Polish catalogue has an automatic check for this.
+
+Your translations are committed to the public repository under your Weblate
+name and e-mail. To keep those private, set **Commit name** and **Commit
+e-mail** in your Weblate account settings before you start. They apply only to
+commits made after you change them.
 
 ## Listing a language in the app
 
@@ -29,8 +35,13 @@ is the one list of languages: Settings, the welcome screen, the build and the ty
 read it, and `npm run build` and `npm run check:copy` should pass without
 another edit.
 
+List a language only after a native speaker other than its translator has
+read the whole file, the voice reading passage and every line about medication
+included.
+
 `check:copy` lets a listed language leave keys out but not hold keys the
-English catalogue lacks. When a language is fully translated and reviewed, add
+English catalogue lacks. It also fails any catalogue that uses a banned term,
+listed in `BANNED_TERMS` in `scripts/check-copy.mjs`. When a language is fully translated and reviewed, add
 its code to `COMPLETE_LOCALES` in `scripts/check-copy.mjs` so it stays
 complete.
 
