@@ -25,8 +25,8 @@ import { fileURLToPath } from 'node:url';
 
     - BlueOak-1.0.0 is OSI-approved and permissive, adding an explicit patent grant over
     what MIT says. It came in under @capacitor/cli, through the npm-maintained tooling
-    packages: glob, minimatch, lru-cache, minipass, path-scurry, rimraf, tar, chownr,
-    yallist, package-json-from-dist.
+    packages: glob, minimatch, lru-cache, minipass, path-scurry, rimraf, tar,
+    package-json-from-dist.
 
     - Unlicense is a public-domain dedication the FSF lists as GPL compatible.
       Same subtree: big-integer and stream-buffers. */
