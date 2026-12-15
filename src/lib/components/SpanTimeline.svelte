@@ -1,8 +1,7 @@
 <script lang="ts">
   /* The Look back rail runs from historyStart to today and clips its full-height
      copy to the selected span. Flag colours mark eras, solid secondary ink
-     marks episodes, and hollow ink marks tryouts. Full ink marks the span
-     and milestones.
+     marks regimen episodes, and full ink marks the span.
      During a drag, onLive updates the label. Settle to a grain or magnet and
      commit on release so readings requery once. Taps and keys animate too.
      The handle, frame and clip share --dur-med, clamped to 1ms for reduced
@@ -14,7 +13,6 @@
   import { localDateFromEpochDay } from '$lib/data/epochDay';
   import {
     dayAtPosition,
-    defaultSpan,
     eraBands,
     historyKindsPresent,
     moveHandle,
@@ -27,15 +25,13 @@
     type RailBand,
     type RailHistoryKind,
     type RailLegendKind,
-    type RailMark,
     type Span,
     type SpanHandle
   } from '$lib/data/lookBackSpan';
   import { countUp } from '$lib/motion/countUp';
   import { crossfade } from '$lib/motion/reveal';
-  import { EASE_OUT, EASE_OUT_CSS, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
-  import type { TransitionConfig } from 'svelte/transition';
-  import type { Era, Milestone } from '$lib/data/types';
+  import { EASE_OUT_CSS, motionDuration } from '$lib/motion/tokens';
+  import type { Era } from '$lib/data/types';
   import { eraBandRoles, roleAt, type Role } from '$lib/theme/roles';
   import { roleAttrs } from './kit/role';
   import { distinctHandlePositions, visibleSegment } from './spanTimelineGeometry';
@@ -45,12 +41,9 @@
     today,
     span,
     eras,
-    milestones,
-    /** Every other dated stretch the journal holds, already clamped to the
-        rail (lookBackSpan.ts's `historyBands`). */
+    /** The regimen episodes, already clamped to the rail (lookBackSpan.ts's
+        `historyBands`). */
     history = [],
-    /** The procedures' surgery days, as marks. */
-    surgeries = [],
     /** The first day the journal holds an entry for, if any: a magnet the
         handles snap to, drawn as nothing. */
     firstEntryDay = null,
@@ -71,9 +64,7 @@
         `onChange`; it never owns the truth. */
     span: Span;
     eras: readonly Era[];
-    milestones: readonly Milestone[];
     history?: readonly RailBand[];
-    surgeries?: readonly RailMark[];
     firstEntryDay?: number | null;
     hintSeen?: boolean;
     flagFill?: string | null;
@@ -84,8 +75,8 @@
   } = $props();
   const doorActive = useDoorActivity();
 
-  /* How close a finger has to be to a milestone or an era's edge for the
-     handle to land on it rather than on the grain. */
+  /* How close a finger has to be to an era's edge for the handle to land
+     on it rather than on the grain. */
   const MAGNET_PX = 10;
   /* A band narrower than this carries no name: at 13px bold the shortest
      era name is wider than the band. */
@@ -107,11 +98,11 @@
     return () => observer.disconnect();
   });
 
-  /* The rail is a square-root scale (lookBackSpan.ts, `railPosition`), so
-     a day is worth more pixels near today than near the start, and the
-     grain a handle moves by and the reach of a magnet are both asked where
-     the finger is rather than once for the rail. Measured over the day
-     before, which is finite at today where the derivative is not. */
+  /* The rail is two linear pieces (lookBackSpan.ts, `railPosition`), so a
+     day in the last twelve months is worth more pixels than one before
+     them, and the grain a handle moves by and the reach of a magnet are
+     both asked where the finger is rather than once for the rail. Measured
+     over the day before. */
   const pxPerDayAt = (day: number): number => {
     const here = Math.min(today, Math.max(railStart + 1, day));
     return Math.max(0.01, (railPosition(here, railStart, today) - railPosition(here - 1, railStart, today)) * railWidth);
@@ -120,11 +111,10 @@
   const toleranceAt = (day: number) => MAGNET_PX / pxPerDayAt(day);
 
   let bands = $derived(eraBands(eras, railStart, today));
-  let marks = $derived(milestones.filter((ms) => ms.epochDay <= today && ms.epochDay >= railStart));
   let ticks = $derived(yearTicks(railStart, today));
-  /* The years compress towards the rail's start on the square-root scale,
-     so a label is drawn only where it clears the one before it; the tick
-     is drawn regardless, since a tick has no width to collide with. */
+  /* The years before the last twelve months share the first third of the
+     rail, so a label is drawn only where it clears the one before it; the
+     tick is drawn regardless, since a tick has no width to collide with. */
   const LABEL_MIN_PX = 36;
   let labelled = $derived.by(() => {
     const out = new Set<number>();
@@ -138,7 +128,6 @@
     return out;
   });
   let magnets = $derived([
-    ...marks.map((ms) => ms.epochDay),
     ...bands.flatMap((band) => [band.start, band.end]),
     ...(firstEntryDay === null ? [] : [firstEntryDay]),
     railStart,
@@ -146,18 +135,16 @@
   ]);
 
   /* Which history rows this journal earns. A kind with nothing in it takes
-     no row and no height, so a journal with only tryouts gets one row
-     rather than one row and an empty one. */
+     no row and no height. */
   let rows = $derived(historyKindsPresent(history));
-  let legend = $derived(railLegendKinds(history, marks, surgeries, bands.length > 0));
+  let legend = $derived(railLegendKinds(history, bands.length > 0));
   const hasRow = (kind: RailHistoryKind) => (rows.includes(kind) ? 1 : 0);
 
   /* Which stripe each era takes (theme/roles.ts's `eraBandRoles`, shared
      with MilestoneRail's own bands so the two rails agree). A black or
      white block is a block here because every band wears the 1px edge rule
      4 gives it; a flag with two or more colours never needs one. Nothing
-     is skipped, since the marks are ink and take no band, and neither does
-     a history lane. */
+     is skipped, since a history lane takes no band. */
   let markRole = $derived(roleAt(roles, 0));
   let bandRoles = $derived(eraBandRoles(roles));
   const bandRole = (index: number): Role | undefined =>
@@ -165,15 +152,11 @@
 
   const LEGEND_WORD: Record<RailLegendKind, () => string> = {
     era: () => m.eras_title(),
-    regimen: () => m.regimen(),
-    tryout: () => m.lookback_legend_tryouts(),
-    surgery: () => m.lookback_legend_surgery(),
-    milestone: () => m.milestones(),
-    'milestone-and-surgery': () => m.lookback_legend_milestones_and_surgery()
+    regimen: () => m.regimen()
   };
   /* The query types a band's name nullable because some kinds have none,
-     and neither kind drawn here is one - so the fallback is the kind's own
-     word rather than a band with no label at all. */
+     and an episode is not one - so the fallback is the kind's own word
+     rather than a band with no label at all. */
   const bandName = (band: RailBand) => band.name ?? LEGEND_WORD[band.kind]();
 
   /* The span as the finger has it, which is the settled span whenever no
@@ -253,31 +236,6 @@
   }
 
   const x = (day: number) => railPosition(day, railStart, today) * railWidth;
-
-  /* Extend a milestone's target to half the nearest gap, capped at
-     12px each side. Keep its height clear of the history lanes and
-     line. Marks closer than their 12px blocks can still overlap, as
-     can concurrent regimen episodes. The dated list below supplies
-     a full-size target for every fact. */
-  const MARK_WIDTH = 12;
-  const MARK_REACH_MAX = 12;
-  let markReach = $derived.by(() => {
-    const placed = [
-      ...marks.map((mark) => ({ key: `milestone:${mark.id}`, at: x(mark.epochDay) })),
-      ...surgeries.map((mark) => ({ key: `surgery:${mark.id}`, at: x(mark.epochDay) }))
-    ];
-    const reach = new Map<string, number>();
-    for (const [index, mark] of placed.entries()) {
-      let nearest = Infinity;
-      for (const [other, peer] of placed.entries()) {
-        if (other === index) continue;
-        nearest = Math.min(nearest, Math.abs(peer.at - mark.at));
-      }
-      reach.set(mark.key, Math.max(0, Math.min(MARK_REACH_MAX, (nearest - MARK_WIDTH) / 2)));
-    }
-    return reach;
-  });
-  const reachOf = (key: string) => `${markReach.get(key) ?? 0}px`;
 
   let startX = $derived(x(live.start));
   let endX = $derived(x(live.end));
@@ -392,61 +350,18 @@
   }
 
   /* A tap on the rail itself brings the nearer handle to the day under
-     the finger; a tap on an era selects the era whole; a tap on a
-     milestone brings the nearer handle to it. Every one of these is a move
-     the finger did not make, so every one of them travels. */
+     the finger; a tap on an era or an episode selects it whole. Every one
+     of these is a move the finger did not make, so every one of them
+     travels. */
   function onRailClick(event: MouseEvent) {
     if (event.target !== event.currentTarget) return;
     const day = dayAtClientX(event.clientX);
     commit(moveHandle(live, nearestHandle(live, day), day));
   }
-  /* A stretch on the rail - an era, an episode, a tryout - sets the span to
-     its own two days. One helper for all three, since what a band is made
-     of stops mattering the moment somebody points at it. */
+  /* A stretch on the rail - an era or an episode - sets the span to its own
+     two days. One helper for both, since what a band is made of stops
+     mattering the moment somebody points at it. */
   const pickStretch = (band: { start: number; end: number }) => commit({ start: band.start, end: band.end });
-  /* A mark is one day, and one day is not a reading: it sets the span to
-     the door's own default window ending on it, the stretch a person means
-     when they point at the day something happened. Bands set the span to
-     themselves; marks set it to the month behind themselves. */
-  const pickMark = (day: number) => commit(defaultSpan(railStart, day));
-
-  /* A mark says what it is when pointed at: its name and day rise over it on hover, and a
-     tap shows them for a few seconds as well as picking the stretch. The marks are hidden
-     from the reader because the list under the rail holds the same facts as rows, so this
-     label is for the eye only. */
-  type MarkTip = { key: string; name: string; day: number; held: boolean };
-  let tip = $state<MarkTip | null>(null);
-  let tipTimer: ReturnType<typeof setTimeout> | undefined;
-  const TIP_HOLD_MS = 3000;
-  function hoverTip(event: PointerEvent, key: string, name: string, day: number) {
-    if (event.pointerType !== 'mouse' || tip?.held) return;
-    tip = { key, name, day, held: false };
-  }
-  function leaveTip(key: string) {
-    if (tip && !tip.held && tip.key === key) tip = null;
-  }
-  function tapTip(key: string, name: string, day: number) {
-    clearTimeout(tipTimer);
-    tip = { key, name, day, held: true };
-    tipTimer = setTimeout(() => {
-      if (tip?.key === key) tip = null;
-    }, TIP_HOLD_MS);
-  }
-  $effect(() => () => clearTimeout(tipTimer));
-  /* Which way the label hangs: centred over the mark, or held to the side
-     of it near either end of the rail so it never runs off the column. */
-  const tipAnchor = (day: number) => {
-    const at = railPosition(day, railStart, today);
-    return at < 0.2 ? 'start' : at > 0.8 ? 'end' : 'middle';
-  };
-  /* Rises 4px into place as it fades in and only fades on the way out.
-     Reduced motion keeps the fade. */
-  function tipFade(_node: Element, _params?: unknown, options?: { direction?: 'in' | 'out' | 'both' }): TransitionConfig {
-    const duration = motionDuration('--dur-fast');
-    if (isReducedMotion() || options?.direction === 'out') return fadeOnly(duration);
-    return { duration, easing: EASE_OUT, css: (t, u) => `opacity: ${t}; translate: 0 ${u * 4}px;` };
-  }
-
   const valueText = (day: number) => fmtDay(day, { day: 'numeric', month: 'long', year: 'numeric' });
   /* The span written under the rail, in the words the range picker uses.
      Years only where they carry information: the start's when it is not
@@ -506,7 +421,6 @@
   style:--tl-span-start="{startX}px"
   style:--tl-clip-right="{clipRight}px"
   style:--tl-has-regimen={hasRow('regimen')}
-  style:--tl-has-tryout={hasRow('tryout')}
   style:--tl-flag={flagFill && flagFill !== 'none' ? flagFill : null}
 >
   <!-- The years, as a ruler above the rail: the one label a rail of years
@@ -600,10 +514,9 @@
          the era's stretch, inside the span or out of it. Pointing anywhere in an era's
          column selects the era whole.
 
-         This one and every other target drawn on the rail below - the history bands and the
-         day marks - is for a finger or a pointer only: out of the tab order and hidden from
-         assistive tech. They cannot all be 48px, and most cannot be 24: a band is 8px or
-         6px high and two milestones a fortnight apart are three pixels apart. The list
+         This one and every other target drawn on the rail below - the regimen bands - is
+         for a finger or a pointer only: out of the tab order and hidden from assistive
+         tech. They cannot be 48px, and most cannot be 24: a band is 8px high. The list
          under the rail (SpanFacts) holds every one of these facts as a row at the target
          floor, with its dates written out, and sets the same span; that is the way in for
          Tab and TalkBack. The rail's own controls for them are the two handles, which are
@@ -651,67 +564,7 @@
       ></button>
     {/each}
 
-    <!-- Milestones: a block each on the axis, in the flag's first colour. -->
-    {#each marks as mark (mark.id)}
-      <button
-        type="button"
-        class="span-tl-mark"
-        style:left="{railPosition(mark.epochDay, railStart, today) * 100}%"
-        style:--mark-reach={reachOf(`milestone:${mark.id}`)}
-        data-span-milestone={mark.id}
-        data-no-press
-        tabindex="-1"
-        aria-hidden="true"
-        aria-label={m.lookback_mark_aria({ name: mark.name })}
-        onpointerenter={(event) => hoverTip(event, `milestone:${mark.id}`, mark.name, mark.epochDay)}
-        onpointerleave={() => leaveTip(`milestone:${mark.id}`)}
-        onclick={() => {
-          tapTip(`milestone:${mark.id}`, mark.name, mark.epochDay);
-          pickMark(mark.epochDay);
-        }}
-      ></button>
-    {/each}
-
-    <!-- A surgery day: the same mark a milestone gets, because it is the
-         same kind of thing on this rail - a day that happened. What tells
-         them apart is the label and the legend, not the weight. -->
-    {#each surgeries as mark (mark.id)}
-      <button
-        type="button"
-        class="span-tl-mark"
-        style:left="{railPosition(mark.epochDay, railStart, today) * 100}%"
-        style:--mark-reach={reachOf(`surgery:${mark.id}`)}
-        data-span-surgery={mark.id}
-        data-no-press
-        tabindex="-1"
-        aria-hidden="true"
-        aria-label={m.lookback_mark_aria({ name: mark.name ?? m.lookback_legend_surgery() })}
-        onpointerenter={(event) => hoverTip(event, `surgery:${mark.id}`, mark.name ?? m.lookback_legend_surgery(), mark.epochDay)}
-        onpointerleave={() => leaveTip(`surgery:${mark.id}`)}
-        onclick={() => {
-          tapTip(`surgery:${mark.id}`, mark.name ?? m.lookback_legend_surgery(), mark.epochDay);
-          pickMark(mark.epochDay);
-        }}
-      ></button>
-    {/each}
-
-    {#key tip?.key}
-      {#if tip}
-        <span
-          class="span-tl-tip"
-          data-anchor={tipAnchor(tip.day)}
-          style:left="{railPosition(tip.day, railStart, today) * 100}%"
-          data-span-tip={tip.key}
-          aria-hidden="true"
-          transition:tipFade|global
-        >
-          <span class="span-tl-tip-name">{tip.name}</span>
-          <span class="span-tl-tip-day">{valueText(tip.day)}</span>
-        </span>
-      {/if}
-    {/key}
-
-    <!-- Today, in ink: the one mark on the rail that is not the person's. -->
+    <!-- Today, in ink. -->
     <span class="span-tl-today" aria-label={m.tl_you_are_here()} role="img"></span>
 
     {#each ['start', 'end'] as const as handle (handle)}
@@ -781,18 +634,13 @@
     --grip: 14px;
     --rail-h: 52px;
     --low-h: 8px;
-    /* Stack one lane per present history kind. Leave room for 12px axis marks
-       and keep the era strip separate. Solid and outlined lanes have different
-       heights. Presence flags reserve zero height when a lane is absent. */
+    /* The regimen lane, when the journal has one: a gutter over the axis and
+       the era strip kept apart by a rule. The presence flag reserves zero
+       height when there is no regimen. */
     --row-regimen: 8px;
-    --row-tryout: 6px;
-    --mark-gutter: 7px;
+    --lane-gutter: 7px;
     --row-rule: 2px;
-    --tl-rows: max(var(--tl-has-regimen, 0), var(--tl-has-tryout, 0));
-    --hist-h: calc(
-      var(--tl-rows) * (var(--mark-gutter) + var(--row-rule)) +
-        var(--tl-has-regimen, 0) * var(--row-regimen) + var(--tl-has-tryout, 0) * var(--row-tryout)
-    );
+    --hist-h: calc(var(--tl-has-regimen, 0) * (var(--lane-gutter) + var(--row-rule) + var(--row-regimen)));
     /* What is left for the span to stand up in. */
     --span-h: calc(var(--rail-h) - var(--hist-h));
     /* How much of the lifted layer and of a grip shows at rest. A share of
@@ -824,7 +672,7 @@
   .span-tl-rail {
     position: relative;
     height: var(--rail-h);
-    /* The axis every mark sits on. */
+    /* The axis. */
     border-bottom: 2px solid var(--hairline);
     touch-action: none;
     cursor: pointer;
@@ -1030,97 +878,23 @@
     cursor: pointer;
     z-index: 1;
   }
-  /* Both rows are the secondary ink, not the primary. Three weights on the
-     rail and each says what it is: the flag is an era, full ink is the two
-     things that are now - the span's own frame and the marks - and this
-     grey is the context under them. Drawn in full ink first, and the render
-     put the heaviest object on the rail under the one the rail exists to
-     set. `--text-2` measures 4.90:1 on the page, well past the 3:1 a
-     graphic owes.
+  /* The lane is the secondary ink, not the primary. Three weights on the
+     rail and each says what it is: the flag is an era, full ink is the
+     span's own frame, and this grey is the context under them. Drawn in
+     full ink, it put the heaviest object on the rail under the one the
+     rail exists to set. `--text-2` measures 4.90:1 on the page, well past
+     the 3:1 a graphic owes.
 
      The regimen sits on the gutter and is solid: it is the stretch that
      runs, usually under everything else here, and a filled bar is what
      "this was true the whole time" looks like. */
   .span-tl-hband[data-span-band='regimen'] {
-    bottom: var(--mark-gutter);
+    bottom: var(--lane-gutter);
     height: var(--row-regimen);
     background: var(--text-2);
   }
-  /* A tryout sits above it and is hollow: something held up against a life
-     for a while rather than a fact of it, and an outline is the shape that
-     says so without asking the flag for a second colour. */
-  .span-tl-hband[data-span-band='tryout'] {
-    bottom: calc(var(--mark-gutter) + var(--tl-has-regimen, 0) * var(--row-regimen));
-    height: var(--row-tryout);
-    background: var(--bg);
-    border-color: var(--text-2);
-  }
   .span-tl-hband.is-open-start { border-left: 0; }
   .span-tl-hband.is-open-end { border-right: 0; }
-
-  /* A milestone is a 12px ink block edged in the page colour. Ink stays
-     visible over any era band. The marks and today's line tell time,
-     while the bands carry the person's eras. */
-  .span-tl-mark {
-    position: absolute;
-    bottom: -7px;
-    width: 12px;
-    height: 12px;
-    padding: 0;
-    margin: 0;
-    transform: translateX(-50%);
-    background: var(--text);
-    border: 1px solid var(--bg);
-    /* A bar end's radius (rule 9), since the mark is a 12px block standing
-       on the axis like a bar's foot; 6px would make it a disc, and discs
-       are faces. */
-    border-radius: 2px;
-    cursor: pointer;
-    z-index: 2;
-  }
-
-  /* A mark's name and day, over it. Opaque on the page's second
-     surface inside a hairline, as the kit separates anything laid over
-     marks: no shadow. Over everything on the rail, handles included: a
-     tap brings a handle onto the very mark it names. */
-  .span-tl-tip {
-    position: absolute;
-    bottom: 14px;
-    z-index: 4;
-    display: grid;
-    gap: 2px;
-    max-width: min(240px, 70vw);
-    padding: var(--space-2) var(--space-3);
-    background: var(--surface-2);
-    border: 1px solid var(--outline);
-    border-radius: var(--r-block);
-    color: var(--text);
-    font-size: var(--text-sm);
-    line-height: 1.35;
-    white-space: nowrap;
-    pointer-events: none;
-    transform: translateX(-50%);
-  }
-  .span-tl-tip[data-anchor='start'] { transform: translateX(-12px); }
-  .span-tl-tip[data-anchor='end'] { transform: translateX(calc(-100% + 12px)); }
-  .span-tl-tip-name {
-    font-weight: var(--weight-bold);
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .span-tl-tip-day { color: var(--text-2); }
-
-  /* The target is wider than the mark. */
-  /* The target: the block, the 2px of gutter above it before the history
-     lanes begin, and however much room it has sideways before the next
-     mark (`markReach` above). Nothing below, because the line that says
-     which span the rail is holding is 8px under the rail and a tap on it
-     may not move the span. */
-  .span-tl-mark::before {
-    content: '';
-    position: absolute;
-    inset: -2px calc(-1 * var(--mark-reach, 0px)) 0;
-  }
 
   /* Short, standing on the axis: a line the rail's whole height read as a
      mark of its own when the span stopped short of today (the critique's
@@ -1292,9 +1066,9 @@
     align-items: center;
     gap: 5px;
   }
-  /* Each key is its own mark at its own size, not one swatch recoloured
-     four ways: what tells the kinds apart on the rail is shape, so a legend
-     of identical chips would be a legend of a different rail. */
+  /* Each key is drawn the way the rail draws its kind, not one swatch
+     recoloured: a legend of identical chips would be a legend of a
+     different rail. */
   .span-tl-chip {
     display: block;
     box-sizing: border-box;
@@ -1314,22 +1088,5 @@
     height: var(--row-regimen);
     background: var(--text-2);
     border-color: var(--bg);
-  }
-  .span-tl-chip[data-span-chip='tryout'] {
-    height: var(--row-tryout);
-    background: var(--bg);
-    border-color: var(--text-2);
-  }
-  /* A mark, drawn as one: the milestone block's own size and radius. One
-     key for milestones and surgery days alike, since the rail draws them
-     the same; only its word changes. */
-  .span-tl-chip[data-span-chip='surgery'],
-  .span-tl-chip[data-span-chip='milestone'],
-  .span-tl-chip[data-span-chip='milestone-and-surgery'] {
-    width: 8px;
-    height: 8px;
-    background: var(--text);
-    border-color: var(--bg);
-    border-radius: 2px;
   }
 </style>

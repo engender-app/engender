@@ -187,12 +187,8 @@ for (const width of widths) {
     report(`/stats rail controls meet WCAG 24px (${boxes.length} reachable)`, bad.slice(0, 4).map((b) => `"${b.name}" ${size(b)} sits within 24px of another target`));
     report(`/stats rail controls meet ${FLOOR}px`, small.slice(0, 4).map((b) => `"${b.name}" is ${size(b)}`));
     /* Whatever the rail draws that a finger can point at, the list under it
-       holds as a row: eras, stretches, milestones, surgery days. */
-    const drawn =
-      (await page.locator('[data-span-era]').count()) +
-      (await page.locator('[data-span-band]').count()) +
-      (await page.locator('[data-span-milestone]').count()) +
-      (await page.locator('[data-span-surgery]').count());
+       holds as a row: eras and regimen episodes. */
+    const drawn = (await page.locator('[data-span-era]').count()) + (await page.locator('[data-span-band]').count());
     await page.locator('[data-span-facts-toggle]').click();
     await page.waitForTimeout(600);
     const more = page.locator('[data-span-facts] [data-batched-more]');

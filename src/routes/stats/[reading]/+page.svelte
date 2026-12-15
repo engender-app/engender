@@ -42,15 +42,15 @@
      down (WRAPPED_ENTRY_FLOOR, the bar a retrospective clears). */
   let recapQuery = liveQuery((j) => j.stats.recap(span.start, span.end));
 
-  /* Where the door's rail begins, for "Everything": the same three dated things the door
-     reads (its own comment in stats/+page.svelte). */
+  /* Where the door's rail begins, for "Everything": the same dated things the door reads
+     (historyStart in lookBackSpan.ts). */
   let erasQuery = liveList((j) => j.eras.getEras());
   let boundsQuery = liveQuery((j) => j.eras.getJournalBounds());
   let railStart = $derived(
     erasQuery.loading || boundsQuery.loading
       ? null
       : historyStart(
-          { bounds: boundsQuery.value ?? null, milestones: vocabulary.milestones, eras: erasQuery.rows },
+          { bounds: boundsQuery.value ?? null, eras: erasQuery.rows },
           today
         )
   );

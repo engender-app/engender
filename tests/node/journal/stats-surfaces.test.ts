@@ -119,25 +119,25 @@ describe('the Look back door leads with the rail, and the span is the range', ()
   it('reads the rest of the history through the annotations query, over the whole rail', () => {
     expect(stats).toContain('j.chartAnnotations.getAnnotations(start, today, today)');
     expect(stats).toContain('historyBands(railAnnotationsQuery.rows)');
-    expect(stats).toContain('surgeryMarks(railAnnotationsQuery.rows)');
   });
 
-  /* Colour on the rail means an era and nothing else: the history rows are
-     ink, one solid and one hollow. */
+  /* Colour on the rail means an era and nothing else: the regimen row is
+     ink. Milestones, surgery days and tryouts are not on the rail
+     (2026-12-15), so nothing draws or names them there. */
   it('names only the kinds present, and asks the flag for nothing but the eras', () => {
-    expect(timeline).toContain('railLegendKinds(history, marks, surgeries, bands.length > 0)');
+    expect(timeline).toContain('railLegendKinds(history, bands.length > 0)');
     expect(timeline).toMatch(/\.span-tl-hband\[data-span-band='regimen'\] \{[^}]*background: var\(--text-2\);/);
-    expect(timeline).toMatch(
-      /\.span-tl-hband\[data-span-band='tryout'\] \{[^}]*background: var\(--bg\);\s*border-color: var\(--text-2\);/
-    );
     expect(timeline).not.toMatch(/span-tl-hband[\s\S]{0,400}--role-draw/);
+    for (const gone of ['data-span-milestone', 'data-span-surgery', "data-span-band='tryout'", 'span-tl-tip']) {
+      expect(timeline, gone).not.toContain(gone);
+    }
   });
 
   it('shows the drag hint once per journal and lets the first move answer it', () => {
     expect(stats).toContain('hintSeen={prefs.spanRailHintDismissed}');
     expect(stats).toContain('onHintSeen={() => (prefs.spanRailHintDismissed = true)}');
     expect(timeline).toContain('class:is-hidden={!showHint}');
-    /* A milestone tap commits without touching a handle. */
+    /* A tap on the rail commits without touching a handle. */
     expect((timeline.match(/answerHint\(\);/g) ?? []).length).toBe(3);
   });
 

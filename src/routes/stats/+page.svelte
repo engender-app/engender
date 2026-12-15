@@ -26,7 +26,6 @@
     historyStart,
     railFacts,
     setLastLookBackSpan,
-    surgeryMarks,
     type Span
   } from '$lib/data/lookBackSpan';
   import { spanLabel } from '$lib/data/spanLabel';
@@ -82,9 +81,9 @@
      midnight moves on. */
   let today = $derived(currentDay());
 
-  /* The rail: where the person's history starts, from
-     the three things the journal already dates - its own entry bounds, the
-     milestones (mirrored, ADR-0004, so no query), and the eras. */
+  /* The rail: where the person's history starts, from the two things the
+     rail draws from their first day - the journal's own entry bounds and
+     the eras. */
   let erasQuery = liveList((j) => j.eras.getEras());
   let boundsQuery = liveQuery((j) => j.eras.getJournalBounds());
   let railLoading = $derived(erasQuery.loading || boundsQuery.loading);
@@ -107,40 +106,28 @@
       : historyStart(
           {
             bounds: boundsQuery.value ?? null,
-            milestones: vocabulary.milestones,
             eras: erasQuery.rows
           },
           today
         )
   );
 
-  /* The rest of the rail's history: regimen episodes and
-     tryouts as bands, procedures as marks - one question over the whole
-     rail rather than four, since `getAnnotations` is already the app's
-     single "what happened between these days" query. */
+  /* The rest of the rail's history: the regimen episodes, out of
+     `getAnnotations`, the app's single "what happened between these days"
+     query. */
   let railAnnotationsQuery = liveList(async (j) => {
     const start = railStart;
     if (start === null) return [];
     return j.chartAnnotations.getAnnotations(start, today, today);
   });
   let railHistory = $derived(historyBands(railAnnotationsQuery.rows));
-  let railSurgeries = $derived(surgeryMarks(railAnnotationsQuery.rows));
   /* The same facts as a list, for the finger the 8px bands are not for. One read behind
      both: the list is built from what the rail is already drawing, so a fact cannot be on
      one and missing from the other. */
   let facts = $derived(
     railStart === null
       ? []
-      : railFacts(
-          {
-            eras: eraBands(erasQuery.rows, railStart, today),
-            history: railHistory,
-            milestones: vocabulary.milestones,
-            surgeries: railSurgeries
-          },
-          railStart,
-          today
-        )
+      : railFacts({ eras: eraBands(erasQuery.rows, railStart, today), history: railHistory })
   );
 
   /* The span, settled. Null until the rail is known, then wrapped's own
@@ -528,9 +515,7 @@
         {today}
         {span}
         eras={erasQuery.rows}
-        milestones={vocabulary.milestones}
         history={railHistory}
-        surgeries={railSurgeries}
         firstEntryDay={boundsQuery.value?.firstEpochDay ?? null}
         hintSeen={prefs.spanRailHintDismissed}
         flagFill={activeFlag.fill}
@@ -543,14 +528,13 @@
 
     <SpanPresets {railStart} {today} {span} onPick={(next) => pickSpan(next, false)} />
 
-    <!-- The rail's own facts as a list, folded, directly under the rail: the way to an era,
-         an episode, a tryout or a milestone that does not depend on hitting an 8px band,
+    <!-- The rail's own facts as a list, folded, directly under the rail: the way to an era
+         or a regimen episode that does not depend on hitting an 8px band,
          with every fact's exact dates written out. It sets the same span the band on the
          rail sets, so the two never disagree. -->
     {#if facts.length && isDoorActive()}
       <SpanFacts
         {facts}
-        {railStart}
         {today}
         {span}
         role={roleAt(activeFlag.roles, AREA_ROLE.lookBack)}
