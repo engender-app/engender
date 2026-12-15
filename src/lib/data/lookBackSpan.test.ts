@@ -4,11 +4,13 @@ import {
   defaultSpan,
   eraBands,
   eraOfferDue,
+  factSpan,
   historyBands,
   historyKindsPresent,
   historyStart,
   moveHandle,
   nearestHandle,
+  railDays,
   railFacts,
   railLegendKinds,
   railPosition,
@@ -28,6 +30,7 @@ describe('historyStart: the earliest day the person authored anything dated', ()
     const start = historyStart(
       {
         bounds: { firstEpochDay: 20000, lastEpochDay: TODAY },
+        milestones: [],
         eras: [{ id: 'a', name: 'A', startEpochDay: 17000, endEpochDay: 19000 }]
       },
       TODAY
@@ -39,6 +42,7 @@ describe('historyStart: the earliest day the person authored anything dated', ()
     const start = historyStart(
       {
         bounds: { firstEpochDay: 20000, lastEpochDay: TODAY },
+        milestones: [],
         eras: [{ id: 'a', name: 'A', startEpochDay: null, endEpochDay: 20100 }]
       },
       TODAY
@@ -47,11 +51,17 @@ describe('historyStart: the earliest day the person authored anything dated', ()
   });
 
   it('is null when nothing dated exists yet', () => {
-    expect(historyStart({ bounds: null, eras: [] }, TODAY)).toBeNull();
+    expect(historyStart({ bounds: null, milestones: [], eras: [] }, TODAY)).toBeNull();
+  });
+
+  it('reaches back to a past milestone, and never forward to one still ahead', () => {
+    const bounds = { firstEpochDay: 20000, lastEpochDay: TODAY };
+    expect(historyStart({ bounds, milestones: [{ epochDay: 19000 }], eras: [] }, TODAY)).toBe(19000);
+    expect(historyStart({ bounds: null, milestones: [{ epochDay: TODAY + 5 }], eras: [] }, TODAY)).toBeNull();
   });
 
   it('never reaches past today, even on a journal with only future-dated entries', () => {
-    const start = historyStart({ bounds: { firstEpochDay: TODAY + 3, lastEpochDay: TODAY + 9 }, eras: [] }, TODAY);
+    const start = historyStart({ bounds: { firstEpochDay: TODAY + 3, lastEpochDay: TODAY + 9 }, milestones: [], eras: [] }, TODAY);
     expect(start).toBe(TODAY);
   });
 });
@@ -184,13 +194,14 @@ describe('eraBands: eras clamped to the rail, open bounds reaching its ends', ()
   });
 });
 
-describe('the rail draws the regimen under the eras, and nothing else of the history', () => {
+describe('the rail draws the regimen under the eras, and marks milestones and surgery days', () => {
   const RAIL_START = 18000;
   /* Every kind the shared query returns, put through its own selection so
      these read the shapes the screen really hands over (charts/annotations.ts)
      rather than a hand-built copy of them. The rail draws eras from their own
-     table and regimen episodes from here; tryouts, procedures, milestones and
-     recovery windows are left to their own screens. */
+     table, regimen episodes and surgery days from here, and milestones from
+     their own mirror; tryouts and recovery windows are left to their own
+     screens. */
   const sources: ChartAnnotationSource[] = [
     { id: 'e1', kind: 'regimen', name: 'Estradiol', startEpochDay: 17000, endEpochDay: 19000 },
     { id: 'e2', kind: 'regimen', name: 'Estradiol valerate', startEpochDay: 19001, endEpochDay: null },
@@ -214,10 +225,24 @@ describe('the rail draws the regimen under the eras, and nothing else of the his
     expect(historyKindsPresent([])).toEqual([]);
   });
 
+  const milestones = [
+    { id: 'm2', name: 'Name day', epochDay: 20300 },
+    { id: 'm3', name: 'Before the rail', epochDay: RAIL_START - 1 },
+    { id: 'm4', name: 'Still ahead', epochDay: TODAY + 1 }
+  ];
+
+  it('marks the milestones and surgery days on the rail, oldest first, and nothing ahead of today', () => {
+    expect(railDays({ milestones, annotations }, RAIL_START, TODAY)).toEqual([
+      { id: 'm2', kind: 'milestone', name: 'Name day', day: 20300 },
+      { id: 's1', kind: 'surgery', name: 'Orchiectomy', day: 20300 }
+    ]);
+  });
+
   it('names in the legend only the kinds this journal has', () => {
-    expect(railLegendKinds(historyBands(annotations), true)).toEqual(['era', 'regimen']);
-    expect(railLegendKinds(historyBands(annotations), false)).toEqual(['regimen']);
-    expect(railLegendKinds([], false)).toEqual([]);
+    const days = railDays({ milestones, annotations }, RAIL_START, TODAY);
+    expect(railLegendKinds(historyBands(annotations), true, days)).toEqual(['era', 'regimen', 'milestone', 'surgery']);
+    expect(railLegendKinds(historyBands(annotations), false, days.slice(1))).toEqual(['regimen', 'surgery']);
+    expect(railLegendKinds([], false, [])).toEqual([]);
   });
 });
 
@@ -271,18 +296,32 @@ describe('railFacts: the rail as a list somebody can read down', () => {
   const regimen = { id: 'ep-1', kind: 'regimen' as const, name: 'Estradiol', start: 20450, end: TODAY, openStart: false, openEnd: true };
   const earlier = { id: 'ep-0', kind: 'regimen' as const, name: 'Spironolactone', start: 20450, end: 20600, openStart: false, openEnd: false };
 
+  const milestone = { id: 'ms-1', kind: 'milestone' as const, name: 'Came out', day: 20550 };
+  const surgery = { id: 'pr-1', kind: 'surgery' as const, name: null, day: 20420 };
+
   it('holds every kind the rail draws, with the days the rail drew them at, newest first', () => {
-    expect(railFacts({ eras: [era, later], history: [regimen, earlier] }).map((fact) => [fact.kind, fact.name, fact.start, fact.end])).toEqual([
+    expect(
+      railFacts({ eras: [era, later], history: [regimen, earlier], days: [surgery, milestone] }).map((fact) => [fact.kind, fact.name, fact.start, fact.end])
+    ).toEqual([
       ['era', 'After', 20501, TODAY],
       ['regimen', 'Estradiol', 20450, TODAY],
       ['regimen', 'Spironolactone', 20450, 20600],
-      ['era', 'Before', 20400, 20500]
+      ['milestone', 'Came out', 20550, 20550],
+      ['era', 'Before', 20400, 20500],
+      ['surgery', null, 20420, 20420]
     ]);
   });
 
   it('puts the era first where an era and an episode cover the very same days', () => {
     const same = { ...regimen, start: 20501 };
-    expect(railFacts({ eras: [later], history: [same] }).map((fact) => fact.kind)).toEqual(['era', 'regimen']);
+    expect(railFacts({ eras: [later], history: [same], days: [] }).map((fact) => fact.kind)).toEqual(['era', 'regimen']);
+  });
+
+  it('selects a stretch as its own days, and a day as the thirty days ending on it', () => {
+    const [afterEra, came, early] = railFacts({ eras: [later], history: [], days: [milestone, { ...milestone, id: 'early', day: 20410 }] });
+    expect(factSpan(afterEra, 20400)).toEqual({ start: 20501, end: TODAY });
+    expect(factSpan(came, 20400)).toEqual({ start: 20550 - DEFAULT_SPAN_DAYS + 1, end: 20550 });
+    expect(factSpan(early, 20400)).toEqual({ start: 20400, end: 20410 });
   });
 });
 

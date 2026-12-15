@@ -1,9 +1,10 @@
 /* Hit-test a crowded journal at 390px and 195px (200% zoom). Care's
    last dose, next dose and nothing-logged links have 48px targets
    without overlap, and its dose days grid takes no tap. Look back's rail
-   draws eras and regimen bands only, each band taking its own taps; the
-   list gives exact dates, selects and marks the same span, and stays
-   bounded at forty-odd episodes. Range handles still move.
+   draws eras and regimen bands, each band taking its own taps, and
+   milestones and surgery days as notches a tap names without moving the
+   span; the list gives exact dates, selects and marks the same span, and
+   stays bounded at forty-odd episodes. Range handles still move.
 
    node tests/timeline-fact-selection.mjs
    Included in the browser tier. */
@@ -95,9 +96,9 @@ try {
 
   /* A crowded history: two drugs running at once so the rail draws two
      regimen bands in one row, forty short past courses of a third - two of
-     them a day apart, which is a few pixels on a rail of years - and a
-     tryout, a surgery and a milestone, which the rail and its list leave
-     out (2026-12-15). */
+     them a day apart, which is a few pixels on a rail of years - a tryout,
+     which the rail and its list leave out, and a surgery and a milestone,
+     which the rail marks. */
   const fixture = await page.evaluate(async () => {
     const { journal: j } = await import('/src/lib/data/live/journal.svelte.ts');
     const { todayEpochDay, startOfDayTimestamp } = await import('/src/lib/data/epochDay.ts');
@@ -162,7 +163,7 @@ try {
     await j.procedures.upsertProcedure({ name: 'A procedure', surgeryEpochDay: today - 200 });
     await j.milestones.upsertMilestone({ name: 'A milestone', epochDay: today - 100 });
 
-    return { today, progesteroneStart: today - 300 };
+    return { today, progesteroneStart: today - 300, milestoneDay: today - 100 };
   });
 
   /* ------------------------------------------------------------------ */
@@ -194,12 +195,10 @@ try {
     await page.waitForSelector('[data-span-timeline]');
     const at = `at ${viewport.width}px`;
 
-    /* What the rail leaves out is not drawn at all. */
-    assert.equal(
-      await page.locator('[data-span-milestone], [data-span-surgery], [data-span-band="tryout"], .span-tl-mark').count(),
-      0,
-      `${at}: the rail draws no milestone, surgery or tryout`
-    );
+    /* What the rail leaves out is not drawn at all; the two days are. */
+    assert.equal(await page.locator('[data-span-band="tryout"]').count(), 0, `${at}: the rail draws no tryout`);
+    /* The persona's own milestones as well as the two seeded here. */
+    assert.ok(await page.locator('[data-span-mark]').count() >= 2, `${at}: the milestone and the surgery day are notched`);
 
     /* A band's centre may hit itself, a 48px range handle or a visible overlap.
        Flag invisible targets that take a neighbour's centre. Use the list below
@@ -239,7 +238,7 @@ try {
   await page.locator('[data-span-facts-toggle]').click();
   await page.waitForSelector('[data-span-fact]');
   const kinds = await page.$$eval('[data-span-fact]', (els) => [...new Set(els.map((el) => el.dataset.spanFact))].sort());
-  assert.deepEqual(kinds, ['era', 'regimen'], 'the list holds what the rail draws and nothing it leaves out');
+  assert.deepEqual(kinds, ['era', 'milestone', 'regimen', 'surgery'], 'the list holds what the rail draws and nothing it leaves out');
 
   /* Bounded before anything scrolls it: forty-one short courses and a handful of stretches,
      rendered a batch at a time. Asked first because the list grows as it is scrolled and
@@ -268,6 +267,34 @@ try {
     { start: fixture.progesteroneStart, end: fixture.today },
     'the row selects the stretch the band selects'
   );
+
+  /* On the rail, a tap on its notch names it and moves nothing; a tap
+     elsewhere puts the name away. Asked while the span is the course's, so
+     no handle stands on the notch. */
+  /* The newest day on the rail is the milestone seeded above. */
+  const notch = page.locator('[data-span-mark]').last();
+  await notch.click();
+  await page.waitForSelector('[data-span-tip]');
+  assert.match(await page.locator('[data-span-tip]').innerText(), /A milestone/, 'the notch names its day');
+  assert.deepEqual(
+    await page.evaluate(() => {
+      const el = document.querySelector('[data-span-timeline]');
+      return { start: Number(el.dataset.spanStart), end: Number(el.dataset.spanEnd) };
+    }),
+    spanAfterCourse,
+    'and the span stays where it was'
+  );
+  await page.locator('[data-span-state-line]').click();
+  await page.waitForSelector('[data-span-tip]', { state: 'detached' });
+  /* A day's row selects the thirty days ending on it. */
+  await page.locator('[data-span-fact="milestone"]', { hasText: 'A milestone' }).click();
+  const spanAfterDay = await page.evaluate(() => {
+    const el = document.querySelector('[data-span-timeline]');
+    return { start: Number(el.dataset.spanStart), end: Number(el.dataset.spanEnd) };
+  });
+  assert.deepEqual(spanAfterDay, { start: fixture.milestoneDay - 29, end: fixture.milestoneDay }, 'a day selects the month ending on it');
+
+  await courseRow.click();
 
   /* And the row it selected says so, still, after the list is reopened. */
   const selectedCourse = page.locator('[data-span-fact="regimen"][aria-current="true"]', { hasText: 'Progesterone' });

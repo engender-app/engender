@@ -1,7 +1,8 @@
 <script lang="ts">
   /* The Look back rail runs from historyStart to today and clips its full-height
      copy to the selected span. Flag colours mark eras, solid secondary ink
-     marks regimen episodes, and full ink marks the span.
+     marks regimen episodes, and full ink marks the span and the days that
+     happened: a milestone filled, a surgery day hollow.
      During a drag, onLive updates the label. Settle to a grain or magnet and
      commit on release so readings requery once. Taps and keys animate too.
      The handle, frame and clip share --dur-med, clamped to 1ms for reduced
@@ -23,6 +24,8 @@
     grainAt,
     yearTicks,
     type RailBand,
+    type RailDay,
+    type RailDayKind,
     type RailHistoryKind,
     type RailLegendKind,
     type Span,
@@ -30,11 +33,12 @@
   } from '$lib/data/lookBackSpan';
   import { countUp } from '$lib/motion/countUp';
   import { crossfade } from '$lib/motion/reveal';
-  import { EASE_OUT_CSS, motionDuration } from '$lib/motion/tokens';
+  import { EASE_OUT, EASE_OUT_CSS, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import type { TransitionConfig } from 'svelte/transition';
   import type { Era } from '$lib/data/types';
   import { eraBandRoles, roleAt, type Role } from '$lib/theme/roles';
   import { roleAttrs } from './kit/role';
-  import { distinctHandlePositions, visibleSegment } from './spanTimelineGeometry';
+  import { clusterMarks, distinctHandlePositions, visibleSegment } from './spanTimelineGeometry';
 
   let {
     railStart,
@@ -44,6 +48,9 @@
     /** The regimen episodes, already clamped to the rail (lookBackSpan.ts's
         `historyBands`). */
     history = [],
+    /** The milestones and surgery days on the rail (lookBackSpan.ts's
+        `railDays`), drawn as marks. */
+    days = [],
     /** The first day the journal holds an entry for, if any: a magnet the
         handles snap to, drawn as nothing. */
     firstEntryDay = null,
@@ -65,6 +72,7 @@
     span: Span;
     eras: readonly Era[];
     history?: readonly RailBand[];
+    days?: readonly RailDay[];
     firstEntryDay?: number | null;
     hintSeen?: boolean;
     flagFill?: string | null;
@@ -129,6 +137,7 @@
   });
   let magnets = $derived([
     ...bands.flatMap((band) => [band.start, band.end]),
+    ...days.map((day) => day.day),
     ...(firstEntryDay === null ? [] : [firstEntryDay]),
     railStart,
     today
@@ -137,7 +146,7 @@
   /* Which history rows this journal earns. A kind with nothing in it takes
      no row and no height. */
   let rows = $derived(historyKindsPresent(history));
-  let legend = $derived(railLegendKinds(history, bands.length > 0));
+  let legend = $derived(railLegendKinds(history, bands.length > 0, days));
   const hasRow = (kind: RailHistoryKind) => (rows.includes(kind) ? 1 : 0);
 
   /* Which stripe each era takes (theme/roles.ts's `eraBandRoles`, shared
@@ -152,7 +161,9 @@
 
   const LEGEND_WORD: Record<RailLegendKind, () => string> = {
     era: () => m.eras_title(),
-    regimen: () => m.regimen()
+    regimen: () => m.regimen(),
+    milestone: () => m.milestones(),
+    surgery: () => m.lookback_legend_surgeries()
   };
   /* The query types a band's name nullable because some kinds have none,
      and an episode is not one - so the fallback is the kind's own word
@@ -176,10 +187,14 @@
      first touch or focus anywhere on the rail raises it - the lifted bands, the frame, the
      era names and the full grips clip open upwards on --dur-med - and a touch or focus that
      leaves the rail lowers it again. The rail's box never changes height, so nothing under
-     it moves either way. */
+     it moves either way. A touch on a day's notch does not raise it: the notch only names
+     its day, and a rail rising under it would cover the strip the notch sits on. */
   let root = $state<HTMLElement | undefined>();
   let active = $state(false);
-  const raise = () => { if (doorActive()) active = true; };
+  const raise = (event?: Event) => {
+    if (event?.target instanceof Element && event.target.closest('[data-span-mark]')) return;
+    if (doorActive()) active = true;
+  };
   function onFocusOut(event: FocusEvent) {
     if (root && event.relatedTarget instanceof Node && root.contains(event.relatedTarget)) return;
     active = false;
@@ -326,6 +341,7 @@
     active = false;
     dragging = null;
     moving = false;
+    tip = null;
     live = { ...untrack(() => span) };
     hintGone = false;
     if (capture?.node.hasPointerCapture(capture.id)) capture.node.releasePointerCapture(capture.id);
@@ -363,6 +379,84 @@
      mattering the moment somebody points at it. */
   const pickStretch = (band: { start: number; end: number }) => commit({ start: band.start, end: band.end });
   const valueText = (day: number) => fmtDay(day, { day: 'numeric', month: 'long', year: 'numeric' });
+
+  /* The days that happened, as marks. Two marks closer than MARK_GAP are one
+     mark (`clusterMarks`): drawn as one block across the days it holds, and
+     named together, so no mark hides another. A cluster of surgery days
+     alone is hollow; any milestone in it fills it. */
+  const MARK_GAP = 14;
+  const MARK_SIZE = 8;
+  const TARGET_REACH = 12;
+  let marks = $derived.by(() => {
+    if (railWidth <= 0) return [];
+    const size = MARK_SIZE;
+    const clusters = clusterMarks(days, (day) => x(day.day), MARK_GAP);
+    return clusters.map((cluster, i) => {
+      /* The target reaches half the free room to the next mark each side,
+         capped, so two targets never overlap. */
+      const before = i > 0 ? cluster.from - clusters[i - 1].to - size : Infinity;
+      const after = i < clusters.length - 1 ? clusters[i + 1].from - cluster.to - size : Infinity;
+      return {
+        key: cluster.items.map((day) => day.id).join(' '),
+        items: cluster.items,
+        left: cluster.from - size / 2,
+        width: cluster.to - cluster.from + size,
+        centre: (cluster.from + cluster.to) / 2,
+        reachBefore: Math.min(TARGET_REACH, Math.max(0, before / 2)),
+        reachAfter: Math.min(TARGET_REACH, Math.max(0, after / 2)),
+        hollow: cluster.items.every((day) => day.kind === 'surgery')
+      };
+    });
+  });
+  const DAY_WORD: Record<RailDayKind, () => string> = {
+    milestone: () => m.chart_annotation_milestone(),
+    surgery: () => m.chart_annotation_surgery()
+  };
+
+  /* Pointing at a mark names it; it never moves the span (a day is chosen
+     from the list under the rail instead). A mouse over a mark shows the
+     label while it stays; a tap holds it until the next tap anywhere else,
+     or Escape. The marks are hidden from the reader because the list holds
+     the same days as rows, so the label is for the eye only. */
+  let tip = $state<{ key: string; held: boolean } | null>(null);
+  let tipMark = $derived(tip ? (marks.find((mark) => mark.key === tip?.key) ?? null) : null);
+  function hoverMark(event: PointerEvent, key: string) {
+    if (event.pointerType !== 'mouse' || tip?.held) return;
+    tip = { key, held: false };
+  }
+  function leaveMark(key: string) {
+    if (tip && !tip.held && tip.key === key) tip = null;
+  }
+  function tapMark(key: string) {
+    if (!doorActive()) return;
+    tip = { key, held: true };
+  }
+  $effect(() => {
+    if (!tip?.held) return;
+    const drop = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest('[data-span-mark]')) return;
+      tip = null;
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') tip = null;
+    };
+    document.addEventListener('pointerdown', drop);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', drop);
+      document.removeEventListener('keydown', escape);
+    };
+  });
+  /* Which way the label hangs: centred on the mark, or held to the side of
+     it near either end of the rail so it never runs off the column. */
+  const tipAnchor = (centre: number) => (centre < railWidth * 0.2 ? 'start' : centre > railWidth * 0.8 ? 'end' : 'middle');
+  /* Rises 4px into place as it fades in and only fades on the way out.
+     Reduced motion keeps the fade. */
+  function tipFade(_node: Element, _params?: unknown, options?: { direction?: 'in' | 'out' | 'both' }): TransitionConfig {
+    const duration = motionDuration('--dur-fast');
+    if (isReducedMotion() || options?.direction === 'out') return fadeOnly(duration);
+    return { duration, easing: EASE_OUT, css: (t, u) => `opacity: ${t}; translate: 0 ${u * 4}px;` };
+  }
   /* The span written under the rail, in the words the range picker uses.
      Years only where they carry information: the start's when it is not
      this year, the end's when it is not this year either. */
@@ -564,6 +658,52 @@
       ></button>
     {/each}
 
+    {#if marks.length}
+      <!-- The days that happened, as notches on the top edge of the resting era strip. Out
+           of the tab order and hidden from the reader like the bands: the list under the
+           rail holds each day as a row. A tap names the mark and moves nothing. -->
+      <div class="span-tl-notches">
+        {#each marks as mark (mark.key)}
+          <button
+            type="button"
+            class="span-tl-mark"
+            class:is-hollow={mark.hollow}
+            class:is-shown={tipMark?.key === mark.key}
+            style:left="{mark.left - mark.reachBefore}px"
+            style:width="{mark.width + mark.reachBefore + mark.reachAfter}px"
+            style:--mark-in="{mark.reachBefore}px"
+            style:--mark-w="{mark.width}px"
+            data-span-mark={mark.key}
+            data-no-press
+            tabindex="-1"
+            aria-hidden="true"
+            onpointerenter={(event) => hoverMark(event, mark.key)}
+            onpointerleave={() => leaveMark(mark.key)}
+            onclick={() => tapMark(mark.key)}
+          ><span class="span-tl-mark-ink"></span></button>
+        {/each}
+        {#key tipMark?.key}
+          {#if tipMark}
+            <span
+              class="span-tl-tip"
+              data-anchor={tipAnchor(tipMark.centre)}
+              style:left="{tipMark.centre}px"
+              data-span-tip={tipMark.key}
+              aria-hidden="true"
+              transition:tipFade|global
+            >
+              {#each tipMark.items as day (day.id)}
+                <span class="span-tl-tip-row">
+                  {#if day.name}<span class="span-tl-tip-name">{day.name}</span>{/if}
+                  <span class="span-tl-tip-day">{DAY_WORD[day.kind]()} · {valueText(day.day)}</span>
+                </span>
+              {/each}
+            </span>
+          {/if}
+        {/key}
+      </div>
+    {/if}
+
     <!-- Today, in ink. -->
     <span class="span-tl-today" aria-label={m.tl_you_are_here()} role="img"></span>
 
@@ -628,8 +768,9 @@
 <style>
   .span-tl {
     position: relative;
-    /* Room for the two handles to overhang the rail's ends. */
-    padding-inline: calc(var(--handle) / 2);
+    /* No room kept for the handles at the rail's ends: the rail runs the
+       column's full width, as the stretch switcher under it does, and a
+       grip at either end stands half over the screen's own margin. */
     --handle: 48px;
     --grip: 14px;
     --rail-h: 52px;
@@ -896,6 +1037,96 @@
   .span-tl-hband.is-open-start { border-left: 0; }
   .span-tl-hband.is-open-end { border-right: 0; }
 
+  /* The days that happened, astride the top edge of the resting strip. Ink,
+     since colour on this rail means an era: a milestone filled, a surgery
+     day hollow. A bar end's 2px radius, since discs are faces. The button
+     is the target, 24px tall and reaching sideways as far as `marks`
+     allows. The layer has no z-index of its own, which would make it a
+     stacking context; the marks take 2, over the era targets, and the
+     label 4, over the handles too. */
+  .span-tl-notches {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: var(--hist-h);
+    height: var(--low-h);
+    pointer-events: none;
+  }
+  .span-tl-mark {
+    position: absolute;
+    top: -12px;
+    height: 24px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+    z-index: 2;
+  }
+  .span-tl-mark-ink {
+    position: absolute;
+    top: 8px;
+    left: var(--mark-in);
+    width: var(--mark-w);
+    height: 8px;
+    box-sizing: border-box;
+    background: var(--text);
+    border: 1px solid var(--bg);
+    border-radius: 2px;
+    transition:
+      scale var(--dur-fast) var(--ease-out),
+      opacity var(--dur-fast) var(--ease-out);
+  }
+  /* The surgery days arrive with the annotations query, which can answer
+     after the rail has faded in: a notch drawn then fades in rather than
+     being painted whole in one frame. */
+  @starting-style {
+    .span-tl-mark-ink {
+      opacity: 0;
+    }
+  }
+  .span-tl-mark.is-hollow .span-tl-mark-ink {
+    background: var(--bg);
+    border: 2px solid var(--text);
+  }
+  .span-tl-mark.is-shown .span-tl-mark-ink {
+    scale: 1.3;
+  }
+
+  /* A mark's name, kind and day, over it. Opaque on the page's second
+     surface inside a hairline, as the kit separates anything laid over
+     marks: no shadow. Over everything on the rail, handles included. */
+  .span-tl-tip {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    z-index: 4;
+    display: grid;
+    gap: var(--space-1);
+    max-width: min(260px, 80vw);
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface-2);
+    border: 1px solid var(--outline);
+    border-radius: var(--r-block);
+    color: var(--text);
+    font-size: var(--text-sm);
+    line-height: 1.35;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateX(-50%);
+  }
+  .span-tl-tip[data-anchor='start'] { transform: translateX(-12px); }
+  .span-tl-tip[data-anchor='end'] { transform: translateX(calc(-100% + 12px)); }
+  .span-tl-tip-row {
+    display: grid;
+  }
+  .span-tl-tip-name {
+    font-weight: var(--weight-bold);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .span-tl-tip-day { color: var(--text-2); }
+
   /* Short, standing on the axis: a line the rail's whole height read as a
      mark of its own when the span stopped short of today (the critique's
      "detached tick"). */
@@ -1083,6 +1314,18 @@
   .span-tl-chip[data-span-chip='era'] {
     height: var(--low-h);
     background: var(--tl-flag, transparent);
+  }
+  .span-tl-chip[data-span-chip='milestone'],
+  .span-tl-chip[data-span-chip='surgery'] {
+    width: 8px;
+    height: 8px;
+    background: var(--text);
+    border-color: var(--bg);
+    border-radius: 2px;
+  }
+  .span-tl-chip[data-span-chip='surgery'] {
+    background: var(--bg);
+    border: 2px solid var(--text);
   }
   .span-tl-chip[data-span-chip='regimen'] {
     height: var(--row-regimen);

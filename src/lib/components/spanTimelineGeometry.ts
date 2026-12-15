@@ -16,3 +16,20 @@ export function distinctHandlePositions(start: number, end: number, railWidth: n
   const separatedEnd = Math.min(railWidth, Math.max(minGap, (start + end + minGap) / 2));
   return { start: separatedEnd - minGap, end: separatedEnd };
 }
+
+/** Marks closer than `minGap` pixels, chained along the rail, drawn and
+    labelled as one: otherwise the one on top hides the other from both the
+    eye and the finger. Each cluster carries its marks in rail order and the
+    pixels its first and last stand at. */
+export function clusterMarks<T>(marks: readonly T[], xOf: (mark: T) => number, minGap: number) {
+  const out: { items: T[]; from: number; to: number }[] = [];
+  for (const mark of [...marks].sort((a, b) => xOf(a) - xOf(b))) {
+    const x = xOf(mark);
+    const last = out.at(-1);
+    if (last && x - last.to < minGap) {
+      last.items.push(mark);
+      last.to = x;
+    } else out.push({ items: [mark], from: x, to: x });
+  }
+  return out;
+}
