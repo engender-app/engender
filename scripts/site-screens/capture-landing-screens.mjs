@@ -45,7 +45,7 @@ const CROP_HEIGHT = 580;
 const crops = [
   ['journal', '/entry/new/today?seedMood=4', '[data-screen-field]'],
   ['lookback', '/stats', '[data-lookback-readings]'],
-  ['hrt', '/care', '[data-care-rail]'],
+  ['hrt', '/care', '[data-care-dose-days]'],
   ['surgeries', '/health/surgery', '[data-procedure-card][data-phase="pre_op"]'],
   ['tryouts', '/transition/tryouts', '[data-tryout-card]'],
   ['eras', '/transition/milestones', '[data-milestone-rail]'],

@@ -3,7 +3,7 @@ import { realpathSync } from 'node:fs';
 import { createServer } from 'vite';
 import { launchChromium } from './browser-harness.mjs';
 
-export async function verifyCareSpineLinks() {
+export async function verifyCareDoseLinks() {
   const server = await createServer({
     server: { port: 0, fs: { allow: [process.cwd(), realpathSync('node_modules')] } }
   });
@@ -157,127 +157,85 @@ export async function verifyCareSpineLinks() {
       };
     });
 
-    // 1. Visit /care and verify 3 lanes
+    // 1. Visit /care: one dose days row per running regimen, fifteen days each,
+    // under one header of fifteen days.
     await visit('/care');
-    await page.waitForSelector('[data-care-rail]');
-    const lanes = page.locator('.care-lane');
-    assert.equal(await lanes.count(), 3, '3 lanes rendered for 3 concurrent regimens');
+    await page.waitForSelector('[data-care-dose-days]');
+    assert.equal(await page.locator('[data-care-dose-row]').count(), 3, 'a row for each of three concurrent regimens');
+    assert.equal(await page.locator('.dose-days-head .dose-days-col').count(), 15, 'fifteen days in the header');
+    const estradiolRow = page.locator('[data-care-dose-row="Estradiol"]');
+    assert.equal(await estradiolRow.locator('[data-care-dose-day]').count(), 15, 'fifteen days in a row');
+    /* Daily since long before the window, one dose five days back: the six other days
+       before today passed with nothing logged, and today holds the next dose. */
+    const kindOf = (row, back) => row.locator(`[data-care-dose-day="${fixture.today - back}"]`).getAttribute('data-kind');
+    assert.equal(await kindOf(estradiolRow, 5), 'logged');
+    for (const back of [7, 6, 4, 3, 2, 1]) assert.equal(await kindOf(estradiolRow, back), 'passed', `day -${back} passed`);
+    assert.equal(await kindOf(estradiolRow, 0), 'next');
+    assert.equal(await page.locator('[data-care-today-ring]').count(), 3, 'today ringed on every row');
+    assert.equal(await page.locator('[data-care-dose-days]').getAttribute('aria-hidden'), 'true', 'the words carry the facts');
 
-    const estradiolLane = page.locator('[data-care-lane="Estradiol"]');
-    const progesteroneLane = page.locator('[data-care-lane="Progesterone"]');
-    const sertralineLane = page.locator('[data-care-lane="Sertraline"]');
-    assert.equal(await estradiolLane.count(), 1, 'Estradiol lane exists');
-    assert.equal(await progesteroneLane.count(), 1, 'Progesterone lane exists');
-    assert.equal(await sertralineLane.count(), 1, 'Sertraline lane exists');
+    const estradiolBlock = page.locator('[data-care-regimen-block="Estradiol"]');
+    const progesteroneBlock = page.locator('[data-care-regimen-block="Progesterone"]');
+    const sertralineBlock = page.locator('[data-care-regimen-block="Sertraline"]');
+    assert.match(await estradiolBlock.locator('[data-care-next-dose]').innerText(), /Next dose\s+today/);
+    assert.match(await estradiolBlock.locator('[data-care-nothing-logged]').innerText(), /^Nothing logged on 6 days since /);
+    assert.match(await sertralineBlock.locator('[data-care-last-dose]').innerText(), /Last dose\s+yesterday/);
 
-    // 2. Test lastDose mark on Estradiol lane:
-    // Tapping it opens recorded dose in /care/doses with target highlight.
-    // Must NOT open the new-dose editor modal (historical marks never read as recommended dose).
-    const estradiolLastDoseMark = estradiolLane.locator('a.care-mark[data-care-mark="lastDose"]');
-    assert.equal(await estradiolLastDoseMark.count(), 1, 'Estradiol has lastDose mark');
-    await estradiolLastDoseMark.click();
+    // 2. The last dose, in words, opens the recorded dose in /care/doses with its
+    // row highlighted, never the new-dose editor.
+    await estradiolBlock.locator('[data-care-last-dose]').click();
     await page.waitForURL('**/care/doses**');
-
-    // Verify URL carries opaque episode and dose identities, not medication text
     const dosesUrl = new URL(page.url());
     assert.equal(dosesUrl.searchParams.get('episode'), fixture.estradiolEpisodeId);
     assert.equal(dosesUrl.searchParams.get('drug'), null);
     assert.equal(dosesUrl.searchParams.get('dose'), fixture.estradiolDoseId);
-
-    // Verify target dose row is highlighted
-    const targetDose = page.locator(`[data-dose-target] [data-dose="${fixture.estradiolDoseId}"]`);
-    await targetDose.waitFor({ timeout: 5000 });
-
-    // Verify add modal is NOT open
+    await page.locator(`[data-dose-target] [data-dose="${fixture.estradiolDoseId}"]`).waitFor({ timeout: 5000 });
     assert.equal(await page.locator('[data-record-sheet]').count(), 0, 'new dose modal not open');
 
-    // Tap Back, verify return to /care with the lane back in view, source
-    // lane highlighted - the position itself is scroll-region.ts's.
+    // Back to /care with the block followed from highlighted.
     await page.locator('[data-screen-back]').click();
     await page.waitForURL('**/care**');
-    await page.waitForFunction(
-      () => {
-        const el = document.querySelector('[data-care-lane="Estradiol"]');
-        if (!el) return false;
-        const r = el.getBoundingClientRect();
-        return r.top >= 0 && r.top < window.innerHeight;
-      },
-      { timeout: 5000 }
-    );
-    await page.locator('[data-care-lane="Estradiol"].is-source-lane').waitFor({ timeout: 5000 });
-    assert.equal(await estradiolLane.evaluate((el) => el.classList.contains('is-source-lane')), true, 'source lane highlighted');
+    await page.locator('[data-care-regimen-block="Estradiol"].is-source-lane').waitFor({ timeout: 5000 });
 
-    // 2b. Same handoff on a third concurrent drug: Sertraline's own last
-    // dose opens Sertraline's own recorded event.
-    await sertralineLane.locator('a.care-mark[data-care-mark="lastDose"]').click();
+    // 2b. The same handoff on a third concurrent drug.
+    await sertralineBlock.locator('[data-care-last-dose]').click();
     await page.waitForURL('**/care/doses**');
     const sertralineUrl = new URL(page.url());
     assert.equal(sertralineUrl.searchParams.get('episode'), fixture.sertralineEpisodeId);
-    assert.equal(sertralineUrl.searchParams.get('drug'), null);
     assert.equal(sertralineUrl.searchParams.get('dose'), fixture.sertralineDoseId);
-    const sertralineTarget = page.locator(`[data-dose-target] [data-dose="${fixture.sertralineDoseId}"]`);
-    await sertralineTarget.waitFor({ timeout: 5000 });
+    await page.locator(`[data-dose-target] [data-dose="${fixture.sertralineDoseId}"]`).waitFor({ timeout: 5000 });
     await page.locator('[data-screen-back]').click();
     await page.waitForURL('**/care**');
-    await page.locator('[data-care-lane="Sertraline"].is-source-lane').waitFor({ timeout: 5000 });
+    await page.locator('[data-care-regimen-block="Sertraline"].is-source-lane').waitFor({ timeout: 5000 });
 
-    // 3. Test nextDose mark on Progesterone lane:
-    // Tapping nextDose opens the schedule view for that drug - the coming
-    // slot is context for the rhythm, not a row the past-facing comparison
-    // can land on, so no row highlight and no unavailable notice.
-    const progNextDoseMark = progesteroneLane.locator('a.care-mark[data-care-mark="nextDose"]');
-    assert.equal(await progNextDoseMark.count(), 1, 'Progesterone has nextDose mark');
-    await progNextDoseMark.click();
+    // 3. The next dose, in words, opens Log a dose on that regimen.
+    await progesteroneBlock.locator('[data-care-next-dose]').click();
     await page.waitForURL('**/care/doses**');
+    const logUrl = new URL(page.url());
+    assert.equal(logUrl.searchParams.get('add'), '1');
+    assert.equal(logUrl.searchParams.get('episode'), fixture.progesteroneEpisodeId);
+    await page.goBack();
+    await page.waitForURL('**/care');
+    await page.waitForSelector('[data-care-dose-days]');
 
+    // 3b. "Nothing logged" opens the Schedule tab for that regimen, on the first of
+    // the days, where each such day is a row that opens the dose editor.
+    await progesteroneBlock.locator('[data-care-nothing-logged]').click();
+    await page.waitForURL('**/care/doses**');
     const schedUrl = new URL(page.url());
     assert.equal(schedUrl.searchParams.get('view'), 'schedule');
     assert.equal(schedUrl.searchParams.get('episode'), fixture.progesteroneEpisodeId);
     assert.equal(schedUrl.searchParams.get('drug'), null);
-
-    // Verify schedule view compares against Progesterone
+    assert.equal(Number(schedUrl.searchParams.get('date')), fixture.today - 7);
     await page.waitForSelector('[data-slot]');
-    assert.equal(
-      await page.locator('.screen-part p', { hasText: 'Progesterone' }).count(),
-      1,
-      'schedule context names Progesterone'
-    );
-    // The highlight names the mark's day only where the past-facing
-    // comparison reaches it: a next dose of today has its slot row, a later
-    // one is context only.
-    const slotDate = Number(schedUrl.searchParams.get('date'));
-    assert.equal(
-      await page.locator('.rows-divide.is-target-slot').count(),
-      slotDate <= fixture.today ? 1 : 0,
-      'slot highlighted exactly where the comparison reaches that day'
-    );
+    assert.equal(await page.locator('.screen-part p', { hasText: 'Progesterone' }).count(), 1, 'schedule context names Progesterone');
     assert.equal(await page.locator('[data-dose-unavailable]').count(), 0, 'no unavailable notice for a scheduled fact');
-
-    // Tap Back, verify return to /care with Progesterone lane highlighted
     await page.locator('[data-screen-back]').click();
     await page.waitForURL('**/care**');
-    await page.waitForSelector('[data-care-lane="Progesterone"]', { timeout: 10000 });
-    await page.locator('[data-care-lane="Progesterone"].is-source-lane').waitFor({ timeout: 5000 });
-    assert.equal(await progesteroneLane.evaluate((el) => el.classList.contains('is-source-lane')), true, 'Progesterone source lane highlighted');
+    await page.locator('[data-care-regimen-block="Progesterone"].is-source-lane').waitFor({ timeout: 5000 });
 
-    // 4. Test labDraw mark on shared head:
-    // Tapping lab mark opens /care/labs with analyte set to Estradiol and row highlighted.
-    const labMark = page.locator('.care-head a.care-mark[data-care-mark="labDraw"]');
-    assert.equal(await labMark.count(), 1, 'Head has labDraw mark');
-    await labMark.click();
-    await page.waitForURL('**/care/labs**');
-
-    const labsUrl = new URL(page.url());
-    assert.equal(labsUrl.searchParams.get('drug'), null, 'shared mark names no lane');
-
-    // Verify target lab row highlighted
-    const targetLab = page.locator(`button.kit-row.is-target-lab[data-lab-result="${fixture.labId}"]`);
-    await targetLab.waitFor({ timeout: 5000 });
-    await page.waitForFunction(() => !new URL(location.href).searchParams.has('lab'));
-
-    // Tap Back, verify return to /care
-    await page.locator('[data-screen-back]').click();
-    await page.waitForURL('**/care**');
+    // 4. The lab draw is the Labs row's, with how long ago it was.
+    assert.match(await page.locator('[data-list-row="labs"]').innerText(), /· 15 days ago/);
 
     // 5. Test window expansion for historical dose older than 90 days:
     await visit(`/care/doses?date=${fixture.today - 120}&dose=${fixture.oldDoseId}&episode=${fixture.estradiolEpisodeId}`);
@@ -291,8 +249,8 @@ export async function verifyCareSpineLinks() {
     await page.waitForSelector('[data-dose-unavailable]');
     assert.equal(await page.locator('[data-dose-unavailable]').count(), 1, 'data-dose-unavailable shown');
 
-    // 6b: Schedule link naming an episode that is no longer active - the marks
-    // only exist for running lanes, so a stale identity arrives only by an old
+    // 6b: Schedule link naming an episode that is no longer active - Care's links
+    // only exist for running regimens, so a stale identity arrives only by an old
     // link. It falls back to a stated comparison rather than faking an
     // unavailable record: the regimen the screen does compare against is
     // named out loud.
@@ -311,15 +269,15 @@ export async function verifyCareSpineLinks() {
     assert.equal(await page.locator('[data-notice="source-unavailable"]').count(), 1, 'data-lab-unavailable shown');
 
     assert.equal(errors.length, 0, `errors: ${errors.join(', ')}`);
-    console.log('PASS Care spine links: concurrent regimens, facts, window expansion, return navigation, and unavailable states');
+    console.log('PASS Care dose links: concurrent regimens, dose days, words links, window expansion, return navigation, and unavailable states');
   } finally {
     await browser.close();
     await server.close();
   }
 }
 
-if (process.argv[1] && process.argv[1].endsWith('care-spine-links.mjs')) {
-  verifyCareSpineLinks().catch((err) => {
+if (process.argv[1] && process.argv[1].endsWith('care-dose-links.mjs')) {
+  verifyCareDoseLinks().catch((err) => {
     console.error(err);
     process.exit(1);
   });

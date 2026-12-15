@@ -785,7 +785,7 @@ To run one on its own, use
 | `a11y-targets-large-text` | Measures controls at 320 and 390px with text at 100% and 200%, including both steps of a new entry and opened letters. Also checks selected journal, lab, and appointment screens at 195px in both languages. Targets must reach 48px, listed controls must not overlap, and tested titles must fit. Bottom-nav names must fit in both languages at 100%, 130%, and 200%. The probe counts extensions to the layout box, checks which edges another element covers, and verifies its threshold with planted 47px and 48px controls. Calendar date links at 320px are reported only. |
 
 `browser-tier/run.mjs` also imports ten probes (`care-read`,
-`care-spine-links`, `read-failures`, `source-record-links`,
+`care-dose-links`, `read-failures`, `source-record-links`,
 `timeline-fact-selection`, `pin-progress-status`, `gates-say-what-happened`, `lookback-presets-check`, `lookback-opens-days-check`, `compare-swap-check`), so they run in the browser job with
 `npm run test:browser`. Three of them take `--gallery` as well.
 `care-read` also checks empty timeline visibility, regimen-only schedules,

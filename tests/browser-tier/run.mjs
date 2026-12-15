@@ -2953,10 +2953,10 @@ await block('Cross-area source records', 1, async () => {
   ok('document targets, photo owners, provenance, deleted targets and return context');
 });
 
-await block('Care spine links keep drug and date context', 1, async () => {
-  const { verifyCareSpineLinks } = await import('../care-spine-links.mjs');
-  await verifyCareSpineLinks();
-  ok('concurrent drugs, recorded and scheduled dose facts, labs, unavailable states and lane return');
+await block('Care dose links keep drug and date context', 1, async () => {
+  const { verifyCareDoseLinks } = await import('../care-dose-links.mjs');
+  await verifyCareDoseLinks();
+  ok('concurrent drugs, dose days, last and next dose links, days with nothing logged, unavailable states and block return');
 });
 
 await block('Timeline facts are selectable without precision tapping', 1, async () => {

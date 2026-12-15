@@ -1,6 +1,6 @@
-/* Hit-test a crowded journal at 390px and 195px (200% zoom). Care
-   captions have 48px targets without overlap. Lane labels open and
-   focus the drug block by pointer and keyboard. Look back targets
+/* Hit-test a crowded journal at 390px and 195px (200% zoom). Care's
+   last dose, next dose and nothing-logged links have 48px targets
+   without overlap, and its dose days grid takes no tap. Look back targets
    match the marks, with no milestone covering a band or another
    milestone. The list gives exact dates, selects and marks the same
    span, and stays bounded at forty milestones. Range handles still move.
@@ -165,90 +165,24 @@ try {
   });
 
   /* ------------------------------------------------------------------ */
-  /* Care: the captions and the lane's way down to its medication rows.   */
+  /* Care: the words under each regimen are its targets; the grid is not. */
   /* ------------------------------------------------------------------ */
   for (const viewport of [PHONE, ZOOMED]) {
     await page.setViewportSize(viewport);
     await settlePage(page, base, '/care', 'light');
-    await page.waitForSelector('[data-care-rail]');
+    await page.waitForSelector('[data-care-dose-days]');
     const at = `at ${viewport.width}px`;
 
-    const captions = await targets(page, '.care-rail .care-mark');
-    assert.ok(captions.length >= 4, `${at}: the rail draws its captions (${captions.length})`);
-    for (const caption of captions) {
-      assert.ok(
-        caption.height >= FLOOR - SLACK,
-        `${at}: caption "${caption.name}" is ${caption.height.toFixed(1)}px tall, under the ${FLOOR}px floor`
-      );
-      assert.ok(
-        caption.width >= FLOOR - SLACK,
-        `${at}: caption "${caption.name}" is ${caption.width.toFixed(1)}px wide, under the ${FLOOR}px floor`
-      );
-      assert.equal(
-        caption.ownsItsCentre,
-        true,
-        `${at}: caption "${caption.name}" is not reached by a tap on itself (${JSON.stringify(caption)})`
-      );
+    const links = await targets(page, '[data-care-regimen-days] .care-day, [data-care-nothing-logged]');
+    assert.ok(links.length >= 2, `${at}: each regimen block says its days (${links.length})`);
+    for (const link of links) {
+      assert.ok(link.height >= FLOOR - SLACK, `${at}: "${link.name}" is ${link.height.toFixed(1)}px tall, under the ${FLOOR}px floor`);
+      assert.ok(link.width >= FLOOR - SLACK, `${at}: "${link.name}" is ${link.width.toFixed(1)}px wide, under the ${FLOOR}px floor`);
+      assert.equal(link.ownsItsCentre, true, `${at}: "${link.name}" is not reached by a tap on itself (${JSON.stringify(link)})`);
     }
-    assertNoOverlap(captions, `${at}: care captions`);
+    assertNoOverlap(links, `${at}: care day links`);
+    assert.equal(await page.locator('[data-care-dose-days] a, [data-care-dose-days] button').count(), 0, `${at}: the grid holds no target`);
   }
-
-  await page.setViewportSize(PHONE);
-  await settlePage(page, base, '/care', 'light');
-
-  /* The lane's name is a target at the floor and opens that drug's block,
-     with the focus on it - A14's identity intact, since the block is the
-     one carrying this drug's route, dose and Log a dose. */
-  const jump = page.locator('[data-care-lane-jump="Estradiol"]');
-  const jumpBox = await jump.boundingBox();
-  assert.ok(jumpBox.height >= FLOOR - SLACK, `the lane name is ${jumpBox.height.toFixed(1)}px tall`);
-  /* And it travels there: the fragment's own jump covered the whole distance in one frame.
-     Every frame's scroll offset from the tap until the region holds still, and no single
-     frame may carry half the trip. With motion allowed for this one check: under reduced
-     motion the trip is meant to be instant. */
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await jump.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  await page.evaluate(() => {
-    const region = document.querySelector('[data-app-scroll-region]');
-    const samples = (window.__laneTrip = [region.scrollTop]);
-    const tick = () => {
-      samples.push(region.scrollTop);
-      const still = samples.length > 20 && samples.slice(-10).every((top) => top === samples.at(-1));
-      if (!still && samples.length < 300) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
-  await jump.click();
-  const trip = await page.waitForFunction(() => {
-    const samples = window.__laneTrip;
-    return samples.length > 20 && samples.slice(-10).every((top) => top === samples.at(-1)) && samples;
-  }).then((handle) => handle.jsonValue());
-  const travel = trip.at(-1) - trip[0];
-  const biggestStep = Math.max(...trip.slice(1).map((top, i) => Math.abs(top - trip[i])));
-  assert.ok(travel > 100, `the lane name moved the screen ${travel}px`);
-  assert.ok(biggestStep < travel / 2, `the trip down to the block took ${biggestStep}px of ${travel}px in one frame`);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const landed = await page.evaluate(() => {
-    const block = document.activeElement?.closest('[data-care-regimen-block]');
-    if (!block) return null;
-    const box = block.getBoundingClientRect();
-    return { drug: block.dataset.careRegimenBlock, inView: box.top >= 0 && box.top < window.innerHeight };
-  });
-  assert.deepEqual(landed, { drug: 'Estradiol', inView: true }, 'the lane name lands the focus on its own medication block');
-  assert.equal(
-    await page.locator('[data-care-regimen-block="Estradiol"] [data-care-log="Estradiol"]').count(),
-    1,
-    'the block it lands on is the one holding that drug’s Log a dose'
-  );
-
-  /* The same by keyboard: focus the second lane's name and press Enter. */
-  await page.locator('[data-care-lane-jump="Progesterone"]').focus();
-  await page.keyboard.press('Enter');
-  assert.equal(
-    await page.evaluate(() => document.activeElement?.closest('[data-care-regimen-block]')?.dataset.careRegimenBlock),
-    'Progesterone',
-    'the keyboard reaches the same block'
-  );
 
   /* ------------------------------------------------------------------ */
   /* Look back: the rail's targets, and the list beside it.               */
