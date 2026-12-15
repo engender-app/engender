@@ -386,7 +386,7 @@
   };
   /* The words crossfade in place when a dose changes them. Both halves start together on one
      duration and one curve, so the old and the new always add up to the whole line and it
-     is never empty for a frame (a delayed in left it at 7% for several). */
+     is never empty for a frame. */
   const wordsFade = (_node: Element) => fadeOnly(isReducedMotion() ? crossfadeDuration() : 180);
 
   /** The drug and its ester, unless the drug's own name already carries it -

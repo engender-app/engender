@@ -288,7 +288,7 @@
   "care_mark_reorder_by": "Dzień zamówienia",
   "care_next_dose": "Następna dawka {{when}}",
   "care_nothing_logged_on": "Nic nie zapisano: {{days}}",
-  "care_nothing_logged_since": "Nic nie zapisano przez {{count}} od {{day}}",
+  "care_nothing_logged_since": "{{count}} bez wpisu od {{day}}",
   "care_regimen_dose": "{{dose}} {{unit}}",
   "care_regimen_dose_route": "{{dose}} {{unit}}, {{route}}",
   "care_regimen_dose_total": "{{total}} {{unit}} {{route}} w ciągu ostatnich {{days}} dni",

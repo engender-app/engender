@@ -1,5 +1,5 @@
 <script lang="ts">
-  /* Care's dose days grid (spec-dose-days-grid.md): every running regimen
+  /* Care's dose days grid: every running regimen
      on the same fifteen days, a week either side of today, drawn in the
      calendar's own grammar (HeatMap.svelte) so a day here looks like a day
      there. One header names the days for every row, so drugs compare down a
@@ -77,8 +77,8 @@
     align-items: center;
     padding: 2px 0;
     border-radius: 3px;
-    font-size: 12px;
-    line-height: 15px;
+    font-size: var(--text-xs);
+    line-height: 1.25;
     color: var(--text-2);
   }
   .dose-days-num {

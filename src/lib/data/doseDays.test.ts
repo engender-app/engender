@@ -63,8 +63,6 @@ const pausesNone: DosePause[] = [];
 test('the window is a week either side of today, one entry per day', () => {
   const days = doseDays(episode(), [episode()], null, [], pausesNone, TODAY, null);
   assert.equal(DOSE_DAYS_REACH, 7);
-  assert.equal(days.fromEpochDay, TODAY - 7);
-  assert.equal(days.toEpochDay, TODAY + 7);
   assert.deepEqual(days.days.map((d) => d.epochDay - TODAY), [-7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7]);
 });
 

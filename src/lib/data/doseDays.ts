@@ -18,9 +18,7 @@ export const DOSE_DAYS_REACH = 7;
 export type DoseDayKind = 'logged' | 'passed' | 'next' | null;
 
 export interface DoseDays {
-  fromEpochDay: number;
-  toEpochDay: number;
-  /** One per day from `fromEpochDay` to `toEpochDay`. */
+  /** One per day, today minus `DOSE_DAYS_REACH` to today plus it, oldest first. */
   days: { epochDay: number; kind: DoseDayKind }[];
   /** Days in the window whose slot passed with nothing logged, oldest first. */
   passedDays: number[];
@@ -28,7 +26,7 @@ export interface DoseDays {
 
 /** Which kind wins when two land on one day: a dose that was logged is the
     day's fact, then the coming dose, then a slot that passed. */
-const RANK: Record<Exclude<DoseDayKind, null>, number> = { logged: 3, next: 2, passed: 1 };
+const KIND_PRECEDENCE: Record<Exclude<DoseDayKind, null>, number> = { logged: 3, next: 2, passed: 1 };
 
 /** `doses` are any doses the read holds; this keeps the ones that are this
     regimen's drug, attributed the way the last-dose read attributes them
@@ -44,11 +42,11 @@ export function doseDays(
 ): DoseDays {
   const fromEpochDay = todayEpochDay - DOSE_DAYS_REACH;
   const toEpochDay = todayEpochDay + DOSE_DAYS_REACH;
-  const kindOf = new Map<number, Exclude<DoseDayKind, null>>();
+  const kindByDay = new Map<number, Exclude<DoseDayKind, null>>();
   const mark = (epochDay: number, kind: Exclude<DoseDayKind, null>) => {
     if (epochDay < fromEpochDay || epochDay > toEpochDay) return;
-    const was = kindOf.get(epochDay);
-    if (!was || RANK[kind] > RANK[was]) kindOf.set(epochDay, kind);
+    const was = kindByDay.get(epochDay);
+    if (!was || KIND_PRECEDENCE[kind] > KIND_PRECEDENCE[was]) kindByDay.set(epochDay, kind);
   };
 
   for (const dose of doses) {
@@ -70,10 +68,8 @@ export function doseDays(
   if (nextDoseEpochDay !== null) mark(nextDoseEpochDay, 'next');
 
   const days: DoseDays['days'] = [];
-  for (let epochDay = fromEpochDay; epochDay <= toEpochDay; epochDay++) days.push({ epochDay, kind: kindOf.get(epochDay) ?? null });
+  for (let epochDay = fromEpochDay; epochDay <= toEpochDay; epochDay++) days.push({ epochDay, kind: kindByDay.get(epochDay) ?? null });
   return {
-    fromEpochDay,
-    toEpochDay,
     days,
     passedDays: days.filter((day) => day.kind === 'passed').map((day) => day.epochDay)
   };
