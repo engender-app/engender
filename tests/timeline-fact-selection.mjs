@@ -1,9 +1,9 @@
 /* Hit-test a crowded journal at 390px and 195px (200% zoom). Care's
    last dose, next dose and nothing-logged links have 48px targets
-   without overlap, and its dose days grid takes no tap. Look back targets
-   match the marks, with no milestone covering a band or another
-   milestone. The list gives exact dates, selects and marks the same
-   span, and stays bounded at forty milestones. Range handles still move.
+   without overlap, and its dose days grid takes no tap. Look back's rail
+   draws eras and regimen bands only, each band taking its own taps; the
+   list gives exact dates, selects and marks the same span, and stays
+   bounded at forty-odd episodes. Range handles still move.
 
    node tests/timeline-fact-selection.mjs
    Included in the browser tier. */
@@ -94,9 +94,10 @@ try {
   await settlePage(page, base, '/care', 'light');
 
   /* A crowded history: two drugs running at once so the rail draws two
-     lanes and two regimen bands in one row, a tryout over the same days, a
-     surgery, and forty milestones - two of them a day apart, which is a few
-     pixels on a rail of years. */
+     regimen bands in one row, forty short past courses of a third - two of
+     them a day apart, which is a few pixels on a rail of years - and a
+     tryout, a surgery and a milestone, which the rail and its list leave
+     out (2026-12-15). */
   const fixture = await page.evaluate(async () => {
     const { journal: j } = await import('/src/lib/data/live/journal.svelte.ts');
     const { todayEpochDay, startOfDayTimestamp } = await import('/src/lib/data/epochDay.ts');
@@ -142,26 +143,26 @@ try {
     }
     await j.labs.upsertResult({ analyte: 'Estradiol', epochDay: today - 20, time: '09:00', value: 150, unit: 'pg/mL' });
 
-    const tryoutId = await j.tryouts.upsertTryout({
-      kind: 'name',
-      label: 'A name I am trying',
-      startEpochDay: today - 500,
-      endEpochDay: today - 420
-    });
-    const procedureId = await j.procedures.upsertProcedure({ name: 'A procedure', surgeryEpochDay: today - 200 });
+    const course = (startEpochDay, endEpochDay) =>
+      j.regimen.upsertEpisode({
+        drug: 'Spironolactone',
+        ester: null,
+        dose: 50,
+        doseUnit: 'mg',
+        route: 'oral',
+        interval: 'daily',
+        startEpochDay,
+        endEpochDay,
+        endReason: null
+      });
+    for (let i = 0; i < 40; i++) await course(today - 850 + i * 20, today - 850 + i * 20 + 9);
+    await course(today - 850 + 20 * 20 + 10, today - 850 + 20 * 20 + 12);
 
-    /* Forty milestones, evenly spread, and two of them consecutive days -
-       the pair the old 36px-wide mark target could not tell apart. */
-    const milestones = [];
-    for (let i = 0; i < 40; i++) {
-      milestones.push(
-        await j.milestones.upsertMilestone({ name: `Milestone ${i + 1}`, epochDay: today - 850 + i * 20 })
-      );
-    }
-    const crowdedDay = today - 850 + 20 * 20 + 1;
-    milestones.push(await j.milestones.upsertMilestone({ name: 'The day after', epochDay: crowdedDay }));
+    await j.tryouts.upsertTryout({ kind: 'name', label: 'A name I am trying', startEpochDay: today - 500, endEpochDay: today - 420 });
+    await j.procedures.upsertProcedure({ name: 'A procedure', surgeryEpochDay: today - 200 });
+    await j.milestones.upsertMilestone({ name: 'A milestone', epochDay: today - 100 });
 
-    return { today, tryoutId, procedureId, milestones, crowdedDay, tryoutStart: today - 500, tryoutEnd: today - 420 };
+    return { today, progesteroneStart: today - 300 };
   });
 
   /* ------------------------------------------------------------------ */
@@ -193,27 +194,34 @@ try {
     await page.waitForSelector('[data-span-timeline]');
     const at = `at ${viewport.width}px`;
 
-    /* A band's or mark's centre may hit itself, a 48px range handle or a visible
-       overlap. Flag invisible targets that take a neighbour's centre. Use the list
-       below the rail to reach an obscured fact. */
+    /* What the rail leaves out is not drawn at all. */
+    assert.equal(
+      await page.locator('[data-span-milestone], [data-span-surgery], [data-span-band="tryout"], .span-tl-mark').count(),
+      0,
+      `${at}: the rail draws no milestone, surgery or tryout`
+    );
+
+    /* A band's centre may hit itself, a 48px range handle or a visible overlap.
+       Flag invisible targets that take a neighbour's centre. Use the list below
+       the rail to reach an obscured fact. */
     const owners = await page.evaluate(() => {
-      const facts = [...document.querySelectorAll('[data-span-band], [data-span-milestone], [data-span-surgery]')];
+      const facts = [...document.querySelectorAll('[data-span-band]')];
       const overlaps = (a, b) =>
         a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
       return facts.map((el) => {
         el.scrollIntoView({ block: 'center' });
         const box = el.getBoundingClientRect();
         const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-        const owner = hit?.closest('[data-span-band], [data-span-milestone], [data-span-surgery], [data-span-handle], [data-span-era]');
-        const name = el.dataset.spanBand ?? el.dataset.spanMilestone ?? el.dataset.spanSurgery ?? '';
+        const owner = hit?.closest('[data-span-band], [data-span-handle], [data-span-era]');
+        const name = el.dataset.spanBand ?? '';
         if (!owner) return { name, owner: 'nothing' };
         if (owner === el) return { name, owner: 'self' };
         if (owner.dataset.spanHandle) return { name, owner: 'handle' };
         if (overlaps(box, owner.getBoundingClientRect())) return { name, owner: 'drawn over it' };
-        return { name, owner: `${owner.dataset.spanBand ?? owner.dataset.spanMilestone ?? owner.dataset.spanSurgery ?? 'era'} (${owner.className})` };
+        return { name, owner: `${owner.dataset.spanBand ?? 'era'} (${owner.className})` };
       });
     });
-    assert.ok(owners.length > 0, `${at}: the rail draws bands and marks`);
+    assert.ok(owners.length > 0, `${at}: the rail draws regimen bands`);
     const stolen = owners.filter((fact) => !['self', 'handle', 'drawn over it'].includes(fact.owner));
     assert.deepEqual(stolen, [], `${at}: no fact is taken by something that does not draw there`);
     console.log(
@@ -222,27 +230,6 @@ try {
         ` ${owners.filter((f) => f.owner === 'handle').length} under a range handle)`
     );
 
-    /* The old defect, directly: a point on the regimen band under a
-       milestone's own x belongs to the band. */
-    const underMark = await page.evaluate(() => {
-      const band = document.querySelector('[data-span-band="regimen"]');
-      if (!band) return 'no regimen band';
-      band.scrollIntoView({ block: 'center' });
-      const bandBox = band.getBoundingClientRect();
-      const y = bandBox.y + bandBox.height / 2;
-      /* A milestone standing over the band, and not at either end of it
-         where the band's own neighbour or a handle would answer. */
-      const mark = [...document.querySelectorAll('[data-span-milestone]')].find((el) => {
-        const box = el.getBoundingClientRect();
-        const x = box.x + box.width / 2;
-        return x > bandBox.x + 16 && x < bandBox.x + bandBox.width - 16;
-      });
-      if (!mark) return 'no milestone over the band';
-      const markBox = mark.getBoundingClientRect();
-      const hit = document.elementFromPoint(markBox.x + markBox.width / 2, y);
-      return hit?.dataset?.spanBand ?? hit?.dataset?.spanMilestone ?? hit?.tagName ?? 'nothing';
-    });
-    assert.equal(underMark, 'regimen', `${at}: the band under a milestone still takes its own taps`);
   }
 
   await page.setViewportSize(PHONE);
@@ -252,9 +239,9 @@ try {
   await page.locator('[data-span-facts-toggle]').click();
   await page.waitForSelector('[data-span-fact]');
   const kinds = await page.$$eval('[data-span-fact]', (els) => [...new Set(els.map((el) => el.dataset.spanFact))].sort());
-  assert.deepEqual(kinds, ['era', 'milestone', 'regimen', 'surgery', 'tryout'], 'the list holds every kind the rail draws');
+  assert.deepEqual(kinds, ['era', 'regimen'], 'the list holds what the rail draws and nothing it leaves out');
 
-  /* Bounded before anything scrolls it: forty-one milestones and a handful of stretches,
+  /* Bounded before anything scrolls it: forty-one short courses and a handful of stretches,
      rendered a batch at a time. Asked first because the list grows as it is scrolled and
      the measuring below scrolls every row into view. */
   const shown = await page.locator('[data-span-fact]').count();
@@ -268,47 +255,27 @@ try {
   assertNoOverlap(rows, 'fact rows');
 
   /* A stretch selects its own two days, without a drag. */
-  const tryoutRow = page.locator('[data-span-fact="tryout"]').first();
-  const tryoutText = await tryoutRow.innerText();
-  assert.match(tryoutText, /A name I am trying/, 'the row names the tryout');
-  assert.match(tryoutText, /\d{4}|\d+ \w+/, 'and writes its dates out');
-  await tryoutRow.click();
-  const spanAfterTryout = await page.evaluate(() => {
+  const courseRow = page.locator('[data-span-fact="regimen"]', { hasText: 'Progesterone' }).first();
+  const courseText = await courseRow.innerText();
+  assert.match(courseText, /\d{4}|\d+ \w+/, 'the row writes its dates out');
+  await courseRow.click();
+  const spanAfterCourse = await page.evaluate(() => {
     const el = document.querySelector('[data-span-timeline]');
     return { start: Number(el.dataset.spanStart), end: Number(el.dataset.spanEnd) };
   });
   assert.deepEqual(
-    spanAfterTryout,
-    { start: fixture.tryoutStart, end: fixture.tryoutEnd },
+    spanAfterCourse,
+    { start: fixture.progesteroneStart, end: fixture.today },
     'the row selects the stretch the band selects'
   );
 
   /* And the row it selected says so, still, after the list is reopened. */
-  assert.equal(
-    await page.locator('[data-span-fact="tryout"][aria-current="true"]').count(),
-    1,
-    'the selected fact keeps its mark'
-  );
+  const selectedCourse = page.locator('[data-span-fact="regimen"][aria-current="true"]', { hasText: 'Progesterone' });
+  assert.equal(await selectedCourse.count(), 1, 'the selected fact keeps its mark');
   await page.locator('[data-span-facts-toggle]').click();
   await page.locator('[data-span-facts-toggle]').click();
   await page.waitForSelector('[data-span-fact]');
-  assert.equal(
-    await page.locator('[data-span-fact="tryout"][aria-current="true"]').count(),
-    1,
-    'and keeps it across a fold and an unfold'
-  );
-
-  /* A day selects the window ending on it, which is what its mark on the
-     rail does. */
-  const surgeryRow = page.locator('[data-span-fact="surgery"]').first();
-  await surgeryRow.scrollIntoViewIfNeeded();
-  await surgeryRow.click();
-  const spanAfterDay = await page.evaluate(() => {
-    const el = document.querySelector('[data-span-timeline]');
-    return { start: Number(el.dataset.spanStart), end: Number(el.dataset.spanEnd) };
-  });
-  assert.equal(spanAfterDay.end, fixture.today - 200, 'the day fact ends the span on its own day');
-  assert.equal(spanAfterDay.end - spanAfterDay.start + 1, 30, 'and opens the door’s own window behind it');
+  assert.equal(await selectedCourse.count(), 1, 'and keeps it across a fold and an unfold');
 
   /* By keyboard, end to end: the fold takes Enter, and so does a row. */
   const toggle = page.locator('[data-span-facts-toggle]');

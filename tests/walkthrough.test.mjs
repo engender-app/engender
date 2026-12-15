@@ -6393,31 +6393,39 @@ await flow('span offer', async () => {
 try {
   const { dateInputValueFromEpochDay } = await import('../src/lib/data/epochDay.ts');
 
+  /* A span the person set and no era already holds: the start handle
+     stepped back by one key press, which commits through the same
+     onChange a drag does. */
+  const stepStart = async () => {
+    const handle = page.locator('[data-span-handle="start"]');
+    await handle.waitFor();
+    await handle.focus();
+    await page.keyboard.press('ArrowLeft');
+  };
+
   // Dismissing the offer stops it coming back for the same span.
   await page.goto(BASE + '/stats', { waitUntil: 'networkidle' });
   await booted();
-  const mark = page.locator('[data-span-milestone]').first();
-  await mark.waitFor();
-  await mark.click();
+  await stepStart();
   await page.waitForSelector('[data-era-offer]');
   if (!(await page.locator('[data-era-offer-confirm]').count())) {
     throw new Error('the era offer has no way to name it');
   }
   await page.locator('[data-era-offer-dismiss]').click();
   await page.waitForSelector('[data-era-offer]', { state: 'detached' });
-  await mark.click({ force: true });
-  await page.waitForTimeout(600);
+  /* One more step back: a span that overlaps the dismissed one. */
+  await stepStart();
+  await page.waitForTimeout(900);
   if (await page.locator('[data-era-offer]').count()) {
     throw new Error('a span already dismissed raised the offer again');
   }
 
   // Naming it opens the era editor with the settled span's own two dates,
-  // read off the rail rather than assumed, since which milestone this demo
-  // build happens to draw first is not this flow's concern.
+  // read off the rail rather than assumed, since the grain a key steps by
+  // depends on how long this demo build's rail is.
   await page.goto(BASE + '/stats', { waitUntil: 'networkidle' });
   await booted();
-  await mark.waitFor();
-  await mark.click();
+  await stepStart();
   await page.waitForSelector('[data-era-offer]');
   const settled = await page.locator('[data-span-timeline]').evaluate((el) => ({
     start: Number(el.dataset.spanStart),
