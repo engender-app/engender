@@ -27,10 +27,12 @@ export function eraCoversDay(era: EraSpan, day: number): boolean {
     placeholder.
 
     The first era covering the day, which the no-overlap invariant makes the
-    only one - except after a merge, which can land two overlapping eras on
-    purpose (archiveSections.ts). This still answers with exactly one there,
-    which is what keeps a filtered read total while the person sorts the
-    overlap out on /settings/eras. */
+    only one - except on a day one era ends and the next starts, which both
+    hold (`eraConflict`), and after a merge, which can land two overlapping
+    eras on purpose (archiveSections.ts). This still answers with exactly one
+    there - the earlier, in `getEras`' timeline order - which is what keeps a
+    filtered read total while the person sorts the overlap out on
+    /settings/eras. */
 export function eraForDay<T extends EraSpan>(eras: readonly T[], day: number): T | null {
   return eras.find((era) => eraCoversDay(era, day)) ?? null;
 }
@@ -72,8 +74,26 @@ export function eraConflict(existing: readonly EraSpan[], candidate: EraSpan): E
     if (other) return { kind: 'openEnd', with: other };
   }
 
-  const other = others.find((era) => spanOverlapsRange(era, candidate.startEpochDay, candidate.endEpochDay));
+  const other = others.find(
+    (era) =>
+      spanOverlapsRange(era, candidate.startEpochDay, candidate.endEpochDay) &&
+      !handsOver(era, candidate) &&
+      !handsOver(candidate, era)
+  );
   return other ? { kind: 'overlap', with: other } : null;
+}
+
+/** Whether `before` ends on the day `after` starts, each running past that
+    day on its own side. That one day is the only one two eras may share, so
+    an era can start on the day the last one ended - a bound copied from the
+    same milestone lands there. A one-day era on that day would sit wholly
+    inside its neighbour, so it still counts as an overlap. */
+function handsOver(before: EraSpan, after: EraSpan): boolean {
+  const day = before.endEpochDay;
+  if (day === null || day !== after.startEpochDay) return false;
+  const beforeRunsUp = before.startEpochDay === null || before.startEpochDay < day;
+  const afterRunsOn = after.endEpochDay === null || after.endEpochDay > day;
+  return beforeRunsUp && afterRunsOn;
 }
 
 /** The write-side guard, so an era that skipped the editor cannot reach the
