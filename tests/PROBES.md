@@ -34,13 +34,6 @@ amount. Saving fills the row without leaving the tab, and Undo on the toast
 removes the dose so the row waits again. It runs on a first visit to Care and on
 a return to it. The check runs in `npm run test:browser`.
 
-`VITE_DEMO=1 npm run build && node tests/tools/completed-history-check.mjs` drives
-the built SPA through real links, saves, deletes and browser Back. It checks
-custom scales, existing and new reminders, new and edited tryouts and
-documents. Ordinary Back and draft discard retain their opener.
-The custom-scale Save/Back assertion fails on the old code by reopening
-`/settings/dimension`. No history or navigation function is mocked.
-
 `browser-tier/focus-swaps.mjs` presses Enter through Today editing, access-mode
 steps, recovery-key creation/replacement/revocation, Trash and Notice
 removals. It checks named active elements, empty-list fallbacks and preserved
@@ -170,12 +163,6 @@ correction and new failures after success or destination changes.
 `preferences.test.ts` reopens real SQLite to verify the receipt and held flag;
 `catalogue.test.ts` keeps the receipt out of Archives and the boot mirror.
 
-`node tests/tools/entry-capture-check.mjs` drives the real entry routes and lock
-shell in Chromium with a synthetic microphone track. EN/PL keyboard
-activation, duplicate taps, navigation and actual visibility-triggered PIN
-concealment must leave no recorder, live track or delayed feedback.
-`--gallery` records the pending controls beside their idle state in the trans
-palette, light and dark. It checks stable control geometry and retained focus.
 The browser tier's `entry-capture-probe.ts` mounts production EntryEditor over
 encrypted SQLite and attachment storage. It checks cancelled late opens,
 refusal retries and saved playback of a voice recording. Video notes come from
@@ -778,7 +765,6 @@ To run one on its own, use
 | Probe | Why not |
 | --- | --- |
 | `session-device-credential` | Android session gate credential fallback after refusal, feedback, keyboard focus and concurrent prompts; light/dark screenshots. Uses a native bridge fixture; Android instrumentation proves platform behavior. |
-| `roadmap-goal-visibility` | Demo-build hide, reload, goal source link and restore guard. `--polish --zoom` checks Polish at 195px width; `--gallery` captures hidden goals across all palettes and both themes. |
 | `locale-25` | Polish weekdays, decimal values and translated joins at 390 px; a real 30 MiB PNG imports while the document ceiling stays 25 MiB (run after a build) |
 | `return-floor-check` (`npm run test:return-floor`) | Red on main. At 195px, the width 200% zoom leaves of a 390px phone, the English milestone subtitle "Its day was 4 September 2026." is wider than its row, and `.kit-row-sub` cannot break the word. Promote it once that is fixed. |
 | `what-changed-check` | What changed on a demo build it makes itself, with invented 9.9.8 and 9.9.9 notes it writes and removes again. In both languages at 390 and 195px: nothing on a fresh journal; after an update one toast per version and a dot until the notes are opened; About's sheet shows both releases newest first, nothing clipped or sideways, a 48px close; the toast's action opens it over Today; with a return also due the toast waits for the next arrival; rebuilt in a second process with 9.9.9 set to `"announce": false`, no toast but the dot and About's notes. Leaves a demo build in `build/`. |
@@ -805,9 +791,6 @@ cold load: nothing paints before its read answers and nothing is whole on
 its first frame. It also checks that a refused pool read says so. Run
 `node tests/tools/late-reads-check.mjs` for its six checks in light and dark and
 the per-frame tracks.
-
-`clinician-summary-print-layout` checks English and Polish summary previews and PDFs, long lab tables, printed values and caveats, and range, section and drug selections. Run after a demo build with Poppler installed: `node tests/tools/clinician-summary-print-layout.mjs`; `--out` chooses the evidence directory.
-| `claim-address-check` | Dev-server check that the address a pick kept through a lock is claimed under (`location.pathname`) is unchanged across lock and unlock on the new-entry editor, with and without a query, and on `/media/documents`. Run by hand for now. |
 
 ## Galleries and measurements
 
@@ -842,24 +825,16 @@ available for the surface or device it measures.
 | Probe | Purpose |
 | --- | --- |
 | `palette-name-wrap` | every flag name in the palette picker stays at `--text-xs`, wraps only between words or at its soft hyphen, stays over its own flag and has room for two lines, in setup and Settings, English and Polish, at 320, 360, 390, 430 and 1280px with and without the text-size boost; also reads each name from the accessibility tree without the soft hyphen. The CI half, Settings at 320px, is in `tests/browser-tier/screen-contracts/flag-names.ts`; dev server, run with `node tests/tools/palette-name-wrap.mjs` |
-| `quick-add-mood-withdrawal` | check scrim withdrawal before mood navigation, chosen mood and heading focus for tap, keyboard and slide in both themes and motion preferences; requires a demo build, run with `node tests/tools/quick-add-mood-withdrawal.mjs` |
 | `android-tab-status-strip` | sample tab and system-icon backgrounds in an Android WebView; requires a demo build and attached device |
 | `yank-sweep-strip-check` | read a sweep's saved casts and check the status strip (`.app-strip`, inset minus 9 CSS px) against `--bg` in every frame, naming the first frame and millisecond that leaves it; a band a sheet's scrim dims evenly is not counted. Run `node tests/tools/yank-sweep-strip-check.mjs <sweep out dir>` over a device sweep or a desktop `yank-sweep --force-inset 58` run; exits 1 when any cast moves. Seen failing on a demo build copy with `.app::before` transparent (11 of 14 door and mood casts) before passing on the real build (`mood-pick` only, where the screen and editor field cover the band on both builds) |
 | `journal-book-height` | measure the journal book height against a demo build |
 | `journal-book-print-diff` | compare printed journal output between demo builds |
 | `journal-book-summary-gallery` | capture journal book summary crops |
-| `journal-book-entry-gallery` | check range and photo selection, capture entries across palettes and themes, and verify long English/Polish notes and photos in A4 PDFs; run `node tests/tools/journal-book-entry-gallery.mjs` after a demo build; requires Poppler |
-| `settings-features-check` | checks the Features to Show manager's keyboard access, focus and scroll return, saved choices, reduced motion, palette/theme layouts, Polish disguise at 230px and actual 200% browser zoom; run after a demo build |
-| `screenshot-block-row-check` | the Android-only Block screenshots row in Settings > Security, mounted over a demo build with the platform answer swapped for that one navigation: named and off on a fresh journal in English and Polish, on survives a reload, and the thumb and track travel on every sampled frame in both themes. `--shots <dir>` writes row crops, `--frames <dir>` the painted frames of each flip with their milliseconds, `--before` captures a build from before the change without asserting |
-| `onboarding-scales-cold` | check that scales appear on a cold first run against a demo build |
 | `regimen-editor-gallery` | capture regimen editors against a demo build |
-| `locale-build` | built production locale selection, isolated startup requests, both offline graphs, and online/offline language switches through Settings with localized passphrase gates |
 
 `guard-recovery-proof` runs disposable synthetic guards through the production runner
 and checks recovery, revision identity and retained evidence. The separate Guard
 recovery proof workflow uploads both attempts for seven days, including on success.
-
-`lookback-span-content-motion` (`tests/tools/lookback-span-content-motion.mjs`) captures a one-day span changing to a populated history band in light and dark. Timestamped compositor frames and computed layout styles check reading tiles, summary facts, the thin-span explanation, Wrapped link, naming offer and resurfacing cards for overlap. The check accounts for inset clipping and bottom-navigation occlusion. Recorded transition keyframes reject height animation on the reading grid. Run after a demo build: `node tests/tools/lookback-span-content-motion.mjs [output-directory] [built-root]`. Add `--matrix` for Polish, reduced motion, disguise, 195px layout and all 16 palettes.
 
 `node tests/browser-tier/ocr-offline.mjs` uses the production service worker,
 then runs the real OCR engine after offline reload. It checks English/Polish
@@ -967,13 +942,6 @@ back two days, or loading a stale stored deadline cannot pay the wait.
 The unlocked control also checks leave-lock on short, long and backwards
 clock changes. Playwright changes system time while elapsed time keeps its
 own course. The runner closes its browser and server in `finally`.
-
-`node tests/tools/build-requests-check.mjs` checks the request observer used by
-`verify-build.mjs`. A synthetic service worker fetches another local origin.
-Without CSP, the context observer records the request while the page observer
-misses it. With the nginx CSP header, the sink receives nothing. The build
-server reads that policy directly from `deploy/nginx/journal-headers.conf`
-and sends it on documents, service workers and error responses.
 
 Dose draft and schedule unit tests preserve saved route, site, trimmed unit
 and drug fields. They check distant weekday amount cycles, route aliases,
@@ -1089,20 +1057,6 @@ of `UTC`, `Europe/Warsaw`, `America/Los_Angeles`, `Australia/Lord_Howe`,
 `Asia/Kolkata`, `Pacific/Chatham` and `Pacific/Kiritimati` in `TZ`. Local
 durations are not measurements of the hosted CI runner.
 
-## Retained hidden-read research
-
-`tests/retained-door-cost/README.md` describes the isolated physical Android
-comparison and its web observer control. The recorded result is in
-`tests/retained-door-cost/RESULTS.md`: write completion, visible read readiness
-and dirty warm revisit settlement have separate boundaries. Production bounded
-admission delays hidden reads by at most 75 ms before dispatch and
-releases queued reads immediately when their door becomes visible.
-Each sample also switches to Look back immediately after a write, before
-hidden reads settle. The `current` baseline bypasses admission only in the
-probe build; `bounded` exercises the production owner.
-Actual-shell captures retain the existing paint hold, last-result DOM, opacity
-floor, reduced-motion and lock-concealment assertions.
-
 ## Release signing certificates
 
 `tests/node/release/check-release-artifacts.test.ts` generates disposable signing keys and
@@ -1118,25 +1072,7 @@ SDK (`ANDROID_HOME` or `ANDROID_SDK_ROOT`) with build-tools and a platform
 device is used. Temporary keys and artifacts are removed after the tests.
 
 
-### App names after unlock and on gates
-
-`node tests/tools/disguise-wordmark-check.mjs` checks the unchanged Settings footer,
-About and archive error labels in EN/PL, light/dark and both disguise states.
-Run again with `--gates` for both recovery bodies and the below-baseline
-boot notice. `WORDMARK_SHOTS` saves crops after fonts and animations settle;
-`--before` captures the baseline without asserting the repaired wording.
-
-`tests/disguise-wordmark-native/wordmark.vite.config.ts` bundles the real
-NativeKeyGate and SessionUnlock for a test APK at `/ui03/index.html`.
-Build the app and run `cap sync android` first, then build this fixture.
-The fixture injects unavailable authentication outcomes, without changing
-phone enrollment or testing the native authentication mechanism. Its
-`wordmarkProbe.show(scene, locale, disguise, theme)` selects `cold` or
-`session`; the session case presses the real unlock button. Run only in an
-isolated test package under the shared phone lease. Forward only that WebView's
-devtools socket, then run `WORDMARK_CDP=http://127.0.0.1:<port> node
-tests/tools/disguise-wordmark-native-check.mjs`. It asserts 16 rendered outcomes and
-prints the WebView version and full sentences.
+### Journal history and source returns
 
 `journal-history-check.mjs` checks Journal month and recent-day restoration,
 reachable scroll, fresh forward resets and separate history visits. The web
@@ -1157,18 +1093,6 @@ in-memory snapshot and that typed queries stay out of return URLs, history
 state and Web Storage. The existing `entry-editor-return` guard also checks
 that reloading the editor drops the in-memory Search query while keeping its
 return route. Run with `node tests/guards/entry-source-return-check.mjs`.
-
-### Safari storage notice
-
-`node tests/tools/safari-storage-notice-check.mjs` checks the built production app.
-Set `BROWSER_ENGINE=webkit` for WebKit and `NOTICE_RESULTS` for a JSON receipt.
-`NOTICE_SHOTS` saves notice-only trans light/dark crops; `--before` captures
-the generic notice on the dispatch base. Cases cover iOS/macOS Safari with
-persistence granted or denied, both standalone signals, other browsers,
-Polish, reduced motion, the backup link and dismissal. This is Linux engine
-emulation with Safari user agents, not Safari eviction proof or Apple hardware
-verification. Apple menu sources: [iPhone](https://support.apple.com/guide/iphone/iph42ab2f3a7/ios)
-and [macOS](https://support.apple.com/104996).
 
 ### No Check for updates on Android
 
@@ -1191,22 +1115,6 @@ then cold-launch. The key-gate instrumentation fixture is emulator-only. The pro
 cancels an initial native authentication prompt before checking app Back.
 Physical devices require the shared phone lease before any adb command.
 The package must be isolated; this probe does not seed or clear data.
-
-### First-run setup Back
-
-After a production build, run `node tests/tools/setup-back-check.mjs <evidence-dir>`.
-It types disposable answers, checks history Back against the setup arrow,
-walks restore cancellation and both access-mode screens, then finishes and
-checks Back from Today. `SETUP_ENTRY=/onboarding` checks direct entry;
-`SETUP_THEME=dark` captures the dark theme. Frame measurements and actual
-screencast PNGs are retained beside the result receipt.
-
-For native Back, add `<serial> dev.engender.app.test.ui10` after the evidence
-directory. Install a fresh isolated production debug APK first. The probe
-uses real `KEYCODE_BACK`, records native activity state on Welcome and
-checks Today after reopening. Take the shared phone lease before using a
-physical serial. A sleeping or locked physical display can pause WebView
-animations; that is a harness failure, not evidence about Back.
 
 `tests/node/tooling/ci-checks.test.ts` exercises the local F-Droid report with failed and
 different unsigned Gradle outputs. `scripts/fdroid-rebuild-report.mjs` reuses
