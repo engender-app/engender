@@ -50,7 +50,7 @@
     erasQuery.loading || boundsQuery.loading
       ? null
       : historyStart(
-          { bounds: boundsQuery.value ?? null, eras: erasQuery.rows },
+          { bounds: boundsQuery.value ?? null, milestones: vocabulary.milestones, eras: erasQuery.rows },
           today
         )
   );
