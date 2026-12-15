@@ -1,10 +1,10 @@
 <script lang="ts">
-  /* The rail's marks can be as small as 6px. The disclosed list supplies full-width targets
-     and exact dates for the same facts. Keep each row's selection aligned with factSpan so
-     it chooses the same span as the rail. Use BatchedList for long journals. */
+  /* The rail's bands are 8px high. The disclosed list supplies full-width targets and exact
+     dates for the same facts, and each row selects the fact's own two days, as a tap on its
+     band does. Use BatchedList for long journals. */
   import { m } from '$lib/paraglide/messages';
-  import { factSpan, type RailFact, type RailFactKind, type Span } from '$lib/data/lookBackSpan';
-  import { dayLabel, spanLabel } from '$lib/data/spanLabel';
+  import type { RailFact, RailFactKind, Span } from '$lib/data/lookBackSpan';
+  import { spanLabel } from '$lib/data/spanLabel';
   import { disclose } from '$lib/motion/reveal';
   import type { Role } from '$lib/theme/roles';
   import Icon from './Icon.svelte';
@@ -13,7 +13,6 @@
 
   let {
     facts,
-    railStart,
     today,
     span,
     role,
@@ -21,7 +20,6 @@
   }: {
     /** Every fact on the rail, newest first (`railFacts`). */
     facts: RailFact[];
-    railStart: number;
     today: number;
     /** The span as the door has it, so the row that set it says so. */
     span: Span;
@@ -31,23 +29,18 @@
 
   let open = $state(false);
 
-  /* The words the chart annotations already use for these five kinds, in
-     both catalogues: a fact the person never named reads as its kind, and
-     one they did names its kind beside its dates. */
+  /* The words the chart annotations already use for these kinds, in both
+     catalogues: a fact the person never named reads as its kind, and one
+     they did names its kind beside its dates. */
   const KIND_WORD: Record<RailFactKind, () => string> = {
     era: () => m.chart_annotation_era(),
-    regimen: () => m.chart_annotation_regimen(),
-    tryout: () => m.chart_annotation_tryout(),
-    milestone: () => m.chart_annotation_milestone(),
-    surgery: () => m.chart_annotation_surgery()
+    regimen: () => m.chart_annotation_regimen()
   };
 
   const factName = (fact: RailFact) => fact.name ?? KIND_WORD[fact.kind]();
-  /* What the row says about time: a stretch's two days and its length, the
-     same line the rail writes under itself, or a day's own date - in the
-     same words, so a list holding both does not read in two registers. */
-  const factWhen = (fact: RailFact) =>
-    fact.isDay ? dayLabel(fact.end, today) : spanLabel({ start: fact.start, end: fact.end }, today);
+  /* What the row says about time: the stretch's two days and its length,
+     the same line the rail writes under itself. */
+  const factWhen = (fact: RailFact) => spanLabel({ start: fact.start, end: fact.end }, today);
 </script>
 
 <div class="span-facts" data-span-facts>
@@ -69,8 +62,7 @@
       <BatchedList items={facts} key="lookback-facts" {role}>
         {#snippet rows(shown)}
           {#each shown as fact (fact.id)}
-            {@const next = factSpan(fact, railStart)}
-            {@const selected = span.start === next.start && span.end === next.end}
+            {@const selected = span.start === fact.start && span.end === fact.end}
             <!-- No aria-label: a label would replace what the row says, and
                  what the row says - the fact's name, its kind and its exact
                  dates - is more than the rail's own one-line announcement
@@ -92,7 +84,7 @@
               subtitle={`${KIND_WORD[fact.kind]()} · ${factWhen(fact)}`}
               chevron={false}
               aria-current={selected ? 'true' : undefined}
-              onclick={() => onPick(next)}
+              onclick={() => onPick({ start: fact.start, end: fact.end })}
             >
               {#snippet trailing()}
                 <!-- The plain mark rather than kit/Check, which draws the

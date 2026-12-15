@@ -26,7 +26,6 @@
     historyStart,
     railFacts,
     setLastLookBackSpan,
-    surgeryMarks,
     type Span
   } from '$lib/data/lookBackSpan';
   import { spanLabel } from '$lib/data/spanLabel';
@@ -107,40 +106,28 @@
       : historyStart(
           {
             bounds: boundsQuery.value ?? null,
-            milestones: vocabulary.milestones,
             eras: erasQuery.rows
           },
           today
         )
   );
 
-  /* The rest of the rail's history: regimen episodes and
-     tryouts as bands, procedures as marks - one question over the whole
-     rail rather than four, since `getAnnotations` is already the app's
-     single "what happened between these days" query. */
+  /* The rest of the rail's history: the regimen episodes, out of
+     `getAnnotations`, the app's single "what happened between these days"
+     query. */
   let railAnnotationsQuery = liveList(async (j) => {
     const start = railStart;
     if (start === null) return [];
     return j.chartAnnotations.getAnnotations(start, today, today);
   });
   let railHistory = $derived(historyBands(railAnnotationsQuery.rows));
-  let railSurgeries = $derived(surgeryMarks(railAnnotationsQuery.rows));
   /* The same facts as a list, for the finger the 8px bands are not for. One read behind
      both: the list is built from what the rail is already drawing, so a fact cannot be on
      one and missing from the other. */
   let facts = $derived(
     railStart === null
       ? []
-      : railFacts(
-          {
-            eras: eraBands(erasQuery.rows, railStart, today),
-            history: railHistory,
-            milestones: vocabulary.milestones,
-            surgeries: railSurgeries
-          },
-          railStart,
-          today
-        )
+      : railFacts({ eras: eraBands(erasQuery.rows, railStart, today), history: railHistory })
   );
 
   /* The span, settled. Null until the rail is known, then wrapped's own
@@ -528,9 +515,7 @@
         {today}
         {span}
         eras={erasQuery.rows}
-        milestones={vocabulary.milestones}
         history={railHistory}
-        surgeries={railSurgeries}
         firstEntryDay={boundsQuery.value?.firstEpochDay ?? null}
         hintSeen={prefs.spanRailHintDismissed}
         flagFill={activeFlag.fill}
@@ -550,7 +535,6 @@
     {#if facts.length && isDoorActive()}
       <SpanFacts
         {facts}
-        {railStart}
         {today}
         {span}
         role={roleAt(activeFlag.roles, AREA_ROLE.lookBack)}
