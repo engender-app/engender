@@ -13,6 +13,8 @@ the one the maintainer built, see [Verify a release](VERIFY.md).
 - Secrets: the characters of a recovery key are never stored.
 - Exported Archives: they are encrypted under their own password, and an
   import refuses a file whose key-derivation cost or sizes exceed fixed limits.
+- How the journal opens: changing the passphrase, PIN, access mode or recovery
+  key first asks for the current secret or a fresh biometric check.
 - Whether you use the app at all: the lock screen, hidden notification text
   and the disguise setting keep that off the screen.
 
