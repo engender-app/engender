@@ -175,10 +175,8 @@ Guards live in `tests/guards/` and are listed in `tests/guards.json`, which fixe
 
 | Probe | Why not |
 | --- | --- |
-| `session-device-credential` | Needs a native bridge fixture; Android instrumentation proves the platform side. Covers the session gate's credential fallback after refusal, feedback, keyboard focus and concurrent prompts, with light and dark screenshots. |
 | `locale-25` | Polish weekdays, decimal values and translated joins at 390px, and a 30 MiB PNG import against the 25 MiB document ceiling. Run after a build. |
 | `return-floor-check` (`npm run test:return-floor`) | Fails today: at 195px the English milestone subtitle is wider than its row and `.kit-row-sub` cannot break the word. Promote it once that is fixed. |
-| `what-changed-check` | Builds its own demo build with invented 9.9.8 and 9.9.9 notes and removes them again, leaving a demo build in `build/`. Checks the update toast, dot and About's notes sheet in both languages at 390 and 195px. |
 | `a11y-targets-large-text` | Measures targets, overlap and title fit at 320 and 390px with text at 100% and 200%, plus selected screens at 195px and the bottom-nav names. Targets must reach 48px; the threshold is proved with planted 47px and 48px controls. Calendar date links at 320px are reported only. |
 
 ## Browser probes
@@ -227,7 +225,6 @@ Run on their own:
 | [`browser-tier/ocr-offline.mjs`](browser-tier/ocr-offline.mjs) | The real OCR engine after an offline reload, English and Polish lab extraction. Part of `npm run verify:build`. |
 | [`browser-tier/lab-pdf-offline.mjs`](browser-tier/lab-pdf-offline.mjs) | A PDF picked in lab import is drawn and read offline. Demo build. |
 | [`browser-tier/provider-suggestions.mjs`](browser-tier/provider-suggestions.mjs) | Saved provider chips on lab result and hair removal editors. Takes an optional `root` to test another checkout. |
-| [`browser-tier/pin-wait-clock-jump.mjs`](browser-tier/pin-wait-clock-jump.mjs) | The PIN wait survives wall-clock changes and reloads. |
 | [`browser-tier/splash-check.mjs`](browser-tier/splash-check.mjs) | Splash cap, first tap and concealed input, with each check refusing its own injected defect. `SPLASH_RUNS` sets the repeat count. |
 | `search-return-privacy` | After `VITE_DEMO=1 npm run build`, the Search query is restored on return but written to no Web Storage owner or profile file (Firefox session files decoded). |
 | `manager-lifecycle-check` | Entry managers stay closed after navigation and Back. Takes an emulator serial and isolated package to repeat on Android. Also runs in the browser tier. |
@@ -262,7 +259,6 @@ Run on their own:
 | [`android-tier/lock-gate-back.mjs`](android-tier/lock-gate-back.mjs) | Hardware Back at the PIN and key gates. |
 | [`android-tier/update-row-absent.mjs`](android-tier/update-row-absent.mjs) | The web "Check for updates" row is absent from Settings, About and Settings search on Android. |
 | [`android-tier/wear-reminder-hours.mjs`](android-tier/wear-reminder-hours.mjs) | The wear reminder hours field, which renders only on Android. |
-| [`android-tier/letter-composition.mjs`](android-tier/letter-composition.mjs) | Native Back and drag in letter composition. |
 | [`android-tier/focus-arrival.mjs`](android-tier/focus-arrival.mjs) | Cold unlock focus, and that only the active retained door takes focus. |
 | [`android-tier/kdf-budget/probe.ts`](android-tier/kdf-budget/probe.ts) | Archive key derivation fits its time budget in the installed WebView; the instrumentation test refuses other packages. |
 | [`android-insets/run.mjs`](android-insets/run.mjs) | Window insets, cutouts, rotation and the keyboard on Home, the entry editor and a template sheet across API 33, 35 and 36 ([matrix](android-insets/README.md)). |
