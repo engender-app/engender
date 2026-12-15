@@ -1,5 +1,11 @@
 /* Actual foreground and WorkManager delivery, on an owned API-35 emulator.
-   Build the auto-export probe and isolated debug/test APKs before running. */
+   Build the auto-export probe and isolated debug/test APKs before running.
+   Build: ANDROID_TIER_PROBE=auto-export npx vite build --config
+   tests/android-tier/android-tier.vite.config.ts, after npm run build and npx cap sync
+   android. Run ulimit -c 0 first. Environment: BACKUP_POWER_CUT_AVD, _PACKAGE
+   (dev.engender.app.test.*), _APK, _TEST_APK; _PATHS and _SEEDS replay selected cases.
+   --setup-only measures the system folder's sync boundary; --skip-faults skips the
+   native fault test. */
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { mkdirSync, appendFileSync, openSync, closeSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';

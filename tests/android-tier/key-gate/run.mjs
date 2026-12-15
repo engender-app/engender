@@ -1,5 +1,8 @@
 /* Build the key-gate probe and isolated APKs first. This runner owns no
-   phone: its resource receipt must name a live disposable emulator. */
+   phone: its resource receipt must name a live disposable emulator.
+   --resources JSON names serial, avd, pid, package and cdpPort; the emulator needs
+   synthetic PIN 1234 and enrolled fingerprint 1. Only the gate's mount timing is
+   controlled; the native bridge, Keystore, journal and gate are production code. */
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { execFileSync, spawn } from 'node:child_process';

@@ -1,7 +1,10 @@
 /* Actual built releases, retained documents and real encrypted SQLite workers.
    The server switches one complete local root; old hashes are absent online.
    The fixture uses separate database names because the app's one Journal is
-   intentionally single-connection. No real journal or external server is used. */
+   intentionally single-connection. No real journal or external server is used.
+   Run node tests/retained-client/prepare.mjs <dir> to build releases A and B, then
+   --a <dir>/A --b <dir>/B. --baseline-ref <ref> uses that ref's production worker for B
+   and must fail the old-asset assertion on an unfixed ref. Remove <dir> afterwards. */
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
