@@ -5,6 +5,7 @@ import type { Journal } from './journal/journal';
 import { activeEpisodesAt, continuousSince, sameDrug } from './regimenEpisode';
 import { depletingStocks } from './stockProjection';
 import type { DoseEvent } from './types';
+import { doseDays } from './doseDays';
 
 export const CARE_DOSE_TOTAL_WINDOW_DAYS = 90;
 
@@ -42,6 +43,7 @@ export async function readCare(
       )
     );
   let facts = factsOver(recentDoses);
+  let readDoses: readonly DoseEvent[] = recentDoses;
   /* The last dose may precede the window: a drug not logged in 90 days, or
      a journal picked back up. Only then is the older log read, and the facts
      recomputed over all of it, so the answer is the one the whole log gives.
@@ -54,14 +56,19 @@ export async function readCare(
      a state that lasts until the first dose is logged. */
   if (facts.some((fact) => fact.lastDoseEpochDay === null)) {
     const older = await journal.doses.getDoses(0, today - CARE_DOSE_TOTAL_WINDOW_DAYS);
-    facts = factsOver([...older, ...recentDoses]);
+    readDoses = [...older, ...recentDoses];
+    facts = factsOver(readDoses);
   }
   const lanes = running.map((episode, i) => ({
     episode,
     takingSinceEpochDay: continuousSince(episodes, episode),
     ...facts[i],
     runOut: depleting.find((row) => sameDrug(row.entry.drug, episode.drug)) ?? null,
-    doseTotals: totals.filter((total) => sameDrug(total.drug, episode.drug))
+    doseTotals: totals.filter((total) => sameDrug(total.drug, episode.drug)),
+    days: doseDays(
+      episode, episodes, schedules.find((schedule) => schedule.episodeId === episode.id) ?? null,
+      readDoses, pauses.filter((pause) => pause.episodeId === episode.id), today, facts[i].nextDoseEpochDay
+    )
   }));
   return {
     lanes,

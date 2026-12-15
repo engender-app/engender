@@ -69,7 +69,7 @@ export function doseDays(
   }
   if (nextDoseEpochDay !== null) mark(nextDoseEpochDay, 'next');
 
-  const days = [];
+  const days: DoseDays['days'] = [];
   for (let epochDay = fromEpochDay; epochDay <= toEpochDay; epochDay++) days.push({ epochDay, kind: kindOf.get(epochDay) ?? null });
   return {
     fromEpochDay,
