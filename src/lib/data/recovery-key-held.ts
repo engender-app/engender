@@ -2,7 +2,8 @@
    screen. Seal it in memory with the journal key and open it after
    authorization. Clear it on acknowledgment or intentional dismissal.
    On web, journal-session.ts releases access to the journal key during
-   the lock. Android uses its native gate. See SECURITY.md.
+   the lock. Android uses its native gate. SECURITY.md lists what a locked
+   web page still holds, and ARCHITECTURE.md 8.3 how a lock works.
 
    Process death drops this copy. The replacement protocol and persisted
    wraps own recovery across restarts. This module stays rune-free. */
