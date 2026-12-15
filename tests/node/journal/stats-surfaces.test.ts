@@ -121,16 +121,25 @@ describe('the Look back door leads with the rail, and the span is the range', ()
     expect(stats).toContain('historyBands(railAnnotationsQuery.rows)');
   });
 
-  /* Colour on the rail means an era and nothing else: the regimen row is
-     ink. Milestones, surgery days and tryouts are not on the rail
-     (2026-12-15), so nothing draws or names them there. */
+  /* Colour on the rail means an era and nothing else: the regimen row and
+     the notches are ink. Tryouts are not on the rail, so nothing draws or
+     names them there. */
   it('names only the kinds present, and asks the flag for nothing but the eras', () => {
-    expect(timeline).toContain('railLegendKinds(history, bands.length > 0)');
+    expect(timeline).toContain('railLegendKinds(history, bands.length > 0, days)');
     expect(timeline).toMatch(/\.span-tl-hband\[data-span-band='regimen'\] \{[^}]*background: var\(--text-2\);/);
     expect(timeline).not.toMatch(/span-tl-hband[\s\S]{0,400}--role-draw/);
-    for (const gone of ['data-span-milestone', 'data-span-surgery', "data-span-band='tryout'", 'span-tl-tip']) {
-      expect(timeline, gone).not.toContain(gone);
-    }
+    expect(timeline).toMatch(/\.span-tl-mark-ink \{[^}]*background: var\(--text\);/);
+    expect(timeline).not.toContain("data-span-band='tryout'");
+  });
+
+  /* A notch is a day: a tap names it and never moves the span, which is
+     what the list's row for the same day is for. */
+  it('marks milestones and surgery days, and a tap on one only names it', () => {
+    expect(stats).toContain('railDays({ milestones: vocabulary.milestones, annotations: railAnnotationsQuery.rows }, railStart, today)');
+    expect(stats).toContain('days={railMarks}');
+    const tap = timeline.slice(timeline.indexOf('function tapMark'), timeline.indexOf('$effect', timeline.indexOf('function tapMark')));
+    expect(tap).toContain('tip = { key, held: true }');
+    expect(tap).not.toContain('commit(');
   });
 
   it('shows the drag hint once per journal and lets the first move answer it', () => {
