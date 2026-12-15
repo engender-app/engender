@@ -384,10 +384,10 @@
     }
     return m.care_nothing_logged_since({ count: m.n_days({ count: days.length }), day: doseDay(days[0]) });
   };
-  /* The words crossfade in place when a dose changes them, overlapping so the line is never
-     empty for a frame. */
-  const wordsIn = (_node: Element) => ({ ...fadeOnly(isReducedMotion() ? crossfadeDuration() : 180), delay: isReducedMotion() ? 0 : 60 });
-  const wordsOut = (_node: Element) => fadeOnly(isReducedMotion() ? crossfadeDuration() : 160);
+  /* The words crossfade in place when a dose changes them. Both halves start together on one
+     duration and one curve, so the old and the new always add up to the whole line and it
+     is never empty for a frame (a delayed in left it at 7% for several). */
+  const wordsFade = (_node: Element) => fadeOnly(isReducedMotion() ? crossfadeDuration() : 180);
 
   /** The drug and its ester, unless the drug's own name already carries it -
       "Estradiol valerate · valerate" is what naming both unconditionally
@@ -507,13 +507,13 @@
                 onclick={() => rememberSourceLane(lane.episode.id)}
               >
                 <span class="care-day-what">{m.care_mark_last_dose()}</span>
-                <span class="care-day-when">{#key lastWhen}<span in:wordsIn out:wordsOut>{lastWhen}</span>{/key}</span>
+                <span class="care-day-when">{#key lastWhen}<span transition:wordsFade>{lastWhen}</span>{/key}</span>
               </a>
             {/if}
             {#if nextWhen !== null}
               <a class="care-day" data-care-next-dose href={logHref(lane.episode.id)} onclick={() => rememberSourceLane(lane.episode.id)}>
                 <span class="care-day-what">{m.care_mark_next_dose()}</span>
-                <span class="care-day-when">{#key nextWhen}<span in:wordsIn out:wordsOut>{nextWhen}</span>{/key}</span>
+                <span class="care-day-when">{#key nextWhen}<span transition:wordsFade>{nextWhen}</span>{/key}</span>
               </a>
             {/if}
           </p>
