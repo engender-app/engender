@@ -51,8 +51,6 @@
     /** The milestones and surgery days on the rail (lookBackSpan.ts's
         `railDays`), drawn as marks. */
     days = [],
-    /** PROTOTYPE (journal 01 marks): which of three looks the marks take. */
-    markStyle = 'pins',
     /** The first day the journal holds an entry for, if any: a magnet the
         handles snap to, drawn as nothing. */
     firstEntryDay = null,
@@ -75,7 +73,6 @@
     eras: readonly Era[];
     history?: readonly RailBand[];
     days?: readonly RailDay[];
-    markStyle?: 'pins' | 'ticks' | 'notches';
     firstEntryDay?: number | null;
     hintSeen?: boolean;
     flagFill?: string | null;
@@ -387,11 +384,11 @@
      named together, so no mark hides another. A cluster of surgery days
      alone is hollow; any milestone in it fills it. */
   const MARK_GAP = 14;
-  const MARK_SIZE: Record<typeof markStyle, number> = { pins: 10, ticks: 6, notches: 8 };
+  const MARK_SIZE = 8;
   const TARGET_REACH = 12;
   let marks = $derived.by(() => {
     if (railWidth <= 0) return [];
-    const size = MARK_SIZE[markStyle];
+    const size = MARK_SIZE;
     const clusters = clusterMarks(days, (day) => x(day.day), MARK_GAP);
     return clusters.map((cluster, i) => {
       /* The target reaches half the free room to the next mark each side,
@@ -452,13 +449,12 @@
   /* Which way the label hangs: centred on the mark, or held to the side of
      it near either end of the rail so it never runs off the column. */
   const tipAnchor = (centre: number) => (centre < railWidth * 0.2 ? 'start' : centre > railWidth * 0.8 ? 'end' : 'middle');
-  /* Moves 4px into place as it fades in, from the mark's side, and only
-     fades on the way out. Reduced motion keeps the fade. */
+  /* Rises 4px into place as it fades in and only fades on the way out.
+     Reduced motion keeps the fade. */
   function tipFade(_node: Element, _params?: unknown, options?: { direction?: 'in' | 'out' | 'both' }): TransitionConfig {
     const duration = motionDuration('--dur-fast');
     if (isReducedMotion() || options?.direction === 'out') return fadeOnly(duration);
-    const from = markStyle === 'ticks' ? -4 : 4;
-    return { duration, easing: EASE_OUT, css: (t, u) => `opacity: ${t}; translate: 0 ${u * from}px;` };
+    return { duration, easing: EASE_OUT, css: (t, u) => `opacity: ${t}; translate: 0 ${u * 4}px;` };
   }
   /* The span written under the rail, in the words the range picker uses.
      Years only where they carry information: the start's when it is not
@@ -503,50 +499,6 @@
   });
 </script>
 
-{#snippet markButtons()}
-  {#each marks as mark (mark.key)}
-    <button
-      type="button"
-      class="span-tl-mark"
-      class:is-hollow={mark.hollow}
-      class:is-shown={tipMark?.key === mark.key}
-      style:left="{mark.left - mark.reachBefore}px"
-      style:width="{mark.width + mark.reachBefore + mark.reachAfter}px"
-      style:--mark-in="{mark.reachBefore}px"
-      style:--mark-w="{mark.width}px"
-      data-span-mark={mark.key}
-      data-no-press
-      tabindex="-1"
-      aria-hidden="true"
-      onpointerenter={(event) => hoverMark(event, mark.key)}
-      onpointerleave={() => leaveMark(mark.key)}
-      onclick={() => tapMark(mark.key)}
-    ><span class="span-tl-mark-ink"></span></button>
-  {/each}
-{/snippet}
-
-{#snippet markTip()}
-  {#key tipMark?.key}
-    {#if tipMark}
-      <span
-        class="span-tl-tip"
-        data-anchor={tipAnchor(tipMark.centre)}
-        style:left="{tipMark.centre}px"
-        data-span-tip={tipMark.key}
-        aria-hidden="true"
-        transition:tipFade|global
-      >
-        {#each tipMark.items as day (day.id)}
-          <span class="span-tl-tip-row">
-            {#if day.name}<span class="span-tl-tip-name">{day.name}</span>{/if}
-            <span class="span-tl-tip-day">{DAY_WORD[day.kind]()} · {valueText(day.day)}</span>
-          </span>
-        {/each}
-      </span>
-    {/if}
-  {/key}
-{/snippet}
-
 <div
   bind:this={root}
   class="span-tl"
@@ -563,7 +515,6 @@
   style:--tl-clip-right="{clipRight}px"
   style:--tl-has-regimen={hasRow('regimen')}
   style:--tl-flag={flagFill && flagFill !== 'none' ? flagFill : null}
-  data-mark-style={markStyle}
 >
   <!-- The years, as a ruler above the rail: the one label a rail of years
        is read by. On the page, small type, so they are legal anywhere. -->
@@ -574,14 +525,6 @@
       {/if}
     {/each}
   </div>
-
-  {#if markStyle === 'pins' && marks.length}
-    <!-- Pins: a row of their own over the rail, each head on its day. -->
-    <div class="span-tl-pins">
-      {@render markButtons()}
-      {@render markTip()}
-    </div>
-  {/if}
 
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
@@ -596,13 +539,6 @@
     {#each ticks as tick (tick.year)}
       <span class="span-tl-tick" style:left="{railPosition(tick.epochDay, railStart, today) * 100}%" aria-hidden="true"></span>
     {/each}
-
-    {#if markStyle === 'pins'}
-      <!-- A pin's stem, down from its head to the history, behind the bands. -->
-      {#each marks as mark (mark.key)}
-        <span class="span-tl-stem" class:is-shown={tipMark?.key === mark.key} style:left="{mark.centre}px" aria-hidden="true"></span>
-      {/each}
-    {/if}
 
     <!-- The whole history, low. The journal's own stretch first - from the
          first entry to today, in the page's second surface - so a rail with
@@ -721,11 +657,49 @@
       ></button>
     {/each}
 
-    {#if markStyle === 'notches' && marks.length}
-      <!-- Notches: on the top edge of the resting era strip. -->
+    {#if marks.length}
+      <!-- The days that happened, as notches on the top edge of the resting era strip. Out
+           of the tab order and hidden from the reader like the bands: the list under the
+           rail holds each day as a row. A tap names the mark and moves nothing. -->
       <div class="span-tl-notches">
-        {@render markButtons()}
-        {@render markTip()}
+        {#each marks as mark (mark.key)}
+          <button
+            type="button"
+            class="span-tl-mark"
+            class:is-hollow={mark.hollow}
+            class:is-shown={tipMark?.key === mark.key}
+            style:left="{mark.left - mark.reachBefore}px"
+            style:width="{mark.width + mark.reachBefore + mark.reachAfter}px"
+            style:--mark-in="{mark.reachBefore}px"
+            style:--mark-w="{mark.width}px"
+            data-span-mark={mark.key}
+            data-no-press
+            tabindex="-1"
+            aria-hidden="true"
+            onpointerenter={(event) => hoverMark(event, mark.key)}
+            onpointerleave={() => leaveMark(mark.key)}
+            onclick={() => tapMark(mark.key)}
+          ><span class="span-tl-mark-ink"></span></button>
+        {/each}
+        {#key tipMark?.key}
+          {#if tipMark}
+            <span
+              class="span-tl-tip"
+              data-anchor={tipAnchor(tipMark.centre)}
+              style:left="{tipMark.centre}px"
+              data-span-tip={tipMark.key}
+              aria-hidden="true"
+              transition:tipFade|global
+            >
+              {#each tipMark.items as day (day.id)}
+                <span class="span-tl-tip-row">
+                  {#if day.name}<span class="span-tl-tip-name">{day.name}</span>{/if}
+                  <span class="span-tl-tip-day">{DAY_WORD[day.kind]()} · {valueText(day.day)}</span>
+                </span>
+              {/each}
+            </span>
+          {/if}
+        {/key}
       </div>
     {/if}
 
@@ -761,14 +735,6 @@
     {/each}
   </div>
 
-  {#if markStyle === 'ticks' && marks.length}
-    <!-- Ticks: hanging from the axis in a row of their own. -->
-    <div class="span-tl-ticks">
-      {@render markButtons()}
-      {@render markTip()}
-    </div>
-  {/if}
-
   <!-- Keep the reading next to the rail handles. -->
   <p class="span-tl-state" data-span-state-line>
     {#key spanDates}<span class="span-tl-reading" out:crossfade use:dateFadeIn>{spanDates}{`, ${m.n_days({ count: shownDays })}`}</span>{/key}
@@ -801,8 +767,9 @@
 <style>
   .span-tl {
     position: relative;
-    /* Room for the two handles to overhang the rail's ends. */
-    padding-inline: calc(var(--handle) / 2);
+    /* No room kept for the handles at the rail's ends: the rail runs the
+       column's full width, as the stretch switcher under it does, and a
+       grip at either end stands half over the screen's own margin. */
     --handle: 48px;
     --grip: 14px;
     --rail-h: 52px;
@@ -1069,31 +1036,25 @@
   .span-tl-hband.is-open-start { border-left: 0; }
   .span-tl-hband.is-open-end { border-right: 0; }
 
-  /* The days that happened. Ink, since colour on this rail means an era: a
-     milestone filled, a surgery day hollow. A bar end's 2px radius, since
-     discs are faces. The button is the target and is wider and taller than
-     the ink it carries (`marks` says how far it reaches). */
-  .span-tl-pins,
-  .span-tl-ticks {
-    position: relative;
-  }
-  .span-tl-pins {
-    height: 14px;
-  }
-  .span-tl-ticks {
-    height: 22px;
-  }
+  /* The days that happened, astride the top edge of the resting strip. Ink,
+     since colour on this rail means an era: a milestone filled, a surgery
+     day hollow. A bar end's 2px radius, since discs are faces. The button
+     is the target, 24px tall and reaching sideways as far as `marks`
+     allows. The layer takes no z-index of its own, so the marks and the
+     label stand in the rail's own order: over the era targets, the label
+     over the handles too. */
   .span-tl-notches {
     position: absolute;
     left: 0;
     right: 0;
     bottom: var(--hist-h);
     height: var(--low-h);
-    z-index: 2;
     pointer-events: none;
   }
   .span-tl-mark {
     position: absolute;
+    top: -12px;
+    height: 24px;
     padding: 0;
     margin: 0;
     border: 0;
@@ -1104,8 +1065,10 @@
   }
   .span-tl-mark-ink {
     position: absolute;
+    top: 8px;
     left: var(--mark-in);
     width: var(--mark-w);
+    height: 8px;
     box-sizing: border-box;
     background: var(--text);
     border: 1px solid var(--bg);
@@ -1116,67 +1079,16 @@
     background: var(--bg);
     border: 2px solid var(--text);
   }
-
-  /* Pins: the head at the foot of its row, the target reaching up over the
-     years, and a hairline stem down through the rail behind the bands. */
-  [data-mark-style='pins'] .span-tl-mark {
-    top: -18px;
-    bottom: 0;
-  }
-  [data-mark-style='pins'] .span-tl-mark-ink {
-    bottom: 0;
-    height: 10px;
-  }
-  .span-tl-stem {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 1px;
-    translate: -0.5px 0;
-    background: var(--text-2);
-    pointer-events: none;
-    transition: background-color var(--dur-fast) var(--ease-out);
-  }
-  .span-tl-stem.is-shown {
-    background: var(--text);
-  }
-
-  /* Ticks: hanging from the axis like a ruler's, the row under them the
-     target. A shown tick grows down. */
-  [data-mark-style='ticks'] .span-tl-mark {
-    top: 0;
-    height: 22px;
-  }
-  [data-mark-style='ticks'] .span-tl-mark-ink {
-    top: 0;
-    height: 12px;
-    border-radius: 0 0 2px 2px;
-    transform-origin: top;
-  }
-
-  /* Notches: astride the top edge of the resting strip, the target 24px
-     tall round them. */
-  [data-mark-style='notches'] .span-tl-mark {
-    top: -12px;
-    height: 24px;
-  }
-  [data-mark-style='notches'] .span-tl-mark-ink {
-    top: 8px;
-    height: 8px;
-  }
-
   .span-tl-mark.is-shown .span-tl-mark-ink {
     scale: 1.3;
   }
-  [data-mark-style='ticks'] .span-tl-mark.is-shown .span-tl-mark-ink {
-    scale: 1 1.4;
-  }
 
-  /* A mark's name, kind and day, by it. Opaque on the page's second
+  /* A mark's name, kind and day, over it. Opaque on the page's second
      surface inside a hairline, as the kit separates anything laid over
      marks: no shadow. Over everything on the rail, handles included. */
   .span-tl-tip {
     position: absolute;
+    bottom: calc(100% + 10px);
     z-index: 4;
     display: grid;
     gap: var(--space-1);
@@ -1194,9 +1106,6 @@
   }
   .span-tl-tip[data-anchor='start'] { transform: translateX(-12px); }
   .span-tl-tip[data-anchor='end'] { transform: translateX(calc(-100% + 12px)); }
-  [data-mark-style='pins'] .span-tl-tip { bottom: calc(100% + 4px); }
-  [data-mark-style='ticks'] .span-tl-tip { top: 20px; }
-  [data-mark-style='notches'] .span-tl-tip { bottom: calc(100% + 10px); }
   .span-tl-tip-row {
     display: grid;
   }

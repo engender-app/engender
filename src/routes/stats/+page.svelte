@@ -11,7 +11,6 @@
      Below the readings, On this day opens inline. The Wrapped tile is the
      route into Wrapped and is omitted when that feature is off. */
   import { untrack } from 'svelte';
-  import { page } from '$app/state';
   import { m } from '$lib/paraglide/messages';
   import { currentDay } from '$lib/stores/today.svelte';
   import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
@@ -124,11 +123,6 @@
     return j.chartAnnotations.getAnnotations(start, today, today);
   });
   let railHistory = $derived(historyBands(railAnnotationsQuery.rows));
-  /* PROTOTYPE (journal 01 marks): which of the three mark looks to draw. */
-  const MARK_STYLES = ['pins', 'ticks', 'notches'] as const;
-  let markStyle = $derived(
-    MARK_STYLES.find((style) => style === page.url.searchParams.get('marks')) ?? 'pins'
-  );
   let railMarks = $derived(
     railStart === null ? [] : railDays({ milestones: vocabulary.milestones, annotations: railAnnotationsQuery.rows }, railStart, today)
   );
@@ -528,7 +522,6 @@
         eras={erasQuery.rows}
         history={railHistory}
         days={railMarks}
-        markStyle={markStyle}
         firstEntryDay={boundsQuery.value?.firstEpochDay ?? null}
         hintSeen={prefs.spanRailHintDismissed}
         flagFill={activeFlag.fill}
