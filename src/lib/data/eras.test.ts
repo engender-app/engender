@@ -48,6 +48,12 @@ describe('eraForDay', () => {
     expect(eraForDay(eras, 250)).toBe(null);
   });
 
+  it('resolves a day two eras share to the earlier one, in timeline order', () => {
+    const handover = [era('first year', 100, 200), era('second year', 200, 300)];
+    expect(eraForDay(handover, 200)?.name).toBe('first year');
+    expect(eraForDay(handover, 201)?.name).toBe('second year');
+  });
+
   it('resolves to none when nothing is named at all', () => {
     expect(eraForDay([], 150)).toBe(null);
   });
@@ -62,6 +68,28 @@ describe('eraConflict', () => {
 
   it('admits an era touching a neighbour without sharing a day', () => {
     expect(eraConflict(existing, { name: 'the move', startEpochDay: 201, endEpochDay: 299 })).toBe(null);
+  });
+
+  it('admits an era starting on the day the one before it ends, or ending on the day the next starts', () => {
+    expect(eraConflict(existing, { name: 'the move', startEpochDay: 200, endEpochDay: 260 })).toBe(null);
+    expect(eraConflict(existing, { name: 'the move', startEpochDay: 220, endEpochDay: 300 })).toBe(null);
+    expect(eraConflict(existing, { name: 'the move', startEpochDay: 200, endEpochDay: 300 })).toBe(null);
+    expect(eraConflict(existing, { name: 'the move', startEpochDay: 99, endEpochDay: 100 })).toBe(null);
+  });
+
+  it("still refuses two shared days, or a one-day era on a neighbour's first or last day", () => {
+    expect(eraConflict(existing, { name: 'the move', startEpochDay: 199, endEpochDay: 260 })).toEqual({
+      kind: 'overlap',
+      with: existing[1]
+    });
+    expect(eraConflict(existing, { name: 'the move', startEpochDay: 200, endEpochDay: 200 })).toEqual({
+      kind: 'overlap',
+      with: existing[1]
+    });
+    expect(eraConflict(existing, { name: 'the move', startEpochDay: 300, endEpochDay: 300 })).toEqual({
+      kind: 'overlap',
+      with: existing[2]
+    });
   });
 
   it('refuses a second era with no start, naming the one that already has none', () => {
