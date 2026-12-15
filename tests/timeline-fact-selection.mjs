@@ -518,7 +518,7 @@ try {
   assert.equal(await page.locator('[data-span-timeline]').count(), 0, 'empty history shows clear state instead of empty rail');
 
   assert.equal(errors.length, 0, `errors: ${errors.join(', ')}`);
-  console.log('PASS Timeline facts: Care's day links at the floor, a dose days grid with no targets, rail targets that own only what they draw, and the fact list');
+  console.log('PASS Timeline facts: Care day links at the floor, a dose days grid with no targets, rail targets that own only what they draw, and the fact list');
 } finally {
   await browser.close();
   await server.close();
