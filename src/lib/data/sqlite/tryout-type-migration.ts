@@ -1,7 +1,7 @@
 /* Version 126: tryout types the person named themselves.
 
-   A tryout's kind was one of four words from rowValues.ts. Alicja asked
-   for kinds of her own beside them. The four stay words in code; only
+   A tryout's kind was one of four words from rowValues.ts. A person can
+   also name kinds of their own beside them. The four stay words in code; only
    the person's own types get rows here, each with a minted `uuid` and
    nothing like `body_region`'s `key`, because there are no built-in rows
    to seed. `tryout.kind` is unchanged: it was already plain text with no
