@@ -179,7 +179,7 @@ export async function verifyCareDoseLinks() {
     const sertralineBlock = page.locator('[data-care-regimen-block="Sertraline"]');
     assert.match(await estradiolBlock.locator('[data-care-next-dose]').innerText(), /Next dose\s+today/);
     assert.match(await estradiolBlock.locator('[data-care-nothing-logged]').innerText(), /^Nothing logged on 6 days since /);
-    assert.match(await sertralineBlock.locator('[data-care-last-dose]').innerText(), /Last dose\s+yesterday/);
+    assert.match(await sertralineBlock.locator('[data-care-last-dose]').innerText(), /^Last dose\s+\S+ \d+ \S+ · yesterday$/);
 
     // 2. The last dose, in words, opens the recorded dose in /care/doses with its
     // row highlighted, never the new-dose editor.
@@ -210,13 +210,13 @@ export async function verifyCareDoseLinks() {
 
     // 3. The next dose, in words, opens Log a dose on that regimen.
     await progesteroneBlock.locator('[data-care-next-dose]').click();
-    await page.waitForURL('**/care/doses**');
-    const logUrl = new URL(page.url());
-    assert.equal(logUrl.searchParams.get('add'), '1');
-    assert.equal(logUrl.searchParams.get('episode'), fixture.progesteroneEpisodeId);
-    await page.goBack();
-    await page.waitForURL('**/care');
-    await page.waitForSelector('[data-care-dose-days]');
+    await page.locator('[data-close-record]').waitFor();
+    await page.waitForURL((url) => url.pathname === '/care/doses' && url.searchParams.get('episode') === fixture.progesteroneEpisodeId);
+    assert.ok((await page.locator('[data-sheet]').last().textContent()).includes('Progesterone'), 'Next dose opens Log on that drug');
+    await page.locator('[data-close-record]').click();
+    await page.locator('[data-screen-back]').click();
+    await page.waitForURL((url) => url.pathname === '/care');
+    await page.locator('[data-care-regimen-block="Progesterone"].is-source-lane').waitFor({ timeout: 5000 });
 
     // 3b. "Nothing logged" opens the Schedule tab for that regimen, on the first of
     // the days, where each such day is a row that opens the dose editor.
