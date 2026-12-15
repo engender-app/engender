@@ -862,7 +862,10 @@
 
       <p class="about-license">{m.about_license()}</p>
 
-      <p class="about-attribution">{m.about_attribution()}</p>
+      <div class="about-credits">
+        <p class="about-attribution">{m.about_attribution()}</p>
+        <p class="about-thanks">{m.about_thanks()}</p>
+      </div>
 
       <!-- A list rather than the two buttons it was: five ways out of a sheet read as rows,
            the shape About screens settle on (Spotify's Third-party licences, Shop's
@@ -993,6 +996,18 @@
     background: var(--surface-2);
     color: var(--text);
     font-variant-numeric: tabular-nums;
+  }
+
+  .about-credits {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .about-thanks {
+    margin: 0;
+    color: var(--text-2);
+    font-size: var(--text-xs);
+    line-height: 1.5;
   }
 
   .about-license,
