@@ -564,7 +564,6 @@
       ></button>
     {/each}
 
-
     <!-- Today, in ink. -->
     <span class="span-tl-today" aria-label={m.tl_you_are_here()} role="img"></span>
 
@@ -881,10 +880,10 @@
   }
   /* The lane is the secondary ink, not the primary. Three weights on the
      rail and each says what it is: the flag is an era, full ink is the
-     span's own frame, and this grey is the context under them. Drawn in full ink first, and the render
-     put the heaviest object on the rail under the one the rail exists to
-     set. `--text-2` measures 4.90:1 on the page, well past the 3:1 a
-     graphic owes.
+     span's own frame, and this grey is the context under them. Drawn in
+     full ink, it put the heaviest object on the rail under the one the
+     rail exists to set. `--text-2` measures 4.90:1 on the page, well past
+     the 3:1 a graphic owes.
 
      The regimen sits on the gutter and is solid: it is the stretch that
      runs, usually under everything else here, and a filled bar is what

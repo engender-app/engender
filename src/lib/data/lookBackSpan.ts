@@ -95,10 +95,9 @@ const OLDER_SHARE = 1 / 3;
     Two linear pieces: the last twelve months on the right two thirds, and
     everything before them on the first third. Each piece is a plain ruler,
     so a month is the same width anywhere in it, and the last month gets the
-    same room on a two-year journal as on a ten-year one. The square-root
-    scale this replaces stretched every day by a different amount, and Alicja
-    found the rail hard to read for it (2026-12-15). The year ticks say where
-    the older years fall. A rail of a year or less is one piece; a rail one
+    same room on a two-year journal as on a ten-year one, where the
+    square-root scale this replaces stretched every day by a different
+    amount. The year ticks say where the older years fall. A rail of a year or less is one piece; a rail one
     day long has nowhere to place anything but its end. */
 export function railPosition(day: number, railStart: number, todayEpochDay: number): number {
   const length = todayEpochDay - railStart;
@@ -177,7 +176,7 @@ export function eraBands(
    dated-history query; the rail draws eras from their own table. Tryouts,
    procedures, milestones, dose pauses, appointments and area completion
    or suspension are left to their own screens: the rail is the eras and
-   the regimen under them (Alicja, 2026-12-15). */
+   the regimen under them. */
 
 /** The kind of stretch the history layer draws under the eras. A band
     still says which kind it is, so the eras and the episodes stay two

@@ -190,7 +190,7 @@ describe('the rail draws the regimen under the eras, and nothing else of the his
      these read the shapes the screen really hands over (charts/annotations.ts)
      rather than a hand-built copy of them. The rail draws eras from their own
      table and regimen episodes from here; tryouts, procedures, milestones and
-     recovery windows are left to their own screens (Alicja, 2026-12-15). */
+     recovery windows are left to their own screens. */
   const sources: ChartAnnotationSource[] = [
     { id: 'e1', kind: 'regimen', name: 'Estradiol', startEpochDay: 17000, endEpochDay: 19000 },
     { id: 'e2', kind: 'regimen', name: 'Estradiol valerate', startEpochDay: 19001, endEpochDay: null },

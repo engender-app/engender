@@ -81,9 +81,9 @@
      midnight moves on. */
   let today = $derived(currentDay());
 
-  /* The rail: where the person's history starts, from
-     the three things the journal already dates - its own entry bounds, the
-     milestones (mirrored, ADR-0004, so no query), and the eras. */
+  /* The rail: where the person's history starts, from the two things the
+     rail draws from their first day - the journal's own entry bounds and
+     the eras. */
   let erasQuery = liveList((j) => j.eras.getEras());
   let boundsQuery = liveQuery((j) => j.eras.getJournalBounds());
   let railLoading = $derived(erasQuery.loading || boundsQuery.loading);
@@ -528,8 +528,8 @@
 
     <SpanPresets {railStart} {today} {span} onPick={(next) => pickSpan(next, false)} />
 
-    <!-- The rail's own facts as a list, folded, directly under the rail: the way to an era,
-         an episode, a tryout or a milestone that does not depend on hitting an 8px band,
+    <!-- The rail's own facts as a list, folded, directly under the rail: the way to an era
+         or a regimen episode that does not depend on hitting an 8px band,
          with every fact's exact dates written out. It sets the same span the band on the
          rail sets, so the two never disagree. -->
     {#if facts.length && isDoorActive()}
