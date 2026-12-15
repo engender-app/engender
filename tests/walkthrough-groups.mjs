@@ -1,5 +1,5 @@
 /* Contiguous groups keep intentional write/read sequences in one journal.
-   Starting states and the hosted timing baseline are documented in PROBES.md. */
+   Starting states are documented in PROBES.md. */
 export const WALKTHROUGH_GROUPS = [
   { id: 'journal', first: 'quick log', last: 'plain export', state: 'alice' },
   { id: 'setup', first: 'onboarding', last: 'permissions in Settings', state: 'alice' },

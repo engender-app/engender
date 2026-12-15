@@ -1,6 +1,10 @@
 /* Real API-35 power cuts over the production PIN/passphrase flows.
    Build the credential-power-cut probe and isolated APKs first. The supplied
-   AVD and package must belong to this run; no physical device is accepted. */
+   AVD and package must belong to this run; no physical device is accepted.
+   Build: ANDROID_TIER_PROBE=credential-power-cut npx vite build --config
+   tests/android-tier/android-tier.vite.config.ts, after npm run build and npx cap sync
+   android. Environment: CREDENTIAL_POWER_CUT_AVD, _PACKAGE (dev.engender.app.test.*),
+   _APK and _TEST_APK. The runner owns only its emulator process and CDP forward. */
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { mkdirSync, appendFileSync, openSync, closeSync } from 'node:fs';
 import { createHash } from 'node:crypto';

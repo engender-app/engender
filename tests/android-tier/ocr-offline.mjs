@@ -1,4 +1,8 @@
-/* Real first-use OCR on an owned emulator, with no app online warm-up. */
+/* Real first-use OCR on an owned emulator, with no app online warm-up.
+   Build: ANDROID_TIER_PROBE=ocr npx vite build --config
+   tests/android-tier/android-tier.vite.config.ts, then isolated app and test APKs.
+   Run ulimit -c 0 first. Environment: OCR_OFFLINE_AVD, _PACKAGE
+   (dev.engender.app.test.*), _APK, _TEST_APK. Network settings are restored on exit. */
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, openSync, closeSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
