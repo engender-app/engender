@@ -18,24 +18,21 @@ export type SpanHandle = 'start' | 'end';
     read what the range view would have read before a finger touched it. */
 export const DEFAULT_SPAN_DAYS = 30;
 
-/** Where the rail begins: the earliest day the person authored anything
-    dated, rather than the earliest day they logged. An entry's own day (the
-    journal's bounds already skip the trash), a milestone's day, an era's
-    start. A milestone still ahead is not history, and an
-    era with no start reaches back before the journal rather than to a day,
-    so neither moves the edge. Null where nothing dated exists yet: the door has an empty
-    state for that, and a rail from today to today is not it. */
+/** Where the rail begins: the earliest of the journal's first entry (the
+    bounds already skip the trash) and an era's start, the two things the
+    rail draws from their first day. An era with no start reaches back
+    before the journal rather than to a day, so it does not move the edge.
+    Null where nothing dated exists yet: the door has an empty state for
+    that, and a rail from today to today is not it. */
 export function historyStart(
   input: {
     bounds: JournalBounds | null;
-    milestones: readonly { epochDay: number }[];
     eras: readonly EraSpan[];
   },
   todayEpochDay: number
 ): number | null {
   const days: number[] = [];
   if (input.bounds) days.push(input.bounds.firstEpochDay);
-  for (const milestone of input.milestones) if (milestone.epochDay <= todayEpochDay) days.push(milestone.epochDay);
   for (const era of input.eras) if (era.startEpochDay !== null) days.push(era.startEpochDay);
   if (!days.length) return null;
   return Math.min(todayEpochDay, ...days);
@@ -44,10 +41,7 @@ export function historyStart(
 /** The last `DEFAULT_SPAN_DAYS` ending on a day, or the whole rail where the
     rail is shorter than that.
 
-    The day is today when the door opens, which is what this was written
-    for, and the day of a mark when somebody taps one: a mark is
-    one day and one day is not a reading, so pointing at one asks for the
-    same window the door itself opens on, ending there. */
+    The day is today: the window the door opens on. */
 export function defaultSpan(railStart: number, endEpochDay: number): Span {
   return { start: Math.max(railStart, endEpochDay - DEFAULT_SPAN_DAYS + 1), end: endEpochDay };
 }
@@ -70,7 +64,7 @@ export function grainAt(pxPerDay: number): 1 | 7 | 30 {
 
 /** Where a pointed-at day lands.
 
-    A magnet within tolerance wins: a milestone's day, an era's edge, the
+    A magnet within tolerance wins: an era's edge, the
     first entry - the days the rail already draws, which is what "point at a
     span" means when a finger is near one. Otherwise the day snaps to the
     grain, counted back from today so today itself is always reachable and
@@ -91,30 +85,41 @@ export function snapDay(
   return clamp(rail.today - back);
 }
 
+/** How many days back the recent piece of the rail reaches, and the share
+    of the rail the older piece gets. */
+const RECENT_DAYS = 365;
+const OLDER_SHARE = 1 / 3;
+
 /** A day's place along the rail, 0 at the start and 1 today.
 
-    A square-root scale, not a linear one: position is 1 minus the square
-    root of how far back the day is as a share of the whole rail. On a
-    six-year history that gives the last month about an eighth of the
-    width and the last year about two fifths, where a linear rail would
-    give the month a sliver five pixels wide and put both handles on top
-    of each other at the door's default span. The compression is honest
-    in the way a ruler is honest: the year ticks are drawn where the years
-    fall, so the rail says how it is stretched. A rail one day long has
-    nowhere to place anything but its end. */
+    Two linear pieces: the last twelve months on the right two thirds, and
+    everything before them on the first third. Each piece is a plain ruler,
+    so a month is the same width anywhere in it, and the last month gets the
+    same room on a two-year journal as on a ten-year one. The square-root
+    scale this replaces stretched every day by a different amount, and Alicja
+    found the rail hard to read for it (2026-12-15). The year ticks say where
+    the older years fall. A rail of a year or less is one piece; a rail one
+    day long has nowhere to place anything but its end. */
 export function railPosition(day: number, railStart: number, todayEpochDay: number): number {
   const length = todayEpochDay - railStart;
   if (length <= 0) return 1;
-  const back = Math.min(length, Math.max(0, todayEpochDay - day));
-  return 1 - Math.sqrt(back / length);
+  const at = Math.min(todayEpochDay, Math.max(railStart, day));
+  if (length <= RECENT_DAYS) return (at - railStart) / length;
+  const seam = todayEpochDay - RECENT_DAYS;
+  if (at < seam) return ((at - railStart) / (seam - railStart)) * OLDER_SHARE;
+  return OLDER_SHARE + ((at - seam) / RECENT_DAYS) * (1 - OLDER_SHARE);
 }
 
 /** The inverse: the day under a position, rounded to a whole day and held
     to the rail. */
 export function dayAtPosition(position: number, railStart: number, todayEpochDay: number): number {
-  const clamped = Math.min(1, Math.max(0, position));
+  const p = Math.min(1, Math.max(0, position));
   const length = todayEpochDay - railStart;
-  return Math.round(todayEpochDay - (1 - clamped) ** 2 * length);
+  if (length <= 0) return todayEpochDay;
+  if (length <= RECENT_DAYS) return Math.round(railStart + p * length);
+  const seam = todayEpochDay - RECENT_DAYS;
+  if (p < OLDER_SHARE) return Math.round(railStart + (p / OLDER_SHARE) * (seam - railStart));
+  return Math.round(seam + ((p - OLDER_SHARE) / (1 - OLDER_SHARE)) * RECENT_DAYS);
 }
 
 /** A handle moved to a day, without ever crossing the other one: a span is
@@ -168,25 +173,18 @@ export function eraBands(
   return out;
 }
 
-/* Select RegimenEpisode and Tryout spans and Procedure days from
-   journal/chartAnnotations.ts, the shared dated-history query. The rail
-   draws eras and milestones separately, so omit duplicate annotations.
+/* Select regimen episodes from journal/chartAnnotations.ts, the shared
+   dated-history query; the rail draws eras from their own table. Tryouts,
+   procedures, milestones, dose pauses, appointments and area completion
+   or suspension are left to their own screens: the rail is the eras and
+   the regimen under them (Alicja, 2026-12-15). */
 
-   Omit dose pauses, appointments and area completion or suspension:
-   they belong inside episodes or streams. Draw procedure days without
-   Home's derived recovery cutoff. The journaling pause was retired. */
+/** The kind of stretch the history layer draws under the eras. A band
+    still says which kind it is, so the eras and the episodes stay two
+    tables (`span.ts`'s header refuses merging them). */
+export type RailHistoryKind = 'regimen';
 
-/** The two kinds of stretch the history layer draws under the eras. Not
-    merged into one record type: `span.ts`'s header refuses that, and this
-    keeps the refusal visible - a band knows which kind it is, and the rail
-    draws three kinds of band without the three tables becoming one. */
-export type RailHistoryKind = 'regimen' | 'tryout';
-
-/** The lanes, bottom-up, and the order the legend names them in. Fixed
-    rather than derived from what the journal happens to hold, so a person
-    who starts a tryout does not find the regimen in a different place
-    afterwards. */
-const HISTORY_ORDER: readonly RailHistoryKind[] = ['regimen', 'tryout'];
+const HISTORY_ORDER: readonly RailHistoryKind[] = ['regimen'];
 
 /** One stretch on the rail, already clamped to it. `openStart`/`openEnd`
     carry the same meaning `EraBand` gives them: the band runs off the end
@@ -194,10 +192,9 @@ const HISTORY_ORDER: readonly RailHistoryKind[] = ['regimen', 'tryout'];
 export interface RailBand {
   id: string;
   kind: RailHistoryKind;
-  /** An episode's drug, a tryout's label. The query types it nullable
-      because some kinds have no name of their own; neither kind drawn here
-      is one, so the rail falls back to the kind's own word rather than
-      drawing an unnamed band. */
+  /** An episode's drug. The query types it nullable because some kinds
+      have no name of their own; an episode is not one, so the rail falls
+      back to the kind's own word rather than drawing an unnamed band. */
   name: string | null;
   start: number;
   end: number;
@@ -205,28 +202,15 @@ export interface RailBand {
   openEnd: boolean;
 }
 
-/** One dated point on the rail that is not a milestone: a procedure's
-    surgery day. */
-export interface RailMark {
-  id: string;
-  name: string | null;
-  epochDay: number;
-}
-
-/** What the legend can name. `era` and the marks are not band kinds - the
-    eras are the rail's own top layer and a milestone or a procedure is a
-    mark - but the legend names what the rail draws rather than how it draws
-    it. A milestone and a surgery day are the same mark on the rail, so they
-    share one key, named for whichever of the two the rail holds. */
-export type RailLegendKind = 'era' | RailHistoryKind | RailMarkKey;
-type RailMarkKey = 'milestone' | 'surgery' | 'milestone-and-surgery';
+/** What the legend can name: the eras, the rail's own top layer, and the
+    history kinds under them. */
+export type RailLegendKind = 'era' | RailHistoryKind;
 
 const HISTORY_OF_ANNOTATION: Partial<Record<ChartAnnotation['kind'], RailHistoryKind>> = {
-  regimen: 'regimen',
-  tryout: 'tryout'
+  regimen: 'regimen'
 };
 
-/** The two stretch kinds out of a range's annotations, in the order the
+/** The regimen episodes out of a range's annotations, in the order the
     query already sorted them (oldest first).
 
     `annotationsInRange` has done the clamping, so an episode that started
@@ -252,45 +236,19 @@ export function historyBands(annotations: readonly ChartAnnotation[]): RailBand[
   return out;
 }
 
-/** The surgery days out of the same answer. A procedure with no date yet
-    never reaches here: the query drops it, because a record with no day has
-    no day to mark. */
-export function surgeryMarks(annotations: readonly ChartAnnotation[]): RailMark[] {
-  const out: RailMark[] = [];
-  for (const annotation of annotations) {
-    if (annotation.kind !== 'surgery') continue;
-    out.push({ id: annotation.id, name: annotation.name, epochDay: annotation.fromEpochDay });
-  }
-  return out;
-}
-
 /** Which history kinds this journal has anything of, in lane order. A kind
-    with no band takes no lane, so a journal with only HRT gets one lane
-    rather than one lane and two empty ones. */
+    with no band takes no lane, so a journal with no regimen has no empty
+    row under its eras. */
 export function historyKindsPresent(bands: readonly RailBand[]): RailHistoryKind[] {
   const present = new Set(bands.map((band) => band.kind));
   return HISTORY_ORDER.filter((kind) => present.has(kind));
 }
 
 /** What the legend names, in the rail's own order: the eras first, since they are the layer
-    that stands up, then the lanes bottom-up, then the marks. Absent kinds are absent - a
-    journal with no tryouts does not read "Tryouts". The marks take one key whatever they
-    are, since they look the same, and the key says what it covers. */
-export function railLegendKinds(
-  bands: readonly RailBand[],
-  milestones: readonly unknown[],
-  surgeries: readonly RailMark[],
-  hasEras: boolean
-): RailLegendKind[] {
-  const markKey: RailMarkKey | null =
-    milestones.length && surgeries.length
-      ? 'milestone-and-surgery'
-      : milestones.length
-        ? 'milestone'
-        : surgeries.length
-          ? 'surgery'
-          : null;
-  return [...(hasEras ? (['era'] as const) : []), ...historyKindsPresent(bands), ...(markKey ? [markKey] : [])];
+    that stands up, then the lanes bottom-up. Absent kinds are absent - a journal with no
+    regimen does not read "Regimen". */
+export function railLegendKinds(bands: readonly RailBand[], hasEras: boolean): RailLegendKind[] {
+  return [...(hasEras ? (['era'] as const) : []), ...historyKindsPresent(bands)];
 }
 
 export type StretchPresetKey = 'd30' | 'd90' | 'year' | 'all';
@@ -336,21 +294,19 @@ export function eraOfferDue(span: Span, handled: readonly Span[]): boolean {
 
 /* ## The same facts as a list
 
-   The rail's own bands are 8px and 6px high and its marks are 12px blocks, which is a
-   picture of a history rather than a set of targets: the first audit's U4 measured them and
-   asked for an accessible way to the same facts that does not depend on aim. The list the
-   door draws under the rail reads from here, so the two never disagree about what the rail
-   holds - the same clamped days, the same identities, and the same span each fact selects.
+   The rail's own bands are 8px high, which is a picture of a history rather than a set of
+   targets: the first audit's U4 measured them and asked for an accessible way to the same
+   facts that does not depend on aim. The list the door draws under the rail reads from
+   here, so the two never disagree about what the rail holds - the same clamped days, the
+   same identities, and the same span each fact selects, its own two days.
 
-   Nothing new is read for it. The eras arrive as `eraBands` already clamped them, the
-   stretches as `historyBands` did, and the marks as the rail draws them; this orders them
-   and says what each one selects. */
+   Nothing new is read for it. The eras arrive as `eraBands` already clamped them and the
+   episodes as `historyBands` did; this orders them. */
 
-/** What the rail draws that somebody can point at. `era` and `surgery` are
-    not history kinds - an era is the rail's own top layer and a surgery day
-    is a mark - so this names what a person sees rather than how it is
-    drawn, the same way `RailLegendKind` does. */
-export type RailFactKind = 'era' | RailHistoryKind | 'milestone' | 'surgery';
+/** What the rail draws that somebody can point at. `era` is not a history
+    kind - an era is the rail's own top layer - so this names what a person
+    sees rather than how it is drawn, the same way `RailLegendKind` does. */
+export type RailFactKind = 'era' | RailHistoryKind;
 
 /** One selectable fact, with the days it covers on the rail. */
 export interface RailFact {
@@ -359,43 +315,23 @@ export interface RailFact {
   /** The person's own name for it, or null where the record has none and
       the kind's own word stands in. */
   name: string | null;
-  /** The fact's own days, clamped to the rail exactly as the band is drawn.
-      A day-shaped fact carries its one day at both ends. */
+  /** The fact's own days, clamped to the rail exactly as the band is drawn,
+      which are also the span it selects. */
   start: number;
   end: number;
-  /** A day rather than a stretch. What it selects is the door's default
-      window ending on it, which is what tapping its mark on the rail
-      already does - a day is not a stretch to read over. */
-  isDay: boolean;
 }
 
 /** Newest first, which is the order a person reads their own history in
     when they are looking for something recent. Ties break by kind and then
     by id so the list never reorders itself between renders. */
-const FACT_ORDER: readonly RailFactKind[] = ['era', 'regimen', 'tryout', 'milestone', 'surgery'];
+const FACT_ORDER: readonly RailFactKind[] = ['era', 'regimen'];
 
 /** Every fact on the rail as one list. The bands arrive already clamped
-    (`eraBands`, `historyBands`); the milestones are filtered to the rail
-    here, the same test the rail's own marks make. */
-export function railFacts(
-  input: {
-    eras: readonly EraBand[];
-    history: readonly RailBand[];
-    milestones: readonly { id: string; name: string; epochDay: number }[];
-    surgeries: readonly RailMark[];
-  },
-  railStart: number,
-  todayEpochDay: number
-): RailFact[] {
+    (`eraBands`, `historyBands`). */
+export function railFacts(input: { eras: readonly EraBand[]; history: readonly RailBand[] }): RailFact[] {
   const facts: RailFact[] = [
-    ...input.eras.map((era) => ({ id: era.id, kind: 'era' as const, name: era.name, start: era.start, end: era.end, isDay: false })),
-    ...input.history.map((band) => ({ id: band.id, kind: band.kind, name: band.name, start: band.start, end: band.end, isDay: false })),
-    ...input.milestones
-      .filter((ms) => ms.epochDay >= railStart && ms.epochDay <= todayEpochDay)
-      .map((ms) => ({ id: ms.id, kind: 'milestone' as const, name: ms.name, start: ms.epochDay, end: ms.epochDay, isDay: true })),
-    ...input.surgeries
-      .filter((mark) => mark.epochDay >= railStart && mark.epochDay <= todayEpochDay)
-      .map((mark) => ({ id: mark.id, kind: 'surgery' as const, name: mark.name, start: mark.epochDay, end: mark.epochDay, isDay: true }))
+    ...input.eras.map((era) => ({ id: era.id, kind: 'era' as const, name: era.name, start: era.start, end: era.end })),
+    ...input.history.map((band) => ({ id: band.id, kind: band.kind, name: band.name, start: band.start, end: band.end }))
   ];
   return facts.sort(
     (a, b) =>
@@ -404,14 +340,6 @@ export function railFacts(
       FACT_ORDER.indexOf(a.kind) - FACT_ORDER.indexOf(b.kind) ||
       (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
   );
-}
-
-/** The span a fact selects: its own two days, or the default window ending
-    on it where the fact is a day. The rail's own taps do exactly this -
-    `pickStretch` and `pickMark` in SpanTimeline - so the list and the rail
-    land on the same span for the same fact. */
-export function factSpan(fact: RailFact, railStart: number): Span {
-  return fact.isDay ? defaultSpan(railStart, fact.end) : { start: fact.start, end: fact.end };
 }
 
 /** The most year marks one rail draws. A journal spans decades; a rail that
