@@ -877,7 +877,7 @@
     min-width: 0;
   }
 
-  .stock-content.is-leaving {
+  .stock-content:global(.is-leaving) {
     position: absolute;
     width: 100%;
   }
