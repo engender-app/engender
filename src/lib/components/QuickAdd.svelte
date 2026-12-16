@@ -21,7 +21,7 @@
   import { journal } from '#lib/data/live/journal.svelte.ts';
   import { moodName } from '#lib/data/vocabulary/labels.ts';
   import type { WearKind, WearSession } from '#lib/data/types.ts';
-  import { disclose, discloseSoft } from '#lib/motion/reveal.ts';
+  import { disclose, discloseOrFade, discloseSoft } from '#lib/motion/reveal.ts';
   import { crossfadeDuration, isReducedMotion, motionDistance, motionDuration } from '#lib/motion/tokens.ts';
   import { MAGNIFIER_SPREAD, gazeRow, magnify } from '#lib/motion/magnifier.ts';
   import { ui } from '#lib/stores/ui.svelte.ts';
@@ -377,7 +377,7 @@
     focusFirstTarget();
   }
   function availableIn(node: Element) {
-    return fanSettled ? disclose(node) : fanIn(node);
+    return fanSettled ? discloseOrFade(node) : fanIn(node);
   }
   /* A card that goes while the fan is up (the journal changed since the last read) is mid-arrival
      and nearly transparent. The ease-out start moved it 30px in its first frame, and its border
