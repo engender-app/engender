@@ -1,5 +1,6 @@
 {
   "sources": {
+    "care-dose-arrival-yank": "Provisional 60-second estimate pending hosted measurement; two links at two viewports, 6 runs each, about 55 seconds locally on 2026-12-16",
     "setup-tablet-fit": "Provisional 60-second estimate pending hosted measurement; one local Chromium run of 34 seconds on 2026-12-09",
     "home-ambient-check": "Provisional 60-second estimate pending hosted measurement; two 7-second idle deadlines and up to a breath each to settle",
     "route-swap-nav-reads": "Provisional 45-second estimate pending hosted measurement; 32 seconds locally on 2026-12-09",
@@ -143,6 +144,7 @@
     "media-transport-check": 16.15,
     "care-dose-days-labels": 39.46,
     "care-cold-load-yank": 88.62,
+    "care-dose-arrival-yank": 60,
     "wear-tile-close-yank": 217.13,
     "day-cold-load-yank": 84.19,
     "entry-editor-return": 250.15,
@@ -378,6 +380,9 @@
     ],
     "care-cold-load-yank": [
       88.62
+    ],
+    "care-dose-arrival-yank": [
+      60
     ],
     "wear-tile-close-yank": [
       217.13
