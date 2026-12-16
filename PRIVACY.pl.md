@@ -1,6 +1,6 @@
 # Polityka prywatności
 
-Ostatnia aktualizacja: 4 grudnia 2026
+Ostatnia aktualizacja: 16 grudnia 2026
 
 engender to dziennik tranzycji. Tworzy go i publikuje Alicja Barankiewicz
 w Warszawie. Ta polityka dotyczy aplikacji na Androida, aplikacji
@@ -99,12 +99,12 @@ zapamiętuje język i motyw w lokalnej pamięci przeglądarki.
 
 ## Licznik otwarć
 
-Strona i aplikacja w przeglądarce wysyłają jedno puste żądanie przy każdym
-otwarciu z połączeniem z siecią. Aplikacja na Androida nie wysyła żadnego.
-Żądanie nie zawiera danych dziennika, nazwy strony, strony odsyłającej ani
-ciasteczek. Serwer, który je odbiera, widzi adres IP i nagłówki
-przeglądarki, jak przy każdym żądaniu, i usuwa je, zanim doda jedno otwarcie
-do sumy „aplikacja” albo „strona” we własnej instancji GoatCounter.
+Strona wysyła jedno puste żądanie przy każdym otwarciu z połączeniem
+z siecią. Aplikacja w przeglądarce i aplikacja na Androida nie wysyłają
+żadnego. Żądanie nie zawiera nazwy strony, strony odsyłającej ani ciasteczek.
+Serwer, który je odbiera, widzi adres IP i nagłówki przeglądarki, jak przy
+każdym żądaniu, i usuwa je, zanim doda jedno otwarcie do sumy godzinowej we
+własnej instancji GoatCounter.
 
 Zostają tylko te sumy godzinowe. Są przechowywane bezterminowo i widzi je
 tylko autorka. Nie ma identyfikatorów odwiedzających, sesji ani podziału

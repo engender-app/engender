@@ -39,7 +39,7 @@ try {
     try { await fetch(origin + '/'); break; }
     catch (error) { if (attempt === 40) throw error; await delay(100); }
   }
-  for (const [label, site] of [['app', 'journal.engender.app'], ['website', 'engender.app']]) {
+  for (const [label, site] of [['website', 'engender.app']]) {
     const headers = {
       Origin: `https://${site}`, 'User-Agent': 'Browser/1.0 private-visitor',
       Referer: 'https://journal.engender.app/search?q=private',
@@ -69,16 +69,21 @@ try {
       assert.equal(received.length, count, 'rejected requests must not reach GoatCounter');
     }
   }
-  assert.equal(received.length, 2);
+  assert.equal(received.length, 1);
+  // Old web apps still post the journal's count; it is answered and never forwarded.
+  assert.equal((await fetch(`${origin}/_stats/app`, { method: 'POST', headers: {
+    Origin: 'https://journal.engender.app', 'User-Agent': 'Browser/1.0 private-visitor'
+  } })).status, 204);
+  assert.equal(received.length, 1);
   const flood = [];
   for (let i = 0; i < 40; i++) {
-    flood.push((await fetch(`${origin}/_stats/app`, { method: 'POST', headers: {
-      Origin: 'https://journal.engender.app', 'User-Agent': 'Browser/1.0 private-visitor'
+    flood.push((await fetch(`${origin}/_stats/website`, { method: 'POST', headers: {
+      Origin: 'https://engender.app', 'User-Agent': 'Browser/1.0 private-visitor'
     } })).status);
   }
   assert.ok(flood.includes(429), `a flood from one address must be cut off: ${flood}`);
-  assert.ok(received.length <= 2 + 21, `the cut-off requests must not reach GoatCounter: ${received.length}`);
-  console.log('Page-count proxy: both labels isolated; visitor details stripped; bypasses refused; floods cut off.');
+  assert.ok(received.length <= 1 + 21, `the cut-off requests must not reach GoatCounter: ${received.length}`);
+  console.log('Page-count proxy: website counted, journal not; visitor details stripped; bypasses refused; floods cut off.');
 } finally {
   spawnSync('podman', ['stop', id], { stdio: 'ignore' });
   upstream.closeAllConnections();

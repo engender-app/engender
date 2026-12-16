@@ -236,7 +236,7 @@ Run on their own:
 | `journal-text-links` | Old Log, lane and search addresses leave no `drug`, `lane` or `q` in the URL. |
 | `retained-client-check` | Two built releases switched under retained pages, online and offline. `node tests/retained-client/prepare.mjs <dir>` builds A and B; then `--a <dir>/A --b <dir>/B`. `--baseline-ref <ref>` substitutes that ref's worker for B. |
 | `pdf-retained-client-check` | First PDF in an old controlled page across a release switch, with the real nginx snippets in Podman. `tests/pdf-retained-client/prepare.mjs` builds the pair; `CONTAINER_RUNTIME` and `NGINX_IMAGE` override the runtime. |
-| `page-load-browser` | The page-load count request, reload, internal navigation and offline behaviour of a production build. |
+| `page-load-browser` | A production build sends no page-opening count on opening or reload. |
 | `page-count-hosting` | The page-count privacy boundary through real nginx and a capture server. Needs Podman. |
 | `android-r8-artifact` | After a release build, `node tests/tools/android-r8-artifact.mjs [mapping.txt]` checks the R8 mapping against the native plugin registry and annotations. |
 | `yank-sweep-strip-check` | Reads a yank sweep's saved casts and checks the status strip against `--bg` in every frame. |
