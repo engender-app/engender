@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, test } from 'vitest';
 import { BUNDLED_PACKS, packLanguage, packProblems, packString, type BundledPack, type Pack } from './packs.ts';
+import * as labels from './vocabulary/roadmapLabels.ts';
 
 const { overwriteGetLocale } = await import('../paraglide/runtime.js');
 
@@ -155,8 +156,7 @@ describe('a language the pack has no file for', () => {
 describe('the roadmap wording in a language the pack has no file for', () => {
   afterEach(() => overwriteGetLocale(() => 'en'));
 
-  test('steps and notes show in Polish, and the screen says the pack is not translated', async () => {
-    const labels = await import('./vocabulary/roadmapLabels.ts');
+  test('steps and notes show in Polish, and the screen says the pack is not translated', () => {
     overwriteGetLocale(() => 'xx' as 'en');
     expect(labels.roadmapPackLanguage('pl')).toBe('pl');
     expect(labels.roadmapGoalTitle('pl-legal-court-fee')).toBe(polish.texts.pl['pl-legal-court-fee.title']);
