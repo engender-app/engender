@@ -84,8 +84,16 @@
     maskedOpen = next;
     if (!folds || isReducedMotion() || !card) return;
     const from = card.getBoundingClientRect().height;
+    const scroller = card.closest<HTMLElement>('[data-app-scroll-region]');
+    const top = scroller?.scrollTop ?? 0;
     void tick().then(() => {
-      if (card) maskHeight(card, from, motionDuration('--dur-med'));
+      if (!card) return;
+      maskHeight(card, from, motionDuration('--dur-med'));
+      /* Measuring the folded height laid the page out short, and a shorter
+         page clamps the scroll position: closing a letter at the end of the
+         list moved every card 60px in one frame. The mask has just put the
+         old height back, so the old position is reachable again. */
+      if (scroller && scroller.scrollTop !== top) scroller.scrollTo({ top, behavior: 'instant' });
     });
   });
 

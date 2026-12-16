@@ -53,6 +53,9 @@
      mounts on a warm answer has nothing to cross from. */
   let part = $state<HTMLElement>();
   let wasLoading: boolean | undefined;
+  /* The empty notice leaving as the first row arrives is a swap too: rows that land in
+     the notice's place fade in beside it rather than appearing at full opacity. */
+  let wasEmpty: boolean | undefined;
   /* What the gate draws: the read's own branch, except that an answer too
      late in an Android tab arrival to reveal within it keeps the skeleton
      until the field stops (screenArrival.ts). */
@@ -63,14 +66,14 @@
      before a new Web Animation starts, exposing content through the skeleton. */
   $effect.pre(() => {
     const loading = shown === 'loading';
-    if (wasLoading === true && !loading && part) {
+    if ((wasLoading === true || (wasEmpty === true && shown === 'rows')) && !loading && part) {
       part.dataset.gateRevealing = '';
       revealVersion += 1;
     }
   });
   $effect(() => {
     const loading = shown === 'loading';
-    if (wasLoading === true && !loading && part) {
+    if ((wasLoading === true || (wasEmpty === true && shown === 'rows')) && !loading && part) {
       fitReadArrival(part);
       const duration = readRevealDuration('--dur-fast');
       if (duration > 0) {
@@ -79,6 +82,7 @@
         const animations: Animation[] = [];
         for (const child of part.children) {
           if ((child as HTMLElement).dataset.gateSkeleton !== undefined) continue;
+          if (child.classList.contains('gate-empty')) continue;
           animations.push(child.animate([{ opacity: NIL_OPACITY }, { opacity: 1 }], { duration, easing: EASE_OUT_CSS, fill: 'forwards' }));
         }
         playAfterPaint(part, animations, { fitArrival: true });
@@ -91,6 +95,7 @@
       }
     }
     wasLoading = loading;
+    wasEmpty = shown === 'empty';
   });
 </script>
 
@@ -135,7 +140,7 @@
 </div>
 
 <style>
-  :global(.screen-part[data-gate-revealing] > :not([data-gate-skeleton])) {
+  :global(.screen-part[data-gate-revealing] > :not([data-gate-skeleton], .gate-empty)) {
     opacity: 0;
   }
   /* The empty state's wrapper stands where its blocks stood, so they keep
