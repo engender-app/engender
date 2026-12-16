@@ -80,13 +80,11 @@ share them with can read them.
 
 ## Translate engender
 
-Translation happens on
-[Hosted Weblate](https://hosted.weblate.org/projects/engender/), in your
-browser, with nothing to install. Where an English string could be read two
-ways, a note says which one is meant, and the glossary next to each string
-gives the word the app uses for each term. Read [Translating](TRANSLATING.md)
-before you start: the people reading these strings are often in a vulnerable
-place, and the guide says how to word things for them.
+Translation happens in the browser on
+[Hosted Weblate](https://hosted.weblate.org/projects/engender/), where you
+sign in with a free Weblate account. Read [Translating](TRANSLATING.md) first.
+It says how to word strings for readers who are often in a vulnerable place,
+and how to keep your name and e-mail out of the public commit history.
 
 ```mermaid
 flowchart TD
@@ -100,10 +98,6 @@ flowchart TD
   listed -- "not yet" --> read["Waits for a native<br>speaker to read it"]
   read --> listed
 ```
-
-Weblate keeps strings you mark as needing work out of the pull request. A new
-language shows up in the app once a native speaker other than its translator
-has read the whole file.
 
 ## Run from source
 
