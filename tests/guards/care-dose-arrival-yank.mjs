@@ -5,7 +5,7 @@
    the transition runs is drawn under the dose log's own list, the two
    overlapping, until the transition ends. The sheet waits for the screen to
    be still: no frame has a sheet attached while the transition's `data-nav`
-   mark is on the document, and the sheet's rise starts after the mark clears.
+   mark is on the document.
 
    VITE_DEMO=1 npm run build
    node tests/guards/care-dose-arrival-yank.mjs [--runs 6] [--viewport 390x844[,1280x900]] [--out <abs dir>]
@@ -42,8 +42,7 @@ const SAMPLER = `(() => {
       at: Math.round(now - t0),
       route: location.pathname,
       nav: document.documentElement.dataset.nav ?? null,
-      sheet: !!sheet,
-      sheetTop: sheet ? Math.round(sheet.getBoundingClientRect().top) : null
+      sheet: !!sheet
     });
     if (now - t0 < ${WINDOW_MS}) requestAnimationFrame(tick);
   };
@@ -77,6 +76,7 @@ for (const VIEWPORT of VIEWPORTS) {
     await page.waitForTimeout(WINDOW_MS + 200);
     const frames = await page.evaluate(() => window.__arrivalFrames ?? []);
     await page.evaluate(() => sessionStorage.removeItem('arrival-probe'));
+    /* Times are from the sampler's first frame, a round trip before the click. */
     const clicked = frames[0]?.at ?? 0;
     const overlap = frames.filter((f) => f.sheet && f.nav);
     const firstSheet = frames.find((f) => f.sheet);
