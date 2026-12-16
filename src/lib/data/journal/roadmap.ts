@@ -123,7 +123,7 @@ export function makeRoadmapArea(driver: SqliteDriver): RoadmapArea {
     },
 
     async setGoalStatus(packKey, goalKey, status, formerKeys = []) {
-      await driver.transaction(async (driver) => {
+      const write = async (driver: SqliteDriver) => {
         await foldFormerKeys(driver, packKey, goalKey, formerKeys);
         if (status === 'unchecked') {
           await driver.run(
@@ -138,7 +138,11 @@ export function makeRoadmapArea(driver: SqliteDriver): RoadmapArea {
              ON CONFLICT (pack_key, goal_key) DO UPDATE SET status = excluded.status, updated_at = excluded.updated_at`,
           [packKey, goalKey, status, now()]
         );
-      });
+      };
+      /* A single statement needs no transaction, and each one costs a bridge round trip on
+         Android. */
+      if (status !== 'unchecked' && formerKeys.length === 0) await write(driver);
+      else await driver.transaction(write);
     },
 
     async getHiddenGoals(packKey, renamed = {}) {
@@ -152,7 +156,7 @@ export function makeRoadmapArea(driver: SqliteDriver): RoadmapArea {
     },
 
     async setGoalHidden(packKey, goalKey, hidden, formerKeys = []) {
-      await driver.transaction(async (driver) => {
+      const write = async (driver: SqliteDriver) => {
         await foldFormerKeys(driver, packKey, goalKey, formerKeys);
         if (!hidden) {
           await driver.run(
@@ -167,7 +171,9 @@ export function makeRoadmapArea(driver: SqliteDriver): RoadmapArea {
              ON CONFLICT (pack_key, goal_key) DO UPDATE SET hidden = 1, updated_at = excluded.updated_at`,
           [packKey, goalKey, now()]
         );
-      });
+      };
+      if (hidden && formerKeys.length === 0) await write(driver);
+      else await driver.transaction(write);
     },
 
     async getCustomGoals() {

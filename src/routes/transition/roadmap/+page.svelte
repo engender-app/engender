@@ -294,7 +294,8 @@
      hub has always made in its own way through `linkedMilestone`. */
   const offerMilestone = (key: string, title: string) => {
     if (!prefs.roadmapMilestoneSyncEnabled) return;
-    if (milestoneMintedByGoal(vocabulary.milestones, key)) return;
+    /* A milestone minted before the pack renamed the step names its old key. */
+    if ([key, ...formerKeysOf(pack.renamed, key)].some((one) => milestoneMintedByGoal(vocabulary.milestones, one))) return;
     promptGoal = { key, title };
   };
 

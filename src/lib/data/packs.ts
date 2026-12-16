@@ -50,6 +50,9 @@ export interface BundledPack {
 /* JSON imports type `origin` as a plain string; the pack test checks the value. */
 export const BUNDLED_PACKS: readonly BundledPack[] = [{ pack: plPack as Pack, texts: { pl: plSource, en: plEn } }];
 
+/** The bundled pack with this country code. */
+export const bundledPack = (packKey: string): BundledPack | undefined => BUNDLED_PACKS.find(({ pack }) => pack.key === packKey);
+
 /** The pack a step or institution key belongs to, by its country prefix. */
 export const bundledPackOf = (key: string): BundledPack | undefined =>
   BUNDLED_PACKS.find(({ pack }) => key.startsWith(`${pack.key}-`));

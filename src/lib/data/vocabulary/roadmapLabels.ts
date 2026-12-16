@@ -12,17 +12,15 @@
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import type { Locale } from '../../i18n/locales';
-import { BUNDLED_PACKS, bundledPackOf, packLanguage, packString } from '../packs';
+import { bundledPack, bundledPackOf, packLanguage, packString } from '../packs';
 import { INSTITUTION_STATUSES, isOneOf } from '../rowValues';
 import { isSocialGoal, type LEGACY_ROADMAP_TRACKS, type SocialGoalKey } from '../roadmap';
 import type { RoadmapCategory } from '../types';
 
 type Message = (inputs?: {}, options?: { locale?: Locale }) => string;
 
-const bundleOf = (packKey: string) => BUNDLED_PACKS.find(({ pack }) => pack.key === packKey);
-
 const packText = (packKey: string, id: string): string => {
-  const bundle = bundleOf(packKey);
+  const bundle = bundledPack(packKey);
   return bundle ? packString(bundle, id, getLocale()) : '';
 };
 
@@ -61,7 +59,7 @@ export const roadmapPackSources = (pack: string): string => packText(pack, 'sour
 /** The language a pack's text shows in: the app's, or the pack's source language when the
     pack is not translated into the app's language yet. */
 export const roadmapPackLanguage = (pack: string): string => {
-  const bundle = bundleOf(pack);
+  const bundle = bundledPack(pack);
   return bundle ? packLanguage(bundle, getLocale()) : getLocale();
 };
 

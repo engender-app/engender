@@ -8,7 +8,7 @@
    (ADR-0002). Goals can be checked independently, and their order follows the usual
    procedure for display. */
 
-import { BUNDLED_PACKS, bundledPackOf } from './packs';
+import { BUNDLED_PACKS, bundledPack, bundledPackOf } from './packs';
 import type { InstitutionChange, RoadmapGoalStatus } from './types';
 
 interface RoadmapGoal {
@@ -46,7 +46,7 @@ export const ROADMAP_PACKS: readonly RoadmapPack[] = BUNDLED_PACKS.map(({ pack }
    direction the applicant is transitioning. Sources are in the pack's own text. */
 export const POLISH_PACK: RoadmapPack = ROADMAP_PACKS.find((pack) => pack.key === 'pl')!;
 
-const POLISH_DATA = BUNDLED_PACKS.find(({ pack }) => pack.key === POLISH_PACK.key)!.pack;
+const POLISH_DATA = bundledPack(POLISH_PACK.key)!.pack;
 
 /** The key a step has now: its pack's replacement for a key it renamed, or the key itself. */
 export const currentGoalKey = (goalKey: string): string => bundledPackOf(goalKey)?.pack.renamed[goalKey] ?? goalKey;
