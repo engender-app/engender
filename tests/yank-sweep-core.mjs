@@ -259,7 +259,7 @@ const SCENES = [
   { name: 'milestones-edit', at: '/transition/milestones', act: '[data-tl-open]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'an existing milestone edit sheet opening' },
   { name: 'milestones-rail-edit', at: '/transition/milestones', act: '[data-tl-open]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'a mark on the rail opening the same editor' },
   { name: 'roadmap-goal-tick', at: '/transition/roadmap', act: '[data-goal] .kit-row-main', when: 'persona', after: {"selector": "[data-goal]", "attribute": "data-status"}, is: 'a goal check state cycled' },
-  { name: 'roadmap-open-goal', at: '/transition/roadmap', act: '[data-open-goal]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'a goal details sheet opening' },
+  { name: 'roadmap-open-goal', at: '/transition/roadmap', act: '[data-open-goal]', press: true, when: 'persona', after: {"selector": "[data-sheet]"}, is: 'a goal details sheet opening' },
   { name: 'roadmap-add-goal', at: '/transition/roadmap', act: '[data-add-goal]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'the add custom goal sheet opening' },
   { name: 'roadmap-add-category', at: '/transition/roadmap', act: '[data-add-category]', after: {"selector": "[data-sheet]"}, is: 'the new category sheet opening' },
   { name: 'roadmap-edit-category', at: '/transition/roadmap', act: '[data-edit-category]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'a category sheet opening' },
@@ -1469,7 +1469,7 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
        never become findings, but a frame beside one is not "still": the
        fade can start a frame earlier on one pass than the next, and the
        first move of an ordinary slide then read as a teleport. Pairs a
-       cover or a scroll carries are filtered first, as for findings. */
+       cover, an unpainted mark or a scroll carries are filtered first, as for findings. */
     const fadingNorm = new Map();
     for (let i = 1; i < run.length; i++) {
       const a = run[i - 1].row;
@@ -1489,6 +1489,18 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
          silenced finding. */
       if (a.cv && b.cv) {
         if (Math.hypot(b.x - a.x, b.y - a.y) >= teleportPx) stats.covered = (stats.covered ?? 0) + 1;
+        continue;
+      }
+      /* Moved while nothing of it was painted: its own opacity is under 0.5% (`o` is that
+         opacity times the visible fraction `c`, so it is read only where at least a tenth of
+         the box is on screen). A group fading in behind a delay travels with the layout
+         around it unseen. Counted in `stats.unpainted`, as `covered` is; its steps stay as
+         context for the marks beside it, like a fade's, but are never a finding. */
+      if (a.o === 0 && b.o === 0 && (a.c ?? 1) >= 0.1 && (b.c ?? 1) >= 0.1) {
+        const moved = Math.hypot(b.x - a.x, b.y - a.y);
+        if (moved >= teleportPx) stats.unpainted = (stats.unpainted ?? 0) + 1;
+        const unseenDt = Math.max(1, (run[i].ft ?? run[i].at ?? (i * 16)) - (run[i - 1].ft ?? run[i - 1].at ?? ((i - 1) * 16)));
+        fadingNorm.set(i, moved / Math.max(1, unseenDt / 16));
         continue;
       }
       const dt = Math.max(1, (run[i].ft ?? run[i].at ?? (i * 16)) - (run[i - 1].ft ?? run[i - 1].at ?? ((i - 1) * 16)));
