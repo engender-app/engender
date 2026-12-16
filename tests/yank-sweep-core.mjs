@@ -1466,6 +1466,14 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
         if (Math.hypot(b.x - a.x, b.y - a.y) >= teleportPx) stats.covered = (stats.covered ?? 0) + 1;
         continue;
       }
+      /* Moved while nothing of it was painted: composed opacity under 0.5% of a grey level
+         on both frames (`o` is that opacity times the visible fraction `c`, so it is read
+         only where some of the box is on screen). A group fading in behind a delay travels
+         with the layout around it unseen. Counted in `stats.unpainted`, as `covered` is. */
+      if (a.o === 0 && b.o === 0 && (a.c ?? 1) >= 0.1 && (b.c ?? 1) >= 0.1) {
+        if (Math.hypot(b.x - a.x, b.y - a.y) >= teleportPx) stats.unpainted = (stats.unpainted ?? 0) + 1;
+        continue;
+      }
       const dt = Math.max(1, (run[i].ft ?? run[i].at ?? (i * 16)) - (run[i - 1].ft ?? run[i - 1].at ?? ((i - 1) * 16)));
       const steps = Math.max(1, dt / 16);
       const d = Math.hypot(b.x - a.x, b.y - a.y);
