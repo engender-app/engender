@@ -1,14 +1,14 @@
 <script lang="ts">
-  import { appWordmark } from '$lib/disguise/identity';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { resetApp } from '$lib/stores/boot.svelte';
+  import { appWordmark } from '#lib/disguise/identity.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { resetApp } from '#lib/stores/boot.svelte.ts';
   import GateScreen from './GateScreen.svelte';
   import RecoveryKeyEntry from './RecoveryKeyEntry.svelte';
-  import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
+  import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '#lib/data/recoveryKeyPresence.svelte.ts';
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
-  import { disclose } from '$lib/motion/reveal';
+  import { disclose } from '#lib/motion/reveal.ts';
 
   let { missingAccess = false }: { missingAccess?: boolean } = $props();
 

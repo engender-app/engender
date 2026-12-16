@@ -4,8 +4,8 @@
    formats readings for display. */
 
 import { fmtNumber } from './dates';
-import { m } from '$lib/paraglide/messages';
-import type { BarRow } from '$lib/components/kit/barRow';
+import { m } from '#lib/paraglide/messages.js';
+import type { BarRow } from '#lib/components/kit/barRow.ts';
 import type { DaySpread } from './journal/stats';
 import { coveredGround } from './statsCharts';
 import type { WrappedTagInsight } from './wrappedSections';

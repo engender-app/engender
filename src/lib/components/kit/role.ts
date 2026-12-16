@@ -6,7 +6,7 @@
    for text on the stripe itself. It comes from the deepest heat-ramp
    step and is checked against its own fill at 4.5:1.
    Surfaces without their own role inherit these values from the parent. */
-import type { Role } from '$lib/theme/roles';
+import type { Role } from '#lib/theme/roles.ts';
 
 export function roleAttrs(role: Role | undefined): { 'data-kit-role': ''; style?: string } {
   if (!role) return { 'data-kit-role': '' };

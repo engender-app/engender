@@ -5,7 +5,7 @@ Decided: 2026-08-12
 Last reviewed: 2026-11-02
 Supersedes: none
 
-On the web, the service worker (`src/service-worker.ts`) precaches the release into a cache named after the build version and answers every navigation with the single fallback document it finds there. Asset URLs are root-absolute (`paths.relative: false` in `svelte.config.js`). The worker never takes over on its own schedule; a page asks it to, and only when idle. Android has no worker.
+On the web, the service worker (`src/service-worker.ts`) precaches the release into a cache named after the build version and answers every navigation with the single fallback document it finds there. Asset URLs are root-absolute (`paths.relative: false` in `kit.config.js`). The worker never takes over on its own schedule; a page asks it to, and only when idle. Android has no worker.
 
 ## Why
 

@@ -2,11 +2,11 @@
   /* The entry editor's change of day and time for a saved entry. It only collects the two
      values; the editor writes them, so the sheet stays open and inert while that write is
      out (Sheet's `busy`) and a failure leaves what was typed in place. */
-  import { m } from '$lib/paraglide/messages';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import TimePicker from '$lib/components/TimePicker.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import TimePicker from '#lib/components/TimePicker.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
 
   let {
     open = $bindable(false),

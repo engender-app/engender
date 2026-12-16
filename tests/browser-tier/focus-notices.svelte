@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Notice from '$lib/components/kit/Notice.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
   let first = $state(true);
   let second = $state(true);
 </script>

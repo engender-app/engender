@@ -7,7 +7,7 @@ import { containerReceive, containerSend, fadeThrough, fieldPart, scrimFade, sha
 import { EASE_OUT } from './tokens';
 
 /* The node tier has no DOM, and these read their durations and distances
-   out of the token layer through $lib/motion/tokens. A stub document is
+   out of the token layer through #lib/motion/tokens. A stub document is
    enough for both: tokens.ts asks getComputedStyle for the number and
    documentElement.dataset for the reduced-motion signal. */
 function stubDocument(vars: Record<string, string>, reduced = false) {

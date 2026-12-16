@@ -6,7 +6,7 @@
    off the hub row that owns its screen where one does, so nothing here
    declares a hub row's icon a second time by hand. */
 
-import { hubRow, type HubRow, type HubRowKey } from '$lib/data/hubRows';
+import { hubRow, type HubRow, type HubRowKey } from '#lib/data/hubRows.ts';
 
 /** A row's icon, read off the hub row that owns its screen. */
 export function iconOf(key: HubRowKey): Pick<HubRow, 'icon'> {

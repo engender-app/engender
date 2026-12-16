@@ -15,13 +15,13 @@
   import { tick, untrack } from 'svelte';
   import { navigating } from '$app/state';
   import Icon from './Icon.svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { fmtDay } from '$lib/data/dates';
-  import { calendarDuration, durationParts } from '$lib/data/epochDay';
-  import type { DurationUnit } from '$lib/data/epochDay';
-  import { collapse, crossfade, maskHeight } from '$lib/motion/reveal';
-  import { isReducedMotion, motionDuration } from '$lib/motion/tokens';
-  import type { Letter } from '$lib/data/types';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { calendarDuration, durationParts } from '#lib/data/epochDay.ts';
+  import type { DurationUnit } from '#lib/data/epochDay.ts';
+  import { collapse, crossfade, maskHeight } from '#lib/motion/reveal.ts';
+  import { isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import type { Letter } from '#lib/data/types.ts';
 
   let {
     letter,

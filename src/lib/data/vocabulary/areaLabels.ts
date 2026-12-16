@@ -10,8 +10,8 @@
    A full `Record` over the group keys, so a group added without a name is a typecheck
    failure rather than a raw key on a page handed to a doctor. */
 
-import { m } from '$lib/paraglide/messages';
-import { AREA_GROUPS, type AreaGroupKey } from '$lib/data/areaGroups';
+import { m } from '#lib/paraglide/messages.js';
+import { AREA_GROUPS, type AreaGroupKey } from '#lib/data/areaGroups.ts';
 
 const GROUP_NAME: Record<AreaGroupKey, () => string> = {
   wear: m.wear_log,

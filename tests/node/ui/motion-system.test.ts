@@ -662,7 +662,7 @@ describe('tier 1, response', () => {
   });
 
   it('is loaded by the app shell', () => {
-    expect(readFileSync(join(root, 'src/routes/+layout.svelte'), 'utf8')).toContain("import '$lib/motion/press.css'");
+    expect(readFileSync(join(root, 'src/routes/+layout.svelte'), 'utf8')).toContain("import '#lib/motion/press.css'");
   });
 
   /* A hover tint is feedback for a pointer that hovers, and only for one. On a touch
@@ -870,7 +870,7 @@ describe('the token layer behind the five tiers', () => {
       '--ease-out',
       /* Two new materials that are expressed as tokens: the withdrawal's fixed blur radius
          and the pressed step of the app's one shadow. The third, tier 3's wipe, is geometry
-         rather than a value and lives in $lib/motion/reveal.ts. */
+         rather than a value and lives in #lib/motion/reveal.ts. */
       '--blur-withdraw',
       '--scrim-withdraw',
       '--shadow-float-pressed'
@@ -1077,7 +1077,7 @@ describe('the field is a blind over the content', () => {
      flat block that carries one name across every screen and the elements painted on it,
      each named per side so nothing can pair with anything and nothing morphs.
 
-     The names are handed over by script ($lib/motion/fieldBlind), never written as a rule:
+     The names are handed over by script (#lib/motion/fieldBlind), never written as a rule:
      a rule names the outgoing and the incoming blind at once at the new capture, and the
      browser aborts the transition. So what the stylesheet is held to is that it names
      nothing, and the shell to carrying the blind on every navigation rather than on the tab
@@ -1091,7 +1091,7 @@ describe('the field is a blind over the content', () => {
       }
     }
     const layout = readFileSync(join(root, 'src/lib/navigation/navigationTransition.ts'), 'utf8');
-    expect(layout).toContain("import { carryBlind } from '$lib/motion/fieldBlind'");
+    expect(layout).toContain("import { carryBlind } from '#lib/motion/fieldBlind.ts'");
     expect(layout, 'every navigation, not the tab crossing alone').toContain(
       'const blind = carryBlind(document, {'
     );
@@ -1609,7 +1609,7 @@ describe('the cap on animating layout', () => {
 });
 
 /* Both travelling indicators - the navigation's pill and the switcher's - run one mechanic
-   out of $lib/motion/indicator.ts, which owns the arithmetic and the two clocks an edge can
+   out of #lib/motion/indicator.ts, which owns the arithmetic and the two clocks an edge can
    be on. The component writes a clock per edge into custom properties; the stylesheet
    carries a fallback for the case where nothing has been written yet, which is a pill that
    has not travelled.
@@ -1624,8 +1624,8 @@ describe("the travelling indicators' shared mechanic", () => {
   const source = readFileSync(join(root, 'src/lib/motion/indicator.ts'), 'utf8');
 
   /** One schedule as indicator.ts declares it, read out of the source rather
-      than imported: the node tier has no `$lib` alias, and this file already
-      reads every other contract it holds off the text. */
+      than imported: this file reads every other contract it holds off the
+      text. */
   function scheduleIn(name: string) {
     const at = source.indexOf(`export const ${name}: Schedule = {`);
     const block = at < 0 ? '' : source.slice(at, source.indexOf('}', at));
@@ -1904,7 +1904,7 @@ describe('the Journal month opens and folds without a smear or a squeeze', () =>
 describe('setup picks a flag the way Settings does', () => {
   it('routes the flag step through changePalette', () => {
     const setup = readFileSync(join(root, 'src/routes/onboarding/+page.svelte'), 'utf8');
-    expect(setup).toContain("import { changePalette, isAppearancePending } from '$lib/motion/paletteChange'");
+    expect(setup).toContain("import { changePalette, isAppearancePending } from '#lib/motion/paletteChange.ts'");
     expect(setup).toMatch(/data-palette-pick=\{key\}\s+onclick=\{\(\) => pickPalette\(key\)\}/);
     expect(setup).toContain("if (prefs.palette !== key || isAppearancePending('palette')) changePalette(() => { prefs.palette = key; });");
   });

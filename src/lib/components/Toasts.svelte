@@ -1,8 +1,8 @@
 <script lang="ts">
   import { fly } from 'svelte/transition';
-  import { toasts, toastLifetime, dismissToast } from '$lib/stores/toasts.svelte';
-  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDistance, motionDuration } from '$lib/motion/tokens';
-  import { measureTops, travelFrom, type RowTop } from '$lib/motion/reorder.svelte';
+  import { toasts, toastLifetime, dismissToast } from '#lib/stores/toasts.svelte.ts';
+  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDistance, motionDuration } from '#lib/motion/tokens.ts';
+  import { measureTops, travelFrom, type RowTop } from '#lib/motion/reorder.svelte.ts';
 
   /* Two toasts up at once each keep their place and their action. They stack away from the edge
      they rise from, so the one already up never moves while somebody is reaching for it: at

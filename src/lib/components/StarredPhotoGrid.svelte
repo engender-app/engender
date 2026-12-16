@@ -1,15 +1,15 @@
 <script lang="ts">
   /* The starred photos under a Starred search, with their unstar mark. The heading above it
      stays with the screen, which knows what else it is showing. */
-  import { m } from '$lib/paraglide/messages';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import { photoSourceLabel } from '$lib/data/vocabulary/photoLibraryLabels';
-  import { photoCaptionDate } from '$lib/data/dates';
-  import type { LibraryPhoto } from '$lib/data/photos/library';
-  import { measureCells, pinnedOut, tileIn, travelCells } from '$lib/motion/narrow';
-  import type { CellBox } from '$lib/motion/regroup';
-  import PhotoThumb from '$lib/components/PhotoThumb.svelte';
-  import Icon from '$lib/components/Icon.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import { photoSourceLabel } from '#lib/data/vocabulary/photoLibraryLabels.ts';
+  import { photoCaptionDate } from '#lib/data/dates.ts';
+  import type { LibraryPhoto } from '#lib/data/photos/library.ts';
+  import { measureCells, pinnedOut, tileIn, travelCells } from '#lib/motion/narrow.ts';
+  import type { CellBox } from '#lib/motion/regroup.ts';
+  import PhotoThumb from '#lib/components/PhotoThumb.svelte';
+  import Icon from '#lib/components/Icon.svelte';
 
   let { photos }: { photos: LibraryPhoto[] } = $props();
 

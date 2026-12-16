@@ -11,9 +11,9 @@
      knows about what this device has granted it reads from the OS at mount,
      and again whenever the app comes back to the front, so there is nothing
      for this file to hold. */
-  import { m } from '$lib/paraglide/messages';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import PermissionList from '$lib/components/PermissionList.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import PermissionList from '#lib/components/PermissionList.svelte';
 </script>
 
 <div class="screen" data-screen>

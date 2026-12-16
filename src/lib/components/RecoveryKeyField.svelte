@@ -10,8 +10,8 @@
      Showing stays a tap away because comparing the field against the paper is how a
      mistyped key gets found. */
   import { tick } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { crossfadeDuration } from '$lib/motion/tokens';
+  import { m } from '#lib/paraglide/messages.js';
+  import { crossfadeDuration } from '#lib/motion/tokens.ts';
   import Icon from './Icon.svelte';
 
   let {

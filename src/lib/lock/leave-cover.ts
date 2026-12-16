@@ -7,6 +7,7 @@
    return, so their task snapshots also need protection. */
 
 import { isNative } from '../platform';
+import { cssHex } from '#lib/theme/colour.ts';
 import { androidLockTiming as bridge } from './lock-timing-bridge';
 
 /** Whether a leave covers the window: whenever the access mode has a secret,
@@ -19,10 +20,11 @@ export function leaveCovers(hasSecret: boolean): boolean {
 }
 
 /** Hands the activity what it needs before the next leave. `ground` is the
-    page's own `--bg`, so the cover and the gate's page are one colour. */
+    page's own `--bg`, so the cover and the gate's page are one colour.
+    LeaveCover.java reads only #RRGGBB, and the minified stylesheet may write it shorter. */
 export function syncLeaveCover(cover: boolean, ground: string, native = isNative()): void {
   if (!native) return;
-  void bridge.setLeaveCover({ cover, ground }).catch(() => {});
+  void bridge.setLeaveCover({ cover, ground: cssHex(ground) }).catch(() => {});
 }
 
 /** Two frames, so the one the page has just drawn - the gate, after a lock -

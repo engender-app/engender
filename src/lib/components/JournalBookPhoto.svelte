@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { m } from '$lib/paraglide/messages';
-  import type { Photo } from '$lib/data/types';
-  import { readPhoto } from '$lib/stores/photoFiles';
+  import { m } from '#lib/paraglide/messages.js';
+  import type { Photo } from '#lib/data/types.ts';
+  import { readPhoto } from '#lib/stores/photoFiles.ts';
 
   /* A stored photo as the journal book prints it:
      the full normalized file, not the thumbnail PhotoThumb draws. A 72px

@@ -29,11 +29,11 @@
      flight is a notice that is not on screen yet rather than one that has to
      be argued with. */
 
-  import { m } from '$lib/paraglide/messages';
-  import { applyUpdate, onUpdateReadyChange, updateReady } from '$lib/pwa/update';
+  import { m } from '#lib/paraglide/messages.js';
+  import { applyUpdate, onUpdateReadyChange, updateReady } from '#lib/pwa/update.ts';
   import Icon from './Icon.svelte';
-  import { announce } from '$lib/stores/announcer.svelte';
-  import { collapse } from '$lib/motion/reveal';
+  import { announce } from '#lib/stores/announcer.svelte.ts';
+  import { collapse } from '#lib/motion/reveal.ts';
 
   let ready = $state(updateReady());
   let dismissed = $state(dismissedThisPage);

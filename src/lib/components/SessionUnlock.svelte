@@ -8,31 +8,31 @@
      before calling the Keystore bridge even though isLocked() already
      excludes web device-bound. */
 
-  import { m } from '$lib/paraglide/messages';
-  import { prefs } from '$lib/data/prefs/store.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
   import SecretInput from './SecretInput.svelte';
-  import { unlockJournalPassphraseAndNormalize } from '$lib/data/journal-passphrase';
-  import { unlockJournalPin } from '$lib/data/journal-pin';
-  import { unlockJournalBiometric } from '$lib/data/journal-biometric';
-  import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
-  import { DeviceBindingUnavailableError } from '$lib/data/device-secret';
-  import { markUnlocked, beginSessionUnlock } from '$lib/stores/lock.svelte';
-  import { reopenJournalAfterUnlock, resetApp } from '$lib/stores/boot.svelte';
-  import { confirmWithBiometrics } from '$lib/lock/native-key';
-  import { lockAfterNote } from '$lib/lock/lock-after-words';
-  import { nativeKeystore } from '$lib/lock/keystore-bridge';
-  import { isNative } from '$lib/platform';
-  import { appWordmark } from '$lib/disguise/identity';
-  import { openApp } from '$lib/motion/appOpening';
-  import { ui } from '$lib/stores/ui.svelte';
-  import type { JournalAccessMode } from '$lib/data/journal-access-mode';
+  import { unlockJournalPassphraseAndNormalize } from '#lib/data/journal-passphrase.ts';
+  import { unlockJournalPin } from '#lib/data/journal-pin.ts';
+  import { unlockJournalBiometric } from '#lib/data/journal-biometric.ts';
+  import { UnlockCancelledError } from '#lib/lock/unlock-attempt.ts';
+  import { DeviceBindingUnavailableError } from '#lib/data/device-secret.ts';
+  import { markUnlocked, beginSessionUnlock } from '#lib/stores/lock.svelte.ts';
+  import { reopenJournalAfterUnlock, resetApp } from '#lib/stores/boot.svelte.ts';
+  import { confirmWithBiometrics } from '#lib/lock/native-key.ts';
+  import { lockAfterNote } from '#lib/lock/lock-after-words.ts';
+  import { nativeKeystore } from '#lib/lock/keystore-bridge.ts';
+  import { isNative } from '#lib/platform.ts';
+  import { appWordmark } from '#lib/disguise/identity.ts';
+  import { openApp } from '#lib/motion/appOpening.ts';
+  import { ui } from '#lib/stores/ui.svelte.ts';
+  import type { JournalAccessMode } from '#lib/data/journal-access-mode.ts';
   import GateScreen from './GateScreen.svelte';
   import PinEntry, { type PinAttempt } from './PinEntry.svelte';
   import Icon from './Icon.svelte';
   import StatusLine from './StatusLine.svelte';
   import SwapLabel from './SwapLabel.svelte';
   import Sheet from './Sheet.svelte';
-  import { disclose, discloseOrFade } from '$lib/motion/reveal';
+  import { disclose, discloseOrFade } from '#lib/motion/reveal.ts';
 
   let { mode }: { mode: JournalAccessMode } = $props();
 

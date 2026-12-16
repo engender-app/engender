@@ -4,23 +4,23 @@
      Require two enabled scales and a co-recorded point in the span.
      Draw entries without a mode uncoloured. planeAxes defaults to
      the pair with the most points without storing dimension keys. */
-  import { m } from '$lib/paraglide/messages';
-  import { fmtDay } from '$lib/data/dates';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { planeAxes, planePartners, plotPoints, type ConstellationPoint } from '$lib/data/constellationData';
-  import { nativeValue } from '$lib/data/wrappedDisplay';
-  import { readingHref } from '$lib/data/lookBackReadings';
-  import type { Span } from '$lib/data/lookBackSpan';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import GenderConstellationChart from '$lib/components/GenderConstellationChart.svelte';
-  import ChartCard from '$lib/components/kit/ChartCard.svelte';
-  import ChartEmpty from '$lib/components/kit/ChartEmpty.svelte';
-  import ChartPicker from '$lib/components/kit/ChartPicker.svelte';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import ReadingTile from '$lib/components/kit/ReadingTile.svelte';
-  import { joinReadGroup } from '$lib/components/kit/readGroup.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { planeAxes, planePartners, plotPoints, type ConstellationPoint } from '#lib/data/constellationData.ts';
+  import { nativeValue } from '#lib/data/wrappedDisplay.ts';
+  import { readingHref } from '#lib/data/lookBackReadings.ts';
+  import type { Span } from '#lib/data/lookBackSpan.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import GenderConstellationChart from '#lib/components/GenderConstellationChart.svelte';
+  import ChartCard from '#lib/components/kit/ChartCard.svelte';
+  import ChartEmpty from '#lib/components/kit/ChartEmpty.svelte';
+  import ChartPicker from '#lib/components/kit/ChartPicker.svelte';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import ReadingTile from '#lib/components/kit/ReadingTile.svelte';
+  import { joinReadGroup } from '#lib/components/kit/readGroup.svelte.ts';
 
   let { span, view = 'screen' }: { span: Span; view?: 'tile' | 'screen' } = $props();
 

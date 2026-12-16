@@ -83,7 +83,7 @@ describe('roadmap to milestone sync (ADR-0045)', () => {
        path there is. What a confirmation actually writes is asserted below
        against the entry itself, which is where it now lives. */
     const roadmapSrc = read('src/routes/transition/roadmap/+page.svelte');
-    expect(roadmapSrc).toContain("import RoadmapMilestonePromptSheet from '$lib/components/RoadmapMilestonePromptSheet.svelte'");
+    expect(roadmapSrc).toContain("import RoadmapMilestonePromptSheet from '#lib/components/RoadmapMilestonePromptSheet.svelte'");
     expect(roadmapSrc).toContain('prefs.roadmapMilestoneSyncEnabled');
     expect(roadmapSrc).toContain('<RoadmapMilestonePromptSheet');
     expect(roadmapSrc).toContain("OFFERS['roadmap-goal-milestone']");

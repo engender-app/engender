@@ -6,7 +6,7 @@
      for a primary action with a way past it. */
   import type { Snippet } from 'svelte';
   import { navigating } from '$app/state';
-  import { hostSaveBar } from '$lib/stores/saveBar.svelte';
+  import { hostSaveBar } from '#lib/stores/saveBar.svelte.ts';
 
   let {
     children,

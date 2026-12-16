@@ -4,12 +4,12 @@
      dose's selection, and a dashed ring marks the last injection. The map
      implies no due site. -->
 <script lang="ts">
-  import { rovingRadio } from '$lib/components/rovingRadio';
-  import { disclose } from '$lib/motion/reveal';
-  import { m } from '$lib/paraglide/messages';
-  import { INJECTION_SITES, type InjectionSiteKey } from '$lib/data/doseSchedule';
-  import { recencyHeatLevel, recencySpan } from '$lib/data/metricRange';
-  import { injectionSiteLabel } from '$lib/data/vocabulary/doseLabels';
+  import { rovingRadio } from '#lib/components/rovingRadio.ts';
+  import { disclose } from '#lib/motion/reveal.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { INJECTION_SITES, type InjectionSiteKey } from '#lib/data/doseSchedule.ts';
+  import { recencyHeatLevel, recencySpan } from '#lib/data/metricRange.ts';
+  import { injectionSiteLabel } from '#lib/data/vocabulary/doseLabels.ts';
   import { rampStyle } from './mapChannels';
   import { SILHOUETTE_PATH } from './bodySilhouette';
   import { MAP_DOT_SIZE, MAP_VIEW, MAP_WIDTH, sitePosition } from './injectionSiteMap';

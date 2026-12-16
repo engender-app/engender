@@ -1,30 +1,30 @@
 <script lang="ts">
-  import { collapse } from '$lib/motion/reveal';
+  import { collapse } from '#lib/motion/reveal.ts';
   /* Show the active tryout first with its length and felt-sense
      readings. List ended tryouts below with
      durations. Use split rows so the entry link gets a full target
      beside Delete. */
-  import { undoable } from '$lib/stores/deleteUndo';
-  import { m } from '$lib/paraglide/messages';
-  import { journal, liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { tryoutKindName } from '$lib/data/vocabulary/labels';
-  import { tryoutReading } from '$lib/data/tryoutReading';
-  import type { FeltSenseEntry, Tryout } from '$lib/data/types';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import TryoutCard from '$lib/components/TryoutCard.svelte';
-  import TryoutTypeSheet from '$lib/components/TryoutTypeSheet.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
+  import { undoable } from '#lib/stores/deleteUndo.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { journal, liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { tryoutKindName } from '#lib/data/vocabulary/labels.ts';
+  import { tryoutReading } from '#lib/data/tryoutReading.ts';
+  import type { FeltSenseEntry, Tryout } from '#lib/data/types.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import TryoutCard from '#lib/components/TryoutCard.svelte';
+  import TryoutTypeSheet from '#lib/components/TryoutTypeSheet.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
 
   /* Two halves of one list, so they take two of the flag's stripes in the
      order they are drawn - the same split Appointments makes. */

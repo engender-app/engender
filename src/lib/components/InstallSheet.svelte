@@ -12,11 +12,11 @@
      browser's dialog just closes the sheet, and an install says it worked
      with a toast, the app's floating confirmation. */
   import { onMount } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { isNative } from '$lib/platform';
-  import { installRequest, waitForInstallPrompt } from '$lib/pwa/installRequest';
-  import { installVariant, type InstallVariant } from '$lib/pwa/installVariant';
-  import { toast } from '$lib/stores/toasts.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { isNative } from '#lib/platform.ts';
+  import { installRequest, waitForInstallPrompt } from '#lib/pwa/installRequest.ts';
+  import { installVariant, type InstallVariant } from '#lib/pwa/installVariant.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
 

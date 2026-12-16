@@ -1,7 +1,7 @@
 <script lang="ts" module>
-  import type { EpochRange } from '$lib/data/compareStretch';
-  import { m } from '$lib/paraglide/messages';
-  import { fmtDay } from '$lib/data/dates';
+  import type { EpochRange } from '#lib/data/compareStretch.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtDay } from '#lib/data/dates.ts';
 
   /** A range as the screen and the sheet both write it. */
   export const rangeLabel = (range: EpochRange) =>
@@ -45,14 +45,14 @@
     customInclusiveRange,
     dateInputValueFromEpochDay,
     epochDayFromDateInputValue
-  } from '$lib/data/epochDay';
-  import Icon from '$lib/components/Icon.svelte';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import FieldGroupHeading from '$lib/components/kit/FieldGroupHeading.svelte';
-  import type { Role } from '$lib/theme/roles';
+  } from '#lib/data/epochDay.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import FieldGroupHeading from '#lib/components/kit/FieldGroupHeading.svelte';
+  import type { Role } from '#lib/theme/roles.ts';
 
   let {
     side,

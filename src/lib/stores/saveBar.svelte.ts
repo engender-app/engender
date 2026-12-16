@@ -6,7 +6,7 @@
    Moving the node preserves the screen's handlers, state and scoped styles.
    Its unmount still removes its bar. */
 
-import { fallFoot, riseFoot } from '$lib/motion/foot';
+import { fallFoot, riseFoot } from '#lib/motion/foot.ts';
 
 /** Selector for the box the bar is moved into: `.app-column` in +layout.svelte. */
 const COLUMN = '[data-app-column]';
@@ -23,7 +23,7 @@ export { saveBar };
 /**
  * Svelte action: host this node in the app column instead of in the screen,
  * and own both ends of its life there - it arrives on a rise and leaves on
- * a fall, and it is removed when the fall is done ($lib/motion/foot).
+ * a fall, and it is removed when the fall is done (#lib/motion/foot).
  *
  * `cuts` is asked at both ends rather than read once, because the answer
  * changes between them: a foot that arrived inside a screen can be leaving

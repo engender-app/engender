@@ -4,7 +4,7 @@
      on a phone. Wider callers set --strip-count, and kit.css caps the
      cell size to fit the row in its column. */
   import { roleAttrs } from './role';
-  import type { Role } from '$lib/theme/roles';
+  import type { Role } from '#lib/theme/roles.ts';
 
   export interface StripDay {
     /** The letter under the cell, already formatted for the locale. */

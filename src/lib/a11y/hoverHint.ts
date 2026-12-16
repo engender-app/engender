@@ -40,7 +40,7 @@ function fill(root: ParentNode): void {
  * Mirror `aria-label` into `title` on every icon-only control under `root`,
  * and keep doing it as screens replace each other.
  *
- * A Svelte action, the same shape `resize` in $lib/motion/reveal takes: it
+ * A Svelte action, the same shape `resize` in #lib/motion/reveal takes: it
  * returns its teardown as `destroy`, or nothing at all where this does not
  * apply - a server, or a device with no hovering pointer, where there is
  * nothing to tear down either.

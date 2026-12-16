@@ -3,14 +3,9 @@
    never collide on an icon within the card they can both land in. */
 
 import assert from 'node:assert/strict';
-import { test, vi } from 'vitest';
-import type { DayAheadMark, DayAheadMarkKind } from '$lib/data/journal/dayAhead';
+import { test } from 'vitest';
+import type { DayAheadMark, DayAheadMarkKind } from '#lib/data/journal/dayAhead.ts';
 
-// vitest.config.ts (node tier) has no `$lib` alias, so the module under
-// test's own `$lib/paraglide/messages` import is pointed at the real
-// compiled catalogue instead of failing to resolve (the pattern
-// provenance.test.ts uses for the same reason).
-vi.mock('$lib/paraglide/messages', async () => await import('../paraglide/messages.js'));
 const { dayAheadRows } = await import('./dayAheadRows.ts');
 
 const KINDS: DayAheadMarkKind[] = ['appointment', 'surgery', 'milestone', 'letterUnlock', 'doseSlot'];

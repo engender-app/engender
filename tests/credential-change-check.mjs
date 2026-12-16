@@ -104,7 +104,7 @@ try {
         };
       });
       await page.evaluate(async () => {
-        const { goto } = await import('/node_modules/@sveltejs/kit/src/runtime/app/navigation.js');
+        const { goto } = await import('/node_modules/@sveltejs/kit/src/runtime/app/navigation/client.js');
         await goto('/settings/access-mode');
       });
       await selectPin(page, '1234');

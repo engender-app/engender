@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { travelOnChange } from '$lib/motion/reorder.svelte';
+  import { travelOnChange } from '#lib/motion/reorder.svelte.ts';
   /* Procedures, dates and your own recovery log, on the surface kit.
 
      The index of procedures: the ones still running, then the ones the person archived.
@@ -7,29 +7,29 @@
      five phases, its log and its own facts. Tapping a card used to slide that whole log
      open under the list, a thousand pixels below the card on a phone, with the name, type
      and date editable only in a sheet behind a pencil. */
-  import { m } from '$lib/paraglide/messages';
-  import { journal, liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import { dilationEligible } from '$lib/data/taperSchedule';
-  import { epochDayFromDateInputValue } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import type { Procedure, ProcedureKind } from '$lib/data/types';
-  import type { ProcedurePhoto } from '$lib/data/journal/procedures';
-  import { disclose, resize } from '$lib/motion/reveal';
-  import Icon from '$lib/components/Icon.svelte';
-  import HostedRows from '$lib/components/HostedRows.svelte';
-  import ProcedureFields from '$lib/components/ProcedureFields.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import ProcedureRecoveryCard from '$lib/components/ProcedureRecoveryCard.svelte';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import { blankCostDraft, costDraftOk, costFromDraft, type CostDraft } from '$lib/components/costDraft';
-  import { deviceDefaultCurrency } from '$lib/data/cost';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { journal, liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { dilationEligible } from '#lib/data/taperSchedule.ts';
+  import { epochDayFromDateInputValue } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import type { Procedure, ProcedureKind } from '#lib/data/types.ts';
+  import type { ProcedurePhoto } from '#lib/data/journal/procedures.ts';
+  import { disclose, resize } from '#lib/motion/reveal.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import HostedRows from '#lib/components/HostedRows.svelte';
+  import ProcedureFields from '#lib/components/ProcedureFields.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import ProcedureRecoveryCard from '#lib/components/ProcedureRecoveryCard.svelte';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import { blankCostDraft, costDraftOk, costFromDraft, type CostDraft } from '#lib/components/costDraft.ts';
+  import { deviceDefaultCurrency } from '#lib/data/cost.ts';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
 
   const SECTION_ROLE = { procedures: 0 };
 

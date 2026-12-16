@@ -5,17 +5,17 @@
      the stored start by whole days (shiftStartToDay) - its time-of-day is never re-typed,
      so a session that was started live keeps its real hour even if its day is corrected
      later, and a backfilled one stays anchored at local midnight. */
-  import { undoable } from '$lib/stores/deleteUndo';
-  import { dayRangeOptions } from '$lib/components/dayRangeOptions';
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
-  import { m } from '$lib/paraglide/messages';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import AmountInput from '$lib/components/AmountInput.svelte';
-  import { journal, liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import { writer } from '$lib/stores/attempt.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { fmtDay, fmtTime } from '$lib/data/dates';
+  import { undoable } from '#lib/stores/deleteUndo.ts';
+  import { dayRangeOptions } from '#lib/components/dayRangeOptions.ts';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import AmountInput from '#lib/components/AmountInput.svelte';
+  import { journal, liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { writer } from '#lib/stores/attempt.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { fmtDay, fmtTime } from '#lib/data/dates.ts';
   import {
     dateInputValueFromEpochDay,
     epochDayFromDateInputValueOrToday,
@@ -23,13 +23,13 @@
     startOfDayTimestamp,
     timestampAtLocalTime,
     weekdayOfEpochDay
-  } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
+  } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
   import {
     binderCueShowing,
     hoursMinutesOf,
     WEAR_KINDS
-  } from '$lib/data/journal/wearSessions';
+  } from '#lib/data/journal/wearSessions.ts';
   import {
     wearDeleteSheetTitle,
     wearEditSheetTitle,
@@ -40,27 +40,27 @@
     wearRunningSheetTitle,
     wearSafetyFacts,
     wearAddAria
-  } from '$lib/data/vocabulary/wearLabels';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import type { Reminder, WearKind, WearSession } from '$lib/data/types';
-  import DayStrip from '$lib/components/DayStrip.svelte';
-  import { stripWindow, type DayMark } from '$lib/components/dayStrip';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import ChartCard from '$lib/components/kit/ChartCard.svelte';
-  import ChartEmpty from '$lib/components/kit/ChartEmpty.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { collapse, crossfade, disclose, resize, slideMonit } from '$lib/motion/reveal';
-  import { crossfadeDuration, fadeOnly } from '$lib/motion/tokens';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import { isNative, journalTextAutocomplete } from '$lib/platform';
+  } from '#lib/data/vocabulary/wearLabels.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import type { Reminder, WearKind, WearSession } from '#lib/data/types.ts';
+  import DayStrip from '#lib/components/DayStrip.svelte';
+  import { stripWindow, type DayMark } from '#lib/components/dayStrip.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import ChartCard from '#lib/components/kit/ChartCard.svelte';
+  import ChartEmpty from '#lib/components/kit/ChartEmpty.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import { collapse, crossfade, disclose, resize, slideMonit } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, fadeOnly } from '#lib/motion/tokens.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import { isNative, journalTextAutocomplete } from '#lib/platform.ts';
 
   /* ADR-0063 / the elapsed reminder can only ever fire through the Android bridge, so web
      offers no toggle and no hours field. */
@@ -77,9 +77,9 @@
      calendar states the same rule for its own three readings of a day. */
   const SECTION_ROLE = { chart: 0, strip: 0, sessions: 1 };
 
-  import Switch from '$lib/components/Switch.svelte';
-  import WearTrendChart from '$lib/components/WearTrendChart.svelte';
-  import AreaFinish from '$lib/components/AreaFinish.svelte';
+  import Switch from '#lib/components/Switch.svelte';
+  import WearTrendChart from '#lib/components/WearTrendChart.svelte';
+  import AreaFinish from '#lib/components/AreaFinish.svelte';
 
   const WINDOW_DAYS = 90;
   const RANGES = [7, 14, 30, 90, 180, 365];

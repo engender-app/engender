@@ -6,13 +6,13 @@
      and keeps its first-noticed date. Remove it through /care/changes.
      Local collapse animates list changes without replaying rows when
      the sheet opens. */
-  import { m } from '$lib/paraglide/messages';
-  import type { PersonalEffectCatalogEntry } from '$lib/data/types';
-  import type { Role } from '$lib/theme/roles';
-  import { fmtDay } from '$lib/data/dates';
-  import { buildEffectPicker } from '$lib/data/effectPicker';
-  import { effectCategoryName } from '$lib/data/vocabulary/labels';
-  import { collapse } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import type { PersonalEffectCatalogEntry } from '#lib/data/types.ts';
+  import type { Role } from '#lib/theme/roles.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { buildEffectPicker } from '#lib/data/effectPicker.ts';
+  import { effectCategoryName } from '#lib/data/vocabulary/labels.ts';
+  import { collapse } from '#lib/motion/reveal.ts';
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
   import ListCard from './kit/ListCard.svelte';

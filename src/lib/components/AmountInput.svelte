@@ -8,9 +8,9 @@
      safe range is NaN, so the editors' existing Number.isFinite checks
      refuse it. The text is kept as typed while the value is the field's own;
      it is only rewritten when the bound value changes from outside. */
-  import { fmtAmountText } from '$lib/data/dates';
-  import { parseDecimal } from '$lib/data/numbers';
-  import { journalTextAutocomplete } from '$lib/platform';
+  import { fmtAmountText } from '#lib/data/dates.ts';
+  import { parseDecimal } from '#lib/data/numbers.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
   import type { HTMLInputAttributes } from 'svelte/elements';
 
   type Props = { value: number | null } & Omit<HTMLInputAttributes, 'value' | 'type'>;

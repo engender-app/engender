@@ -8,11 +8,11 @@
      The grid is not a target and is hidden from assistive technology: its
      cells are about 21px wide on a phone, under the touch floor, and every
      fact it draws is said in words in the regimen's block below. */
-  import { fmtDay } from '$lib/data/dates';
-  import type { DoseDays } from '$lib/data/doseDays';
-  import { roleAttrs } from '$lib/components/kit/role';
-  import { roleAt } from '$lib/theme/roles';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import type { DoseDays } from '#lib/data/doseDays.ts';
+  import { roleAttrs } from '#lib/components/kit/role.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
 
   let {
     rows,

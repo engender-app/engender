@@ -7,8 +7,8 @@
      changes have not been saved", said again what "Discard unsaved
      changes?" had just said. A screen that loses more than its edits - a
      recorded take, a regimen's pending pause - says so in `body`. */
-  import { m } from '$lib/paraglide/messages';
-  import Sheet from '$lib/components/Sheet.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import Sheet from '#lib/components/Sheet.svelte';
   import type { LeaveGuard } from './leaveGuard.svelte';
   import { discardHandles } from './recordHandles';
 

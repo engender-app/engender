@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { rovingRadio } from '$lib/components/rovingRadio';
+  import { rovingRadio } from '#lib/components/rovingRadio.ts';
   import Icon from './Icon.svelte';
   import { nearestScrollLeft } from './segmentedTrack';
-  import { EASE_OUT, crossfadeDuration, fadeOnly, isReducedMotion, motionDuration, scrollBehavior } from '$lib/motion/tokens';
+  import { EASE_OUT, crossfadeDuration, fadeOnly, isReducedMotion, motionDuration, scrollBehavior } from '#lib/motion/tokens.ts';
   import type { TransitionConfig } from 'svelte/transition';
   import {
     boxesMatch,
@@ -14,7 +14,7 @@
     type Box,
     type Insets,
     type Schedule
-  } from '$lib/motion/indicator';
+  } from '#lib/motion/indicator.ts';
 
   /* One pill moves between segments. Share the navigation's indicator.ts
      timing: the leading edge decelerates towards the target and the trailing

@@ -1,4 +1,4 @@
-import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '#lib/native/plugin-registry.ts';
 
 interface NativePrintJob {
   /** What the print dialog and the resulting file are named. */

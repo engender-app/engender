@@ -12,67 +12,67 @@
      a linked record restores it without adding a step. Keep aria-pressed
      on the actual selection button. Each benchmark row has a separate
      delete button. */
-  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
-  import type { UndoableDelete } from '$lib/data/journal/undoableDelete';
-  import { replaceRoute } from '$lib/navigation/smart-back';
+  import { offerUndo, undoable } from '#lib/stores/deleteUndo.ts';
+  import type { UndoableDelete } from '#lib/data/journal/undoableDelete.ts';
+  import { replaceRoute } from '#lib/navigation/smart-back.ts';
   import { onDestroy, tick } from 'svelte';
-  import { EASE_OUT_CSS, isReducedMotion, motionDuration, scrollBehavior } from '$lib/motion/tokens';
+  import { EASE_OUT_CSS, isReducedMotion, motionDuration, scrollBehavior } from '#lib/motion/tokens.ts';
   import { navigating, page } from '$app/state';
-  import { m } from '$lib/paraglide/messages';
-  import { deleter } from '$lib/stores/attempt.svelte';
-  import { getLocale } from '$lib/paraglide/runtime';
-  import { annotationSpan, narrowAnnotations } from '$lib/charts/annotations';
-  import { highlightedPositions } from '$lib/charts/presentationHighlight';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { journal, liveList } from '$lib/data/live/journal.svelte';
-  import { presentationRole } from '$lib/data/vocabulary/entryPresentation';
-  import { parseDecimal } from '$lib/data/numbers';
-  import { fmtApart, fmtDay, fmtPlaces, fmtRangeEnds } from '$lib/data/dates';
+  import { m } from '#lib/paraglide/messages.js';
+  import { deleter } from '#lib/stores/attempt.svelte.ts';
+  import { getLocale } from '#lib/paraglide/runtime.js';
+  import { annotationSpan, narrowAnnotations } from '#lib/charts/annotations.ts';
+  import { highlightedPositions } from '#lib/charts/presentationHighlight.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { journal, liveList } from '#lib/data/live/journal.svelte.ts';
+  import { presentationRole } from '#lib/data/vocabulary/entryPresentation.ts';
+  import { parseDecimal } from '#lib/data/numbers.ts';
+  import { fmtApart, fmtDay, fmtPlaces, fmtRangeEnds } from '#lib/data/dates.ts';
   import {
     orderAnchorsByJourney,
     stepCompareAnchor,
     toComparePair,
     toggleCompareAnchor
-  } from '$lib/data/voice/compare-state';
-  import { comfortBand, pitchAxis } from '$lib/audio/bands';
-  import { decodePitchTrack } from '$lib/audio/track';
-  import { pitchDensity } from '$lib/audio/density';
-  import { epochDayFromDateInputValue } from '$lib/data/epochDay';
-  import { metricHref, VOICE_METRICS, VOICE_METRICS_REVIEWED_ON, type VoiceMetricKey } from '$lib/data/voice/metrics';
-  import { metricName } from '$lib/data/voice/metricLabels';
-  import { voiceMetricFigure } from '$lib/data/voice/metricFigures';
-  import { acousticDelta } from '$lib/audio/benchmarkDelta';
-  import { paddedSeries } from '$lib/charts/geometry';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import PresentationChipRow from '$lib/components/PresentationChipRow.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import VoiceBenchmarkFlow from '$lib/components/VoiceBenchmarkFlow.svelte';
-  import VoiceBenchmarkNoteSheet from '$lib/components/VoiceBenchmarkNoteSheet.svelte';
-  import VoiceComfortBand from '$lib/components/VoiceComfortBand.svelte';
-  import VoiceMetricSection from '$lib/components/VoiceMetricSection.svelte';
-  import VoiceOwnSeries from '$lib/components/VoiceOwnSeries.svelte';
-  import VoicePlayer from '$lib/components/VoicePlayer.svelte';
-  import VoicePractice from '$lib/components/VoicePractice.svelte';
-  import VoicePracticeTakes from '$lib/components/VoicePracticeTakes.svelte';
-  import PitchFigure from '$lib/components/PitchFigure.svelte';
-  import { hzLabel } from '$lib/components/pitchBandCopy';
-  import AreaFinish from '$lib/components/AreaFinish.svelte';
-  import AreaChart from '$lib/components/kit/AreaChart.svelte';
-  import ChartCard from '$lib/components/kit/ChartCard.svelte';
-  import ChartEmpty from '$lib/components/kit/ChartEmpty.svelte';
-  import ConfirmDeleteSheet from '$lib/components/kit/ConfirmDeleteSheet.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import SaveBar from '$lib/components/SaveBar.svelte';
-  import { roleAttrs } from '$lib/components/kit/role';
-  import { collapse, crossfade, disclose, discloseOrFade } from '$lib/motion/reveal';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  } from '#lib/data/voice/compare-state.ts';
+  import { comfortBand, pitchAxis } from '#lib/audio/bands.ts';
+  import { decodePitchTrack } from '#lib/audio/track.ts';
+  import { pitchDensity } from '#lib/audio/density.ts';
+  import { epochDayFromDateInputValue } from '#lib/data/epochDay.ts';
+  import { metricHref, VOICE_METRICS, VOICE_METRICS_REVIEWED_ON, type VoiceMetricKey } from '#lib/data/voice/metrics.ts';
+  import { metricName } from '#lib/data/voice/metricLabels.ts';
+  import { voiceMetricFigure } from '#lib/data/voice/metricFigures.ts';
+  import { acousticDelta } from '#lib/audio/benchmarkDelta.ts';
+  import { paddedSeries } from '#lib/charts/geometry.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import PresentationChipRow from '#lib/components/PresentationChipRow.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import VoiceBenchmarkFlow from '#lib/components/VoiceBenchmarkFlow.svelte';
+  import VoiceBenchmarkNoteSheet from '#lib/components/VoiceBenchmarkNoteSheet.svelte';
+  import VoiceComfortBand from '#lib/components/VoiceComfortBand.svelte';
+  import VoiceMetricSection from '#lib/components/VoiceMetricSection.svelte';
+  import VoiceOwnSeries from '#lib/components/VoiceOwnSeries.svelte';
+  import VoicePlayer from '#lib/components/VoicePlayer.svelte';
+  import VoicePractice from '#lib/components/VoicePractice.svelte';
+  import VoicePracticeTakes from '#lib/components/VoicePracticeTakes.svelte';
+  import PitchFigure from '#lib/components/PitchFigure.svelte';
+  import { hzLabel } from '#lib/components/pitchBandCopy.ts';
+  import AreaFinish from '#lib/components/AreaFinish.svelte';
+  import AreaChart from '#lib/components/kit/AreaChart.svelte';
+  import ChartCard from '#lib/components/kit/ChartCard.svelte';
+  import ChartEmpty from '#lib/components/kit/ChartEmpty.svelte';
+  import ConfirmDeleteSheet from '#lib/components/kit/ConfirmDeleteSheet.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import SaveBar from '#lib/components/SaveBar.svelte';
+  import { roleAttrs } from '#lib/components/kit/role.ts';
+  import { collapse, crossfade, disclose, discloseOrFade } from '#lib/motion/reveal.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   /* Three tasks. Recordings left for a Media row of their own; an old `?tab=recordings`
      link opens on Benchmark. */
@@ -276,9 +276,9 @@
   async function showTab(next: string) {
     if (next === tab) return;
     tab = next as Tab;
-    const target = new URL(page.url);
+    const target = new URL(page.url.href);
     target.searchParams.set('tab', tab);
-    void replaceRoute(target, { noScroll: true, keepFocus: true });
+    void replaceRoute(target, { reset: false });
     if (switching) return;
     switching = true;
     while (!destroyed && displayedTab !== tab) {

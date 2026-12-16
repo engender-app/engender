@@ -5,7 +5,7 @@
      under a section heading. */
   import type { Snippet } from 'svelte';
   import { roleAttrs } from './role';
-  import type { Role } from '$lib/theme/roles';
+  import type { Role } from '#lib/theme/roles.ts';
 
   let {
     heading,

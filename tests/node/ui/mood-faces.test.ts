@@ -258,7 +258,7 @@ describe('the face draws in its own step\'s ink', () => {
 describe('pinned mood drawings', () => {
   const PINNED: Record<string, string> = {
     'src/lib/components/moodFace.ts': '1fee589946574f923938a35bb8372073240bdf97c7fd69740154d94b7586055a',
-    'src/lib/components/MoodFace.svelte': 'd70d9c884b36f1470175acedf7c8ea28689752e3718e4d9ddd5c5ad5ed4605e9'
+    'src/lib/components/MoodFace.svelte': 'a3d34df0d062a863f84a5fd89019a26a5d98c61d662450d5d8baf9e1c042a476'
   };
   for (const [file, sha256] of Object.entries(PINNED)) {
     it(`${file} matches its pinned digest`, () => {

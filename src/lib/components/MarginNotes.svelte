@@ -1,18 +1,18 @@
 <script lang="ts">
-  import { collapse } from '$lib/motion/reveal';
-  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
-  import type { UndoableDelete } from '$lib/data/journal/undoableDelete';
-  import { journalTextAutocomplete } from '$lib/platform';
+  import { collapse } from '#lib/motion/reveal.ts';
+  import { offerUndo, undoable } from '#lib/stores/deleteUndo.ts';
+  import type { UndoableDelete } from '#lib/data/journal/undoableDelete.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
   /* Render a dated, indented margin note below its entry. The caller reads notes for a page
      in one batch. The component writes through the journal, where marginNotes.add validates
      its insert. */
-  import { m } from '$lib/paraglide/messages';
-  import { deleter, writer } from '$lib/stores/attempt.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { todayEpochDay } from '$lib/data/epochDay';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import type { MarginNote } from '$lib/data/types';
+  import { m } from '#lib/paraglide/messages.js';
+  import { deleter, writer } from '#lib/stores/attempt.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { todayEpochDay } from '#lib/data/epochDay.ts';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import type { MarginNote } from '#lib/data/types.ts';
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
   import ConfirmDeleteSheet from './kit/ConfirmDeleteSheet.svelte';

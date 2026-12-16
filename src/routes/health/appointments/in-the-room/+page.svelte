@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { journalTextAutocomplete } from '$lib/platform';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
   /* Show the standing prep list one question at a time (ADR-0066).
      Answers are optional and stay paired with their questions for
      the debrief. This view owns no journal record. The shell hides
@@ -12,24 +12,24 @@
   import { untrack } from 'svelte';
   import { goto, onNavigate } from '$app/navigation';
   import { navigating, page } from '$app/state';
-  import { m } from '$lib/paraglide/messages';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { todayEpochDay } from '$lib/data/epochDay';
-  import { appointmentsOnDay, chosenAppointmentOnDay } from '$lib/data/journal/appointments';
-  import { answeredQuestions } from '$lib/data/journal/debriefNote';
-  import { holdRoomAnswers, restoreRoomAnswers, rememberRoomVisit, restoreRoomVisit } from '$lib/stores/inTheRoom';
-  import { smartBack, replaceRoute, depthAfter, navigationDepth } from '$lib/navigation/smart-back';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import { wipe } from '$lib/motion/reveal';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import { m } from '#lib/paraglide/messages.js';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { todayEpochDay } from '#lib/data/epochDay.ts';
+  import { appointmentsOnDay, chosenAppointmentOnDay } from '#lib/data/journal/appointments.ts';
+  import { answeredQuestions } from '#lib/data/journal/debriefNote.ts';
+  import { holdRoomAnswers, restoreRoomAnswers, rememberRoomVisit, restoreRoomVisit } from '#lib/stores/inTheRoom.ts';
+  import { smartBack, replaceRoute, depthAfter, navigationDepth } from '#lib/navigation/smart-back.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import { wipe } from '#lib/motion/reveal.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   /* The day the visit opened on, held on purpose: an appointment that runs
      past midnight is still the one in the room, and following the clock
@@ -62,9 +62,9 @@
   let appointmentSheet = $state(false);
 
   function pickAppointment(id: string) {
-    const url = new URL(page.url);
+    const url = new URL(page.url.href);
     url.searchParams.set('appointment', id);
-    void replaceRoute(url, { noScroll: true, keepFocus: true });
+    void replaceRoute(url, { reset: false });
     appointmentSheet = false;
   }
 
@@ -84,7 +84,7 @@
   const nameOf = (appointment: { kind: string | null; procedureId: string | null }) =>
     appointment.kind ?? (appointment.procedureId ? procedureNames.get(appointment.procedureId) : undefined) ?? m.appointments_untitled();
 
-  const visitDepth = untrack(() => navigating.type ? depthAfter(navigating.type, navigating.delta) : navigationDepth());
+  const visitDepth = untrack(() => navigating.type ? depthAfter(navigating.type, navigating.type === 'popstate' ? navigating.delta : undefined) : navigationDepth());
   let index = $state(untrack(() => restoreRoomVisit(visitDepth, navigating.type === 'popstate', chosenAppointmentId)));
 
   // Read the settled depth when leaving: automatic appointment selection

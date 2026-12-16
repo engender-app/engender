@@ -1,14 +1,14 @@
 <script lang="ts">
   /* Optional comfort bracket. No default or suggested range; both ends
      are set and cleared together. */
-  import { m } from '$lib/paraglide/messages';
-  import { comfortBand } from '$lib/audio/bands';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import type { Role } from '$lib/theme/roles';
+  import { m } from '#lib/paraglide/messages.js';
+  import { comfortBand } from '#lib/audio/bands.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import type { Role } from '#lib/theme/roles.ts';
 
   let { role }: { role?: Role } = $props();
 

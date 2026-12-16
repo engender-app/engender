@@ -8,7 +8,7 @@
    of paraglide: Node tests avoid Paraglide, and every journal area is under Node-tier
    tests. So the mirror answers "which rows", and this answers "called what". */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import { MOOD_RANGE, type MetricRange } from '../metricRange';
 import { prefs } from '../prefs/store.svelte';
 import { metricKey } from '../prefs/catalogue';

@@ -28,7 +28,7 @@ const { filePick, cameraPick, normalizePhoto, toast, FakeUnsupportedImageError, 
     };
   });
 
-vi.mock('$lib/paraglide/messages', () => ({
+vi.mock('#lib/paraglide/messages.js', () => ({
   m: {
     photo_picker_failed: () => 'picker-failed',
     photo_camera_denied: () => 'camera-denied',

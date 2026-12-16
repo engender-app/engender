@@ -8,7 +8,7 @@
      sentence changes under one state (a countdown's seconds) passes the state instead.
      `reserve` are sentences the row must have room for, drawn hidden. `alert` is off where the
      caller announces the sentence itself. */
-  import { lineIn, lineOut } from '$lib/motion/statusLine';
+  import { lineIn, lineOut } from '#lib/motion/statusLine.ts';
   import type { HTMLAttributes } from 'svelte/elements';
 
   let {

@@ -9,9 +9,9 @@
    exact: builtins.ts is the data, this is the wording, and vocabulary.ts joins them for the
    screens. */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import type { Locale } from '../../i18n/locales';
-import type { BodyRegionAxis } from '$lib/data/types';
+import type { BodyRegionAxis } from '#lib/data/types.ts';
 import type {
   BuiltInBodyRegionKey,
   BuiltInDimensionKey,

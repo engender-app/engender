@@ -15,7 +15,7 @@ VITE_DEMO=1 ENGENDER_VERSION=9.9.9-walkthrough npm run build
 node tests/walkthrough.test.mjs --group journal
 ```
 
-The groups are `journal`, `setup`, `features` and `actions`. `--list` prints the flows a run would take. With no `--group` the continuous walkthrough runs. `--only <substring>` filters flows in either mode for diagnosis and does not prove the whole group. Concurrent local runs may share one finished build; do not rebuild under them. Results go to a unique `ci-logs/walkthrough-<group>-*` directory, or under `WALKTHROUGH_OUT`.
+The groups are `journal`, `setup`, `features` and `actions`. `--list` prints the flows a run would take. `npm run test:walkthrough` builds once and runs the four groups in turn (`node tests/walkthrough-groups.mjs`). With no `--group` the continuous walkthrough runs; it fails from onboarding on (22 flows) on v150 231abb469 as well, while every group passes on its own, so it is not merge proof. `--only <substring>` filters flows in either mode for diagnosis and does not prove the whole group. Concurrent local runs may share one finished build; do not rebuild under them. Results go to a unique `ci-logs/walkthrough-<group>-*` directory, or under `WALKTHROUGH_OUT`.
 
 | Group | Starting state and ordering constraints |
 | --- | --- |

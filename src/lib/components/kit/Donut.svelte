@@ -10,7 +10,7 @@
      and reveals its count. The legend button gives that count a
      keyboard path. The ring stays aria-hidden and both targets share
      the active key. */
-  import { MAX_SLICES, arcs, slices, type Part } from '$lib/charts/parts';
+  import { MAX_SLICES, arcs, slices, type Part } from '#lib/charts/parts.ts';
 
   let {
     parts,

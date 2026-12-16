@@ -1,4 +1,4 @@
-import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '#lib/native/plugin-registry.ts';
 
 interface FileDeliveryBridge {
   beginFile(options: { fileName: string; type: string; recordBackup?: boolean }): Promise<{ transferId: string }>;

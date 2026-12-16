@@ -13,11 +13,11 @@
 picked from chips, or made in the
      provider's sheet through "Someone new", which the screen holding these
      fields opens (`onNewProvider`). */
-  import { journalTextAutocomplete } from '$lib/platform';
-  import { m } from '$lib/paraglide/messages';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { collapse, resize } from '$lib/motion/reveal';
-  import { fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { collapse, resize } from '#lib/motion/reveal.ts';
+  import { fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
   import { flip } from 'svelte/animate';
   import type { CostDraft } from './costDraft';
   import CostField from './CostField.svelte';

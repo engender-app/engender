@@ -4,13 +4,13 @@
      also be deleted. Ask before deleting a pose with photos. An empty pose
      uses the usual undo. */
   import { tick } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { journalTextAutocomplete } from '$lib/platform';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import type { ProgressPose, ProgressPoseRow } from '$lib/data/journal/progressPhotos';
-  import { writer, rowWriter } from '$lib/stores/attempt.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { crossfade, discloseWidth } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import type { ProgressPose, ProgressPoseRow } from '#lib/data/journal/progressPhotos.ts';
+  import { writer, rowWriter } from '#lib/stores/attempt.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { crossfade, discloseWidth } from '#lib/motion/reveal.ts';
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
   import Field from './kit/Field.svelte';

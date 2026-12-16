@@ -8,14 +8,14 @@
    One factory for both call sites (tryout detail, the procedure record) so
    the two liveQuery reads and the three-way state exist once. */
 
-import { liveQuery } from '$lib/data/live/journal.svelte';
+import { liveQuery } from '#lib/data/live/journal.svelte.ts';
 import {
   compareStretchQuery,
   precedingWindow,
   stretchTooShortToCompare,
   type CompareStretchState,
   type EpochRange
-} from '$lib/data/compareStretch';
+} from '#lib/data/compareStretch.ts';
 import { answersFor, type TaggedAnswer } from './detailDraft.ts';
 
 export type { CompareStretchState };

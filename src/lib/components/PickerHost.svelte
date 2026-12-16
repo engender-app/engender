@@ -12,8 +12,8 @@
   import type { Snippet } from 'svelte';
   import type { TransitionConfig } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
-  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
-  import { playAfterPaint } from '$lib/motion/screenArrival';
+  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import { playAfterPaint } from '#lib/motion/screenArrival.ts';
   import Sheet from './Sheet.svelte';
   import { registerOverlayRegion } from './overlayLock';
   import type { PickerKind } from './pickerField.svelte';

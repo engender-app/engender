@@ -157,7 +157,7 @@ describe('every feature screen', () => {
     // screen with only one area needs no heading at all, so this only
     // holds the screens that had a SectionTitle to replace.
     for (const route of ['transition/letters', 'transition/tryouts/[id]', 'support/resources']) {
-      expect(sourceOf.get(route), route).toContain("from '$lib/components/kit/SectionHeading.svelte'");
+      expect(sourceOf.get(route), route).toContain("from '#lib/components/kit/SectionHeading.svelte'");
     }
   });
 
@@ -165,15 +165,15 @@ describe('every feature screen', () => {
     for (const route of ROUTES) {
       const component = KIT_VIA_COMPONENT[route];
       if (!component) {
-        expect(sourceOf.get(route), route).toMatch(/from '\$lib\/components\/kit\//);
+        expect(sourceOf.get(route), route).toMatch(/from '#lib\/components\/kit\//);
         continue;
       }
       /* Both halves, so the hop cannot become an exemption by accident: the
          screen still has to be the component, and the component still has
          to be the kit. */
-      expect(sourceOf.get(route), route).toContain(`$lib/components/${component}.svelte`);
+      expect(sourceOf.get(route), route).toContain(`#lib/components/${component}.svelte`);
       expect(read(`src/lib/components/${component}.svelte`), component).toMatch(
-        /from '\$lib\/components\/kit\//
+        /from '#lib\/components\/kit\//
       );
     }
   });
@@ -185,7 +185,7 @@ describe('every feature screen', () => {
     for (const route of ROUTES) {
       const source = sourceOf.get(route)!;
       if (!source.includes('roleAt(')) continue;
-      expect(source, route).toContain("from '$lib/theme/activeFlag.svelte'");
+      expect(source, route).toContain("from '#lib/theme/activeFlag.svelte.ts'");
       expect(source, route).not.toContain('readFlagRoles(');
     }
   });
@@ -225,7 +225,7 @@ describe('what a first-run journal sees', () => {
 
   it('draws the empty state as a surface, not as a fallback string', () => {
     for (const route of WITH_EMPTY_STATE) {
-      expect(sourceOf.get(route), route).toContain("from '$lib/components/kit/Notice.svelte'");
+      expect(sourceOf.get(route), route).toContain("from '#lib/components/kit/Notice.svelte'");
     }
   });
 
@@ -313,7 +313,7 @@ describe('what the worker is still fetching', () => {
     for (const route of ENTRY_DATA) {
       const source = sourceOf.get(route)!;
       if (!source.includes('ReadGate.svelte') && !source.includes('ReadGroup.svelte') && !source.includes('ReadReserve.svelte')) {
-        expect(source, route).toMatch(/import \{[^}]*\bcrossfade\b[^}]*\} from '\$lib\/motion\/reveal'/);
+        expect(source, route).toMatch(/import \{[^}]*\bcrossfade\b[^}]*\} from '#lib\/motion\/reveal\.ts'/);
         expect(markupOf.get(route), route).toMatch(/out:crossfade/);
       }
       // Gives document detail an entrance after its cold-load skeleton.
@@ -330,7 +330,7 @@ describe('what the worker is still fetching', () => {
   it('fades the gate\'s own placeholder out, on the one file that draws it', () => {
     for (const file of ['ReadGate.svelte', 'ReadGroup.svelte']) {
       const gate = readFileSync(root + `src/lib/components/kit/${file}`, 'utf8');
-      expect(gate, file).toMatch(/import \{[^}]*\bcrossfade\b[^}]*\} from '\$lib\/motion\/reveal'/);
+      expect(gate, file).toMatch(/import \{[^}]*\bcrossfade\b[^}]*\} from '#lib\/motion\/reveal\.ts'/);
       expect(gate, file).toMatch(/out:crossfade/);
       expect(gate, file).not.toMatch(/in:crossfade/);
     }

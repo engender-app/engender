@@ -19,7 +19,7 @@ describe('PhotoViewer', () => {
   });
 
   it('reads the full-resolution file, not the thumbnail', () => {
-    expect(viewer).toContain("import { readPhoto } from '$lib/stores/photoFiles'");
+    expect(viewer).toContain("import { readPhoto } from '#lib/stores/photoFiles.ts'");
     expect(viewer).not.toContain('readThumbnail');
   });
 });

@@ -4,14 +4,14 @@
      from the field under the list. The built-in kinds are not listed: they are words, not
      rows, and nothing here changes them. */
   import { tick } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { journalTextAutocomplete } from '$lib/platform';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import type { TryoutType } from '$lib/data/types';
-  import { writer, rowWriter } from '$lib/stores/attempt.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
-  import { collapse, crossfade, discloseWidth } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import type { TryoutType } from '#lib/data/types.ts';
+  import { writer, rowWriter } from '#lib/stores/attempt.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { offerUndo, undoable } from '#lib/stores/deleteUndo.ts';
+  import { collapse, crossfade, discloseWidth } from '#lib/motion/reveal.ts';
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
   import Field from './kit/Field.svelte';

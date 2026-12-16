@@ -1,4 +1,4 @@
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 /** A window control's segments: "30d" on the segment, "30 days" as its accessible name.
     Wear and the stats range draw their windows from this, so they cannot drift apart again. */

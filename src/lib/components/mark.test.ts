@@ -265,9 +265,9 @@ describe('the mark never moves', () => {
 
   it('does not reach into the motion system for anything but the ring rule', () => {
     /* flagSun.ts is where ringRadii lives, and it is the only thing under
-       $lib/motion the mark is allowed to know about. */
+       #lib/motion the mark is allowed to know about. */
     const imports = [...sources['mark.ts'].matchAll(/from '([^']+)'/g)].map((m) => m[1]);
     expect(imports.filter((path) => path.includes('motion'))).toEqual(['../motion/flagSun.ts']);
-    expect(sources['Mark.svelte']).not.toContain('$lib/motion');
+    expect(sources['Mark.svelte']).not.toContain('#lib/motion');
   });
 });

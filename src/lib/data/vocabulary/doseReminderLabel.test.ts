@@ -4,9 +4,9 @@
 import assert from 'node:assert/strict';
 import { test, vi } from 'vitest';
 
-vi.mock('$lib/paraglide/messages', async () => await import('../../paraglide/messages.js'));
-vi.mock('$lib/paraglide/runtime', async () => await import('../../paraglide/runtime.js'));
-vi.mock('$lib/data/dates', async () => await import('../dates.ts'));
+vi.mock('#lib/paraglide/messages.js', async () => await import('../../paraglide/messages.js'));
+vi.mock('#lib/paraglide/runtime.js', async () => await import('../../paraglide/runtime.js'));
+vi.mock('#lib/data/dates.ts', async () => await import('../dates.ts'));
 
 import type { DoseSchedule, RegimenEpisode, Reminder } from '../types.ts';
 

@@ -3,8 +3,8 @@
    "Tuesday 8 December" after the day under it moved to the 9th (break test WE-01). */
 import { afterEach, expect, it, vi } from 'vitest';
 
-vi.mock('$lib/paraglide/runtime', () => ({ getLocale: () => 'en' }));
-vi.mock('$lib/paraglide/messages', () => ({ m: {} }));
+vi.mock('#lib/paraglide/runtime.js', () => ({ getLocale: () => 'en' }));
+vi.mock('#lib/paraglide/messages.js', () => ({ m: {} }));
 
 import { fmtDay } from '../../../src/lib/data/dates';
 import { todayEpochDay, zoneKey } from '../../../src/lib/data/epochDay';

@@ -7,11 +7,11 @@
 
      A write that fails leaves its entry picked and says so; the ones that landed are not
      undone. */
-  import { m } from '$lib/paraglide/messages';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import { restoreEntries, writeEach } from '$lib/data/entrySelection';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { UNDO_WINDOW_MS } from '$lib/stores/undoWindow';
+  import { m } from '#lib/paraglide/messages.js';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import { restoreEntries, writeEach } from '#lib/data/entrySelection.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { UNDO_WINDOW_MS } from '#lib/stores/undoWindow.ts';
   import Icon from './Icon.svelte';
   import HoldSelectBar from './HoldSelectBar.svelte';
   import type { HoldSelection } from './kit/holdSelect.svelte';

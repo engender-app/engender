@@ -8,7 +8,7 @@
    (data/photos/picker.ts), the same seam filePhotoPicker() already makes
    for photos. This module never learns which one ran. */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import {
   acceptDocumentFile,
   DocumentRefusedError,

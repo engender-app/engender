@@ -14,7 +14,7 @@
 import { androidPickedBytes, CameraDeniedError, cameraPhotoPicker, filePhotoPicker, PickDeferredError, sharedPhotoTokens, type PickedBytes } from '../data/photos/picker';
 import { claimPending, holdPending, type ClaimBy } from './pendingPick';
 import { isSessionLocked } from './lock.svelte';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import { normalizePhoto, UnsupportedImageError } from '../data/photos/normalize';
 import { PhotoTooLargeError } from '../data/photos/limits';
 import { DocumentRefusedError } from '../data/documents/accept';

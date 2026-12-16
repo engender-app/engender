@@ -15,7 +15,7 @@
      only the last TRAIL_READINGS points to keep dense clusters legible. */
   import { untrack } from 'svelte';
   import { createSubscriber } from 'svelte/reactivity';
-  import { EASE_OUT, crossfadeDuration, fadeOnly, motionDuration } from '$lib/motion/tokens';
+  import { EASE_OUT, crossfadeDuration, fadeOnly, motionDuration } from '#lib/motion/tokens.ts';
   import {
     placeLabels,
     tracedThrough,
@@ -23,12 +23,12 @@
     type Ink,
     type LabelBox,
     type PlottedPoint
-  } from '$lib/data/constellationData';
-  import type { Role } from '$lib/theme/roles';
+  } from '#lib/data/constellationData.ts';
+  import type { Role } from '#lib/theme/roles.ts';
   import { roleAttrs } from './kit/role';
   import Icon from './Icon.svelte';
   import Slider from './Slider.svelte';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 
   /** A presentation as this chart needs it: a name to write and a role to
       paint with, already resolved from the stored index (ADR-0048). */
@@ -68,7 +68,7 @@
     x: ScaleEnds;
     y: ScaleEnds;
     /** How the scrubbed reading's day is written. Dates are written against
-        the active locale in $lib/data/dates and a chart is not a second
+        the active locale in #lib/data/dates and a chart is not a second
         place that decides how this app writes one. */
     dayLabel: (day: number) => string;
     /** The whole scrubbed reading as a sentence, for somebody who cannot

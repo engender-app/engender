@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { m } from '$lib/paraglide/messages';
-  import type { Photo } from '$lib/data/types';
-  import { readPhoto } from '$lib/stores/photoFiles';
+  import { m } from '#lib/paraglide/messages.js';
+  import type { Photo } from '#lib/data/types.ts';
+  import { readPhoto } from '#lib/stores/photoFiles.ts';
   import Sheet from './Sheet.svelte';
 
   /* A tap on an attachment's thumbnail opens this rather than doing nothing. Full

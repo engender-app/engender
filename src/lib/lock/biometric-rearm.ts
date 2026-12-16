@@ -2,7 +2,7 @@
    succeeded, this offers the sensor back: turning it on counts the fingers enrolled now as the
    person's own, so it waits for them to press it instead of doing it on its own. */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import { toast } from '../stores/toasts.svelte';
 import { motionDuration } from '../motion/tokens';
 import { nativeKeystore } from './keystore-bridge';

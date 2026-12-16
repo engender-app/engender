@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { rovingRadio } from '$lib/components/rovingRadio';
+  import { rovingRadio } from '#lib/components/rovingRadio.ts';
   /* onboarding/steps.ts owns the order and skip rules. Each setting can be
      skipped without writing over its stored default. Every step offers direct
      entry to the app. The permissions step mentions daily check-in
@@ -12,28 +12,28 @@
   import { afterNavigate, goto, pushState } from '$app/navigation';
   import { page } from '$app/state';
   import { onMount, untrack } from 'svelte';
-  import { registerSetupBack } from '$lib/onboarding/back';
-  import { m } from '$lib/paraglide/messages';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import SecretInput from '$lib/components/SecretInput.svelte';
-  import { isNative } from '$lib/platform';
-  import { chooseLanguage, flushPreferences, prefs, setPreferenceDurably, type AppLanguage } from '$lib/data/prefs/store.svelte';
-  import { getLocale } from '$lib/paraglide/runtime';
-  import { baseLocale, endonym, locales } from '$lib/i18n/locales';
-  import { playOpening } from '$lib/onboarding/opening';
-  import { appWordmark } from '$lib/disguise/identity';
-  import { fieldPart } from '$lib/motion/navigation';
-  import { blindEdge } from '$lib/motion/stepBlind';
-  import { EASE_OUT_CSS, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
-  import { replaceRoute } from '$lib/navigation/smart-back';
-  import { bootState, submitAccessModeSetup } from '$lib/stores/boot.svelte';
-  import { needsOnboardingAccessMode } from '$lib/stores/boot-state';
+  import { registerSetupBack } from '#lib/onboarding/back.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import SecretInput from '#lib/components/SecretInput.svelte';
+  import { isNative } from '#lib/platform.ts';
+  import { chooseLanguage, flushPreferences, prefs, setPreferenceDurably, type AppLanguage } from '#lib/data/prefs/store.svelte.ts';
+  import { getLocale } from '#lib/paraglide/runtime.js';
+  import { baseLocale, endonym, locales } from '#lib/i18n/locales.ts';
+  import { playOpening } from '#lib/onboarding/opening.ts';
+  import { appWordmark } from '#lib/disguise/identity.ts';
+  import { fieldPart } from '#lib/motion/navigation.ts';
+  import { blindEdge } from '#lib/motion/stepBlind.ts';
+  import { EASE_OUT_CSS, crossfadeDuration, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import { replaceRoute } from '#lib/navigation/smart-back.ts';
+  import { bootState, submitAccessModeSetup } from '#lib/stores/boot.svelte.ts';
+  import { needsOnboardingAccessMode } from '#lib/stores/boot-state.ts';
   import AccessModeSetup, {
     accessModeSetupErrorMessage,
     accessModeTitle,
     type AccessSetupMode
-  } from '$lib/components/AccessModeSetup.svelte';
-  import { completeSetup } from '$lib/onboarding/complete';
+  } from '#lib/components/AccessModeSetup.svelte';
+  import { completeSetup } from '#lib/onboarding/complete.ts';
   import {
     isSkippable,
     onboardingDestination,
@@ -44,45 +44,45 @@
     stepIndex,
     stepSun,
     type OnboardingStep
-  } from '$lib/onboarding/steps';
-  import type { PickedArchive } from '$lib/data/archive/pick';
-  import type { RestoreProgress } from '$lib/data/journal/restore';
+  } from '#lib/onboarding/steps.ts';
+  import type { PickedArchive } from '#lib/data/archive/pick.ts';
+  import type { RestoreProgress } from '#lib/data/journal/restore.ts';
   import {
     pickForRestore,
     runRestore,
     runVerify,
     type RestoreFailureKind
-  } from '$lib/data/journal/restoreFlow';
-  import { importFailureMessage, verifyFailureMessage } from '$lib/data/vocabulary/archiveErrorLabels';
-  import { createProgress } from '$lib/components/progress.svelte';
-  import { wipe } from '$lib/motion/reveal';
-  import { journal, liveQuery } from '$lib/data/live/journal.svelte';
-  import { cycleTrackingVisible } from '$lib/data/cycleTracking';
-  import { featureAreas, type HubRow, type HubRowKey } from '$lib/data/hubRows';
-  import { DEFAULT_MODULES, firstRunModuleWrites } from '$lib/onboarding/features';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import FlagSun from '$lib/components/FlagSun.svelte';
-  import ScaleChecklist from '$lib/components/ScaleChecklist.svelte';
-  import FeatureVisibilityList from '$lib/components/FeatureVisibilityList.svelte';
-  import { firstRunScales } from '$lib/onboarding/firstRunScales';
-  import { nextSeenVersion } from '$lib/whatChanged/readRecord';
-  import Icon from '$lib/components/Icon.svelte';
-  import Switch from '$lib/components/Switch.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import DisguisePreview from '$lib/components/DisguisePreview.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import RecoveryKeyOffer from '$lib/components/RecoveryKeyOffer.svelte';
-  import { hasBackup } from '$lib/data/backupHealth';
-  import { folderPickerAvailable } from '$lib/data/archive/web-backup-destination';
-  import LockAfterChoice from '$lib/components/LockAfterChoice.svelte';
-  import { accessModeHasSecret } from '$lib/data/journal-access-mode';
-  import type { LockAfter } from '$lib/data/prefs/catalogue';
-  import PermissionList from '$lib/components/PermissionList.svelte';
+  } from '#lib/data/journal/restoreFlow.ts';
+  import { importFailureMessage, verifyFailureMessage } from '#lib/data/vocabulary/archiveErrorLabels.ts';
+  import { createProgress } from '#lib/components/progress.svelte.ts';
+  import { wipe } from '#lib/motion/reveal.ts';
+  import { journal, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { cycleTrackingVisible } from '#lib/data/cycleTracking.ts';
+  import { featureAreas, type HubRow, type HubRowKey } from '#lib/data/hubRows.ts';
+  import { DEFAULT_MODULES, firstRunModuleWrites } from '#lib/onboarding/features.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import FlagSun from '#lib/components/FlagSun.svelte';
+  import ScaleChecklist from '#lib/components/ScaleChecklist.svelte';
+  import FeatureVisibilityList from '#lib/components/FeatureVisibilityList.svelte';
+  import { firstRunScales } from '#lib/onboarding/firstRunScales.ts';
+  import { nextSeenVersion } from '#lib/whatChanged/readRecord.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import Switch from '#lib/components/Switch.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import DisguisePreview from '#lib/components/DisguisePreview.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import RecoveryKeyOffer from '#lib/components/RecoveryKeyOffer.svelte';
+  import { hasBackup } from '#lib/data/backupHealth.ts';
+  import { folderPickerAvailable } from '#lib/data/archive/web-backup-destination.ts';
+  import LockAfterChoice from '#lib/components/LockAfterChoice.svelte';
+  import { accessModeHasSecret } from '#lib/data/journal-access-mode.ts';
+  import type { LockAfter } from '#lib/data/prefs/catalogue.ts';
+  import PermissionList from '#lib/components/PermissionList.svelte';
 
-  import { PALETTES, spokenPaletteName } from '$lib/theme/paletteChoices';
-  import { changePalette, isAppearancePending } from '$lib/motion/paletteChange';
+  import { PALETTES, spokenPaletteName } from '#lib/theme/paletteChoices.ts';
+  import { changePalette, isAppearancePending } from '#lib/motion/paletteChange.ts';
 
   const restoreOnEntry = untrack(() => page.url.searchParams.get('restore') === '1');
   /* Settings' "Delete everything" lands here. The
@@ -266,7 +266,7 @@
     if (language === code && code !== locale) void chooseLanguage(code);
   }
 
-  /* The opening ($lib/onboarding/opening.ts) plays on a cold load of the
+  /* The opening (#lib/onboarding/opening.ts) plays on a cold load of the
      welcome and never again in the same page: the back arrow returning here
      is a step change, not a mount. Not inside a door change either, where
      the navigation draws the arrival (FlagSun's `carried`), and not on a
@@ -769,7 +769,7 @@
       <!-- `data-field-blind`, so this block is the blind on a navigation as well as the
            paint on a step change: the name is handed to it for the outgoing capture and
            setup's edge travels to Home's rather than fading out while another field
-           appears. The attribute is what $lib/motion/fieldBlind looks for; the shape is
+           appears. The attribute is what #lib/motion/fieldBlind looks for; the shape is
            this file's own. -->
       <div class="setup-paint step-field-paint" data-field-blind>
         <!-- The flag being left, on top of the flag arriving and under the
@@ -1316,7 +1316,7 @@
        whose question is one line, so the arithmetic here is the same as the
        field's own box - the top inset, the head's 8, the sun's reach at
        this step, and a one-line question with the field's 16 under it.
-       $lib/motion/stepBlind writes the measured height over it from the
+       #lib/motion/stepBlind writes the measured height over it from the
        first frame onwards. */
     --blind-edge: calc(
       var(--space-2) + 175px * var(--step-grow, 1) * var(--sun-mult, 1) + 78px
@@ -1611,7 +1611,7 @@
 
   /* The first sun's CSS entrance gives way to the opening's own, which
      draws the rings from the corner outwards after the first frame has
-     left ($lib/onboarding/opening.ts). The breathing stays. Not under
+     left (#lib/onboarding/opening.ts). The breathing stays. Not under
      reduced motion, where the rings have no animation at all and naming
      the loop here would bring it back as a 1ms strobe. */
   @media (prefers-reduced-motion: no-preference) {

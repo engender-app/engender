@@ -1,5 +1,5 @@
 <script lang="ts">
-  import PinPad from '$lib/components/PinPad.svelte';
+  import PinPad from '#lib/components/PinPad.svelte';
 
   let value = $state('');
   let refusals = $state(0);

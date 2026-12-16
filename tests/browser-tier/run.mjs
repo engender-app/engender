@@ -1927,8 +1927,7 @@ await block('field association', 5, async () => {
 });
 
 /* "A section with no rows renders no DOM" is an acceptance criterion, and it is a DOM fact
-   about the real component rather than anything the node tier can see - dayRows.ts imports
-   paraglide and $lib, neither of which resolves under vitest.config.ts. The gallery fixture
+   about the real component rather than anything the node tier can see. The gallery fixture
    already mounts DayRecords.svelte against the real cascade, so this drives it. */
 await block('day composition', 9, async () => {
   await page.goto(`http://localhost:${port}/day.html`, { waitUntil: 'networkidle' });
@@ -2049,8 +2048,7 @@ await block('day composition', 9, async () => {
    stay two rows before either is opened, and a dose nothing attributes to says so instead
    of inventing a name. The fixture states the attribution facts directly - they are what
    the route resolves with attributeDrug and passes down; what this drives is the wording,
-   which lives in dayRows.ts and is the part a node-tier test cannot reach (dayRows.ts
-   imports paraglide and $lib). */
+   which lives in dayRows.ts. */
 await block('day dose rows name their drug', 3, async () => {
   await page.goto(`http://localhost:${port}/day.html`, { waitUntil: 'networkidle' });
   await page.waitForSelector('body[data-day-ready]', { state: 'attached' });

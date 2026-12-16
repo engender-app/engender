@@ -1,5 +1,5 @@
 /* Android reads the durable admission ledger; web remounts share elapsed time. */
-import { isNative } from '$lib/platform';
+import { isNative } from '#lib/platform.ts';
 import { readAndroidPinAccounting } from './lock-timing-bridge';
 import { createAttemptThrottle, type AttemptStore } from './throttle';
 

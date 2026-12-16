@@ -6,10 +6,10 @@ import { fixture, today } from './screen-contracts/fixture';
 import { mountScreen } from './mount-screen';
 import { mountInto } from './mount';
 import Trash from '../../src/routes/settings/trash/+page.svelte';
-import { bootState } from '$lib/stores/boot.svelte';
-import { clearToasts, toasts } from '$lib/stores/toasts.svelte';
-import { prefs } from '$lib/data/prefs/store.svelte';
-import { stillArriving } from '$lib/motion/screenArrival';
+import { bootState } from '#lib/stores/boot.svelte.ts';
+import { clearToasts, toasts } from '#lib/stores/toasts.svelte.ts';
+import { prefs } from '#lib/data/prefs/store.svelte.ts';
+import { stillArriving } from '#lib/motion/screenArrival.ts';
 
 type Mode = 'land' | 'hold' | 'fail';
 

@@ -1,7 +1,7 @@
 /* Holds a read's answer back while an Android tab arrival is under way and
    too little of it is left for the answer's reveal (screenArrival.ts says
    why). */
-import { ui } from '$lib/stores/ui.svelte';
+import { ui } from '#lib/stores/ui.svelte.ts';
 import { arrivalTooShortToReveal } from './screenArrival';
 
 /**

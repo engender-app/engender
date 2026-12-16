@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { journalTextAutocomplete } from '$lib/platform';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
   /* The voice tab reports a finished benchmark to its host. Record a
      passage and then ah, ee and oo. Retry a failed vowel on its own so a
      brief interruption never invalidates the passage or other vowels.
@@ -9,42 +9,42 @@
      recording conditions and length. Figures retain their units and imply
      no judgment about the voice. */
   import { onDestroy } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { getLocale } from '$lib/paraglide/runtime';
-  import { analysePassage, analyseVowel } from '$lib/audio/benchmark';
-  import { comfortBand, passageLanguage } from '$lib/audio/bands';
-  import type { PitchFrame } from '$lib/audio/pitch';
+  import { m } from '#lib/paraglide/messages.js';
+  import { getLocale } from '#lib/paraglide/runtime.js';
+  import { analysePassage, analyseVowel } from '#lib/audio/benchmark.ts';
+  import { comfortBand, passageLanguage } from '#lib/audio/bands.ts';
+  import type { PitchFrame } from '#lib/audio/pitch.ts';
   import {
     VOWEL_GATE,
     passageGate,
     readingFloorSeconds,
     type QualityCheck,
     type QualityReport
-  } from '$lib/audio/quality';
-  import type { Formants } from '$lib/audio/resonance';
-  import { fitFormantScale, type VowelFormants, type VowelLabel } from '$lib/audio/vowelScale';
-  import { journal, liveList } from '$lib/data/live/journal.svelte';
-  import { todayEpochDay } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { builtInPassageKey, customPassageKey, wordCountOf } from '$lib/data/voice/passages';
-  import { ANALYSIS_SAMPLE_RATE, startTake, type TakeSession } from '$lib/stores/voiceBenchmark';
-  import type { MicRefusal } from '$lib/stores/voiceRecording';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import VoiceFigures from '$lib/components/VoiceFigures.svelte';
-  import VoiceGauge from '$lib/components/VoiceGauge.svelte';
-  import VoiceTake from '$lib/components/VoiceTake.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import DiscardSheet from '$lib/components/kit/DiscardSheet.svelte';
-  import { leaveGuard } from '$lib/components/kit/leaveGuard.svelte';
-  import SaveBar from '$lib/components/SaveBar.svelte';
-  import { roleAttrs } from '$lib/components/kit/role';
-  import { wipe } from '$lib/motion/reveal';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  } from '#lib/audio/quality.ts';
+  import type { Formants } from '#lib/audio/resonance.ts';
+  import { fitFormantScale, type VowelFormants, type VowelLabel } from '#lib/audio/vowelScale.ts';
+  import { journal, liveList } from '#lib/data/live/journal.svelte.ts';
+  import { todayEpochDay } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { builtInPassageKey, customPassageKey, wordCountOf } from '#lib/data/voice/passages.ts';
+  import { ANALYSIS_SAMPLE_RATE, startTake, type TakeSession } from '#lib/stores/voiceBenchmark.ts';
+  import type { MicRefusal } from '#lib/stores/voiceRecording.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import VoiceFigures from '#lib/components/VoiceFigures.svelte';
+  import VoiceGauge from '#lib/components/VoiceGauge.svelte';
+  import VoiceTake from '#lib/components/VoiceTake.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import DiscardSheet from '#lib/components/kit/DiscardSheet.svelte';
+  import { leaveGuard } from '#lib/components/kit/leaveGuard.svelte.ts';
+  import SaveBar from '#lib/components/SaveBar.svelte';
+  import { roleAttrs } from '#lib/components/kit/role.ts';
+  import { wipe } from '#lib/motion/reveal.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   let { onSaved }: { onSaved: () => void } = $props();
 

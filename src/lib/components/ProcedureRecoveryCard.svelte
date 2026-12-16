@@ -8,18 +8,18 @@
      Only the person's archive switch collapses the card. The
      archived card retains the phase rail, consult count, date and
      day count while omitting the live number block and strip. */
-  import { m } from '$lib/paraglide/messages';
-  import { collapse } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import { collapse } from '#lib/motion/reveal.ts';
   import Icon from './Icon.svelte';
   import PhotoThumb from './PhotoThumb.svelte';
   import ProcedurePhaseRail from './ProcedurePhaseRail.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { procedurePhase, recoveryDay, type ProcedurePhase } from '$lib/data/recoveryDay';
-  import { gapTo } from '$lib/data/vocabulary/hubLabels';
-  import { costLine } from '$lib/data/vocabulary/costLabel';
-  import type { ProcedurePhoto } from '$lib/data/journal/procedures';
-  import type { Milestone, Procedure } from '$lib/data/types';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { procedurePhase, recoveryDay, type ProcedurePhase } from '#lib/data/recoveryDay.ts';
+  import { gapTo } from '#lib/data/vocabulary/hubLabels.ts';
+  import { costLine } from '#lib/data/vocabulary/costLabel.ts';
+  import type { ProcedurePhoto } from '#lib/data/journal/procedures.ts';
+  import type { Milestone, Procedure } from '#lib/data/types.ts';
 
   let {
     procedure,

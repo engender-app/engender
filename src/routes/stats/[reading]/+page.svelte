@@ -4,26 +4,26 @@
      or unsupported reading key. Derive page.params.reading because
      SvelteKit reuses this component across reading keys. */
   import { page } from '$app/state';
-  import { replaceRoute } from '$lib/navigation/smart-back';
-  import { m } from '$lib/paraglide/messages';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import { isReading, readingHref, spanFromSearch, type Reading } from '$lib/data/lookBackReadings';
-  import { historyStart, setLastLookBackSpan, type Span } from '$lib/data/lookBackSpan';
-  import { spanLabel } from '$lib/data/spanLabel';
-  import { WRAPPED_ENTRY_FLOOR } from '$lib/data/wrapped';
-  import { crossfade, disclose, resize } from '$lib/motion/reveal';
-  import { EASE_OUT_CSS, NIL_OPACITY, motionDuration } from '$lib/motion/tokens';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import SpanPresets from '$lib/components/SpanPresets.svelte';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import ReadGroup from '$lib/components/kit/ReadGroup.svelte';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import DayByDayReading from '$lib/components/readings/DayByDayReading.svelte';
-  import PlaneReading from '$lib/components/readings/PlaneReading.svelte';
-  import TagsReading from '$lib/components/readings/TagsReading.svelte';
-  import CostReading from '$lib/components/readings/CostReading.svelte';
+  import { replaceRoute } from '#lib/navigation/smart-back.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { isReading, readingHref, spanFromSearch, type Reading } from '#lib/data/lookBackReadings.ts';
+  import { historyStart, setLastLookBackSpan, type Span } from '#lib/data/lookBackSpan.ts';
+  import { spanLabel } from '#lib/data/spanLabel.ts';
+  import { WRAPPED_ENTRY_FLOOR } from '#lib/data/wrapped.ts';
+  import { crossfade, disclose, resize } from '#lib/motion/reveal.ts';
+  import { EASE_OUT_CSS, NIL_OPACITY, motionDuration } from '#lib/motion/tokens.ts';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import SpanPresets from '#lib/components/SpanPresets.svelte';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import ReadGroup from '#lib/components/kit/ReadGroup.svelte';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import DayByDayReading from '#lib/components/readings/DayByDayReading.svelte';
+  import PlaneReading from '#lib/components/readings/PlaneReading.svelte';
+  import TagsReading from '#lib/components/readings/TagsReading.svelte';
+  import CostReading from '#lib/components/readings/CostReading.svelte';
 
   const TITLE: Record<Reading, () => string> = {
     'day-by-day': () => m.stats_day_by_day(),
@@ -60,7 +60,7 @@
   function pickSpan(next: Span) {
     if (!reading) return;
     setLastLookBackSpan(next);
-    void replaceRoute(readingHref(reading, next), { noScroll: true, keepFocus: true });
+    void replaceRoute(readingHref(reading, next), { reset: false });
   }
 
   /* The dates fade into each other when the stretch changes; the first one is the screen's

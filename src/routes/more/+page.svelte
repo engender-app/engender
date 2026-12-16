@@ -8,32 +8,32 @@
      After a typing pause, j.textSearch.search searches records
      through the same registry as the main Search screen's hits
      outside entries. It runs only after the user types. */
-  import { handOverQuery } from '$lib/navigation/searchReturn';
-  import { m } from '$lib/paraglide/messages';
+  import { handOverQuery } from '#lib/navigation/searchReturn.ts';
+  import { m } from '#lib/paraglide/messages.js';
   import { navigating } from '$app/state';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { searchHitRows } from '$lib/components/searchHitRows';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import { liveQuery } from '$lib/data/live/journal.svelte';
-  import { dilationGated } from '$lib/data/taperSchedule';
-  import { cycleTrackingVisible } from '$lib/data/cycleTracking';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { useDoorActivity } from '$lib/navigation/doorActivity.svelte';
-  import { todayEpochDay } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { hubRowsMatching, hubSectionRoleIndex, hubSections } from '$lib/data/hubRows';
-  import { AREA_STATES_BEFORE_READ } from '$lib/data/areaState';
-  import { hubIconMaskImage } from '$lib/components/hubIconMasks';
-  import { readRowForward } from '$lib/data/rowForwardReads';
-  import type { RowForwardMap } from '$lib/data/rowForward';
-  import { hubGroupHeading, hubRowLine, hubRowTitle } from '$lib/data/vocabulary/hubLabels';
-  import { collapse, disclose } from '$lib/motion/reveal';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { searchHitRows } from '#lib/components/searchHitRows.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import { liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { dilationGated } from '#lib/data/taperSchedule.ts';
+  import { cycleTrackingVisible } from '#lib/data/cycleTracking.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { useDoorActivity } from '#lib/navigation/doorActivity.svelte.ts';
+  import { todayEpochDay } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { hubRowsMatching, hubSectionRoleIndex, hubSections } from '#lib/data/hubRows.ts';
+  import { AREA_STATES_BEFORE_READ } from '#lib/data/areaState.ts';
+  import { hubIconMaskImage } from '#lib/components/hubIconMasks.ts';
+  import { readRowForward } from '#lib/data/rowForwardReads.ts';
+  import type { RowForwardMap } from '#lib/data/rowForward.ts';
+  import { hubGroupHeading, hubRowLine, hubRowTitle } from '#lib/data/vocabulary/hubLabels.ts';
+  import { collapse, disclose } from '#lib/motion/reveal.ts';
 
   const doorActive = useDoorActivity();
   const today = $derived(currentDay());

@@ -10,8 +10,8 @@
      points across one pass.
 
      The strings are the fixture's own. Shipped copy is a message key. */
-  import Progress from '$lib/components/Progress.svelte';
-  import { createProgress } from '$lib/components/progress.svelte';
+  import Progress from '#lib/components/Progress.svelte';
+  import { createProgress } from '#lib/components/progress.svelte.ts';
   import { PALETTES } from '../palettes.mjs';
 
   let palette = $state('trans');

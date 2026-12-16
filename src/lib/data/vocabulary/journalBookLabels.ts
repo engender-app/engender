@@ -10,8 +10,8 @@
    A full Record over the inclusion keys: a part with no name here is a typecheck failure
    rather than a raw key printed on paper. */
 
-import { m } from '$lib/paraglide/messages';
-import type { JournalBookInclusionKey } from '$lib/data/journal/journalBook';
+import { m } from '#lib/paraglide/messages.js';
+import type { JournalBookInclusionKey } from '#lib/data/journal/journalBook.ts';
 
 const PART_NAME: Record<JournalBookInclusionKey, () => string> = {
   entries: m.journal_book_part_entries,

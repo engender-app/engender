@@ -1,6 +1,6 @@
 /* Labels for hertz and semitone ticks on pitch figures. */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 /** A frequency as this app writes one. */
 export function hzLabel(hz: number): string {

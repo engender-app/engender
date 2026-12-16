@@ -1,4 +1,4 @@
-import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '#lib/native/plugin-registry.ts';
 
 interface NativePhotosBridge {
   /* A pick hands back tokens, not bytes: the bytes come afterwards over

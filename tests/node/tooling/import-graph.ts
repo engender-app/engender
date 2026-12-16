@@ -1,6 +1,6 @@
 /* Import reading shared by the tests that follow the module graph: real
    executable imports (comments and import-shaped strings do not count),
-   with `$lib/` resolved to src/lib. */
+   with `#lib/` resolved to src/lib. */
 import { statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import ts from 'typescript';
@@ -11,7 +11,7 @@ const EXTS = ['.ts', '.svelte', '.js', '.svelte.ts', '.svelte.js'];
 
 export function resolveSpecifier(from: string, spec: string): string | null {
   let base: string;
-  if (spec.startsWith('$lib/')) base = join(ROOT, 'src/lib', spec.slice(5));
+  if (spec.startsWith('#lib/')) base = join(ROOT, 'src/lib', spec.slice(5));
   else if (spec.startsWith('.')) base = resolve(dirname(from), spec);
   else return null;
   base = base.replace(/\?.*$/, '');

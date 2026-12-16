@@ -1,11 +1,8 @@
-import { journal } from '$lib/data/live/journal.svelte';
-import { prefs, setPreferenceDurably } from '$lib/data/prefs/store.svelte';
-import { toast } from '$lib/stores/toasts.svelte';
-import { isNative } from '$lib/platform';
-import { m } from '$lib/paraglide/messages';
-/* Relative, not `$lib`: auto-export-scheduler.test.ts runs on the Node tier, where the
-   alias does not resolve, and this rule is pure enough that mocking it out would only hide
-   what the notice actually says. */
+import { journal } from '#lib/data/live/journal.svelte.ts';
+import { prefs, setPreferenceDurably } from '#lib/data/prefs/store.svelte.ts';
+import { toast } from '#lib/stores/toasts.svelte.ts';
+import { isNative } from '#lib/platform.ts';
+import { m } from '#lib/paraglide/messages.js';
 import { notificationText } from '../../unprompted/notificationText';
 import { quietHoursOf } from '../../unprompted/quietHours';
 import { nativeAutoExport, type AutoExportStatus } from './native-auto-export-bridge';

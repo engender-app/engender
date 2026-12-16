@@ -10,17 +10,17 @@
 
      Journal, Search and Starred place this list. Where a caller passes `selection`, its rows
      can be picked for the bar over the screen (EntrySelectBar). */
-  import { fmtDayBar, fmtMonthYear, fmtTime } from '$lib/data/dates';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { HOME_AREA_ROLE, roleAt } from '$lib/theme/roles';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { disclose, discloseOrFade } from '$lib/motion/reveal';
-  import { entryMarks, recentDayMonths, type EntryDayGroup } from '$lib/data/recentEntries';
-  import { entryTags } from '$lib/data/vocabulary/entryTags';
-  import { entryPresentation } from '$lib/data/vocabulary/entryPresentation';
-  import type { MarginNote } from '$lib/data/types';
-  import { noteExcerpt } from '$lib/data/searchQuery';
-  import type { Role } from '$lib/theme/roles';
+  import { fmtDayBar, fmtMonthYear, fmtTime } from '#lib/data/dates.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { HOME_AREA_ROLE, roleAt } from '#lib/theme/roles.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { disclose, discloseOrFade } from '#lib/motion/reveal.ts';
+  import { entryMarks, recentDayMonths, type EntryDayGroup } from '#lib/data/recentEntries.ts';
+  import { entryTags } from '#lib/data/vocabulary/entryTags.ts';
+  import { entryPresentation } from '#lib/data/vocabulary/entryPresentation.ts';
+  import type { MarginNote } from '#lib/data/types.ts';
+  import { noteExcerpt } from '#lib/data/searchQuery.ts';
+  import type { Role } from '#lib/theme/roles.ts';
   import MarginNotes from './MarginNotes.svelte';
   import DayCard from './kit/DayCard.svelte';
   import DayEntry from './kit/DayEntry.svelte';

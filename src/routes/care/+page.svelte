@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { parseDecimal } from '$lib/data/numbers';
-  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
-  import type { UndoableDelete } from '$lib/data/journal/undoableDelete';
-  import { journalTextAutocomplete } from '$lib/platform';
-  import { rememberSourceLane, takeSourceLane } from '$lib/navigation/sourceLane';
-  import { careEpisodeId } from '$lib/navigation/sourceRecord';
-  import { takeLegacyCareDrug } from '$lib/navigation/journalTextParams';
-  import { replaceRoute } from '$lib/navigation/smart-back';
+  import { parseDecimal } from '#lib/data/numbers.ts';
+  import { offerUndo, undoable } from '#lib/stores/deleteUndo.ts';
+  import type { UndoableDelete } from '#lib/data/journal/undoableDelete.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import { rememberSourceLane, takeSourceLane } from '#lib/navigation/sourceLane.ts';
+  import { careEpisodeId } from '#lib/navigation/sourceRecord.ts';
+  import { takeLegacyCareDrug } from '#lib/navigation/journalTextParams.ts';
+  import { replaceRoute } from '#lib/navigation/smart-back.ts';
   import { navigating, page } from '$app/state';
   /* Care is a feature surface in the More hub. Read draw timing, exposure and stock from
      their existing modules. doseDays.ts says what each running drug's days held.
@@ -15,53 +15,53 @@
      regimen's block says its last and next dose in words. Stripes distinguish drugs
      without ranking them (ADR-0012). Report dates and projections without judging
      schedules or interpreting lab values. */
-  import { m } from '$lib/paraglide/messages';
-  import { collapse, disclose, maskHeight } from '$lib/motion/reveal';
-  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration, EASE_OUT_SOFT_CSS } from '$lib/motion/tokens';
+  import { m } from '#lib/paraglide/messages.js';
+  import { collapse, disclose, maskHeight } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration, EASE_OUT_SOFT_CSS } from '#lib/motion/tokens.ts';
   import { flushSync, onDestroy } from 'svelte';
-  import { deleter } from '$lib/stores/attempt.svelte';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import ConfirmDeleteSheet from '$lib/components/kit/ConfirmDeleteSheet.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import HostedRows from '$lib/components/HostedRows.svelte';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import RegimenEditorSheet from '$lib/components/RegimenEditorSheet.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { journal, liveList, liveListIn, liveQuery } from '$lib/data/live/journal.svelte';
+  import { deleter } from '#lib/stores/attempt.svelte.ts';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import ConfirmDeleteSheet from '#lib/components/kit/ConfirmDeleteSheet.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import HostedRows from '#lib/components/HostedRows.svelte';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import RegimenEditorSheet from '#lib/components/RegimenEditorSheet.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { journal, liveList, liveListIn, liveQuery } from '#lib/data/live/journal.svelte.ts';
   import DoseDaysGrid from './DoseDaysGrid.svelte';
-  import { gapTo } from '$lib/data/vocabulary/hubLabels';
+  import { gapTo } from '#lib/data/vocabulary/hubLabels.ts';
   import {
     dateInputValueFromEpochDay,
     epochDayFromDateInputValue,
     epochDayFromDateInputValueOrToday,
     ongoingWindowRange
-  } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { readCare, CARE_DOSE_TOTAL_WINDOW_DAYS } from '$lib/data/careReads';
-  import { fmtAmountText, fmtDay, intlLocale } from '$lib/data/dates';
-  import { cycleTrackingVisible } from '$lib/data/cycleTracking';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { matchDoseRoute } from '$lib/data/doseSchedule';
-  import type { RegimenEpisode } from '$lib/data/types';
-  import { sameDrug } from '$lib/data/regimenEpisode';
-  import { ROUTE_OPTIONS, routeLabel } from '$lib/data/vocabulary/doseLabels';
-  import { stockRemainingLabel, stockRunOutLabel, stockOpenedWindowLine, stockSupplyLine } from '$lib/data/vocabulary/stockLabel';
-  import { costLine } from '$lib/data/vocabulary/costLabel';
-  import { cycleEventKindName } from '$lib/data/vocabulary/labels';
-  import CostField from '$lib/components/CostField.svelte';
-  import { blankCostDraft, costDraftFrom, costDraftOk, costFromDraft, type CostDraft } from '$lib/components/costDraft';
-  import { deviceDefaultCurrency } from '$lib/data/cost';
-  import type { StockProjectionRow } from '$lib/data/journal/stock';
-  import { CLINICIAN_SUMMARY_SECTION_KEYS } from '$lib/data/journal/clinicianSummary';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { readCare, CARE_DOSE_TOTAL_WINDOW_DAYS } from '#lib/data/careReads.ts';
+  import { fmtAmountText, fmtDay, intlLocale } from '#lib/data/dates.ts';
+  import { cycleTrackingVisible } from '#lib/data/cycleTracking.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { matchDoseRoute } from '#lib/data/doseSchedule.ts';
+  import type { RegimenEpisode } from '#lib/data/types.ts';
+  import { sameDrug } from '#lib/data/regimenEpisode.ts';
+  import { ROUTE_OPTIONS, routeLabel } from '#lib/data/vocabulary/doseLabels.ts';
+  import { stockRemainingLabel, stockRunOutLabel, stockOpenedWindowLine, stockSupplyLine } from '#lib/data/vocabulary/stockLabel.ts';
+  import { costLine } from '#lib/data/vocabulary/costLabel.ts';
+  import { cycleEventKindName } from '#lib/data/vocabulary/labels.ts';
+  import CostField from '#lib/components/CostField.svelte';
+  import { blankCostDraft, costDraftFrom, costDraftOk, costFromDraft, type CostDraft } from '#lib/components/costDraft.ts';
+  import { deviceDefaultCurrency } from '#lib/data/cost.ts';
+  import type { StockProjectionRow } from '#lib/data/journal/stock.ts';
+  import { CLINICIAN_SUMMARY_SECTION_KEYS } from '#lib/data/journal/clinicianSummary.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   /* The readings that do not belong to one regimen (labs, stock, the summary) take
      role 1; the dose days grid gives each regimen its own stripe by index. */
@@ -341,14 +341,14 @@
      read first: an in-app arrival is cleaned after this screen has mounted,
      and that replacement is what brings the name here. */
   $effect(() => {
-    const url = new URL(page.url);
+    const url = new URL(page.url.href);
     if (sourceLane !== null || careQuery.value === undefined) return;
     const legacyDrug = takeLegacyCareDrug();
     const lane = legacyDrug === null ? undefined : lanes.find((lane) => sameDrug(lane.episode.drug, legacyDrug));
     if (!lane) return;
     sourceLane = lane.episode.id;
     url.searchParams.set('episode', lane.episode.id);
-    void replaceRoute(url, { noScroll: true, keepFocus: true });
+    void replaceRoute(url, { reset: false });
   });
 
   /** A medication block's own address on this screen. The episode's id rather than its

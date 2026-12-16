@@ -13,7 +13,7 @@ import { EASE_OUT_CSS, isReducedMotion, motionDuration } from './tokens';
 
 /** The mark a leaving foot carries, so the shell can tell a foot that is
     still a screen's from one that is only finishing its fall
-    ($lib/motion/outgoingScreen). */
+    (#lib/motion/outgoingScreen). */
 export const LEAVING = 'data-savebar-leaving';
 
 /** How far the foot travels: its whole box, including the bottom padding

@@ -19,7 +19,7 @@ let sheet: Promise<unknown> | null = null;
 export async function takeWebcamPhoto(): Promise<WebcamResult> {
   answer?.(null);
   answer = null;
-  sheet ??= import('$lib/components/WebcamPhotoSheet.svelte').then(({ default: WebcamPhotoSheet }) =>
+  sheet ??= import('#lib/components/WebcamPhotoSheet.svelte').then(({ default: WebcamPhotoSheet }) =>
     mount(WebcamPhotoSheet, { target: document.querySelector('[data-app-root]') ?? document.body })
   );
   await sheet;

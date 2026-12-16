@@ -8,14 +8,14 @@
      A Care screen saves one area and nothing else, so it passes `only`: the part list goes,
      the switch says "Only some dates", and the sentence counts that one area, with or
      without the range. */
-  import { m } from '$lib/paraglide/messages';
-  import { fmtDay, intlLocale } from '$lib/data/dates';
-  import { dayRangeEndMin, dayRangeStartMax, dateInputValueFromEpochDay } from '$lib/data/epochDay';
-  import { JOURNAL_BOOK_INCLUSION_KEYS } from '$lib/data/journal/journalBook';
-  import { journalBookPartName } from '$lib/data/vocabulary/journalBookLabels';
-  import type { BookArea, PlainArea } from '$lib/data/archive/plain';
-  import { crossfade, discloseOrFade, resize } from '$lib/motion/reveal';
-  import { crossfadeDuration, isReducedMotion } from '$lib/motion/tokens';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtDay, intlLocale } from '#lib/data/dates.ts';
+  import { dayRangeEndMin, dayRangeStartMax, dateInputValueFromEpochDay } from '#lib/data/epochDay.ts';
+  import { JOURNAL_BOOK_INCLUSION_KEYS } from '#lib/data/journal/journalBook.ts';
+  import { journalBookPartName } from '#lib/data/vocabulary/journalBookLabels.ts';
+  import type { BookArea, PlainArea } from '#lib/data/archive/plain.ts';
+  import { crossfade, discloseOrFade, resize } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, isReducedMotion } from '#lib/motion/tokens.ts';
   import type { TransitionConfig } from 'svelte/transition';
   import DatePicker from './DatePicker.svelte';
   import Field from './kit/Field.svelte';

@@ -9,24 +9,24 @@
 
      Keep the measured units and omit target bands or ranked colours (ADR-0012). Link the
      current metric to its reference section. */
-  import { m } from '$lib/paraglide/messages';
-  import { fmtDay, fmtPlaces, fmtRangeEnds } from '$lib/data/dates';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtDay, fmtPlaces, fmtRangeEnds } from '#lib/data/dates.ts';
   import type { ComponentProps } from 'svelte';
-  import type { PaddedRange, SeriesPoint } from '$lib/charts/geometry';
+  import type { PaddedRange, SeriesPoint } from '#lib/charts/geometry.ts';
   import {
     ownSeries,
     type BenchmarkForSeries,
     type OwnSeriesRun,
     type SeriesBreak
-  } from '$lib/charts/ownSeries';
-  import { metricHref, OWN_SERIES_METRICS, type OwnSeriesMetricKey } from '$lib/data/voice/metrics';
-  import { metricName } from '$lib/data/voice/metricLabels';
-  import AreaChart from '$lib/components/kit/AreaChart.svelte';
-  import ChartCard from '$lib/components/kit/ChartCard.svelte';
-  import ChartEmpty from '$lib/components/kit/ChartEmpty.svelte';
-  import ChartPicker from '$lib/components/kit/ChartPicker.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import type { Role } from '$lib/theme/roles';
+  } from '#lib/charts/ownSeries.ts';
+  import { metricHref, OWN_SERIES_METRICS, type OwnSeriesMetricKey } from '#lib/data/voice/metrics.ts';
+  import { metricName } from '#lib/data/voice/metricLabels.ts';
+  import AreaChart from '#lib/components/kit/AreaChart.svelte';
+  import ChartCard from '#lib/components/kit/ChartCard.svelte';
+  import ChartEmpty from '#lib/components/kit/ChartEmpty.svelte';
+  import ChartPicker from '#lib/components/kit/ChartPicker.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import type { Role } from '#lib/theme/roles.ts';
 
   let {
     benchmarks,

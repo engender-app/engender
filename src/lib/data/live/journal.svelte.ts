@@ -9,7 +9,7 @@
    and live-reads-probe.svelte.ts cover effects with the real scheduler. */
 
 import { untrack } from 'svelte';
-import { useDoorActivity } from '$lib/navigation/doorActivity.svelte';
+import { useDoorActivity } from '#lib/navigation/doorActivity.svelte.ts';
 import { admitHiddenReads } from './hiddenReadAdmission';
 import { firstResult } from './firstResult';
 import { JOURNAL_WIDE, isJournalCommand, observeWrites, tablesReadBy, type TableName } from './writes';

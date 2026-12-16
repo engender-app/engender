@@ -13,9 +13,9 @@
    normalizePhoto like any picked photo: resized, re-encoded, thumbnail
    made, nothing of the camera's metadata kept. */
 
-import { coverCrop } from '$lib/data/photos/coverCrop';
-import { normalizePhoto } from '$lib/data/photos/normalize';
-import type { NormalizedPhoto } from '$lib/data/journal/photos';
+import { coverCrop } from '#lib/data/photos/coverCrop.ts';
+import { normalizePhoto } from '#lib/data/photos/normalize.ts';
+import type { NormalizedPhoto } from '#lib/data/journal/photos.ts';
 
 /** Width over height of the preview and of every shot it takes. */
 const PROGRESS_FRAME_ASPECT = 3 / 4;

@@ -16,7 +16,7 @@
   import { untrack } from 'svelte';
   import { Slider as MeltSlider } from 'melt/builders';
   import { displayValue, sliderScaleStops, snapToStop } from './sliderScale';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 
   let {
     min = 0,

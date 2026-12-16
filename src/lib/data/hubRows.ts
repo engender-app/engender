@@ -47,7 +47,7 @@ export interface HubRowSpec {
   /** The row's own identity: the walkthrough's handle and the key `areaGroups.ts` named its
       groups after. */
   key: string;
-  /** A name from `$lib/components/icons.ts`. No two rows share one - see
+  /** A name from `#lib/components/icons.ts`. No two rows share one - see
       `hubRows.test.ts`, which refuses a duplicate anywhere on the hub rather
       than only on adjacent rows. */
   icon: string;

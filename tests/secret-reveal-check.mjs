@@ -23,7 +23,7 @@ const typeOf = (page, field) => page.locator(field).evaluate(el => el.type);
 
 async function route(page, path) {
   await page.evaluate(async path => {
-    const { goto } = await import('/node_modules/@sveltejs/kit/src/runtime/app/navigation.js');
+    const { goto } = await import('/node_modules/@sveltejs/kit/src/runtime/app/navigation/client.js');
     await goto(path);
   }, path);
 }

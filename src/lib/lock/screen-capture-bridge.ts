@@ -7,7 +7,7 @@
    right now, not after restarting it. The Security row's switch is the
    blocker, so `allowed` is false while it is on (screenshot-block.ts). */
 
-import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '#lib/native/plugin-registry.ts';
 
 interface ScreenCaptureBridge {
   setAllowed(options: { allowed: boolean }): Promise<void>;

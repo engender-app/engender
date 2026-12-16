@@ -94,7 +94,7 @@ test('every inline script in the built document is covered by the meta CSP', () 
   expect(uncovered.map((body) => body.slice(0, 80))).toEqual([]);
 });
 
-/* The dev server has no build step to hash what it serves: its policy is svelte.config.js's
+/* The dev server has no build step to hash what it serves: its policy is kit.config.js's
    list alone, and the server writes the app's languages into the pre-paint stamp after that
    list was taken (hooks.server.ts). Without the languages in the hash, the dev server's own
    policy blocks the stamp. */
@@ -106,11 +106,11 @@ test('the configured hashes cover the pre-paint stamp as the dev server writes i
   const { bootLanguages } = await import('../../../scripts/locales.mjs');
   const served = template.replace(placeholder, () => JSON.stringify(bootLanguages()));
   // By a path the type checker does not follow: the config is plain JS with JSDoc types.
-  const configPath = '../../../svelte.config.js';
+  const configPath = '../../../kit.config.js';
   const { default: config } = await import(configPath);
-  const configured: string[] = config.kit.csp.directives['script-src'];
+  const configured: string[] = config.csp.directives['script-src'];
   for (const body of inlineScripts(served)) {
-    expect(configured).toContain(`'sha256-${createHash('sha256').update(body).digest('base64')}'`);
+    expect(configured).toContain(`sha256-${createHash('sha256').update(body).digest('base64')}`);
   }
 });
 

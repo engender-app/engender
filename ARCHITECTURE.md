@@ -467,7 +467,7 @@ Access modes, wraps and their recovery are in [data/journal-access-mode.ts](src/
 
 ### 9.2 Platform hardening
 
-- **Web.** [svelte.config.js](svelte.config.js) writes a hash-based CSP into the document itself, which is the only CSP inside the Android shell. nginx adds HSTS, cross-origin isolation, frame denial and a permissions policy ([deploy/nginx/](deploy/nginx)), and [csp.test.ts](tests/node/security/csp.test.ts) checks the built document against them. The landing site and the journal use separate origins (ADR-0019).
+- **Web.** [kit.config.js](kit.config.js) writes a hash-based CSP into the document itself, which is the only CSP inside the Android shell. nginx adds HSTS, cross-origin isolation, frame denial and a permissions policy ([deploy/nginx/](deploy/nginx)), and [csp.test.ts](tests/node/security/csp.test.ts) checks the built document against them. The landing site and the journal use separate origins (ADR-0019).
 - **Android.** The release artifact check reads the built APK's permissions, so a dependency cannot add `INTERNET` unnoticed. No cloud backup. `MainActivity` is not exported. Notifications are private and their intents immutable. Screenshots follow the Block screenshots setting. While a lock is set, a plain cover hides the journal whenever the app is left and the Recents preview stays blank; without a lock, Recents shows the journal unless screenshots are blocked.
 - **Disguise** (ADR-0101) changes how the app looks from outside: the launcher name and icon, the browser tab and the notification icon. [disguise/identity.ts](src/lib/disguise/identity.ts) is the one place that answers what the app is called right now. Inside the unlocked app nothing changes.
 

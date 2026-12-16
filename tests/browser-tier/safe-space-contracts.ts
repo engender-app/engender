@@ -1,7 +1,7 @@
 import { flushSync } from 'svelte';
 import { mountScreen, until } from './mount-screen';
 import { fixture, assertions, heldReads, today, type Result } from './screen-contracts/fixture';
-import { journal } from '$lib/data/live/journal.svelte';
+import { journal } from '#lib/data/live/journal.svelte.ts';
 import { navigating } from './screen-router.svelte';
 
 export async function safeSpaceContracts(): Promise<Result[]> {

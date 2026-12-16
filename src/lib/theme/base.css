@@ -90,7 +90,7 @@
      with --shadow-float's. */
   --shadow-float-pressed: 0 1px 5px -3px rgb(15 30 40 / 0.26), 0 1px 2px rgb(15 30 40 / 0.12);
 
-  /* --- Motion (Svelte-driven ones included - see $lib/motion/tokens.ts) --- */
+  /* --- Motion (Svelte-driven ones included - see #lib/motion/tokens.ts) --- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* --ease-out-soft slows the leading edge's start. The plain
@@ -161,7 +161,7 @@
      2's substitute is a crossfade - which needs a duration the clamp below
      cannot reach, or it is an instant cut instead. Left out of both clamp
      blocks on purpose: prefers-reduced-motion is about movement, and a
-     change of opacity does not move anything. Only $lib/motion's
+     change of opacity does not move anything. Only #lib/motion's
      JS-driven transitions can honour it, since the !important rules below
      flatten every CSS transition regardless of its token. */
   --dur-crossfade: 120ms;

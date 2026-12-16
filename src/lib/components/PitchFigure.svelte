@@ -3,18 +3,18 @@
      drawing, including the person's optional comfort bracket. The trace
      and take marks describe pitch; frame marks describe recording quality. */
   import type { Snippet } from 'svelte';
-  import type { PitchFrame } from '$lib/audio/pitch';
-  import { densityAt, type DensitySample } from '$lib/audio/density';
+  import type { PitchFrame } from '#lib/audio/pitch.ts';
+  import { densityAt, type DensitySample } from '#lib/audio/density.ts';
   import {
     axisFraction,
     plainHzTicks,
     spreadLabels,
     type PitchAxis
-  } from '$lib/audio/bands';
-  import type { Role } from '$lib/theme/roles';
-  import { roleAttrs } from '$lib/components/kit/role';
-  import { spread, wipe } from '$lib/motion/reveal';
-  import { EASE_OUT, motionDuration } from '$lib/motion/tokens';
+  } from '#lib/audio/bands.ts';
+  import type { Role } from '#lib/theme/roles.ts';
+  import { roleAttrs } from '#lib/components/kit/role.ts';
+  import { spread, wipe } from '#lib/motion/reveal.ts';
+  import { EASE_OUT, motionDuration } from '#lib/motion/tokens.ts';
   import { untrack } from 'svelte';
 
   let {

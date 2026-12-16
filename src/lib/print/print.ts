@@ -12,7 +12,7 @@
    print job's outcome is not something either platform reports back, and nothing here needs
    it. */
 
-import { isNative } from '$lib/platform';
+import { isNative } from '#lib/platform.ts';
 import { nativePrint } from './native-bridge';
 
 /** Opens the platform's print dialog for the page as it stands.

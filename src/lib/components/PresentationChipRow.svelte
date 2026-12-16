@@ -9,13 +9,13 @@
      ready chips immediately. An empty wrapper still occupies a slot in
      Journal's grid gap, so settledEmpty unmounts it after --dur-med to
      let the collapse finish first. */
-  import { m } from '$lib/paraglide/messages';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import { m } from '#lib/paraglide/messages.js';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
   import { roleAttrs } from './kit/role';
   import ReadReserve from './kit/ReadReserve.svelte';
-  import { motionDuration } from '$lib/motion/tokens';
+  import { motionDuration } from '#lib/motion/tokens.ts';
 
   let {
     value,

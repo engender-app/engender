@@ -12,9 +12,9 @@
      Region names live in button labels, pills for other regions, and the
      heading below the figure. -->
 <script lang="ts">
-  import { m } from '$lib/paraglide/messages';
-  import { regionSummary, type RegionSideReading } from '$lib/data/bodyMap';
-  import type { BodyRegion } from '$lib/data/types';
+  import { m } from '#lib/paraglide/messages.js';
+  import { regionSummary, type RegionSideReading } from '#lib/data/bodyMap.ts';
+  import type { BodyRegion } from '#lib/data/types.ts';
   import { FIGURE_BOX, SILHOUETTE_PATH } from './bodySilhouette';
   import {
     GROUND_ZONE,
@@ -26,10 +26,10 @@
     markFor,
     placeRegions
   } from './bodyRegionFigure';
-  import { bodyRegionAxisName } from '$lib/data/vocabulary/labels';
+  import { bodyRegionAxisName } from '#lib/data/vocabulary/labels.ts';
   import { rampStyle } from './mapChannels';
   import { roleAttrs } from './kit/role';
-  import type { Role } from '$lib/theme/roles';
+  import type { Role } from '#lib/theme/roles.ts';
 
   let {
     regions,

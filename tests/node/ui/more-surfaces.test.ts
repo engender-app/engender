@@ -22,9 +22,9 @@ describe('what the More hub is built from', () => {
     expect(markup).not.toMatch(/class="[^"]*\bcard\b/);
     expect(markup).not.toMatch(/class="[^"]*\blist-group\b/);
     expect(more).not.toContain('SectionTitle');
-    expect(more).toContain("from '$lib/components/kit/ListCard.svelte'");
-    expect(more).toContain("from '$lib/components/kit/ListRow.svelte'");
-    expect(more).toContain("from '$lib/components/kit/SectionHeading.svelte'");
+    expect(more).toContain("from '#lib/components/kit/ListCard.svelte'");
+    expect(more).toContain("from '#lib/components/kit/ListRow.svelte'");
+    expect(more).toContain("from '#lib/components/kit/SectionHeading.svelte'");
   });
 
   it('hides its own screen title, since the tab already says "More"', () => {
@@ -76,12 +76,12 @@ describe('what the More hub is built from', () => {
        screen's second half uses. */
     expect(more).toContain('hubRowsMatching(');
     expect(more).toContain('j.textSearch.search(');
-    expect(more).toContain("from '$lib/components/searchHitRows'");
+    expect(more).toContain("from '#lib/components/searchHitRows.ts'");
     expect(more).not.toMatch(/foldText|likePattern/);
   });
 
   it('reads its section colours from the shell rather than from the document', () => {
-    expect(more).toContain("from '$lib/theme/activeFlag.svelte'");
+    expect(more).toContain("from '#lib/theme/activeFlag.svelte.ts'");
     expect(more).not.toContain('readFlagRoles(');
   });
 
@@ -90,7 +90,7 @@ describe('what the More hub is built from', () => {
        `cycleTrackingVisible`, reads the episodes with its other reads, and hands the answer
        to the registry, which leaves the row out of the list and of search until it is true.
        Until the reads land the answer is no. */
-    expect(more).toContain("from '$lib/data/cycleTracking'");
+    expect(more).toContain("from '#lib/data/cycleTracking.ts'");
     expect(more).toContain('cycleTrackingVisible(');
     expect(more).toContain('cycleVisible: false');
     expect(more).toContain('episodesQuery.value !== undefined');
@@ -131,7 +131,7 @@ describe('what the More hub is built from', () => {
       'm.search_elsewhere_heading(',
       'm.search_placeholder('
     ]);
-    expect(more).toContain("from '$lib/data/vocabulary/hubLabels'");
+    expect(more).toContain("from '#lib/data/vocabulary/hubLabels.ts'");
   });
 });
 
@@ -262,7 +262,7 @@ describe('every row the hub carries', () => {
        place the rule lives. */
     const hosted = read('src/lib/components/HostedRows.svelte');
 
-    expect(hosted).toContain("from '$lib/data/hubRows'");
+    expect(hosted).toContain("from '#lib/data/hubRows.ts'");
     expect(hosted).toContain('rowHidden(');
     expect(hosted).toContain('rowLine(');
     expect(hosted).toContain('hubRowLine(');

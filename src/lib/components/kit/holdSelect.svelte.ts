@@ -9,7 +9,7 @@
 import { tick } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { scale, type TransitionConfig } from 'svelte/transition';
-import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
 import { startHold, type HoldPress } from './holdSelect';
 
 export interface HoldSelection {

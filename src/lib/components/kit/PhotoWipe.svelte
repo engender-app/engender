@@ -6,13 +6,13 @@
 
      Read the full photos with readPhoto. A thumbnail's 320px long edge
      undersamples this 358px phone frame even at 1x. */
-  import { m } from '$lib/paraglide/messages';
-  import type { ComparePair, CompareSide } from '$lib/data/photos/compare-state';
-  import { stepPair } from '$lib/data/photos/compare-state';
-  import { readPhoto } from '$lib/stores/photoFiles';
+  import { m } from '#lib/paraglide/messages.js';
+  import type { ComparePair, CompareSide } from '#lib/data/photos/compare-state.ts';
+  import { stepPair } from '#lib/data/photos/compare-state.ts';
+  import { readPhoto } from '#lib/stores/photoFiles.ts';
   import { fade } from 'svelte/transition';
-  import { motionDuration } from '$lib/motion/tokens';
-  import type { Role } from '$lib/theme/roles';
+  import { motionDuration } from '#lib/motion/tokens.ts';
+  import type { Role } from '#lib/theme/roles.ts';
   import Icon from '../Icon.svelte';
   import PhotoThumb from '../PhotoThumb.svelte';
   import { roleAttrs } from './role';

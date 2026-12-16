@@ -1,4 +1,4 @@
-import { isNative } from '$lib/platform';
+import { isNative } from '#lib/platform.ts';
 import type { PreferenceValues } from '../prefs/catalogue';
 import type { ArchiveSnapshot } from '../journal/archive';
 import { backupFileName } from './deliver';

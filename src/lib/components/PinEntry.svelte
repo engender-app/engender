@@ -4,19 +4,19 @@
      lives in data/device-secret.ts. AccessModeSetup uses the bare pad
      when choosing a new PIN. */
 
-  import { m } from '$lib/paraglide/messages';
-  import { isNative } from '$lib/platform';
-  import { localStorageAttempts } from '$lib/lock/attempt-store';
-  import { createPinThrottle } from '$lib/lock/pin-throttle';
-  import { pinWaitSpeech } from '$lib/lock/pin-wait-speech';
-  import { CredentialsBusyError } from '$lib/data/credential-ownership';
-  import { DeviceBindingUnavailableError } from '$lib/data/device-secret';
-  import { DecryptionFailedError } from '$lib/crypto/aesGcm';
-  import { KeystoreUnreadableError } from '$lib/crypto/keystore';
-  import { spaceShortage } from '$lib/data/spaceShortage';
-  import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
-  import { beginSessionUnlock } from '$lib/stores/lock.svelte';
-  import { announce } from '$lib/stores/announcer.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { isNative } from '#lib/platform.ts';
+  import { localStorageAttempts } from '#lib/lock/attempt-store.ts';
+  import { createPinThrottle } from '#lib/lock/pin-throttle.ts';
+  import { pinWaitSpeech } from '#lib/lock/pin-wait-speech.ts';
+  import { CredentialsBusyError } from '#lib/data/credential-ownership.ts';
+  import { DeviceBindingUnavailableError } from '#lib/data/device-secret.ts';
+  import { DecryptionFailedError } from '#lib/crypto/aesGcm.ts';
+  import { KeystoreUnreadableError } from '#lib/crypto/keystore.ts';
+  import { spaceShortage } from '#lib/data/spaceShortage.ts';
+  import { UnlockCancelledError } from '#lib/lock/unlock-attempt.ts';
+  import { beginSessionUnlock } from '#lib/stores/lock.svelte.ts';
+  import { announce } from '#lib/stores/announcer.svelte.ts';
   import type { Snippet } from 'svelte';
   import PinPad from './PinPad.svelte';
   import StatusLine from './StatusLine.svelte';

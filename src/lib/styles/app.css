@@ -188,7 +188,7 @@ body {
   padding: var(--space-3) var(--screen-inset) calc(var(--nav-clearance) - var(--space-5) + var(--space-2));
   /* Opaque, and this is mechanism rather than decoration. The column gives up the foot's
      room on the last frame of its arrival and takes it back on the first frame of its leave
-     ($lib/motion/foot), which is invisible only because the strip being clipped is already
+     (#lib/motion/foot), which is invisible only because the strip being clipped is already
      covered: through a see-through foot the same swap reads as a band of content
      disappearing in one frame. `.return-foot` says the same thing for the same reason
      ("opaque, or the rows scroll through it").

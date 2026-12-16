@@ -1,51 +1,51 @@
 <script lang="ts">
-  import { undoable } from '$lib/stores/deleteUndo';
-  import { journalTextAutocomplete } from '$lib/platform';
+  import { undoable } from '#lib/stores/deleteUndo.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
   import { navigating, page } from '$app/state';
-  import SourceRecordHandoff from '$lib/components/SourceRecordHandoff.svelte';
+  import SourceRecordHandoff from '#lib/components/SourceRecordHandoff.svelte';
   /* Electrolysis and laser sessions, on the surface kit. Two lists on the screen and a
      third inside the editor, all of them `.list-group` before this; the recency rows open
      the add-session form with their own area chosen, the session photos state something and
      go nowhere, so they stay static rows, and the sessions themselves open the editor. */
-  import { m } from '$lib/paraglide/messages';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import ProviderField from '$lib/components/ProviderField.svelte';
-  import Disclosure from '$lib/components/kit/Disclosure.svelte';
-  import { journal, liveList } from '$lib/data/live/journal.svelte';
-  import { hairRemovalAreaName, hairRemovalMethodName, severityName } from '$lib/data/vocabulary/labels';
-  import { daysSinceLastSession } from '$lib/data/hairRemovalSchedule';
-  import { HAIR_REMOVAL_AREAS, type HairRemovalAreaKey } from '$lib/data/hairRemovalAreas';
-  import { fmtDay, intlLocale } from '$lib/data/dates';
-  import { todayEpochDay, epochDayFromDateInputValueOrToday, dateInputValueFromEpochDay } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import type { HairRemovalSession, HairRemovalMethod } from '$lib/data/types';
-  import { HAIR_REMOVAL_METHODS } from '$lib/data/types';
-  import type { HairRemovalPhoto } from '$lib/data/journal/hairRemoval';
-  import type { NormalizedPhoto } from '$lib/data/journal/photos';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import DayStrip from '$lib/components/DayStrip.svelte';
-  import { stripWindow, type DayMark } from '$lib/components/dayStrip';
-  import Field from '$lib/components/kit/Field.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import PhotoSection from '$lib/components/kit/PhotoSection.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import { photoSection } from '$lib/components/kit/photoSection.svelte';
-  import { lastPhotoReference } from '$lib/components/kit/photoSection';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import AreaFinish from '$lib/components/AreaFinish.svelte';
-  import { crossfade } from '$lib/motion/reveal';
-  import CostField from '$lib/components/CostField.svelte';
-  import { blankCostDraft, costDraftFrom, costDraftOk, costFromDraft, type CostDraft } from '$lib/components/costDraft';
-  import { deviceDefaultCurrency } from '$lib/data/cost';
-  import { costLine } from '$lib/data/vocabulary/costLabel';
+  import { m } from '#lib/paraglide/messages.js';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import ProviderField from '#lib/components/ProviderField.svelte';
+  import Disclosure from '#lib/components/kit/Disclosure.svelte';
+  import { journal, liveList } from '#lib/data/live/journal.svelte.ts';
+  import { hairRemovalAreaName, hairRemovalMethodName, severityName } from '#lib/data/vocabulary/labels.ts';
+  import { daysSinceLastSession } from '#lib/data/hairRemovalSchedule.ts';
+  import { HAIR_REMOVAL_AREAS, type HairRemovalAreaKey } from '#lib/data/hairRemovalAreas.ts';
+  import { fmtDay, intlLocale } from '#lib/data/dates.ts';
+  import { todayEpochDay, epochDayFromDateInputValueOrToday, dateInputValueFromEpochDay } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import type { HairRemovalSession, HairRemovalMethod } from '#lib/data/types.ts';
+  import { HAIR_REMOVAL_METHODS } from '#lib/data/types.ts';
+  import type { HairRemovalPhoto } from '#lib/data/journal/hairRemoval.ts';
+  import type { NormalizedPhoto } from '#lib/data/journal/photos.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import DayStrip from '#lib/components/DayStrip.svelte';
+  import { stripWindow, type DayMark } from '#lib/components/dayStrip.ts';
+  import Field from '#lib/components/kit/Field.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import PhotoSection from '#lib/components/kit/PhotoSection.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import { photoSection } from '#lib/components/kit/photoSection.svelte.ts';
+  import { lastPhotoReference } from '#lib/components/kit/photoSection.ts';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import AreaFinish from '#lib/components/AreaFinish.svelte';
+  import { crossfade } from '#lib/motion/reveal.ts';
+  import CostField from '#lib/components/CostField.svelte';
+  import { blankCostDraft, costDraftFrom, costDraftOk, costFromDraft, type CostDraft } from '#lib/components/costDraft.ts';
+  import { deviceDefaultCurrency } from '#lib/data/cost.ts';
+  import { costLine } from '#lib/data/vocabulary/costLabel.ts';
 
   /* The strip's fill shares the chromatic role with the recency figures: index 0 is the
      only role guaranteed chromatic on every palette, and a logged day filled in a palette's

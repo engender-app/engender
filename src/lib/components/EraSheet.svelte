@@ -12,25 +12,25 @@
 
      Run eraConflict while editing so a collision is visible before Save. journal/eras.ts
      checks the same invariant before writing. */
-  import { journalTextAutocomplete } from '$lib/platform';
-  import { undoable } from '$lib/stores/deleteUndo';
-  import { m } from '$lib/paraglide/messages';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import FieldProblem from '$lib/components/kit/FieldProblem.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import Switch from '$lib/components/Switch.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { journal, liveQuery } from '$lib/data/live/journal.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { epochDayFromDateInputValue, dateInputValueFromEpochDay } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { eraConflict, eraRange, type EraSpan } from '$lib/data/eras';
-  import type { Era, Milestone } from '$lib/data/types';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import { undoable } from '#lib/stores/deleteUndo.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import FieldProblem from '#lib/components/kit/FieldProblem.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import Switch from '#lib/components/Switch.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import { journal, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { epochDayFromDateInputValue, dateInputValueFromEpochDay } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { eraConflict, eraRange, type EraSpan } from '#lib/data/eras.ts';
+  import type { Era, Milestone } from '#lib/data/types.ts';
   import { boundMode, nearestMilestone, pickedMilestone, type BoundMode } from './eraBound';
   import { rovingRadio } from './rovingRadio';
-  import { disclose } from '$lib/motion/reveal';
+  import { disclose } from '#lib/motion/reveal.ts';
 
   /** Every era, which a draft is checked against. */
   let { eras }: { eras: readonly Era[] } = $props();

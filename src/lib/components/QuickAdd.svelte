@@ -14,21 +14,21 @@
      preserving colour feedback and both gestures. */
   import { beforeNavigate, goto } from '$app/navigation';
   import { fade } from 'svelte/transition';
-  import { m } from '$lib/paraglide/messages';
-  import { todayEpochDay, epochDayFromDateInputValue, dateInputValueFromEpochDay } from '$lib/data/epochDay';
-  import { areaHidden } from '$lib/data/areaState';
-  import { activeEpisodesAt } from '$lib/data/regimenEpisode';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import { moodName } from '$lib/data/vocabulary/labels';
-  import type { WearKind, WearSession } from '$lib/data/types';
-  import { disclose } from '$lib/motion/reveal';
-  import { crossfadeDuration, isReducedMotion, motionDistance, motionDuration } from '$lib/motion/tokens';
-  import { MAGNIFIER_SPREAD, gazeRow, magnify } from '$lib/motion/magnifier';
-  import { ui } from '$lib/stores/ui.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { todayEpochDay, epochDayFromDateInputValue, dateInputValueFromEpochDay } from '#lib/data/epochDay.ts';
+  import { areaHidden } from '#lib/data/areaState.ts';
+  import { activeEpisodesAt } from '#lib/data/regimenEpisode.ts';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import { moodName } from '#lib/data/vocabulary/labels.ts';
+  import type { WearKind, WearSession } from '#lib/data/types.ts';
+  import { disclose } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, isReducedMotion, motionDistance, motionDuration } from '#lib/motion/tokens.ts';
+  import { MAGNIFIER_SPREAD, gazeRow, magnify } from '#lib/motion/magnifier.ts';
+  import { ui } from '#lib/stores/ui.svelte.ts';
   import Icon from './Icon.svelte';
   import MoodFace from './MoodFace.svelte';
   import { firstFocusable, lockBackground, registerOverlay } from './overlayLock';
-  import { holdFacesWhileStill } from '$lib/motion/holdWhileStill';
+  import { holdFacesWhileStill } from '#lib/motion/holdWhileStill.ts';
 
   let backdateOpen = $state(false);
   let backdate = $state('');
@@ -396,7 +396,7 @@
   }
 
   /* The mood row's magnifier. The falloff is in
-     $lib/motion/magnifier.ts with its own tests; what is here is the
+     #lib/motion/magnifier.ts with its own tests; what is here is the
      measuring, and the two decisions that need the fan in front of them.
 
      The row's rectangle is read per move rather than cached when the fan

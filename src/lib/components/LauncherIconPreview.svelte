@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { prefs } from '$lib/data/prefs/store.svelte';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
   import Mark from './Mark.svelte';
 </script>
 

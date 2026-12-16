@@ -18,7 +18,8 @@ vi.hoisted(() => {
 });
 
 const paraglide = vi.hoisted(() => ({ locale: 'pl', setLocale: vi.fn() }));
-vi.mock('$lib/paraglide/runtime', () => ({
+vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#lib/paraglide/runtime.js')>()),
   getLocale: () => paraglide.locale,
   setLocale: (locale: string) => {
     paraglide.setLocale(locale);

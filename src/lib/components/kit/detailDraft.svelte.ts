@@ -14,8 +14,8 @@
    called during component initialisation and nowhere else. */
 
 import { page } from '$app/state';
-import { liveQuery, type LiveQuery } from '$lib/data/live/journal.svelte';
-import type { Journal } from '$lib/data/journal/journal';
+import { liveQuery, type LiveQuery } from '#lib/data/live/journal.svelte.ts';
+import type { Journal } from '#lib/data/journal/journal.ts';
 import { answersFor, draftFor, fillDecision } from './detailDraft.ts';
 import { sameDraft, snapshotDraft } from './recordEditor.ts';
 import { leaveGuard, type LeaveGuard } from './leaveGuard.svelte';

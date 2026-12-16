@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
-  import { attempt, rowWriter } from '$lib/stores/attempt.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { UNDO_WINDOW_MS } from '$lib/stores/undoWindow';
-  import { journalTextAutocomplete } from '$lib/platform';
+  import { offerUndo, undoable } from '#lib/stores/deleteUndo.ts';
+  import { attempt, rowWriter } from '#lib/stores/attempt.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { UNDO_WINDOW_MS } from '#lib/stores/undoWindow.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
   /* Edit the single taper schedule inline and log sessions through
      recordEditor and RecordSheet. The week strip opens a session
      sheet for a date. Today has its own full-size section. Other
@@ -17,36 +17,36 @@
      back, and the note control beside it opens the sheet. The strip
      indicates whether a day has a session. Expected sessions stay
      out of the calendar's day-ahead marks. */
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
-  import { m } from '$lib/paraglide/messages';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import AreaFinish from '$lib/components/AreaFinish.svelte';
-  import DayStrip from '$lib/components/DayStrip.svelte';
-  import { stripWindow, type DayMark } from '$lib/components/dayStrip';
-  import Field from '$lib/components/kit/Field.svelte';
-  import FieldGroupHeading from '$lib/components/kit/FieldGroupHeading.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import { journal, liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { dateInputValueFromEpochDay, epochDayFromDateInputValueOrToday, todayEpochDay } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { dilationEligible, expectedSessionDays, sessionSlots, sessionsExpectedOn, sessionsPerDay, stageOn, stagesFromInput } from '$lib/data/taperSchedule';
-  import type { TaperSession, TaperStage } from '$lib/data/types';
-  import { crossfade, disclose, discloseSoft, resize } from '$lib/motion/reveal';
-  import { fadeOnly, motionDuration } from '$lib/motion/tokens';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import { writer } from '$lib/stores/attempt.svelte';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import AreaFinish from '#lib/components/AreaFinish.svelte';
+  import DayStrip from '#lib/components/DayStrip.svelte';
+  import { stripWindow, type DayMark } from '#lib/components/dayStrip.ts';
+  import Field from '#lib/components/kit/Field.svelte';
+  import FieldGroupHeading from '#lib/components/kit/FieldGroupHeading.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import { journal, liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { dateInputValueFromEpochDay, epochDayFromDateInputValueOrToday, todayEpochDay } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { dilationEligible, expectedSessionDays, sessionSlots, sessionsExpectedOn, sessionsPerDay, stageOn, stagesFromInput } from '#lib/data/taperSchedule.ts';
+  import type { TaperSession, TaperStage } from '#lib/data/types.ts';
+  import { crossfade, disclose, discloseSoft, resize } from '#lib/motion/reveal.ts';
+  import { fadeOnly, motionDuration } from '#lib/motion/tokens.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import { writer } from '#lib/stores/attempt.svelte.ts';
 
   /* The strip's fill is a colour carrying a value, so it takes role 0
      (roles.ts) rather than the sessions' own stripe. Index 2 is

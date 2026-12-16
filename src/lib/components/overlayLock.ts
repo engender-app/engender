@@ -80,14 +80,16 @@ export function dismissActiveOverlay(): boolean {
    through `historyBack`, whose one popstate is the screen's own.
 
    Two things here are the router's, and a unit test fails if either moves:
-   the `sveltekit:history` state key and `$app/state`'s `navigating`
-   (overlayLock.test.ts). */
+   the history index under the `sveltekit:metadata` state key and
+   `$app/state`'s `navigating` (overlayLock.test.ts). */
 /* The router's own "a navigation is in flight", read where `$app/state` exists. */
 let routerBusy = (): boolean => false;
 if (typeof window !== 'undefined') {
   void import('$app/state').then((state) => { routerBusy = () => state.navigating.to !== null; }).catch(() => {});
 }
-const ROUTER_INDEX_KEY = 'sveltekit:history';
+const ROUTER_METADATA_KEY = 'sveltekit:metadata';
+/** The router's index of the entry the page is on, from the state it writes with every entry. */
+const routerIndex = (): unknown => history.state?.[ROUTER_METADATA_KEY]?.historyIndex;
 const COVER_KEY = 'engender:overlay';
 type Cover = { id: number; pushed: boolean; closed: boolean; index?: unknown; href?: string; idle: boolean; cleanup?: ReturnType<typeof setTimeout> };
 let cover: Cover | null = null;
@@ -114,11 +116,11 @@ function runHistoryOps(): void {
     const { kind, cover: target } = historyOps.shift()!;
     if (kind === 'push') {
       if (target.closed) continue;
-      target.index = history.state?.[ROUTER_INDEX_KEY];
+      target.index = routerIndex();
       target.href = location.href;
       pushCoverState(target.id);
       target.pushed = true;
-    } else if (target.pushed && history.state?.[ROUTER_INDEX_KEY] === target.index) {
+    } else if (target.pushed && routerIndex() === target.index) {
       /* Still on the router's entry the push was made from: a screen that
          rewrote the address under the sheet (replaceState) wiped our marker
          but not the index, and the cover is ours to take off. A router move
@@ -221,7 +223,7 @@ function claimHistoryCover(): () => void {
   if (covering++ === 0) {
     /* A lingering cover is reused only while the router is still on the
        entry it was pushed from; past a navigation it is buried, so left. */
-    if (cover && cover.idle && !cover.closed && history.state?.[ROUTER_INDEX_KEY] === cover.index) {
+    if (cover && cover.idle && !cover.closed && routerIndex() === cover.index) {
       clearTimeout(cover.cleanup);
       cover.idle = false;
     } else {

@@ -1462,10 +1462,8 @@ try {
 
 /* 5c. search reaches past entries.
 
-   The registry itself is tested in the node tier; what only the real screen can show is the
-   presentation half - searchHitRows.ts imports paraglide and $lib, neither of which
-   resolves under vitest.config.ts, which is the same reason day composition is checked from
-   the browser tier rather than in a unit test.
+   The registry itself is tested in the node tier; this checks the presentation half on the
+   real screen.
 
    Both queries are the demo persona's own text and neither is entry text: a milestone's
    name, and the provider on a lab result. */

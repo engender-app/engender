@@ -10,14 +10,14 @@
      push every row under it off the screen. The chosen entry stays set while the sheet
      leaves, so its text goes down with it instead of blanking first. */
   import notices from 'virtual:licence-notices';
-  import type { NoticeEntry, NoticeSection } from '$lib/licences/notices';
-  import { m } from '$lib/paraglide/messages';
-  import { platform } from '$lib/platform';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
+  import type { NoticeEntry, NoticeSection } from '#lib/licences/notices.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { platform } from '#lib/platform.ts';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
 
   const heading: Record<NoticeSection['id'], () => string> = {
     app: () => m.licences_section_app(),

@@ -1,7 +1,8 @@
 import { preloadCode } from '$app/navigation';
 import { page } from '$app/state';
+import type { RouteId } from '$app/types';
 
-const DOORS = ['/', '/calendar', '/stats', '/more'];
+const DOORS: RouteId[] = ['/', '/calendar', '/stats', '/more'];
 const attempted = new Set<string>();
 let inFlight: Promise<void> | null = null;
 

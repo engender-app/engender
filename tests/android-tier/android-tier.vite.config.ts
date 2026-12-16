@@ -40,10 +40,9 @@ export default defineConfig({
   resolve: {
     alias: {
       ...(name === 'long-journal' ? {
-        '$lib/stores/today.svelte': join(repo, 'tests/long-journal/today-stub.ts'),
-        '$lib/stores/boot.svelte': join(repo, 'tests/browser-tier/entry-editor-boot-stub.ts')
+        '#lib/stores/today.svelte.ts': join(repo, 'tests/long-journal/today-stub.ts'),
+        '#lib/stores/boot.svelte.ts': join(repo, 'tests/browser-tier/entry-editor-boot-stub.ts')
       } : {}),
-      $lib: join(repo, 'src/lib'),
       '$app/state': join(repo, 'tests/browser-tier/screen-router.svelte.ts'),
       '$app/navigation': join(repo, 'tests/browser-tier/app-navigation-stub.ts')
     }

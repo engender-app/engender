@@ -4,9 +4,9 @@
      list uses a press wash (tier 1). An empty selection is valid, so let
      people untick every row and continue without a warning. */
 
-  import { m } from '$lib/paraglide/messages';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import type { GenderDimension } from '$lib/data/types';
+  import { m } from '#lib/paraglide/messages.js';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import type { GenderDimension } from '#lib/data/types.ts';
   import ListCard from './kit/ListCard.svelte';
   import ListRow from './kit/ListRow.svelte';
 

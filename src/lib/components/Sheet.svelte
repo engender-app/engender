@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { sheetEntranceDelay, sheetRise, scrimFade } from '$lib/motion/navigation';
-  import { isReducedMotion } from '$lib/motion/tokens';
+  import { sheetEntranceDelay, sheetRise, scrimFade } from '#lib/motion/navigation.ts';
+  import { isReducedMotion } from '#lib/motion/tokens.ts';
   import { firstFocusable, hostAppOverlay, lockBackground, registerOverlay } from './overlayLock';
   import { leaveGuardCore } from './kit/leaveGuard';
   import DiscardSheet from './kit/DiscardSheet.svelte';

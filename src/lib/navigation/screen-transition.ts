@@ -1,6 +1,6 @@
 /* Which tier-2 pattern one screen becomes another with.
 
-   The primitives themselves were built and live in $lib/motion/navigation.ts. What was
+   The primitives themselves were built and live in #lib/motion/navigation.ts. What was
    missing was the decision: nothing in the app chose between them, so every navigation was
    the same 6px slide from .screen's own entrance animation whether it crossed the four tabs,
    opened a detail, or went back.

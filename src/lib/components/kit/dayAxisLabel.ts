@@ -1,6 +1,6 @@
 /* How a re-keyed axis is written.
 
-   The rule for what axis is on offer and what it keys by is in $lib/charts/dayAxis.ts,
+   The rule for what axis is on offer and what it keys by is in #lib/charts/dayAxis.ts,
    which stays Node-tier safe and so imports no paraglide. The words are here, beside the
    components that draw them, which is the same split chartAnnotation.ts keeps from
    charts/annotations.ts.
@@ -11,11 +11,11 @@
    phrase - "day 4 since surgery" names a day, "dysphoria down by day 4" would be the causal
    claim the ticket rules out, made by a label rather than by the data. */
 
-import { m } from '$lib/paraglide/messages';
-import { fmtDay } from '$lib/data/dates';
-import type { AxisPlot } from '$lib/charts/dayAxis';
-import { CALENDAR_AXIS, anchorIdOf, type DayAxis } from '$lib/charts/dayAxis';
-import type { Grain } from '$lib/charts/grain';
+import { m } from '#lib/paraglide/messages.js';
+import { fmtDay } from '#lib/data/dates.ts';
+import type { AxisPlot } from '#lib/charts/dayAxis.ts';
+import { CALENDAR_AXIS, anchorIdOf, type DayAxis } from '#lib/charts/dayAxis.ts';
+import type { Grain } from '#lib/charts/grain.ts';
 
 /** A procedure that can anchor an axis, as the picker needs it: the
     arithmetic wants the day, an option wants the name. */

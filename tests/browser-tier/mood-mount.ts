@@ -7,13 +7,13 @@
    answer whether the ramp reads as two colours and whether the five faces still tell apart,
    which is wh changed and all it changed. */
 import { mountInto, publishFixture } from './mount.ts';
-import '$lib/theme/fonts.css';
-import '$lib/theme/base.css';
-import '$lib/theme/palettes.css';
-import '$lib/styles/app.css';
-import '$lib/styles/components.css';
-import '$lib/styles/kit.css';
-import '$lib/motion/press.css';
+import '#lib/theme/fonts.css';
+import '#lib/theme/base.css';
+import '#lib/theme/palettes.css';
+import '#lib/styles/app.css';
+import '#lib/styles/components.css';
+import '#lib/styles/kit.css';
+import '#lib/motion/press.css';
 import Gallery from './mood-gallery.svelte';
 
 publishFixture('mood', () => mountInto(Gallery, {}, document.querySelector('#mood')!));

@@ -11,9 +11,9 @@
 
      The strings are the fixture's own. Shipped copy is a message key. */
   import { onMount } from 'svelte';
-  import Tile from '$lib/components/kit/Tile.svelte';
-  import TileGrid from '$lib/components/kit/TileGrid.svelte';
-  import { flagBarRole, readFlagRoles, tileRoleAt, type Role } from '$lib/theme/roles';
+  import Tile from '#lib/components/kit/Tile.svelte';
+  import TileGrid from '#lib/components/kit/TileGrid.svelte';
+  import { flagBarRole, readFlagRoles, tileRoleAt, type Role } from '#lib/theme/roles.ts';
   import { PALETTES } from '../palettes.mjs';
 
   let palette = $state('trans');

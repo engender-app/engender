@@ -11,12 +11,12 @@
      Below the readings, On this day opens inline. The Wrapped tile is the
      route into Wrapped and is omitted when that feature is off. */
   import { untrack } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import { ui } from '$lib/stores/ui.svelte';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { surfaceOn } from '$lib/unprompted/registry';
+  import { m } from '#lib/paraglide/messages.js';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { ui } from '#lib/stores/ui.svelte.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { surfaceOn } from '#lib/unprompted/registry.ts';
   import {
     defaultSpan,
     eraBands,
@@ -28,48 +28,48 @@
     railFacts,
     setLastLookBackSpan,
     type Span
-  } from '$lib/data/lookBackSpan';
-  import { spanLabel } from '$lib/data/spanLabel';
-  import { recapDimChange } from '$lib/data/recapDisplay';
-  import type { RecapDimChange } from '$lib/data/recapDisplay';
-  import { nativeValue, signedValue } from '$lib/data/wrappedDisplay';
-  import { metricStandings } from '$lib/data/statsCharts';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { flagBarRole, roleAt, tileRoleAt } from '$lib/theme/roles';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import Figure from '$lib/components/Figure.svelte';
-  import SpanFacts from '$lib/components/SpanFacts.svelte';
-  import SpanPresets from '$lib/components/SpanPresets.svelte';
-  import SpanTimeline from '$lib/components/SpanTimeline.svelte';
-  import WrappedHomeCard from '$lib/components/WrappedHomeCard.svelte';
-  import OnThisDayHomeCard from '$lib/components/OnThisDayHomeCard.svelte';
-  import OnThisDayBlock from '$lib/components/OnThisDayBlock.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import TileGrid from '$lib/components/kit/TileGrid.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import ReadingGrid from '$lib/components/kit/ReadingGrid.svelte';
-  import ReadGroup from '$lib/components/kit/ReadGroup.svelte';
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import DayByDayReading from '$lib/components/readings/DayByDayReading.svelte';
-  import PlaneReading from '$lib/components/readings/PlaneReading.svelte';
-  import DaysReading from '$lib/components/readings/DaysReading.svelte';
-  import TagsReading from '$lib/components/readings/TagsReading.svelte';
-  import BodyMapTile from '$lib/components/readings/BodyMapTile.svelte';
-  import CompareTile from '$lib/components/readings/CompareTile.svelte';
-  import CostReading from '$lib/components/readings/CostReading.svelte';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { collapse, crossfade, disclose, resize } from '$lib/motion/reveal';
-  import { bezier, EASE_OUT_SOFT_POINTS } from '$lib/motion/blindSettle';
-  import { EASE_OUT_CSS, EASE_OUT_SOFT_CSS, NIL_OPACITY, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
-  import { WRAPPED_ENTRY_FLOOR } from '$lib/data/wrapped';
-  import { averageLabel, metricChoices, shownMetric } from '$lib/data/metricChoices';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
-  import { playAfterPaint, readRevealDuration } from '$lib/motion/screenArrival';
-  import { holdForArrival } from '$lib/motion/arrivalHold.svelte';
-  import { useDoorActivity } from '$lib/navigation/doorActivity.svelte';
+  } from '#lib/data/lookBackSpan.ts';
+  import { spanLabel } from '#lib/data/spanLabel.ts';
+  import { recapDimChange } from '#lib/data/recapDisplay.ts';
+  import type { RecapDimChange } from '#lib/data/recapDisplay.ts';
+  import { nativeValue, signedValue } from '#lib/data/wrappedDisplay.ts';
+  import { metricStandings } from '#lib/data/statsCharts.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { flagBarRole, roleAt, tileRoleAt } from '#lib/theme/roles.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import Figure from '#lib/components/Figure.svelte';
+  import SpanFacts from '#lib/components/SpanFacts.svelte';
+  import SpanPresets from '#lib/components/SpanPresets.svelte';
+  import SpanTimeline from '#lib/components/SpanTimeline.svelte';
+  import WrappedHomeCard from '#lib/components/WrappedHomeCard.svelte';
+  import OnThisDayHomeCard from '#lib/components/OnThisDayHomeCard.svelte';
+  import OnThisDayBlock from '#lib/components/OnThisDayBlock.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import TileGrid from '#lib/components/kit/TileGrid.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import ReadingGrid from '#lib/components/kit/ReadingGrid.svelte';
+  import ReadGroup from '#lib/components/kit/ReadGroup.svelte';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import DayByDayReading from '#lib/components/readings/DayByDayReading.svelte';
+  import PlaneReading from '#lib/components/readings/PlaneReading.svelte';
+  import DaysReading from '#lib/components/readings/DaysReading.svelte';
+  import TagsReading from '#lib/components/readings/TagsReading.svelte';
+  import BodyMapTile from '#lib/components/readings/BodyMapTile.svelte';
+  import CompareTile from '#lib/components/readings/CompareTile.svelte';
+  import CostReading from '#lib/components/readings/CostReading.svelte';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { collapse, crossfade, disclose, resize } from '#lib/motion/reveal.ts';
+  import { bezier, EASE_OUT_SOFT_POINTS } from '#lib/motion/blindSettle.ts';
+  import { EASE_OUT_CSS, EASE_OUT_SOFT_CSS, NIL_OPACITY, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import { WRAPPED_ENTRY_FLOOR } from '#lib/data/wrapped.ts';
+  import { averageLabel, metricChoices, shownMetric } from '#lib/data/metricChoices.ts';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
+  import { playAfterPaint, readRevealDuration } from '#lib/motion/screenArrival.ts';
+  import { holdForArrival } from '#lib/motion/arrivalHold.svelte.ts';
+  import { useDoorActivity } from '#lib/navigation/doorActivity.svelte.ts';
 
   const isDoorActive = useDoorActivity();
 

@@ -12,20 +12,20 @@
    re-encoded down. Both take as long as the minute they keep, which is why
    Android does its cut natively. */
 
-import { chooseFiles } from '$lib/data/fileDialog';
-import { checkPlayable } from '$lib/data/media/playable';
-import { m } from '$lib/paraglide/messages';
-import { isNative } from '$lib/platform';
-import { nativePhotos } from '$lib/data/photos/native-bridge';
-import { androidPickedBytes } from '$lib/data/photos/picker';
-import { reencodeVideo } from '$lib/data/videoNotes/reencode';
+import { chooseFiles } from '#lib/data/fileDialog.ts';
+import { checkPlayable } from '#lib/data/media/playable.ts';
+import { m } from '#lib/paraglide/messages.js';
+import { isNative } from '#lib/platform.ts';
+import { nativePhotos } from '#lib/data/photos/native-bridge.ts';
+import { androidPickedBytes } from '#lib/data/photos/picker.ts';
+import { reencodeVideo } from '#lib/data/videoNotes/reencode.ts';
 import {
   VIDEO_CAPTURE_BITS,
   VIDEO_MAX_DURATION_MS,
   VIDEO_SIZE_CEILING,
   reencodeRates,
   videoCaptureConstraints
-} from '$lib/data/videoNotes/limits';
+} from '#lib/data/videoNotes/limits.ts';
 import { toast } from './toasts.svelte';
 
 /** A video note in an editor: one its entry already has, or one just made

@@ -3,7 +3,7 @@
      latest reading or describe the destination. Render a link for
      navigation and a button for an action. */
   import type { Snippet } from 'svelte';
-  import { crossfade, resize } from '$lib/motion/reveal';
+  import { crossfade, resize } from '#lib/motion/reveal.ts';
   import Icon from '../Icon.svelte';
   import Check from './Check.svelte';
 
@@ -59,7 +59,7 @@
         simply there). Off by default, and a row whose
         words tick must never set it: a fading swap on a clock is a pulse. */
     fadeSwap?: boolean;
-    /** A name from $lib/components/icons.ts. */
+    /** A name from #lib/components/icons.ts. */
     icon?: string;
     maskImage?: string;
     href?: string;

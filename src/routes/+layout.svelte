@@ -1,12 +1,12 @@
 <script lang="ts">
-  import '$lib/theme/fonts.css';
-  import '$lib/theme/base.css';
-  import '$lib/theme/palettes.css';
-  import '$lib/styles/app.css';
-  import '$lib/styles/components.css';
-  import '$lib/styles/screens.css';
-  import '$lib/styles/kit.css';
-  /* $lib/motion last, after the sheets it applies over.
+  import '#lib/theme/fonts.css';
+  import '#lib/theme/base.css';
+  import '#lib/theme/palettes.css';
+  import '#lib/styles/app.css';
+  import '#lib/styles/components.css';
+  import '#lib/styles/screens.css';
+  import '#lib/styles/kit.css';
+  /* #lib/motion last, after the sheets it applies over.
      Both files are opt-in classes a screen puts on top of a component's own
      class - .press-add on the add button, .scrim-withdraw on a scrim - and
      each declares a resting value the material animates away from. At equal
@@ -14,78 +14,79 @@
      components.css would lose its own resting shadow or tint to whatever the
      shell declares, and animate between two states that were never designed
      as a pair. */
-  import '$lib/motion/press.css';
-  import '$lib/motion/materials.css';
+  import '#lib/motion/press.css';
+  import '#lib/motion/materials.css';
 
   import { navigating, page } from '$app/state';
-  import type { DoorPath } from '$lib/navigation/RetainedDoors.svelte';
+  import type { DoorPath } from '#lib/navigation/RetainedDoors.svelte';
   import { onMount, tick, untrack } from 'svelte';
-  import { whatChangedUnread } from '$lib/whatChanged/unread';
-  import { dropJournalScreens, dropRetainedDoors } from '$lib/motion/outgoingScreen';
-  import { assets } from '$app/paths';
+  import { whatChangedUnread } from '#lib/whatChanged/unread.ts';
+  import { dropJournalScreens, dropRetainedDoors } from '#lib/motion/outgoingScreen.ts';
+  import { asset } from '$app/paths';
+  import type { AssetPath } from '$app/types';
   import { afterNavigate, goto, onNavigate } from '$app/navigation';
   import { MediaQuery } from 'svelte/reactivity';
-  import { m } from '$lib/paraglide/messages';
-  import { getLocale } from '$lib/paraglide/runtime';
-  import { manifestFor } from '$lib/i18n/manifests';
-  import { todayEpochDay } from '$lib/data/epochDay';
-  import { journal, onTablesWritten } from '$lib/data/live/journal.svelte';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { documentChrome } from '$lib/data/prefs/documentChrome';
-  import { applyStatusBarAppearance } from '$lib/native/status-bar-bridge';
-  import { leaveCovers, syncLeaveCover } from '$lib/lock/leave-cover';
-  import { syncWidgetLook } from '$lib/native/widget-look';
-  import { accessModeHasSecret } from '$lib/data/journal-access-mode';
-  import { outsideDisguise, tabIdentity } from '$lib/disguise/identity';
-  import { saveBar, ui } from '$lib/stores/ui.svelte';
-  import { speech } from '$lib/stores/announcer.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { bootState, browserSession, closeJournalForLock, recoveryUnlock, startBoot, watchBrowserSession } from '$lib/stores/boot.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { getLocale } from '#lib/paraglide/runtime.js';
+  import { manifestFor } from '#lib/i18n/manifests.ts';
+  import { todayEpochDay } from '#lib/data/epochDay.ts';
+  import { journal, onTablesWritten } from '#lib/data/live/journal.svelte.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { documentChrome } from '#lib/data/prefs/documentChrome.ts';
+  import { applyStatusBarAppearance } from '#lib/native/status-bar-bridge.ts';
+  import { leaveCovers, syncLeaveCover } from '#lib/lock/leave-cover.ts';
+  import { syncWidgetLook } from '#lib/native/widget-look.ts';
+  import { accessModeHasSecret } from '#lib/data/journal-access-mode.ts';
+  import { outsideDisguise, tabIdentity } from '#lib/disguise/identity.ts';
+  import { saveBar, ui } from '#lib/stores/ui.svelte.ts';
+  import { speech } from '#lib/stores/announcer.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { bootState, browserSession, closeJournalForLock, recoveryUnlock, startBoot, watchBrowserSession } from '#lib/stores/boot.svelte.ts';
   import {
     bootGate,
     isErrorState,
     isReadyState,
     midSessionLockApplies,
     needsOnboardingAccessMode
-  } from '$lib/stores/boot-state';
-  import { registerServiceWorkerAfterBoot } from '$lib/pwa/register';
-  import { takeInstallRequest } from '$lib/pwa/installRequest';
-  import { answerSplash, splashMayLeave } from '$lib/splash';
-  import { isLocked, watchLock } from '$lib/stores/lock.svelte';
-  import { isValidAndroidLaunchRoute } from '$lib/native/launch-routes';
-  import { moodName } from '$lib/data/vocabulary/labels';
-  import { hoverHints } from '$lib/a11y/hoverHint';
-  import { trackPointerFocus } from '$lib/a11y/pointerFocus';
-  import { barlessPath, chromelessPath } from '$lib/navigation/chromeless';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { routeGate } from '$lib/navigation/routeGates';
-  import { navigateWithTransition } from '$lib/navigation/navigationTransition';
-  import { holdAndroidTab } from '$lib/navigation/androidTabMotion';
-  import { startBackgroundSchedulers } from '$lib/data/backgroundSchedulers';
-  import { markScreenArrival } from '$lib/motion/screenArrival';
-  import { settleReturnArrival } from '$lib/motion/returnArrival';
+  } from '#lib/stores/boot-state.ts';
+  import { registerServiceWorkerAfterBoot } from '#lib/pwa/register.ts';
+  import { takeInstallRequest } from '#lib/pwa/installRequest.ts';
+  import { answerSplash, splashMayLeave } from '#lib/splash.ts';
+  import { isLocked, watchLock } from '#lib/stores/lock.svelte.ts';
+  import { isValidAndroidLaunchRoute } from '#lib/native/launch-routes.ts';
+  import { moodName } from '#lib/data/vocabulary/labels.ts';
+  import { hoverHints } from '#lib/a11y/hoverHint.ts';
+  import { trackPointerFocus } from '#lib/a11y/pointerFocus.ts';
+  import { barlessPath, chromelessPath } from '#lib/navigation/chromeless.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { routeGate } from '#lib/navigation/routeGates.ts';
+  import { navigateWithTransition } from '#lib/navigation/navigationTransition.ts';
+  import { holdAndroidTab } from '#lib/navigation/androidTabMotion.ts';
+  import { startBackgroundSchedulers } from '#lib/data/backgroundSchedulers.ts';
+  import { markScreenArrival } from '#lib/motion/screenArrival.ts';
+  import { settleReturnArrival } from '#lib/motion/returnArrival.ts';
 
   /* Mark screen arrival at layout script execution time so initial cold-mount
      components rendering during boot treat their mount as part of screen
      arrival rather than as a panel change on a settled screen. */
   markScreenArrival();
-  import { depthAfter, navigationDepth, recordNavigation, replaceRoute, sameUrl } from '$lib/navigation/smart-back';
-  import { borrowsTab, litTabKey } from '$lib/navigation/active-tab';
-  import { chromeTabOrigin, noteBorrowingArrival, noteTabVisit } from '$lib/navigation/chrome-tab-origin';
-  import { restoreScroll } from '$lib/navigation/scroll-region';
-  import { arriveWithoutJournalText, withoutJournalText } from '$lib/navigation/journalTextParams';
-  import { ACTIVE_DOOR_CONTENT } from '$lib/navigation/doorActivity';
-  import { focusArrivedScreen, focusNamedTarget } from '$lib/navigation/arrivalFocus';
-  import { refreshActiveFlag } from '$lib/theme/activeFlag.svelte';
-  import AppNav from '$lib/components/AppNav.svelte';
-  import QuickAdd from '$lib/components/QuickAdd.svelte';
-  import { isNative, platform } from '$lib/platform';
-  import NativeKeyGate from '$lib/components/NativeKeyGate.svelte';
-  import BootFailureNotice from '$lib/components/BootFailureNotice.svelte';
-  import SessionUnlock from '$lib/components/SessionUnlock.svelte';
-  import JournalGate from '$lib/components/JournalGate.svelte';
-  import Toasts from '$lib/components/Toasts.svelte';
-  import { arriveInApp } from '$lib/support/lastCrash.svelte';
+  import { depthAfter, navigationDepth, recordNavigation, replaceRoute, sameUrl } from '#lib/navigation/smart-back.ts';
+  import { borrowsTab, litTabKey } from '#lib/navigation/active-tab.ts';
+  import { chromeTabOrigin, noteBorrowingArrival, noteTabVisit } from '#lib/navigation/chrome-tab-origin.ts';
+  import { restoreScroll } from '#lib/navigation/scroll-region.ts';
+  import { arriveWithoutJournalText, withoutJournalText } from '#lib/navigation/journalTextParams.ts';
+  import { ACTIVE_DOOR_CONTENT } from '#lib/navigation/doorActivity.ts';
+  import { focusArrivedScreen, focusNamedTarget } from '#lib/navigation/arrivalFocus.ts';
+  import { refreshActiveFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import AppNav from '#lib/components/AppNav.svelte';
+  import QuickAdd from '#lib/components/QuickAdd.svelte';
+  import { isNative, platform } from '#lib/platform.ts';
+  import NativeKeyGate from '#lib/components/NativeKeyGate.svelte';
+  import BootFailureNotice from '#lib/components/BootFailureNotice.svelte';
+  import SessionUnlock from '#lib/components/SessionUnlock.svelte';
+  import JournalGate from '#lib/components/JournalGate.svelte';
+  import Toasts from '#lib/components/Toasts.svelte';
+  import { arriveInApp } from '#lib/support/lastCrash.svelte.ts';
 
   let { children } = $props();
 
@@ -94,7 +95,7 @@
      is listened for from the start. */
   const installAsked = takeInstallRequest();
 
-  let RetainedDoors = $state<typeof import('$lib/navigation/RetainedDoors.svelte').default | null>(null);
+  let RetainedDoors = $state<typeof import('#lib/navigation/RetainedDoors.svelte').default | null>(null);
   let retainedFrom = $state<string | null>(null);
   let retaining = $state(false);
   let retainedSession = $state(Symbol());
@@ -106,7 +107,7 @@
   onMount(() => trackPointerFocus());
 
   if (isNative()) {
-    void import('$lib/native/plugin-registry').then(({ assertNativeRuntimePluginRegistry }) => {
+    void import('#lib/native/plugin-registry.ts').then(({ assertNativeRuntimePluginRegistry }) => {
       assertNativeRuntimePluginRegistry();
     });
   }
@@ -224,20 +225,20 @@
   $effect(() => {
     if (!locked) return;
     const clean = withoutJournalText(new URL(location.href));
-    if (clean) void replaceRoute(clean, { noScroll: true, keepFocus: true });
+    if (clean) void replaceRoute(clean, { reset: false });
   });
 
   /* Those, plus the routes that render without chrome whoever is looking at
      them - which now includes a step the app does navigate to. */
-  let restoredDeliveryReporter = $state<ReturnType<typeof import('$lib/data/archive/restored-file-delivery').restoredFileDelivery> | null>(null);
+  let restoredDeliveryReporter = $state<ReturnType<typeof import('#lib/data/archive/restored-file-delivery.ts').restoredFileDelivery> | null>(null);
   onMount(() => {
     if (!isNative()) return;
     let stopped = false;
     let removeListener: (() => Promise<void>) | undefined;
     void Promise.all([
       import('@capacitor/app'),
-      import('$lib/data/archive/native-file-delivery-bridge'),
-      import('$lib/data/archive/restored-file-delivery')
+      import('#lib/data/archive/native-file-delivery-bridge.ts'),
+      import('#lib/data/archive/restored-file-delivery.ts')
     ]).then(async ([{ App }, { nativeFileDelivery }, { restoredFileDelivery }]) => {
       if (stopped) return;
       const reporter = restoredFileDelivery(nativeFileDelivery,
@@ -284,12 +285,12 @@
      and stopped carrying an index. After the navigation rather than before,
      so a cancelled one is never counted. */
   afterNavigate((navigation) => {
-    recordNavigation(navigation.type, navigation.delta, sameUrl(navigation));
+    recordNavigation(navigation.type, navigation.type === 'popstate' ? navigation.delta : undefined, sameUrl(navigation));
     /* An address naming a medication or a search (journalTextParams.ts)
        that got past hooks.client.ts - history-back onto an entry written
        before Care carried episode ids - is replaced as it lands. */
     const clean = navigation.to && arriveWithoutJournalText(navigation.to.url);
-    if (clean) void replaceRoute(clean, { noScroll: true, keepFocus: true });
+    if (clean) void replaceRoute(clean, { reset: false });
     /* What the gear will borrow next time it opens settings chrome - noted from every
        settled navigation, not only ones into a tab, since a screen already inside settings
        can still carry the tab it borrowed forward (chrome-tab-origin.ts). */
@@ -377,7 +378,7 @@
        opened from rather than the last one lit (chrome-tab-origin.ts). */
     const to = navigation.to?.url.pathname;
     if (to && borrowsTab(to)) {
-      const entry = `${depthAfter(navigation.type, navigation.delta, sameUrl(navigation))}:${to}`;
+      const entry = `${depthAfter(navigation.type, navigation.type === 'popstate' ? navigation.delta : undefined, sameUrl(navigation))}:${to}`;
       noteBorrowingArrival(entry, navigation.type === 'popstate');
     }
     return navigateWithTransition(navigation, replacesApp);
@@ -418,11 +419,11 @@
       icon: chrome.icon
     });
     document.title = tab.title;
-    document.querySelector('link[rel="icon"]')?.setAttribute('href', `${assets}/${tab.icon}`);
-    document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', `${assets}/apple-touch-icon${outsideDisguise(prefs) ? '-notes' : ''}.png`);
+    document.querySelector('link[rel="icon"]')?.setAttribute('href', asset(tab.icon as AssetPath));
+    document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', asset(outsideDisguise(prefs) ? 'apple-touch-icon-notes.png' : 'apple-touch-icon.png'));
     /* The installed app's identity follows the disguise preference. */
     const manifest = manifestFor(chrome.manifest, getLocale());
-    document.querySelector('link[rel="manifest"]')?.setAttribute('href', `${assets}/${manifest}`);
+    document.querySelector('link[rel="manifest"]')?.setAttribute('href', asset(manifest as AssetPath));
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', getComputedStyle(document.body).backgroundColor);
@@ -510,7 +511,7 @@
   function arriveHome() {
     void offerComingBack().then((tookTheArrival) => {
       if (tookTheArrival || page.url.pathname !== '/' || !whatChangedUnread()) return;
-      void import('$lib/whatChanged/bundledNotes').then(({ announceUpdate }) => {
+      void import('#lib/whatChanged/bundledNotes.ts').then(({ announceUpdate }) => {
         if (page.url.pathname === '/') void announceUpdate(() => page.url.pathname === '/');
       });
     });
@@ -524,7 +525,7 @@
      is waiting. */
   function offerComingBack(): Promise<boolean> {
     const day = todayEpochDay();
-    return import('$lib/data/comingBackReads').then(async ({ readReturnGap, readWhatIsWaiting }) => {
+    return import('#lib/data/comingBackReads.ts').then(async ({ readReturnGap, readWhatIsWaiting }) => {
       const since = await readReturnGap(journal, day);
       if (since === null || prefs.comingBackSeenSince === since) return false;
       if (!(await readWhatIsWaiting(journal, day, since))) return false;
@@ -546,7 +547,7 @@
     if (!isReadyState(bootState) || chromeless || ui.appOpening ||
         ui.tabMoving || navigating.to || platform() !== 'android') return;
     const controller = new AbortController();
-    void import('$lib/navigation/preloadDoors').then(async ({ preloadDoors, loadRetainedDoors }) => {
+    void import('#lib/navigation/preloadDoors.ts').then(async ({ preloadDoors, loadRetainedDoors }) => {
       await preloadDoors(controller.signal);
       if (controller.signal.aborted || RetainedDoors) return;
       const module = await loadRetainedDoors();
@@ -607,17 +608,17 @@
     let cleanup: (() => void) | undefined;
     let unmounted = false;
     void Promise.all([
-      import('$lib/native/platform-sync'),
+      import('#lib/native/platform-sync.ts'),
       import('@capacitor/app'),
-      import('$lib/reminders/native-bridge'),
-      import('$lib/disguise/native-bridge'),
-      import('$lib/lock/lock-timing-bridge'),
-      import('$lib/lock/screen-capture-bridge'),
-      import('$lib/native/step-back-bridge'),
-      import('$lib/reminders/doseActions'),
-      import('$lib/reminders/doseActionToast'),
-      import('$lib/data/vocabulary/doseLabels'),
-      import('$lib/data/vocabulary/doseReminderLabel'),
+      import('#lib/reminders/native-bridge.ts'),
+      import('#lib/disguise/native-bridge.ts'),
+      import('#lib/lock/lock-timing-bridge.ts'),
+      import('#lib/lock/screen-capture-bridge.ts'),
+      import('#lib/native/step-back-bridge.ts'),
+      import('#lib/reminders/doseActions.ts'),
+      import('#lib/reminders/doseActionToast.ts'),
+      import('#lib/data/vocabulary/doseLabels.ts'),
+      import('#lib/data/vocabulary/doseReminderLabel.ts'),
     ]).then(
       ([
         { startNativePlatformSync },
@@ -637,7 +638,7 @@
           isNative,
           isReady: () => isReadyState(bootState),
           // Loaded at the first ask, after the journal opens: the photo pipeline is no part of boot.
-          takeSharedPhotos: () => import('$lib/stores/photoPicking').then((photos) => photos.takeSharedPhotos()),
+          takeSharedPhotos: () => import('#lib/stores/photoPicking.ts').then((photos) => photos.takeSharedPhotos()),
           todayEpochDay,
           prefs: {
             checkInEnabled,
@@ -715,7 +716,7 @@
        dropping its JavaScript still left the demo bar's CSS in the
        production build. Inside a branch Rollup folds away, the import
        expression goes too, and with it the chunk and its CSS. -->
-  {#await import('$lib/components/DemoBar.svelte') then { default: DemoBar }}
+  {#await import('#lib/components/DemoBar.svelte') then { default: DemoBar }}
     <DemoBar />
   {/await}
 {/if}
@@ -763,7 +764,7 @@
     <!-- The scroll region and the foot a screen may ask for, stacked. The box is what lets
          the column reserve the foot's room by layout rather than by arithmetic: the foot is
          the region's flex sibling rather than a second pinned thing inside it, so no screen
-         can end up with a control under it (and $lib/stores/saveBar.svelte for what that
+         can end up with a control under it (and #lib/stores/saveBar.svelte for what that
          cost before). It is also what puts the pair beside the rail rather than under it at
          desktop width, where `.app` itself is a row.
 
@@ -774,7 +775,7 @@
       <div class="app-main" data-app-scroll-region id="app-main" tabindex="-1" use:publishScrollGutter
         inert={browserSession.recovering} style:display={browserSession.recovering ? 'none' : undefined}>
         {#if schemaTooNew}
-          {#await import('$lib/components/SchemaTooNew.svelte') then { default: SchemaTooNew }}
+          {#await import('#lib/components/SchemaTooNew.svelte') then { default: SchemaTooNew }}
             <SchemaTooNew />
           {/await}
         {:else if bootFailed}
@@ -784,14 +785,14 @@
         {:else if needsAuthentication}
           <NativeKeyGate />
         {:else if needsDeviceRecovery}
-          {#await import('$lib/components/DeviceBoundRecovery.svelte') then { default: DeviceBoundRecovery }}
+          {#await import('#lib/components/DeviceBoundRecovery.svelte') then { default: DeviceBoundRecovery }}
             <DeviceBoundRecovery missingAccess={bootState.status === 'needs-device-recovery' && bootState.recoveryReason === 'missing-access'} />
           {/await}
         {:else if needsAccessModeAfterRecovery}
           <!-- Before the lock rather than after it: a session that has just
                been recovered has nothing for a re-entry screen to ask, since
                the secret it would ask for is the one that failed. -->
-          {#await import('$lib/components/PostRecoveryAccessMode.svelte') then { default: PostRecoveryAccessMode }}
+          {#await import('#lib/components/PostRecoveryAccessMode.svelte') then { default: PostRecoveryAccessMode }}
             <PostRecoveryAccessMode />
           {/await}
         {:else if locked}
@@ -832,7 +833,7 @@
          go at once. -->
     {#if !locked}<QuickAdd />{/if}
     {#if managersRequested && !replacesApp}
-      {#await import('$lib/components/VocabularyManagerSheets.svelte') then { default: VocabularyManagerSheets }}
+      {#await import('#lib/components/VocabularyManagerSheets.svelte') then { default: VocabularyManagerSheets }}
         <VocabularyManagerSheets />
       {/await}
     {/if}
@@ -840,7 +841,7 @@
          opening; a lock takes it away and it comes back after the unlock. Loaded on
          demand, since almost no visit asks for it. -->
     {#if ui.whatChangedOpen && isReadyState(bootState) && prefs.onboarded && !chromeless && !ui.appOpening}
-      {#await import('$lib/whatChanged/WhatChangedSheet.svelte') then { default: WhatChangedSheet }}
+      {#await import('#lib/whatChanged/WhatChangedSheet.svelte') then { default: WhatChangedSheet }}
         <WhatChangedSheet onClosed={() => (ui.whatChangedOpen = false)} />
       {/await}
     {/if}
@@ -850,7 +851,7 @@
          not onboarded is drawn at / for a moment before the gate moves it
          to setup. Loaded on demand, since almost no visit asks for it. -->
     {#if installAsked && isReadyState(bootState) && prefs.onboarded && !chromeless && !ui.appOpening}
-      {#await import('$lib/components/InstallSheet.svelte') then { default: InstallSheet }}
+      {#await import('#lib/components/InstallSheet.svelte') then { default: InstallSheet }}
         <InstallSheet />
       {/await}
     {/if}

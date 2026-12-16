@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { withEntryListReturn } from '$lib/navigation/sourceRecord';
+  import { withEntryListReturn } from '#lib/navigation/sourceRecord.ts';
   /* Search runs two bounded reads (ADR-0004). Entry results use the FTS index
      and render as day cards without counts. A filtered count could be mistaken
      for the day's total. Other results use textSearch.ts's area registry and
@@ -13,45 +13,45 @@
 
      Before typing, the most-used tag chips come from journal.stats.tagShare.
      Recent searches come from recentSearches.ts and stay on this device. */
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   import { afterNavigate, beforeNavigate } from '$app/navigation';
-  import { EMPTY_SEARCH, holdSearch, takeHandedFilters, takeHandedQuery, takeHeldSearch, type SearchSnapshot } from '$lib/navigation/searchReturn';
-  import { takeLegacyQuery } from '$lib/navigation/journalTextParams';
+  import { EMPTY_SEARCH, holdSearch, takeHandedFilters, takeHandedQuery, takeHeldSearch, type SearchSnapshot } from '#lib/navigation/searchReturn.ts';
+  import { takeLegacyQuery } from '#lib/navigation/journalTextParams.ts';
   import { page } from '$app/state';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import { dateInputValueFromEpochDay, dayRangeEndMin, dayRangeStartMax, epochDayFromDateInputValue, FIRST_EPOCH_DAY } from '$lib/data/epochDay';
-  import { fmtDateValue } from '$lib/data/dates';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import type { EntrySearchFilters } from '$lib/data/journal/entries';
-  import { entryDayGroups } from '$lib/data/recentEntries';
-  import { listRecentSearches, recordRecentSearch } from '$lib/data/recentSearches';
-  import { answerTotal, starredPhotosAsked } from '$lib/data/searchAnswer';
-  import { tagIdsMatching } from '$lib/data/searchQuery';
-  import { moodName } from '$lib/data/vocabulary/labels';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import TagPicker from '$lib/components/TagPicker.svelte';
-  import DimensionSlider from '$lib/components/DimensionSlider.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import StarredPhotoGrid from '$lib/components/StarredPhotoGrid.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import EntryDays from '$lib/components/EntryDays.svelte';
-  import EntrySelectBar from '$lib/components/EntrySelectBar.svelte';
-  import { holdSelection } from '$lib/components/kit/holdSelect.svelte';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import { dateInputValueFromEpochDay, dayRangeEndMin, dayRangeStartMax, epochDayFromDateInputValue, FIRST_EPOCH_DAY } from '#lib/data/epochDay.ts';
+  import { fmtDateValue } from '#lib/data/dates.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import type { EntrySearchFilters } from '#lib/data/journal/entries.ts';
+  import { entryDayGroups } from '#lib/data/recentEntries.ts';
+  import { listRecentSearches, recordRecentSearch } from '#lib/data/recentSearches.ts';
+  import { answerTotal, starredPhotosAsked } from '#lib/data/searchAnswer.ts';
+  import { tagIdsMatching } from '#lib/data/searchQuery.ts';
+  import { moodName } from '#lib/data/vocabulary/labels.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import TagPicker from '#lib/components/TagPicker.svelte';
+  import DimensionSlider from '#lib/components/DimensionSlider.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import StarredPhotoGrid from '#lib/components/StarredPhotoGrid.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import EntryDays from '#lib/components/EntryDays.svelte';
+  import EntrySelectBar from '#lib/components/EntrySelectBar.svelte';
+  import { holdSelection } from '#lib/components/kit/holdSelect.svelte.ts';
   import { untrack } from 'svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { searchHitRows } from '$lib/components/searchHitRows';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { searchHitRows } from '#lib/components/searchHitRows.ts';
   import { flip } from 'svelte/animate';
-  import { collapse, crossfade, disclose, resize } from '$lib/motion/reveal';
-  import { whileStaying } from '$lib/motion/whileStaying';
-  import { fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { collapse, crossfade, disclose, resize } from '#lib/motion/reveal.ts';
+  import { whileStaying } from '#lib/motion/whileStaying.ts';
+  import { fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
 
   /** One page of hits, and what the "show more" control asks for again. */
   const PAGE = 30;

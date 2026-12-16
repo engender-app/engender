@@ -1,9 +1,9 @@
 <script module lang="ts">
-  import { journal } from '$lib/data/live/journal.svelte';
-  import { parseDecimal } from '$lib/data/numbers';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { m } from '$lib/paraglide/messages';
-  import type { RegimenEpisode } from '$lib/data/types';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import { parseDecimal } from '#lib/data/numbers.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import type { RegimenEpisode } from '#lib/data/types.ts';
 
   /* Hiding is the episode's only removal (never delete). The toast carries the way back for
      anyone who tapped it by mistake. Module-level so the regimen screen's hidden list shows
@@ -27,43 +27,43 @@
      Lifted out of the regimen screen so Care can open the same sheet in place from a
      medication block rather than sending the person to the list to tap the episode a second
      time. */
-  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
-  import type { UndoableDelete } from '$lib/data/journal/undoableDelete';
-  import { journalTextAutocomplete } from '$lib/platform';
+  import { offerUndo, undoable } from '#lib/stores/deleteUndo.ts';
+  import type { UndoableDelete } from '#lib/data/journal/undoableDelete.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
   import { SvelteSet } from 'svelte/reactivity';
-  import { sameDraft, snapshotDraft } from '$lib/components/kit/recordEditor';
-  import { spanIsInverted } from '$lib/data/span';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { inferDrugClass } from '$lib/data/drugClass';
-  import { fmtAmountText, fmtDay } from '$lib/data/dates';
-  import { todayEpochDay, epochDayFromDateInputValue, epochDayFromDateInputValueOrToday, dateInputValueFromEpochDay, dayRangeEndMin } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
+  import { sameDraft, snapshotDraft } from '#lib/components/kit/recordEditor.ts';
+  import { spanIsInverted } from '#lib/data/span.ts';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { inferDrugClass } from '#lib/data/drugClass.ts';
+  import { fmtAmountText, fmtDay } from '#lib/data/dates.ts';
+  import { todayEpochDay, epochDayFromDateInputValue, epochDayFromDateInputValueOrToday, dateInputValueFromEpochDay, dayRangeEndMin } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
   import {
     episodeEndReasonLabel,
     pauseReasonLabel,
     regimenIntervalLabel,
     regimenIntervalToStore,
     ROUTE_OPTIONS
-  } from '$lib/data/vocabulary/doseLabels';
-  import { MAX_DOSES_PER_DAY, canAutoLog, isExpectedDosesPerDay } from '$lib/data/doseSchedule';
-  import { doseAutoSource } from '$lib/data/autoSource';
-  import { defaultReminderTimes, isHandMadeReminderFor, reminderTimesOf, resizeReminderTimes } from '$lib/data/doseReminders';
-  import TimePicker from '$lib/components/TimePicker.svelte';
-  import type { DosePause, DoseScheduleRecurrence, DrugClass, EpisodeEndReason, PauseReason, RegimenTemplate } from '$lib/data/types';
-  import Icon from '$lib/components/Icon.svelte';
-  import LinkedDocuments from '$lib/components/LinkedDocuments.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import DiscardSheet from '$lib/components/kit/DiscardSheet.svelte';
-  import ConfirmDeleteSheet from '$lib/components/kit/ConfirmDeleteSheet.svelte';
-  import { leaveGuard } from '$lib/components/kit/leaveGuard.svelte';
-  import Switch from '$lib/components/Switch.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import FieldGroupHeading from '$lib/components/kit/FieldGroupHeading.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import { collapse, disclose } from '$lib/motion/reveal';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  } from '#lib/data/vocabulary/doseLabels.ts';
+  import { MAX_DOSES_PER_DAY, canAutoLog, isExpectedDosesPerDay } from '#lib/data/doseSchedule.ts';
+  import { doseAutoSource } from '#lib/data/autoSource.ts';
+  import { defaultReminderTimes, isHandMadeReminderFor, reminderTimesOf, resizeReminderTimes } from '#lib/data/doseReminders.ts';
+  import TimePicker from '#lib/components/TimePicker.svelte';
+  import type { DosePause, DoseScheduleRecurrence, DrugClass, EpisodeEndReason, PauseReason, RegimenTemplate } from '#lib/data/types.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import LinkedDocuments from '#lib/components/LinkedDocuments.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import DiscardSheet from '#lib/components/kit/DiscardSheet.svelte';
+  import ConfirmDeleteSheet from '#lib/components/kit/ConfirmDeleteSheet.svelte';
+  import { leaveGuard } from '#lib/components/kit/leaveGuard.svelte.ts';
+  import Switch from '#lib/components/Switch.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import FieldGroupHeading from '#lib/components/kit/FieldGroupHeading.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import { collapse, disclose } from '#lib/motion/reveal.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   let {
     /** Offer a way on to the whole regimen screen: set where the sheet is

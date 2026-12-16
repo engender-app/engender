@@ -5,18 +5,18 @@
    bands. density.test.ts covers the calculations. */
 
 import { mount } from 'svelte';
-import '$lib/theme/fonts.css';
-import '$lib/theme/base.css';
-import '$lib/theme/palettes.css';
-import '$lib/styles/app.css';
-import '$lib/styles/kit.css';
-import '$lib/styles/components.css';
-import '$lib/styles/screens.css';
-import '$lib/motion/press.css';
-import { encodePitchTrack } from '$lib/audio/track';
-import { readFlagRoles, roleAt } from '$lib/theme/roles';
-import VoiceTake from '$lib/components/VoiceTake.svelte';
-import VoiceFigures from '$lib/components/VoiceFigures.svelte';
+import '#lib/theme/fonts.css';
+import '#lib/theme/base.css';
+import '#lib/theme/palettes.css';
+import '#lib/styles/app.css';
+import '#lib/styles/kit.css';
+import '#lib/styles/components.css';
+import '#lib/styles/screens.css';
+import '#lib/motion/press.css';
+import { encodePitchTrack } from '#lib/audio/track.ts';
+import { readFlagRoles, roleAt } from '#lib/theme/roles.ts';
+import VoiceTake from '#lib/components/VoiceTake.svelte';
+import VoiceFigures from '#lib/components/VoiceFigures.svelte';
 import { publish } from '../probe-handshake.mjs';
 import { casingOf } from './casing';
 

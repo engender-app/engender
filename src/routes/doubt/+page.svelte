@@ -6,17 +6,17 @@
      The breath renders before SQLite answers. A bounded pool read decides whether to offer
      Good moments, which stays absent until the read finds something. Each destination owns
      its full reads. */
-  import { m } from '$lib/paraglide/messages';
-  import BreathingExercise from '$lib/components/BreathingExercise.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import { SAFE_SPACE_WAYS, type SafeSpaceWayKey } from '$lib/data/safeSpaceWays';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { calmRole, roleAt } from '$lib/theme/roles';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { EUPHORIA_TAG_KEYS } from '$lib/data/vocabulary/builtinTemplates';
-  import { disclose } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import BreathingExercise from '#lib/components/BreathingExercise.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import { SAFE_SPACE_WAYS, type SafeSpaceWayKey } from '#lib/data/safeSpaceWays.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { calmRole, roleAt } from '#lib/theme/roles.ts';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { EUPHORIA_TAG_KEYS } from '#lib/data/vocabulary/builtinTemplates.ts';
+  import { disclose } from '#lib/motion/reveal.ts';
   import { navigating } from '$app/state';
 
   const evidenceQuery = liveList((j) => j.entries.counterevidencePool(EUPHORIA_TAG_KEYS, 1));

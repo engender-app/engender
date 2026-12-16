@@ -12,11 +12,11 @@
    would be wrong in half the injection sites, and the same trap waits in any language with
    agreement. */
 
-import { m } from '$lib/paraglide/messages';
-import { fmtAmountText, fmtDay } from '$lib/data/dates';
-import type { ApplicationSiteKey, InjectionSiteKey, RouteOption } from '$lib/data/doseSchedule';
-import type { DoseAttribution } from '$lib/data/regimenEpisode';
-import type { DoseEvent, DoseRoute, DoseStatus, EpisodeEndReason, InjectionVehicle, PauseReason } from '$lib/data/types';
+import { m } from '#lib/paraglide/messages.js';
+import { fmtAmountText, fmtDay } from '#lib/data/dates.ts';
+import type { ApplicationSiteKey, InjectionSiteKey, RouteOption } from '#lib/data/doseSchedule.ts';
+import type { DoseAttribution } from '#lib/data/regimenEpisode.ts';
+import type { DoseEvent, DoseRoute, DoseStatus, EpisodeEndReason, InjectionVehicle, PauseReason } from '#lib/data/types.ts';
 import type { RegimenTemplateKey } from './builtins';
 
 const INJECTION_SITE_LABELS: Record<InjectionSiteKey, () => string> = {

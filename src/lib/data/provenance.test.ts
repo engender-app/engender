@@ -3,13 +3,7 @@
    one renders as, and a reminder's auto_source read the same way. */
 
 import assert from 'node:assert/strict';
-import { test, vi } from 'vitest';
-
-// $lib has no alias on the plain node tier (vitest.config.ts) - real
-// messages, reached by the relative path everything else on this tier
-// uses, rather than a hand-written fake that could drift from the actual
-// English copy this test means to pin down.
-vi.mock('$lib/paraglide/messages', async () => await import('../paraglide/messages.js'));
+import { test } from 'vitest';
 
 import type { Milestone, Reminder } from './types.ts';
 

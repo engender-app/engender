@@ -19,13 +19,13 @@
      burden of role="listitem" on whatever a screen renders inside. */
   import type { Snippet } from 'svelte';
   import { roleAttrs } from './role';
-  import type { Role } from '$lib/theme/roles';
+  import type { Role } from '#lib/theme/roles.ts';
 
   let {
     role,
     children
   }: {
-    /** A role from $lib/theme/roles.ts, or "chrome". */
+    /** A role from #lib/theme/roles.ts, or "chrome". */
     role?: Role | 'chrome';
     children: Snippet;
   } = $props();

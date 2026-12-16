@@ -7,8 +7,8 @@
      Index keys keep rings mounted through palette and theme changes,
      so the CSS entrance runs once per mount. Settings remounts on theme
      change to replay it. */
-  import { sunRings } from '$lib/motion/flagSun';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
+  import { sunRings } from '#lib/motion/flagSun.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
 
   let rings = $derived(sunRings(activeFlag.stripes, activeFlag.dark, activeFlag.palette));
 

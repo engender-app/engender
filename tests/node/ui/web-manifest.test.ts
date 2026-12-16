@@ -221,7 +221,7 @@ describe('the disguised manifest', () => {
        app-html-chrome.test.ts. All that is left for a source read is that
        the layout takes its href from that rule rather than deciding again
        on its own. */
-    expect(read('src/routes/+layout.svelte')).toContain('`${assets}/${manifest}`');
+    expect(read('src/routes/+layout.svelte')).toContain('asset(manifest as AssetPath)');
     expect(appHtml).toContain("localStorage.getItem('PARAGLIDE_LOCALE')");
     expect(appHtml).toContain("manifest.href.replace('.webmanifest', '-' + locale + '.webmanifest')");
     expect(read('src/routes/+layout.svelte')).toContain('manifestFor(chrome.manifest, getLocale())');

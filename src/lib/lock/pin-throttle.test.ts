@@ -6,7 +6,7 @@ const native = vi.hoisted(() => ({
 }));
 vi.mock('../native/plugin-registry', () => ({ nativePluginOwners: { lockTiming: 'LockTiming' }, registerNativePlugin: () => native }));
 const platform = vi.hoisted(() => ({ isNative: vi.fn(() => true) }));
-vi.mock('$lib/platform', () => platform);
+vi.mock('#lib/platform.ts', () => platform);
 
 afterEach(() => { vi.clearAllMocks(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.resetModules(); });
 

@@ -6,7 +6,7 @@
    read the published flag, so a mount cannot race preference loading or keep stale colours
    after a Settings change. Unlocked screens use this flag regardless of launcher identity. */
 
-import { parseMotifStripes } from '$lib/motion/flagSun';
+import { parseMotifStripes } from '#lib/motion/flagSun.ts';
 import { flagField, readFlagFill, readFlagRoles, type FlagField, type Role } from './roles';
 
 export const activeFlag = $state<{

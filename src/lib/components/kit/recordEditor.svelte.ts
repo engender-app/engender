@@ -1,9 +1,9 @@
 /* Owns the open draft, its in-memory baseline and the pending save.
    Comparison and record lookup stay framework-free in recordEditor.ts. */
-import { m } from '$lib/paraglide/messages';
-import { toast } from '$lib/stores/toasts.svelte';
-import { oneAtATime } from '$lib/stores/writeOutcome';
-import { isUndoable, offerUndo } from '$lib/stores/deleteUndo';
+import { m } from '#lib/paraglide/messages.js';
+import { toast } from '#lib/stores/toasts.svelte.ts';
+import { oneAtATime } from '#lib/stores/writeOutcome.ts';
+import { isUndoable, offerUndo } from '#lib/stores/deleteUndo.ts';
 import { findDeleteTarget, nextEditor, sameDraft, snapshotDraft, trySave, type RecordEditorOptions } from './recordEditor.ts';
 
 export function recordEditor<TRecord extends { id: string }, TDraft extends { id?: string } = TRecord>(

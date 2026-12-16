@@ -7,13 +7,13 @@
    depend on the frame. The interpolated duration stays nominative in both languages, and
    the title supplies the noun. */
 
-import { m } from '$lib/paraglide/messages';
-import { fmtDay, fmtDuration } from '$lib/data/dates';
-import { calendarDuration } from '$lib/data/epochDay';
-import { hoursMinutesOf } from '$lib/data/journal/wearSessions';
-import { wearRunningCardTitle } from '$lib/data/vocabulary/wearLabels';
-import type { HubGroupKey, HubLine, HubRowKey } from '$lib/data/hubRows';
-import type { NextWhat, RunningWhat } from '$lib/data/rowForward';
+import { m } from '#lib/paraglide/messages.js';
+import { fmtDay, fmtDuration } from '#lib/data/dates.ts';
+import { calendarDuration } from '#lib/data/epochDay.ts';
+import { hoursMinutesOf } from '#lib/data/journal/wearSessions.ts';
+import { wearRunningCardTitle } from '#lib/data/vocabulary/wearLabels.ts';
+import type { HubGroupKey, HubLine, HubRowKey } from '#lib/data/hubRows.ts';
+import type { NextWhat, RunningWhat } from '#lib/data/rowForward.ts';
 
 const ROW_TITLE: Record<HubRowKey, () => string> = {
   'hair-removal': m.hair_removal,

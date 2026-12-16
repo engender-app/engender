@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { readVideoNote } from '$lib/stores/voiceFiles';
-  import { videoMimeOf } from '$lib/data/videoNotes/names';
-  import { m } from '$lib/paraglide/messages';
-  import { wipe } from '$lib/motion/reveal';
+  import { readVideoNote } from '#lib/stores/voiceFiles.ts';
+  import { videoMimeOf } from '#lib/data/videoNotes/names.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { wipe } from '#lib/motion/reveal.ts';
   import { fade } from 'svelte/transition';
-  import { motionDuration } from '$lib/motion/tokens';
-  import { toast } from '$lib/stores/toasts.svelte';
+  import { motionDuration } from '#lib/motion/tokens.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
   import Icon from './Icon.svelte';
   import MediaTransport from './MediaTransport.svelte';
 

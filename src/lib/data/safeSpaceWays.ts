@@ -10,7 +10,7 @@ export type SafeSpaceWayKey = 'resources' | 'evidence';
 
 export type SafeSpaceWay = {
   key: SafeSpaceWayKey;
-  /** A name from $lib/components/icons.ts. */
+  /** A name from #lib/components/icons.ts. */
   icon: string;
   href: string;
 };

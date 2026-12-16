@@ -7,7 +7,7 @@
      print ink. The print caller controls inclusion. Keep the mark
      still, as mark.test.ts requires. */
   import { markSvg, type MarkCrop } from './mark';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
 
   let {
     size = 48,

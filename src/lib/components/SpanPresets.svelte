@@ -4,8 +4,8 @@
      list row uses, so the rail's ends and every figure travel the way they do for those.
      A stretch that is none of the four (two ends dragged to their own days) leaves nothing
      chosen rather than naming the nearest. */
-  import { m } from '$lib/paraglide/messages';
-  import { stretchPresets, type Span, type StretchPresetKey } from '$lib/data/lookBackSpan';
+  import { m } from '#lib/paraglide/messages.js';
+  import { stretchPresets, type Span, type StretchPresetKey } from '#lib/data/lookBackSpan.ts';
   import Segmented from './Segmented.svelte';
 
   let {

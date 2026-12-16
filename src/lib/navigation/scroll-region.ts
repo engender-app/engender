@@ -2,13 +2,11 @@
    remember scroll position and rendered list extent per path here.
    Restore only on popstate, including system back and history.back().
    Open forward door, tab, link and goto navigation at the top.
-   replaceRoute with noScroll preserves the current position.
+   replaceRoute with reset: false preserves the current position.
 
    Use the navigation type for restoration. screen-transition.ts's
    isBack describes route hierarchy, which can differ from history. */
 
-/* Relative, not `$lib`: the node-tier vitest loads this module and does not
-   resolve the alias. */
 import { scrollBehavior } from '../motion/tokens';
 
 const positions = new Map<string, number>();
@@ -27,7 +25,7 @@ const batches = new Map<string, number>();
 
 const batchKey = (path: string, list: string) => `${path}#${list}`;
 
-/* SvelteKit's goto noScroll covers the window. replaceRoute reserves
+/* SvelteKit's goto reset: false covers the window. replaceRoute reserves
    the matching address for the app scroll region. The next navigation
    may claim it only if its destination matches, and later navigation
    drops the hold. Keep it as an address so Node can test it without
@@ -71,7 +69,7 @@ export function rememberScroll(path: string | null | undefined): void {
 /** Restore when the incoming shell mounts. Live-query skeletons
     may be too short for the saved scrollTop, so reapply as rows
     arrive for up to half a second. Stop when another action moves
-    the region. The caller skips this for replaceRoute with noScroll. */
+    the region. The caller skips this for replaceRoute with reset: false. */
 export function restoreScroll(to: URL, type: string): void {
   const el = region();
   if (!el || held(to, type)) return;

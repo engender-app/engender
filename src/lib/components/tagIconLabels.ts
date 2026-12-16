@@ -1,7 +1,7 @@
 /* Each tag icon's spoken name, for the icon picker. One message per icon,
    so translators see each name as its own string. A stored name that is no
    longer an icon reads as unavailable. */
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import type { TagIconName } from './tagIcons';
 
 const NAMES: Record<TagIconName, () => string> = {

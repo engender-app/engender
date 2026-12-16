@@ -55,7 +55,7 @@ try {
     });
     assert.equal(seeded.entry.length, 3);
     await page.evaluate(async () => {
-      const { goto } = await import('/node_modules/@sveltejs/kit/src/runtime/app/navigation.js');
+      const { goto } = await import('/node_modules/@sveltejs/kit/src/runtime/app/navigation/client.js');
       await goto('/media/photos');
       window.__shared = [];
       Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });

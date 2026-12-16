@@ -1,6 +1,6 @@
 /* How an annotation is written.
 
-   The selection rule is in $lib/charts/annotations.ts, which stays Node-tier safe and so
+   The selection rule is in #lib/charts/annotations.ts, which stays Node-tier safe and so
    imports no paraglide. The words are here, beside the component that draws them, which is
    the same split day.ts keeps from vocabulary/dayLabels.ts and BarRows.svelte from
    barRow.ts.
@@ -10,11 +10,11 @@
    label that read "estradiol started, dysphoria down" would be the causal claim the ticket
    rules out, written by the label rather than by the data. */
 
-import { m } from '$lib/paraglide/messages';
-import { fmtAmountText, fmtDay } from '$lib/data/dates';
-import { areaGroupName } from '$lib/data/vocabulary/areaLabels';
-import { episodeEndReasonLabel } from '$lib/data/vocabulary/doseLabels';
-import type { ChartAnnotation, ChartAnnotationKind } from '$lib/charts/annotations';
+import { m } from '#lib/paraglide/messages.js';
+import { fmtAmountText, fmtDay } from '#lib/data/dates.ts';
+import { areaGroupName } from '#lib/data/vocabulary/areaLabels.ts';
+import { episodeEndReasonLabel } from '#lib/data/vocabulary/doseLabels.ts';
+import type { ChartAnnotation, ChartAnnotationKind } from '#lib/charts/annotations.ts';
 
 /** What each kind of thing is called, for a record that carries no name of
     its own and to say which sort of thing a named one is.

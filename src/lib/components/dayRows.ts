@@ -3,22 +3,22 @@
    never write. Group photos with the first thumbnail and a count. Keep other records
    individual, including repeated doses. */
 
-import { m } from '$lib/paraglide/messages';
-import { fmtAmountText } from '$lib/data/dates';
-import { hubRow, type HubRow } from '$lib/data/hubRows';
-import { DAY_SECTION_KEYS, type DayRecords, type DaySectionKey } from '$lib/data/journal/day';
-import { hoursMinutesOf } from '$lib/data/journal/wearSessions';
-import { wearKindLabel } from '$lib/data/vocabulary/wearLabels';
-import type { Photo } from '$lib/data/types';
+import { m } from '#lib/paraglide/messages.js';
+import { fmtAmountText } from '#lib/data/dates.ts';
+import { hubRow, type HubRow } from '#lib/data/hubRows.ts';
+import { DAY_SECTION_KEYS, type DayRecords, type DaySectionKey } from '#lib/data/journal/day.ts';
+import { hoursMinutesOf } from '#lib/data/journal/wearSessions.ts';
+import { wearKindLabel } from '#lib/data/vocabulary/wearLabels.ts';
+import type { Photo } from '#lib/data/types.ts';
 import {
   cycleEventKindName,
   hairRemovalAreaName,
   hairRemovalMethodName,
   moodName,
   severityName
-} from '$lib/data/vocabulary/labels';
-import { doseRowTitle, statusLabel } from '$lib/data/vocabulary/doseLabels';
-import { vocabulary } from '$lib/data/vocabulary/vocabulary';
+} from '#lib/data/vocabulary/labels.ts';
+import { doseRowTitle, statusLabel } from '#lib/data/vocabulary/doseLabels.ts';
+import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
 import { iconOf } from './rowIcon';
 import { appointmentDayRow } from './appointmentDayRow';
 

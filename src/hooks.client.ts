@@ -1,7 +1,7 @@
-import { arriveWithoutJournalText } from '$lib/navigation/journalTextParams';
-import { hashRowId } from '$lib/navigation/scroll-region';
-import { beginStart } from '$lib/support/lastCrash.svelte';
-import { installDevClock } from '$lib/data/demo/devClock';
+import { arriveWithoutJournalText } from '#lib/navigation/journalTextParams.ts';
+import { hashRowId } from '#lib/navigation/scroll-region.ts';
+import { beginStart } from '#lib/support/lastCrash.svelte.ts';
+import { installDevClock } from '#lib/data/demo/devClock.ts';
 
 /* Runs once, before the router reads the address: an old link or bookmark naming a
    medication or a search (journalTextParams.ts) is rewritten in place, so the first history

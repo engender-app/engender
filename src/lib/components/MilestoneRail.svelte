@@ -12,19 +12,19 @@
      each one sits depends on how tall the ones around it are, and draws. On a visit the
      line draws down the part of the rail on screen and each thing opens as the line
      reaches it; after that a change moves what is already drawn rather than redrawing it. */
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   import { untrack } from 'svelte';
   import { fade } from 'svelte/transition';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { milestoneStatus } from '$lib/data/milestoneStatus';
-  import { resolveMilestoneOrigin } from '$lib/data/provenance';
-  import { railAnchors, railRiver, railScale, riverBars, type RailAnchor } from '$lib/data/milestoneRail';
-  import { fmtDay } from '$lib/data/dates';
-  import type { Era, Milestone } from '$lib/data/types';
-  import { EASE_OUT_CSS, NIL_OPACITY, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
-  import { resize } from '$lib/motion/reveal';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { eraBandRoles, roleAt } from '$lib/theme/roles';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { milestoneStatus } from '#lib/data/milestoneStatus.ts';
+  import { resolveMilestoneOrigin } from '#lib/data/provenance.ts';
+  import { railAnchors, railRiver, railScale, riverBars, type RailAnchor } from '#lib/data/milestoneRail.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import type { Era, Milestone } from '#lib/data/types.ts';
+  import { EASE_OUT_CSS, NIL_OPACITY, crossfadeDuration, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import { resize } from '#lib/motion/reveal.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { eraBandRoles, roleAt } from '#lib/theme/roles.ts';
   import { roleAttrs } from './kit/role';
   import PhotoThumb from './PhotoThumb.svelte';
 

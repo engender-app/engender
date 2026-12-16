@@ -562,6 +562,17 @@ APK and the unsigned build and fails the release if the copy would not verify.
 That covers signing only; whether F-Droid's rebuild matches ours is F-Droid's
 comparison.
 
+F-Droid's recipe builds every native binary the web build loads from source,
+because its scanner deletes `node_modules` before the build. Since Vite 8 those
+are Rolldown's `rolldown_binding` and Lightning CSS's `node` crate, each a
+srclib pinned to the version in the lockfile and built with Debian forky's
+cargo. Rolldown pins a newer Rust in its `rust-toolchain.toml` than forky
+ships, but declares no minimum and builds with forky's; `vite` is therefore
+not pinned in package.json. When a Vite update moves Rolldown or Lightning CSS,
+the recipe's srclib tags move with it, and the fdroiddata merge request has to
+land before the release tag, or F-Droid's bot copies the previous block and
+the build fails.
+
 GitHub/F-Droid in-place switching is a target, not a verified capability.
 Before claiming it works, keep:
 

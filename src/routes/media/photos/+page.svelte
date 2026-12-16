@@ -1,8 +1,8 @@
 <script lang="ts">
-  import PhotoViewer from '$lib/components/PhotoViewer.svelte';
-  import SourceRecordHandoff from '$lib/components/SourceRecordHandoff.svelte';
-  import { photoOwnerHref } from '$lib/data/photos/library';
-  import { withSourceReturn } from '$lib/navigation/sourceRecord';
+  import PhotoViewer from '#lib/components/PhotoViewer.svelte';
+  import SourceRecordHandoff from '#lib/components/SourceRecordHandoff.svelte';
+  import { photoOwnerHref } from '#lib/data/photos/library.ts';
+  import { withSourceReturn } from '#lib/navigation/sourceRecord.ts';
   /* journal.photoLibrary reads photos and video notes across all six
      tables. This screen browses them. Compare lives in Progress
      photos, where shots share a pose.
@@ -10,21 +10,21 @@
      Filter the same grid and selection through the query. narrow.ts
      moves surviving tiles. Video notes open the app player. */
   import { onMount, tick, untrack } from 'svelte';
-  import { crossfade } from '$lib/motion/reveal';
+  import { crossfade } from '#lib/motion/reveal.ts';
   import { page } from '$app/state';
-  import { replaceRoute } from '$lib/navigation/smart-back';
-  import { m } from '$lib/paraglide/messages';
-  import { writer } from '$lib/stores/attempt.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { journal, liveList } from '$lib/data/live/journal.svelte';
-  import { fmtDay, photoCaptionDate } from '$lib/data/dates';
-  import type { Journal } from '$lib/data/journal/journal';
-  import { dateInputValueFromEpochDay, epochDayFromDateInputValueOrToday, todayEpochDay } from '$lib/data/epochDay';
-  import type { NormalizedPhoto } from '$lib/data/journal/photos';
-  import { claimPendingPhotos, pickPhotos } from '$lib/stores/photoPicking';
-  import { readPhoto } from '$lib/stores/photoFiles';
-  import { deliverBlobs } from '$lib/data/archive/deliver';
-  import { whenHeld } from '$lib/stores/pendingPick';
+  import { replaceRoute } from '#lib/navigation/smart-back.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { writer } from '#lib/stores/attempt.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { journal, liveList } from '#lib/data/live/journal.svelte.ts';
+  import { fmtDay, photoCaptionDate } from '#lib/data/dates.ts';
+  import type { Journal } from '#lib/data/journal/journal.ts';
+  import { dateInputValueFromEpochDay, epochDayFromDateInputValueOrToday, todayEpochDay } from '#lib/data/epochDay.ts';
+  import type { NormalizedPhoto } from '#lib/data/journal/photos.ts';
+  import { claimPendingPhotos, pickPhotos } from '#lib/stores/photoPicking.ts';
+  import { readPhoto } from '#lib/stores/photoFiles.ts';
+  import { deliverBlobs } from '#lib/data/archive/deliver.ts';
+  import { whenHeld } from '#lib/stores/pendingPick.ts';
   import {
     chipsFor,
     deleteFromOwner,
@@ -36,27 +36,27 @@
     yearMarks,
     type LibraryPhoto,
     type PhotoChip
-  } from '$lib/data/photos/library';
-  import { photoSourceLabel } from '$lib/data/vocabulary/photoLibraryLabels';
-  import Icon from '$lib/components/Icon.svelte';
-  import PhotoChipRow from '$lib/components/PhotoChipRow.svelte';
-  import PhotoThumb from '$lib/components/PhotoThumb.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import VideoNotePlayer from '$lib/components/VideoNotePlayer.svelte';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import { measureCells, measureFollowers, pinnedOut, tileIn, travelCells, travelFollowers } from '$lib/motion/narrow';
-  import { crossfadeDuration, isReducedMotion, motionDuration, scrollBehavior } from '$lib/motion/tokens';
-  import type { CellBox } from '$lib/motion/regroup';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import HoldSelectBar from '$lib/components/HoldSelectBar.svelte';
-  import { checkIn, holdSelection } from '$lib/components/kit/holdSelect.svelte';
-  import { batchesFor, nextCount, remainingCount, shownCount } from '$lib/components/kit/batchedList';
-  import { rememberBatches, restoredBatches } from '$lib/navigation/scroll-region';
+  } from '#lib/data/photos/library.ts';
+  import { photoSourceLabel } from '#lib/data/vocabulary/photoLibraryLabels.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import PhotoChipRow from '#lib/components/PhotoChipRow.svelte';
+  import PhotoThumb from '#lib/components/PhotoThumb.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import VideoNotePlayer from '#lib/components/VideoNotePlayer.svelte';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import { measureCells, measureFollowers, pinnedOut, tileIn, travelCells, travelFollowers } from '#lib/motion/narrow.ts';
+  import { crossfadeDuration, isReducedMotion, motionDuration, scrollBehavior } from '#lib/motion/tokens.ts';
+  import type { CellBox } from '#lib/motion/regroup.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import HoldSelectBar from '#lib/components/HoldSelectBar.svelte';
+  import { checkIn, holdSelection } from '#lib/components/kit/holdSelect.svelte.ts';
+  import { batchesFor, nextCount, remainingCount, shownCount } from '#lib/components/kit/batchedList.ts';
+  import { rememberBatches, restoredBatches } from '#lib/navigation/scroll-region.ts';
 
   /* One query over six tables, already dated and ordered by the journal
      (photoLibrary.ts). Thumbnails only - PhotoThumb never decodes a full
@@ -82,10 +82,10 @@
   let ownerHref = $derived(viewing ? withSourceReturn(photoOwnerHref(viewing), page.url) : undefined);
 
   function viewPhoto(id: string | null) {
-    const url = new URL(page.url);
+    const url = new URL(page.url.href);
     if (id) url.searchParams.set('photo', id);
     else url.searchParams.delete('photo');
-    void replaceRoute(url, { noScroll: true, keepFocus: true });
+    void replaceRoute(url, { reset: false });
   }
 
   let gridEl = $state<HTMLElement>();
@@ -230,7 +230,7 @@
     held.clear();
     const before = measureCells(gridEl, 'data-photo-key');
     const followers = measureFollowers(gridEl?.closest<HTMLElement>('.screen') ?? undefined);
-    const url = new URL(page.url);
+    const url = new URL(page.url.href);
     if (next === 'everything') url.searchParams.delete(SOURCE_PARAM);
     else url.searchParams.set(SOURCE_PARAM, next);
     /* A navigation and not `replaceState`: shallow routing updates `history`
@@ -241,7 +241,7 @@
        the back-depth count what SvelteKit cannot (smart-back.ts), so a chip
        press does not leave a screen behind for back to walk into. The scroll
        and the focus stay where the finger left them. */
-    await replaceRoute(url, { noScroll: true, keepFocus: true });
+    await replaceRoute(url, { reset: false });
     await tick();
     /* The keyed grid finishes its query update after navigation resolves.
        Measure its new boxes in the next frame, before that frame paints. */

@@ -7,11 +7,11 @@
      The key contains 120 bits. An attempt delay would burden someone
      transcribing 25 characters and would leave offline guessing unaffected
      (ADR-0041). RecoveryKeyField hides input until the person reveals it. */
-  import { m } from '$lib/paraglide/messages';
-  import { submitRecoveryKeyUnlock } from '$lib/stores/boot.svelte';
-  import { RecoveryKeyMistypedError } from '$lib/crypto/recoveryKey';
-  import { RecoveryKeyAbsentError } from '$lib/data/recovery-key';
-  import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
+  import { m } from '#lib/paraglide/messages.js';
+  import { submitRecoveryKeyUnlock } from '#lib/stores/boot.svelte.ts';
+  import { RecoveryKeyMistypedError } from '#lib/crypto/recoveryKey.ts';
+  import { RecoveryKeyAbsentError } from '#lib/data/recovery-key.ts';
+  import { UnlockCancelledError } from '#lib/lock/unlock-attempt.ts';
   import GateScreen from './GateScreen.svelte';
   import RecoveryKeyField from './RecoveryKeyField.svelte';
 

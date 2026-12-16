@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('$lib/paraglide/messages', async () => await import('../../../lib/paraglide/messages.js'));
+vi.mock('#lib/paraglide/messages.js', async () => await import('../../../lib/paraglide/messages.js'));
 const { emptiedLine } = await import('./emptiedLine.ts');
 
 describe('the line Empty Trash leaves', () => {

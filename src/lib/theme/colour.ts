@@ -19,6 +19,40 @@ interface Rgb {
   b: number;
 }
 
+let probe: CanvasRenderingContext2D | null | undefined;
+
+/** A CSS colour as `#RRGGBB`, or `#RRGGBBAA` when it is not opaque. Hex forms are
+    expanded here; any other colour is resolved by a canvas, the way the browser paints it.
+    A value the browser cannot read as a colour, or any value without a browser, comes back
+    as it was.
+
+    The stylesheet ships minified by Lightning CSS, which writes every colour in its shortest
+    form: a token authored #FFFFFF reaches script as #fff, #800080 as purple,
+    rgb(15 20 26 / .45) as #0f141a73. Everything here, the mark, the widget and the native
+    leave cover read colours as #RRGGBB, so script that takes a colour out of
+    getComputedStyle passes it through cssHex first. */
+export function cssHex(value: string): string {
+  const colour = value.trim();
+  const hex = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(colour)?.[1];
+  if (hex) return `#${(hex.length <= 4 ? [...hex].map((digit) => digit + digit).join('') : hex).toUpperCase()}`;
+  if (typeof document === 'undefined') return colour;
+  probe ??= document.createElement('canvas').getContext('2d');
+  if (!probe) return colour;
+  // A canvas keeps its previous fill for a value it cannot parse: two different
+  // previous fills that both survive mean the value was not a colour.
+  const resolve = (previous: string) => {
+    probe!.fillStyle = previous;
+    probe!.fillStyle = colour;
+    return String(probe!.fillStyle);
+  };
+  const resolved = resolve('#000');
+  if (resolved !== resolve('#fff')) return colour;
+  if (resolved.startsWith('#')) return resolved.toUpperCase();
+  const [r, g, b, a = 1] = (resolved.match(/[\d.]+/g) ?? []).map(Number);
+  const byte = (n: number) => Math.round(n).toString(16).padStart(2, '0').toUpperCase();
+  return `#${byte(r)}${byte(g)}${byte(b)}${a < 1 ? byte(a * 255) : ''}`;
+}
+
 /* toRgb stays exported only for kit-roles.test.ts, which cross-checks against it. */
 export function toRgb(hex: string): Rgb {
   const raw = hex.trim().replace('#', '');

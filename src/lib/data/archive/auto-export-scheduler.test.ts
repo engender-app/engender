@@ -30,8 +30,8 @@ const {
   }
 }));
 
-vi.mock('$lib/platform', () => ({ isNative: () => true }));
-vi.mock('$lib/paraglide/messages', () => ({
+vi.mock('#lib/platform.ts', () => ({ isNative: () => true }));
+vi.mock('#lib/paraglide/messages.js', () => ({
   m: {
     exp_auto_reselect_needed: () => 'reselect',
     notif_export_failure_channel: () => 'Backups',
@@ -42,14 +42,14 @@ vi.mock('$lib/paraglide/messages', () => ({
     exp_folder_failed_toast: () => 'folder failed'
   }
 }));
-vi.mock('$lib/stores/toasts.svelte', () => ({ toast }));
-vi.mock('$lib/data/prefs/store.svelte', () => ({
+vi.mock('#lib/stores/toasts.svelte.ts', () => ({ toast }));
+vi.mock('#lib/data/prefs/store.svelte.ts', () => ({
   prefs: preferenceState,
   setPreferenceDurably: vi.fn(async (key: keyof typeof preferenceState, value: never) => {
     preferenceState[key] = value;
   })
 }));
-vi.mock('$lib/data/live/journal.svelte', () => ({
+vi.mock('#lib/data/live/journal.svelte.ts', () => ({
   journal: { archive: { snapshot, merge } }
 }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { convertFileSrc: (path: string) => `https://localhost/_capacitor_file_${path}` } }));
@@ -69,7 +69,7 @@ vi.mock('./native-auto-export', () => ({
   runNativeAutoExport
 }));
 
-import { prefs } from '$lib/data/prefs/store.svelte';
+import { prefs } from '#lib/data/prefs/store.svelte.ts';
 let startAutoExportScheduler: () => void;
 let stopAutoExportScheduler: () => Promise<void>;
 
@@ -618,7 +618,7 @@ describe('auto-export scheduler', () => {
     vi.setSystemTime(quiet);
     prefs.quietHoursEnabled = true;
     status.mockResolvedValue({ enabled: false, lastFailureAt: quiet.getTime() });
-    const { setPreferenceDurably } = await import('$lib/data/prefs/store.svelte');
+    const { setPreferenceDurably } = await import('#lib/data/prefs/store.svelte.ts');
     // The production setter logs a refused write and leaves its projection unchanged.
     vi.mocked(setPreferenceDurably).mockImplementationOnce(async () => {});
     startAutoExportScheduler();

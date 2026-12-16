@@ -7,20 +7,20 @@
      (videoNotes/limits.ts), and a list of loaded players would read every one of them to
      show frames nobody asked for. Recording and deletion stay with the entry. */
   import { page } from '$app/state';
-  import { m } from '$lib/paraglide/messages';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { photoOwnerHref } from '$lib/data/photos/library';
-  import { withSourceReturn } from '$lib/navigation/sourceRecord';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import VideoNotePlayer from '$lib/components/VideoNotePlayer.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import { m } from '#lib/paraglide/messages.js';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { photoOwnerHref } from '#lib/data/photos/library.ts';
+  import { withSourceReturn } from '#lib/navigation/sourceRecord.ts';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import VideoNotePlayer from '#lib/components/VideoNotePlayer.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   /* The library's rows rather than journal.videos': they carry the entry a note
      belongs to, which the sheet links to. Newest first, as Recordings lists. */

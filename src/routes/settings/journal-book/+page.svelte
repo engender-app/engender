@@ -4,9 +4,9 @@
      come from local files. Building a book writes nothing to the
      journal. */
   import { flushSync } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import { liveQuery } from '$lib/data/live/journal.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import { liveQuery } from '#lib/data/live/journal.svelte.ts';
   import {
     customInclusiveRange,
     dateInputValueFromEpochDay,
@@ -15,35 +15,35 @@
     epochDayFromDateInputValue,
     ongoingWindowRange,
     todayEpochDay
-  } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { fmtDay, fmtTime } from '$lib/data/dates';
-  import { moodName, severityName } from '$lib/data/vocabulary/labels';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { journalBookPartName } from '$lib/data/vocabulary/journalBookLabels';
-  import { printCurrentPage } from '$lib/print/print';
+  } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { fmtDay, fmtTime } from '#lib/data/dates.ts';
+  import { moodName, severityName } from '#lib/data/vocabulary/labels.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { journalBookPartName } from '#lib/data/vocabulary/journalBookLabels.ts';
+  import { printCurrentPage } from '#lib/print/print.ts';
   import {
     JOURNAL_BOOK_DEFAULT_INCLUSION,
     JOURNAL_BOOK_INCLUSION_KEYS,
     journalBookCounts,
     type JournalBookInclusion,
     type JournalBookInclusionKey
-  } from '$lib/data/journal/journalBook';
-  import type { WrappedCardContent } from '$lib/data/wrappedCard';
-  import Icon from '$lib/components/Icon.svelte';
-  import PrintLetterhead from '$lib/components/PrintLetterhead.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import JournalBookPhoto from '$lib/components/JournalBookPhoto.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import SaveBar from '$lib/components/SaveBar.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import Switch from '$lib/components/Switch.svelte';
-  import WrappedCard from '$lib/components/WrappedCard.svelte';
-  import { crossfade, disclose, resize } from '$lib/motion/reveal';
-  import { fadeOnly, motionDuration } from '$lib/motion/tokens';
+  } from '#lib/data/journal/journalBook.ts';
+  import type { WrappedCardContent } from '#lib/data/wrappedCard.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import PrintLetterhead from '#lib/components/PrintLetterhead.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import JournalBookPhoto from '#lib/components/JournalBookPhoto.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import SaveBar from '#lib/components/SaveBar.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import Switch from '#lib/components/Switch.svelte';
+  import WrappedCard from '#lib/components/WrappedCard.svelte';
+  import { crossfade, disclose, resize } from '#lib/motion/reveal.ts';
+  import { fadeOnly, motionDuration } from '#lib/motion/tokens.ts';
 
   const today = $derived(currentDay());
   const todayInput = $derived(dateInputValueFromEpochDay(today));

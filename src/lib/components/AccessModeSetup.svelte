@@ -3,10 +3,10 @@
      it in its own heading rather than leaving a question over a screen that
      has already answered it. Reads the platform itself, because device-bound
      is the one whose name differs. */
-  import { m as messages } from '$lib/paraglide/messages';
-  import { isNative } from '$lib/platform';
-  import { PIN_LENGTH as PIN_DIGITS } from '$lib/crypto/params';
-  import type { AccessModeSetupResult } from '$lib/stores/boot.svelte';
+  import { m as messages } from '#lib/paraglide/messages.js';
+  import { isNative } from '#lib/platform.ts';
+  import { PIN_LENGTH as PIN_DIGITS } from '#lib/crypto/params.ts';
+  import type { AccessModeSetupResult } from '#lib/stores/boot.svelte.ts';
   import type { AccessSetupMode } from './accessModeSetup.ts';
 
   export type { AccessSetupMode };
@@ -50,12 +50,12 @@
      is lost. */
 
   import { onMount } from 'svelte';
-  import { focusNamedTarget } from '$lib/navigation/arrivalFocus';
-  import { m } from '$lib/paraglide/messages';
-  import { PIN_LENGTH } from '$lib/crypto/params';
-  import { prfAvailable } from '$lib/data/webauthn-prf';
-  import { fieldPart } from '$lib/motion/navigation';
-  import { MIN_PASSPHRASE_LENGTH } from '$lib/data/journal-passphrase';
+  import { focusNamedTarget } from '#lib/navigation/arrivalFocus.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { PIN_LENGTH } from '#lib/crypto/params.ts';
+  import { prfAvailable } from '#lib/data/webauthn-prf.ts';
+  import { fieldPart } from '#lib/motion/navigation.ts';
+  import { MIN_PASSPHRASE_LENGTH } from '#lib/data/journal-passphrase.ts';
   import {
     backToDetail,
     backToList,

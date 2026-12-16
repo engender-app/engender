@@ -20,19 +20,19 @@
      camera, since on the web the OS camera is a file picker. */
   import { untrack } from 'svelte';
   import { fade } from 'svelte/transition';
-  import { m } from '$lib/paraglide/messages';
-  import { motionDuration } from '$lib/motion/tokens';
-  import { crossfade } from '$lib/motion/reveal';
-  import { readPhoto } from '$lib/stores/photoFiles';
-  import { capturePhoto, pickPhotos } from '$lib/stores/photoPicking';
+  import { m } from '#lib/paraglide/messages.js';
+  import { motionDuration } from '#lib/motion/tokens.ts';
+  import { crossfade } from '#lib/motion/reveal.ts';
+  import { readPhoto } from '#lib/stores/photoFiles.ts';
+  import { capturePhoto, pickPhotos } from '#lib/stores/photoPicking.ts';
   import {
     captureFrame,
     captureFrameJpeg,
     openCameraStream,
     stopCameraStream,
     type CameraFacing
-  } from '$lib/stores/progressCamera';
-  import type { NormalizedPhoto } from '$lib/data/journal/photos';
+  } from '#lib/stores/progressCamera.ts';
+  import type { NormalizedPhoto } from '#lib/data/journal/photos.ts';
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
 

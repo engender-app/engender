@@ -74,7 +74,7 @@ test('no helper module reaches a charting library', () => {
 test('the rule catches a helper that imports out of a module holding a library', () => {
   const chains = reach(
     new Map([
-      ['src/routes/+layout.svelte', `<script>import { rows } from '$lib/components/kit/barRow';</script>`],
+      ['src/routes/+layout.svelte', `<script>import { rows } from '#lib/components/kit/barRow.ts';</script>`],
       ['src/lib/components/kit/barRow.ts', `import { share } from '../../charts/geometry';\nexport const rows = share;`],
       ['src/lib/charts/geometry.ts', `import { area } from 'd3-shape';\nexport const share = area;`]
     ])

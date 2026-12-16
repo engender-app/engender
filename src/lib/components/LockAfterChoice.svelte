@@ -8,8 +8,8 @@
      checkbox's box - the wrong shape for one of four, the same call the metric picker on
      the Settings index makes. Every row carries its check and only the chosen one shows it,
      so a pick fades the mark across rather than painting it in one frame. */
-  import { LOCK_AFTER_CHOICES, type LockAfter } from '$lib/data/prefs/catalogue';
-  import { lockAfterLabel } from '$lib/lock/lock-after-words';
+  import { LOCK_AFTER_CHOICES, type LockAfter } from '#lib/data/prefs/catalogue.ts';
+  import { lockAfterLabel } from '#lib/lock/lock-after-words.ts';
   import { rovingRadio } from './rovingRadio';
   import ListCard from './kit/ListCard.svelte';
   import ListRow from './kit/ListRow.svelte';

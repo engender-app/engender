@@ -7,11 +7,6 @@
    other dated records and totals of missed events stay out. That keeps
    the agenda from repeating a prompt most mornings. */
 
-/* Relative rather than `$lib`, the same as `liveTiles.ts` beside it: this
-   file is read by the Node tier, where no alias exists. And the same reason
-   its four display formats arrive as callbacks - a date's own words reach
-   paraglide through `$lib`, so `passedSlotSentence` below is handed the
-   formatter rather than reaching for one. */
 import { m } from '../paraglide/messages';
 import { isDailySchedule, mostRecentPassedSlot } from './doseSchedule';
 import type { DayAheadMark, DayAheadMarkKind } from './journal/dayAhead';

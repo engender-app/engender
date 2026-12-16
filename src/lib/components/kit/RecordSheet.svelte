@@ -3,9 +3,9 @@
      Callers provide fields and wording. recordHandles.ts owns test handles. A delete-only
      caller supplies confirm without fields to skip the editor. */
   import type { Snippet } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import { collapse } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import { collapse } from '#lib/motion/reveal.ts';
   import ConfirmDeleteSheet from './ConfirmDeleteSheet.svelte';
   import DiscardSheet from './DiscardSheet.svelte';
   import { leaveGuard } from './leaveGuard.svelte';

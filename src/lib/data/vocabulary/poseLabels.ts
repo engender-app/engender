@@ -2,8 +2,8 @@
    Front, Side, Back and Hair while they have not renamed it. Shared by the pose timeline
    and the export that opens on one pose. */
 
-import { m } from '$lib/paraglide/messages';
-import type { BuiltInProgressPose, ProgressPoseRow } from '$lib/data/journal/progressPhotos';
+import { m } from '#lib/paraglide/messages.js';
+import type { BuiltInProgressPose, ProgressPoseRow } from '#lib/data/journal/progressPhotos.ts';
 
 const BUILT_IN_LABEL: Record<BuiltInProgressPose, () => string> = {
   front: m.pph_pose_front,

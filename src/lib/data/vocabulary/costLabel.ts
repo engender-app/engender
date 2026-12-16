@@ -4,7 +4,7 @@
    visit, a draw, a procedure and the stock row say it the same way. Never
    a sum: totals go through costTotalsByCurrency (cost.ts). */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import { intlLocale } from '../dates';
 import { formatAmount, type Cost } from '../cost';
 

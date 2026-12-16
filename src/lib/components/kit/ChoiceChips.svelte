@@ -8,9 +8,9 @@
      (travelCells) and the row's height travels (resize), so a wrap onto a new line never
      moves what is under the group in one frame. */
   import { tick } from 'svelte';
-  import { rovingRadio } from '$lib/components/rovingRadio';
-  import { measureCells, pinnedOut, tileIn, travelCells } from '$lib/motion/narrow';
-  import { resize } from '$lib/motion/reveal';
+  import { rovingRadio } from '#lib/components/rovingRadio.ts';
+  import { measureCells, pinnedOut, tileIn, travelCells } from '#lib/motion/narrow.ts';
+  import { resize } from '#lib/motion/reveal.ts';
   import Icon from '../Icon.svelte';
 
   let {

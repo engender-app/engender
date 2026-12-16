@@ -16,7 +16,7 @@ import {
 import { EASE_OUT_CSS, EASE_OUT_SOFT_CSS } from './tokens';
 
 /* Same stub the tier-2 tests use: reveal.ts reads its duration and its easing
-   out of the token layer through $lib/motion/tokens, which asks
+   out of the token layer through #lib/motion/tokens, which asks
    getComputedStyle for the number and documentElement.dataset for the
    reduced-motion signal. CSS is stubbed too, because this primitive also asks
    whether the runtime has clip-path at all. */

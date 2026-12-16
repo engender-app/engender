@@ -11,7 +11,7 @@
      ReadGate agreeing on load state through two separate reactive computations, which is a
      timing risk this ticket is not to take. */
   import type { Snippet } from 'svelte';
-  import { slideMonit } from '$lib/motion/reveal';
+  import { slideMonit } from '#lib/motion/reveal.ts';
 
   let { children }: { children: Snippet } = $props();
 </script>

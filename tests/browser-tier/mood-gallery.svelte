@@ -3,10 +3,10 @@
      both themes (tests/tools/mood-gallery.mjs). Check the two-colour ramp
       and distinct faces at 28px. Use the app's reduced-motion
      option to hold the expressions steady for screenshots. */
-  import MoodChips from '$lib/components/kit/MoodChips.svelte';
-  import MoodFace from '$lib/components/MoodFace.svelte';
-  import MoodPicker from '$lib/components/MoodPicker.svelte';
-  import { moodName } from '$lib/data/vocabulary/labels';
+  import MoodChips from '#lib/components/kit/MoodChips.svelte';
+  import MoodFace from '#lib/components/MoodFace.svelte';
+  import MoodPicker from '#lib/components/MoodPicker.svelte';
+  import { moodName } from '#lib/data/vocabulary/labels.ts';
   import { PALETTES } from '../palettes.mjs';
 
   const PRESETS = ['amber', 'teal', 'plum', 'moss'];

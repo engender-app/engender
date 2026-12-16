@@ -245,7 +245,7 @@ describe('Localization keys for stock notice', () => {
 
 describe('The reorder-by day, on screen', () => {
   it('names the same day everywhere: Home reads actionableEpochDay through the shared sentence', () => {
-    expect(home).toContain("import { stockNotice } from '$lib/data/vocabulary/stockLabel';");
+    expect(home).toContain("import { stockNotice } from '#lib/data/vocabulary/stockLabel.ts';");
     expect(home).toContain('stockNotice(');
     expect(home).toContain('urgentDepletingStock.actionableEpochDay');
     // The countdown this ticket retires must not come back.

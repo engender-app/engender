@@ -7,17 +7,17 @@
    the tile's shape across five of them - plain, action, dismiss, both, and
    the row weight - plus the tight pair, on one page for comparison. */
 import { mountInto, publishFixture } from './mount.ts';
-import '$lib/theme/fonts.css';
-import '$lib/theme/base.css';
-import '$lib/theme/palettes.css';
-import '$lib/styles/app.css';
-import '$lib/styles/kit.css';
+import '#lib/theme/fonts.css';
+import '#lib/theme/base.css';
+import '#lib/theme/palettes.css';
+import '#lib/styles/app.css';
+import '#lib/styles/kit.css';
 /* components.css, which the kit gallery next door deliberately leaves out:
    a tile's action is a `.btn`, and `.btn` lives there. Without it the
    button renders with the browser's own border and the review would be of
    a control the app does not have. */
-import '$lib/styles/components.css';
-import '$lib/motion/press.css';
+import '#lib/styles/components.css';
+import '#lib/motion/press.css';
 import Gallery from './tile-block-gallery.svelte';
 
 publishFixture('tile-block', () => mountInto(Gallery, {}, document.querySelector('#tiles')!));

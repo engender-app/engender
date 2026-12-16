@@ -3,24 +3,24 @@
      take the heading as a prop. WrappedYear has its own month-by-month view.
      Skip empty sections. wrappedSections returns null when an entire
      section has no reading. */
-  import { m } from '$lib/paraglide/messages';
-  import { fmtDay, fmtPlaces } from '$lib/data/dates';
-  import { atGrain, type Grain } from '$lib/charts/grain';
-  import { MOOD_RANGE } from '$lib/data/metricRange';
-  import { metricKey } from '$lib/data/prefs/catalogue';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtDay, fmtPlaces } from '#lib/data/dates.ts';
+  import { atGrain, type Grain } from '#lib/charts/grain.ts';
+  import { MOOD_RANGE } from '#lib/data/metricRange.ts';
+  import { metricKey } from '#lib/data/prefs/catalogue.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
   import {
     WRAPPED_AREA_ROLE,
     nativeValue,
     signedValue,
     tagInsightRows
-  } from '$lib/data/wrappedDisplay';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import type { DayAverage, Recap } from '$lib/data/journal/stats';
-  import type { RecapDimChange } from '$lib/data/recapDisplay';
-  import type { WrappedTagInsight } from '$lib/data/wrappedSections';
+  } from '#lib/data/wrappedDisplay.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import type { DayAverage, Recap } from '#lib/data/journal/stats.ts';
+  import type { RecapDimChange } from '#lib/data/recapDisplay.ts';
+  import type { WrappedTagInsight } from '#lib/data/wrappedSections.ts';
   import ResurfacedPhoto from './ResurfacedPhoto.svelte';
   import AreaChart from './kit/AreaChart.svelte';
   import BarRows from './kit/BarRows.svelte';
@@ -61,7 +61,7 @@
   } = $props();
 
   /* Which stripe each area takes, and the two ways this app writes a
-     number, both from $lib/data/wrappedDisplay - shared with the year so the
+     number, both from #lib/data/wrappedDisplay - shared with the year so the
      two presentations cannot drift into colouring or formatting the same
      reading differently. */
   const AREA_ROLE = WRAPPED_AREA_ROLE;

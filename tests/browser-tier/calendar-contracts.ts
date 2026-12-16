@@ -11,16 +11,16 @@ import {
 } from './screen-contracts/fixture';
 import { nativeSearchCancelHidden } from '../native-search-cancel.mjs';
 import { setScreenRoute } from './screen-router.svelte';
-import { prefs, selectMetric } from '$lib/data/prefs/store.svelte';
-import { activeFlag, refreshActiveFlag } from '$lib/theme/activeFlag.svelte';
-import { openEntryContainer, closeEntryContainer } from '$lib/motion/container.svelte';
-import { pickRecording } from '$lib/stores/voiceRecording';
-import { takeVideo } from '$lib/stores/videoRecording';
-import { VIDEO_SIZE_CEILING } from '$lib/data/videoNotes/limits';
-import { m } from '$lib/paraglide/messages';
-import { MOOD_FACES } from '$lib/components/moodFace';
+import { prefs, selectMetric } from '#lib/data/prefs/store.svelte.ts';
+import { activeFlag, refreshActiveFlag } from '#lib/theme/activeFlag.svelte.ts';
+import { openEntryContainer, closeEntryContainer } from '#lib/motion/container.svelte.ts';
+import { pickRecording } from '#lib/stores/voiceRecording.ts';
+import { takeVideo } from '#lib/stores/videoRecording.ts';
+import { VIDEO_SIZE_CEILING } from '#lib/data/videoNotes/limits.ts';
+import { m } from '#lib/paraglide/messages.js';
+import { MOOD_FACES } from '#lib/components/moodFace.ts';
 import thirtyOneSeconds from './screen-contracts/thirty-one-seconds.webm?url';
-import { fmtDay } from '$lib/data/dates';
+import { fmtDay } from '#lib/data/dates.ts';
 
 const pickVideo = () => takeVideo('file');
 

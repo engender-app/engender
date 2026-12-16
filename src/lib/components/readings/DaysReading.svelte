@@ -2,21 +2,21 @@
   /* Draw the mood distribution on Look back in mood's own ramp.
      Leave it out below the entry floor or when no day
      in the span has a mood. Look back already explains sparse spans. */
-  import { m } from '$lib/paraglide/messages';
-  import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import { moodDistribution } from '$lib/data/statsCharts';
-  import type { Entry } from '$lib/data/types';
-  import { moodStep } from '$lib/data/metricRange';
-  import { todayEpochDay } from '$lib/data/epochDay';
-  import { spanLabel } from '$lib/data/spanLabel';
-  import { entryDayGroups } from '$lib/data/recentEntries';
-  import EntryDays from '$lib/components/EntryDays.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import { moodName } from '$lib/data/vocabulary/labels';
-  import type { Span } from '$lib/data/lookBackSpan';
-  import ChartCard from '$lib/components/kit/ChartCard.svelte';
-  import OrderedStrip from '$lib/components/kit/OrderedStrip.svelte';
-  import { joinReadGroup } from '$lib/components/kit/readGroup.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { moodDistribution } from '#lib/data/statsCharts.ts';
+  import type { Entry } from '#lib/data/types.ts';
+  import { moodStep } from '#lib/data/metricRange.ts';
+  import { todayEpochDay } from '#lib/data/epochDay.ts';
+  import { spanLabel } from '#lib/data/spanLabel.ts';
+  import { entryDayGroups } from '#lib/data/recentEntries.ts';
+  import EntryDays from '#lib/components/EntryDays.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import { moodName } from '#lib/data/vocabulary/labels.ts';
+  import type { Span } from '#lib/data/lookBackSpan.ts';
+  import ChartCard from '#lib/components/kit/ChartCard.svelte';
+  import OrderedStrip from '#lib/components/kit/OrderedStrip.svelte';
+  import { joinReadGroup } from '#lib/components/kit/readGroup.svelte.ts';
 
   let { span, enoughEntries = true }: { span: Span; enoughEntries?: boolean } = $props();
 

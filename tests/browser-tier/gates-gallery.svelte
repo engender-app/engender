@@ -8,19 +8,19 @@
      browser's actual capabilities. Recreate the stage when the platform
      changes so the components read the new values during render. */
 
-  import { bootState } from '$lib/stores/boot.svelte';
-  import { refreshActiveFlag } from '$lib/theme/activeFlag.svelte';
-  import { bootStates, bootTransitions, type BootFailure } from '$lib/stores/boot-state';
-  import BootFailureNotice from '$lib/components/BootFailureNotice.svelte';
-  import NativeKeyGate from '$lib/components/NativeKeyGate.svelte';
-  import DeviceBoundRecovery from '$lib/components/DeviceBoundRecovery.svelte';
-  import RecoveryKeyEntry from '$lib/components/RecoveryKeyEntry.svelte';
-  import PostRecoveryAccessMode from '$lib/components/PostRecoveryAccessMode.svelte';
-  import { mintRecoveryKey, revokeRecoveryKey } from '$lib/data/recovery-key';
-  import SessionUnlock from '$lib/components/SessionUnlock.svelte';
-  import JournalGate from '$lib/components/JournalGate.svelte';
-  import AccessModeSetup from '$lib/components/AccessModeSetup.svelte';
-  import SchemaTooNew from '$lib/components/SchemaTooNew.svelte';
+  import { bootState } from '#lib/stores/boot.svelte.ts';
+  import { refreshActiveFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { bootStates, bootTransitions, type BootFailure } from '#lib/stores/boot-state.ts';
+  import BootFailureNotice from '#lib/components/BootFailureNotice.svelte';
+  import NativeKeyGate from '#lib/components/NativeKeyGate.svelte';
+  import DeviceBoundRecovery from '#lib/components/DeviceBoundRecovery.svelte';
+  import RecoveryKeyEntry from '#lib/components/RecoveryKeyEntry.svelte';
+  import PostRecoveryAccessMode from '#lib/components/PostRecoveryAccessMode.svelte';
+  import { mintRecoveryKey, revokeRecoveryKey } from '#lib/data/recovery-key.ts';
+  import SessionUnlock from '#lib/components/SessionUnlock.svelte';
+  import JournalGate from '#lib/components/JournalGate.svelte';
+  import AccessModeSetup from '#lib/components/AccessModeSetup.svelte';
+  import SchemaTooNew from '#lib/components/SchemaTooNew.svelte';
   import { PALETTES } from '../palettes.mjs';
 
   const SCENES = [
