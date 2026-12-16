@@ -22,7 +22,6 @@
   import { onMount, tick, untrack } from 'svelte';
   import { whatChangedUnread } from '$lib/whatChanged/unread';
   import { dropJournalScreens, dropRetainedDoors } from '$lib/motion/outgoingScreen';
-  import { countPageLoad } from '$lib/document/page-load';
   import { assets } from '$app/paths';
   import { afterNavigate, goto, onNavigate } from '$app/navigation';
   import { MediaQuery } from 'svelte/reactivity';
@@ -104,7 +103,6 @@
     return path === '/' || path === '/calendar' || path === '/stats' || path === '/more';
   }
 
-  onMount(countPageLoad);
   onMount(() => trackPointerFocus());
 
   if (isNative()) {
