@@ -21,6 +21,7 @@
   import { journal } from '#lib/data/live/journal.svelte.ts';
   import { moodName } from '#lib/data/vocabulary/labels.ts';
   import type { WearKind, WearSession } from '#lib/data/types.ts';
+  import { cubicInOut } from 'svelte/easing';
   import { disclose } from '#lib/motion/reveal.ts';
   import { crossfadeDuration, isReducedMotion, motionDistance, motionDuration } from '#lib/motion/tokens.ts';
   import { MAGNIFIER_SPREAD, gazeRow, magnify } from '#lib/motion/magnifier.ts';
@@ -379,8 +380,14 @@
   function availableIn(node: Element) {
     return fanSettled ? disclose(node) : fanIn(node);
   }
+  /* A card that goes while the fan is up (the journal changed since the last read) is mid-arrival
+     and nearly transparent. The ease-out start moved it 30px in its first frame, and its border
+     cannot shrink below a pixel, so it stayed as a hairline and vanished in one frame: the
+     in-out ease starts at about 1px and the edges fade with the box. */
   function availableOut(node: Element) {
-    return ui.chooserOpen ? disclose(node) : fanOut(node);
+    return ui.chooserOpen
+      ? { ...disclose(node, { crossfade: true }, { fadeEdges: true }), easing: cubicInOut }
+      : fanOut(node);
   }
 
   /* Press-and-slide. Listened for on the window rather than on the button,
