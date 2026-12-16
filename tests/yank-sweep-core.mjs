@@ -1800,11 +1800,11 @@ export const OUTLIER_MIN = 0.03;
  *  gap reads as a teleport. Guard rather than chase. */
 export const GAP_RATIO = 2.5;
 /** A multi-frame dropout is a region that was visible and went blank, so
- *  the frames it vanished in are lighter than both ends by more than the
- *  render tolerance and have lost the structure (the grey spread) the
- *  region had before, to under this share of it. A region that darkens
- *  (a scrim), keeps its structure (content travelling through) or had none
- *  (blank at both ends) lost nothing. */
+ *  the frames it vanished in sit nearer the page's own grey than both ends
+ *  do, by more than the render tolerance, and have lost the structure (the
+ *  grey spread) the region had before, to at most this share of it. A region
+ *  that dims under a scrim, keeps its structure (content travelling
+ *  through) or had none (blank at both ends) lost nothing. */
 export const HOLLOW_STD_RATIO = 0.5;
 /** Consecutive hollow frames a dropout needs; one is a flash, found above. */
 export const HOLLOW_FRAMES = 2;
@@ -1942,6 +1942,15 @@ function regions(mask, w, h, minArea) {
   return out.sort((a, b) => b.area - a.area);
 }
 
+/** The commonest grey in a frame: the page the content sits on. */
+function pageGray(gray) {
+  const counts = new Uint32Array(256);
+  for (let i = 0; i < gray.length; i++) counts[gray[i]]++;
+  let best = 0;
+  for (let v = 1; v < 256; v++) if (counts[v] > counts[best]) best = v;
+  return best;
+}
+
 /** Mean and standard deviation of the grey values in a box. */
 function boxStats(gray, w, box) {
   let sum = 0;
@@ -1969,12 +1978,14 @@ export function sheetSurfaces(styleFrames) {
 function dropoutVerdict(grays, w, ats, from, to, box, surfaces) {
   const before = boxStats(grays[from], w, box);
   const after = boxStats(grays[to], w, box);
+  const page = pageGray(grays[from]);
+  const fromPage = Math.min(Math.abs(before.mean - page), Math.abs(after.mean - page));
   let run = 0;
   let hollow = 0;
   for (let i = from + 1; i < to; i++) {
     const mid = boxStats(grays[i], w, box);
     const gone =
-      mid.mean > Math.max(before.mean, after.mean) + DIFF_EPS && mid.std < HOLLOW_STD_RATIO * before.std;
+      Math.abs(mid.mean - page) < fromPage - DIFF_EPS && mid.std <= HOLLOW_STD_RATIO * before.std;
     run = gone ? run + 1 : 0;
     hollow = Math.max(hollow, run);
   }
