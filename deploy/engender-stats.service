@@ -1,0 +1,50 @@
+[Unit]
+Description=GoatCounter for engender's page-opening counts (loopback only)
+After=network.target
+
+[Service]
+User=engender-stats
+Group=engender-stats
+# The binary is the one Bór czuwa's installer verified into /opt/goatcounter on this host. Its own
+# counter keeps 127.0.0.1:8081 and its own database; this one is separate on 8082.
+# -ratelimit: GoatCounter limits /count per client address, and every count reaches it from
+# 127.0.0.1 through nginx, so all visitors would share one bucket. nginx limits each visitor.
+# No dashboard is published: open it over an ssh tunnel (deploy/README.md).
+ExecStart=/opt/goatcounter/goatcounter serve -listen 127.0.0.1:8082 -tls http -automigrate -ratelimit count:50/1 -db sqlite+/var/lib/engender-stats/db.sqlite3
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths=/var/lib/engender-stats
+StateDirectory=engender-stats
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1 ::1
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RemoveIPC=true
+SystemCallArchitectures=native
+MemoryDenyWriteExecute=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077
+LimitCORE=0
+StandardOutput=null
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
