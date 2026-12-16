@@ -482,7 +482,7 @@
     "holds": "an ordinary sheet's rise and scrim fade actually play rather than teleporting open/shut in one frame - `--gate` exits non-zero on any style yank; render findings don't gate (tickets 149/231/152's scrim-blur-fade-in false positive)",
     "args": [
       "--scenes",
-      "doses-sheet,surgery-sheet,regimen-add,settings-about,letters-compose,eras-add,hair-removal-save",
+      "doses-sheet,surgery-sheet,regimen-add,settings-about,letters-compose,eras-add,hair-removal-save,doubt-evidence-see-all",
       "--passes",
       "1",
       "--gate",
