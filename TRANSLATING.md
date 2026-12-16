@@ -58,6 +58,10 @@ under `renamed`. Translations of the old wording drop out, so the step shows in
 the country's own language until it is translated again. People who ticked the
 old step keep their tick.
 
+When a step no longer applies at all, remove it and list its key under
+`retired`. A check fails any pack that drops a key from the last release without
+listing it under `renamed` or `retired`.
+
 ### Translating a pack
 
 Open the pack's component, `pack-<country>`, in the Weblate project
