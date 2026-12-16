@@ -8,6 +8,14 @@ update, and "none" is a perfectly good answer to any of them. From 1.3.0, every
 release also needs What changed notes in English and Polish in
 `src/lib/whatChanged/notes/<version>.json`, and the tag cannot be cut without them.
 
+## 1.5.0
+
+The journal no longer counts its openings; only the website does, with one
+empty request per opening kept as hourly totals. Web apps from before 1.5.0
+still send their request until they update, and the server answers it
+without counting it. The privacy policy says so in both languages, and the
+landing's copy of it waits on its branch `privacy-website-count`.
+
 ## 1.4.0
 
 1.4.0 collects about fifty small changes, most of them a step or a detour
