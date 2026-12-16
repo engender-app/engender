@@ -67,6 +67,18 @@ describe('findYanks', () => {
     );
   });
 
+  it('ignores a jump made while a sheet covers the mark, and reports the same jump uncovered', () => {
+    const run = (over) => [
+      ...Array.from({ length: 4 }, (_, i) => frame(mark({ y: 300, ...over }), i * 16)),
+      frame(mark({ y: 447, ...over }), 64),
+      ...still(4, { y: 447, ...over })
+    ];
+    const stats = {};
+    expect(findYanks(run({ cv: true }), 'rows', undefined, undefined, undefined, stats).filter((y) => y.kind === 'teleport')).toEqual([]);
+    expect(stats.covered).toBe(1);
+    expect(findYanks(run({}), 'rows')).toContainEqual(expect.objectContaining({ kind: 'teleport', mark: 'mark' }));
+  });
+
   it('ignores motion that stays outside the viewport', () => {
     const frames = [
       frame(mark({ y: 4800, v: false }), 0),

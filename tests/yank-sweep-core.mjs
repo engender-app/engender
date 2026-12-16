@@ -41,6 +41,11 @@ export const GONE = 0.03;
     ratio keeps a small mark's growth from needing a huge pixel count to count as huge. */
 export const BLOAT_PX = 24;
 export const BLOAT_RATIO = 1.4;
+/** A sheet is a cover only when its own effective CSS opacity (itself times
+    every ancestor) is at least this: a page row moving beneath it is then
+    behind a surface that paints over it. Float noise is the only slack. Cover
+    relies on the sheet's background being opaque. */
+export const COVER_OPACITY = 0.98;
 /** How long to follow a gesture. The door change is 380ms and the slowest
     stagger runs a few frames past it; what is left is the stillness that
     says it landed rather than stopped. */
@@ -1113,7 +1118,7 @@ export function clipInsetBox(box, clipPath, own = false) {
 }
 
 export function samplerExpression(act, ms, names) {
-  const fn = async (scene, ms, names, dispatch, createIdentity, insetBox) => {
+  const fn = async (scene, ms, names, dispatch, createIdentity, insetBox, coverOpacity) => {
     const identity = createIdentity();
     const act = scene.act;
     let action;
@@ -1223,6 +1228,13 @@ export function samplerExpression(act, ms, names) {
       right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom)
     });
 
+    /* Opacity composed from `el` up to, not including, `stop`. */
+    const opacityUp = (el, stop) => {
+      let o = 1;
+      for (let n = el; n && n !== stop; n = n.parentElement) o *= Number(getComputedStyle(n).opacity);
+      return o;
+    };
+
     const frames = [];
     const t0 = performance.now();
     /* Absent outside a browser (the Node tier's own fake document), where every step falls
@@ -1255,6 +1267,30 @@ export function samplerExpression(act, ms, names) {
         const rows = {};
         if (live) {
           const viewport = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+          /* A page mark wholly beneath an open, fully opaque sheet is not on
+             screen: the sheet's surface paints over it. A move behind it is
+             read as covered (`cv`); the pixels are the authority that nothing
+             shows through. Beneath means the topmost thing at the mark's
+             centre and corners is the sheet, so a toast or popover that
+             paints above one is still measured. */
+          const covers = [...document.querySelectorAll('[data-sheet]')]
+            .filter((sheet) => opacityUp(sheet, document.documentElement) >= coverOpacity)
+            .map((sheet) => ({ sheet, box: sheet.getBoundingClientRect() }));
+          const underSheet = (el, box) => {
+            if (!covers.length || el.closest('[data-sheet]')) return false;
+            const cover = covers.find((c) =>
+              box.left >= c.box.left && box.right <= c.box.right &&
+              box.top >= c.box.top && box.bottom <= c.box.bottom);
+            if (!cover) return false;
+            const px = (v, lo, hi) => Math.min(hi - 1, Math.max(lo + 1, v));
+            const xs = [box.left + 1, (box.left + box.right) / 2, box.right - 1].map((v) => px(v, 0, innerWidth));
+            const ys = [box.top + 1, (box.top + box.bottom) / 2, box.bottom - 1].map((v) => px(v, 0, innerHeight));
+            return xs.every((x) => ys.every((y) => {
+              const top = document.elementFromPoint(x, y);
+              /* The sheet's drag wrapper answers for the panel's own area. */
+              return !!top && (cover.sheet.contains(top) || !!top.closest('[data-sheet-drag]')?.contains(cover.sheet));
+            }));
+          };
           const ancestorClips = new WeakMap();
           for (const el of live.querySelectorAll(act === 'inject' ? '[class^="yank-proof-"]' : '*')) {
             const cs = getComputedStyle(el);
@@ -1310,9 +1346,7 @@ export function samplerExpression(act, ms, names) {
                the own value reported all six of a dismissed notice's
                marks as vanishing, when what had happened is that their
                box faded first and took them with it. */
-            let o = Number(cs.opacity) * visibility;
-            for (let up = el.parentElement; up && up !== live; up = up.parentElement)
-              o *= Number(getComputedStyle(up).opacity);
+            const o = visibility * opacityUp(el, live);
             const borderVisible =
               cs.borderTopWidth !== '0px' &&
               cs.borderTopStyle !== 'none' &&
@@ -1329,6 +1363,7 @@ export function samplerExpression(act, ms, names) {
               c: Math.round(visibility * 1000) / 1000,
               v: visibleArea > 0,
               leaving: !!el.closest('[data-leaving]'),
+              ...(underSheet(el, box) ? { cv: true } : {}),
               /* Viewport movement caused by scroll is not mark motion. */
               sy: scrollY,
               bg: cs.backgroundColor,
@@ -1372,7 +1407,7 @@ export function samplerExpression(act, ms, names) {
       requestAnimationFrame(tick);
     });
   };
-  return `(${fn})(${JSON.stringify(typeof act === 'string' ? { act } : act)}, ${JSON.stringify(ms)}, ${JSON.stringify(names)}, ${dispatchSceneAction}, ${createMarkIdentity}, ${clipInsetBox})`;
+  return `(${fn})(${JSON.stringify(typeof act === 'string' ? { act } : act)}, ${JSON.stringify(ms)}, ${JSON.stringify(names)}, ${dispatchSceneAction}, ${createMarkIdentity}, ${clipInsetBox}, ${COVER_OPACITY})`;
 }
 
 /** The arithmetic, in node: per mark, per consecutive frame pair.
@@ -1384,7 +1419,7 @@ export function samplerExpression(act, ms, names) {
  * last frame for a DOM run, where a mark still on screen at the end is
  * exactly what should be there.
  */
-export function findYanks(frames, instrument, settles = frames.length - 1, teleportPx = TELEPORT_PX, allowArrivals = true) {
+export function findYanks(frames, instrument, settles = frames.length - 1, teleportPx = TELEPORT_PX, allowArrivals = true, stats = {}) {
   const keys = new Set();
   for (const f of frames) for (const k of Object.keys(f[instrument])) keys.add(k);
   const yanks = [];
@@ -1424,6 +1459,13 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
          their measured jump happens after paint is under 10% opacity. */
       if (a.leaving && b.leaving && Math.max(a.o, b.o) < 0.1) continue;
       if (b.leaving && (!a.leaving || b.o < a.o)) continue;
+      /* Moved while an opaque sheet covered it on both frames: never painted.
+         Counted in `stats.covered` so a later sweep can tell a fix from a
+         silenced finding. */
+      if (a.cv && b.cv) {
+        if (Math.hypot(b.x - a.x, b.y - a.y) >= teleportPx) stats.covered = (stats.covered ?? 0) + 1;
+        continue;
+      }
       const dt = Math.max(1, (run[i].ft ?? run[i].at ?? (i * 16)) - (run[i - 1].ft ?? run[i - 1].at ?? ((i - 1) * 16)));
       const steps = Math.max(1, dt / 16);
       const d = Math.hypot(b.x - a.x, b.y - a.y);

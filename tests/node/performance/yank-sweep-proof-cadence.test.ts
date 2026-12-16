@@ -49,6 +49,7 @@ async function measure(fullTreeBaseline, act = 'inject') {
     ResizeObserver: class { constructor(fn) { observer = fn; } observe() {} disconnect() { observer = null; } },
     document: {
       querySelector: selector => selector === '[data-app-root]' ? root : null,
+      querySelectorAll: () => [],
       createElement() { return make(); },
       body: { append() {} }, documentElement: { dataset: { theme: 'dark' } },
     },
