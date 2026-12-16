@@ -118,7 +118,9 @@ export function coverLoops(behind: readonly Element[]): { cover(): void; uncover
       if (entry.covered || !covers.has(entry) || typeof document === 'undefined') return;
       if (!anyCovered()) document.addEventListener('animationstart', onAnimationStart, true);
       entry.covered = true;
-      pauseBehind(entry, document.getAnimations());
+      /* Each background's own subtree, never document.getAnimations(): WebKit 27.2 crashed
+         the page there once a view transition had run, on every sheet over Settings. */
+      pauseBehind(entry, behind.flatMap((background) => background.getAnimations({ subtree: true })));
       notify();
     },
     uncover() {

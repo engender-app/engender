@@ -158,7 +158,7 @@ describe('Face holds', () => {
     face.frame();
     await face.settleReady();
     expect(vi.getTimerCount()).toBe(1);
-    const loops = coverLoops([{ contains: (element: unknown) => element === face.face } as unknown as Element]);
+    const loops = coverLoops([{ contains: (element: unknown) => element === face.face, getAnimations: () => [] } as unknown as Element]);
     loops.cover();
     expect(face.animation.playState).toBe('paused');
     expect(face.animation.currentTime).toBe(750);

@@ -254,7 +254,7 @@ describe('walkthrough CI coverage', () => {
     expect(browser).toContain('fail-fast: false');
     expect(browser).toContain("startsWith(matrix.name, 'walkthrough-') && '1'");
     expect(browser).toContain("startsWith(matrix.name, 'walkthrough-') && '9.9.9-walkthrough'");
-    expect(checks).toMatch(/needs: \[screenshots, wasm, verified, node, android, browser, guards, benchmark\]/);
+    expect(checks).toMatch(/needs: \[screenshots, wasm, verified, node, android, browser, guards, benchmark, webkit\]/);
     expect(checks).toContain("if (!passed(job)) failed = true");
     expect(workflow).toContain('uses: ./.github/workflows/ci.yml');
   });
@@ -264,7 +264,7 @@ describe('checks already passed are not run again', () => {
   const ciJobs = jobsOf(checks);
 
   it('skips only the test tiers, and only on a reuse the verified job found', () => {
-    for (const name of ['node', 'android', 'browser', 'guards', 'benchmark']) {
+    for (const name of ['node', 'android', 'browser', 'guards', 'benchmark', 'webkit']) {
       expect(ciJobs[name], name).toContain("if: needs.verified.outputs.reuse != 'true'");
     }
     // A release installs this run's wasm, so neither it nor the screenshot check is skipped.

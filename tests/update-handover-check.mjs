@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { gotoFixture } from './update-handover/navigation.mjs';
 import { READY_LIMIT_MS, waitForFixture } from './update-handover/readiness.mjs';
 import { createServer } from 'vite';
-import { newCapabilityContext, launchBrowser, createReporter } from './browser-harness.mjs';
+import { newCapabilityContext, launchBrowser, createReporter, appPageErrors } from './browser-harness.mjs';
 
 const server = await createServer({ configFile: 'tests/update-handover/vite.config.ts', server: { port: 0 } });
 await server.listen();
@@ -102,7 +102,7 @@ try {
         const fixture = await page.evaluate(() => window.recovery.inspectFixture());
         assert.equal(fixture.version, fixture.latest + 1);
         assert.deepEqual(fixture.rows, [{ note: 'Future journal content' }]);
-        assert.deepEqual(errors, []);
+        assert.deepEqual(appPageErrors(errors, { offlineNavigation: mode === 'offline-waiting' }), []);
         ok(`${mode}: future schema and encrypted fixture content remain unchanged`);
       } finally {
         await context.setOffline(false);
@@ -216,7 +216,7 @@ try {
             assert.equal(checkpoint.failed, false);
             ok(`${label}: success follows normal caller behavior`);
           }
-          assert.deepEqual(errors, []);
+          assert.deepEqual(appPageErrors(errors), []);
           ok(`${label}: no uncaught page errors`);
         } finally {
           await releaseActivation(page).catch(() => {});

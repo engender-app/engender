@@ -577,12 +577,16 @@ flowchart LR
   Pre --> Br["browser: browser tier,<br/>walkthrough, installed PWA,<br/>hosting"]
   Pre --> G["guards:<br/>dev and built"]
   Pre --> Bm["benchmark:<br/>ten-year journal"]
+  Pre --> Wk["webkit: capability matrix,<br/>engine-aware scripts"]
   Node --> All{All required checks}
   And --> All
   Br --> All
   G --> All
   Bm --> All
+  Wk --> All
 ```
+
+The `webkit` job runs the capability matrix and the engine-aware scripts in Playwright's WebKit, the engine an iOS build of this web layer would run in. The browser tier, walkthroughs and guards stay Chromium-only.
 
 A release starts from a signed `v<semver>` tag, which is the only source of the public version (ADR-0022). [release.yml](.github/workflows/release.yml), started by hand on `main`, runs CI on the tagged commit, builds the APK and app bundle without secrets, signs them in a separate job, builds the web bundle twice on separate runners and requires the two to match, then publishes the GitHub release. For a stable tag it also deploys the web app and the public demo and starts the landing site's deploy. If Play upload is enabled, the bundle goes to Play's closed testing track. F-Droid builds the tag itself. An ordinary checkout builds as `0.0.0-dev`.
 
