@@ -69,6 +69,10 @@ export const packLanguage = ({ pack, texts }: BundledPack, locale: string): stri
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+/** The figures in a string, in order of size, so a translation that moves them around
+    still matches. */
+const numbersIn = (text: string): string => (text.match(/\d+/g) ?? []).sort().join(', ') || 'none';
+
 /** Every text key the pack's structure asks for, required or not, mapped to whether the
     source must hold it. */
 function textKeys(pack: Pack): Map<string, boolean> {
@@ -91,8 +95,9 @@ function textKeys(pack: Pack): Map<string, boolean> {
 }
 
 /** What is wrong with a pack, one line each; empty when nothing is. This replaces the
-    typecheck the packs had as code: a step with no title, a note flag with no note, or a
-    translation of text the source no longer has. */
+    typecheck the packs had as code: a step with no title, a note flag with no note, a
+    translation of text the source no longer has, or one whose figures differ from the
+    source's. */
 export function packProblems({ pack, texts }: BundledPack): string[] {
   const problems: string[] = [];
   const source = texts[pack.source];
@@ -125,6 +130,10 @@ export function packProblems({ pack, texts }: BundledPack): string[] {
       if (typeof value !== 'string') problems.push(`${language}.json: ${id} is not text`);
       if (language === pack.source ? !wanted.get(id) : !(id in source)) {
         problems.push(language === pack.source ? `${language}.json: pack.json asks for no ${id}` : `${language}.json: ${id} is not in the source`);
+      } else if (language !== pack.source && typeof value === 'string' && source[id].trim() && numbersIn(value) !== numbersIn(source[id])) {
+        /* Fees, deadlines and dates are written as figures in every language, so a
+           translation saying other figures is a translation of older wording. */
+        problems.push(`${language}.json: ${id} has the numbers ${numbersIn(value)}, the source ${numbersIn(source[id])}`);
       }
     }
   }
