@@ -79,32 +79,60 @@ describe('findYanks', () => {
     expect(findYanks(run({}), 'rows')).toContainEqual(expect.objectContaining({ kind: 'teleport', mark: 'mark' }));
   });
 
-  it('reads the step into a nav-covered slide as part of the slide, not a teleport', () => {
-    /* Still, then 22px, then 17, 12, 8: the ease-out of a list sliding down under the nav bar.
-       Its later steps lose coverage (`c` falls), so they are never tested themselves, but they
-       are still motion: they are what makes the first step a slide's launch. Without them the
-       mark read as still on both sides. */
-    const slide = (cover) => [
-      ...Array.from({ length: 4 }, (_, i) => frame(mark({ y: 760, c: 1 }), i * 16)),
-      frame(mark({ y: 782, c: 1 }), 64),
-      frame(mark({ y: 799, c: cover ? 0.78 : 1 }), 80),
-      frame(mark({ y: 811, c: cover ? 0.57 : 1 }), 96),
-      ...Array.from({ length: 3 }, (_, i) => frame(mark({ y: 819, c: cover ? 0.42 : 1 }), 112 + i * 16))
+  it('skips an arrival of a mark resting beneath the app nav, counts it once, and counts a static one not at all', () => {
+    const arriving = (over) => [
+      frame(mark({ o: 0, c: 0, v: false, y: 810, ...over }), 0),
+      frame(mark({ o: 0, c: 0, v: false, y: 810, ...over }), 16),
+      frame(mark({ o: 1, c: 1, v: true, y: 810, ...over }), 32),
+      ...still(4, { y: 810, ...over })
     ];
-    expect(findYanks(slide(true), 'rows').filter((y) => y.kind === 'teleport')).toEqual([]);
-    /* An uncovered jump followed by covered frames that no longer move is still a teleport. */
+    const stats = {};
+    expect(findYanks(arriving({ nv: true }), 'rows', undefined, undefined, undefined, stats).filter((y) => y.kind === 'arrival')).toEqual([]);
+    expect(stats.coveredArrivals).toBe(1);
+    expect(findYanks(arriving({}), 'rows')).toContainEqual(expect.objectContaining({ kind: 'arrival', mark: 'mark' }));
+    const quiet = {};
+    findYanks(still(6, { y: 810, nv: true }), 'rows', undefined, undefined, undefined, quiet);
+    expect(quiet.coveredArrivals ?? 0).toBe(0);
+  });
+
+  it('reads the first move of a slide as a slide when the fade beside it started a frame early', () => {
+    /* The care-stock-add pass that flagged: the old content slides up with its sheet while it fades,
+       and the fade (c falling) began on the second pair, so the pairs beside the first move were
+       dropped as fades and the 17.5px first move had no moving neighbour. */
+    const slide = (ys, cs) => ys.map((y, i) => ({ ...frame(mark({ y, c: cs[i], v: cs[i] > 0 }), 5 + i * 16), ft: 16.7 * (i + 1) }));
+    const stats = {};
+    const frames = slide([688, 670.5, 646.1, 617, 581.8, 539.7], [1, 1, 0.68, 0.155, 0, 0]);
+    expect(findYanks(frames, 'rows', undefined, undefined, undefined, stats).filter((y) => y.kind === 'teleport')).toEqual([]);
+    expect(stats.slidingWhileFading).toBe(1);
+  });
+
+  it('still reports a teleport whose fading neighbours are not moving', () => {
+    const frames = [
+      ...Array.from({ length: 3 }, (_, i) => ({ ...frame(mark({ y: 300, c: 1 }), i * 16), ft: 16.7 * (i + 1) })),
+      { ...frame(mark({ y: 318, c: 1 }), 48), ft: 66.8 },
+      { ...frame(mark({ y: 318, c: 0.6 }), 64), ft: 83.5 },
+      { ...frame(mark({ y: 318, c: 0.2 }), 80), ft: 100.2 }
+    ];
+    expect(findYanks(frames, 'rows')).toContainEqual(expect.objectContaining({ kind: 'teleport', mark: 'mark' }));
+  });
+
+  it('still reports a jump beside a fading pair that is the only other move', () => {
+    const f = (y, c, at) => ({ ...frame(mark({ y, c, v: c > 0 }), at), ft: 16.7 * (at / 16 + 1) });
+    const frames = [f(300, 1, 0), f(300, 1, 16), f(300, 1, 32), f(340, 1, 48), f(380, 0.5, 64), f(380, 0.2, 80), f(380, 0.1, 96)];
+    expect(findYanks(frames, 'rows')).toContainEqual(expect.objectContaining({ kind: 'teleport', mark: 'mark' }));
+  });
+
+  it('does not read a row sliding off the viewport edge as still, and still reports a lone jump', () => {
+    const slide = (ys, cs) => ys.map((y, i) => frame(mark({ y, c: cs[i], v: cs[i] > 0 }), i * 16));
+    const stats = {};
     expect(
-      findYanks(
-        [
-          ...Array.from({ length: 4 }, (_, i) => frame(mark({ y: 760, c: 1 }), i * 16)),
-          frame(mark({ y: 790, c: 1 }), 64),
-          ...Array.from({ length: 4 }, (_, i) => frame(mark({ y: 790, c: 0.8 }), 80 + i * 16))
-        ],
-        'rows'
-      )
-    ).toContainEqual(expect.objectContaining({ kind: 'teleport', mark: 'mark' }));
-    /* The same frames with the covering step gone from the series do not hide a real jump. */
-    expect(findYanks([...slide(false).slice(0, 5), ...still(4, { y: 782 })], 'rows')).toContainEqual(
+      findYanks(slide([752, 752, 752, 782, 818, 864, 920], [1, 1, 1, 1, 0.47, 0, 0]), 'rows', undefined, undefined, undefined, stats)
+    ).toEqual([]);
+    expect(stats.slidingWhileFading).toBe(1);
+    expect(findYanks(slide([752, 752, 752, 782, 782, 782, 782], [1, 1, 1, 1, 1, 1, 1]), 'rows')).toContainEqual(
+      expect.objectContaining({ kind: 'teleport', mark: 'mark' })
+    );
+    expect(findYanks(slide([752, 752, 752, 782, 785, 785, 785], [1, 1, 1, 1, 0.9, 0.9, 0.9]), 'rows')).toContainEqual(
       expect.objectContaining({ kind: 'teleport', mark: 'mark' })
     );
   });

@@ -248,8 +248,8 @@ export function discloseOrFade(node: Element): TransitionConfig {
  * same time. For a single link or row that opens and closes on its own (a link under a
  * grid, a row between two cards), not for the panels the app's other disclosures share.
  */
-export function discloseSoft(node: Element): TransitionConfig {
-  return { ...disclose(node, { crossfade: true }), easing: cubicInOut };
+export function discloseSoft(node: Element, options?: { fadeEdges?: boolean }): TransitionConfig {
+  return { ...disclose(node, { crossfade: true }, options), easing: cubicInOut };
 }
 
 /**
@@ -1265,7 +1265,9 @@ const masks = new WeakMap<HTMLElement, { count: number; overflow: string; rows: 
 /**
  * Animate a panel from its measured old height after relayout.
  * The caller captures that measurement before changing the layout
- * and supplies the easing used by the moving content. This is the
+ * and supplies the easing used by the moving content. `to` names
+ * the end height when the layout now showing is not the one the
+ * panel settles into (a close that keeps its content until the end). This is the
  * same one-height layout exception as disclose and resize.
  *
  * Pin grid tracks during travel so the panel reveals content at
@@ -1277,7 +1279,7 @@ export function maskHeight(
   node: HTMLElement,
   from: number,
   duration: number,
-  options: { signal?: AbortSignal; easing?: string } = {}
+  options: { signal?: AbortSignal; easing?: string; to?: number } = {}
 ): Promise<void> {
   const { signal, easing = EASE_OUT_CSS } = options;
   /* A second travel can start inside the first (a month tapped twice). The
@@ -1303,7 +1305,7 @@ export function maskHeight(
     node.style.gridTemplateRows = own.rows;
   };
   const animation = node
-    .animate([{ height: `${from}px` }, { height: `${node.getBoundingClientRect().height}px` }], {
+    .animate([{ height: `${from}px` }, { height: `${options.to ?? node.getBoundingClientRect().height}px` }], {
       duration,
       easing
     });
