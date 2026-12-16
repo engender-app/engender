@@ -1493,10 +1493,20 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
        first move of an ordinary slide then read as a teleport. Pairs a
        cover, an unpainted mark or a scroll carries are filtered first, as for findings. */
     const fadingNorm = new Map();
+    const hiddenNorm = new Map();
     for (let i = 1; i < run.length; i++) {
       const a = run[i - 1].row;
       const b = run[i].row;
       if (!a || !b) continue;
+      /* A row that has left the screen keeps travelling out of sight. That is
+         not a candidate, but it is the slide continuing for the pair before
+         it: a row leaving the viewport in one step has no visible pair
+         beyond. */
+      if (instrument === 'rows' && a.v === false && b.v === false) {
+        const hiddenDt = Math.max(1, (run[i].ft ?? run[i].at ?? (i * 16)) - (run[i - 1].ft ?? run[i - 1].at ?? ((i - 1) * 16)));
+        hiddenNorm.set(i, Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, hiddenDt / 16));
+        continue;
+      }
       const fading = a.c !== undefined && b.c < a.c;
       /* A pair that ends out of view while fading (a row sliding off the
          viewport edge) still shows the slide, so only the other hidden
@@ -1553,8 +1563,8 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
       const stillNorm = (j) => deltas.find((x) => x.i === j)?.dNorm ?? 0;
       const slidNorm = (j) => fadingNorm.get(j) ?? 0;
       const fadeAround = Math.max(
-        Math.min(slidNorm(i - 1), Math.max(stillNorm(i - 2), slidNorm(i - 2))),
-        Math.min(slidNorm(i + 1), Math.max(stillNorm(i + 2), slidNorm(i + 2)))
+        Math.min(slidNorm(i - 1), Math.max(stillNorm(i - 2), slidNorm(i - 2), hiddenNorm.get(i - 2) ?? 0)),
+        Math.min(slidNorm(i + 1), Math.max(stillNorm(i + 2), slidNorm(i + 2), hiddenNorm.get(i + 2) ?? 0))
       );
       const around = Math.max(stillAround, fadeAround);
       const ratio = TELEPORT_RATIO * Math.max(1, Math.sqrt(steps));

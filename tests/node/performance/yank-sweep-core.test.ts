@@ -184,6 +184,16 @@ describe('findYanks', () => {
     );
   });
 
+  it('reads a row that leaves the viewport in one step as the slide continuing, not as stillness beyond it', () => {
+    /* calendar-month-open at 390: a pill 20px into its slide, then gone off the bottom edge in the
+       next frame, with only hidden pairs after it. */
+    const f = (y, c, at) => ({ ...frame(mark({ y, c, o: c, v: c > 0 }), at), ft: 16.7 * (at / 16 + 1) });
+    const slide = [f(772, 1, 0), f(772, 1, 16), f(772, 1, 32), f(793, 1, 48), f(849, 0, 64), f(889, 0, 80), f(936, 0, 96)];
+    expect(findYanks(slide, 'rows').filter((y) => y.kind === 'teleport')).toEqual([]);
+    const lone = [f(772, 1, 0), f(772, 1, 16), f(772, 1, 32), f(793, 1, 48), f(793, 1, 64), f(793, 1, 80), f(793, 1, 96)];
+    expect(findYanks(lone, 'rows').filter((y) => y.kind === 'teleport')).toHaveLength(1);
+  });
+
   it('ignores motion that stays outside the viewport', () => {
     const frames = [
       frame(mark({ y: 4800, v: false }), 0),
