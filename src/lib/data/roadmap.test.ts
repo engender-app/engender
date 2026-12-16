@@ -78,7 +78,8 @@ test('a second pack satisfies the same shape without any change to it', () => {
   const stub = {
     key: 'xx',
     reviewedOn: '2026-01-31',
-    goals: [{ key: 'xx-legal-first' }, { key: 'xx-legal-second' }]
+    goals: [{ key: 'xx-legal-first' }, { key: 'xx-legal-second' }],
+    renamed: {}
   } satisfies RoadmapPack;
 
   expect(roadmapList(stub, true, [], [], []).goals.map((goal) => goal.key)).toEqual(['xx-legal-first', 'xx-legal-second']);

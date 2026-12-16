@@ -47,6 +47,7 @@
     "features:tables": "FEATURE_TABLES_WRITE=1 vitest run tests/node/tooling/features.test.ts",
     "check:ai-directories": "node scripts/check-ai-directories.mjs",
     "check:copy": "node scripts/check-copy.mjs",
+    "check:packs": "node scripts/check-packs.mjs",
     "check:comments": "node scripts/check-comments.mjs",
     "check:licences": "node scripts/check-licences.mjs",
     "check:screens-classes": "node scripts/check-screens-classes.mjs",

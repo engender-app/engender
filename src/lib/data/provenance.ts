@@ -7,7 +7,7 @@
 
 import { m } from '#lib/paraglide/messages.js';
 import { DOSE_PREFIX, STOCK_PREFIX, WEAR_PREFIX } from './autoSource';
-import { isBuiltInGoal, isBuiltInInstitution } from './roadmap';
+import { currentGoalKey, isBuiltInGoal, isBuiltInInstitution } from './roadmap';
 import { roadmapGoalTitle, roadmapInstitutionName } from './vocabulary/roadmapLabels';
 import type { Milestone, Reminder } from './types';
 
@@ -35,8 +35,10 @@ export function resolveMilestoneOrigin(milestone: Milestone): Origin | null {
     return { text: m.prov_from_surgery({ name: milestone.procedureName ?? '' }), href: `/health/surgery/${encodeURIComponent(milestone.procedureId)}` };
   }
   if (milestone.roadmapGoalKey) {
-    const title = milestone.customRoadmapGoalText ?? builtinGoalTitle(milestone.roadmapGoalKey);
-    return title ? { text: m.prov_from_roadmap({ goal: title }), href: `/transition/roadmap?goal=${encodeURIComponent(milestone.roadmapGoalKey)}` } : { text: m.prov_source_gone(), href: null };
+    /* A step its pack renamed is found under its new key. */
+    const goal = milestone.customRoadmapGoalText ? milestone.roadmapGoalKey : currentGoalKey(milestone.roadmapGoalKey);
+    const title = milestone.customRoadmapGoalText ?? builtinGoalTitle(goal);
+    return title ? { text: m.prov_from_roadmap({ goal: title }), href: `/transition/roadmap?goal=${encodeURIComponent(goal)}` } : { text: m.prov_source_gone(), href: null };
   }
   if (milestone.tryoutId) {
     return { text: m.prov_from_tryout({ label: milestone.tryoutLabel ?? '' }), href: `/transition/tryouts/${milestone.tryoutId}` };

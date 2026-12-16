@@ -21,6 +21,7 @@
   import { page } from '$app/state';
   import { withSourceReturn } from '#lib/navigation/sourceRecord.ts';
   import { m } from '#lib/paraglide/messages.js';
+  import { getLocale } from '#lib/paraglide/runtime.js';
   import { attempt, deleter, writer } from '#lib/stores/attempt.svelte.ts';
   import { toast } from '#lib/stores/toasts.svelte.ts';
   import { journal, liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
@@ -31,14 +32,14 @@
     POLISH_INSTITUTIONS,
     POLISH_PACK,
     SOCIAL_PACK,
+    formerKeysOf,
     isBuiltInGoal,
     ownStepsLeft,
     packKeyOf,
     polishLegalStepsShown,
     roadmapList,
     roadmapStepsLeft,
-    socialGoalsInView,
-    type RoadmapGoalKey
+    socialGoalsInView
   } from '#lib/data/roadmap.ts';
   import { tick } from 'svelte';
   import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
@@ -51,6 +52,7 @@
     roadmapGoalTitle,
     roadmapInstitutionName,
     roadmapPackCaveat,
+    roadmapPackLanguage,
     roadmapPackMarkerNote,
     roadmapPackName,
     roadmapPackSources
@@ -84,6 +86,10 @@
   /* One bundled pack, so no picker: the scope decision ships Polish only. A second pack
      would turn this into a choice, and nothing below assumes there is one. */
   const pack = POLISH_PACK;
+  /* A pack with no file for the app's language shows in its own, says so once, and marks
+     its text with that language for a screen reader. */
+  const packLang = roadmapPackLanguage(pack.key);
+  const untranslated = packLang !== getLocale();
 
   /* Closed by default: the pack's own provenance used
      to be the first thing the screen said. */
@@ -91,7 +97,7 @@
 
   /* Both groups' ticks in one map: a goal key names its group
      (`social-` or `pl-`), so the two packs' keys never meet. */
-  let statusQuery = liveQuery((j) => j.roadmap.getGoalStatuses(pack.key));
+  let statusQuery = liveQuery((j) => j.roadmap.getGoalStatuses(pack.key, pack.renamed));
   let socialStatusQuery = liveQuery((j) => j.roadmap.getGoalStatuses(SOCIAL_PACK.key));
   let statuses = $derived({ ...statusQuery.value, ...socialStatusQuery.value });
 
@@ -113,7 +119,7 @@
      what was ticked. */
   let polishShown = $derived(polishLegalStepsShown(prefs.roadmapPolishStepsChoice));
 
-  let hiddenQuery = liveQuery((j) => j.roadmap.getHiddenGoals(pack.key));
+  let hiddenQuery = liveQuery((j) => j.roadmap.getHiddenGoals(pack.key, pack.renamed));
   let socialHiddenQuery = liveQuery((j) => j.roadmap.getHiddenGoals(SOCIAL_PACK.key));
   let hiddenGoals = $derived([...(hiddenQuery.value ?? []), ...(socialHiddenQuery.value ?? [])]);
   /* Only what the screen is showing a group for: the "Hidden steps" list
@@ -288,14 +294,15 @@
      hub has always made in its own way through `linkedMilestone`. */
   const offerMilestone = (key: string, title: string) => {
     if (!prefs.roadmapMilestoneSyncEnabled) return;
-    if (milestoneMintedByGoal(vocabulary.milestones, key)) return;
+    /* A milestone minted before the pack renamed the step names its old key. */
+    if ([key, ...formerKeysOf(pack.renamed, key)].some((one) => milestoneMintedByGoal(vocabulary.milestones, one))) return;
     promptGoal = { key, title };
   };
 
-  const toggleBuiltIn = (goalKey: RoadmapGoalKey) => {
+  const toggleBuiltIn = (goalKey: string) => {
     const current = statuses[goalKey] ?? 'unchecked';
     const next = nextStatus(current);
-    attempt(() => journal.roadmap.setGoalStatus(packKeyOf(goalKey), goalKey, next), m.write_failed());
+    attempt(() => journal.roadmap.setGoalStatus(packKeyOf(goalKey), goalKey, next, formerKeysOf(pack.renamed, goalKey)), m.write_failed());
     if (current === 'unchecked' && next === 'checked') offerMilestone(goalKey, roadmapGoalTitle(goalKey));
   };
 
@@ -362,7 +369,7 @@
     return withSourceReturn(`/transition/milestones?edit=${encodeURIComponent(milestoneId)}`, here);
   }
 
-  const openBuiltInGoal = (key: RoadmapGoalKey) => (selectedGoal = { key, title: roadmapGoalTitle(key), builtin: true });
+  const openBuiltInGoal = (key: string) => (selectedGoal = { key, title: roadmapGoalTitle(key), builtin: true });
   const openCustomGoal = (goal: { id: string; text: string }) => {
     selectedGoal = { key: goal.id, title: goal.text, builtin: false };
     goalDraft = goal.text;
@@ -409,7 +416,7 @@
     if (!selectedGoal?.builtin || !isBuiltInGoal(selectedGoal.key)) return;
     const key = selectedGoal.key;
     const hidden = !selectedHidden;
-    if (await visibilityWrite.run(() => journal.roadmap.setGoalHidden(packKeyOf(key), key, hidden), m.write_failed())) {
+    if (await visibilityWrite.run(() => journal.roadmap.setGoalHidden(packKeyOf(key), key, hidden, formerKeysOf(pack.renamed, key)), m.write_failed())) {
       closeGoalSheet();
     }
   };
@@ -536,7 +543,7 @@
 <!-- A step of a built-in group: the tick that cycles, and the control that
      opens the step's own sheet. The row's own div, and the transition on it,
      stay in each group's each block. -->
-{#snippet builtInRow(key: RoadmapGoalKey, status: RoadmapGoalStatus)}
+{#snippet builtInRow(key: string, status: RoadmapGoalStatus)}
   <!-- No press scale on the row's main half: it is most of the row's width, and the compact
        depth walked the title and the box inward under the finger while the card held still.
        The wash answers the tap, as it does on ListRow, and the tick's own crossing is what
@@ -707,7 +714,7 @@
           </ListRow>
         </ListCard>
         {#if packDetailsOpen}
-          <div data-roadmap-pack-details transition:disclose>
+          <div data-roadmap-pack-details lang={untranslated ? packLang : undefined} transition:disclose>
             <Notice
               icon="globe"
               key="roadmap-pack"
@@ -775,12 +782,15 @@
             </span>
           {/snippet}
         </SectionHeading>
+        {#if untranslated}
+          <p class="roadmap-untranslated muted small" data-roadmap-untranslated>{m.roadmap_pack_not_translated()}</p>
+        {/if}
         <ListCard role={roleAt(activeFlag.roles, 1)}>
           <!-- Use a split row (ADR-0068). The main control cycles three goal states and
                the chevron opens the goal sheet with its milestone and documents. Animate
                a single row's visibility and keep the divider at the end of the pack. -->
           {#if list.goals.length > 0}
-            <div class="rows-divide" data-roadmap-pack-goals>
+            <div class="rows-divide" data-roadmap-pack-goals lang={untranslated ? packLang : undefined}>
               {#each shownGoals as goal (goal.key)}
                 {@const status = statuses[goal.key] ?? 'unchecked'}
                 <div class="kit-row is-split" data-goal={goal.key} data-status={status} transition:disclose={{ belowFold: legalFilling }}>
@@ -798,7 +808,7 @@
           {/each}
           {@render addGoalRow(LEGAL_GROUP)}
         </ListCard>
-        <p class="roadmap-sources muted small" data-roadmap-sources>
+        <p class="roadmap-sources muted small" data-roadmap-sources lang={untranslated ? packLang : undefined}>
           {roadmapPackSources(pack.key)} {m.roadmap_reviewed_on({ date: reviewedLabel })}
         </p>
         <!-- After the court steps, the offices to update once the ruling is
@@ -1115,6 +1125,10 @@
 
   .roadmap-provenance p {
     margin: 0 0 var(--space-2);
+  }
+
+  .roadmap-untranslated {
+    margin: 0 0 var(--space-3);
   }
 
   .roadmap-sources {
