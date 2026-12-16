@@ -49,6 +49,7 @@ import {
   missingProofYanks,
   missingPaintedProof,
   readRenderYanks,
+  sheetSurfaces,
   scenesFor,
   resetSceneProfile,
   sceneForTheme,
@@ -204,6 +205,12 @@ for (const profile of profiles) {
           await page.waitForTimeout(1400);
           if (forceInset) await page.evaluate(FORCE_INSET_EXPRESSION);
           if (scene.act === 'inject') await page.evaluate(`(${INJECT_PROOF_EXPRESSION})()`);
+          /* A scripted click is not a press: Chromium keeps the keyboard modality, so a sheet that
+             takes focus once it has risen draws the focus ring, which a tap never shows (a real
+             mouse tap leaves its Hide step not :focus-visible). A scene whose subject is that tap
+             says `press`: one real click on the empty top-left corner first, and a Shift key
+             after the scene to hand the next scene back the keyboard modality it had. */
+          if (scene.press) await page.mouse.click(1, 1);
           const { cast, all_frames } = await screencast(page, async (cast) => {
             const all_frames = await page.evaluate(samplerExpression(scene, SCENE_MS, VT_NAMES));
             return { cast, all_frames };
@@ -212,6 +219,10 @@ for (const profile of profiles) {
           await writeFile(`${outDir}/${scene.name}-${profile}-${theme}-p${pass}.frames.json`, JSON.stringify(all_frames, null, 1));
           const action = await page.evaluate(actionPostconditionExpression(scene, all_frames[0]?.action));
           const cleanup = await page.evaluate(cleanupSceneExpression(scene));
+          if (scene.press) {
+            await page.keyboard.press('Shift');
+            await page.evaluate(() => { delete document.documentElement.dataset.input; });
+          }
           /* A transition ran, so the pseudos are what the person saw, and only the
              frames it was running on are the gesture. */
           const transitioned = all_frames.some((f) => f.active);
@@ -221,7 +232,11 @@ for (const profile of profiles) {
           const stats = {};
           const all = findYanks(frames, instrument, frames.length - 1, undefined, undefined, stats);
           const yanks = all.filter((y) => !EXEMPT.test(y.mark));
-          const render = await readRenderYanks(cast, outDir, scene.name, `${profile}-${theme}-p${pass}`, undefined, { allowThin: true });
+          const render = await readRenderYanks(cast, outDir, scene.name, `${profile}-${theme}-p${pass}`, undefined, {
+            allowThin: true,
+            /* Sheet rects are CSS px; the cast is capped at 390x844. */
+            surfaces: viewport.width <= 390 && viewport.height <= 844 ? sheetSurfaces(all_frames) : []
+          });
           const evidence = captureEvidence;
           report.push({
             scene: scene.name,
@@ -243,9 +258,11 @@ for (const profile of profiles) {
             yanks,
             pixelFindings: render.findings,
             suppressed: all.length - yanks.length,
+            pixelSuppressed: render.suppressed ?? { notHollow: 0, sheetSettle: 0 },
             coveredSkipped: stats.covered ?? 0,
             coveredArrivalsSkipped: stats.coveredArrivals ?? 0,
-            slidingWhileFading: stats.slidingWhileFading ?? 0
+            slidingWhileFading: stats.slidingWhileFading ?? 0,
+            unpaintedSkipped: stats.unpainted ?? 0
           });
           console.log(
             `[${profile}-${theme}] ${scene.name} p${pass}: ${frames.length} frames read as ${instrument === 'vt' ? 'a transition' : 'a state change'} / ${render.cast} render frames, ${yanks.length} style / ${render.findings.length} render yank(s)` +

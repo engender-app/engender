@@ -79,6 +79,21 @@ describe('findYanks', () => {
     expect(findYanks(run({}), 'rows')).toContainEqual(expect.objectContaining({ kind: 'teleport', mark: 'mark' }));
   });
 
+  it('ignores a jump made at zero opacity, counts it, and reports the same jump once it paints', () => {
+    /* A group fading in behind a delay moves with the layout around it while nothing of it
+       is painted. The sweep that flagged it had `c` falling on the steps either side, which
+       dropped them, so the jump had nothing to be read against. */
+    const run = (over) => [
+      ...Array.from({ length: 4 }, (_, i) => frame(mark({ y: 300, c: 0.5, ...over }), i * 16)),
+      frame(mark({ y: 331, c: 0.6, ...over }), 64),
+      ...still(4, { y: 331, c: 0.6, ...over })
+    ];
+    const stats = {};
+    expect(findYanks(run({ o: 0 }), 'rows', undefined, undefined, undefined, stats).filter((y) => y.kind === 'teleport')).toEqual([]);
+    expect(stats.unpainted).toBe(1);
+    expect(findYanks(run({ o: 0.3 }), 'rows')).toContainEqual(expect.objectContaining({ kind: 'teleport', mark: 'mark' }));
+  });
+
   it('skips an arrival of a mark resting beneath the app nav, counts it once, and counts a static one not at all', () => {
     const arriving = (over) => [
       frame(mark({ o: 0, c: 0, v: false, y: 810, ...over }), 0),

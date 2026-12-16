@@ -260,7 +260,7 @@ const SCENES = [
   { name: 'milestones-edit', at: '/transition/milestones', act: '[data-tl-open]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'an existing milestone edit sheet opening' },
   { name: 'milestones-rail-edit', at: '/transition/milestones', act: '[data-tl-open]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'a mark on the rail opening the same editor' },
   { name: 'roadmap-goal-tick', at: '/transition/roadmap', act: '[data-goal] .kit-row-main', when: 'persona', after: {"selector": "[data-goal]", "attribute": "data-status"}, is: 'a goal check state cycled' },
-  { name: 'roadmap-open-goal', at: '/transition/roadmap', act: '[data-open-goal]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'a goal details sheet opening' },
+  { name: 'roadmap-open-goal', at: '/transition/roadmap', act: '[data-open-goal]', press: true, when: 'persona', after: {"selector": "[data-sheet]"}, is: 'a goal details sheet opening' },
   { name: 'roadmap-add-goal', at: '/transition/roadmap', act: '[data-add-goal]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'the add custom goal sheet opening' },
   { name: 'roadmap-add-category', at: '/transition/roadmap', act: '[data-add-category]', after: {"selector": "[data-sheet]"}, is: 'the new category sheet opening' },
   { name: 'roadmap-edit-category', at: '/transition/roadmap', act: '[data-edit-category]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'a category sheet opening' },
@@ -294,6 +294,8 @@ const SCENES = [
   { name: 'regimen-add', at: '/care/regimen', act: '[data-add]', after: {"selector": "[data-sheet]"}, is: 'opening regimen template picker sheet' },
   { name: 'doses-sheet', at: '/care/doses', act: '[data-add]', after: {"selector": "[data-sheet]"}, is: 'the dose editor sheet opening' },
   { name: 'surgery-sheet', at: '/health/surgery', act: '[data-add]', after: {"selector": "[data-sheet]"}, is: 'the procedure sheet opening' },
+  { name: 'care-log-a-dose', at: '/care', act: '[data-care-log]', when: 'persona', nav: true, after: { route: '/care/doses', selector: '[data-sheet]' }, is: 'Log a dose on Care arriving at the dose log with its editor sheet open' },
+  { name: 'care-next-dose', at: '/care', act: '[data-care-next-dose]', when: 'persona', nav: true, after: { route: '/care/doses', selector: '[data-sheet]' }, is: 'Next dose on Care arriving at the dose log with its editor sheet open' },
   { name: 'regimen-edit', at: '/care/regimen', act: '[data-episode]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'opening regimen episode editor' },
   /* The stock editor stopped being its own screen, so opening it is no longer one
      `at`/`act` step from a cold load - it is a sheet off Care's regimen block, which the
@@ -574,6 +576,7 @@ export function verifySceneAction(scene, action, env = globalThis) {
     const expected = after.route === 'chosen-href' ? action.chosen?.href?.split(/[?#]/)[0] : after.route;
     if (route !== expected) throw new Error(`postcondition route: expected ${expected}, got ${route}`);
     if (route === action.beforeRoute && env.location.search === (action.beforeSearch ?? '')) throw new Error(`postcondition route unchanged: ${route}`);
+    if (after.selector && !env.document.querySelector(after.selector)) throw new Error(`postcondition present: ${after.selector}`);
   } else {
     const subject = env.document.querySelectorAll(after.selector)[0];
     if (after.absent ? !!subject : !subject) throw new Error(`postcondition ${after.absent ? 'absent' : 'present'}: ${after.selector}`);
@@ -1470,7 +1473,7 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
        never become findings, but a frame beside one is not "still": the
        fade can start a frame earlier on one pass than the next, and the
        first move of an ordinary slide then read as a teleport. Pairs a
-       cover or a scroll carries are filtered first, as for findings. */
+       cover, an unpainted mark or a scroll carries are filtered first, as for findings. */
     const fadingNorm = new Map();
     for (let i = 1; i < run.length; i++) {
       const a = run[i - 1].row;
@@ -1490,6 +1493,18 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
          silenced finding. */
       if (a.cv && b.cv) {
         if (Math.hypot(b.x - a.x, b.y - a.y) >= teleportPx) stats.covered = (stats.covered ?? 0) + 1;
+        continue;
+      }
+      /* Moved while nothing of it was painted: its own opacity is under 0.5% (`o` is that
+         opacity times the visible fraction `c`, so it is read only where at least a tenth of
+         the box is on screen). A group fading in behind a delay travels with the layout
+         around it unseen. Counted in `stats.unpainted`, as `covered` is; its steps stay as
+         context for the marks beside it, like a fade's, but are never a finding. */
+      if (a.o === 0 && b.o === 0 && (a.c ?? 1) >= 0.1 && (b.c ?? 1) >= 0.1) {
+        const moved = Math.hypot(b.x - a.x, b.y - a.y);
+        if (moved >= teleportPx) stats.unpainted = (stats.unpainted ?? 0) + 1;
+        const unseenDt = Math.max(1, (run[i].ft ?? run[i].at ?? (i * 16)) - (run[i - 1].ft ?? run[i - 1].at ?? ((i - 1) * 16)));
+        fadingNorm.set(i, moved / Math.max(1, unseenDt / 16));
         continue;
       }
       const dt = Math.max(1, (run[i].ft ?? run[i].at ?? (i * 16)) - (run[i - 1].ft ?? run[i - 1].at ?? ((i - 1) * 16)));
@@ -1849,6 +1864,29 @@ export const OUTLIER_MIN = 0.03;
  *  different slice of time than the styles did; motion aliased across a
  *  gap reads as a teleport. Guard rather than chase. */
 export const GAP_RATIO = 2.5;
+/** A multi-frame dropout is a region that was visible and went blank, so
+ *  the frames it vanished in sit nearer the page's own grey than both ends
+ *  do, by more than the render tolerance, and have lost the structure (the
+ *  grey spread) the region had before, to at most this share of it. A region
+ *  that dims under a scrim, keeps its structure (content travelling
+ *  through) or had none (blank at both ends) lost nothing. */
+export const HOLLOW_STD_RATIO = 0.5;
+/** Consecutive hollow frames a dropout needs; one is a flash, found above. */
+export const HOLLOW_FRAMES = 2;
+/** How far a region's mean grey must move to count as nearer the page. */
+export const HOLLOW_MEAN_MARGIN = 12;
+/** A blackout is a flat fill (spread under FLAT_STD) at or under this mean
+ *  grey; a scrim dims content but never takes it this dark. */
+export const BLACKOUT_MEAN = 16;
+export const FLAT_STD = 2;
+/** A sheet settling on its resting top overshoots by a few pixels and its
+ *  edge, its rows and its headers all ride that move, so a box fixed to the
+ *  screen sees the edge paint white and rows cross it. A box inside a sheet
+ *  whose top moves by no more than this over the dropout's frames (and by
+ *  more than half a pixel, so a sheet at rest never qualifies) is that
+ *  settle. A wider move is the sheet travelling and covering things, which
+ *  the hollow test reads on its own. */
+export const SETTLE_PX = 16;
 
 /** Painted onto the still-live old document immediately before a cold
  *  navigation (`location.assign`/`page.goto`), so the screencast frames
@@ -1975,16 +2013,103 @@ function regions(mask, w, h, minArea) {
   return out.sort((a, b) => b.area - a.area);
 }
 
+/** The commonest grey in a frame: the page the content sits on. */
+function pageGray(gray) {
+  const counts = new Uint32Array(256);
+  for (let i = 0; i < gray.length; i++) counts[gray[i]]++;
+  let best = 0;
+  for (let v = 1; v < 256; v++) if (counts[v] > counts[best]) best = v;
+  return best;
+}
+
+/** Mean and standard deviation of the grey values in a box. */
+function boxStats(gray, w, box) {
+  let sum = 0;
+  const n = box.w * box.h;
+  for (let y = box.y; y < box.y + box.h; y++) for (let x = box.x; x < box.x + box.w; x++) sum += gray[y * w + x];
+  const mean = sum / n;
+  let sq = 0;
+  for (let y = box.y; y < box.y + box.h; y++) for (let x = box.x; x < box.x + box.w; x++) sq += (gray[y * w + x] - mean) ** 2;
+  return { mean, std: Math.sqrt(sq / n) };
+}
+
+/** The bounding boxes of every sheet in each style frame, on the clock the
+ *  screencast frames carry (`wallAt`), for `findPixelYanks`' edge rule. */
+export function sheetSurfaces(styleFrames) {
+  return styleFrames.map((f) => ({
+    at: f.wallAt,
+    rects: Object.values(f.rows ?? {})
+      .filter((row) => /^\.sheet[.|]/.test(row.semantic) && row.v)
+      .map((row) => ({ key: row.semantic, x: row.x, y: row.y, w: row.w, h: row.h }))
+  }));
+}
+
+const NO_SUPPRESSED = Object.freeze({ notHollow: 0, sheetSettle: 0 });
+
+/** Why a candidate dropout is not one, or null when it is. `from` is the
+ *  frame before the region changed, `to` the frame it is back. */
+function dropoutVerdict(grays, w, ats, from, to, box, surfaces) {
+  const before = boxStats(grays[from], w, box);
+  const after = boxStats(grays[to], w, box);
+  const page = pageGray(grays[from]);
+  const fromPage = Math.min(Math.abs(before.mean - page), Math.abs(after.mean - page));
+  let run = 0;
+  let hollow = 0;
+  for (let i = from + 1; i < to; i++) {
+    const mid = boxStats(grays[i], w, box);
+    const collapsed = mid.std <= HOLLOW_STD_RATIO * before.std;
+    /* Gone to the page, or blacked out: a flat fill unlike both ends. */
+    const toPage = Math.abs(mid.mean - page) < fromPage - HOLLOW_MEAN_MARGIN;
+    const toFill = mid.std <= FLAT_STD && mid.mean <= BLACKOUT_MEAN && before.mean > BLACKOUT_MEAN + HOLLOW_MEAN_MARGIN;
+    const gone = collapsed && (toPage || toFill);
+    run = gone ? run + 1 : 0;
+    hollow = Math.max(hollow, run);
+  }
+  if (hollow < HOLLOW_FRAMES) return 'notHollow';
+  /* The sampler reads a little after the compositor paints; widen the span by a frame. */
+  const lo = ats[from] - 40;
+  const hi = ats[to] + 40;
+  /* Each sheet's own top over the span: two stacked sheets resting at
+   * different heights are not one sheet moving. */
+  const tops = new Map();
+  let left = Infinity;
+  let right = -Infinity;
+  let floor = -Infinity;
+  for (const s of surfaces ?? [])
+    if (s.at >= lo && s.at <= hi)
+      for (const r of s.rects) {
+        const t = tops.get(r.key) ?? { min: Infinity, max: -Infinity };
+        t.min = Math.min(t.min, r.y);
+        t.max = Math.max(t.max, r.y);
+        tops.set(r.key, t);
+        left = Math.min(left, r.x);
+        right = Math.max(right, r.x + r.w);
+        floor = Math.max(floor, r.y + r.h);
+      }
+  if (tops.size) {
+    const top = Math.min(...[...tops.values()].map((t) => t.min));
+    const move = Math.max(...[...tops.values()].map((t) => t.max - t.min));
+    if (move > 0.5 && move <= SETTLE_PX &&
+        box.y >= top - 3 && box.y + box.h <= floor + 3 &&
+        box.x >= left - 2 && box.x + box.w <= right + 2) return 'sheetSettle';
+  }
+  return null;
+}
+
 /** A frame whose content differs from both its neighbours while the
  *  neighbours agree with each other: something painted that was never
  *  meant to be on screen. The style trace can be right and the render
  *  wrong - this reads the render. */
-export function findPixelYanks(grays, w, h, ats) {
+export function findPixelYanks(grays, w, h, ats, { surfaces = [] } = {}) {
   const dts = [];
   for (let i = 1; i < grays.length; i++) dts.push(ats[i] - ats[i - 1]);
   const median = Math.max(16, dts.slice().sort((a, b) => a - b)[Math.floor(dts.length / 2)] || 16);
   const findings = [];
   const motion = [];
+  /* Candidates the old detector reported that lost nothing, by reason, so a
+   * fix is told apart from a silenced finding. */
+  const suppressed = { ...NO_SUPPRESSED };
+  const dismissed = [];
   for (let i = 1; i < grays.length - 1; i++) {
     const prev = diffMask(grays[i - 1], grays[i]);
     const next = diffMask(grays[i + 1], grays[i]);
@@ -2064,6 +2189,16 @@ export function findPixelYanks(grays, w, h, ats) {
       );
       if (already) continue;
 
+      const verdict = dropoutVerdict(grays, w, ats, start - 1, end, top.box, surfaces);
+      /* The first candidate window is the one the old detector reported; a
+       * wider one would be a different event (a rising sheet, say). */
+      if (verdict) {
+        /* Counted once per event: starts inside an already counted window
+         * are the same event seen a frame later. They do not block a finding. */
+        if (!dismissed.some((d) => d.to >= start && d.from <= end)) suppressed[verdict]++;
+        dismissed.push({ from: start, to: end });
+        break;
+      }
       findings.push({
         kind: 'dropout',
         frame: start,
@@ -2079,7 +2214,7 @@ export function findPixelYanks(grays, w, h, ats) {
     }
   }
 
-  return { findings, motion };
+  return { findings, motion, suppressed };
 }
 
 /* ---------- the hydration sweep's shared half ---------- */
@@ -2525,7 +2660,7 @@ export async function saveSceneCast(cast, outDir, name, label) {
  *  evidence triples its findings name. The timestamp in the filename is
  *  the cast's own clock, so a PNG and the finding it belongs to cannot
  *  come apart - and both transports name them identically. */
-export async function readRenderYanks(cast, outDir, name, label, cap = EVIDENCE_CAP, { allowThin = false, readyFrame = null } = {}) {
+export async function readRenderYanks(cast, outDir, name, label, cap = EVIDENCE_CAP, { allowThin = false, readyFrame = null, surfaces = [] } = {}) {
   /* Chromium may only emit a few screencast frames once a scene stops
      painting. The ready selector verifies arrival. A one-frame cast
      passes only when its painted frame matches a second cast started
@@ -2560,13 +2695,14 @@ export async function readRenderYanks(cast, outDir, name, label, cap = EVIDENCE_
   }
   const [width, height] = dominantKey.split('x').map(Number);
   const uniform = decoded.filter((d) => d.png.width === width && d.png.height === height);
-  if (uniform.length < 3) return { findings: [], cast: cast.length };
+  if (uniform.length < 3) return { findings: [], cast: cast.length, suppressed: NO_SUPPRESSED };
 
-  const { findings } = findPixelYanks(
+  const { findings, suppressed } = findPixelYanks(
     uniform.map((d) => d.gray),
     width,
     height,
-    uniform.map((d) => d.at)
+    uniform.map((d) => d.at),
+    { surfaces }
   );
   let written = 0;
   for (const finding of findings) {
@@ -2582,7 +2718,7 @@ export async function readRenderYanks(cast, outDir, name, label, cap = EVIDENCE_
         await writeFile(`${outDir}/${name}-${label}-${Math.round(finding.at)}ms${suffix}.png`, Buffer.from(cast[index].data, 'base64'));
     written++;
   }
-  return { findings, cast: cast.length };
+  return { findings, cast: cast.length, suppressed };
 }
 
 /** The tokens a scene's route may carry, filled in from the calendar and
