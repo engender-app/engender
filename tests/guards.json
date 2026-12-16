@@ -479,7 +479,7 @@
   {
     "name": "yank-sweep",
     "tier": "built",
-    "holds": "an ordinary sheet's rise and scrim fade actually play rather than teleporting open/shut in one frame - `--gate` exits non-zero on any style yank; render findings don't gate (tickets 149/231/152's scrim-blur-fade-in false positive)",
+    "holds": "an ordinary sheet's rise and scrim fade actually play rather than teleporting open/shut in one frame, and a save that closes its sheet and returns to the list moves nothing the person can see, a goal sheet opening takes no one-frame focus ring, and the Polish steps switch slides the list from rest on the ease-out rather than teleporting it - `--gate` exits non-zero on any style yank; render findings don't gate (tickets 149/231/152's scrim-blur-fade-in false positive)",
     "args": [
       "--scenes",
       "doses-sheet,surgery-sheet,regimen-add,settings-about,letters-compose,eras-add,hair-removal-save,roadmap-open-goal,roadmap-polish-steps-switch",

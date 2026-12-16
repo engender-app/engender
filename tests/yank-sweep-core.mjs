@@ -525,10 +525,6 @@ export function dispatchSceneAction(scene, env = globalThis, prepareOnly = false
     hit.dispatchEvent(new env.KeyboardEvent('keydown', { key: scene.key, bubbles: true, cancelable: true }));
     evidence.key = scene.key;
   } else {
-    /* A scripted click is not a press: it sets no `data-input="pointer"`, so a sheet that
-       takes focus when it has risen draws the keyboard ring, which a tap never shows. A scene
-       whose subject is that tap says `press`. */
-    if (scene.press) hit.dispatchEvent(new env.PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
     hit.click();
   }
   evidence.dispatched = true;

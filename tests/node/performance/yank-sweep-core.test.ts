@@ -92,6 +92,17 @@ describe('findYanks', () => {
       ...Array.from({ length: 3 }, (_, i) => frame(mark({ y: 819, c: cover ? 0.42 : 1 }), 112 + i * 16))
     ];
     expect(findYanks(slide(true), 'rows').filter((y) => y.kind === 'teleport')).toEqual([]);
+    /* An uncovered jump followed by covered frames that no longer move is still a teleport. */
+    expect(
+      findYanks(
+        [
+          ...Array.from({ length: 4 }, (_, i) => frame(mark({ y: 760, c: 1 }), i * 16)),
+          frame(mark({ y: 790, c: 1 }), 64),
+          ...Array.from({ length: 4 }, (_, i) => frame(mark({ y: 790, c: 0.8 }), 80 + i * 16))
+        ],
+        'rows'
+      )
+    ).toContainEqual(expect.objectContaining({ kind: 'teleport', mark: 'mark' }));
     /* The same frames with the covering step gone from the series do not hide a real jump. */
     expect(findYanks([...slide(false).slice(0, 5), ...still(4, { y: 782 })], 'rows')).toContainEqual(
       expect.objectContaining({ kind: 'teleport', mark: 'mark' })
