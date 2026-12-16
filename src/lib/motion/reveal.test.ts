@@ -1684,6 +1684,12 @@ describe('tier 3, a panel uncovering its new height', () => {
     expect(calls[0].options.duration).toBe(380);
   });
 
+  it('travels to a named height when the layout showing is not the one the box settles into', () => {
+    const { node, calls } = panel(420);
+    maskHeight(node, 420, 380, { to: 96 });
+    expect(calls[0].keyframes).toEqual([{ height: '420px' }, { height: '96px' }]);
+  });
+
   it('keeps the mask on the same easing as its content while supporting cancellation', async () => {
     const { node, calls, cancelled } = panel(420);
     const owner = new AbortController();
