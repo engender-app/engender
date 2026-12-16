@@ -1449,12 +1449,21 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
        the tree on both sides. Normalized to nominal 16ms frames so a dropped
        frame on hardware does not inflate apparent velocity. */
     const deltas = [];
+    /* Pairs skipped for fading (below) still show the mark sliding. They
+       never become findings, but a frame beside one is not "still": the
+       fade can start a frame earlier on one pass than the next, and the
+       first move of an ordinary slide then read as a teleport. */
+    const fadingNorm = new Map();
     for (let i = 1; i < run.length; i++) {
       const a = run[i - 1].row;
       const b = run[i].row;
       if (!a || !b) continue;
       if (instrument === 'rows' && (a.v === false || b.v === false)) continue;
-      if (a.c !== undefined && b.c < a.c) continue;
+      if (a.c !== undefined && b.c < a.c) {
+        const fadeDt = Math.max(1, (run[i].ft ?? run[i].at ?? (i * 16)) - (run[i - 1].ft ?? run[i - 1].at ?? ((i - 1) * 16)));
+        fadingNorm.set(i, Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, fadeDt / 16));
+        continue;
+      }
       /* Crossfade placeholders can move when lifted out of flow, but
          their measured jump happens after paint is under 10% opacity. */
       if (a.leaving && b.leaving && Math.max(a.o, b.o) < 0.1) continue;
@@ -1482,8 +1491,12 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
          Across dropped frames on hardware, scale the ratio by the square root
          of steps to absorb normal ease-out deceleration across the multi-frame
          window while catching true teleport spikes. */
-      const around = Math.max(deltas[n - 1]?.dNorm ?? 0, deltas[n + 1]?.dNorm ?? 0);
+      const stillAround = Math.max(deltas[n - 1]?.dNorm ?? 0, deltas[n + 1]?.dNorm ?? 0);
+      const around = Math.max(stillAround, fadingNorm.get(i - 1) ?? 0, fadingNorm.get(i + 1) ?? 0);
       const ratio = TELEPORT_RATIO * Math.max(1, Math.sqrt(steps));
+      if (dNorm >= Math.max(stillAround, 0.25) * ratio && dNorm < Math.max(around, 0.25) * ratio) {
+        stats.slidingWhileFading = (stats.slidingWhileFading ?? 0) + 1;
+      }
       if (dNorm >= Math.max(around, 0.25) * ratio) {
         yanks.push({
           kind: 'teleport',
