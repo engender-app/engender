@@ -79,6 +79,21 @@ describe('findYanks', () => {
     expect(findYanks(run({}), 'rows')).toContainEqual(expect.objectContaining({ kind: 'teleport', mark: 'mark' }));
   });
 
+  it('does not read a row sliding off the viewport edge as still, and still reports a lone jump', () => {
+    const slide = (ys, cs) => ys.map((y, i) => frame(mark({ y, c: cs[i], v: cs[i] > 0 }), i * 16));
+    const stats = {};
+    expect(
+      findYanks(slide([752, 752, 752, 782, 818, 864, 920], [1, 1, 1, 1, 0.47, 0, 0]), 'rows', undefined, undefined, undefined, stats)
+    ).toEqual([]);
+    expect(stats.clipSlide).toBe(1);
+    expect(findYanks(slide([752, 752, 752, 782, 782, 782, 782], [1, 1, 1, 1, 1, 1, 1]), 'rows')).toContainEqual(
+      expect.objectContaining({ kind: 'teleport', mark: 'mark' })
+    );
+    expect(findYanks(slide([752, 752, 752, 782, 785, 785, 785], [1, 1, 1, 1, 0.9, 0.9, 0.9]), 'rows')).toContainEqual(
+      expect.objectContaining({ kind: 'teleport', mark: 'mark' })
+    );
+  });
+
   it('ignores motion that stays outside the viewport', () => {
     const frames = [
       frame(mark({ y: 4800, v: false }), 0),

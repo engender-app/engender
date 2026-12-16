@@ -1449,12 +1449,24 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
        the tree on both sides. Normalized to nominal 16ms frames so a dropped
        frame on hardware does not inflate apparent velocity. */
     const deltas = [];
+    /* Steps skipped because the mark was sliding out past the viewport edge
+       (`c` falling). They are not candidates, but they are motion: a row
+       leaving the screen at speed has moving neighbours, and reading them as
+       stillness flagged the first step of every sheet withdrawal. */
+    const clipping = new Map();
     for (let i = 1; i < run.length; i++) {
       const a = run[i - 1].row;
       const b = run[i].row;
       if (!a || !b) continue;
-      if (instrument === 'rows' && (a.v === false || b.v === false)) continue;
-      if (a.c !== undefined && b.c < a.c) continue;
+      if (instrument === 'rows' && a.v === false) continue;
+      const dt = Math.max(1, (run[i].ft ?? run[i].at ?? (i * 16)) - (run[i - 1].ft ?? run[i - 1].at ?? ((i - 1) * 16)));
+      if (a.c !== undefined && b.c < a.c) {
+        /* Only the state-change windows read it: the hydration pass
+           (allowArrivals false) keeps its stricter reading of load-time shifts. */
+        if (allowArrivals) clipping.set(i, Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, dt / 16));
+        continue;
+      }
+      if (instrument === 'rows' && b.v === false) continue;
       /* Crossfade placeholders can move when lifted out of flow, but
          their measured jump happens after paint is under 10% opacity. */
       if (a.leaving && b.leaving && Math.max(a.o, b.o) < 0.1) continue;
@@ -1466,7 +1478,6 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
         if (Math.hypot(b.x - a.x, b.y - a.y) >= teleportPx) stats.covered = (stats.covered ?? 0) + 1;
         continue;
       }
-      const dt = Math.max(1, (run[i].ft ?? run[i].at ?? (i * 16)) - (run[i - 1].ft ?? run[i - 1].at ?? ((i - 1) * 16)));
       const steps = Math.max(1, dt / 16);
       const d = Math.hypot(b.x - a.x, b.y - a.y);
       if (Math.abs(b.y - a.y + (b.sy ?? 0) - (a.sy ?? 0)) < teleportPx &&
@@ -1482,8 +1493,12 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
          Across dropped frames on hardware, scale the ratio by the square root
          of steps to absorb normal ease-out deceleration across the multi-frame
          window while catching true teleport spikes. */
-      const around = Math.max(deltas[n - 1]?.dNorm ?? 0, deltas[n + 1]?.dNorm ?? 0);
+      const aroundDeltas = Math.max(deltas[n - 1]?.dNorm ?? 0, deltas[n + 1]?.dNorm ?? 0);
+      const around = Math.max(aroundDeltas, clipping.get(i - 1) ?? 0, clipping.get(i + 1) ?? 0);
       const ratio = TELEPORT_RATIO * Math.max(1, Math.sqrt(steps));
+      if (dNorm >= Math.max(aroundDeltas, 0.25) * ratio && dNorm < Math.max(around, 0.25) * ratio) {
+        stats.clipSlide = (stats.clipSlide ?? 0) + 1;
+      }
       if (dNorm >= Math.max(around, 0.25) * ratio) {
         yanks.push({
           kind: 'teleport',
