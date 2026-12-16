@@ -100,6 +100,19 @@ describe('a planted defect is a problem', () => {
     ]);
   });
 
+  /* A fee or a deadline reworded in the source without a new key leaves the old figure in
+     every translation (the Weblate experiment in the spec); the figures disagree then. */
+  test('a translation missing a figure the source has', () => {
+    expect(packProblems(planted({ text: { pl: { 'pl-legal-court-fee.title': 'Opłata 200 zł na konto sądu' } } }))).toEqual([
+      'en.json: pl-legal-court-fee.title lacks the source\'s 200'
+    ]);
+    expect(packProblems(planted({ text: { en: { 'pl-legal-formal-defects.title': 'Seven days to fix formal defects' } } }))).toEqual([
+      'en.json: pl-legal-formal-defects.title lacks the source\'s 7'
+    ]);
+    // A figure of the translation's own is fine.
+    expect(packProblems(planted({ text: { en: { 'pl-legal-appeal.note': 'Within 14 days of delivery.' } } }))).toEqual([]);
+  });
+
   test('a note in the source for a step with no note flag', () => {
     expect(packProblems(planted({ text: { pl: { 'pl-legal-birth-certificate.note': 'Notatka' } } }))).toEqual([
       'pl.json: pack.json asks for no pl-legal-birth-certificate.note'
