@@ -28,7 +28,8 @@ export interface Pack {
   /** Old step key to the step key that replaced it. */
   readonly renamed: Readonly<Record<string, string>>;
   /** Step and institution keys taken out on purpose, with no step to carry their ticks to.
-      A tick or a filed document on one stays in the journal, unseen. */
+      A tick or a filed document on one stays in the journal, unseen. Packs released before
+      this list existed have none, and lostKeys reads them as retiring nothing. */
   readonly retired: readonly string[];
 }
 
@@ -206,7 +207,8 @@ function submissionShape(input: unknown): { problems: string[] } | { pack: Recor
     without the review fields and `texts` maps a language to its flat text file. The review
     fields are set here, never taken from the sender: a new pack is dated `today` with no
     reviewers, an update keeps the dates and count it had until the merging review changes
-    them, and `renamed` and `retired` keep their old entries so earlier ticks stay accounted for. An update (`existing` is the pack being
+    them, and `renamed` and `retired` keep their old entries so earlier ticks stay
+    accounted for. An update (`existing` is the pack being
     changed) keeps the translations of every key the new source still has, so a step with
     a new key loses the translations of its old wording. */
 export function packFromSubmission(input: unknown, existing: BundledPack | undefined, today: string): { pack: BundledPack } | { problems: string[] } {

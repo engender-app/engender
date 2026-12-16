@@ -32,7 +32,7 @@ it('passes while the pack keeps every key the release had', () => {
 it('fails a step taken out with nothing said about it, and passes it once retired', () => {
   write({ ...released, steps: [{ key: 'xx-legal-a' }], retired: [] });
   expect(packKeyProblems(repo).problems).toEqual([
-    'src/lib/data/packs/xx/pack.json: xx-legal-b shipped in v1.0.0 and is now in none of steps, institutions, renamed or retired'
+    'src/lib/data/packs/xx/pack.json: xx-legal-b shipped in v1.0.0 and is no longer a step, an institution, a renamed key or a retired key'
   ]);
   write({ ...released, steps: [{ key: 'xx-legal-a' }], retired: ['xx-legal-b'] });
   expect(packKeyProblems(repo).problems).toEqual([]);
@@ -48,6 +48,16 @@ it('compares with the latest release only, so a key added and dropped between re
   git('commit', '-qam', 'work in progress');
   write({ ...released, retired: [] });
   expect(packKeyProblems(repo).problems).toEqual([]);
+});
+
+it('compares with the highest release, not the nearest tag', () => {
+  write({ ...released, steps: [...released.steps, { key: 'xx-legal-c' }], retired: [] });
+  git('commit', '-qam', 'add c');
+  // The nearer tag is the lower version.
+  git('tag', 'v1.9.0');
+  git('tag', 'v1.10.0', 'HEAD~1');
+  git('commit', '-q', '--allow-empty', '-m', 'after');
+  expect(packKeyProblems(repo).release).toBe('v1.10.0');
 });
 
 it('reports no release when the history has no release tag', () => {
