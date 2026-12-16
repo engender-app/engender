@@ -259,7 +259,7 @@ const SCENES = [
   { name: 'milestones-edit', at: '/transition/milestones', act: '[data-tl-open]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'an existing milestone edit sheet opening' },
   { name: 'milestones-rail-edit', at: '/transition/milestones', act: '[data-tl-open]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'a mark on the rail opening the same editor' },
   { name: 'roadmap-goal-tick', at: '/transition/roadmap', act: '[data-goal] .kit-row-main', when: 'persona', after: {"selector": "[data-goal]", "attribute": "data-status"}, is: 'a goal check state cycled' },
-  { name: 'roadmap-open-goal', at: '/transition/roadmap', act: '[data-open-goal]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'a goal details sheet opening' },
+  { name: 'roadmap-open-goal', at: '/transition/roadmap', act: '[data-open-goal]', press: true, when: 'persona', after: {"selector": "[data-sheet]"}, is: 'a goal details sheet opening' },
   { name: 'roadmap-add-goal', at: '/transition/roadmap', act: '[data-add-goal]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'the add custom goal sheet opening' },
   { name: 'roadmap-add-category', at: '/transition/roadmap', act: '[data-add-category]', after: {"selector": "[data-sheet]"}, is: 'the new category sheet opening' },
   { name: 'roadmap-edit-category', at: '/transition/roadmap', act: '[data-edit-category]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'a category sheet opening' },
@@ -524,7 +524,13 @@ export function dispatchSceneAction(scene, env = globalThis, prepareOnly = false
     if (document.activeElement !== hit) throw new Error('keyboard target lacks prepared focus: ' + selector);
     hit.dispatchEvent(new env.KeyboardEvent('keydown', { key: scene.key, bubbles: true, cancelable: true }));
     evidence.key = scene.key;
-  } else hit.click();
+  } else {
+    /* A scripted click is not a press: it sets no `data-input="pointer"`, so a sheet that
+       takes focus when it has risen draws the keyboard ring, which a tap never shows. A scene
+       whose subject is that tap says `press`. */
+    if (scene.press) hit.dispatchEvent(new env.PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+    hit.click();
+  }
   evidence.dispatched = true;
   if (!scene.cleanup) env.__sweepAction = evidence;
   return evidence;
