@@ -403,14 +403,24 @@
   let folding = false;
 
   function fadeWhatSitsIn(body: HTMLElement) {
-    const arriving = body.querySelectorAll<HTMLElement>('[data-cal-key], [data-presentation-highlight-row]');
+    /* Reduced motion has no travel to wait for, and base.css clamps every CSS
+       transition to 1ms, so the faces, dots, key and chips all crossfade here,
+       by Web Animation, from nothing to what the stylesheet gave them. */
+    const reduced = isReducedMotion();
+    const arriving = [
+      ...body.querySelectorAll<HTMLElement>(
+        reduced ? '[data-cal-sits-out], [data-presentation-highlight-row]' : '[data-cal-key], [data-presentation-highlight-row]'
+      )
+    ].filter((node) => !reduced || Number(getComputedStyle(node).opacity) > 0);
     for (const node of arriving) {
-      const fade = node.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: motionDuration('--dur-fast'),
-        delay: motionDuration('--dur-slow'),
-        easing: EASE_OUT_SOFT_CSS,
-        fill: 'backwards'
-      });
+      const fade = reduced
+        ? node.animate([{ opacity: 0, offset: 0 }], { duration: crossfadeDuration(), easing: 'linear' })
+        : node.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: motionDuration('--dur-fast'),
+            delay: motionDuration('--dur-slow'),
+            easing: EASE_OUT_SOFT_CSS,
+            fill: 'backwards'
+          });
       const settle = () => monthAnimations.delete(fade);
       monthAnimations.add(fade);
       fade.finished.then(settle, settle);
@@ -425,8 +435,8 @@
     );
     const fades = shown.map((node) =>
       node.animate([{ opacity: getComputedStyle(node).opacity }, { opacity: 0 }], {
-        duration: motionDuration('--dur-fast'),
-        easing: EASE_OUT_SOFT_CSS,
+        duration: isReducedMotion() ? crossfadeDuration() : motionDuration('--dur-fast'),
+        easing: isReducedMotion() ? 'linear' : EASE_OUT_SOFT_CSS,
         fill: 'forwards'
       })
     );
@@ -438,7 +448,7 @@
     if (!doorActive()) return;
     const foldingVisit = visit;
     const body = monthBody;
-    if (!body || isReducedMotion()) {
+    if (!body) {
       monthOpen = !monthOpen;
       return;
     }
@@ -464,6 +474,8 @@
     // The strip holds them at 0 on its own now, with no transition to run.
     for (const fade of faded) { fade.cancel(); monthAnimations.delete(fade); }
     if (monthOpen) fadeWhatSitsIn(body);
+    // Reduced motion: the layout is one step, only what sits on it crossfades.
+    if (isReducedMotion()) return;
     const duration = motionDuration('--dur-slow');
     /* The panel gives or takes its own height while the cells travel inside
        it, so nothing under the month arrives at its new place in the frame
