@@ -22,12 +22,11 @@ const port = reservation.address().port;
 await new Promise(resolve => reservation.close(resolve));
 const origin = `http://127.0.0.1:${port}`;
 const proxy = readFileSync('deploy/nginx/journal-count-proxy.conf', 'utf8')
-  .replaceAll('127.0.0.1:8081', `127.0.0.1:${upstreamPort}`);
+  .replaceAll('127.0.0.1:8082', `127.0.0.1:${upstreamPort}`);
 const routes = readFileSync('deploy/nginx/journal-page-count.conf', 'utf8')
   .replaceAll('include snippets/engender-count-proxy.conf;', proxy);
-const dashboard = readFileSync('deploy/nginx/goatcounter-dashboard.conf', 'utf8');
 const zone = readFileSync('deploy/nginx/journal-count-zone.conf', 'utf8');
-writeFileSync(join(temp, 'nginx.conf'), `events {}\nhttp { ${zone}\nserver { listen 127.0.0.1:${port}; ${routes}\n${dashboard} } }`);
+writeFileSync(join(temp, 'nginx.conf'), `events {}\nhttp { ${zone}\nserver { listen 127.0.0.1:${port}; ${routes} } }`);
 const container = spawnSync('podman', [
   'run', '--rm', '-d', '--network', 'host',
   '-v', `${temp}/nginx.conf:/etc/nginx/nginx.conf:ro,z`,
@@ -37,7 +36,7 @@ assert.equal(container.status, 0, container.stderr);
 const id = container.stdout.trim();
 try {
   for (let attempt = 0; ; attempt++) {
-    try { await fetch(origin + '/gc/count'); break; }
+    try { await fetch(origin + '/'); break; }
     catch (error) { if (attempt === 40) throw error; await delay(100); }
   }
   for (const [label, site] of [['app', 'journal.engender.app'], ['website', 'engender.app']]) {
@@ -53,8 +52,8 @@ try {
     assert.equal(result.headers.get('set-cookie'), null);
     assert.equal(result.headers.get('access-control-allow-origin'), `https://${site}`);
     assert.deepEqual(received.at(-1), {
-      method: 'GET', url: `/gc/count?p=/${label}`, body: '', headers: {
-        host: 'stats.engender.app', connection: 'close', 'content-length': '0',
+      method: 'GET', url: `/count?p=/${label}`, body: '', headers: {
+        host: 'stats.engender.local', connection: 'close', 'content-length': '0',
         'user-agent': 'Engender-count/1.0 anonymous'
       }
     });
@@ -69,9 +68,6 @@ try {
       assert.equal((await fetch(`${origin}/_stats/${label}${suffix}`, options)).status, status);
       assert.equal(received.length, count, 'rejected requests must not reach GoatCounter');
     }
-  }
-  for (const path of ['/gc/count', '/gc/count/', '/gc/%63ount', '/gc//count', '/gc/count?p=/private']) {
-    assert.equal((await fetch(origin + path)).status, 404);
   }
   assert.equal(received.length, 2);
   const flood = [];

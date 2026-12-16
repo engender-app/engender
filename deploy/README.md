@@ -7,14 +7,13 @@ For how the release pipeline is built, see
 
 ## What runs where
 
-One VPS serves three origins. The ordinary admin account needs sudo; the
+One VPS serves two origins. The ordinary admin account needs sudo; the
 `journal` account only receives uploads.
 
 | Origin | What | Directory on the VPS |
 |---|---|---|
 | `journal.engender.app` | The journal | `/home/journal/releases/<version>--<buildId>/`, served through `/home/journal/current` |
 | `demo.engender.app` | The public demo | `/srv/engender-demo/releases/<version>-<12 digest characters>/`, served through `current` |
-| `stats.engender.app` | GoatCounter dashboard | Listens on `127.0.0.1:8081`, behind nginx |
 
 Each release is a complete static directory. `current` is a symlink that nginx
 resolves on every request, so switching it moves traffic with no nginx reload
@@ -373,7 +372,7 @@ itself.
 - `curl -sI https://demo.engender.app/` shows the journal's security headers.
 - The page carries the `noindex` meta tag and opens on Nina's journal in
   English, and in Polish after the language switch in the demo bar.
-- Note both counters on `stats.engender.app`, open the demo, and check they
+- Note both counters on the dashboard, open the demo, and check they
   have not moved. The demo build sends no count, and the counting paths accept
   only the journal's and the landing's origins.
 
@@ -384,43 +383,72 @@ including reloads, not people or internal navigation. Android, offline
 openings, demo builds and other origins send nothing. The counts are private.
 
 > **Warning:** never proxy GoatCounter's scripts onto the journal origin. They
-> would have access to the browser's journal storage. The dashboard stays on
-> `stats.engender.app`, and GoatCounter listens only on `127.0.0.1:8081` with
-> `-base-path /gc`.
+> would have access to the browser's journal storage. The dashboard has no
+> public hostname; it is reached over an ssh tunnel.
 
-### GoatCounter settings
+### The counter
 
-- Before adding a linked site, correct the existing site's hostname to the one
-  its dashboard actually uses. GoatCounter's single-site fallback stops working
-  once a second site exists. Keep the existing site's data and settings.
-- Create the Engender site linked to that site's administrator, and set only
-  its settings to `collect=1` (`CollectNothing`), `public="private"` and
-  `data_retention=0`. A `collect` of zero restores defaults; it does not mean
-  collect nothing.
-- GoatCounter picks a site by the request's Host, so the site's `cname` must
-  equal the dashboard hostname. After moving the dashboard to another hostname,
-  update it with the service stopped:
-  `goatcounter db update site -find <id> -vhost <new host>`.
+The VPS is Bór czuwa's host, and engender's counter runs beside Bór czuwa's
+as a second GoatCounter: account `engender-stats`, database
+`/var/lib/engender-stats/db.sqlite3`, listening only on `127.0.0.1:8082`.
+Bór czuwa's keeps `127.0.0.1:8081` and its own data. Both use the binary Bór
+czuwa's `ops/production/install-stats.sh` installs into `/opt/goatcounter`, so
+that runs first. Then, as root, with `deploy/` copied to the host:
+
+```bash
+STATS_EMAIL=<dashboard login> bash install-stats.sh
+```
+
+It installs `engender-stats.service`, creates the one site (Host
+`stats.engender.local`, which the count proxy sends), and sets `collect=1`
+(`CollectNothing`), `public="private"` and `data_retention=0`. A `collect` of
+zero restores the defaults; it does not mean collect nothing.
 
 ### Installing the proxy
 
-Once DNS reaches the VPS, issue a certificate for the stats hostname, then
-install these (paths on the right are relative to `/etc/nginx/`):
+Bór czuwa writes the whole `nginx.conf` and reads engender's files only from
+`/etc/nginx/other-sites/`, at the http level. Install:
 
-- `nginx/goatcounter-dashboard.conf` -> `snippets/engender-goatcounter-dashboard.conf`
-- `nginx/goatcounter.conf` -> `sites-available/engender-goatcounter.conf`
-- `nginx/journal-count-proxy.conf` -> `snippets/engender-count-proxy.conf`
-- `nginx/journal-count-zone.conf` -> `conf.d/engender-count-zone.conf`
-- `nginx/journal-page-count.conf` -> `snippets/engender-page-count.conf`
-- the current `nginx/journal-site.conf` -> `snippets/engender-journal-site.conf`
+- `nginx/journal-count-zone.conf` -> `other-sites/engender-count.conf`
+- `nginx/journal-count-proxy.conf` -> `other-sites/engender/count-proxy.conf`
+- `nginx/journal-page-count.conf` -> `other-sites/engender/page-count.conf`,
+  with its include pointed at `/etc/nginx/other-sites/engender/count-proxy.conf`
 
-Enable the stats site, test nginx and reload. The counting locations accept
-only empty POSTs from their expected origins, strip visitor headers, refuse
-query strings, and send a fixed label and User-Agent to GoatCounter. The fixed
-User-Agent keeps GoatCounter 2.7's separate raw bot storage from retaining
-these requests. Direct `/gc/count` requests on the stats host are blocked, and
-a per-address rate limit (twelve a minute, burst of twenty) caps what one
-script adds. Many addresses can still inflate the public totals.
+The journal's server blocks on this host refuse every method but GET and
+HEAD at server level, before any location is chosen, so the count POSTs need
+an exception in the HTTPS block. `other-sites/engender-count.conf` also defines:
+
+```nginx
+map "$request_method $uri" $engender_method_refused {
+    default 1;
+    "~^(GET|HEAD) " 0;
+    "POST /_stats/app" 0;
+    "POST /_stats/website" 0;
+}
+```
+
+and the journal's HTTPS block uses
+`if ($engender_method_refused) { return 405; }` in place of the GET/HEAD
+check (backup of the earlier files: `/root/engender-stats-bak-20261216/`). Reload only after
+`nginx -t && python3 /usr/local/lib/bor-czuwa-release/audit-nginx.py`.
+
+The counting locations accept only empty POSTs from their expected origins,
+strip visitor headers, refuse query strings, and send a fixed label and
+User-Agent to GoatCounter. The fixed User-Agent keeps GoatCounter 2.7's
+separate raw bot storage from retaining these requests. A per-address rate
+limit (twelve a minute, burst of twenty) caps what one script adds. Many
+addresses can still inflate the totals.
+
+### Dashboard
+
+From your machine:
+
+```bash
+ssh -N -L 8082:127.0.0.1:8082 bor-czuwa-vps
+```
+
+then open `http://localhost:8082/`. With one site in the database,
+GoatCounter serves it whatever the Host.
 
 For logs, install `nginx/engender-logrotate` as `/etc/logrotate.d/engender`,
 create `/var/log/nginx/engender` owned by `www-data:adm`, and make sure
@@ -433,7 +461,7 @@ logs.
 
 ### Checking and removing it
 
-Check the existing and new dashboard logins, private visibility, fixed counter
+Check the dashboard login, private visibility, fixed counter
 labels, zero individual hits and bot rows for the new site, the nginx
 configuration and the rotation timer. Two commands send only synthetic data:
 
@@ -446,9 +474,9 @@ The first checks the proxy with Podman, the second a production app build in
 Chromium. The journal's counter ships through the signed release; publish the
 landing's counter only after its endpoint and privacy policy are ready.
 
-To stop counting, remove `engender-page-count.conf`, test nginx and reload.
-Remove the stats site's enabled symlink to take the dashboard offline. Keep the
-logging policy. Restore GoatCounter settings from a protected database backup
+To stop counting, remove `other-sites/engender/page-count.conf`, test nginx,
+run the audit and reload; `systemctl disable --now engender-stats` stops the
+counter. Restore GoatCounter settings from a protected database backup
 only with the service stopped, after checking that newer statistics would not
 be lost.
 

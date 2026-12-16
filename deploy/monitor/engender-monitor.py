@@ -36,9 +36,8 @@ HOST = socket.gethostname()
 HTTP_CHECKS = [
     # (name, url, accepted status codes)
     ("journal release.json", "https://journal.engender.app/release.json", {200}),
-    ("stats dashboard", "https://stats.engender.app/gc/", {200, 303}),
 ] + [(url, url, {200}) for url in os.environ.get("MONITOR_EXTRA_HEALTH_URLS", "").split()]
-CERT_HOSTS = ["journal.engender.app", "stats.engender.app"] + os.environ.get("MONITOR_EXTRA_CERT_HOSTS", "").split()
+CERT_HOSTS = ["journal.engender.app"] + os.environ.get("MONITOR_EXTRA_CERT_HOSTS", "").split()
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
