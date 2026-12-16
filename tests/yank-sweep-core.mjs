@@ -1526,7 +1526,7 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
       /* Moved while nothing of it was painted: its own opacity is under 0.5% (`o` is that
          opacity times the visible fraction `c`, so it is read only where at least a tenth of
          the box is on screen; `vo` stands in for it on a link that paints nothing itself,
-         the strongest opacity of the pictures inside, read as unseen under GONE). A group fading in behind a delay travels with the layout
+         the strongest opacity of the pictures inside, read as unseen under GONE; read for teleports only, the vanish and arrival checks still read `o`). A group fading in behind a delay travels with the layout
          around it unseen. Counted in `stats.unpainted`, as `covered` is; its steps stay as
          context for the marks beside it, like a fade's, but are never a finding. */
       const unseen = (r) => (r.vo === undefined ? r.o === 0 : r.vo < GONE);
@@ -1691,9 +1691,9 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
       /* A departure on or after the frame the gesture settles on is the run
          ending. One before it, from full opacity, is a mark being taken
          off screen with no frame in between. */
-      if (!b && i < settles && a.bo && /^rgba\(.*,\s*0(\.0[0-4]\d*)?\)$/.test(a.bg)) {
+      if (!b && i < settles && a.bo && Number(/^rgba\(.*,\s*([\d.]+)\)$/.exec(a.bg)?.[1] ?? 1) < GONE) {
         /* A box that paints only its background, left the sample on a frame
-           after that background had faded to alpha 0 (or under 0.05): it
+           after that background had faded to an alpha under GONE: it
            stopped painting, it was not taken away. Counted. */
         stats.fadedPaintLeft = (stats.fadedPaintLeft ?? 0) + 1;
       } else if (!b && i < settles)

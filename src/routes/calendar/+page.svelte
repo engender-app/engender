@@ -409,7 +409,7 @@
        ones it leaves at 0 go from 0 to 0). */
     const reduced = isReducedMotion();
     const arriving = body.querySelectorAll<HTMLElement>(
-      reduced ? '[data-cal-sits-out], [data-presentation-highlight-row]' : '[data-cal-key], [data-presentation-highlight-row]'
+      reduced ? '[data-cal-sits-out], .cal-date, [data-presentation-highlight-row]' : '[data-cal-key], [data-presentation-highlight-row]'
     );
     for (const node of arriving) {
       const fade = reduced
@@ -427,6 +427,7 @@
   }
 
   function fadeWhatSitsOut(body: HTMLElement): Promise<Animation[]> {
+    const reduced = isReducedMotion();
     const shown = [
       ...body.querySelectorAll<HTMLElement>('[data-cal-sits-out], [data-presentation-highlight-row]')
     ].filter(
@@ -434,8 +435,8 @@
     );
     const fades = shown.map((node) =>
       node.animate([{ opacity: getComputedStyle(node).opacity }, { opacity: 0 }], {
-        duration: isReducedMotion() ? crossfadeDuration() : motionDuration('--dur-fast'),
-        easing: isReducedMotion() ? 'linear' : EASE_OUT_SOFT_CSS,
+        duration: reduced ? crossfadeDuration() : motionDuration('--dur-fast'),
+        easing: reduced ? 'linear' : EASE_OUT_SOFT_CSS,
         fill: 'forwards'
       })
     );
