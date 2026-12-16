@@ -706,6 +706,27 @@ function sharesItsLine(node: Element): boolean {
   return false;
 }
 
+/** How tall the line a panel shares is once the panel is gone: the tallest of its
+    neighbours on that line, measured with the panel hidden. They stretch to the line, so
+    with the panel out they are as tall as they are on their own. The panel's own height
+    where it has no neighbour on the line. */
+function restingLineHeight(node: Element, own: number): number {
+  const parent = node.parentElement;
+  const style = (node as HTMLElement).style;
+  if (!parent || !style) return own;
+  const { top } = node.getBoundingClientRect();
+  const display = style.display;
+  style.display = 'none';
+  let rest = 0;
+  for (const sibling of parent.children) {
+    if (sibling === node) continue;
+    const box = sibling.getBoundingClientRect();
+    if (Math.abs(box.top - top) < 1) rest = Math.max(rest, box.height);
+  }
+  style.display = display;
+  return rest || own;
+}
+
 /**
  * Release a panel's space on the current layout axis. Fix a horizontal
  * panel's width so siblings can grow during its exit. Use disclose when stacked.
@@ -804,7 +825,8 @@ export function collapse(
     return dissolve;
   }
 
-  const { width, height } = node.getBoundingClientRect();
+  const { width, height: heldHeight } = node.getBoundingClientRect();
+  const height = Math.min(heldHeight, restingLineHeight(node, heldHeight));
   const gap = parseFloat(getComputedStyle(node.parentElement!).columnGap) || 0;
   /* The side padding travels with the width and the two vertical edges go on
      the first frame. A tile is a padded, bordered box under `box-sizing:
@@ -834,11 +856,14 @@ export function collapse(
 
        Hold the height it started at. Narrowing, its text wrapped onto more lines and the
        card grew from 176 to 254px, stretching the card beside it and pushing Pinned down
-       63px in a frame; both dropped back 78px in the frame the node was removed. */
+       63px in a frame; both dropped back 78px in the frame the node was removed. The hold
+       travels down to the height the line has once the node is gone, when that is less: the
+       ready letter held 191.5px beside the dose card, which stands at 176px alone, and the
+       line lost 15.5px in the frame of removal. */
     css: (t, u) =>
       `overflow: hidden;` +
       `min-width: 0;` +
-      `height: ${height}px;` +
+      `height: ${height + t * (heldHeight - height)}px;` +
       `flex: 0 0 ${t * width}px;` +
       `opacity: ${Number(Math.max(0, Math.min(1, (t - CONTENT_GONE_AT) / (1 - CONTENT_GONE_AT))).toFixed(3))};` +
       `padding-left: ${t * paddingLeft}px;` +
