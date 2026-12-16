@@ -29,6 +29,7 @@
   import { page } from '$app/state';
   import { replaceRoute } from '#lib/navigation/smart-back.ts';
   import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { screenStill } from '#lib/stores/ui.svelte.ts';
   import { m } from '#lib/paraglide/messages.js';
   import DatePicker from '#lib/components/DatePicker.svelte';
   import TimePicker from '#lib/components/TimePicker.svelte';
@@ -294,9 +295,15 @@
      shape Home uses for its own one-shot params.
 
      Not a launch route: /doses is not in launch-routes.json and this is reached from inside
-     the app only. */
+     the app only.
+
+     Waits for the screen to be still. A view transition paints this screen as a snapshot
+     above the app frame the sheet and its scrim are hosted in, so a sheet opened while Care
+     is still leaving rose under the dose log's own list, the two overlapping for the whole
+     of the arrival (about 400ms). The effect reads the flag first, so it runs again when
+     the transition ends and the sheet rises over the settled log. */
   $effect(() => {
-    if (loading) return;
+    if (!screenStill() || loading) return;
     const adding = page.url.searchParams.get('add') === '1';
     /* An address from before Care carried episode ids named the drug
        instead; it reached here in memory (journalTextParams.ts) and is
