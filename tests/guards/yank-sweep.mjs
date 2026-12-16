@@ -218,7 +218,8 @@ for (const profile of profiles) {
           const instrument = transitioned ? 'vt' : 'rows';
           const frames = transitioned ? all_frames.filter((f) => f.active) : all_frames;
           if (!frames.length) throw new Error('no frames to read');
-          const all = findYanks(frames, instrument, frames.length - 1);
+          const stats = {};
+          const all = findYanks(frames, instrument, frames.length - 1, undefined, undefined, stats);
           const yanks = all.filter((y) => !EXEMPT.test(y.mark));
           const render = await readRenderYanks(cast, outDir, scene.name, `${profile}-${theme}-p${pass}`, undefined, { allowThin: true });
           const evidence = captureEvidence;
@@ -241,7 +242,8 @@ for (const profile of profiles) {
             span: frames.at(-1)?.at ?? 0,
             yanks,
             pixelFindings: render.findings,
-            suppressed: all.length - yanks.length
+            suppressed: all.length - yanks.length,
+            coveredSkipped: stats.covered ?? 0
           });
           console.log(
             `[${profile}-${theme}] ${scene.name} p${pass}: ${frames.length} frames read as ${instrument === 'vt' ? 'a transition' : 'a state change'} / ${render.cast} render frames, ${yanks.length} style / ${render.findings.length} render yank(s)` +
