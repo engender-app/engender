@@ -416,7 +416,7 @@ Bór czuwa writes the whole `nginx.conf` and reads engender's files only from
 
 The journal's server blocks on this host refuse every method but GET and
 HEAD at server level, before any location is chosen, so the count POSTs need
-an exception there. `other-sites/engender-count.conf` also defines:
+an exception in the HTTPS block. `other-sites/engender-count.conf` also defines:
 
 ```nginx
 map "$request_method $uri" $engender_method_refused {
@@ -427,9 +427,9 @@ map "$request_method $uri" $engender_method_refused {
 }
 ```
 
-and both journal server blocks use
+and the journal's HTTPS block uses
 `if ($engender_method_refused) { return 405; }` in place of the GET/HEAD
-check. Reload only after
+check (backup of the earlier files: `/root/engender-stats-bak-20261216/`). Reload only after
 `nginx -t && python3 /usr/local/lib/bor-czuwa-release/audit-nginx.py`.
 
 The counting locations accept only empty POSTs from their expected origins,
