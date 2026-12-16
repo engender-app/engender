@@ -509,6 +509,14 @@
     "holds": "Care's dose days header and each block's last and next dose do not collide at 390px, in English and Polish"
   },
   {
+    "name": "span-handle-drag-yank",
+    "tier": "built",
+    "holds": "dragging a Look back span handle with a real pointer edits the dates under the rail in place on one reading node, never two painted over each other or below full opacity, while a band tap and a key press still crossfade",
+    "diagnostics": [
+      ".claude/span-handle-drag/*"
+    ]
+  },
+  {
     "name": "care-cold-load-yank",
     "tier": "built",
     "holds": "Care's cold load at 1x and 4x CPU: no dose days cell steps sideways, nothing below the care read paints before the grid, what it answers with fades in, and the nav pill never paints wider than its tab",

@@ -1,5 +1,6 @@
 {
   "sources": {
+    "span-handle-drag-yank": "Provisional 60-second estimate pending hosted measurement; six runs of about 7 seconds each after a 10-second persona setup, locally on 2026-12-16",
     "setup-tablet-fit": "Provisional 60-second estimate pending hosted measurement; one local Chromium run of 34 seconds on 2026-12-09",
     "home-ambient-check": "Provisional 60-second estimate pending hosted measurement; two 7-second idle deadlines and up to a breath each to settle",
     "route-swap-nav-reads": "Provisional 45-second estimate pending hosted measurement; 32 seconds locally on 2026-12-09",
@@ -159,6 +160,7 @@
     "debrief-offer-check": 82.59,
     "home-fold-reserve": 233.82,
     "setup-tablet-fit": 60,
+    "span-handle-drag-yank": 60,
     "cold-screen-moves": 522.03,
     "screen-part-last-row": 55.85,
     "more-search-nothing-found": 76.67,
@@ -418,6 +420,9 @@
       233.82
     ],
     "setup-tablet-fit": [
+      60
+    ],
+    "span-handle-drag-yank": [
       60
     ],
     "cold-screen-moves": [

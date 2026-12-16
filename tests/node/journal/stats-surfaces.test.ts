@@ -163,9 +163,12 @@ describe('the Look back door leads with the rail, and the span is the range', ()
   it('crossfades the written span instead of cutting it, with the day count riding along', () => {
     expect(timeline).toContain("import { crossfade } from '#lib/motion/reveal.ts';");
     expect(timeline).toMatch(
-      /\{#key spanDates\}<span class="span-tl-reading" out:crossfade use:dateFadeIn>\{spanDates\}\{`, \$\{m\.n_days\(\{ count: shownDays \}\)\}`\}/
+      /\{#key readingKey\}<span class="span-tl-reading" out:crossfade use:dateFadeIn>\{spanDates\}\{`, \$\{m\.n_days\(\{ count: shownDays \}\)\}`\}/
     );
     expect(timeline).not.toMatch(/transition:dateFade/);
+    /* A held drag edits the one node's text; only other changes advance the key. */
+    expect(timeline).not.toMatch(/\{#key spanDates\}/);
+    expect(timeline).toMatch(/if \(!held\) readingKey \+= 1;/);
   });
 
   /* One way into Wrapped, the gated tile in the resurfacing pair. The quick picks are gone,
