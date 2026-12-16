@@ -245,7 +245,10 @@ for (const profile of profiles) {
             suppressed: all.length - yanks.length,
             coveredSkipped: stats.covered ?? 0,
             coveredArrivalsSkipped: stats.coveredArrivals ?? 0,
-            slidingWhileFading: stats.slidingWhileFading ?? 0
+            slidingWhileFading: stats.slidingWhileFading ?? 0,
+            unpaintedMoves: stats.unpainted ?? 0,
+            exitingSlides: stats.exitingSlide ?? 0,
+            fadedPaintLeft: stats.fadedPaintLeft ?? 0
           });
           console.log(
             `[${profile}-${theme}] ${scene.name} p${pass}: ${frames.length} frames read as ${instrument === 'vt' ? 'a transition' : 'a state change'} / ${render.cast} render frames, ${yanks.length} style / ${render.findings.length} render yank(s)` +

@@ -40,7 +40,6 @@
   import { withHasEntries } from '#lib/data/acknowledgements.ts';
   import {
     EASE_OUT,
-    EASE_OUT_CSS,
     EASE_OUT_SOFT_CSS,
     crossfadeDuration,
     fadeOnly,
@@ -397,9 +396,26 @@
      The key and the chips under the grid go in the same beat: the strip has
      neither, and they used to be gone in the frame of the tap while the
      panel was still its full height around the space they had left.
-     Opening is the same beat the other way round, and HeatMap owns it: the
-     days unfold first and the faces come back after. */
+     Opening is the same beat the other way round: the days unfold first and
+     the faces come back after (HeatMap owns that), and so do the key and the
+     chips (fadeWhatSitsIn), which the panel's growing edge would otherwise
+     uncover in a single frame. */
   let folding = false;
+
+  function fadeWhatSitsIn(body: HTMLElement) {
+    const arriving = body.querySelectorAll<HTMLElement>('[data-cal-key], [data-presentation-highlight-row]');
+    for (const node of arriving) {
+      const fade = node.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: motionDuration('--dur-fast'),
+        delay: motionDuration('--dur-slow'),
+        easing: EASE_OUT_SOFT_CSS,
+        fill: 'backwards'
+      });
+      const settle = () => monthAnimations.delete(fade);
+      monthAnimations.add(fade);
+      fade.finished.then(settle, settle);
+    }
+  }
 
   function fadeWhatSitsOut(body: HTMLElement): Promise<Animation[]> {
     const shown = [
@@ -410,7 +426,7 @@
     const fades = shown.map((node) =>
       node.animate([{ opacity: getComputedStyle(node).opacity }, { opacity: 0 }], {
         duration: motionDuration('--dur-fast'),
-        easing: EASE_OUT_CSS,
+        easing: EASE_OUT_SOFT_CSS,
         fill: 'forwards'
       })
     );
@@ -447,6 +463,7 @@
     flushSync();
     // The strip holds them at 0 on its own now, with no transition to run.
     for (const fade of faded) { fade.cancel(); monthAnimations.delete(fade); }
+    if (monthOpen) fadeWhatSitsIn(body);
     const duration = motionDuration('--dur-slow');
     /* The panel gives or takes its own height while the cells travel inside
        it, so nothing under the month arrives at its new place in the frame

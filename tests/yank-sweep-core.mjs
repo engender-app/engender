@@ -351,6 +351,8 @@ const SCENES = [
   { name: 'quick-add-backdate', at: '/', prepare: ['[data-nav-fab], [data-rail-add]'], act: '[data-fan-target="another-day"]', after: { selector: '[data-sheet]' }, is: 'the fan handing over to the backdate sheet' },
   { name: 'quick-add-backdate-close', at: '/', prepare: ['[data-nav-fab], [data-rail-add]', '[data-fan-target="another-day"]'], act: '[data-sheet-scrim]', after: { selector: '[data-sheet]', absent: true }, is: 'the backdate sheet withdrawing' },
   { name: 'quick-add-date-picker', at: '/', prepare: ['[data-nav-fab], [data-rail-add]', '[data-fan-target="another-day"]'], act: '[data-date-value]', after: { selector: '[data-date-picker-entry]' }, is: 'the backdate calendar opening' },
+  { name: 'calendar-month-open', at: '/calendar', when: 'persona', act: '[data-cal-open]', after: { selector: '[data-cal-open]', attribute: 'aria-expanded', value: 'true' }, is: 'expanding the calendar month from its strip: the faces fade in after the days unfold' },
+  { name: 'calendar-month-close', at: '/calendar', when: 'persona', prepare: ['[data-cal-open]'], act: '[data-cal-open]', after: { selector: '[data-cal-open]', attribute: 'aria-expanded', value: 'false' }, is: 'folding the calendar month back to its strip' },
   { name: 'doses-attribution-open', at: '/care/doses', act: '.doses-attribution-toggle', after: { selector: '.doses-attribution-toggle', attribute: 'aria-expanded', value: 'true' }, is: 'the dose attribution fold opening' },
   { name: 'doses-attribution-close', at: '/care/doses', prepare: ['.doses-attribution-toggle'], act: '.doses-attribution-toggle', after: { selector: '.doses-attribution-toggle', attribute: 'aria-expanded', value: 'false' }, is: 'the dose attribution fold closing' },
   { name: 'care-stock-open', at: '/care', act: '[data-care-regimen-stock]', when: 'persona', after: { selector: '[data-sheet]' }, is: 'the regimen stock sheet opening in Care' },
@@ -1350,6 +1352,24 @@ export function samplerExpression(act, ms, names) {
               (el.tagName === 'BUTTON' || el.tagName === 'A') &&
               el.querySelector('svg, img, .switch-track') !== null;
             if (!paints && !ownWords && !hasVisual) continue;
+            /* What a row's paint rests on, for findYanks to tell a mark that stopped
+               painting from one that was taken away. `bo`: the box paints only through
+               its background. `vo`: a link or button that paints nothing itself, only
+               through the svg or img inside it, and the strongest of those, so a
+               wrapper whose pictures are all at opacity 0 is not read as on screen. */
+            const bgOnly =
+              !ownWords && !hasVisual &&
+              cs.backgroundImage === 'none' &&
+              cs.borderTopWidth === '0px' && cs.borderBottomWidth === '0px' &&
+              cs.borderLeftWidth === '0px' && cs.borderRightWidth === '0px' &&
+              cs.boxShadow === 'none' && cs.outlineStyle === 'none';
+            let visualOpacity;
+            if (!paints && !ownWords && hasVisual) {
+              visualOpacity = 0;
+              for (const picture of el.querySelectorAll('svg, img, .switch-track')) {
+                visualOpacity = Math.max(visualOpacity, opacityUp(picture, live));
+              }
+            }
             const k = key(el);
             /* First one wins: a repeated key inside one frame is a list of
                identical marks, and following the first is enough to see a
@@ -1380,6 +1400,8 @@ export function samplerExpression(act, ms, names) {
               leaving: !!el.closest('[data-leaving]'),
               ...(underSheet(el, box) ? { cv: true } : {}),
               ...(underNav(el, box) ? { nv: true } : {}),
+              ...(bgOnly ? { bo: true } : {}),
+              ...(visualOpacity !== undefined ? { vo: Math.round(visibility * visualOpacity * 1000) / 1000 } : {}),
               /* Viewport movement caused by scroll is not mark motion. */
               sy: scrollY,
               bg: cs.backgroundColor,
@@ -1471,11 +1493,20 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
        first move of an ordinary slide then read as a teleport. Pairs a
        cover or a scroll carries are filtered first, as for findings. */
     const fadingNorm = new Map();
+    const exitingNorm = new Map();
     for (let i = 1; i < run.length; i++) {
       const a = run[i - 1].row;
       const b = run[i].row;
       if (!a || !b) continue;
-      if (instrument === 'rows' && (a.v === false || b.v === false)) continue;
+      if (instrument === 'rows' && a.v === false) continue;
+      /* A row leaving the viewport or its clip: not a candidate, but its first
+         step is motion that the step before it has to be read against, the
+         way a slide's neighbours are. Counted when it changes a verdict. */
+      if (instrument === 'rows' && b.v === false) {
+        const exitSteps = Math.max(1, ((run[i].ft ?? run[i].at ?? (i * 16)) - (run[i - 1].ft ?? run[i - 1].at ?? ((i - 1) * 16))) / 16);
+        exitingNorm.set(i, Math.hypot(b.x - a.x, b.y - a.y) / exitSteps);
+        continue;
+      }
       const fading = a.c !== undefined && b.c < a.c;
       /* Crossfade placeholders can move when lifted out of flow, but
          their measured jump happens after paint is under 10% opacity. */
@@ -1486,6 +1517,14 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
          silenced finding. */
       if (a.cv && b.cv) {
         if (Math.hypot(b.x - a.x, b.y - a.y) >= teleportPx) stats.covered = (stats.covered ?? 0) + 1;
+        continue;
+      }
+      /* Moved while painting nothing on either frame, at opacity 0 or as a
+         link whose only pictures are at 0: a layout move nobody saw. Counted
+         in `stats.unpainted`, so a later sweep can tell a fix from a silenced
+         finding. */
+      if ((a.vo ?? a.o) <= GONE && (b.vo ?? b.o) <= GONE) {
+        if (Math.hypot(b.x - a.x, b.y - a.y) >= teleportPx) stats.unpainted = (stats.unpainted ?? 0) + 1;
         continue;
       }
       const dt = Math.max(1, (run[i].ft ?? run[i].at ?? (i * 16)) - (run[i - 1].ft ?? run[i - 1].at ?? ((i - 1) * 16)));
@@ -1514,14 +1553,17 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
          another jump does not. */
       const stillNorm = (j) => deltas.find((x) => x.i === j)?.dNorm ?? 0;
       const slidNorm = (j) => fadingNorm.get(j) ?? 0;
+      const exitNorm = (j) => exitingNorm.get(j) ?? 0;
       const fadeAround = Math.max(
-        Math.min(slidNorm(i - 1), Math.max(stillNorm(i - 2), slidNorm(i - 2))),
-        Math.min(slidNorm(i + 1), Math.max(stillNorm(i + 2), slidNorm(i + 2)))
+        Math.min(slidNorm(i - 1), Math.max(stillNorm(i - 2), slidNorm(i - 2), exitNorm(i - 2))),
+        Math.min(slidNorm(i + 1), Math.max(stillNorm(i + 2), slidNorm(i + 2), exitNorm(i + 2)))
       );
-      const around = Math.max(stillAround, fadeAround);
+      const exitAround = Math.max(exitingNorm.get(i - 1) ?? 0, exitingNorm.get(i + 1) ?? 0);
+      const around = Math.max(stillAround, fadeAround, exitAround);
       const ratio = TELEPORT_RATIO * Math.max(1, Math.sqrt(steps));
       if (dNorm >= Math.max(stillAround, 0.25) * ratio && dNorm < Math.max(around, 0.25) * ratio) {
-        stats.slidingWhileFading = (stats.slidingWhileFading ?? 0) + 1;
+        if (dNorm >= Math.max(stillAround, fadeAround, 0.25) * ratio) stats.exitingSlide = (stats.exitingSlide ?? 0) + 1;
+        else stats.slidingWhileFading = (stats.slidingWhileFading ?? 0) + 1;
       }
       if (dNorm >= Math.max(around, 0.25) * ratio) {
         yanks.push({
@@ -1642,7 +1684,12 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
       /* A departure on or after the frame the gesture settles on is the run
          ending. One before it, from full opacity, is a mark being taken
          off screen with no frame in between. */
-      if (!b && i < settles)
+      if (!b && i < settles && a.bo && /^rgba\(.*,\s*0(\.0[0-4]\d*)?\)$/.test(a.bg)) {
+        /* A box that paints only its background, left the sample on a frame
+           after that background had faded to alpha 0 (or under 0.1): it
+           stopped painting, it was not taken away. Counted. */
+        stats.fadedPaintLeft = (stats.fadedPaintLeft ?? 0) + 1;
+      } else if (!b && i < settles)
         yanks.push({
           kind: 'vanish',
           mark: k,

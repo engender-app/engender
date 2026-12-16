@@ -776,12 +776,13 @@
      the tap, and back over a beat once the cells have landed. Closing, the screen fades
      them where they stand before the days fold (`data-cal-sits-out`, the calendar's
      toggleMonth), so by the time the strip's layout squashes them there is nothing left to
-     see. */
+     see. The beat is --ease-out-soft's: --ease-out took 0.1 then 0.51 of the fade in its first
+     two frames, which after 380ms of nothing read as a pop, not a fade. */
   .cal-grid.is-opening .cal-face,
   .cal-grid.is-opening .cal-mark,
   .cal-grid.is-opening .cal-highlight {
     transition:
-      opacity var(--dur-fast) var(--ease-out) var(--dur-slow),
+      opacity var(--dur-fast) var(--ease-out-soft) var(--dur-slow),
       transform 0s;
   }
   .cal-grid.is-compact .cal-face,
