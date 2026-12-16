@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 2026-12-04
+Last updated: 2026-12-16
 
 engender is a journal for tracking a gender transition, made and published
 by Alicja Barankiewicz in Warsaw, Poland. This policy covers the Android
@@ -94,12 +94,11 @@ language and theme in your browser's local storage.
 
 ## Page-opening counts
 
-The website and the web app send one empty request each time they are opened
-online. The Android app sends none. The request carries no journal data,
-page name, referrer or cookie. The server that receives it sees your IP
-address and browser headers, as with any request, and drops them before
-adding one to a total for either "app" or "website" in a self-hosted
-GoatCounter.
+The website sends one empty request each time it is opened online. The web
+app and the Android app send none. The request carries no page name,
+referrer or cookie. The server that receives it sees your IP address and
+browser headers, as with any request, and drops them before adding one to
+an hourly total in a self-hosted GoatCounter.
 
 Only those hourly totals are kept. They are kept indefinitely and only the
 developer can see them. There are no visitor identifiers, sessions, or

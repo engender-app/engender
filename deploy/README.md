@@ -378,9 +378,10 @@ itself.
 
 ## Page-opening counts
 
-The two counters, `/app` and `/website`, count online document openings,
-including reloads, not people or internal navigation. Android, offline
-openings, demo builds and other origins send nothing. The counts are private.
+Only the website is counted: `/website` counts its online document openings,
+including reloads, not people. The journal sent `/app` before 1.5.0; nginx
+still answers that path with 204 and forwards nothing. The counts are
+private.
 
 > **Warning:** never proxy GoatCounter's scripts onto the journal origin. They
 > would have access to the browser's journal storage. The dashboard has no

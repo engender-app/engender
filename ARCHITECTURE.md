@@ -38,7 +38,7 @@ engender is a private journal for a gender transition. One SvelteKit codebase bu
 - **The web app**, a progressive web app (PWA). nginx serves it as static files, a service worker caches it for offline use, and the journal lives in the browser's origin-private file system (OPFS).
 - **The Android app**. The same bundle runs inside a Capacitor shell (`dev.engender.app`). The journal lives in app-private storage, and Android Keystore protects the keys.
 
-There are no accounts and no server that holds journal data. The journal is encrypted on the device and leaves it only as a file the person makes (ADR-0100). Only the `.gnd` backup archive is encrypted; readable exports, structure files, shared photos and prints are plaintext by design, and the person chooses where they go. The web origin serves static files and accepts one empty page-load count (see [Errors and telemetry](#93-errors-and-telemetry)). The page's Content Security Policy (`connect-src 'self'`) stops the app from contacting anything else. The Android app declares no `INTERNET` permission at all.
+There are no accounts and no server that holds journal data. The journal is encrypted on the device and leaves it only as a file the person makes (ADR-0100). Only the `.gnd` backup archive is encrypted; readable exports, structure files, shared photos and prints are plaintext by design, and the person chooses where they go. The web origin serves static files (see [Errors and telemetry](#93-errors-and-telemetry)). The page's Content Security Policy (`connect-src 'self'`) stops the app from contacting anything else. The Android app declares no `INTERNET` permission at all.
 
 ```mermaid
 flowchart LR
@@ -473,7 +473,7 @@ Access modes, wraps and their recovery are in [data/journal-access-mode.ts](src/
 
 ### 9.3 Errors and telemetry
 
-No error, crash or journal action is reported to any service. Failures reach the person as toasts or notices in the app's own words, and developer detail goes to the console. The one network signal is a page-load count on the maintainer's hosted web app ([document/page-load.ts](src/lib/document/page-load.ts)): an empty POST to its own origin, without credentials or referrer, which nginx forwards as a fixed label. Android, offline loads, demo builds and self-hosted copies send nothing.
+No error, crash or journal action is reported to any service. Failures reach the person as toasts or notices in the app's own words, and developer detail goes to the console. The app sends no usage signal at all. Only the website counts its own openings, through the journal host's nginx (`deploy/README.md`).
 
 ## 10. Frontend
 
