@@ -405,13 +405,12 @@
   function fadeWhatSitsIn(body: HTMLElement) {
     /* Reduced motion has no travel to wait for, and base.css clamps every CSS
        transition to 1ms, so the faces, dots, key and chips all crossfade here,
-       by Web Animation, from nothing to what the stylesheet gave them. */
+       by Web Animation, from nothing to what the stylesheet gave them (the
+       ones it leaves at 0 go from 0 to 0). */
     const reduced = isReducedMotion();
-    const arriving = [
-      ...body.querySelectorAll<HTMLElement>(
-        reduced ? '[data-cal-sits-out], [data-presentation-highlight-row]' : '[data-cal-key], [data-presentation-highlight-row]'
-      )
-    ].filter((node) => !reduced || Number(getComputedStyle(node).opacity) > 0);
+    const arriving = body.querySelectorAll<HTMLElement>(
+      reduced ? '[data-cal-sits-out], [data-presentation-highlight-row]' : '[data-cal-key], [data-presentation-highlight-row]'
+    );
     for (const node of arriving) {
       const fade = reduced
         ? node.animate([{ opacity: 0, offset: 0 }], { duration: crossfadeDuration(), easing: 'linear' })
