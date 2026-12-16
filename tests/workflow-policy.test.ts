@@ -39,24 +39,35 @@ function triggers(source: string): string {
 /** Secrets that may be referenced by a job that is not in `environment: release`. */
 const SECRET_FINDINGS = ['SCREENSHOTS_TOKEN'];
 
-describe('red-team C1: workflow policy', () => {
-  it('finds the workflows', () => expect(files).toEqual(['ci.yml', 'guard-recovery-proof.yml', 'live-integrity.yml', 'release.yml']));
+/** pack-issue.yml is the one workflow that reacts to an issue. It runs the default branch's
+    own script, reads the issue only as data, and holds the pack App's credentials in an
+    environment of their own; the tests below hold it to exactly that. */
+const ISSUE_WORKFLOW = 'pack-issue.yml';
 
-  it.each(files)('%s has no pull_request_target, workflow_run or issue_comment trigger', (f) => {
+describe('red-team C1: workflow policy', () => {
+  it('finds the workflows', () => expect(files).toEqual(['ci.yml', 'guard-recovery-proof.yml', 'live-integrity.yml', 'pack-issue.yml', 'release.yml']));
+
+  it.each(files.filter((f) => f !== ISSUE_WORKFLOW))('%s has no pull_request_target, workflow_run or issue_comment trigger', (f) => {
     expect(triggers(text(f))).not.toMatch(/pull_request_target|workflow_run|issue_comment|issues:|discussion|repository_dispatch/);
   });
 
-  it.each(files)('%s declares top-level permissions as contents: read only', (f) => {
+  it('pack-issue.yml triggers only on a newly opened issue and starts with no permissions', () => {
+    expect(triggers(text(ISSUE_WORKFLOW)).trim()).toBe('on:\n  issues:\n    types: [opened]');
+    expect(text(ISSUE_WORKFLOW)).toMatch(/^permissions: \{\}$/m);
+  });
+
+  it.each(files.filter((f) => f !== ISSUE_WORKFLOW))('%s declares top-level permissions as contents: read only', (f) => {
     const m = /^permissions:\n((?:  .+\n)+)/m.exec(text(f));
     expect(m, 'top-level permissions block').not.toBeNull();
     expect(m![1].trim()).toBe('contents: read');
   });
 
-  it('the only jobs that hold a write permission are release.yml publish (contents: write) and attest (the two scopes attesting takes)', () => {
+  it('the only jobs that hold a write permission are release.yml publish (contents: write) and attest (the two scopes attesting takes) and pack-issue.yml pack (issues: write, to comment)', () => {
     const writers = files.flatMap((f) => Object.entries(jobsOf(text(f))).flatMap(([name, body]) =>
       [...body.matchAll(/^    permissions:[^\n]*\n((?:      .+\n)*)/gm)].flatMap((m) =>
         m[0].split('\n').filter((l) => /write|write-all/.test(l)).map((l) => `${f}:${name}:${l.trim()}`))));
     expect(writers).toEqual([
+      'pack-issue.yml:pack:issues: write',
       'release.yml:attest:id-token: write',
       'release.yml:attest:attestations: write',
       'release.yml:publish:contents: write'
@@ -81,7 +92,8 @@ describe('red-team C1: workflow policy', () => {
     for (const f of files) {
       for (const [name, body] of Object.entries(jobsOf(text(f)))) {
         const used = [...body.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1]);
-        if (used.length && !/^    environment: release\s*$/m.test(body)) {
+        const environment = f === ISSUE_WORKFLOW ? 'pack-bot' : 'release';
+        if (used.length && !new RegExp(`^    environment: ${environment}\\s*$`, 'm').test(body)) {
           offenders.push(...used.filter((s) => !SECRET_FINDINGS.includes(s)).map((s) => `${f}:${name}:${s}`));
         }
       }
