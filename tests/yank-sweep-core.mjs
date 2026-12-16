@@ -246,6 +246,7 @@ const SCENES = [
   { name: 'segment-lookback', at: '/stats', act: '[data-span-band]', when: 'persona', after: {"selector": "[data-span-timeline]", "attribute": "data-span-start"}, is: 'the segmented pill sliding' },
   { name: 'span-offer-appear', at: '/stats', act: '[data-span-band]', when: 'persona', after: {"selector": "[data-era-offer]"}, is: 'a span settled on the rail, the "name this stretch" offer opening its own height (redesign ticket 48)' },
   { name: 'mood-pick', at: '/', act: '[data-mood="4"]', after: {"route": "/entry/new/today"}, is: 'a mood picked, the row looking at it' },
+  { name: 'home-tile-close', at: '/', act: '[data-wear-stop]', when: 'persona', reseed: true, after: {"selector": "[data-wear-stop]", "absent": true}, is: 'the wear tile stopped on Home, the tile and its tier giving back their room' },
   { name: 'notice-dismiss', at: '/', act: '[data-backup-notice] [data-notice-dismiss]', when: 'persona', reseed: true, after: {"selector": "[data-backup-notice]", "absent": true}, is: 'a notice dismissed, its height closing' },
   /* Safe space opens on the breath and everything else is one tap down, so the tap off that
      screen is the gesture added and the one place a person mid-crisis meets a navigation.
