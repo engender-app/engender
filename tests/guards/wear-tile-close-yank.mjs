@@ -9,16 +9,20 @@
    is meant to survive that regardless of which ancestor block is also being
    torn down; this probe checks whether it actually does.
 
+   The block under the tier must also hold still in the frame the tile's node is removed
+   (the tier's margin used to finish 16px short, so the agenda landed 16px low there), and
+   the run holds at 390x844 and at 1280x900.
+
    Run against a demo build:
      VITE_DEMO=1 npm run build
-     node tests/guards/wear-tile-close-yank.mjs [--runs 5] [--out <abs dir>]
+     node tests/guards/wear-tile-close-yank.mjs [--runs 5] [--viewport 390x844] [--out <abs dir>]
    Exits 1 on any finding. */
 import { preview } from 'vite';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchChromium, settlePage } from '../browser-harness.mjs';
-import { FILL_EVERY_FEATURE_EXPRESSION, INIT_HIDE_DEMO_SCRIPT, RESET_PERSONA_EXPRESSION } from '../yank-sweep-core.mjs';
+import { FILL_EVERY_FEATURE_EXPRESSION, INIT_HIDE_DEMO_SCRIPT, RESET_PERSONA_EXPRESSION, parseSweepViewport } from '../yank-sweep-core.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -27,11 +31,15 @@ const flag = (name, fallback) => {
   return at >= 0 ? args[at + 1] : fallback;
 };
 const RUNS = Number(flag('runs', '5'));
+const viewport = parseSweepViewport(flag('viewport', '390x844'));
 /* The sampler is armed by a sessionStorage flag its own init script reads
    once, at document load - so the flag has to be set before the navigation
    that will show the tile, and the window has to cover settle time, the
    click, and the close, not just the click. */
 const WINDOW_MS = 6000;
+/* Whole pixels the block under the tier may move in the removal frame: its last collapse
+   frame is already within a pixel of it, and 2px is under any visible step. */
+const LANDING_PX = 2;
 const outDir = resolve(flag('out', resolve(here, '../../.claude/wear-tile-close')));
 await mkdir(outDir, { recursive: true });
 
@@ -44,6 +52,10 @@ const SAMPLER = `(() => {
     const tile = document.querySelector('[data-live-tile="wear-timer"]');
     const grid = document.querySelector('[data-live-tile-grid]');
     const wrapper = grid ? grid.parentElement : null;
+    /* What follows the tier, remembered while the tile is there and read again after the
+       tile's node is gone: the room the tier gave back must be the room the page loses. */
+    if (tile && wrapper) window.__wearNext = wrapper.nextElementSibling;
+    const next = window.__wearNext && window.__wearNext.isConnected ? window.__wearNext : null;
     const seenOpacity = (el) => {
       if (!el) return null;
       let o = 1;
@@ -58,7 +70,8 @@ const SAMPLER = `(() => {
       grid: !!grid,
       wrapperPosition: wrapper ? getComputedStyle(wrapper).position : null,
       wrapperHeight: wrapper ? Math.round(wrapper.getBoundingClientRect().height) : null,
-      wrapperCss: wrapper ? wrapper.style.cssText : null
+      wrapperCss: wrapper ? wrapper.style.cssText : null,
+      nextTop: next ? Math.round(next.getBoundingClientRect().top * 10) / 10 : null
     });
     if (now - t0 < ${WINDOW_MS}) requestAnimationFrame(tick);
   };
@@ -68,7 +81,7 @@ const SAMPLER = `(() => {
 const browser = await launchChromium();
 const app = await preview({ root: resolve(here, '../..'), preview: { port: 0 } });
 const base = `http://localhost:${app.httpServer.address().port}`;
-const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
 const errors = [];
 page.on('pageerror', (err) => errors.push(String(err)));
 await page.addInitScript(INIT_HIDE_DEMO_SCRIPT);
@@ -121,13 +134,23 @@ for (let run = 0; run < RUNS; run += 1) {
   }
   const restingHeight = Math.max(...presentFrames.map((f) => f.wrapperHeight), 0);
   const snapped = restingHeight > 0 && worstStep >= restingHeight * 0.5;
-  const animated = !pinnedWhilePresent && !snapped;
+  // The step the block under the tier takes in the frame the tile's node is removed. The
+  // tier's margin has to finish where the neighbours will meet, or the agenda lands a
+  // margin's worth low in that one frame (16px, measured, in the 1280x900 persona run).
+  const after = frames[lastTrueIdx + 1];
+  const before = frames[lastTrueIdx];
+  const landing =
+    before?.nextTop != null && after?.nextTop != null ? Math.round(Math.abs(after.nextTop - before.nextTop) * 10) / 10 : null;
+  const lands = landing !== null && landing > LANDING_PX;
+  const animated = !pinnedWhilePresent && !snapped && !lands;
 
-  runs.push({ run, frames: frames.length, restingHeight, worstStep, pinnedWhilePresent, animated });
+  runs.push({ run, frames: frames.length, restingHeight, worstStep, landing, pinnedWhilePresent, animated });
   console.log(
     `run ${run + 1}: ${frames.length} frames, wrapper height ${restingHeight}px -> 0, worst single-frame step ${worstStep}px` +
+      `, block below lands ${landing === null ? 'n/a' : landing + 'px'} in the removal frame` +
       (pinnedWhilePresent ? ' - wrapper went position:fixed while the tile was still present' : '') +
-      (animated ? '' : ' - NO ANIMATION, cut in place')
+      (lands ? ' - THE BLOCK UNDER THE TIER JUMPED when the tile was removed' : '') +
+      (pinnedWhilePresent || snapped ? ' - NO ANIMATION, cut in place' : '')
   );
   await writeFile(`${outDir}/run-${run + 1}.frames.json`, JSON.stringify(frames));
 }

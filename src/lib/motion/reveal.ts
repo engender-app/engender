@@ -404,7 +404,11 @@ function meetingMargin(node: Element, side: 'prev' | 'next'): number | null {
          bare top edge, and that is the margin met (the roadmap's Social heading's 16px
          under the pack closing with the Polish steps - read as 0, the pack's margin ended
          16px short and the Social group rose 16px in the frame of removal). */
-      const through = side === 'next' ? collapsedTopMargin(sibling, style) : 0;
+      /* Not when the sibling is itself a flex or grid container: its first child's margin
+         stays inside it. Home's agenda is a grid, its heading's 16px was read as met, the
+         tier above it closed to a margin of -16px and the agenda landed 16px low in the
+         frame the tier was removed. */
+      const through = side === 'next' && !/flex|grid|flow-root/.test(style.display ?? '') ? collapsedTopMargin(sibling, style) : 0;
       return Math.max(met ?? 0, parseFloat(style[facing]) || 0, through);
     }
     const wrapper = at.parentElement;
