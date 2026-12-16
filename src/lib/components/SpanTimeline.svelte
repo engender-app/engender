@@ -33,7 +33,7 @@
   } from '#lib/data/lookBackSpan.ts';
   import { countUp } from '#lib/motion/countUp.ts';
   import { crossfade } from '#lib/motion/reveal.ts';
-  import { EASE_OUT, EASE_OUT_CSS, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import { crossfadeDuration, EASE_OUT, EASE_OUT_CSS, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
   import type { TransitionConfig } from 'svelte/transition';
   import type { Era } from '#lib/data/types.ts';
   import { eraBandRoles, roleAt, type Role } from '#lib/theme/roles.ts';
@@ -242,7 +242,7 @@
       return;
     }
     if (!doorActive()) return;
-    node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: motionDuration('--dur-fast'), easing: EASE_OUT_CSS });
+    node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: isReducedMotion() ? crossfadeDuration() : motionDuration('--dur-fast'), easing: EASE_OUT_CSS });
   };
   function answerHint() {
     if (!doorActive() || hintGone || hintSeen) return;
@@ -753,7 +753,7 @@
 
   <!-- Keep the reading next to the rail handles. -->
   <p class="span-tl-state" data-span-state-line>
-    {#key readingKey}<span class="span-tl-reading" out:crossfade use:dateFadeIn>{spanDates}{`, ${m.n_days({ count: shownDays })}`}</span>{/key}
+    {#key readingKey}<span class="span-tl-reading" out:crossfade={{ keep: true }} use:dateFadeIn>{spanDates}{`, ${m.n_days({ count: shownDays })}`}</span>{/key}
   </p>
 
   <!-- The one-time hint, gone on the first move of either handle. Under the rail's own

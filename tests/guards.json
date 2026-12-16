@@ -511,7 +511,15 @@
   {
     "name": "span-handle-drag-yank",
     "tier": "built",
-    "holds": "dragging a Look back span handle with a real pointer edits the dates under the rail in place on one reading node, never two painted over each other or below full opacity, while a band tap and a key press still crossfade",
+    "args": [
+      "--runs",
+      "3",
+      "--viewport",
+      "390x844,1280x900",
+      "--motion",
+      "normal,reduce"
+    ],
+    "holds": "dragging a Look back span handle with a real pointer edits the dates under the rail in place on one reading node, never two painted over each other or below full opacity, while a band tap, a key press and a settling release still crossfade, under reduced motion too",
     "diagnostics": [
       ".claude/span-handle-drag/*"
     ]

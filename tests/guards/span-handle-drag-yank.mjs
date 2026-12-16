@@ -6,8 +6,10 @@
    a few frames there - the controls below prove the sampler can see one.
 
    VITE_DEMO=1 npm run build
-   node tests/guards/span-handle-drag-yank.mjs [--runs 6] [--viewport 390x844] [--out <abs dir>]
-   Exit 1 on any finding, or when a control never saw the crossfade. */
+   node tests/guards/span-handle-drag-yank.mjs [--runs 6] [--viewport 390x844,1280x900] [--motion normal,reduce] [--out <abs dir>]
+   Each viewport and motion setting is its own set of runs. Exit 1 on any
+   finding, or when a control never saw the crossfade. Under reduce the
+   controls still paint a second node: reduced motion crossfades, never cuts. */
 import { preview } from 'vite';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -22,7 +24,8 @@ const flag = (name, fallback) => {
   return at >= 0 ? args[at + 1] : fallback;
 };
 const RUNS = Number(flag('runs', '6'));
-const [width, height] = flag('viewport', '390x844').split('x').map(Number);
+const VIEWPORTS = flag('viewport', '390x844').split(',').map((v) => v.split('x').map(Number));
+const MOTIONS = flag('motion', 'normal').split(',');
 const STEPS = 9;
 const STEP_MS = 70;
 const outDir = resolve(flag('out', resolve(here, '../../.claude/span-handle-drag')));
@@ -58,117 +61,125 @@ const SAMPLER = `(() => {
 const browser = await launchChromium();
 const app = await preview({ root: resolve(here, '../..'), preview: { port: 0 } });
 const base = `http://localhost:${app.httpServer.address().port}`;
-const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
-const errors = [];
-page.on('pageerror', (err) => errors.push(String(err)));
-await page.addInitScript(INIT_HIDE_DEMO_SCRIPT);
-await page.addInitScript(SAMPLER);
-
-await settlePage(page, base, '/', 'light');
-if (!(await page.evaluate(RESET_PERSONA_EXPRESSION))) throw new Error('the persona reset never reached Home');
-await page.evaluate(FILL_EVERY_FEATURE_EXPRESSION);
-await page.waitForTimeout(1500);
-
-const PAINTED = 0.05;
-const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-const phase = (name) => page.evaluate((n) => { window.__readingPhase = n; }, name);
-
 const runs = [];
-for (let run = 0; run < RUNS; run += 1) {
-  await page.goto(`${base}/stats`, { waitUntil: 'networkidle' });
-  await page.waitForSelector('[data-span-band]', { timeout: 30000 });
-  await page.waitForTimeout(800);
-  await page.evaluate(() => { window.__readingFrames.length = 0; window.__readingOn = true; });
+const errors = [];
+for (const [width, height] of VIEWPORTS) for (const motion of MOTIONS) {
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1, reducedMotion: motion === 'reduce' ? 'reduce' : 'no-preference' });
+  page.on('pageerror', (err) => errors.push(String(err)));
+  await page.addInitScript(INIT_HIDE_DEMO_SCRIPT);
+  await page.addInitScript(SAMPLER);
 
-  /* A band tap: a control, the reading crossfades. */
-  await phase('tap');
-  /* A script click, as the yank sweep dispatches it: the bands overlap and a
-     pointer click is intercepted by the one on top. */
-  await page.evaluate(() => document.querySelector('[data-span-band]').click());
-  await page.waitForTimeout(700);
+  await settlePage(page, base, '/', 'light');
+  if (!(await page.evaluate(RESET_PERSONA_EXPRESSION))) throw new Error('the persona reset never reached Home');
+  await page.evaluate(FILL_EVERY_FEATURE_EXPRESSION);
+  await page.waitForTimeout(1500);
 
-  /* The held drag. */
-  const handle = page.locator('[data-span-handle="start"]');
-  const other = page.locator('[data-span-handle="end"]');
-  const rail = page.locator('[data-span-timeline]');
-  const hb = await handle.boundingBox();
-  const ob = await other.boundingBox();
-  const rb = await rail.boundingBox();
-  if (!hb || !ob || !rb) throw new Error('the span handles never drew');
-  const cx = hb.x + hb.width / 2;
-  const cy = hb.y + hb.height / 2;
-  const roomLeft = cx - rb.x;
-  const roomRight = ob.x + ob.width / 2 - cx;
-  const travel = (roomLeft > roomRight ? -roomLeft : roomRight) * 0.7;
-  await page.mouse.move(cx, cy);
-  await phase('press');
-  await page.mouse.down();
-  await page.waitForTimeout(120);
-  await phase('hold');
-  for (let i = 1; i <= STEPS; i += 1) {
-    await page.mouse.move(cx + (travel * i) / STEPS, cy);
-    await page.waitForTimeout(STEP_MS);
+  const PAINTED = 0.05;
+  const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const phase = (name) => page.evaluate((n) => { window.__readingPhase = n; }, name);
+
+  for (let run = 0; run < RUNS; run += 1) {
+    await page.goto(`${base}/stats`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-span-band]', { timeout: 30000 });
+    await page.waitForTimeout(800);
+    await page.evaluate(() => { window.__readingFrames.length = 0; window.__readingOn = true; });
+
+    /* A band tap: a control, the reading crossfades. */
+    await phase('tap');
+    /* A script click, as the yank sweep dispatches it: the bands overlap and a
+       pointer click is intercepted by the one on top. */
+    await page.evaluate(() => document.querySelector('[data-span-band]').click());
+    await page.waitForTimeout(700);
+
+    /* The held drag. */
+    const handle = page.locator('[data-span-handle="start"]');
+    const other = page.locator('[data-span-handle="end"]');
+    const rail = page.locator('[data-span-timeline]');
+    const hb = await handle.boundingBox();
+    const ob = await other.boundingBox();
+    const rb = await rail.boundingBox();
+    if (!hb || !ob || !rb) throw new Error('the span handles never drew');
+    const cx = hb.x + hb.width / 2;
+    const cy = hb.y + hb.height / 2;
+    const roomLeft = cx - rb.x;
+    const roomRight = ob.x + ob.width / 2 - cx;
+    const travel = (roomLeft > roomRight ? -roomLeft : roomRight) * 0.7;
+    await page.mouse.move(cx, cy);
+    await phase('press');
+    await page.mouse.down();
+    await page.waitForTimeout(120);
+    await phase('hold');
+    for (let i = 1; i <= STEPS; i += 1) {
+      await page.mouse.move(cx + (travel * i) / STEPS, cy);
+      await page.waitForTimeout(STEP_MS);
+    }
+    await page.waitForTimeout(150);
+    await phase('release');
+    await page.mouse.up();
+    await page.waitForTimeout(700);
+
+    /* A key press: a control. */
+    await phase('key');
+    await handle.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(700);
+    await phase('');
+
+    const frames = await page.evaluate(() => { window.__readingOn = false; return window.__readingFrames.slice(); });
+    const held = frames.filter((f) => f.phase === 'hold');
+    const painted = (f) => f.nodes.filter((n) => n.o > PAINTED);
+    const stacked = held.filter((f) => {
+      const p = painted(f);
+      return p.length > 1 && p.some((a, i) => p.slice(i + 1).some((b) => overlap(a, b)));
+    });
+    const ids = new Set(held.flatMap((f) => painted(f).map((n) => n.id)));
+    const texts = new Set(held.flatMap((f) => painted(f).map((n) => n.text)));
+    /* A label that is on screen during the hold but not at full opacity is
+       fading in or out under the finger. */
+    const faint = held.filter((f) => painted(f).some((n) => n.o < 0.95));
+    const maxNodes = Math.max(0, ...held.map((f) => painted(f).length));
+    const lastHeld = [...held].reverse().map((f) => painted(f).map((n) => n.text)).find((t) => t.length)?.[0];
+    const settled = frames.some((f) => f.phase === 'release' && painted(f).some((n) => n.text !== lastHeld));
+    const control = (name) => Math.max(0, ...frames.filter((f) => f.phase === name).map((f) => painted(f).length));
+    const range = (rows) => (rows.length ? `${rows[0].at}-${rows[rows.length - 1].at}ms` : '-');
+    const row = {
+      viewport: `${width}x${height}`,
+      motion,
+      run: run + 1,
+      heldFrames: held.length,
+      texts: texts.size,
+      nodeIds: ids.size,
+      maxPaintedNodes: maxNodes,
+      stackedFrames: stacked.length,
+      stackedRange: range(stacked),
+      faintFrames: faint.length,
+      faintRange: range(faint),
+      settled,
+      controls: { tap: control('tap'), release: control('release'), key: control('key') }
+    };
+    runs.push(row);
+    console.log(
+      `${row.viewport} ${motion} run ${row.run}: ${row.heldFrames} held frames, ${row.texts} texts, ${row.nodeIds} reading node(s), up to ${row.maxPaintedNodes} painted at once, ` +
+        `${row.stackedFrames} frame(s) overlapping (${row.stackedRange}), ${row.faintFrames} frame(s) below 0.95 (${row.faintRange}); ` +
+        `crossfade nodes painted at tap ${row.controls.tap}, release ${row.controls.release}, key ${row.controls.key}`
+    );
+    await writeFile(`${outDir}/${row.viewport}-${motion}-run-${row.run}.frames.json`, JSON.stringify(frames));
   }
-  await page.waitForTimeout(150);
-  await phase('release');
-  await page.mouse.up();
-  await page.waitForTimeout(700);
 
-  /* A key press: a control. */
-  await phase('key');
-  await handle.focus();
-  await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(700);
-  await phase('');
-
-  const frames = await page.evaluate(() => { window.__readingOn = false; return window.__readingFrames.slice(); });
-  const held = frames.filter((f) => f.phase === 'hold');
-  const painted = (f) => f.nodes.filter((n) => n.o > PAINTED);
-  const stacked = held.filter((f) => {
-    const p = painted(f);
-    return p.length > 1 && p.some((a, i) => p.slice(i + 1).some((b) => overlap(a, b)));
-  });
-  const ids = new Set(held.flatMap((f) => painted(f).map((n) => n.id)));
-  const texts = new Set(held.flatMap((f) => painted(f).map((n) => n.text)));
-  /* A label that is on screen during the hold but not at full opacity is
-     fading in or out under the finger. */
-  const faint = held.filter((f) => painted(f).some((n) => n.o < 0.95));
-  const maxNodes = Math.max(0, ...held.map((f) => painted(f).length));
-  const control = (name) => Math.max(0, ...frames.filter((f) => f.phase === name).map((f) => painted(f).length));
-  const range = (rows) => (rows.length ? `${rows[0].at}-${rows[rows.length - 1].at}ms` : '-');
-  const row = {
-    run: run + 1,
-    heldFrames: held.length,
-    texts: texts.size,
-    nodeIds: ids.size,
-    maxPaintedNodes: maxNodes,
-    stackedFrames: stacked.length,
-    stackedRange: range(stacked),
-    faintFrames: faint.length,
-    faintRange: range(faint),
-    controls: { tap: control('tap'), release: control('release'), key: control('key') }
-  };
-  runs.push(row);
-  console.log(
-    `run ${row.run}: ${row.heldFrames} held frames, ${row.texts} texts, ${row.nodeIds} reading node(s), up to ${row.maxPaintedNodes} painted at once, ` +
-      `${row.stackedFrames} frame(s) overlapping (${row.stackedRange}), ${row.faintFrames} frame(s) below 0.95 (${row.faintRange}); ` +
-      `crossfade nodes painted at tap ${row.controls.tap}, release ${row.controls.release}, key ${row.controls.key}`
-  );
-  await writeFile(`${outDir}/run-${row.run}.frames.json`, JSON.stringify(frames));
+  await page.close();
 }
 
-await page.close();
 await browser.close();
 await app.close();
 
 /* A drag whose dates never changed is not a measurement, and a control that
    never saw a second node means the sampler is blind to the crossfade. */
 const idle = runs.filter((r) => r.texts < 3);
-const blind = runs.filter((r) => r.controls.tap < 2 || r.controls.key < 2);
+const blind = runs.filter((r) => r.controls.tap < 2 || r.controls.key < 2 || (r.settled && r.controls.release < 2));
 const failed = runs.filter((r) => r.stackedFrames > 0 || r.faintFrames > 0 || r.maxPaintedNodes > 1 || r.nodeIds > 1);
-await writeFile(`${outDir}/report.json`, JSON.stringify({ viewport: { width, height }, runs, errors }, null, 2));
+await writeFile(`${outDir}/report.json`, JSON.stringify({ viewports: VIEWPORTS, motions: MOTIONS, runs, errors }, null, 2));
 if (errors.length) console.log('page errors:', errors);
 if (idle.length) console.log(`${idle.length} run(s) changed the dates under 3 times - not a measurement`);
-if (blind.length) console.log(`${blind.length} run(s) never painted a second reading at a tap or key - the sampler is blind`);
-console.log(`\n${failed.length} of ${runs.length} run(s) with a finding at ${width}x${height}; ${outDir}/report.json`);
+if (blind.length) console.log(`${blind.length} run(s) never painted a second reading at a tap, key or settling release - the sampler is blind`);
+console.log(`\n${failed.length} of ${runs.length} run(s) with a finding over ${VIEWPORTS.map((v) => v.join('x')).join(', ')} (${MOTIONS.join(', ')}); ${outDir}/report.json`);
 if (failed.length || idle.length || blind.length || errors.length) process.exitCode = 1;
