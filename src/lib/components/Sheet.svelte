@@ -223,7 +223,11 @@
       if (!sheetEl || !sheetEl.isConnected) return;
       if (sheetEl.contains(document.activeElement)) return;
       const target = node.querySelector<HTMLElement>('[data-sheet-focus]') ?? firstFocusable(node);
-      (target && !opensKeyboard(target) ? target : node).focus({ preventScroll: true });
+      /* After a press, Chromium still draws the keyboard ring on a button focused by
+         script, and it lands in one frame once the rise is over. A press has asked for no
+         ring (pointerFocus.ts), so the focus takes none; Tab, or no press yet, keeps it. */
+      const pressed = document.documentElement.dataset.input === 'pointer';
+      (target && !opensKeyboard(target) ? target : node).focus({ preventScroll: true, ...(pressed ? { focusVisible: false } : {}) } as FocusOptions);
     };
 
     node.addEventListener('introend', applyFocus, { once: true });

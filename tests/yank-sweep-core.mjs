@@ -1454,7 +1454,10 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
       const b = run[i].row;
       if (!a || !b) continue;
       if (instrument === 'rows' && (a.v === false || b.v === false)) continue;
-      if (a.c !== undefined && b.c < a.c) continue;
+      /* Going under something (the nav bar rising over it) is not a yank of this mark, but
+         it is still motion: its neighbours' step is part of a slide, not of a teleport, so
+         the frame stays in the series for them and is never tested itself. */
+      const covering = a.c !== undefined && b.c < a.c;
       /* Crossfade placeholders can move when lifted out of flow, but
          their measured jump happens after paint is under 10% opacity. */
       if (a.leaving && b.leaving && Math.max(a.o, b.o) < 0.1) continue;
@@ -1471,12 +1474,12 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
       const d = Math.hypot(b.x - a.x, b.y - a.y);
       if (Math.abs(b.y - a.y + (b.sy ?? 0) - (a.sy ?? 0)) < teleportPx &&
           Math.abs((b.sy ?? 0) - (a.sy ?? 0)) >= teleportPx) continue;
-      deltas.push({ i, d, dNorm: d / steps, steps, at: run[i].at });
+      deltas.push({ i, d, dNorm: d / steps, steps, at: run[i].at, covering });
     }
 
     for (let n = 0; deltas.length && n < deltas.length; n++) {
-      const { i, d, dNorm, steps, at } = deltas[n];
-      if (d < teleportPx * steps) continue;
+      const { i, d, dNorm, steps, at, covering } = deltas[n];
+      if (covering || d < teleportPx * steps) continue;
       /* The fastest of the frames either side, normalized to 16ms steps.
          A slide's neighbours are moving too; a teleport's are not.
          Across dropped frames on hardware, scale the ratio by the square root

@@ -79,6 +79,25 @@ describe('findYanks', () => {
     expect(findYanks(run({}), 'rows')).toContainEqual(expect.objectContaining({ kind: 'teleport', mark: 'mark' }));
   });
 
+  it('reads the step into a nav-covered slide as part of the slide, not a teleport', () => {
+    /* Still, then 22px, then 17, 12, 8: the ease-out of a list sliding down under the nav bar.
+       Its later steps lose coverage (`c` falls), so they are never tested themselves, but they
+       are still motion: they are what makes the first step a slide's launch. Without them the
+       mark read as still on both sides. */
+    const slide = (cover) => [
+      ...Array.from({ length: 4 }, (_, i) => frame(mark({ y: 760, c: 1 }), i * 16)),
+      frame(mark({ y: 782, c: 1 }), 64),
+      frame(mark({ y: 799, c: cover ? 0.78 : 1 }), 80),
+      frame(mark({ y: 811, c: cover ? 0.57 : 1 }), 96),
+      ...Array.from({ length: 3 }, (_, i) => frame(mark({ y: 819, c: cover ? 0.42 : 1 }), 112 + i * 16))
+    ];
+    expect(findYanks(slide(true), 'rows').filter((y) => y.kind === 'teleport')).toEqual([]);
+    /* The same frames with the covering step gone from the series do not hide a real jump. */
+    expect(findYanks([...slide(false).slice(0, 5), ...still(4, { y: 782 })], 'rows')).toContainEqual(
+      expect.objectContaining({ kind: 'teleport', mark: 'mark' })
+    );
+  });
+
   it('ignores motion that stays outside the viewport', () => {
     const frames = [
       frame(mark({ y: 4800, v: false }), 0),
