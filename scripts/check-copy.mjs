@@ -7,20 +7,22 @@
    DEAD_ALLOW lists callers the source scan cannot see. The Polish check catches
    second-person gendered verb endings and a short list of known predicate adjectives.
    BANNED_TERMS fails any catalogue that uses a term trans people do not use about
-   themselves; the stems match inflected forms and other languages' spellings.
+   themselves; the stems match inflected forms and other languages' spellings. Both of
+   these also read the country packs' text files in src/lib/data/packs/, by language.
 
    The literal count is kept per file in messages/untranslated-literals.txt. Run npm run
    check:copy -- --update after localizing a literal, and npm run check:copy -- --fix to
    restore catalogue order. */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'svelte/compiler';
 import { isSerialized, pluralPart, serializeCatalogue } from './catalogue.mjs';
 import { BASE_LOCALE, LOCALES } from './locales.mjs';
 
 const BASELINE = 'messages/untranslated-literals.txt';
+const PACKS = 'src/lib/data/packs';
 const CATALOGUES = LOCALES.map((locale) => `messages/${locale}.json`);
 
 /**
@@ -186,8 +188,11 @@ export function genderedReaderProblems(pl) {
   return genderedReaderFindings(pl).map(({ message }) => message);
 }
 
-/** @param {Record<string, unknown>} pl */
-function genderedReaderFindings(pl) {
+/**
+ * @param {Record<string, unknown>} pl
+ * @param {string} [file] where the strings are, for the message
+ */
+function genderedReaderFindings(pl, file = 'messages/pl.json') {
   const problems = [];
   for (const [key, value] of Object.entries(pl)) {
     if (typeof value !== 'string' || GENDERED_ALLOW.has(key)) continue;
@@ -195,7 +200,7 @@ function genderedReaderFindings(pl) {
     for (const word of words) {
       const lower = word.toLowerCase();
       if (GENDERED_READER_ENDINGS.some((ending) => lower.endsWith(ending)) || GENDERED_READER_ADJECTIVES.has(lower)) {
-        problems.push({ key, message: `${key} genders the reader: "${word}" in messages/pl.json` });
+        problems.push({ key, message: `${key} genders the reader: "${word}" in ${file}` });
       }
     }
   }
@@ -206,9 +211,10 @@ function genderedReaderFindings(pl) {
  * Catalogue strings that use a term from BANNED_TERMS, one problem per match.
  *
  * @param {Record<string, Record<string, unknown>>} catalogues by locale
+ * @param {(locale: string) => string} [fileOf] where a locale's strings are, for the message
  * @returns {string[]}
  */
-export function bannedTermProblems(catalogues) {
+export function bannedTermProblems(catalogues, fileOf = (locale) => `messages/${locale}.json`) {
   const problems = [];
   for (const [locale, catalogue] of Object.entries(catalogues)) {
     for (const [key, value] of Object.entries(catalogue)) {
@@ -216,9 +222,31 @@ export function bannedTermProblems(catalogues) {
       for (const { pattern, locales } of BANNED_TERMS) {
         if (locales && !locales.includes(locale)) continue;
         for (const [term] of value.matchAll(pattern)) {
-          problems.push(`${key} uses "${term}", a banned term, in messages/${locale}.json`);
+          problems.push(`${key} uses "${term}", a banned term, in ${fileOf(locale)}`);
         }
       }
+    }
+  }
+  return problems;
+}
+
+/**
+ * The reader and banned-term rules over every country pack's text files. A text file is
+ * named for its language (`pl.json`, `en.json`); `pack.json` holds structure, not text.
+ *
+ * @param {string} [dir]
+ * @returns {string[]}
+ */
+export function packCopyProblems(dir = PACKS) {
+  const problems = [];
+  for (const country of readdirSync(dir)) {
+    for (const name of readdirSync(join(dir, country))) {
+      if (name === 'pack.json' || !name.endsWith('.json')) continue;
+      const file = `${dir}/${country}/${name}`;
+      const locale = name.slice(0, -'.json'.length);
+      const text = JSON.parse(readFileSync(file, 'utf8'));
+      if (locale === 'pl') problems.push(...genderedReaderFindings(text, file).map(({ message }) => message));
+      problems.push(...bannedTermProblems({ [locale]: text }, () => file));
     }
   }
   return problems;
@@ -426,6 +454,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     ...localeKeyFindings(catalogues).map(({ message }) => message),
     ...genderedReaderFindings(catalogues.pl ?? {}).map(({ message }) => message),
     ...bannedTermProblems(catalogues),
+    ...packCopyProblems(),
     ...deadKeyFindings(Object.assign({}, ...Object.values(catalogues)), referenced, DEAD_ALLOW).map(({ message }) => message)
   ];
 
@@ -441,7 +470,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     `PASS no new user-facing literals (${total} known, in ${Object.keys(counts).length} file(s), ` +
       `${UNSCANNED.size} file(s) not scanned)`
   );
-  console.log('PASS no Polish string genders the reader');
-  console.log(`PASS no catalogue uses a banned term (${BANNED_TERMS.length} patterns)`);
+  console.log('PASS no Polish string genders the reader, in the catalogues or the packs');
+  console.log(`PASS no catalogue or pack uses a banned term (${BANNED_TERMS.length} patterns)`);
   console.log(`PASS no catalogue key sits with no caller (${referenced.size} referenced, ${DEAD_ALLOW.size} allow-listed)`);
 }
