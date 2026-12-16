@@ -35,7 +35,7 @@ describe('a valid submission', () => {
   test('becomes a contributor pack stamped with the day it arrived and no reviewers', () => {
     const result = packFromSubmission(french(), undefined, TODAY);
     if ('problems' in result) throw new Error(result.problems.join('; '));
-    expect(result.pack.pack).toMatchObject({ key: 'fr', source: 'fr', origin: 'contributors', reviewedOn: TODAY, reviewers: 0, institutions: [], renamed: {} });
+    expect(result.pack.pack).toMatchObject({ key: 'fr', source: 'fr', origin: 'contributors', reviewedOn: TODAY, reviewers: 0, institutions: [], renamed: {}, retired: [] });
     expect(packProblems(result.pack)).toEqual([]);
   });
 
@@ -126,10 +126,10 @@ test('rendering the bundled Polish pack gives its files byte for byte', async ()
   }
 });
 
-test('an update keeps the review date, the reviewer count and earlier renames', () => {
-  const existing: BundledPack = { pack: { ...polish.pack, reviewedOn: '2026-01-01', reviewers: 2, renamed: { 'pl-old': 'pl-legal-birth-certificate' } }, texts: polish.texts };
-  const sent = { pack: { key: 'pl', source: 'pl', steps: polish.pack.steps, institutions: polish.pack.institutions }, texts: { pl: polish.texts.pl } };
+test('an update keeps the review date, the reviewer count, earlier renames and earlier retired keys', () => {
+  const existing: BundledPack = { pack: { ...polish.pack, reviewedOn: '2026-01-01', reviewers: 2, renamed: { 'pl-old': 'pl-legal-birth-certificate' }, retired: ['pl-legal-gone'] }, texts: polish.texts };
+  const sent = { pack: { key: 'pl', source: 'pl', steps: polish.pack.steps, institutions: polish.pack.institutions, retired: ['pl-legal-gone', 'pl-legal-other'] }, texts: { pl: polish.texts.pl } };
   const result = packFromSubmission(sent, existing, TODAY);
   if ('problems' in result) throw new Error(result.problems.join('; '));
-  expect(result.pack.pack).toMatchObject({ reviewedOn: '2026-01-01', reviewers: 2, renamed: { 'pl-old': 'pl-legal-birth-certificate' } });
+  expect(result.pack.pack).toMatchObject({ reviewedOn: '2026-01-01', reviewers: 2, renamed: { 'pl-old': 'pl-legal-birth-certificate' }, retired: ['pl-legal-gone', 'pl-legal-other'] });
 });
