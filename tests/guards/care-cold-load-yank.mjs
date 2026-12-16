@@ -27,7 +27,7 @@ const flag = (name, fallback) => {
 const RUNS = Number(flag('runs', '5'));
 const CPUS = flag('cpu', '1,4').split(',').map(Number);
 const VIEWPORTS = flag('viewport', '390x844').split(',').map(parseSweepViewport);
-const WINDOW_MS = 1800;
+const WINDOW_MS = 2400;
 /* The sampler reads on a rAF and the cast stamps the compositor's frame, so the
    repaint after the last animation can be stamped a frame or two before the
    sampler sees the animation list empty. The last frames of the ring's ease are
@@ -169,12 +169,14 @@ for (const VIEWPORT of VIEWPORTS) {
        a pixel moving by more than a re-rasterized edge's worth of luma. */
     const last = shots.length ? grayFrame(decodePng(Buffer.from(shots[shots.length - 1].data, 'base64'))) : null;
     const lastRail = drawn[drawn.length - 1];
-    const lateRepaint = { frames: 0, worst: 0, at: null };
+    const lateRepaint = { frames: 0, worst: 0, at: null, compared: 0 };
     if (last && settledAt && lastRail) {
-      const width = decodePng(Buffer.from(shots[0].data, 'base64')).width;
-      const [x0, y0, x1, y1] = [Math.floor(lastRail.railLeft), Math.floor(lastRail.railTop), Math.ceil(lastRail.railLeft + lastRail.railW), Math.ceil(lastRail.railTop + lastRail.railH)];
+      const lastPng = decodePng(Buffer.from(shots[shots.length - 1].data, 'base64'));
+    const width = lastPng.width;
+      const [x0, y0, x1, y1] = [Math.floor(lastRail.railLeft), Math.floor(lastRail.railTop), Math.min(width, Math.ceil(lastRail.railLeft + lastRail.railW)), Math.min(lastPng.height, Math.ceil(lastRail.railTop + lastRail.railH))];
       for (const shot of shots) {
-        if (shot.at < settledAt - SETTLE_SLACK_MS) continue;
+        if (!(shot.at >= settledAt - SETTLE_SLACK_MS)) continue;
+      lateRepaint.compared += 1;
         const gray = grayFrame(decodePng(Buffer.from(shot.data, 'base64')));
         let changed = 0;
         for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) if (Math.abs(gray[y * width + x] - last[y * width + x]) > 40) changed += 1;
@@ -215,12 +217,12 @@ for (const VIEWPORT of VIEWPORTS) {
 await browser.close();
 await app.close();
 
-const railless = runs.filter((r) => r.firstRail === null || !r.settled).length;
+const railless = runs.filter((r) => r.firstRail === null || !r.settled || r.lateRepaint.compared === 0).length;
 const failed = runs.filter(
   (r) => r.early > 0 || r.worstJump >= 2 || r.boxStep >= 1 || r.lateRepaint.frames > 0 || r.pillOver > 2 || Object.values(r.arrivals).some((o) => o === null || o >= 0.5)
 ).length;
 await writeFile(`${outDir}/report.json`, JSON.stringify({ viewports: VIEWPORTS, cpus: CPUS, runs, errors }, null, 2));
 if (errors.length) console.log('page errors:', errors);
-if (railless) console.log(`${railless} run(s) never drew or settled the grid - not a measurement`);
+if (railless) console.log(`${railless} run(s) never drew, settled or cast the grid - not a measurement`);
 console.log(`\n${failed} of ${runs.length} run(s) with a finding; ${outDir}/report.json`);
 if (failed || railless || errors.length) process.exitCode = 1;
