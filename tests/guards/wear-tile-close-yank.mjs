@@ -148,7 +148,8 @@ for (const viewport of viewports) {
     const before = frames[lastTrueIdx];
     const landing =
       before?.nextTop != null && after?.nextTop != null ? Math.round(Math.abs(after.nextTop - before.nextTop) * 10) / 10 : null;
-    const lands = landing !== null && landing > LANDING_PX;
+    // A block that cannot be read is a finding, not a pass.
+  const lands = landing === null || landing > LANDING_PX;
     const animated = !pinnedWhilePresent && !snapped && !lands;
 
     runs.push({ run, frames: frames.length, restingHeight, worstStep, landing, pinnedWhilePresent, animated });
@@ -198,7 +199,7 @@ for (const viewport of viewports) {
     const before = frames[lastLetter];
     const after = frames[lastLetter + 1];
     const step = Math.round(Math.abs(after.doseHeight - before.doseHeight) * 10) / 10;
-    const jumps = step > LANDING_PX;
+    const jumps = !Number.isFinite(step) || step > LANDING_PX;
     letterRuns.push({ run, frames: frames.length, step, jumps });
     console.log(
       `letter run ${run + 1}: ${frames.length} frames, dose card ${before.doseWidth}px wide -> ${after.doseWidth}px, height step in the removal frame ${step}px` +

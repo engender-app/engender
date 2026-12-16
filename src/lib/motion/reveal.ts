@@ -715,15 +715,19 @@ function restingLineHeight(node: Element, own: number): number {
   const style = (node as HTMLElement).style;
   if (!parent || !style) return own;
   const { top } = node.getBoundingClientRect();
-  const display = style.display;
-  style.display = 'none';
+  /* Out of flow rather than display:none, which would cancel and restart the tile's own
+     entrance animation (kit-block-in) when it comes back. */
+  const position = style.position;
+  style.position = 'absolute';
   let rest = 0;
   for (const sibling of parent.children) {
     if (sibling === node) continue;
+    const placed = getComputedStyle(sibling).position;
+    if (placed === 'absolute' || placed === 'fixed') continue;
     const box = sibling.getBoundingClientRect();
     if (Math.abs(box.top - top) < 1) rest = Math.max(rest, box.height);
   }
-  style.display = display;
+  style.position = position;
   return rest || own;
 }
 
