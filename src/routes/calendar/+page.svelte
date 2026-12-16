@@ -40,7 +40,6 @@
   import { withHasEntries } from '#lib/data/acknowledgements.ts';
   import {
     EASE_OUT,
-    EASE_OUT_CSS,
     EASE_OUT_SOFT_CSS,
     crossfadeDuration,
     fadeOnly,
@@ -397,11 +396,38 @@
      The key and the chips under the grid go in the same beat: the strip has
      neither, and they used to be gone in the frame of the tap while the
      panel was still its full height around the space they had left.
-     Opening is the same beat the other way round, and HeatMap owns it: the
-     days unfold first and the faces come back after. */
+     Opening is the same beat the other way round: the days unfold first and
+     the faces come back after (HeatMap owns that), and so do the key and the
+     chips (fadeWhatSitsIn), which the panel's growing edge would otherwise
+     uncover in a single frame. */
   let folding = false;
 
+  function fadeWhatSitsIn(body: HTMLElement) {
+    /* Reduced motion has no travel to wait for, and base.css clamps every CSS
+       transition to 1ms, so the faces, dots, key and chips all crossfade here,
+       by Web Animation, from nothing to what the stylesheet gave them (the
+       ones it leaves at 0 go from 0 to 0). */
+    const reduced = isReducedMotion();
+    const arriving = body.querySelectorAll<HTMLElement>(
+      reduced ? '[data-cal-sits-out], .cal-date, [data-presentation-highlight-row]' : '[data-cal-key], [data-presentation-highlight-row]'
+    );
+    for (const node of arriving) {
+      const fade = reduced
+        ? node.animate([{ opacity: 0, offset: 0 }], { duration: crossfadeDuration(), easing: 'linear' })
+        : node.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: motionDuration('--dur-fast'),
+            delay: motionDuration('--dur-slow'),
+            easing: EASE_OUT_SOFT_CSS,
+            fill: 'backwards'
+          });
+      const settle = () => monthAnimations.delete(fade);
+      monthAnimations.add(fade);
+      fade.finished.then(settle, settle);
+    }
+  }
+
   function fadeWhatSitsOut(body: HTMLElement): Promise<Animation[]> {
+    const reduced = isReducedMotion();
     const shown = [
       ...body.querySelectorAll<HTMLElement>('[data-cal-sits-out], [data-presentation-highlight-row]')
     ].filter(
@@ -409,8 +435,8 @@
     );
     const fades = shown.map((node) =>
       node.animate([{ opacity: getComputedStyle(node).opacity }, { opacity: 0 }], {
-        duration: motionDuration('--dur-fast'),
-        easing: EASE_OUT_CSS,
+        duration: reduced ? crossfadeDuration() : motionDuration('--dur-fast'),
+        easing: reduced ? 'linear' : EASE_OUT_SOFT_CSS,
         fill: 'forwards'
       })
     );
@@ -422,7 +448,7 @@
     if (!doorActive()) return;
     const foldingVisit = visit;
     const body = monthBody;
-    if (!body || isReducedMotion()) {
+    if (!body) {
       monthOpen = !monthOpen;
       return;
     }
@@ -447,6 +473,9 @@
     flushSync();
     // The strip holds them at 0 on its own now, with no transition to run.
     for (const fade of faded) { fade.cancel(); monthAnimations.delete(fade); }
+    if (monthOpen) fadeWhatSitsIn(body);
+    // Reduced motion: the layout is one step, only what sits on it crossfades.
+    if (isReducedMotion()) return;
     const duration = motionDuration('--dur-slow');
     /* The panel gives or takes its own height while the cells travel inside
        it, so nothing under the month arrives at its new place in the frame

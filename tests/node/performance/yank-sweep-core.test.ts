@@ -137,6 +137,40 @@ describe('findYanks', () => {
     expect(findYanks(frames, 'rows')).toContainEqual(expect.objectContaining({ kind: 'teleport', mark: 'mark' }));
   });
 
+  it('ignores a layout move made at opacity 0 or by a link whose pictures are all at 0, and reports the same move painted', () => {
+    const run = (over) => [
+      ...Array.from({ length: 4 }, (_, i) => frame(mark({ y: 300, ...over }), i * 16)),
+      frame(mark({ y: 447, ...over }), 64),
+      ...still(4, { y: 447, ...over })
+    ];
+    const teleports = (over, stats = {}) =>
+      findYanks(run(over), 'rows', undefined, undefined, undefined, stats).filter((y) => y.kind === 'teleport');
+    const hidden = {};
+    expect(teleports({ o: 0 }, hidden)).toEqual([]);
+    expect(hidden.unpainted).toBe(1);
+    expect(teleports({ o: 1, vo: 0 })).toEqual([]);
+    expect(teleports({ o: 1, vo: 0.021 })).toEqual([]);
+    expect(teleports({ o: 1, vo: 0.2 })).toHaveLength(1);
+    expect(teleports({ o: 1, vo: 1 })).toHaveLength(1);
+    expect(teleports({ o: 1 })).toHaveLength(1);
+  });
+
+  it('does not call a background-only box a vanish once its background had faded out, but still does when it had not', () => {
+    const rows = (bg, over) => [
+      ...Array.from({ length: 3 }, (_, i) => frame(mark({ bg, ...over }), i * 16)),
+      frame(null, 48),
+      ...Array.from({ length: 4 }, (_, i) => frame(null, 64 + i * 16))
+    ];
+    const settles = 7;
+    const vanishes = (frames, stats = {}) =>
+      findYanks(frames, 'rows', settles, undefined, undefined, stats).filter((y) => y.kind === 'vanish');
+    const faded = {};
+    expect(vanishes(rows('rgba(233, 241, 247, 0)', { bo: true }), faded)).toEqual([]);
+    expect(faded.fadedPaintLeft).toBe(1);
+    expect(vanishes(rows('rgba(233, 241, 247, 0)', {}))).toHaveLength(1);
+    expect(vanishes(rows('rgba(233, 241, 247, 0.6)', { bo: true }))).toHaveLength(1);
+  });
+
   it('does not read a row sliding off the viewport edge as still, and still reports a lone jump', () => {
     const slide = (ys, cs) => ys.map((y, i) => frame(mark({ y, c: cs[i], v: cs[i] > 0 }), i * 16));
     const stats = {};
@@ -150,6 +184,16 @@ describe('findYanks', () => {
     expect(findYanks(slide([752, 752, 752, 782, 785, 785, 785], [1, 1, 1, 1, 0.9, 0.9, 0.9]), 'rows')).toContainEqual(
       expect.objectContaining({ kind: 'teleport', mark: 'mark' })
     );
+  });
+
+  it('reads a row that leaves the viewport in one step as the slide continuing, not as stillness beyond it', () => {
+    /* calendar-month-open at 390: a pill 20px into its slide, then gone off the bottom edge in the
+       next frame, with only hidden pairs after it. */
+    const f = (y, c, at) => ({ ...frame(mark({ y, c, o: c, v: c > 0 }), at), ft: 16.7 * (at / 16 + 1) });
+    const slide = [f(772, 1, 0), f(772, 1, 16), f(772, 1, 32), f(793, 1, 48), f(849, 0, 64), f(889, 0, 80), f(936, 0, 96)];
+    expect(findYanks(slide, 'rows').filter((y) => y.kind === 'teleport')).toEqual([]);
+    const lone = [f(772, 1, 0), f(772, 1, 16), f(772, 1, 32), f(793, 1, 48), f(793, 1, 64), f(793, 1, 80), f(793, 1, 96)];
+    expect(findYanks(lone, 'rows').filter((y) => y.kind === 'teleport')).toHaveLength(1);
   });
 
   it('ignores motion that stays outside the viewport', () => {
