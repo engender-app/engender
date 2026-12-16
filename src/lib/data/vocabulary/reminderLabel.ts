@@ -2,7 +2,7 @@
    hardcoded English; it belongs on this side of the seam because it speaks paraglide, which
    nothing the Node tier touches may import. */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import { relativeDayFromToday } from '../epochDay';
 import { currentDay } from '../../stores/today.svelte';
 import type { Reminder } from '../types';

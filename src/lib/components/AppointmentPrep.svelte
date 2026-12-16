@@ -6,15 +6,15 @@
 
      The read is handed in rather than made here: the list screen holds this
      read at "loading" until its visit read has answered too, and that gate is the list's business. */
-  import { journalTextAutocomplete } from '$lib/platform';
-  import { m } from '$lib/paraglide/messages';
-  import { journal, type LiveList } from '$lib/data/live/journal.svelte';
-  import type { ChecklistItem } from '$lib/data/types';
-  import { undoable } from '$lib/stores/deleteUndo';
-  import { rowWriter, writer } from '$lib/stores/attempt.svelte';
-  import { collapse } from '$lib/motion/reveal';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { journal, type LiveList } from '#lib/data/live/journal.svelte.ts';
+  import type { ChecklistItem } from '#lib/data/types.ts';
+  import { undoable } from '#lib/stores/deleteUndo.ts';
+  import { rowWriter, writer } from '#lib/stores/attempt.svelte.ts';
+  import { collapse } from '#lib/motion/reveal.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
   import Field from './kit/Field.svelte';

@@ -41,7 +41,7 @@ try {
       if (!id.endsWith('/src/lib/data/documents/pdf.ts')) return;
       return source.replace("new Worker(new URL('../pdf-worker.ts', import.meta.url),", 'new (globalThis.Worker)((globalThis as unknown as { __pdfWorkerUrl: string }).__pdfWorkerUrl,');
     }
-  }], resolve: { alias: { $lib: resolve('src/lib') } },
+  }],
   build: { outDir: join(temporary, 'fixture'), target: 'chrome104', emptyOutDir: true,
     lib: { entry: 'tests/pdf-retained-client/probe.ts', name: 'retainedPdf', formats: ['iife'], fileName: () => 'probe.js' } } });
   const fixture = readFileSync(join(temporary, 'fixture/probe.js'), 'utf8');

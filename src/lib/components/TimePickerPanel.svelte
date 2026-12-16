@@ -9,8 +9,8 @@
      selection. Once typing begins, a settling drum cannot overwrite
      the input and incomplete time cannot commit. */
   import { untrack } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { crossfadeDuration, isReducedMotion } from '$lib/motion/tokens';
+  import { m } from '#lib/paraglide/messages.js';
+  import { crossfadeDuration, isReducedMotion } from '#lib/motion/tokens.ts';
   import { drumIndex, drumStep, formatTime, parseTime } from './timePicker';
 
   let {

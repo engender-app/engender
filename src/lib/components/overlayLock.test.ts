@@ -7,11 +7,14 @@ const lock = readFileSync(root + '/src/lib/components/overlayLock.ts', 'utf8');
 const kit = root + '/node_modules/@sveltejs/kit/src/runtime';
 
 describe('overlayLock history cover depends on two router details', () => {
-  it('uses the key SvelteKit writes its history index under', () => {
+  it('reads the history index where SvelteKit writes it', () => {
     const constants = readFileSync(kit + '/client/constants.js', 'utf8');
-    const key = /HISTORY_INDEX\s*=\s*'([^']+)'/.exec(constants)?.[1];
+    const key = /HISTORY_METADATA_KEY\s*=\s*'([^']+)'/.exec(constants)?.[1];
     expect(key).toBeTruthy();
-    expect(lock).toContain(`const ROUTER_INDEX_KEY = '${key}'`);
+    expect(lock).toContain(`const ROUTER_METADATA_KEY = '${key}'`);
+    const client = readFileSync(kit + '/client/client.js', 'utf8');
+    expect(client).toMatch(/const history_index = history_metadata\.historyIndex;/);
+    expect(lock).toContain('?.[ROUTER_METADATA_KEY]?.historyIndex');
   });
 
   it('SvelteKit still ignores a popstate onto the index it is already on', () => {

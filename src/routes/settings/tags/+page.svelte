@@ -1,27 +1,27 @@
 <script lang="ts">
-  import { undoable } from '$lib/stores/deleteUndo';
-  import { journalTextAutocomplete } from '$lib/platform';
-  import Disclosure from '$lib/components/kit/Disclosure.svelte';
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
-  import { m } from '$lib/paraglide/messages';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import TagIconChoice from '$lib/components/TagIconChoice.svelte';
-  import { tagIconOf, tagIconSvg } from '$lib/components/tagIcons';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import FieldProblem from '$lib/components/kit/FieldProblem.svelte';
-  import { findSameName, sameName } from '$lib/data/journal/names';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { collapse, discloseWidth } from '$lib/motion/reveal';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import type { TagGroup } from '$lib/data/types';
-  import { attempt, writer } from '$lib/stores/attempt.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
+  import { undoable } from '#lib/stores/deleteUndo.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import Disclosure from '#lib/components/kit/Disclosure.svelte';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import TagIconChoice from '#lib/components/TagIconChoice.svelte';
+  import { tagIconOf, tagIconSvg } from '#lib/components/tagIcons.ts';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import FieldProblem from '#lib/components/kit/FieldProblem.svelte';
+  import { findSameName, sameName } from '#lib/data/journal/names.ts';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import { collapse, discloseWidth } from '#lib/motion/reveal.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import type { TagGroup } from '#lib/data/types.ts';
+  import { attempt, writer } from '#lib/stores/attempt.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
 
   /* A built-in keeps its bundled icon. An own tag's sheet edits its name
      and icon together. */

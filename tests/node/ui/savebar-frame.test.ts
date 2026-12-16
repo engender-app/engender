@@ -67,7 +67,7 @@ describe('the foot is the frame\'s, not the screen\'s', () => {
     expect(count).toBe(11);
     for (const { path, text } of feet) {
       expect(text, `${path} draws a foot without importing one`).toContain(
-        "import SaveBar from '$lib/components/SaveBar.svelte';"
+        "import SaveBar from '#lib/components/SaveBar.svelte';"
       );
     }
   });
@@ -107,7 +107,7 @@ describe('the foot is the frame\'s, not the screen\'s', () => {
     );
     /* Opaque, because the room is taken and given back under it: a
        see-through foot makes both swaps a band of content vanishing in one
-       frame ($lib/motion/foot). */
+       frame (#lib/motion/foot). */
     const foot = appCss.slice(appCss.indexOf('.app-savebar {'));
     expect(foot.slice(0, foot.indexOf('}'))).toMatch(/background:\s*var\(--bg\)/);
     /* Nothing pins it. A `position` on the foot would put it back over the

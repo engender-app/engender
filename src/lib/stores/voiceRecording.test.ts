@@ -1,15 +1,15 @@
 import { afterEach, expect, test, vi } from 'vitest';
-vi.mock('$lib/audio/captureChain', () => ({ captureChainOf: () => 'chain', deviceFromUserAgent: () => 'device' }));
-vi.mock('$lib/paraglide/messages', () => ({
+vi.mock('#lib/audio/captureChain.ts', () => ({ captureChainOf: () => 'chain', deviceFromUserAgent: () => 'device' }));
+vi.mock('#lib/paraglide/messages.js', () => ({
   m: { recording_mic_failed: () => 'microphone failed', recording_too_long: () => 'too long', recording_not_audio: () => 'not audio', media_format_unsupported: () => 'format' }
 }));
 vi.mock('./toasts.svelte', () => ({ toast: vi.fn() }));
-vi.mock('$lib/data/fileDialog', () => ({ chooseFiles: vi.fn() }));
-vi.mock('$lib/data/media/playable', () => ({ checkPlayable: vi.fn(async () => ({ playable: true, durationMs: 1000 })) }));
-vi.mock('$lib/data/videoNotes/limits', () => ({ VIDEO_SIZE_CEILING: 100 }));
+vi.mock('#lib/data/fileDialog.ts', () => ({ chooseFiles: vi.fn() }));
+vi.mock('#lib/data/media/playable.ts', () => ({ checkPlayable: vi.fn(async () => ({ playable: true, durationMs: 1000 })) }));
+vi.mock('#lib/data/videoNotes/limits.ts', () => ({ VIDEO_SIZE_CEILING: 100 }));
 import { openMicrophone, pickRecording, recordStream, startRecording } from './voiceRecording';
-import { chooseFiles } from '$lib/data/fileDialog';
-import { checkPlayable } from '$lib/data/media/playable';
+import { chooseFiles } from '#lib/data/fileDialog.ts';
+import { checkPlayable } from '#lib/data/media/playable.ts';
 import { toast } from './toasts.svelte';
 import { webm } from '../data/media/audio-fixtures';
 

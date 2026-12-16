@@ -1,10 +1,10 @@
 <script lang="ts">
-  import BreathingExercise from '$lib/components/BreathingExercise.svelte';
-  import GenderConstellationChart from '$lib/components/GenderConstellationChart.svelte';
-  import ProcedureRecoveryCard from '$lib/components/ProcedureRecoveryCard.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import WrappedCard from '$lib/components/WrappedCard.svelte';
+  import BreathingExercise from '#lib/components/BreathingExercise.svelte';
+  import GenderConstellationChart from '#lib/components/GenderConstellationChart.svelte';
+  import ProcedureRecoveryCard from '#lib/components/ProcedureRecoveryCard.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import WrappedCard from '#lib/components/WrappedCard.svelte';
 
 </script>
 

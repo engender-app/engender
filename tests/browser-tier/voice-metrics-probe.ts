@@ -5,22 +5,22 @@
    pitch and spread explain distinct measurements without population ranges. */
 
 import { mount } from 'svelte';
-import '$lib/theme/fonts.css';
-import '$lib/theme/base.css';
-import '$lib/theme/palettes.css';
-import '$lib/styles/app.css';
-import '$lib/styles/kit.css';
-import '$lib/styles/components.css';
-import '$lib/styles/screens.css';
-import '$lib/motion/press.css';
-import { m } from '$lib/paraglide/messages';
-import { epochDayFromDateInputValue } from '$lib/data/epochDay';
-import { fmtDay } from '$lib/data/dates';
-import { metricHref, VOICE_METRICS, VOICE_METRICS_REVIEWED_ON } from '$lib/data/voice/metrics';
-import { roleAttrs } from '$lib/components/kit/role';
-import { readFlagRoles, roleAt } from '$lib/theme/roles';
-import VoiceFigures from '$lib/components/VoiceFigures.svelte';
-import VoiceMetricSection from '$lib/components/VoiceMetricSection.svelte';
+import '#lib/theme/fonts.css';
+import '#lib/theme/base.css';
+import '#lib/theme/palettes.css';
+import '#lib/styles/app.css';
+import '#lib/styles/kit.css';
+import '#lib/styles/components.css';
+import '#lib/styles/screens.css';
+import '#lib/motion/press.css';
+import { m } from '#lib/paraglide/messages.js';
+import { epochDayFromDateInputValue } from '#lib/data/epochDay.ts';
+import { fmtDay } from '#lib/data/dates.ts';
+import { metricHref, VOICE_METRICS, VOICE_METRICS_REVIEWED_ON } from '#lib/data/voice/metrics.ts';
+import { roleAttrs } from '#lib/components/kit/role.ts';
+import { readFlagRoles, roleAt } from '#lib/theme/roles.ts';
+import VoiceFigures from '#lib/components/VoiceFigures.svelte';
+import VoiceMetricSection from '#lib/components/VoiceMetricSection.svelte';
 import { publish } from '../probe-handshake.mjs';
 
 const NAME = 'voice-metrics-probe';

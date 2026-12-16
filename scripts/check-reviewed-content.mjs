@@ -15,15 +15,14 @@ import { writeSummary } from './check-process.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-/** The owners import each other without extensions and through `$lib`, the
-    way the app does, so plain Node cannot load them. Vite's module runner
+/** The owners import each other without extensions, the way the app does,
+    so plain Node cannot load them. Vite's module runner
     resolves them the way the build does, without the SvelteKit plugin. */
 async function loadGuard() {
   const { module } = await runnerImport(resolve(root, 'src/lib/reviewedContent.ts'), {
     configFile: false,
     root,
-    logLevel: 'silent',
-    resolve: { alias: { $lib: resolve(root, 'src/lib') } }
+    logLevel: 'silent'
   });
   return /** @type {typeof import('../src/lib/reviewedContent.ts')} */ (module);
 }

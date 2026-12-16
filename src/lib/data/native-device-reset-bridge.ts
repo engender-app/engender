@@ -6,7 +6,7 @@
    files, the alarms scheduled off the first of them, and the Keystore alias the backup
    password is wrapped under. */
 
-import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '#lib/native/plugin-registry.ts';
 
 interface NativeDeviceResetBridge {
   wipe(): Promise<void>;

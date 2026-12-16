@@ -12,8 +12,8 @@
      pointerup, since a finger has no hover to leave. The strip stays
      role=img because the label already exposes the full reading. */
   import { fly } from 'svelte/transition';
-  import { EASE_OUT, motionDuration } from '$lib/motion/tokens';
-  import { share } from '$lib/charts/share';
+  import { EASE_OUT, motionDuration } from '#lib/motion/tokens.ts';
+  import { share } from '#lib/charts/share.ts';
 
   export interface StripStep {
     /** 1-5 on the mood ramp - the step's place in the scale's own order. */

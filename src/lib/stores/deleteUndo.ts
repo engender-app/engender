@@ -2,11 +2,11 @@
    toast says it worked and offers Undo for UNDO_WINDOW_MS (undoWindow.ts).
    Floating, announced, and it never takes focus, like every toast. */
 
-import { m } from '$lib/paraglide/messages';
-import { journal } from '$lib/data/live/journal.svelte';
-import type { Journal } from '$lib/data/journal/journal';
-import type { UndoableDelete } from '$lib/data/journal/undoableDelete';
-import { overlayIsOpen } from '$lib/components/overlayLock';
+import { m } from '#lib/paraglide/messages.js';
+import { journal } from '#lib/data/live/journal.svelte.ts';
+import type { Journal } from '#lib/data/journal/journal.ts';
+import type { UndoableDelete } from '#lib/data/journal/undoableDelete.ts';
+import { overlayIsOpen } from '#lib/components/overlayLock.ts';
 import { dismissToast, toast } from './toasts.svelte';
 import { openUndoWindow, type UndoWindow } from './undoWindow';
 

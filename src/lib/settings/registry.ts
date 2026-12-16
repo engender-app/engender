@@ -21,9 +21,9 @@
    registry.test.ts fails when a route under /settings, or a row on the Settings page, has no
    entry, and when an entry has no words in either language. */
 
-import { m } from '$lib/paraglide/messages';
-import { notificationsTitle } from '$lib/notificationsTitle';
-import { foldText } from '$lib/data/fold';
+import { m } from '#lib/paraglide/messages.js';
+import { notificationsTitle } from '#lib/notificationsTitle.ts';
+import { foldText } from '#lib/data/fold.ts';
 
 /** The sheets the Settings page raises itself. */
 export type SettingsSheet =

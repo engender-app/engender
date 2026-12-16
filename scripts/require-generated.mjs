@@ -5,7 +5,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const generated = ['.svelte-kit/tsconfig.json', 'src/lib/paraglide/messages.js'];
+const generated = ['node_modules/$app/tsconfig.json', 'src/lib/paraglide/messages.js'];
 const missing = generated.filter((file) => !existsSync(resolve(file)));
 if (missing.length > 0) {
   console.error(`Generated files are missing (${missing.join(', ')}). Run \`npx svelte-kit sync && node scripts/paraglide.mjs\`, or \`npm run build\`, then try again.`);

@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { OnNavigate } from '@sveltejs/kit';
+import type { OnNavigate } from '$app/navigation';
 import { animateAndroidTab, finishAndroidTab, holdAndroidTab } from './androidTabMotion';
-import { ui } from '$lib/stores/ui.svelte';
+import { ui } from '#lib/stores/ui.svelte.ts';
 
-vi.mock('$lib/motion/blindSettle', () => import('../motion/blindSettle'));
-vi.mock('$lib/motion/tokens', () => import('../motion/tokens'));
-vi.mock('$lib/motion/screenArrival', () => import('../motion/screenArrival'));
-vi.mock('$lib/motion/outgoingScreen', () => ({ dropOutgoingScreens: vi.fn() }));
+vi.mock('#lib/motion/blindSettle.ts', () => import('../motion/blindSettle'));
+vi.mock('#lib/motion/tokens.ts', () => import('../motion/tokens'));
+vi.mock('#lib/motion/screenArrival.ts', () => import('../motion/screenArrival'));
+vi.mock('#lib/motion/outgoingScreen.ts', () => ({ dropOutgoingScreens: vi.fn() }));
 vi.mock('./scroll-region', () => ({ restoreScroll: vi.fn() }));
-vi.mock('$lib/stores/ui.svelte', () => ({ ui: { tabMoving: false } }));
+vi.mock('#lib/stores/ui.svelte.ts', () => ({ ui: { tabMoving: false } }));
 
 class Element {
   children: Element[] = [];

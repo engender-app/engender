@@ -6,8 +6,8 @@
    a hand-made reminder by (doseReminders.ts); and these words speak paraglide, so a stored
    copy would keep whichever language it was written in. */
 
-import { m } from '$lib/paraglide/messages';
-import { fmtNumber } from '$lib/data/dates';
+import { m } from '#lib/paraglide/messages.js';
+import { fmtNumber } from '#lib/data/dates.ts';
 import { DOSE_PREFIX } from '../autoSource';
 import { matchDoseRoute } from '../doseSchedule';
 import { reminderTimesOf } from '../doseReminders';

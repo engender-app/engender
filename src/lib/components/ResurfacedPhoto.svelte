@@ -5,11 +5,11 @@
      from the removed cover button to the photo. Crossfade in one cell. */
   import { tick } from 'svelte';
   import { fade } from 'svelte/transition';
-  import { EASE_OUT, motionDuration } from '$lib/motion/tokens';
-  import { m } from '$lib/paraglide/messages';
+  import { EASE_OUT, motionDuration } from '#lib/motion/tokens.ts';
+  import { m } from '#lib/paraglide/messages.js';
   import PhotoThumb from './PhotoThumb.svelte';
   import Icon from './Icon.svelte';
-  import type { Photo } from '$lib/data/types';
+  import type { Photo } from '#lib/data/types.ts';
 
   let {
     photo,

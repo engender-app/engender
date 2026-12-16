@@ -9,16 +9,16 @@
      document's own screen also reads, and are drawn by one loop: the row is
      identical in all four, and a section that differs only in which list it
      walks is not four blocks' worth of markup. */
-  import { m } from '$lib/paraglide/messages';
-  import { DOCUMENT_TARGET_ICON } from '$lib/data/vocabulary/documentTargetLabels';
-  import type { DocumentTarget } from '$lib/data/types';
+  import { m } from '#lib/paraglide/messages.js';
+  import { DOCUMENT_TARGET_ICON } from '#lib/data/vocabulary/documentTargetLabels.ts';
+  import type { DocumentTarget } from '#lib/data/types.ts';
   import type { documentTargets } from './documentTargets.svelte';
   import Sheet from './Sheet.svelte';
   import Notice from './kit/Notice.svelte';
   import ListCard from './kit/ListCard.svelte';
   import ListRow from './kit/ListRow.svelte';
   import SectionHeading from './kit/SectionHeading.svelte';
-  import type { Role } from '$lib/theme/roles';
+  import type { Role } from '#lib/theme/roles.ts';
 
   let {
     open,

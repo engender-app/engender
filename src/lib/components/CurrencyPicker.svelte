@@ -8,8 +8,8 @@
      One of the list, so every row carries a check and only the chosen one shows it, the
      shape LockAfterChoice has. A pick closes the picker and the arrow keys move between
      rows, the date picker's contract. */
-  import { m } from '$lib/paraglide/messages';
-  import { CURRENCY_CHOICES } from '$lib/data/cost';
+  import { m } from '#lib/paraglide/messages.js';
+  import { CURRENCY_CHOICES } from '#lib/data/cost.ts';
   import Icon from './Icon.svelte';
   import { PickerField } from './pickerField.svelte';
 

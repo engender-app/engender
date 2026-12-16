@@ -10,9 +10,9 @@ import { describe, expect, it } from 'vitest';
    the screen it lands on believes there is a screen behind it that the browser has no entry
    for, so back walks out of the app instead of taking the screen's own fallback.
 
-   `history.replaceState` and `$app/navigation`'s `replaceState` are a different thing and
-   not matched here: they rewrite the current entry without navigating, so no count moves
-   and nothing has to be told. */
+   The option is goto's `replace` (SvelteKit 2 called it `replaceState`). `history.replaceState`
+   and `$app/navigation`'s `replaceState` are a different thing and not matched here: they
+   rewrite the current entry without navigating, so no count moves and nothing has to be told. */
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const read = (path: string) => readFileSync(root + path, 'utf8');
@@ -25,7 +25,7 @@ const sources = globSync('src/**/*.{ts,svelte}', { cwd: root });
 
 describe('replacements go through replaceRoute', () => {
   it('finds no navigation that replaces an entry behind the count\'s back', () => {
-    const offenders = sources.filter((file) => !OWNS_IT.has(file) && /replaceState:\s*true/.test(read(file)));
+    const offenders = sources.filter((file) => !OWNS_IT.has(file) && /\breplace:\s*true/.test(read(file)));
     expect(offenders).toEqual([]);
   });
 
@@ -43,6 +43,6 @@ describe('replacements go through replaceRoute', () => {
        would still pass while the count went back to guessing. */
     const module = read('src/lib/navigation/smart-back.ts');
     expect(module).toMatch(/export function replaceRoute/);
-    expect(module).toMatch(/replaceState:\s*true/);
+    expect(module).toMatch(/\breplace:\s*true/);
   });
 });

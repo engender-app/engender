@@ -8,39 +8,39 @@
      no query defaults to the last 30 days. The stretch can be changed here
      too, from the window row over the figure; a span that came from Look
      back stays one choice in that row, so it is never lost by trying another. */
-  import { scrollBehavior } from '$lib/motion/tokens';
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
+  import { scrollBehavior } from '#lib/motion/tokens.ts';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
   import { page } from '$app/state';
-  import { m } from '$lib/paraglide/messages';
-  import { epochDayFromDateInputValue } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { DEFAULT_SPAN_DAYS } from '$lib/data/lookBackSpan';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { plotDaySeriesGroup, type AxisPlot } from '$lib/charts/dayAxis';
-  import { PLOT_HEIGHT } from '$lib/charts/geometry';
+  import { m } from '#lib/paraglide/messages.js';
+  import { epochDayFromDateInputValue } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { DEFAULT_SPAN_DAYS } from '#lib/data/lookBackSpan.ts';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { plotDaySeriesGroup, type AxisPlot } from '#lib/charts/dayAxis.ts';
+  import { PLOT_HEIGHT } from '#lib/charts/geometry.ts';
   import {
     dayAxisEnds,
     dayAxisScrubLabel
-  } from '$lib/components/kit/dayAxisLabel';
-  import { crossfade, resize } from '$lib/motion/reveal';
-  import { BODY_REGION_INTENSITY_MAX, BODY_REGION_INTENSITY_MIN, regionSummary } from '$lib/data/bodyMap';
-  import { bodyRegionAxisName } from '$lib/data/vocabulary/labels';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import { dayRangeOptions } from '$lib/components/dayRangeOptions';
-  import { spanLabel } from '$lib/data/spanLabel';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import AreaChart from '$lib/components/kit/AreaChart.svelte';
-  import ChartCard from '$lib/components/kit/ChartCard.svelte';
-  import ChartPicker from '$lib/components/kit/ChartPicker.svelte';
-  import BodyRegionMap from '$lib/components/BodyRegionMap.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import BodyRegionInspectorSheet from '$lib/components/BodyRegionInspectorSheet.svelte';
+  } from '#lib/components/kit/dayAxisLabel.ts';
+  import { crossfade, resize } from '#lib/motion/reveal.ts';
+  import { BODY_REGION_INTENSITY_MAX, BODY_REGION_INTENSITY_MIN, regionSummary } from '#lib/data/bodyMap.ts';
+  import { bodyRegionAxisName } from '#lib/data/vocabulary/labels.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import { dayRangeOptions } from '#lib/components/dayRangeOptions.ts';
+  import { spanLabel } from '#lib/data/spanLabel.ts';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import AreaChart from '#lib/components/kit/AreaChart.svelte';
+  import ChartCard from '#lib/components/kit/ChartCard.svelte';
+  import ChartPicker from '#lib/components/kit/ChartPicker.svelte';
+  import BodyRegionMap from '#lib/components/BodyRegionMap.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import BodyRegionInspectorSheet from '#lib/components/BodyRegionInspectorSheet.svelte';
 
   /* Undefined is the unfiltered view (ADR-0048) - every entry,
      with and without a presentation, byte for byte what this screen showed
@@ -121,7 +121,7 @@
   let euphoria = $derived(euphoriaQuery.rows);
 
   /* One call for both series, so the two cards share one calendar axis
-     ($lib/charts/dayAxis). */
+     (#lib/charts/dayAxis). */
   let plotted = $derived(plotDaySeriesGroup([dysphoria, euphoria], null, spanDays));
   let plottedDysphoria = $derived(plotted[0]);
   let plottedEuphoria = $derived(plotted[1]);
@@ -450,7 +450,7 @@
      anything either. */
   .body-map-charts {
     /* A chart card is its plot plus its own heading and padding. The plot
-       is the kit's own number ($lib/charts/geometry), and the chrome is
+       is the kit's own number (#lib/charts/geometry), and the chrome is
        stated in the tokens kit.css uses for it: the rule between two cards
        and its padding, and the heading's own line box.
 

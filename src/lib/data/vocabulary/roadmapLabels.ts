@@ -8,7 +8,7 @@
    pending on whether identity alone grounds a change, and K/M as the only recorded marker
    values. Notes cover procedure, deadlines and fees. */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import type { Locale } from '../../i18n/locales';
 import { INSTITUTION_STATUSES, isOneOf } from '../rowValues';
 import type { LEGACY_ROADMAP_TRACKS, RoadmapGoalKey, RoadmapInstitutionKey, RoadmapPackKey } from '../roadmap';

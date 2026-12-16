@@ -3,10 +3,10 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
 const toast = vi.fn();
-vi.mock('$lib/stores/toasts.svelte', () => ({ toast }));
-// The module's own `$lib/paraglide/messages` import, pointed at the real
+vi.mock('#lib/stores/toasts.svelte.ts', () => ({ toast }));
+// The module's own `#lib/paraglide/messages.js` import, pointed at the real
 // compiled catalogue.
-vi.mock('$lib/paraglide/messages', async () => await import('../paraglide/messages.js'));
+vi.mock('#lib/paraglide/messages.js', async () => await import('../paraglide/messages.js'));
 
 const { confirmDoseAction } = await import('./doseActionToast');
 const { m } = await import('../paraglide/messages.js');

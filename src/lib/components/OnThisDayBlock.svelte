@@ -2,26 +2,26 @@
   /* On this day draws qualifying days, letters and photos on Look back and
      its own route. Journal bounds limit annual checks; resurfacing consent
      removes muted days before any good-day or entry read. */
-  import { scrollBehavior } from '$lib/motion/tokens';
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
-  import { m } from '$lib/paraglide/messages';
-  import { fmtDayBar, fmtMonthYear, fmtTime } from '$lib/data/dates';
-  import { localDateFromEpochDay } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { tablesReadBy } from '$lib/data/live/writes';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { surfaceOn } from '$lib/unprompted/registry';
-  import { entryMarks } from '$lib/data/recentEntries';
-  import { entryTags } from '$lib/data/vocabulary/entryTags';
-  import { entryPresentation } from '$lib/data/vocabulary/entryPresentation';
-  import { onThisDayCandidates, onThisDayQualifies, type OnThisDayLookback } from '$lib/data/on-this-day';
-  import { onThisDayLetters, LETTER_RETROSPECTIVE_LIMIT, type RetrospectiveLetter } from '$lib/data/letterRetrospective';
-  import { resurfacing } from '$lib/unprompted/resurfacing';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import type { Entry } from '$lib/data/types';
+  import { scrollBehavior } from '#lib/motion/tokens.ts';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtDayBar, fmtMonthYear, fmtTime } from '#lib/data/dates.ts';
+  import { localDateFromEpochDay } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { tablesReadBy } from '#lib/data/live/writes.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { surfaceOn } from '#lib/unprompted/registry.ts';
+  import { entryMarks } from '#lib/data/recentEntries.ts';
+  import { entryTags } from '#lib/data/vocabulary/entryTags.ts';
+  import { entryPresentation } from '#lib/data/vocabulary/entryPresentation.ts';
+  import { onThisDayCandidates, onThisDayQualifies, type OnThisDayLookback } from '#lib/data/on-this-day.ts';
+  import { onThisDayLetters, LETTER_RETROSPECTIVE_LIMIT, type RetrospectiveLetter } from '#lib/data/letterRetrospective.ts';
+  import { resurfacing } from '#lib/unprompted/resurfacing.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import type { Entry } from '#lib/data/types.ts';
   import ResurfacedPhoto from './ResurfacedPhoto.svelte';
   import LookBackLetterCard from './LookBackLetterCard.svelte';
   import DayCard from './kit/DayCard.svelte';

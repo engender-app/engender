@@ -1,12 +1,12 @@
 /* The facts a problem report holds, read from this device and this session. Kept apart
    from problemReport.ts so that the module building the text never imports a store: this
    one picks the few values out and hands them over as plain data. */
-import { getLocale } from '$lib/paraglide/runtime';
-import { platform } from '$lib/platform';
-import { prefs } from '$lib/data/prefs/store.svelte';
-import { bootState } from '$lib/stores/boot.svelte';
-import { LATEST_SCHEMA_VERSION } from '$lib/data/sqlite/schema-version';
-import { accessModeTitle } from '$lib/components/AccessModeSetup.svelte';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { platform } from '#lib/platform.ts';
+import { prefs } from '#lib/data/prefs/store.svelte.ts';
+import { bootState } from '#lib/stores/boot.svelte.ts';
+import { LATEST_SCHEMA_VERSION } from '#lib/data/sqlite/schema-version.ts';
+import { accessModeTitle } from '#lib/components/AccessModeSetup.svelte';
 import { describeAgent, type ReportFacts } from './problemReport';
 
 export async function currentReportFacts(): Promise<ReportFacts> {

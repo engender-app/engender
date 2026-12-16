@@ -1,13 +1,13 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { isNative } from '$lib/platform';
-  import type { JournalAccessMode } from '$lib/data/journal-access-mode';
-  import { RecoveryKeyMistypedError } from '$lib/crypto/recoveryKey';
-  import { RecoveryKeyAbsentError } from '$lib/data/recovery-key';
-  import { DecryptionFailedError } from '$lib/crypto/aesGcm';
-  import { BiometricUnavailableError } from '$lib/data/webauthn-prf';
-  import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
+  import { m } from '#lib/paraglide/messages.js';
+  import { isNative } from '#lib/platform.ts';
+  import type { JournalAccessMode } from '#lib/data/journal-access-mode.ts';
+  import { RecoveryKeyMistypedError } from '#lib/crypto/recoveryKey.ts';
+  import { RecoveryKeyAbsentError } from '#lib/data/recovery-key.ts';
+  import { DecryptionFailedError } from '#lib/crypto/aesGcm.ts';
+  import { BiometricUnavailableError } from '#lib/data/webauthn-prf.ts';
+  import { UnlockCancelledError } from '#lib/lock/unlock-attempt.ts';
   import PinEntry, { type PinAttempt } from './PinEntry.svelte';
   import SecretInput from './SecretInput.svelte';
 

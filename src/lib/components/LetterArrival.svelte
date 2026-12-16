@@ -11,15 +11,15 @@
      --dur-slow. Closing reverses the blind. Reduced motion uses
      a crossfade. */
   import { onMount } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { crossfadeDuration, EASE_OUT, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
-  import { collapse } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import { crossfadeDuration, EASE_OUT, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import { collapse } from '#lib/motion/reveal.ts';
   import { hostAppOverlay, lockBackground, registerOverlay } from './overlayLock';
-  import { roleAttrs } from '$lib/components/kit/role';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import { roleAttrs } from '#lib/components/kit/role.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
   import LetterCard from './LetterCard.svelte';
-  import type { Letter } from '$lib/data/types';
+  import type { Letter } from '#lib/data/types.ts';
   import type { TransitionConfig } from 'svelte/transition';
 
   let {

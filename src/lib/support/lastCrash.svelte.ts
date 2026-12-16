@@ -11,7 +11,7 @@
    the bridge after the web one and is shown in its place, and it is forgotten on the same
    events. */
 import type { CrashRecord, Session } from "./crashRecord";
-import { platform } from "$lib/platform";
+import { platform } from "#lib/platform.ts";
 
 let session: Session | null = null;
 let record = $state<CrashRecord | null>(null);

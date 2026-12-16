@@ -6,13 +6,13 @@
 
      An ended tryout is a compact row with its length. The card's time and
      readings describe the tryout without rating it (ADR-0012). */
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   import Icon from './Icon.svelte';
   import TryoutFeltSenseArc from './TryoutFeltSenseArc.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { moodName, tryoutKindName } from '$lib/data/vocabulary/labels';
-  import { tryoutReading } from '$lib/data/tryoutReading';
-  import type { FeltSenseEntry, Tryout, TryoutType } from '$lib/data/types';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { moodName, tryoutKindName } from '#lib/data/vocabulary/labels.ts';
+  import { tryoutReading } from '#lib/data/tryoutReading.ts';
+  import type { FeltSenseEntry, Tryout, TryoutType } from '#lib/data/types.ts';
 
   let {
     tryout,

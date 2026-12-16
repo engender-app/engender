@@ -3,9 +3,9 @@
      in one ink and use the paper as its ground. Omit the entire letterhead under disguise.
      app.css shows print-heading only when printing. */
   import Mark from './Mark.svelte';
-  import { appWordmark } from '$lib/disguise/identity';
-  import { m } from '$lib/paraglide/messages';
-  import { prefs } from '$lib/data/prefs/store.svelte';
+  import { appWordmark } from '#lib/disguise/identity.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
 
   let { size = 32 }: { size?: number } = $props();
 </script>

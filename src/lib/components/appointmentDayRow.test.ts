@@ -4,11 +4,8 @@
 
 import assert from 'node:assert/strict';
 import { test, vi } from 'vitest';
-import type { AppointmentDayRecord } from '$lib/data/journal/appointments';
+import type { AppointmentDayRecord } from '#lib/data/journal/appointments.ts';
 
-// The module's own `$lib/paraglide/messages` import, pointed at the real
-// compiled catalogue (vitest has no `$lib` alias).
-vi.mock('$lib/paraglide/messages', async () => await import('../paraglide/messages.js'));
 const { appointmentDayRow } = await import('./appointmentDayRow.ts');
 const { m } = await import('../paraglide/messages.js');
 

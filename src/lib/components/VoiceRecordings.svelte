@@ -6,20 +6,20 @@
      anchor. The tab starts with count and total duration. Sum durations as players load
      file metadata because duration is derived from the file (ADR-0010). */
   import { page } from '$app/state';
-  import { withListReturn } from '$lib/navigation/sourceRecord';
-  import { m } from '$lib/paraglide/messages';
+  import { withListReturn } from '#lib/navigation/sourceRecord.ts';
+  import { m } from '#lib/paraglide/messages.js';
   import { SvelteMap } from 'svelte/reactivity';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { formatClock } from '$lib/media/playback';
-  import { countUp } from '$lib/motion/countUp';
-  import Icon from '$lib/components/Icon.svelte';
-  import VoicePlayer from '$lib/components/VoicePlayer.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { formatClock } from '#lib/media/playback.ts';
+  import { countUp } from '#lib/motion/countUp.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import VoicePlayer from '#lib/components/VoicePlayer.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   let memosQuery = liveList((j) => j.voice.inJournal());
   let memos = $derived(memosQuery.rows);

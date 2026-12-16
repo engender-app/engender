@@ -14,11 +14,11 @@
      itself has gone back a release there is nothing to find, and saying so is
      better than a button that appears to do nothing. */
 
-  import { m } from '$lib/paraglide/messages';
-  import { applyUpdate } from '$lib/pwa/update';
-  import { checkForNewerRelease } from '$lib/pwa/register';
+  import { m } from '#lib/paraglide/messages.js';
+  import { applyUpdate } from '#lib/pwa/update.ts';
+  import { checkForNewerRelease } from '#lib/pwa/register.ts';
   import GateScreen from './GateScreen.svelte';
-  import { collapse } from '$lib/motion/reveal';
+  import { collapse } from '#lib/motion/reveal.ts';
 
   let looking = $state(false);
   /* What the last look found, said in the line under the button. 'reopen' is a newer

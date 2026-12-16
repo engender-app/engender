@@ -7,12 +7,12 @@
      The props require a title or body. A title-only notice keeps the main text weight. Body
      text uses --text-2. Forward attributes to the root so a caller can add its walkthrough
      handle beside data-notice. */
-  import { focusAfterRemoval } from '$lib/navigation/arrivalFocus';
+  import { focusAfterRemoval } from '#lib/navigation/arrivalFocus.ts';
   import { navigating } from '$app/state';
   import Icon from '../Icon.svelte';
   import { roleAttrs } from './role';
-  import { collapse, resize } from '$lib/motion/reveal';
-  import type { Role } from '$lib/theme/roles';
+  import { collapse, resize } from '#lib/motion/reveal.ts';
+  import type { Role } from '#lib/theme/roles.ts';
 
   let {
     title,

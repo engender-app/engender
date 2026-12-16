@@ -6,8 +6,8 @@
    A full Record over the section keys: registering a part without a name is a typecheck
    failure rather than a raw key on the page. */
 
-import { m } from '$lib/paraglide/messages';
-import type { ClinicianSummarySectionKey } from '$lib/data/journal/clinicianSummary';
+import { m } from '#lib/paraglide/messages.js';
+import type { ClinicianSummarySectionKey } from '#lib/data/journal/clinicianSummary.ts';
 
 const SECTION_NAME: Record<ClinicianSummarySectionKey, () => string> = {
   demographics: m.clinician_summary_section_demographics,

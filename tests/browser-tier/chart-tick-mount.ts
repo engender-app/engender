@@ -6,17 +6,17 @@
    it and nothing reads it for itself, so a fixture that stamps `data-palette` has to tell
    the publisher or every role draws the previous palette. */
 import { mountInto, publishFixture } from './mount.ts';
-import '$lib/theme/fonts.css';
-import '$lib/theme/base.css';
-import '$lib/theme/palettes.css';
-import '$lib/styles/app.css';
-import '$lib/styles/components.css';
-import '$lib/styles/screens.css';
-import '$lib/styles/kit.css';
-import '$lib/motion/press.css';
-import '$lib/motion/materials.css';
-import { refreshActiveFlag } from '$lib/theme/activeFlag.svelte';
-import { setLocale } from '$lib/paraglide/runtime';
+import '#lib/theme/fonts.css';
+import '#lib/theme/base.css';
+import '#lib/theme/palettes.css';
+import '#lib/styles/app.css';
+import '#lib/styles/components.css';
+import '#lib/styles/screens.css';
+import '#lib/styles/kit.css';
+import '#lib/motion/press.css';
+import '#lib/motion/materials.css';
+import { refreshActiveFlag } from '#lib/theme/activeFlag.svelte.ts';
+import { setLocale } from '#lib/paraglide/runtime.js';
 import Gallery from './chart-tick-gallery.svelte';
 
 publishFixture('chart-tick', () => {

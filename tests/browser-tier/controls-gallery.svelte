@@ -9,19 +9,19 @@
      switch's travel and the 48px floor get looked at and measured.
 
      The strings are the fixture's own. Shipped copy is a message key. */
-  import Field from '$lib/components/kit/Field.svelte';
-  import DimensionSlider from '$lib/components/DimensionSlider.svelte';
-  import Slider from '$lib/components/Slider.svelte';
-  import Switch from '$lib/components/Switch.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import MoodPicker from '$lib/components/MoodPicker.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import DimensionSlider from '#lib/components/DimensionSlider.svelte';
+  import Slider from '#lib/components/Slider.svelte';
+  import Switch from '#lib/components/Switch.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import MoodPicker from '#lib/components/MoodPicker.svelte';
   import { PALETTES } from '../palettes.mjs';
   // PROTOTYPE demo only, not shipped: publishes --field the same way
   // +layout.svelte does, so the swipe prototype's var(--field) resolves
   // to the real flag hex in this fixture instead of the initial value.
-  import { refreshActiveFlag } from '$lib/theme/activeFlag.svelte.ts';
+  import { refreshActiveFlag } from '#lib/theme/activeFlag.svelte.ts';
 
   let palette = $state('trans');
   let theme = $state('dark');

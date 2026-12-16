@@ -8,14 +8,14 @@
 
      Renders nothing, not an empty heading, when there are none - the ticket's
      own "a target with none shows nothing" rule. */
-  import { m } from '$lib/paraglide/messages';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import type { DocumentTargetKind } from '$lib/data/types';
+  import { m } from '#lib/paraglide/messages.js';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import type { DocumentTargetKind } from '#lib/data/types.ts';
   import ListCard from './kit/ListCard.svelte';
   import ListRow from './kit/ListRow.svelte';
   import SectionHeading from './kit/SectionHeading.svelte';
-  import type { Role } from '$lib/theme/roles';
+  import type { Role } from '#lib/theme/roles.ts';
 
   let {
     kind,

@@ -14,16 +14,16 @@
      Absent where the stretch before would fall before the journal's first
      day (stretchTooShortToCompare): a comparison with nothing on one side
      is not a reading. */
-  import { m } from '$lib/paraglide/messages';
-  import { precedingWindow, stretchTooShortToCompare } from '$lib/data/compareStretch';
-  import { spanRangeQuery, type Span } from '$lib/data/lookBackSpan';
-  import { liveQuery } from '$lib/data/live/journal.svelte';
-  import { readSide, scaleSides } from '$lib/data/compareSides';
-  import { biggestChange } from '$lib/data/periodComparison';
-  import { nativeValue } from '$lib/data/wrappedDisplay';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import ReadingTile from '$lib/components/kit/ReadingTile.svelte';
-  import { joinReadGroup } from '$lib/components/kit/readGroup.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { precedingWindow, stretchTooShortToCompare } from '#lib/data/compareStretch.ts';
+  import { spanRangeQuery, type Span } from '#lib/data/lookBackSpan.ts';
+  import { liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { readSide, scaleSides } from '#lib/data/compareSides.ts';
+  import { biggestChange } from '#lib/data/periodComparison.ts';
+  import { nativeValue } from '#lib/data/wrappedDisplay.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import ReadingTile from '#lib/components/kit/ReadingTile.svelte';
+  import { joinReadGroup } from '#lib/components/kit/readGroup.svelte.ts';
 
   let {
     span,

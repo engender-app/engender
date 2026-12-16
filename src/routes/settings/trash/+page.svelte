@@ -1,23 +1,23 @@
 <script lang="ts">
-  import { focusAfterRemoval } from '$lib/navigation/arrivalFocus';
-  import { m } from '$lib/paraglide/messages';
-  import { journal, liveList } from '$lib/data/live/journal.svelte';
-  import { TRASH_WINDOW_DAYS } from '$lib/data/journal/entries';
-  import { toast } from '$lib/stores/toasts.svelte';
+  import { focusAfterRemoval } from '#lib/navigation/arrivalFocus.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { journal, liveList } from '#lib/data/live/journal.svelte.ts';
+  import { TRASH_WINDOW_DAYS } from '#lib/data/journal/entries.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
   import { emptiedLine } from './emptiedLine';
-  import { writer } from '$lib/stores/attempt.svelte';
-  import { collapse } from '$lib/motion/reveal';
-  import { fmtDay } from '$lib/data/dates';
-  import EmptyState from '$lib/components/EmptyState.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import ConfirmDeleteSheet from '$lib/components/kit/ConfirmDeleteSheet.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import { deleter } from '$lib/stores/attempt.svelte';
+  import { writer } from '#lib/stores/attempt.svelte.ts';
+  import { collapse } from '#lib/motion/reveal.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import EmptyState from '#lib/components/EmptyState.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import ConfirmDeleteSheet from '#lib/components/kit/ConfirmDeleteSheet.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import { deleter } from '#lib/stores/attempt.svelte.ts';
   import { fade } from 'svelte/transition';
-  import { motionDuration } from '$lib/motion/tokens';
+  import { motionDuration } from '#lib/motion/tokens.ts';
 
   const DAY_MS = 24 * 60 * 60 * 1000;
 

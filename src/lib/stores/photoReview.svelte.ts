@@ -5,8 +5,8 @@
    the caller supplies, never a shared registry this module or
    PhotoAlignmentReview.svelte knows anything about. */
 
-import { m } from '$lib/paraglide/messages';
-import { spaceShortage } from '$lib/data/spaceShortage';
+import { m } from '#lib/paraglide/messages.js';
+import { spaceShortage } from '#lib/data/spaceShortage.ts';
 import { capturePhoto, type ReferencePhoto } from './photoPicking';
 import type { ClaimBy } from './pendingPick';
 import { toast } from './toasts.svelte';

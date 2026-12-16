@@ -33,7 +33,7 @@ export const SCREENSHOT_INPUTS = [
   'messages/pl.json',
   'project.inlang',
   'brand',
-  'svelte.config.js',
+  'kit.config.js',
   'vite.config.ts',
   'capacitor.config.ts',
   'scripts/app-version.mjs',

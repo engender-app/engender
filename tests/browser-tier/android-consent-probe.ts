@@ -13,13 +13,13 @@ import { revokeRecoveryKey } from '../../src/lib/data/recovery-key';
 import NativeKeyGate from '../../src/lib/components/NativeKeyGate.svelte';
 import { mountInto, publishFixture } from './mount.ts';
 import { publish } from '../probe-handshake.mjs';
-import '$lib/theme/fonts.css';
-import '$lib/theme/base.css';
-import '$lib/theme/palettes.css';
-import '$lib/styles/app.css';
-import '$lib/styles/components.css';
-import '$lib/styles/screens.css';
-import '$lib/styles/kit.css';
+import '#lib/theme/fonts.css';
+import '#lib/theme/base.css';
+import '#lib/theme/palettes.css';
+import '#lib/styles/app.css';
+import '#lib/styles/components.css';
+import '#lib/styles/screens.css';
+import '#lib/styles/kit.css';
 
 const NAME = 'android-consent-probe';
 

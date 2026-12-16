@@ -3,26 +3,26 @@
      daily readings grouped by month and photos follow in a scroll strip.
      Shaded cells fit a year's worth of readings without the height of a
      face per day. The cover uses the flag's bands and flat display text. */
-  import { m } from '$lib/paraglide/messages';
-  import { fmtDay, fmtMonthName, fmtPlaces } from '$lib/data/dates';
-  import { epochDayFromLocalDate } from '$lib/data/epochDay';
-  import { yearRows } from '$lib/charts/yearRows';
-  import { MOOD_RANGE, heatLevel } from '$lib/data/metricRange';
-  import { metricKey } from '$lib/data/prefs/catalogue';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtDay, fmtMonthName, fmtPlaces } from '#lib/data/dates.ts';
+  import { epochDayFromLocalDate } from '#lib/data/epochDay.ts';
+  import { yearRows } from '#lib/charts/yearRows.ts';
+  import { MOOD_RANGE, heatLevel } from '#lib/data/metricRange.ts';
+  import { metricKey } from '#lib/data/prefs/catalogue.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
   import {
     WRAPPED_AREA_ROLE,
     nativeValue,
     signedValue,
     tagInsightRows
-  } from '$lib/data/wrappedDisplay';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import type { DayAverage, Recap } from '$lib/data/journal/stats';
-  import type { RecapDimChange } from '$lib/data/recapDisplay';
-  import type { WrappedTagInsight } from '$lib/data/wrappedSections';
-  import type { RetrospectiveLetter } from '$lib/data/letterRetrospective';
+  } from '#lib/data/wrappedDisplay.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import type { DayAverage, Recap } from '#lib/data/journal/stats.ts';
+  import type { RecapDimChange } from '#lib/data/recapDisplay.ts';
+  import type { WrappedTagInsight } from '#lib/data/wrappedSections.ts';
+  import type { RetrospectiveLetter } from '#lib/data/letterRetrospective.ts';
   import ResurfacedPhoto from './ResurfacedPhoto.svelte';
   import BarRows from './kit/BarRows.svelte';
   import YearRows from './kit/YearRows.svelte';
@@ -74,7 +74,7 @@
   } = $props();
 
   /* Which stripe each area takes, and the two ways this app writes a number,
-     both from $lib/data/wrappedDisplay - shared with the compact
+     both from #lib/data/wrappedDisplay - shared with the compact
      presentation so the year and the week cannot drift into colouring or
      formatting the same reading differently. The cover takes the whole flag
      rather than one stripe of it. */

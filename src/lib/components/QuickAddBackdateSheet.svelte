@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { m } from '$lib/paraglide/messages';
-  import { dateInputValueFromEpochDay } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { dateInputValueFromEpochDay } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
   import Sheet from './Sheet.svelte';
   import DatePicker from './DatePicker.svelte';
 

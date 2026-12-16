@@ -10,7 +10,7 @@
 
      The drawing is decorative as long as TryoutCard exposes the reading
      count and latest reading date in text. Add any new fact there too. */
-  import type { TryoutReading } from '$lib/data/tryoutReading';
+  import type { TryoutReading } from '#lib/data/tryoutReading.ts';
 
   let { reading }: { reading: TryoutReading } = $props();
 

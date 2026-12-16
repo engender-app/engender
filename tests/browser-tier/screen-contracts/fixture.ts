@@ -1,11 +1,11 @@
-import { createEncryptedWebSqlite } from '$lib/data/sqlite/mc-driver';
-import { boot } from '$lib/data/sqlite/boot';
-import { openJournal } from '$lib/data/journal/journal';
-import { opfsPhotoFiles } from '$lib/data/photos/opfs-file-store';
-import { openPreferences } from '$lib/data/prefs/preferences';
-import { attachPreferences } from '$lib/data/prefs/store.svelte';
-import { PREFERENCE_DEFAULTS } from '$lib/data/prefs/catalogue';
-import { todayEpochDay, startOfDayTimestamp } from '$lib/data/epochDay';
+import { createEncryptedWebSqlite } from '#lib/data/sqlite/mc-driver.ts';
+import { boot } from '#lib/data/sqlite/boot.ts';
+import { openJournal } from '#lib/data/journal/journal.ts';
+import { opfsPhotoFiles } from '#lib/data/photos/opfs-file-store.ts';
+import { openPreferences } from '#lib/data/prefs/preferences.ts';
+import { attachPreferences } from '#lib/data/prefs/store.svelte.ts';
+import { PREFERENCE_DEFAULTS } from '#lib/data/prefs/catalogue.ts';
+import { todayEpochDay, startOfDayTimestamp } from '#lib/data/epochDay.ts';
 import { PROBE_DATA_KEY } from '../fresh-origin';
 import type { ScreenFixture } from '../mount-screen';
 

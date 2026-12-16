@@ -11,8 +11,8 @@
 
      Renders no wrapper of its own: its blocks are the step's children, so they
      take the screen's 20 between blocks like any other. */
-  import { m } from '$lib/paraglide/messages';
-  import type { GenderDimension } from '$lib/data/types';
+  import { m } from '#lib/paraglide/messages.js';
+  import type { GenderDimension } from '#lib/data/types.ts';
   import MoodPicker from './MoodPicker.svelte';
   import DimensionSlider from './DimensionSlider.svelte';
 

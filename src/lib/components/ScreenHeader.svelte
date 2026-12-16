@@ -6,9 +6,9 @@
      padding. Visible titles use 40px above. Settings is chrome. The 1024px rail replaces
      its phone back control. */
   import type { Snippet } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { smartBack } from '$lib/navigation/smart-back';
-  import { crossfade, resize } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import { smartBack } from '#lib/navigation/smart-back.ts';
+  import { crossfade, resize } from '#lib/motion/reveal.ts';
   import Icon from './Icon.svelte';
   import UpdateNoticeSlot from './UpdateNoticeSlot.svelte';
 

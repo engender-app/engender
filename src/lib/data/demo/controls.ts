@@ -16,7 +16,7 @@ import { PREFERENCE_DEFAULTS } from '../prefs/catalogue';
 import { withHasEntries } from '../acknowledgements';
 import { clearJournal, demoPhoto, seedPersonaJournal } from './journal-seed';
 import { demoPreferences, type PersonaLocale } from './persona';
-import { getLocale } from '$lib/paraglide/runtime';
+import { getLocale } from '#lib/paraglide/runtime.js';
 import { bootState, prepareAccessModeChange } from '../../stores/boot.svelte';
 import { todayEpochDay } from '../epochDay';
 

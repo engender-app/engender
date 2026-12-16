@@ -10,11 +10,11 @@
      Pins for hidden areas remain stored. Write reorders against row keys because the
      visible positions omit those pins. */
   import { onMount, tick } from 'svelte';
-  import { focusNamedTarget } from '$lib/navigation/arrivalFocus';
-  import { m } from '$lib/paraglide/messages';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { liveQuery } from '$lib/data/live/journal.svelte';
-  import { cycleTrackingVisible } from '$lib/data/cycleTracking';
+  import { focusNamedTarget } from '#lib/navigation/arrivalFocus.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { cycleTrackingVisible } from '#lib/data/cycleTracking.ts';
   import {
     addablePins,
     movedPin,
@@ -22,16 +22,16 @@
     withoutPin,
     withPin,
     type PinnedRow
-  } from '$lib/data/pinnedRows';
-  import type { HubReading, HubRowKey } from '$lib/data/hubRows';
-  import { LIVE_TILE_DRAW_ORDER, type LiveTileKind } from '$lib/data/liveTiles';
-  import { UNPROMPTED_ROWS, surfaceOn, withSurface } from '$lib/unprompted/registry';
-  import { hubRowLine, hubRowTitle } from '$lib/data/vocabulary/hubLabels';
-  import { ListDrag, measureTops, travelFrom } from '$lib/motion/reorder.svelte';
-  import { maskHeight } from '$lib/motion/reveal';
-  import { announce } from '$lib/stores/announcer.svelte';
-  import { isReducedMotion, motionDuration } from '$lib/motion/tokens';
-  import type { Role } from '$lib/theme/roles';
+  } from '#lib/data/pinnedRows.ts';
+  import type { HubReading, HubRowKey } from '#lib/data/hubRows.ts';
+  import { LIVE_TILE_DRAW_ORDER, type LiveTileKind } from '#lib/data/liveTiles.ts';
+  import { UNPROMPTED_ROWS, surfaceOn, withSurface } from '#lib/unprompted/registry.ts';
+  import { hubRowLine, hubRowTitle } from '#lib/data/vocabulary/hubLabels.ts';
+  import { ListDrag, measureTops, travelFrom } from '#lib/motion/reorder.svelte.ts';
+  import { maskHeight } from '#lib/motion/reveal.ts';
+  import { announce } from '#lib/stores/announcer.svelte.ts';
+  import { isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import type { Role } from '#lib/theme/roles.ts';
   import Icon from './Icon.svelte';
   import Switch from './Switch.svelte';
   import ConfirmDeleteSheet from './kit/ConfirmDeleteSheet.svelte';
@@ -145,7 +145,7 @@
   }
 
   /* The handle's gesture and the travel after a write are shared with
-     Things that help ($lib/motion/reorder.svelte.ts). While a row is held
+     Things that help (#lib/motion/reorder.svelte.ts). While a row is held
      it sits under the pointer and the rows it has passed stand aside;
      the drop writes the move and every row travels from where it was
      painted. */

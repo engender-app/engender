@@ -13,68 +13,68 @@
      across the plot now names each reading as the finger passes it. The
      draw's context - the timing figure and the lab - rides on the scrub's
      own label, so it is still the same three facts as before. */
-  import { undoable } from '$lib/stores/deleteUndo';
-  import AmountInput from '$lib/components/AmountInput.svelte';
+  import { undoable } from '#lib/stores/deleteUndo.ts';
+  import AmountInput from '#lib/components/AmountInput.svelte';
   import { page } from '$app/state';
-  import { m } from '$lib/paraglide/messages';
-  import { hashRowId, scrollToHash } from '$lib/navigation/scroll-region';
-  import { careLaneReturnHref, withSourceReturn } from '$lib/navigation/sourceRecord';
-  import { activeEpisodesAt } from '$lib/data/regimenEpisode';
-  import { replaceRoute } from '$lib/navigation/smart-back';
-  import SourceRecordHandoff from '$lib/components/SourceRecordHandoff.svelte';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import ProviderField from '$lib/components/ProviderField.svelte';
-  import TimePicker from '$lib/components/TimePicker.svelte';
-  import { journal, liveList, liveQuery, type LiveList } from '$lib/data/live/journal.svelte';
-  import type { LabSeries } from '$lib/data/journal/labs';
-  import { paddedSeries } from '$lib/charts/geometry';
-  import { annotationSpan, narrowAnnotations, type ChartAnnotation } from '$lib/charts/annotations';
-  import { seriesComparability } from '$lib/data/labTiming';
-  import { comparabilityLabels, labTimingLabel } from '$lib/data/vocabulary/labContextLabel';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { createOcrMachine, type OcrMachineState, type OcrSaver, type OcrSource } from '$lib/data/labs/ocr-machine';
-  import { ALLOWED_PREFERRED_UNITS, PREFERRED_UNIT_ANALYTES, preferredUnitForAnalyte, normalizeUnit, type PreferredUnitAnalyte } from '$lib/data/labs/units';
-  import { defaultUnitForAnalyte, nextUnitAfterAnalyteChange } from '$lib/data/labs/preferred-units';
-  import { platformImageSource, tesseractOcrRecognizer } from '$lib/data/labs/ocr-adapters';
-  import { DOCUMENT_SIZE_CEILING } from '$lib/data/documents/limits';
-  import { cachePdfRenderer } from '$lib/data/documents/pdf';
-  import { LAB_PDF_MAX_PAGES } from '$lib/data/labs/pdf-pages';
-  import { journalTextAutocomplete } from '$lib/platform';
+  import { m } from '#lib/paraglide/messages.js';
+  import { hashRowId, scrollToHash } from '#lib/navigation/scroll-region.ts';
+  import { careLaneReturnHref, withSourceReturn } from '#lib/navigation/sourceRecord.ts';
+  import { activeEpisodesAt } from '#lib/data/regimenEpisode.ts';
+  import { replaceRoute } from '#lib/navigation/smart-back.ts';
+  import SourceRecordHandoff from '#lib/components/SourceRecordHandoff.svelte';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import ProviderField from '#lib/components/ProviderField.svelte';
+  import TimePicker from '#lib/components/TimePicker.svelte';
+  import { journal, liveList, liveQuery, type LiveList } from '#lib/data/live/journal.svelte.ts';
+  import type { LabSeries } from '#lib/data/journal/labs.ts';
+  import { paddedSeries } from '#lib/charts/geometry.ts';
+  import { annotationSpan, narrowAnnotations, type ChartAnnotation } from '#lib/charts/annotations.ts';
+  import { seriesComparability } from '#lib/data/labTiming.ts';
+  import { comparabilityLabels, labTimingLabel } from '#lib/data/vocabulary/labContextLabel.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { createOcrMachine, type OcrMachineState, type OcrSaver, type OcrSource } from '#lib/data/labs/ocr-machine.ts';
+  import { ALLOWED_PREFERRED_UNITS, PREFERRED_UNIT_ANALYTES, preferredUnitForAnalyte, normalizeUnit, type PreferredUnitAnalyte } from '#lib/data/labs/units.ts';
+  import { defaultUnitForAnalyte, nextUnitAfterAnalyteChange } from '#lib/data/labs/preferred-units.ts';
+  import { platformImageSource, tesseractOcrRecognizer } from '#lib/data/labs/ocr-adapters.ts';
+  import { DOCUMENT_SIZE_CEILING } from '#lib/data/documents/limits.ts';
+  import { cachePdfRenderer } from '#lib/data/documents/pdf.ts';
+  import { LAB_PDF_MAX_PAGES } from '#lib/data/labs/pdf-pages.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
   import {
   formatLabReviewValue,
   type OcrReviewRow
-} from '$lib/data/labs/ocr';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { writer } from '$lib/stores/attempt.svelte';
-  import { intlLocale, fmtAmountText, fmtDay, fmtRangeEnds } from '$lib/data/dates';
-  import { todayEpochDay, epochDayFromDateInputValueOrToday, dateInputValueFromEpochDay, startOfDayTimestamp } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import type { LabResult } from '$lib/data/types';
-  import Icon from '$lib/components/Icon.svelte';
-  import Progress from '$lib/components/Progress.svelte';
-  import { createProgress } from '$lib/components/progress.svelte';
-  import CareCsvSheet from '$lib/components/CareCsvSheet.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import AreaChart from '$lib/components/kit/AreaChart.svelte';
-  import ChartCard from '$lib/components/kit/ChartCard.svelte';
-  import ChartEmpty from '$lib/components/kit/ChartEmpty.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import CostField from '$lib/components/CostField.svelte';
-  import { blankCostDraft, costDraftFrom, costDraftOk, costFromDraft, type CostDraft } from '$lib/components/costDraft';
-  import { deviceDefaultCurrency } from '$lib/data/cost';
-  import { costLine } from '$lib/data/vocabulary/costLabel';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { collapse, disclose, discloseSoft } from '$lib/motion/reveal';
-  import { EASE_OUT, EASE_OUT_SOFT_CSS, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
+} from '#lib/data/labs/ocr.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { writer } from '#lib/stores/attempt.svelte.ts';
+  import { intlLocale, fmtAmountText, fmtDay, fmtRangeEnds } from '#lib/data/dates.ts';
+  import { todayEpochDay, epochDayFromDateInputValueOrToday, dateInputValueFromEpochDay, startOfDayTimestamp } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import type { LabResult } from '#lib/data/types.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import Progress from '#lib/components/Progress.svelte';
+  import { createProgress } from '#lib/components/progress.svelte.ts';
+  import CareCsvSheet from '#lib/components/CareCsvSheet.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import AreaChart from '#lib/components/kit/AreaChart.svelte';
+  import ChartCard from '#lib/components/kit/ChartCard.svelte';
+  import ChartEmpty from '#lib/components/kit/ChartEmpty.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import CostField from '#lib/components/CostField.svelte';
+  import { blankCostDraft, costDraftFrom, costDraftOk, costFromDraft, type CostDraft } from '#lib/components/costDraft.ts';
+  import { deviceDefaultCurrency } from '#lib/data/cost.ts';
+  import { costLine } from '#lib/data/vocabulary/costLabel.ts';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import { collapse, disclose, discloseSoft } from '#lib/motion/reveal.ts';
+  import { EASE_OUT, EASE_OUT_SOFT_CSS, crossfadeDuration, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
 
   /* Colour that carries a value takes role 0. The results
      list takes the stripe after it. */
@@ -125,10 +125,10 @@
     const reopen = page.url.searchParams.has('open');
     if (reopen) record.openEditor(deepLinkedLab);
     if (page.url.searchParams.has('lab')) {
-      const url = new URL(page.url);
+      const url = new URL(page.url.href);
       url.searchParams.delete('lab');
       url.searchParams.delete('open');
-      void replaceRoute(url, { noScroll: true, keepFocus: true });
+      void replaceRoute(url, { reset: false });
     }
   }
 
@@ -578,7 +578,7 @@
   }
   /* Back from the regimen lands on this analyte and this row, through the deep link above. */
   function regimenHref(episodeId: string, labId: string): string {
-    const here = new URL(page.url);
+    const here = new URL(page.url.href);
     here.hash = '';
     here.searchParams.set('lab', labId);
     here.searchParams.set('open', '1');
@@ -588,7 +588,7 @@
   /* A regimen mark on the chart opens its episode, and back lands on this analyte. */
   function episodeHref(annotation: ChartAnnotation): string | null {
     if (annotation.kind !== 'regimen') return null;
-    const here = new URL(page.url);
+    const here = new URL(page.url.href);
     here.hash = '';
     return withSourceReturn(`/care/regimen#${annotation.id}`, here);
   }

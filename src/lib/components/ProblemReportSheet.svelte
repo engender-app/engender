@@ -3,11 +3,11 @@
      text the mail carries and the clipboard gets: one string, built once from the facts the
      caller read (support/reportFacts.ts). A caller with a crash record passes the one it
      opened with, and hears through `onUsed` when the report was sent or copied. */
-  import { m } from '$lib/paraglide/messages';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { problemReportMailto, problemReportText, type ReportFacts } from '$lib/support/problemReport';
-  import type { CrashRecord } from '$lib/support/crashRecord';
+  import { m } from '#lib/paraglide/messages.js';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { problemReportMailto, problemReportText, type ReportFacts } from '#lib/support/problemReport.ts';
+  import type { CrashRecord } from '#lib/support/crashRecord.ts';
 
   let {
     open = $bindable(false),

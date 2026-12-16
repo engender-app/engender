@@ -4,10 +4,10 @@
      and Skip - differing only in what "day" and "save"/"skip" mean to each caller's own
      draft. Shared here rather than repeated a third time the next screen grows an add-photo
      flow of its own. */
-  import { m } from '$lib/paraglide/messages';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
 
   let {
     open,

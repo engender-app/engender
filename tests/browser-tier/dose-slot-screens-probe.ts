@@ -1,11 +1,11 @@
 import { mountScreen, until } from './mount-screen';
 import { fixture, today } from './screen-contracts/fixture';
 import { publishFixture } from './mount';
-import { startOfDayTimestamp } from '$lib/data/epochDay';
-import { fmtDay, fmtTime } from '$lib/data/dates';
-import { m } from '$lib/paraglide/messages';
-import { setLocale } from '$lib/paraglide/runtime';
-import { gapTo, hubRowLine } from '$lib/data/vocabulary/hubLabels';
+import { startOfDayTimestamp } from '#lib/data/epochDay.ts';
+import { fmtDay, fmtTime } from '#lib/data/dates.ts';
+import { m } from '#lib/paraglide/messages.js';
+import { setLocale } from '#lib/paraglide/runtime.js';
+import { gapTo, hubRowLine } from '#lib/data/vocabulary/hubLabels.ts';
 import { freshOrigin } from './fresh-origin';
 
 publishFixture('dose-slot-screens', async () => {

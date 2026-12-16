@@ -1,10 +1,10 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
-  import { reopeningReturnTo } from '$lib/navigation/sourceRecord';
-  import SourceRecordHandoff from '$lib/components/SourceRecordHandoff.svelte';
-  import HrtStartRow from '$lib/components/HrtStartRow.svelte';
-  import { hrtStart } from '$lib/data/personalEffectWindow';
+  import { reopeningReturnTo } from '#lib/navigation/sourceRecord.ts';
+  import SourceRecordHandoff from '#lib/components/SourceRecordHandoff.svelte';
+  import HrtStartRow from '#lib/components/HrtStartRow.svelte';
+  import { hrtStart } from '#lib/data/personalEffectWindow.ts';
   /* What you are taking, and since when, on the surface kit.
 
      The dose log used to sit above the regimen alongside two other links - the stock
@@ -13,29 +13,29 @@
      the stock editor is a sheet off Care's own regimen block now, and the exposure
      counters' one useful figure is that block's own dose-total line, so this screen keeps
      only the one link still worth naming here. */
-  import { m } from '$lib/paraglide/messages';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { activeEpisodesAt } from '$lib/data/regimenEpisode';
-  import { cycleTrackingVisible, testosteroneActive } from '$lib/data/cycleTracking';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { fmtNumber } from '$lib/data/dates';
-  import { regimenIntervalLabel, regimenPeriodLabel, routeLabel } from '$lib/data/vocabulary/doseLabels';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import type { DoseRoute, RegimenEpisode, RegimenTemplate } from '$lib/data/types';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import RegimenEditorSheet, { setEpisodeHidden } from '$lib/components/RegimenEditorSheet.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import BatchedList from '$lib/components/kit/BatchedList.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import { collapse } from '$lib/motion/reveal';
-  import { hashRowId, scrollToHash } from '$lib/navigation/scroll-region';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { activeEpisodesAt } from '#lib/data/regimenEpisode.ts';
+  import { cycleTrackingVisible, testosteroneActive } from '#lib/data/cycleTracking.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { fmtNumber } from '#lib/data/dates.ts';
+  import { regimenIntervalLabel, regimenPeriodLabel, routeLabel } from '#lib/data/vocabulary/doseLabels.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import type { DoseRoute, RegimenEpisode, RegimenTemplate } from '#lib/data/types.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import RegimenEditorSheet, { setEpisodeHidden } from '#lib/components/RegimenEditorSheet.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import BatchedList from '#lib/components/kit/BatchedList.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import { collapse } from '#lib/motion/reveal.ts';
+  import { hashRowId, scrollToHash } from '#lib/navigation/scroll-region.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
 
   /* Two areas: what is being taken, and the three screens that read the
      dose log from other angles. */

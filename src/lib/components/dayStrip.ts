@@ -5,8 +5,8 @@
    Week pages avoid a row for nearly every day of a long taper, the
    same reason DAY_AHEAD_OPT_OUTS omits its calendar marks.
 
-   Keep $lib aliases and localized strings in the screens so Node can
-   test the paging and paint rules. */
+   Keep localized strings in the screens so Node can test the paging
+   and paint rules. */
 
 /** Seven. A phone fits seven cells (kit.css's bare strip), and a week is
     the unit a person reads a schedule in. */

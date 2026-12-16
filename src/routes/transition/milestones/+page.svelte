@@ -1,51 +1,51 @@
 <script lang="ts">
-  import { undoable } from '$lib/stores/deleteUndo';
-  import { journalTextAutocomplete } from '$lib/platform';
-  import SourceRecordHandoff from '$lib/components/SourceRecordHandoff.svelte';
-  import { bootState } from '$lib/stores/boot.svelte';
-  import { reopeningReturnTo, withSourceReturn } from '$lib/navigation/sourceRecord';
+  import { undoable } from '#lib/stores/deleteUndo.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import SourceRecordHandoff from '#lib/components/SourceRecordHandoff.svelte';
+  import { bootState } from '#lib/stores/boot.svelte.ts';
+  import { reopeningReturnTo, withSourceReturn } from '#lib/navigation/sourceRecord.ts';
   /* Open with the rail to show which milestones fall before and after today.
      Tapping a milestone on it opens its editor, where it is edited or deleted, and
      tapping an era opens the era's editor in place. The header's add control
      opens a sheet with all eight neutral templates in fixed order. */
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   import { page } from '$app/state';
   import { afterNavigate, goto } from '$app/navigation';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import EraSheet from '$lib/components/EraSheet.svelte';
-  import { journal, liveList } from '$lib/data/live/journal.svelte';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { resolveMilestoneOrigin } from '$lib/data/provenance';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import EraSheet from '#lib/components/EraSheet.svelte';
+  import { journal, liveList } from '#lib/data/live/journal.svelte.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { resolveMilestoneOrigin } from '#lib/data/provenance.ts';
   import {
     todayEpochDay,
     epochDayFromDateInputValue,
     epochDayFromDateInputValueOrToday,
     dateInputValueFromEpochDay
-  } from '$lib/data/epochDay';
-  import type { Milestone, MilestoneTemplate, Photo } from '$lib/data/types';
-  import type { NormalizedPhoto } from '$lib/data/journal/photos';
-  import type { EditorPhoto } from '$lib/stores/photoPicking';
-  import Icon from '$lib/components/Icon.svelte';
-  import LinkedDocuments from '$lib/components/LinkedDocuments.svelte';
-  import MilestoneRail from '$lib/components/MilestoneRail.svelte';
-  import PhotoThumb from '$lib/components/PhotoThumb.svelte';
-  import PhotoAlignmentReview from '$lib/components/PhotoAlignmentReview.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import Switch from '$lib/components/Switch.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import PhotoDayPromptSheet from '$lib/components/kit/PhotoDayPromptSheet.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import { crossfade, resize } from '$lib/motion/reveal';
-  import { photoSection } from '$lib/components/kit/photoSection.svelte';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
+  } from '#lib/data/epochDay.ts';
+  import type { Milestone, MilestoneTemplate, Photo } from '#lib/data/types.ts';
+  import type { NormalizedPhoto } from '#lib/data/journal/photos.ts';
+  import type { EditorPhoto } from '#lib/stores/photoPicking.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import LinkedDocuments from '#lib/components/LinkedDocuments.svelte';
+  import MilestoneRail from '#lib/components/MilestoneRail.svelte';
+  import PhotoThumb from '#lib/components/PhotoThumb.svelte';
+  import PhotoAlignmentReview from '#lib/components/PhotoAlignmentReview.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import Switch from '#lib/components/Switch.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import PhotoDayPromptSheet from '#lib/components/kit/PhotoDayPromptSheet.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import { crossfade, resize } from '#lib/motion/reveal.ts';
+  import { photoSection } from '#lib/components/kit/photoSection.svelte.ts';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
 
   let templates = $derived(vocabulary.milestoneTemplates);
   let picking = $state(false);
@@ -160,7 +160,7 @@
   let sourceMilestone = $derived(sorted.find((mi) => mi.id === sourceId));
 
   function milestoneOriginHref(href: string, id: string): string {
-    const source = new URL(page.url);
+    const source = new URL(page.url.href);
     source.searchParams.set('edit', id);
     return withSourceReturn(href, source);
   }

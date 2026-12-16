@@ -41,7 +41,7 @@ a refused old journal, the access-mode question and the post-recovery mode)
 keep a field of the flag's second colour with their own title on it, at the
 title's height, because what each is about to do is what that screen is for.
 
-`$lib/theme/gateFlag.ts` owns the decision (`gateDrawsFlag`); `screens.css` owns the
+`#lib/theme/gateFlag.ts` owns the decision (`gateDrawsFlag`); `screens.css` owns the
 field's height, behind `data-gate-sun`.
 `GateScreen.svelte` mounts the sun only when an unlock is not disguised.
 

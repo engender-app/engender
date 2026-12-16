@@ -8,9 +8,6 @@
 
    Quiet hours delay notifications until the window ends. Disguise hides titles for every
    notification kind, enforced by its type. */
-/* Relative rather than $lib: registry.test.ts imports this file on the node
-   tier, where no $lib alias exists - the one svelte-kit-ism the tests can't
-   follow (see vitest.config.ts). */
 import { m } from '../paraglide/messages';
 import { areaQuiet, type AreaStates, type HideableArea } from '../data/areaState';
 import type { PreferenceKey, PreferenceValues } from '../data/prefs/catalogue';

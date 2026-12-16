@@ -30,7 +30,7 @@ try {
         await boot.prepareAccessModeChange(mode, mode === 'pin' ? '1234' : '', prompt, () => {})('demo');
       }, {mode, prompt});
       await page.evaluate(async () => {
-        const { goto } = await import('/node_modules/@sveltejs/kit/src/runtime/app/navigation.js');
+        const { goto } = await import('/node_modules/@sveltejs/kit/src/runtime/app/navigation/client.js');
         await goto('/settings/recovery-key');
       });
       const readWrap = () => page.evaluate(async () => {

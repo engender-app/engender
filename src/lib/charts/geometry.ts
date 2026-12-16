@@ -1,5 +1,5 @@
 /* The chart kit's arithmetic. Kept apart from the components for the same
-   reason $lib/motion/flagSun.ts is: the re-tween between datasets is worth
+   reason #lib/motion/flagSun.ts is: the re-tween between datasets is worth
    testing without a DOM. The point cap that used to live here moved to
    charts/grain.ts's MAX_POSITIONS/atGrain, which chooses how coarse a
    chart draws instead of averaging its real points down.

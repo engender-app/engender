@@ -11,8 +11,8 @@
    so the two disagree whenever someone runs the app dark on a light phone
    or the other way round. The resolved theme is what this hands down. */
 
-import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
-import { isNative } from '$lib/platform';
+import { nativePluginOwners, registerNativePlugin } from '#lib/native/plugin-registry.ts';
+import { isNative } from '#lib/platform.ts';
 
 interface StatusBarAppearanceBridge {
   setLightIcons(options: { light: boolean }): Promise<void>;

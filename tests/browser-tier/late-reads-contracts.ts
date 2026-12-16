@@ -12,7 +12,7 @@
    clips), and an element that arrives or leaves has to do it through several frames,
    starting and ending near nothing. */
 import { flushSync } from 'svelte';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import { mountScreen, until } from './mount-screen';
 import { fixture, assertions, heldReads, today, type Result } from './screen-contracts/fixture';
 import type { ScreenFixture } from './mount-screen';

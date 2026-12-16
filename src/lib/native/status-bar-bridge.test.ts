@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const setLightIcons = vi.fn(() => Promise.resolve());
 const isNative = vi.fn(() => true);
 
-vi.mock('$lib/native/plugin-registry', () => ({
+vi.mock('#lib/native/plugin-registry.ts', () => ({
   nativePluginOwners: { statusBar: 'native/status-bar-bridge' },
   registerNativePlugin: () => ({ setLightIcons })
 }));
-vi.mock('$lib/platform', () => ({ isNative: () => isNative() }));
+vi.mock('#lib/platform.ts', () => ({ isNative: () => isNative() }));
 
 const { applyStatusBarAppearance } = await import('./status-bar-bridge');
 

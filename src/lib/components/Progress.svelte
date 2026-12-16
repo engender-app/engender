@@ -6,12 +6,12 @@
      Announce stage changes via the standing live region in announcer.ts.
      A live region inserted with existing text may go unread. Keep
      rapid percentage changes out of the live announcements. */
-  import { m } from '$lib/paraglide/messages';
-  import { announce } from '$lib/stores/announcer.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { announce } from '#lib/stores/announcer.svelte.ts';
   import { progressPercent } from './progress';
   import type { ProgressRun } from './progress.svelte';
-  import { crossfade } from '$lib/motion/reveal';
-  import { EASE_OUT, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { crossfade } from '#lib/motion/reveal.ts';
+  import { EASE_OUT, crossfadeDuration, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
 
   let {
     run,

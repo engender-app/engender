@@ -8,12 +8,12 @@
      could leave the on-disk keystore unreadable. addJournalPin refuses that
      transition. Users can set a PIN in Settings after choosing another mode. */
   import { onDestroy } from 'svelte';
-  import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
+  import { UnlockCancelledError } from '#lib/lock/unlock-attempt.ts';
   import CurrentProtection from './CurrentProtection.svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { bootState, changeAccessModeAfterRecovery } from '$lib/stores/boot.svelte';
-  import { BiometricUnavailableError } from '$lib/data/webauthn-prf';
-  import { toast } from '$lib/stores/toasts.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { bootState, changeAccessModeAfterRecovery } from '#lib/stores/boot.svelte.ts';
+  import { BiometricUnavailableError } from '#lib/data/webauthn-prf.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
   import GateScreen from './GateScreen.svelte';
   import AccessModeSetup, { type AccessSetupMode } from './AccessModeSetup.svelte';
 

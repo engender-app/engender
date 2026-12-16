@@ -1,9 +1,9 @@
 import { flushSync, tick, type Component } from 'svelte';
-import type { Journal } from '$lib/data/journal/journal';
-import type { PreferenceValues } from '$lib/data/prefs/catalogue';
-import { prefs } from '$lib/data/prefs/store.svelte';
-import { withHasEntries } from '$lib/data/acknowledgements';
-import { refreshActiveFlag } from '$lib/theme/activeFlag.svelte';
+import type { Journal } from '#lib/data/journal/journal.ts';
+import type { PreferenceValues } from '#lib/data/prefs/catalogue.ts';
+import { prefs } from '#lib/data/prefs/store.svelte.ts';
+import { withHasEntries } from '#lib/data/acknowledgements.ts';
+import { refreshActiveFlag } from '#lib/theme/activeFlag.svelte.ts';
 import { mountInto } from './mount';
 import { prepareScreenJournal } from './screen-journal';
 import { setScreenRoute } from './screen-router.svelte';
@@ -25,15 +25,15 @@ import ProgressPhotos from '../../src/routes/transition/progress-photos/+page.sv
 import Tryouts from '../../src/routes/transition/tryouts/+page.svelte';
 import SafeSpace from '../../src/routes/doubt/+page.svelte';
 import GoodMoments from '../../src/routes/doubt/evidence/+page.svelte';
-import '$lib/theme/fonts.css';
-import '$lib/theme/base.css';
-import '$lib/theme/palettes.css';
-import '$lib/styles/app.css';
-import '$lib/styles/components.css';
-import '$lib/styles/screens.css';
-import '$lib/styles/kit.css';
-import '$lib/motion/press.css';
-import '$lib/motion/materials.css';
+import '#lib/theme/fonts.css';
+import '#lib/theme/base.css';
+import '#lib/theme/palettes.css';
+import '#lib/styles/app.css';
+import '#lib/styles/components.css';
+import '#lib/styles/screens.css';
+import '#lib/styles/kit.css';
+import '#lib/motion/press.css';
+import '#lib/motion/materials.css';
 
 export interface ScreenFixture {
   journal: Journal;

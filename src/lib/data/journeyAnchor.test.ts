@@ -6,8 +6,8 @@ import { test, vi } from 'vitest';
 
 // Real messages, reached by the relative path this tier uses (see
 // vocabulary/doseLabels.test.ts for why not a hand-written fake).
-vi.mock('$lib/paraglide/messages', async () => await import('../paraglide/messages.js'));
-vi.mock('$lib/paraglide/runtime', async () => await import('../paraglide/runtime.js'));
+vi.mock('#lib/paraglide/messages.js', async () => await import('../paraglide/messages.js'));
+vi.mock('#lib/paraglide/runtime.js', async () => await import('../paraglide/runtime.js'));
 
 const { journeyAnchorLine } = await import('./journeyAnchor.ts');
 const { overwriteGetLocale, baseLocale } = await import('../paraglide/runtime.js');

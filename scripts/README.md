@@ -35,7 +35,7 @@ fails when one is missing here.
 - `npm run test:guards`: the dev-tier guards.
 - `npm run test:guards:built`: the guards that need a build.
 - `npm run test:return-floor`: builds the demo and checks the return floor.
-- `npm run test:walkthrough`: builds the demo and runs the full walkthrough.
+- `npm run test:walkthrough`: builds the demo and runs the walkthrough's four groups in turn, as CI does.
 - `npm run test:android`: the Android tier.
 - `npm run test:android:upgrade`: the installed-upgrade run on a device.
 - `npm run test:android:upgrade:kit`: the kit the upgrade run installs from.

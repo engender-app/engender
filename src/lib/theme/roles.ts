@@ -7,7 +7,8 @@
    --text when no theme supplies the ink. tests/node/ui/kit-roles.test.ts checks
    both contrast paths. */
 
-import { chromaOf, colorMixOklab, contrast, lightnessOf, washOver, withLightness } from './colour';
+import { chromaOf, colorMixOklab, contrast, cssHex, lightnessOf, washOver, withLightness } from './colour';
+import { parseMotifStripes } from '#lib/motion/flagSun.ts';
 
 export interface Role {
   /** The flag's own stripe, unchanged. */
@@ -183,7 +184,7 @@ const ACHROMATIC = 0.02;
     colours first and its shades after them.
 
     Stripe order is the flag's, and a flag's own order is what the sun on
-    Home draws (see $lib/motion/flagSun). A screen is not a flag, though: it
+    Home draws (see #lib/motion/flagSun). A screen is not a flag, though: it
     hands role 1 to its first area, and on trans that would be the white
     band, so the first thing coloured on the screen would be grey. Every
     stripe still gets a turn - the shades follow the colours rather than
@@ -354,7 +355,7 @@ export function flagFill(stripes: string[]): string {
     both of those already remount or restyle the screen around it. */
 export function readFlagRoles(doc: Document = document): Role[] {
   const style = getComputedStyle(doc.documentElement);
-  const read = (token: string) => style.getPropertyValue(token).trim();
+  const read = (token: string) => cssHex(style.getPropertyValue(token));
   // Every ground a role can land on: the page, both card surfaces. The heat
   // ramp is handed --surface-2 by name, because that is what palettes.css
   // makes --heat-0 and it is the surface an empty cell has always been.
@@ -374,11 +375,7 @@ export function readFlagFill(doc: Document = document): string {
 }
 
 function readStripes(doc: Document): string[] {
-  return getComputedStyle(doc.documentElement)
-    .getPropertyValue('--motif-stripes')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  return parseMotifStripes(getComputedStyle(doc.documentElement).getPropertyValue('--motif-stripes'));
 }
 
 /** Choose the first later inner chromatic stripe distinct from the

@@ -1,18 +1,18 @@
 /* The web's in-page recorder (ADR-0033), the part of videoRecording.ts that
    records from the webcam. The Android and pick paths are videoRecording.test.ts. */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-vi.mock('$lib/data/fileDialog', () => ({ chooseFiles: vi.fn() }));
-vi.mock('$lib/data/media/playable', () => ({ checkPlayable: vi.fn() }));
-vi.mock('$lib/paraglide/messages', () => ({ m: {
+vi.mock('#lib/data/fileDialog.ts', () => ({ chooseFiles: vi.fn() }));
+vi.mock('#lib/data/media/playable.ts', () => ({ checkPlayable: vi.fn() }));
+vi.mock('#lib/paraglide/messages.js', () => ({ m: {
   video_unsupported: () => 'unsupported', video_camera_failed: () => 'camera failed',
   video_not_a_video: () => 'not a video', media_format_unsupported: () => 'format', video_too_long: () => 'too long'
 } }));
 vi.mock('./toasts.svelte', () => ({ toast: vi.fn() }));
-vi.mock('$lib/data/videoNotes/reencode', () => ({ reencodeVideo: vi.fn() }));
-vi.mock('$lib/data/videoNotes/limits', async () => import('../data/videoNotes/limits'));
-vi.mock('$lib/platform', () => ({ isNative: () => false }));
-vi.mock('$lib/data/photos/native-bridge', () => ({ nativePhotos: {} }));
-vi.mock('$lib/data/photos/picker', () => ({ androidPickedBytes: vi.fn() }));
+vi.mock('#lib/data/videoNotes/reencode.ts', () => ({ reencodeVideo: vi.fn() }));
+vi.mock('#lib/data/videoNotes/limits.ts', async () => import('../data/videoNotes/limits'));
+vi.mock('#lib/platform.ts', () => ({ isNative: () => false }));
+vi.mock('#lib/data/photos/native-bridge.ts', () => ({ nativePhotos: {} }));
+vi.mock('#lib/data/photos/picker.ts', () => ({ androidPickedBytes: vi.fn() }));
 import { startVideoRecording } from './videoRecording';
 import { VIDEO_MAX_DURATION_MS } from '../data/videoNotes/limits';
 import { toast } from './toasts.svelte';

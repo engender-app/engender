@@ -34,7 +34,7 @@ describe('the summary panels wait for the floor', () => {
      result to each reading. */
   it('reads its floor from the module that owns it, once, on the door and on the route', () => {
     for (const source of [stats, route]) {
-      expect(source).toContain("import { WRAPPED_ENTRY_FLOOR } from '$lib/data/wrapped'");
+      expect(source).toContain("import { WRAPPED_ENTRY_FLOOR } from '#lib/data/wrapped.ts'");
       expect(source).not.toMatch(/>= 5\b/);
     }
     expect(stats).toContain('let enoughEntries = $derived(entryCount >= WRAPPED_ENTRY_FLOOR);');
@@ -161,7 +161,7 @@ describe('the Look back door leads with the rail, and the span is the range', ()
   });
 
   it('crossfades the written span instead of cutting it, with the day count riding along', () => {
-    expect(timeline).toContain("import { crossfade } from '$lib/motion/reveal';");
+    expect(timeline).toContain("import { crossfade } from '#lib/motion/reveal.ts';");
     expect(timeline).toMatch(
       /\{#key spanDates\}<span class="span-tl-reading" out:crossfade use:dateFadeIn>\{spanDates\}\{`, \$\{m\.n_days\(\{ count: shownDays \}\)\}`\}/
     );
@@ -187,7 +187,7 @@ describe('the Look back door leads with the rail, and the span is the range', ()
   });
 
   it('reads the facts off one query, so every row changes in the same flush', () => {
-    expect(stats).toContain("import { recapDimChange } from '$lib/data/recapDisplay';");
+    expect(stats).toContain("import { recapDimChange } from '#lib/data/recapDisplay.ts';");
     expect(stats).toMatch(/liveQuery\(async \(j\) => \{[\s\S]*j\.stats\.recap\(from, to\)[\s\S]*j\.stats\.dayAverages\(shown\.key, from, to\)[\s\S]*\}\)/);
     expect(stats).toContain('let dimChange = $derived(factsQuery.value ? recapDimChange(factsQuery.value.recap) : null);');
     expect(stats).toContain('{m.wrapped_scale_arc()}');
@@ -202,8 +202,8 @@ describe('the Look back door leads with the rail, and the span is the range', ()
      room. `ReadReserve` is the standing fix for a late-arriving block: hold last visit's
      height, fade the answer in over it, let any guess error travel rather than jump. */
   it('holds the facts\' room and fades the read in, rather than popping at full opacity', () => {
-    expect(stats).toContain("import ReadReserve from '$lib/components/kit/ReadReserve.svelte';");
-    expect(stats).toContain("import { readReserve, rememberReserve } from '$lib/data/homeReserve';");
+    expect(stats).toContain("import ReadReserve from '#lib/components/kit/ReadReserve.svelte';");
+    expect(stats).toContain("import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';");
     expect(stats).toContain('let factsAnswered = $derived(!factsQuery.loading && vocabulary.ready);');
     expect(stats).toMatch(/let factsRevealed = \$state\(false\);\s*\$effect\.pre\(\(\) => \{\s*if \(factsAnswered\) factsRevealed = true;\s*\}\);/);
     expect(stats).toContain('<ReadGroup answered={factsAnswered && factsCurrent} count={2}>');

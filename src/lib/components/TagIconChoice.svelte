@@ -1,7 +1,7 @@
 <script lang="ts">
   /* Native radios give the icon choices arrow-key navigation and a
      count in screen readers. */
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   import { TAG_ICON_NAMES, tagIconSvg } from './tagIcons';
   import { tagIconLabel } from './tagIconLabels';
 

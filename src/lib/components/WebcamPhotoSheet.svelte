@@ -1,7 +1,7 @@
 <script lang="ts">
   /* The web's camera for an ordinary photo (webcamPhoto.svelte.ts). */
-  import { m } from '$lib/paraglide/messages';
-  import { settleWebcamPhoto, webcamPhoto } from '$lib/stores/webcamPhoto.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { settleWebcamPhoto, webcamPhoto } from '#lib/stores/webcamPhoto.svelte.ts';
   import ProgressCamera from './ProgressCamera.svelte';
   import { onMount } from 'svelte';
 

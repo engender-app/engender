@@ -61,7 +61,7 @@ describe('clinician summary print parity', () => {
 });
 
 /* Print preparation stays attached to its chosen scope. The action moves into the
-   frame-hosted foot ($lib/components/SaveBar.svelte, the arrangement built so nothing sits
+   frame-hosted foot (#lib/components/SaveBar.svelte, the arrangement built so nothing sits
    under a pinned bar at any scroll position), with the scope it prints stated beside it, so
    a long preview never separates the reader from either. */
 describe('the print foot', () => {

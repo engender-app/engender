@@ -1,13 +1,13 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import EntryEditor from '$lib/components/EntryEditor.svelte';
-  import { m } from '$lib/paraglide/messages';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import { parseDayParam } from '$lib/data/dayParam';
-  import { currentDay } from '$lib/stores/today.svelte';
+  import EntryEditor from '#lib/components/EntryEditor.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import { parseDayParam } from '#lib/data/dayParam.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
   import { untrack } from 'svelte';
-  import { isEntrySection } from '$lib/data/entrySections';
+  import { isEntrySection } from '#lib/data/entrySections.ts';
 
   /* `today` in the address is resolved when the address changes, not at
      midnight: the editor below is keyed by this day, and moving it would

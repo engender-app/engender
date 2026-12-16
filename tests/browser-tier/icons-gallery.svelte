@@ -2,10 +2,10 @@
   /* Show navigation glyphs and mood faces at production sizes. Draw each
      optical centre from tests/icon-ink.ts. Run tests/tools/icon-gallery.mjs across
      all palettes and both themes. */
-  import Icon from '$lib/components/Icon.svelte';
-  import MoodFace from '$lib/components/MoodFace.svelte';
-  import { PATHS } from '$lib/components/icons';
-  import { markSvg } from '$lib/components/mark';
+  import Icon from '#lib/components/Icon.svelte';
+  import MoodFace from '#lib/components/MoodFace.svelte';
+  import { PATHS } from '#lib/components/icons.ts';
+  import { markSvg } from '#lib/components/mark.ts';
   import { measure } from '../icon-ink';
   import { PALETTES } from '../palettes.mjs';
 

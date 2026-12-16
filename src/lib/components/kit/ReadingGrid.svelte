@@ -15,8 +15,8 @@
   import type { Snippet } from 'svelte';
   import { roleAttrs } from './role';
   import { settleCells } from './readingGrid';
-  import type { Role } from '$lib/theme/roles';
-  import { useDoorActivity } from '$lib/navigation/doorActivity.svelte';
+  import type { Role } from '#lib/theme/roles.ts';
+  import { useDoorActivity } from '#lib/navigation/doorActivity.svelte.ts';
 
   const isDoorActive = useDoorActivity();
 

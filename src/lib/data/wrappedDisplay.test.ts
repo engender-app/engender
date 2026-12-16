@@ -5,11 +5,6 @@
 import assert from 'node:assert/strict';
 import { test, vi } from 'vitest';
 
-// $lib has no alias on the plain node tier (vitest.config.ts) - real
-// messages, reached by the relative path everything else on this tier uses,
-// rather than a hand-written fake that could drift from the actual copy.
-vi.mock('$lib/paraglide/messages', async () => await import('../paraglide/messages.js'));
-
 vi.mock('./dates', () => ({ fmtNumber: (value: number, options: Intl.NumberFormatOptions) => new Intl.NumberFormat('en-GB', options).format(value) }));
 
 import type { WrappedTagInsight } from './wrappedSections.ts';

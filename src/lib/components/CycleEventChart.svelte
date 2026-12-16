@@ -2,10 +2,10 @@
      kind and the caller supplies each event name. Keep the figure decorative
      because the accompanying list carries the information for assistive tech. -->
 <script lang="ts">
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   import { scaleLinear } from 'd3-scale';
-  import { cycleEventKindName } from '$lib/data/vocabulary/labels';
-  import type { CycleEventKind } from '$lib/data/types';
+  import { cycleEventKindName } from '#lib/data/vocabulary/labels.ts';
+  import type { CycleEventKind } from '#lib/data/types.ts';
 
   export interface CycleChartEvent {
     epochDay: number;

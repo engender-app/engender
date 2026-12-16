@@ -7,14 +7,14 @@
      Keep the rows still except for a dose title whose route-batched
      drug attribution arrives after mount. Only those ListRows use
      fadeSwap. Rows link to the screens that own the records. */
-  import { m } from '$lib/paraglide/messages';
-  import { fmtTime } from '$lib/data/dates';
-  import type { DayRecords } from '$lib/data/journal/day';
-  import { entryMarks } from '$lib/data/recentEntries';
-  import { entryTags } from '$lib/data/vocabulary/entryTags';
-  import { entryPresentation } from '$lib/data/vocabulary/entryPresentation';
-  import type { MarginNote } from '$lib/data/types';
-  import type { Role } from '$lib/theme/roles';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtTime } from '#lib/data/dates.ts';
+  import type { DayRecords } from '#lib/data/journal/day.ts';
+  import { entryMarks } from '#lib/data/recentEntries.ts';
+  import { entryTags } from '#lib/data/vocabulary/entryTags.ts';
+  import { entryPresentation } from '#lib/data/vocabulary/entryPresentation.ts';
+  import type { MarginNote } from '#lib/data/types.ts';
+  import type { Role } from '#lib/theme/roles.ts';
   import PhotoThumb from './PhotoThumb.svelte';
   import Sheet from './Sheet.svelte';
   import MarginNotes from './MarginNotes.svelte';

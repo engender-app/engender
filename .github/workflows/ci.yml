@@ -152,7 +152,7 @@ jobs:
           persist-credentials: false
           # Deep, with the tags, because release.yml calls this workflow against
           # a tag and a shallow checkout has none: app-version.mjs would resolve
-          # a development version, svelte.config.js would leave the build id on
+          # a development version, kit.config.js would leave the build id on
           # the clock, and these jobs would be verifying a build shaped
           # differently from the one that gets published.
           fetch-depth: 0
@@ -323,7 +323,7 @@ jobs:
           persist-credentials: false
           # Deep, with the tags, because release.yml calls this workflow against
           # a tag and a shallow checkout has none: app-version.mjs would resolve
-          # a development version, svelte.config.js would leave the build id on
+          # a development version, kit.config.js would leave the build id on
           # the clock, and these jobs would be verifying a build shaped
           # differently from the one that gets published.
           fetch-depth: 0
@@ -450,7 +450,7 @@ jobs:
         if: matrix.tier == 'dev'
         run: node scripts/paraglide.mjs
 
-      # tsconfig.json extends .svelte-kit/tsconfig.json, which only exists
+      # tsconfig.json extends $app/tsconfig (node_modules/$app), which only exists
       # after a sync; without it the dev server cannot resolve its config.
       - name: Sync SvelteKit
         if: matrix.tier == 'dev'

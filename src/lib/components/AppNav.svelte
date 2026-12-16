@@ -4,10 +4,10 @@
      label wrapping only for the bar. */
   import { tick } from 'svelte';
   import { page } from '$app/state';
-  import { m } from '$lib/paraglide/messages';
-  import { litTabKey, RAIL_SETTINGS, railTabKey } from '$lib/navigation/active-tab';
-  import { chromeTabOrigin } from '$lib/navigation/chrome-tab-origin';
-  import { ui } from '$lib/stores/ui.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { litTabKey, RAIL_SETTINGS, railTabKey } from '#lib/navigation/active-tab.ts';
+  import { chromeTabOrigin } from '#lib/navigation/chrome-tab-origin.ts';
+  import { ui } from '#lib/stores/ui.svelte.ts';
   import {
     boxesMatch,
     insets,
@@ -21,10 +21,10 @@
     type Host,
     type Insets,
     type Schedule
-  } from '$lib/motion/indicator';
+  } from '#lib/motion/indicator.ts';
   import Icon from './Icon.svelte';
   import Mark from './Mark.svelte';
-  import { whatChangedUnread } from '$lib/whatChanged/unread';
+  import { whatChangedUnread } from '#lib/whatChanged/unread.ts';
 
   const NAV = [
     /* Today, Journal, Look back, Transition - none of the four reuses

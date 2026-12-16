@@ -4,24 +4,24 @@
      2. Filtered progress photos
      3. Laser & hair removal sessions -->
 <script lang="ts">
-  import { m } from '$lib/paraglide/messages';
-  import { liveQuery } from '$lib/data/live/journal.svelte';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { fmtDay } from '$lib/data/dates';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import { crossfade } from '$lib/motion/reveal';
-  import EmptyState from '$lib/components/EmptyState.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import PhotoThumb from '$lib/components/PhotoThumb.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import { crossfade } from '#lib/motion/reveal.ts';
+  import EmptyState from '#lib/components/EmptyState.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import PhotoThumb from '#lib/components/PhotoThumb.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
   import {
     hairRemovalAreaName,
     hairRemovalMethodName
-  } from '$lib/data/vocabulary/labels';
-  import type { Role } from '$lib/theme/roles';
+  } from '#lib/data/vocabulary/labels.ts';
+  import type { Role } from '#lib/theme/roles.ts';
 
   let {
     open = $bindable(false),

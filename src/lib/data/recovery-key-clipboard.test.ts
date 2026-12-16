@@ -7,7 +7,7 @@ const sensitiveClipboard = {
   copy: vi.fn<(request: { value: string; clearAfterMs: number }) => Promise<void>>(),
 };
 
-vi.mock('$lib/platform', () => ({ isNative: () => isNative() }));
+vi.mock('#lib/platform.ts', () => ({ isNative: () => isNative() }));
 vi.mock('./recovery-key-clipboard-bridge', () => ({ sensitiveClipboard }));
 
 const { copyRecoveryKey, RECOVERY_KEY_CLIPBOARD_CLEAR_MS } = await import(

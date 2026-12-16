@@ -11,22 +11,22 @@
      Absent, never empty, like every tile on the door: a span with no amount in it has no
      tile. Its screen, reached by an address, says the span holds no costs inside the card,
      the way the other readings' cards say theirs has nothing to read. */
-  import { m } from '$lib/paraglide/messages';
-  import { intlLocale } from '$lib/data/dates';
-  import { formatAmount } from '$lib/data/cost';
-  import { costReading } from '$lib/data/costReading';
-  import type { CostSource } from '$lib/data/journal/costs';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { readingHref } from '$lib/data/lookBackReadings';
-  import type { Span } from '$lib/data/lookBackSpan';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import ChartCard from '$lib/components/kit/ChartCard.svelte';
-  import ChartEmpty from '$lib/components/kit/ChartEmpty.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import ReadingTile from '$lib/components/kit/ReadingTile.svelte';
-  import { joinReadGroup } from '$lib/components/kit/readGroup.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { intlLocale } from '#lib/data/dates.ts';
+  import { formatAmount } from '#lib/data/cost.ts';
+  import { costReading } from '#lib/data/costReading.ts';
+  import type { CostSource } from '#lib/data/journal/costs.ts';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { readingHref } from '#lib/data/lookBackReadings.ts';
+  import type { Span } from '#lib/data/lookBackSpan.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import ChartCard from '#lib/components/kit/ChartCard.svelte';
+  import ChartEmpty from '#lib/components/kit/ChartEmpty.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import ReadingTile from '#lib/components/kit/ReadingTile.svelte';
+  import { joinReadGroup } from '#lib/components/kit/readGroup.svelte.ts';
 
   let { span, view = 'screen' }: { span: Span; view?: 'tile' | 'screen' } = $props();
 

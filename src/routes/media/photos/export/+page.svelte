@@ -8,63 +8,63 @@
      screen worth looking at, was boxed at the same weight as the two
      controls above it. It sits on the page now at the width of the screen,
      which is also the width the collage was made at. */
-  import { scrollBehavior } from '$lib/motion/tokens';
+  import { scrollBehavior } from '#lib/motion/tokens.ts';
   import { tick, untrack } from 'svelte';
   import { page } from '$app/state';
-  import { replaceRoute } from '$lib/navigation/smart-back';
-  import { m } from '$lib/paraglide/messages';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import { liveList, type LiveList } from '$lib/data/live/journal.svelte';
-  import { poseLabel } from '$lib/data/vocabulary/poseLabels';
-  import { fmtDay, photoCaptionDate } from '$lib/data/dates';
+  import { replaceRoute } from '#lib/navigation/smart-back.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import { liveList, type LiveList } from '#lib/data/live/journal.svelte.ts';
+  import { poseLabel } from '#lib/data/vocabulary/poseLabels.ts';
+  import { fmtDay, photoCaptionDate } from '#lib/data/dates.ts';
   import {
     customInclusiveRange,
     dateInputValueFromEpochDay,
     dayRangeEndMin,
     dayRangeStartMax,
     epochDayFromDateInputValue
-  } from '$lib/data/epochDay';
+  } from '#lib/data/epochDay.ts';
   import {
     journeyFileName,
     journeyRangeBounds,
     journeySelection,
     timelapseDurationMs,
     type JourneyOutput
-  } from '$lib/data/photos/journey';
+  } from '#lib/data/photos/journey.ts';
   import {
     recordTimelapse,
     renderCollage,
     timelapseSupported,
     JOURNEY_SURROUND,
     type JourneyFrame
-  } from '$lib/data/photos/journey-render';
+  } from '#lib/data/photos/journey-render.ts';
   import {
     chipsFor,
     narrowTo,
     photoChipFromQuery,
     type PhotoChip
-  } from '$lib/data/photos/library';
-  import { photoSourceLabel } from '$lib/data/vocabulary/photoLibraryLabels';
-  import { measureCells, pinnedOut, tileIn, travelCells } from '$lib/motion/narrow';
-  import { crossfade, discloseSoft } from '$lib/motion/reveal';
-  import Progress from '$lib/components/Progress.svelte';
-  import { createProgress } from '$lib/components/progress.svelte';
-  import { deliverBlob } from '$lib/data/archive/deliver';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { readPhoto } from '$lib/stores/photoFiles';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import VideoNotePlayer from '$lib/components/VideoNotePlayer.svelte';
-  import PhotoChipRow from '$lib/components/PhotoChipRow.svelte';
-  import PhotoThumb from '$lib/components/PhotoThumb.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import SaveBar from '$lib/components/SaveBar.svelte';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  } from '#lib/data/photos/library.ts';
+  import { photoSourceLabel } from '#lib/data/vocabulary/photoLibraryLabels.ts';
+  import { measureCells, pinnedOut, tileIn, travelCells } from '#lib/motion/narrow.ts';
+  import { crossfade, discloseSoft } from '#lib/motion/reveal.ts';
+  import Progress from '#lib/components/Progress.svelte';
+  import { createProgress } from '#lib/components/progress.svelte.ts';
+  import { deliverBlob } from '#lib/data/archive/deliver.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { readPhoto } from '#lib/stores/photoFiles.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import VideoNotePlayer from '#lib/components/VideoNotePlayer.svelte';
+  import PhotoChipRow from '#lib/components/PhotoChipRow.svelte';
+  import PhotoThumb from '#lib/components/PhotoThumb.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import SaveBar from '#lib/components/SaveBar.svelte';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   /* Two steps, deliberately not one: this screen makes a file and holds it, and it takes a
      second press to hand that file to the share sheet. Nothing here writes to storage - the
@@ -140,7 +140,7 @@
       frames the library’s chip row plays (motion/narrow.ts). */
   async function narrow(edit: (url: URL) => void, change?: () => void) {
     const before = measureCells(gridEl, 'data-photo-key');
-    const url = new URL(page.url);
+    const url = new URL(page.url.href);
     edit(url);
     if (change) {
       /* The screen's own state changes first and the address follows, so the grid moves at
@@ -148,13 +148,13 @@
       change();
       await tick();
       requestAnimationFrame(() => travelCells(before, gridEl, 'data-photo-key'));
-      await replaceRoute(url, { noScroll: true, keepFocus: true });
+      await replaceRoute(url, { reset: false });
       return;
     }
     // `replaceRoute`, not `replaceState`: see the library screen's own note -
     // shallow routing never updates `page.url`, which is where the chip is
     // read from, and a replacing navigation owes the back-depth count a word.
-    await replaceRoute(url, { noScroll: true, keepFocus: true });
+    await replaceRoute(url, { reset: false });
     await tick();
     /* The keyed grid needs the same post-navigation frame as the library. */
     requestAnimationFrame(() => travelCells(before, gridEl, 'data-photo-key'));

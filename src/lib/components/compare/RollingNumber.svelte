@@ -7,7 +7,7 @@ on the tier-3 curve and duration, the
      way it lands. The first value draws as it is; only a change rolls.
      Under reduced motion `--dur-slow` is 0 and the value lands at once. */
   import { untrack } from 'svelte';
-  import { EASE_OUT, motionDuration } from '$lib/motion/tokens';
+  import { EASE_OUT, motionDuration } from '#lib/motion/tokens.ts';
 
   let { value, format }: { value: number; format: (n: number) => string } = $props();
 

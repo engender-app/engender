@@ -7,21 +7,21 @@
      notification-only cards because a closed browser cannot deliver these scheduled
      notifications. Put the platform notice above the rows to explain the controls available
      there. */
-  import { m } from '$lib/paraglide/messages';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import TimePicker from '$lib/components/TimePicker.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import Switch from '$lib/components/Switch.svelte';
-  import RegistryRow from '$lib/unprompted/RegistryRow.svelte';
-  import { isNative } from '$lib/platform';
-  import { notificationsTitle } from '$lib/notificationsTitle';
-  import { nativeReminders, type NativeReminderStatus } from '$lib/reminders/native-bridge';
-  import { disclose } from '$lib/motion/reveal';
-  import { watchStatus } from '$lib/permissions/watchStatus';
+  import { m } from '#lib/paraglide/messages.js';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import TimePicker from '#lib/components/TimePicker.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import Switch from '#lib/components/Switch.svelte';
+  import RegistryRow from '#lib/unprompted/RegistryRow.svelte';
+  import { isNative } from '#lib/platform.ts';
+  import { notificationsTitle } from '#lib/notificationsTitle.ts';
+  import { nativeReminders, type NativeReminderStatus } from '#lib/reminders/native-bridge.ts';
+  import { disclose } from '#lib/motion/reveal.ts';
+  import { watchStatus } from '#lib/permissions/watchStatus.ts';
   import {
     UNPROMPTED_ROWS,
     isSurfaceRow,
@@ -29,12 +29,12 @@
     withSurface,
     type BooleanPrefKey,
     type UnpromptedRow
-  } from '$lib/unprompted/registry';
-  import { isLiveTileKind } from '$lib/data/liveTiles';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { currentDay } from '$lib/stores/today.svelte';
+  } from '#lib/unprompted/registry.ts';
+  import { isLiveTileKind } from '#lib/data/liveTiles.ts';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
 
   /** Every kind Today's editor does not arrange. */
   const ROWS = UNPROMPTED_ROWS.filter((row) => !isLiveTileKind(row.key));

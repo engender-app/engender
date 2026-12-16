@@ -3,13 +3,13 @@
      lists the first INSIGHT_ENTRIES and, past them, says so and offers the
      rest in Search, carrying the tag and the stretch (searchReturn.ts).
      The tag reading, Wrapped and Compare all open this one sheet. */
-  import { m } from '$lib/paraglide/messages';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { entryDayGroups } from '$lib/data/recentEntries';
-  import { handOverFilters } from '$lib/navigation/searchReturn';
+  import { m } from '#lib/paraglide/messages.js';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { entryDayGroups } from '#lib/data/recentEntries.ts';
+  import { handOverFilters } from '#lib/navigation/searchReturn.ts';
   import EntryDays from './EntryDays.svelte';
   import Sheet from './Sheet.svelte';
-  import { crossfadeDuration, fadeOnly } from '$lib/motion/tokens';
+  import { crossfadeDuration, fadeOnly } from '#lib/motion/tokens.ts';
 
   export interface TagEntriesTarget {
     id: string;

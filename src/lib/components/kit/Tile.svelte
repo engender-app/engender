@@ -8,11 +8,11 @@
      slot and a capability handle stays with the action across layouts. */
   import { untrack } from 'svelte';
   import { navigating } from '$app/state';
-  import { useDoorActivity } from '$lib/navigation/doorActivity.svelte';
+  import { useDoorActivity } from '#lib/navigation/doorActivity.svelte.ts';
   import Icon from '../Icon.svelte';
-  import { collapse, crossfade, resize } from '$lib/motion/reveal';
+  import { collapse, crossfade, resize } from '#lib/motion/reveal.ts';
   import { heldByReadGroup, readGroup } from './readGroup.svelte';
-  import { asCount, countUp } from '$lib/motion/countUp';
+  import { asCount, countUp } from '#lib/motion/countUp.ts';
 
   export type TileAction = {
     icon?: string;

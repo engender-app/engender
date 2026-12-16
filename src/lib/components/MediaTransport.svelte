@@ -13,9 +13,9 @@
   import { untrack, type Snippet } from 'svelte';
   import { Slider as MeltSlider } from 'melt/builders';
   import Icon from './Icon.svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { barCountFor, barsAt } from '$lib/media/peaks';
-  import { claimPlayback, formatClock } from '$lib/media/playback';
+  import { m } from '#lib/paraglide/messages.js';
+  import { barCountFor, barsAt } from '#lib/media/peaks.ts';
+  import { claimPlayback, formatClock } from '#lib/media/playback.ts';
 
   let {
     media,

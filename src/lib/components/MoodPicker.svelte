@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { rovingRadio } from '$lib/components/rovingRadio';
-  import { m } from '$lib/paraglide/messages';
-  import { moodName } from '$lib/data/vocabulary/labels';
+  import { rovingRadio } from '#lib/components/rovingRadio.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { moodName } from '#lib/data/vocabulary/labels.ts';
   import { moodMagnifier } from './moodMagnifier.svelte';
   import MoodFace from './MoodFace.svelte';
-  import { holdFacesWhileStill } from '$lib/motion/holdWhileStill';
+  import { holdFacesWhileStill } from '#lib/motion/holdWhileStill.ts';
 
   let {
     value = null,

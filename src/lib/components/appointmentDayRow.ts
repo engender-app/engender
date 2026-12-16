@@ -3,8 +3,8 @@
    (ADR-0066). Referrals and updates get event-specific keys.
    All three link to the same appointment detail. */
 
-import { m } from '$lib/paraglide/messages';
-import type { AppointmentDayRecord } from '$lib/data/journal/appointments';
+import { m } from '#lib/paraglide/messages.js';
+import type { AppointmentDayRecord } from '#lib/data/journal/appointments.ts';
 
 export function appointmentDayRow(
   record: AppointmentDayRecord

@@ -35,7 +35,7 @@ const { pick, cameraPick, cameraRecheck, FakeCameraDeniedError, acceptDocumentFi
   };
 });
 
-vi.mock('$lib/paraglide/messages', () => ({
+vi.mock('#lib/paraglide/messages.js', () => ({
   m: {
     picked_while_locked_added: () => 'added',
     picked_while_locked_lost: () => 'lost',

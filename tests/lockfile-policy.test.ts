@@ -12,10 +12,10 @@ const lock = JSON.parse(readFileSync(resolve(root, 'package-lock.json'), 'utf8')
 };
 const entries = Object.entries(lock.packages).filter(([path]) => path !== '');
 
-/** Reviewed 2026-12-08. esbuild and fsevents only fetch or verify their own
-    platform binary; tesseract.js runs opencollective-postinstall, which
-    prints a donation banner. */
-const INSTALL_SCRIPT_ALLOWLIST = ['node_modules/esbuild@0.25.12', 'node_modules/fsevents@2.3.3', 'node_modules/tesseract.js@7.0.0'];
+/** Reviewed 2026-12-08. fsevents only verifies its own platform binary;
+    tesseract.js runs opencollective-postinstall, which prints a donation
+    banner. esbuild left the tree with Vite 8 (2026-12-16). */
+const INSTALL_SCRIPT_ALLOWLIST = ['node_modules/fsevents@2.3.3', 'node_modules/tesseract.js@7.0.0'];
 
 describe('red-team D1: lockfile policy', () => {
   it('is lockfile v3 with a real dependency tree', () => {

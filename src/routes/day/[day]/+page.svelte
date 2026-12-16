@@ -12,22 +12,22 @@
      Stepping replaces the history entry: Back leaves the day for the screen
      the person came from, however many days they stepped over. */
   import { page } from '$app/state';
-  import { m } from '$lib/paraglide/messages';
-  import { replaceRoute } from '$lib/navigation/smart-back';
-  import { crossesCalendarYear, epochDayFromTimestamp } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { replaceRoute } from '#lib/navigation/smart-back.ts';
+  import { crossesCalendarYear, epochDayFromTimestamp } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
   import { untrack } from 'svelte';
-  import { dayStepTargets, earliestDay } from '$lib/data/dayStep';
-  import { fmtDay } from '$lib/data/dates';
-  import { parseDayParam } from '$lib/data/dayParam';
-  import { DAY_SECTION_KEYS } from '$lib/data/journal/day';
-  import { liveQuery } from '$lib/data/live/journal.svelte';
-  import { stepTravel } from '$lib/motion/entryStep';
-  import { announce } from '$lib/stores/announcer.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import DayBody from '$lib/components/DayBody.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
+  import { dayStepTargets, earliestDay } from '#lib/data/dayStep.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { parseDayParam } from '#lib/data/dayParam.ts';
+  import { DAY_SECTION_KEYS } from '#lib/data/journal/day.ts';
+  import { liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { stepTravel } from '#lib/motion/entryStep.ts';
+  import { announce } from '#lib/stores/announcer.svelte.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import DayBody from '#lib/components/DayBody.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
 
   let parsedDay = $derived(parseDayParam(page.params.day, untrack(currentDay)));
   let epochDay = $derived(parsedDay ?? 0);

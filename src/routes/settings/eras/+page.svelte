@@ -1,23 +1,23 @@
 <script lang="ts">
-  import { collapse } from '$lib/motion/reveal';
+  import { collapse } from '#lib/motion/reveal.ts';
   /* Manage eras here as reference data shared by other screens
      (ADR-0049, ADR-0084). EraSheet edits one. */
-  import { replaceRoute } from '$lib/navigation/smart-back';
+  import { replaceRoute } from '#lib/navigation/smart-back.ts';
   import { page } from '$app/state';
-  import { m } from '$lib/paraglide/messages';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { dateInputValueFromEpochDay, epochDayFromParam } from '$lib/data/epochDay';
-  import type { Era } from '$lib/data/types';
-  import EraSheet from '$lib/components/EraSheet.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import { m } from '#lib/paraglide/messages.js';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { dateInputValueFromEpochDay, epochDayFromParam } from '#lib/data/epochDay.ts';
+  import type { Era } from '#lib/data/types.ts';
+  import EraSheet from '#lib/components/EraSheet.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   const longDay = { day: 'numeric', month: 'short', year: 'numeric' } as const;
 
@@ -53,7 +53,7 @@
       start: dateInputValueFromEpochDay(day),
       end: endDay === null ? '' : dateInputValueFromEpochDay(endDay)
     });
-    void replaceRoute('/settings/eras', { noScroll: true, keepFocus: true });
+    void replaceRoute('/settings/eras', { reset: false });
   });
 </script>
 

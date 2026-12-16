@@ -51,10 +51,10 @@
 </script>
 
 <script lang="ts">
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   import Icon from './Icon.svelte';
-  import type { Photo } from '$lib/data/types';
-  import { readPhoto, readThumbnail } from '$lib/stores/photoFiles';
+  import type { Photo } from '#lib/data/types.ts';
+  import { readPhoto, readThumbnail } from '#lib/stores/photoFiles.ts';
 
   /* Renders a stored photo's thumbnail, never the full file: the Progress
      grid draws dozens of these at 104px, and decoding a 2048px JPEG for

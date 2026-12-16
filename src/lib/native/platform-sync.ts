@@ -7,10 +7,10 @@
    are no-ops. onTablesWritten has no unsubscribe, so attach the reminder and
    stock subscriptions once per app session. */
 
-import type { DoseSchedule, RegimenEpisode, Reminder } from '$lib/data/types';
-import type { ReminderWordsContext } from '$lib/data/vocabulary/doseReminderLabel';
+import type { DoseSchedule, RegimenEpisode, Reminder } from '#lib/data/types.ts';
+import type { ReminderWordsContext } from '#lib/data/vocabulary/doseReminderLabel.ts';
 import type { LockAfter } from '../data/prefs/catalogue';
-/* Relative, not `$lib/...`: platform-sync.test.ts's vitest config has no
+/* Relative, not `#lib/...`: platform-sync.test.ts's vitest config has no
    SvelteKit plugin and cannot resolve the alias, and this pure module
    (unlike buildAndroidReminderPayload below) has no reason to be mocked
    out. */
@@ -18,9 +18,9 @@ import { isWearAutoSource } from '../data/autoSource';
 import type { AreaStates } from '../data/areaState';
 import { unpromptedQuiet } from '../unprompted/registry';
 import { quietHoursOf, type QuietHours } from '../unprompted/quietHours';
-import { buildAndroidReminderPayload } from '$lib/reminders/payload';
-import type { NativeReminderSyncPayload, NativeReminderTexts } from '$lib/reminders/native-bridge';
-import type { DoseActionOutcome, PendingDoseAction } from '$lib/reminders/doseActions';
+import { buildAndroidReminderPayload } from '#lib/reminders/payload.ts';
+import type { NativeReminderSyncPayload, NativeReminderTexts } from '#lib/reminders/native-bridge.ts';
+import type { DoseActionOutcome, PendingDoseAction } from '#lib/reminders/doseActions.ts';
 import { dismissActiveOverlay, hasActiveOverlay } from '../components/overlayLock';
 import { setupBack } from '../onboarding/back';
 import { cancelStepPreview, stepBack } from '../navigation/stepBack';
@@ -114,7 +114,7 @@ export interface PlatformSyncDeps {
   isValidLaunchRoute: (route: string) => boolean;
   currentPathname: () => string;
   goto: (path: string) => Promise<void> | void;
-  /* Both from $lib/navigation/smart-back, injected rather than imported for
+  /* Both from #lib/navigation/smart-back, injected rather than imported for
      the reason every other SvelteKit-shaped thing here is: this module runs
      in the Node tier, which has no `$app/*` (ADR-0017). */
   replaceRoute: (path: string) => Promise<void> | void;

@@ -2,9 +2,9 @@
   import { untrack } from 'svelte';
   import { page } from '$app/state';
   import { afterNavigate, goto } from '$app/navigation';
-  import { m } from '$lib/paraglide/messages';
-  import { smartBack } from '$lib/navigation/smart-back';
-  import { reopeningReturnTo, sourceReturnTo } from '$lib/navigation/sourceRecord';
+  import { m } from '#lib/paraglide/messages.js';
+  import { smartBack } from '#lib/navigation/smart-back.ts';
+  import { reopeningReturnTo, sourceReturnTo } from '#lib/navigation/sourceRecord.ts';
   import Notice from './kit/Notice.svelte';
 
   let { id, ready, found, onOpen }: {

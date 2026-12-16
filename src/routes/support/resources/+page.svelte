@@ -13,25 +13,25 @@
      because the row and its text each carry a class of this screen's own -
      scoped styles that a component boundary would not reach - and because
      the third thing in the text is a pair of links, not a subtitle. */
-  import Segmented from '$lib/components/Segmented.svelte';
-  import { m } from '$lib/paraglide/messages';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import { fmtDay } from '$lib/data/dates';
-  import { epochDayFromDateInputValue } from '$lib/data/epochDay';
-  import { RESOURCES_REVIEWED_ON, resourcesFor, type ResourceRegion } from '$lib/resources/directory';
-  import { crossfade, resize } from '$lib/motion/reveal';
-  import { crossfadeDuration, fadeOnly } from '$lib/motion/tokens';
-  import { telUri } from '$lib/resources/comfortAction';
-  import { resourceDescription, resourceHours } from '$lib/resources/labels';
-  import { openingRegion } from '$lib/resources/region';
-  import { preferencesAttached, prefs } from '$lib/data/prefs/store.svelte';
-  import { getLocale } from '$lib/paraglide/runtime';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { epochDayFromDateInputValue } from '#lib/data/epochDay.ts';
+  import { RESOURCES_REVIEWED_ON, resourcesFor, type ResourceRegion } from '#lib/resources/directory.ts';
+  import { crossfade, resize } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, fadeOnly } from '#lib/motion/tokens.ts';
+  import { telUri } from '#lib/resources/comfortAction.ts';
+  import { resourceDescription, resourceHours } from '#lib/resources/labels.ts';
+  import { openingRegion } from '#lib/resources/region.ts';
+  import { preferencesAttached, prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { getLocale } from '#lib/paraglide/runtime.js';
 
   const GROUPS: { region: ResourceRegion; title: () => string }[] = [
     { region: 'pl', title: m.resources_group_pl },

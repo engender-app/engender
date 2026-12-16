@@ -8,7 +8,7 @@ import { fakeFileStore } from '../photos/test-support/fake-file-store.ts';
 import { migratedDb } from '../sqlite/test-support/migrated-db.ts';
 import { openJournal } from './journal.ts';
 
-vi.mock('$lib/paraglide/messages', async () => await import('../../paraglide/messages.js'));
+vi.mock('#lib/paraglide/messages.js', async () => await import('../../paraglide/messages.js'));
 const labels = await import('../vocabulary/labels.ts');
 const { m } = await import('../../paraglide/messages.js');
 

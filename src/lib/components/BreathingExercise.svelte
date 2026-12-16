@@ -7,11 +7,11 @@
      properties per frame without rerendering. Shared time keeps phase
      changes and resume aligned. */
   import { onDestroy } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import Icon from '$lib/components/Icon.svelte';
-  import type { Role } from '$lib/theme/roles';
-  import { roleAttrs } from '$lib/components/kit/role';
-  import { isReducedMotion } from '$lib/motion/tokens';
+  import { m } from '#lib/paraglide/messages.js';
+  import Icon from '#lib/components/Icon.svelte';
+  import type { Role } from '#lib/theme/roles.ts';
+  import { roleAttrs } from '#lib/components/kit/role.ts';
+  import { isReducedMotion } from '#lib/motion/tokens.ts';
   import {
     BOX_BREATHING_PHASES,
     clockElapsed,

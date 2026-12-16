@@ -10,20 +10,9 @@
    that quietly stopped resolving its words would fail here. */
 
 import assert from 'node:assert/strict';
-import { test, vi } from 'vitest';
-import type { ChartAnnotation, ChartAnnotationDetail, ChartAnnotationKind } from '$lib/charts/annotations';
+import { test } from 'vitest';
+import type { ChartAnnotation, ChartAnnotationDetail, ChartAnnotationKind } from '#lib/charts/annotations.ts';
 
-/* vitest.config.ts (node tier) has no `$lib` alias, so every one of the
-   module's own `$lib` value imports is pointed at the real file instead of
-   failing to resolve - the pattern dayAheadRows.test.ts uses for the same
-   reason, once per module rather than once. Type-only imports need none:
-   they are erased before this runs. */
-vi.mock('$lib/paraglide/messages', async () => await import('../../paraglide/messages.js'));
-vi.mock('$lib/paraglide/runtime', async () => await import('../../paraglide/runtime.js'));
-vi.mock('$lib/data/dates', async () => await import('../../data/dates.ts'));
-vi.mock('$lib/data/areaGroups', async () => await import('../../data/areaGroups.ts'));
-vi.mock('$lib/data/vocabulary/areaLabels', async () => await import('../../data/vocabulary/areaLabels.ts'));
-vi.mock('$lib/data/vocabulary/doseLabels', async () => await import('../../data/vocabulary/doseLabels.ts'));
 const { annotationReadout } = await import('./chartAnnotation.ts');
 const { m } = await import('../../paraglide/messages.js');
 

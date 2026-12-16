@@ -9,14 +9,9 @@
    that shipped. */
 
 import assert from 'node:assert/strict';
-import { test, vi } from 'vitest';
+import { test } from 'vitest';
 import type { Reminder } from '../types';
 
-// vitest.config.ts (node tier) has no `$lib` alias, so the module under
-// test's own `$lib/paraglide/messages` import is pointed at the real
-// compiled catalogue instead of failing to resolve (the pattern
-// dayAheadRows.test.ts uses for the same reason).
-vi.mock('$lib/paraglide/messages', async () => await import('../../paraglide/messages.js'));
 const { reminderScheduleLabel } = await import('./reminderLabel.ts');
 const { todayEpochDay } = await import('../epochDay.ts');
 

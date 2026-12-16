@@ -15,13 +15,13 @@
   import type { Snippet } from 'svelte';
   import Icon from '../Icon.svelte';
   import MoodFace from '../MoodFace.svelte';
-  import { entryContainerName, opensHere, openEntryContainer } from '$lib/motion/container.svelte';
+  import { entryContainerName, opensHere, openEntryContainer } from '#lib/motion/container.svelte.ts';
   import { page } from '$app/state';
-  import { crossfade, resize } from '$lib/motion/reveal';
-  import { withListReturn } from '$lib/navigation/sourceRecord';
-  import { m } from '$lib/paraglide/messages';
-  import type { EntryPresentationLabel } from '$lib/data/vocabulary/entryPresentation';
-  import type { ExcerptPart } from '$lib/data/searchQuery';
+  import { crossfade, resize } from '#lib/motion/reveal.ts';
+  import { withListReturn } from '#lib/navigation/sourceRecord.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import type { EntryPresentationLabel } from '#lib/data/vocabulary/entryPresentation.ts';
+  import type { ExcerptPart } from '#lib/data/searchQuery.ts';
   import { checkIn, type HoldSelection } from './holdSelect.svelte';
 
   let {

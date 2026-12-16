@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { journalTextAutocomplete } from '$lib/platform';
-  import { m } from '$lib/paraglide/messages';
-  import { writer } from '$lib/stores/attempt.svelte';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { writer } from '#lib/stores/attempt.svelte.ts';
   import DatePicker from './DatePicker.svelte';
   import Icon from './Icon.svelte';
   import PhotoThumb from './PhotoThumb.svelte';
@@ -11,10 +11,10 @@
     todayEpochDay,
     epochDayFromDateInputValueOrToday,
     dateInputValueFromEpochDay
-  } from '$lib/data/epochDay';
-  import { pickPhotos, capturePhoto } from '$lib/stores/photoPicking';
-  import type { NormalizedPhoto } from '$lib/data/journal/photos';
-  import type { OfferCopy, RoadmapGoalMilestone } from '$lib/data/offers';
+  } from '#lib/data/epochDay.ts';
+  import { pickPhotos, capturePhoto } from '#lib/stores/photoPicking.ts';
+  import type { NormalizedPhoto } from '#lib/data/journal/photos.ts';
+  import type { OfferCopy, RoadmapGoalMilestone } from '#lib/data/offers.ts';
 
   /* What the sheet says arrives as one `copy` object: this is one entry in the offer registry, and an offer's
      words live beside what it writes rather than here. */

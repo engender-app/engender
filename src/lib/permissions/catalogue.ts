@@ -28,7 +28,7 @@ export const AMBIENT_KEYS = [
 ] as const;
 export type AmbientKey = (typeof AMBIENT_KEYS)[number];
 
-import type { Platform } from '$lib/platform';
+import type { Platform } from '#lib/platform.ts';
 export type { Platform };
 
 /** What the OS says, plus the one thing the OS cannot say: that this

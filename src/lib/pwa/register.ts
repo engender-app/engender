@@ -1,7 +1,7 @@
-import { dev, version } from '$app/environment';
-import { base } from '$app/paths';
-import { whenIdle } from '$lib/idle';
-import { isNative } from '$lib/platform';
+import { dev, version } from '$app/env';
+import { resolve } from '$app/paths';
+import { whenIdle } from '#lib/idle.ts';
+import { isNative } from '#lib/platform.ts';
 import { SHELL_CACHE_PREFIX } from './shell-assets';
 import { CLIENT_RELEASE } from './sw-messages';
 import { checkForNewerRelease as checkWatchedRelease, watchForUpdates } from './update';
@@ -53,7 +53,7 @@ async function ensureServiceWorkerRegistration(): Promise<boolean> {
   }
 
   registrationRequest ??= navigator.serviceWorker
-    .register(`${base}/service-worker.js`, { updateViaCache: 'none' })
+    .register(`${resolve('')}service-worker.js`, { updateViaCache: 'none' })
     .then((registration) => {
       // Controller takeover does not change the document's compiled release.
       const reportRelease = () => {

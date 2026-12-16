@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('$lib/paraglide/messages', async () => await import('../paraglide/messages.js'));
+vi.mock('#lib/paraglide/messages.js', async () => await import('../paraglide/messages.js'));
 vi.mock('./vocabulary/vocabulary', () => ({ vocabulary: { activeDimensions: [], activeMetric: 'mood' } }));
 
 const { averageLabel, nameInSentence } = await import('./metricChoices');

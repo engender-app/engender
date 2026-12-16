@@ -10,14 +10,14 @@
      from the one the old "Skip" left people on. So this screen now has one job and needs no
      branch to say which it is doing. */
   import { goto } from '$app/navigation';
-  import { m } from '$lib/paraglide/messages';
-  import { changeJournalPassphrase, MIN_PASSPHRASE_LENGTH } from '$lib/data/journal-passphrase';
-  import { DecryptionFailedError } from '$lib/crypto/aesGcm';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import SecretInput from '$lib/components/SecretInput.svelte';
-  import RecoveryKeyOffer from '$lib/components/RecoveryKeyOffer.svelte';
-  import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { changeJournalPassphrase, MIN_PASSPHRASE_LENGTH } from '#lib/data/journal-passphrase.ts';
+  import { DecryptionFailedError } from '#lib/crypto/aesGcm.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import SecretInput from '#lib/components/SecretInput.svelte';
+  import RecoveryKeyOffer from '#lib/components/RecoveryKeyOffer.svelte';
+  import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '#lib/data/recoveryKeyPresence.svelte.ts';
 
   let current = $state('');
   let next = $state('');

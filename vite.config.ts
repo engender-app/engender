@@ -8,7 +8,8 @@ import { bootLanguages } from './scripts/locales.mjs';
 import { devKit } from './scripts/dev-kit.mjs';
 import { lockfilePackages } from './scripts/check-licences.mjs';
 import { noticesFromDisk, packagePathOf } from './scripts/licence-notices.mjs';
-import capacitorConfig from './capacitor.config';
+import capacitorConfig from './capacitor.config.ts';
+import kitConfig from './kit.config.js';
 import { buildRequestHandler } from './tests/serve-build.mjs';
 
 /* What the client build actually emitted, written where src/service-worker.ts
@@ -23,74 +24,83 @@ const previousAssets = process.env.ENGENDER_PREVIOUS_ASSETS
   : [];
 
 
+/* Groups the layout's startup graph into one chunk. The group names only the root, and Rolldown
+   captures its static dependencies itself (includeDependenciesRecursively, the default). Rolldown
+   follows the bindings it linked, so of the Paraglide catalogue only the messages the layout calls
+   come along, and nothing the group needs is left in an entry chunk for the group to import back.
+   Left out, those modules land in the layout's entry and close a static cycle with the group.
+
+   Kit's payload module is the one dependency the group must not capture. Kit's start entry imports
+   only that module, hands it the page's payload in init(), and only then imports the rest of the
+   client, whose modules read it as they evaluate ($app/env's version, $app/paths). Captured, it
+   makes the start entry import the whole group, which then evaluates before init(): version came
+   out undefined, so every error page took the app for outdated and reloaded itself forever. The
+   start entry's one other static dependency, Vite's preload helper for that import, goes in the
+   same small chunk: left to automatic chunking it shares a chunk with app modules that import
+   the group. */
+const LAYOUT = resolve('src/routes/+layout.svelte');
+const isKitPayload = (id: string) => id.endsWith('/@sveltejs/kit/src/runtime/client/payload.js');
+const KIT_START_GROUP = {
+  name: 'kit-start',
+  priority: 2,
+  test: (id: string) => isKitPayload(id) || id.endsWith('vite/preload-helper.js')
+};
+/** The demo's early worker owner: the modules src/lib/data/demo/prewarm.ts loads the worker with. */
+const DEMO_BOOTSTRAP = ['src/lib/data/sqlite/mc-driver.ts', 'src/lib/data/legacy-journal.ts', 'src/lib/platform.ts']
+  .map((file) => resolve(file));
+
 function layoutStartupChunks(): Plugin {
-  let client = false;
+  const demo = process.env.VITE_DEMO === '1';
   let entry: string | undefined;
   return {
     name: 'engender:layout-startup-chunks',
-    configResolved(config) {
-      client = config.build.outDir.endsWith('/client');
-    },
+    // SvelteKit builds its ssr, client and serviceWorker environments through this one config.
+    applyToEnvironment: (environment) => environment.name === 'client',
     buildStart() {
-      if (client && process.env.VITE_DEMO === '1') {
-        entry = this.emitFile({ type: 'chunk', id: 'src/lib/data/demo/prewarm.ts', name: 'demo-prewarm' });
-      }
+      entry = demo ? this.emitFile({ type: 'chunk', id: 'src/lib/data/demo/prewarm.ts', name: 'demo-prewarm' }) : undefined;
     },
     outputOptions(options) {
-      if (!client) return;
-      const demo = process.env.VITE_DEMO === '1';
-      const reachable = (roots: string[]) => {
-        const modules = new Set<string>();
-        const visit = (id: string) => {
-          if (modules.has(id)) return;
-          if (!demo && (!id.startsWith(resolve('src') + '/') || id.includes('/src/lib/paraglide/') ||
-              id.endsWith('/src/routes/+layout.ts') || !this.getModuleInfo(id)?.isIncluded)) return;
-          modules.add(id);
-          for (const dependency of this.getModuleInfo(id)?.importedIds ?? []) visit(dependency);
-        };
-        for (const root of roots) visit(root);
-        return modules;
-      };
-      let startup: Set<string> | undefined;
-      let bootstrap: Set<string> | undefined;
-      options.onlyExplicitManualChunks = true;
-      options.manualChunks = (id) => {
-        if (!startup) {
-          const ids = [...this.getModuleIds()];
-          startup = reachable(ids.filter((module) =>
-            module.endsWith('/src/routes/+layout.svelte') || (demo && module.endsWith('/src/routes/+page.svelte'))
-          ));
-          if (!demo) return startup.has(id) ? 'layout-startup' : undefined;
-          // Keep the early worker owner small while the screen bundle loads.
-          bootstrap = reachable(ids.filter((module) =>
-            module.endsWith('/src/lib/data/demo/prewarm.ts') ||
-            module.endsWith('/src/lib/data/sqlite/mc-driver.ts') ||
-            module.endsWith('/src/lib/data/legacy-journal.ts') ||
-            module.endsWith('/src/lib/platform.ts')
-          ));
-          for (const module of bootstrap) startup.delete(module);
-          for (const module of bootstrap) {
-            if (module.endsWith('/src/lib/data/demo/prewarm.ts')) bootstrap.delete(module);
-          }
-          // The catalogue barrel imports copy used by other routes too.
-          for (const module of startup) {
-            if (module.includes('/src/lib/paraglide/')) startup.delete(module);
-          }
-        }
-        if (!demo) return startup.has(id) ? 'layout-startup' : undefined;
-        if (bootstrap!.has(id)) return 'demo-worker-bootstrap';
-        return startup.has(id) ? 'demo-startup' : undefined;
-      };
+      const groups = demo
+        ? [
+            KIT_START_GROUP,
+            // Keep the early worker owner small while the screen bundle loads. Its higher priority
+            // claims the bootstrap modules before the screen group captures them too.
+            { name: 'demo-worker-bootstrap', priority: 1, test: (id: string) => DEMO_BOOTSTRAP.includes(id) },
+            { name: 'demo-startup', test: (id: string) => id === LAYOUT || id === resolve('src/routes/+page.svelte') }
+          ]
+        : [KIT_START_GROUP, { name: 'layout-startup', test: (id: string) => id === LAYOUT }];
+      // SvelteKit sets its own group (the route manifest), so add to the list rather than replace it.
+      const splitting = typeof options.codeSplitting === 'object' ? options.codeSplitting : {};
+      return { ...options, codeSplitting: { ...splitting, groups: [...(splitting.groups ?? []), ...groups] } };
     },
     generateBundle(_options, bundle) {
-      if (!client || process.env.VITE_DEMO === '1') return;
       const chunks = Object.values(bundle).filter((item) => item.type === 'chunk');
+      // Whatever Kit's start entry loads statically evaluates before init(): none of it may read
+      // the payload. A module that reads it imports the payload module itself.
+      const start = chunks.find((chunk) => chunk.facadeModuleId?.endsWith('/@sveltejs/kit/src/runtime/client/entry.js'));
+      if (!start) this.error("SvelteKit's start entry is missing");
+      const early = new Set<string>();
+      const reach = (file: string) => {
+        if (early.has(file)) return;
+        early.add(file);
+        const chunk = bundle[file];
+        if (chunk?.type === 'chunk') for (const imported of chunk.imports) reach(imported);
+      };
+      reach(start.fileName);
+      for (const file of early) {
+        const chunk = bundle[file];
+        if (chunk?.type !== 'chunk') continue;
+        const readers = Object.keys(chunk.modules).filter((id) => id !== start.facadeModuleId &&
+          this.getModuleInfo(id)?.importedIds.some(isKitPayload));
+        if (readers.length) this.error(`SvelteKit's start entry evaluates ${readers.join(', ')} before init() sets the payload`);
+      }
+      if (demo) return;
       const startup = chunks.find((chunk) => chunk.name === 'layout-startup');
       if (!startup) this.error('The production layout startup chunk is missing');
+      // Captured dependencies are eager already. A module that should stay lazy is not.
       for (const id of Object.keys(startup.modules)) {
         const source = id.split('?')[0];
-        if (!source.startsWith(resolve('src') + '/') || source.includes('/src/lib/paraglide/') ||
-            (source.includes('/src/routes/') && !source.endsWith('/src/routes/+layout.svelte')) ||
+        if ((source.includes('/src/routes/') && source !== LAYOUT) ||
             source.endsWith('/src/lib/components/VocabularyManagerSheets.svelte') ||
             source.endsWith('/src/lib/navigation/RetainedDoors.svelte') ||
             source.endsWith('/src/lib/data/vocabulary/vocabulary.ts')) {
@@ -174,7 +184,7 @@ function sharedWasmAssets() {
     config() {
       return {
         worker: {
-          rollupOptions: {
+          rolldownOptions: {
             output: {
               assetFileNames: (asset: { names?: string[]; name?: string }) => {
                 const name = asset.names?.[0] ?? asset.name ?? '';
@@ -250,11 +260,13 @@ function licenceNotices() {
     name: 'engender:licence-notices',
     configResolved(config) {
       serving = config.command === 'serve';
-      client = config.build.outDir.endsWith('/client');
-      server = config.build.outDir.endsWith('/server');
     },
     buildStart() {
+      client = this.environment.name === 'client';
+      server = this.environment.name === 'ssr';
       rendered = undefined;
+      // The ssr environment builds the same workers first; only the client's count.
+      if (client) workerModules.clear();
     },
     resolveId(id) {
       return id === NOTICES_ID ? `\0${NOTICES_ID}` : undefined;
@@ -296,8 +308,8 @@ function licenceNotices() {
   return { main, worker };
 }
 
-/* One pair per build: each build loads this config afresh, so the worker
-   bundles of one client build report into that build's set and no other. */
+/* One pair for the whole build. SvelteKit builds its environments from this one config, so
+   the main half clears the worker set when the client environment starts. */
 const notices = licenceNotices();
 
 /* The syntax floor, taken from the number the Android shell refuses to run
@@ -398,7 +410,7 @@ export default defineConfig(({ command }) => ({
       name: 'engender:joined-locale-preview',
       configurePreviewServer: (server) => () => serveJoinedLocaleBuild(server)
     },
-    sveltekit(),
+    sveltekit(kitConfig),
     sharedWasmAssets(),
     // /dev/kit/: the browser tier's gallery pages, dev server only.
     devKit(),

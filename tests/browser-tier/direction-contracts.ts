@@ -1,5 +1,5 @@
 import { flushSync } from 'svelte';
-import { setLocale } from '$lib/paraglide/runtime';
+import { setLocale } from '#lib/paraglide/runtime.js';
 import { mountInto } from './mount';
 import { mountScreen, until } from './mount-screen';
 import { fixture, today, assertions, node, style, type Result } from './screen-contracts/fixture';

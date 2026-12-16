@@ -34,6 +34,8 @@ test('a template URL is reported, except the one pdf.js shape', () => {
   expect(disallowedUrls('fetch(`https://${h}.evil.example/x`)')).toEqual(['https://${h}.evil.example/x']);
   expect(disallowedUrls('fetch(`http://${x}`)')).toEqual(['http://${x}']);
   expect(disallowedUrls('c.startsWith("www.")){const i=c.match(/\\./g);(i==null?void 0:i.length)>=2&&(c=`http://${c}`)}')).toEqual([]);
+  // Rolldown's minifier quotes the same test with backticks.
+  expect(disallowedUrls('e.startsWith(`www.`)){let t=e.match(/\\./g);(t==null?void 0:t.length)>=2&&(e=`http://${e}`)}')).toEqual([]);
 });
 
 test('a listed host or exact address passes, a look-alike or a neighbour does not', () => {

@@ -26,7 +26,7 @@ describe('smartBack', () => {
   it('falls back on the entry the app booted on - a deep link, or a reload', () => {
     smartBack('/calendar');
 
-    expect(goto).toHaveBeenCalledWith('/calendar', { replaceState: true });
+    expect(goto).toHaveBeenCalledWith('/calendar', { replace: true });
     expect(back).not.toHaveBeenCalled();
   });
 
@@ -38,13 +38,13 @@ describe('smartBack', () => {
        instead - which is what Android's gesture already does when it runs
        out of history (platform-sync.ts). */
     smartBack('/settings');
-    expect(goto).toHaveBeenCalledWith('/settings', { replaceState: true });
+    expect(goto).toHaveBeenCalledWith('/settings', { replace: true });
 
     recordNavigation('goto');
     smartBack('/more');
 
     expect(back).not.toHaveBeenCalled();
-    expect(goto).toHaveBeenLastCalledWith('/more', { replaceState: true });
+    expect(goto).toHaveBeenLastCalledWith('/more', { replace: true });
   });
 
   it('goes back through history once a navigation has happened inside the app', () => {
@@ -81,7 +81,7 @@ describe('smartBack', () => {
     recordNavigation('popstate', -1);
     smartBack('/calendar');
     expect(back).toHaveBeenCalledOnce();
-    expect(goto).toHaveBeenCalledWith('/calendar', { replaceState: true });
+    expect(goto).toHaveBeenCalledWith('/calendar', { replace: true });
   });
 
   it('counts a forward popstate back up', () => {
@@ -123,25 +123,25 @@ describe('replaceRoute', () => {
   it('replaces the current entry rather than pushing one', async () => {
     await replaceRoute('/wrapped/week');
 
-    expect(goto).toHaveBeenCalledWith('/wrapped/week', { replaceState: true });
+    expect(goto).toHaveBeenCalledWith('/wrapped/week', { replace: true });
   });
 
   it('keeps the options the caller gave alongside the replacement', async () => {
-    await replaceRoute('/compare', { noScroll: true, keepFocus: true });
+    await replaceRoute('/compare', { reset: false });
 
-    expect(goto).toHaveBeenCalledWith('/compare', { noScroll: true, keepFocus: true, replaceState: true });
+    expect(goto).toHaveBeenCalledWith('/compare', { reset: false, replace: true });
   });
 
-  /* `noScroll` holds the window, which the app does not scroll: the region
+  /* `reset: false` holds the window, which the app does not scroll: the region
      has to be told as well, or the in-place swap opens it at the top.
      */
-  it('holds the scroll region still for a noScroll replacement, and only then', async () => {
+  it('holds the scroll region still for a replacement that keeps its place, and only then', async () => {
     const { claimScrollHold, restoreScroll } = await import('./scroll-region.ts');
     const el = { scrollTop: 500 };
     vi.stubGlobal('document', { querySelector: () => el });
     const to = new URL('http://localhost/compare?a=1');
 
-    await replaceRoute('/compare?a=1', { noScroll: true, keepFocus: true });
+    await replaceRoute('/compare?a=1', { reset: false });
     claimScrollHold(to);
     restoreScroll(to, 'goto');
     expect(el.scrollTop).toBe(500);
@@ -163,7 +163,7 @@ describe('replaceRoute', () => {
 
     smartBack('/calendar');
 
-    expect(goto).toHaveBeenCalledWith('/calendar', { replaceState: true });
+    expect(goto).toHaveBeenCalledWith('/calendar', { replace: true });
     expect(back).not.toHaveBeenCalled();
   });
 

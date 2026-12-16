@@ -47,7 +47,7 @@ export function specifiers(text: string): string[] {
     something generated (the paraglide catalogue). */
 function resolve(from: string, specifier: string, files: Sources): string | null {
   let base: string;
-  if (specifier.startsWith('$lib/')) base = `src/lib/${specifier.slice(5)}`;
+  if (specifier.startsWith('#lib/')) base = `src/lib/${specifier.slice(5)}`;
   else if (specifier.startsWith('.')) base = relative(rootPath, join(rootPath, dirname(from), specifier));
   else return null;
   for (const candidate of [base, `${base}.ts`, `${base}.svelte`, `${base}/index.ts`]) {

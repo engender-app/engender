@@ -5,7 +5,7 @@
      being held, and the two endpoint words. */
   import Slider from './Slider.svelte';
   import { percentAlong } from './sliderScale';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 
   /** A gender dimension satisfies this structurally; so does anything else
       with a name, two endpoint labels and a range - a body-region

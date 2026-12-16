@@ -77,7 +77,7 @@ import { openNativeDataKey, type UnlockRequest } from '../lock/native-key';
 import { nativeKeystore } from '../lock/keystore-bridge';
 import { offerBiometricRearm } from '../lock/biometric-rearm';
 import { demoPreferences, persona } from '../data/demo/persona';
-import { getLocale } from '$lib/paraglide/runtime';
+import { getLocale } from '#lib/paraglide/runtime.js';
 import { PREFERENCE_DEFAULTS, type PreferenceKey } from '../data/prefs/catalogue';
 import { bootGate, isReadyState, type BootState } from './boot-state';
 import { journalSession } from './journal-session';
@@ -107,7 +107,7 @@ export const storageRisk = $state({ persistDenied: false });
 /** One event in, the reducer's answer mirrored out, and whatever it asked for
     started. Synchronous but for one case: the event that ends a gate
     publishes itself a frame later, inside a view transition, because the app
-    arriving is a movement rather than a swap ($lib/motion/appOpening). */
+    arriving is a movement rather than a swap (#lib/motion/appOpening). */
 /** Set while a crossing into or out of a boot failure waits for its view
     transition's commit. */
 let failureCrossing = false;

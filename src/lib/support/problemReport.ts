@@ -5,9 +5,9 @@
    areas a person shows: the caller hands it plain values (problemReport.test.ts checks the
    import list). The app sends nothing itself. The person's own mail app does, from a
    mailto draft, or they copy the text. */
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import { endonym, type Locale } from '../i18n/locales';
-import type { Platform } from '$lib/platform';
+import type { Platform } from '#lib/platform.ts';
 import type { CrashRecord } from './crashRecord';
 
 export const SUPPORT_ADDRESS = 'help@engender.app';

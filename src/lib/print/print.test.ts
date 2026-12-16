@@ -8,7 +8,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 const isNative = vi.fn<() => boolean>();
 const nativePrint = { print: vi.fn<(job: { jobName: string }) => Promise<void>>() };
 
-vi.mock('$lib/platform', () => ({ isNative: () => isNative() }));
+vi.mock('#lib/platform.ts', () => ({ isNative: () => isNative() }));
 vi.mock('./native-bridge', () => ({ nativePrint }));
 
 const { printCurrentPage } = await import('./print.ts');

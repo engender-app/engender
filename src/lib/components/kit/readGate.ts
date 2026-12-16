@@ -1,4 +1,4 @@
-import type { LiveList } from '$lib/data/live/journal.svelte';
+import type { LiveList } from '#lib/data/live/journal.svelte.ts';
 
 type GateBranch = 'loading' | 'rows' | 'empty' | 'failed' | 'stale';
 

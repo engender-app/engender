@@ -8,16 +8,16 @@
      travel and lists reorder. With reduced motion, crossfade the
      whole result over --dur-crossfade. */
   import { untrack } from 'svelte';
-  import { replaceRoute } from '$lib/navigation/smart-back';
+  import { replaceRoute } from '#lib/navigation/smart-back.ts';
   import { page } from '$app/state';
-  import { m } from '$lib/paraglide/messages';
-  import { intlLocale } from '$lib/data/dates';
-  import { followingWindow, precedingWindow, type EpochRange } from '$lib/data/compareStretch';
-  import { customInclusiveRange, epochDayFromDateInputValue, isStorableEpochDay } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { eraRangeOrNull } from '$lib/data/eras';
-  import { liveList, liveListIn, liveQuery } from '$lib/data/live/journal.svelte';
-  import { readSide, scaleSides, type SideReading } from '$lib/data/compareSides';
+  import { m } from '#lib/paraglide/messages.js';
+  import { intlLocale } from '#lib/data/dates.ts';
+  import { followingWindow, precedingWindow, type EpochRange } from '#lib/data/compareStretch.ts';
+  import { customInclusiveRange, epochDayFromDateInputValue, isStorableEpochDay } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { eraRangeOrNull } from '#lib/data/eras.ts';
+  import { liveList, liveListIn, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { readSide, scaleSides, type SideReading } from '#lib/data/compareSides.ts';
   import {
     biggestChange,
     changeBetween,
@@ -25,28 +25,28 @@
     orderScales,
     tagPairs,
     yearEarlier
-  } from '$lib/data/periodComparison';
-  import { moodDistribution } from '$lib/data/statsCharts';
-  import { moodName } from '$lib/data/vocabulary/labels';
-  import { nativeValue, signedValue } from '$lib/data/wrappedDisplay';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import { roleAttrs } from '$lib/components/kit/role';
-  import { EASE_OUT, isReducedMotion, motionDuration, crossfadeDuration, NIL_OPACITY } from '$lib/motion/tokens';
+  } from '#lib/data/periodComparison.ts';
+  import { moodDistribution } from '#lib/data/statsCharts.ts';
+  import { moodName } from '#lib/data/vocabulary/labels.ts';
+  import { nativeValue, signedValue } from '#lib/data/wrappedDisplay.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import { roleAttrs } from '#lib/components/kit/role.ts';
+  import { EASE_OUT, isReducedMotion, motionDuration, crossfadeDuration, NIL_OPACITY } from '#lib/motion/tokens.ts';
   import { fade } from 'svelte/transition';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import ChartCard from '$lib/components/kit/ChartCard.svelte';
-  import ChartEmpty from '$lib/components/kit/ChartEmpty.svelte';
-  import PairedDots from '$lib/components/kit/PairedDots.svelte';
-  import OrderedStrip from '$lib/components/kit/OrderedStrip.svelte';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import type { PairedRow } from '$lib/components/kit/pairedRow';
-  import PeriodSheet, { rangeLabel, type PeriodChoice, type PresetOption } from '$lib/components/compare/PeriodSheet.svelte';
-  import RollingNumber from '$lib/components/compare/RollingNumber.svelte';
-  import TagEntriesSheet, { type TagEntriesTarget } from '$lib/components/TagEntriesSheet.svelte';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import ChartCard from '#lib/components/kit/ChartCard.svelte';
+  import ChartEmpty from '#lib/components/kit/ChartEmpty.svelte';
+  import PairedDots from '#lib/components/kit/PairedDots.svelte';
+  import OrderedStrip from '#lib/components/kit/OrderedStrip.svelte';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import type { PairedRow } from '#lib/components/kit/pairedRow.ts';
+  import PeriodSheet, { rangeLabel, type PeriodChoice, type PresetOption } from '#lib/components/compare/PeriodSheet.svelte';
+  import RollingNumber from '#lib/components/compare/RollingNumber.svelte';
+  import TagEntriesSheet, { type TagEntriesTarget } from '#lib/components/TagEntriesSheet.svelte';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
 
   let today = $derived(currentDay());
   let erasQuery = liveList((j) => j.eras.getEras());
@@ -98,7 +98,7 @@
     if (!a || !b) return;
     aChoice = { kind: 'range', start: a.start, end: a.end, origin: 'custom' };
     bChoice = { kind: 'range', start: b.start, end: b.end, origin: 'custom' };
-    void replaceRoute('/compare', { noScroll: true, keepFocus: true });
+    void replaceRoute('/compare', { reset: false });
   });
 
   /* An era as two dates: an open bound takes the journal's edge (ADR-0049),

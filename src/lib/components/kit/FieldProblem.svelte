@@ -5,7 +5,7 @@
      has it read out when it arrives. Give it an `id` and point the input's
      aria-describedby at it. Other attributes land on the root. */
   import Icon from '../Icon.svelte';
-  import { collapse } from '$lib/motion/reveal';
+  import { collapse } from '#lib/motion/reveal.ts';
 
   let { text, id, ...rest }: { text: string | null; id?: string; [attribute: string]: unknown } = $props();
 </script>

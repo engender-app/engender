@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { m } from '$lib/paraglide/messages';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import type { NormalizedPhoto } from '$lib/data/journal/photos';
-  import type { ReferencePhoto } from '$lib/stores/photoPicking';
-  import { readPhoto } from '$lib/stores/photoFiles';
+  import { m } from '#lib/paraglide/messages.js';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import type { NormalizedPhoto } from '#lib/data/journal/photos.ts';
+  import type { ReferencePhoto } from '#lib/stores/photoPicking.ts';
+  import { readPhoto } from '#lib/stores/photoFiles.ts';
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
   import Slider from './Slider.svelte';

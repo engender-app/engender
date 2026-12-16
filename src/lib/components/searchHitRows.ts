@@ -5,13 +5,13 @@
    Link to the individual record if it has a route. Otherwise, link to the screen that owns
    it. The search registry owns reads and tables. */
 
-import { m } from '$lib/paraglide/messages';
-import { photoCaptionDate } from '$lib/data/dates';
-import { hubRow, type HubRow } from '$lib/data/hubRows';
-import { hitsForPlatform } from '$lib/data/journal/searchPlatform';
-import { isNative } from '$lib/platform';
-import { type SearchAreaKey, type SearchHit } from '$lib/data/journal/textSearch';
-import { matchWindow } from '$lib/data/searchQuery';
+import { m } from '#lib/paraglide/messages.js';
+import { photoCaptionDate } from '#lib/data/dates.ts';
+import { hubRow, type HubRow } from '#lib/data/hubRows.ts';
+import { hitsForPlatform } from '#lib/data/journal/searchPlatform.ts';
+import { isNative } from '#lib/platform.ts';
+import { type SearchAreaKey, type SearchHit } from '#lib/data/journal/textSearch.ts';
+import { matchWindow } from '#lib/data/searchQuery.ts';
 import { iconOf } from './rowIcon';
 
 /** One hit as a row: where it goes, and what it says. */

@@ -1,6 +1,6 @@
 import { test, expect, vi } from 'vitest';
 
-vi.mock('$lib/native/plugin-registry', () => ({
+vi.mock('#lib/native/plugin-registry.ts', () => ({
   registerNativePlugin: () => ({}),
   nativePluginOwners: () => ({})
 }));

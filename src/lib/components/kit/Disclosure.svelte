@@ -9,7 +9,7 @@
      colour at body weight for a fold that names a group of rows (the managed lists) rather
      than offering "this, as a list" under a chart. */
   import type { Snippet } from 'svelte';
-  import { disclose } from '$lib/motion/reveal';
+  import { disclose } from '#lib/motion/reveal.ts';
   import Icon from '../Icon.svelte';
 
   let {

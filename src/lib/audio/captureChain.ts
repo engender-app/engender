@@ -58,8 +58,9 @@ function clean(part: string): string {
 }
 
 /** `off` is the benchmark's own request honoured; `on` is the device
-    refusing it; `?` is a browser that did not say. */
-const applied = (setting: boolean | undefined): string =>
+    refusing it; `?` is a browser that did not say. Echo cancellation may
+    also be reported as a mode (`all`, `remote-only`), which is on. */
+const applied = (setting: boolean | string | undefined): string =>
   setting === undefined ? '?' : setting ? 'on' : 'off';
 
 /** The chain one take was recorded through, as it is stored.

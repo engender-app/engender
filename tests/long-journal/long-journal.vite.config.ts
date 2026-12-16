@@ -20,12 +20,11 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '$lib/stores/today.svelte': resolve(import.meta.dirname, './today-stub.ts'),
+      '#lib/stores/today.svelte.ts': resolve(import.meta.dirname, './today-stub.ts'),
       '$app/state': resolve(import.meta.dirname, '../browser-tier/app-state-stub.ts'),
       '$app/navigation': resolve(import.meta.dirname, '../browser-tier/app-navigation-stub.ts'),
-      '$app/environment': resolve(import.meta.dirname, '../browser-tier/app-environment-stub.ts'),
-      '$lib/stores/boot.svelte': resolve(import.meta.dirname, '../browser-tier/entry-editor-boot-stub.ts'),
-      $lib: resolve(import.meta.dirname, '../../src/lib')
+      '$app/env': resolve(import.meta.dirname, '../browser-tier/app-environment-stub.ts'),
+      '#lib/stores/boot.svelte.ts': resolve(import.meta.dirname, '../browser-tier/entry-editor-boot-stub.ts'),
     }
   },
   // Pre-bundling would inline the sqlite3mc wasm module in a way that

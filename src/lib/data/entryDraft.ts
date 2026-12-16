@@ -23,9 +23,9 @@ import type {
   EntryTryoutFeltSenseInput
 } from './journal/entries';
 import type { NormalizedPhoto } from './journal/photos';
-import type { EditorPhoto } from '$lib/stores/photoPicking';
-import type { EditorRecording } from '$lib/stores/voiceRecording';
-import type { EditorVideo } from '$lib/stores/videoRecording';
+import type { EditorPhoto } from '#lib/stores/photoPicking.ts';
+import type { EditorRecording } from '#lib/stores/voiceRecording.ts';
+import type { EditorVideo } from '#lib/stores/videoRecording.ts';
 
 export interface EntryDraft {
   /** A committed draft is consumed. Further save attempts return this id. */

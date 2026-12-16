@@ -7,29 +7,29 @@
      The tag-share card switches between all days and good days. Use the
      same good-day SQL as On this day. Dose-day rows stay in their scale
      sections. */
-  import { m } from '$lib/paraglide/messages';
-  import { liveListIn, liveQuery } from '$lib/data/live/journal.svelte';
-  import { nativeValue } from '$lib/data/wrappedDisplay';
-  import { readingHref } from '$lib/data/lookBackReadings';
-  import type { Span } from '$lib/data/lookBackSpan';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import type { CorrelationCard } from '$lib/data/correlationCards';
-  import { cardKey, groupCardsByScale } from '$lib/data/tagScaleGroups';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import TagEntriesSheet, { type TagEntriesTarget } from '$lib/components/TagEntriesSheet.svelte';
-  import ChartCard from '$lib/components/kit/ChartCard.svelte';
-  import ChartEmpty from '$lib/components/kit/ChartEmpty.svelte';
-  import DivergingBars from '$lib/components/kit/DivergingBars.svelte';
-  import ChartPicker from '$lib/components/kit/ChartPicker.svelte';
-  import Donut from '$lib/components/kit/Donut.svelte';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import type { Part } from '$lib/charts/parts';
-  import { crossfade, resize } from '$lib/motion/reveal';
-  import { crossfadeDuration, fadeOnly, isReducedMotion } from '$lib/motion/tokens';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import ReadingTile from '$lib/components/kit/ReadingTile.svelte';
-  import { joinReadGroup } from '$lib/components/kit/readGroup.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { liveListIn, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { nativeValue } from '#lib/data/wrappedDisplay.ts';
+  import { readingHref } from '#lib/data/lookBackReadings.ts';
+  import type { Span } from '#lib/data/lookBackSpan.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import type { CorrelationCard } from '#lib/data/correlationCards.ts';
+  import { cardKey, groupCardsByScale } from '#lib/data/tagScaleGroups.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import TagEntriesSheet, { type TagEntriesTarget } from '#lib/components/TagEntriesSheet.svelte';
+  import ChartCard from '#lib/components/kit/ChartCard.svelte';
+  import ChartEmpty from '#lib/components/kit/ChartEmpty.svelte';
+  import DivergingBars from '#lib/components/kit/DivergingBars.svelte';
+  import ChartPicker from '#lib/components/kit/ChartPicker.svelte';
+  import Donut from '#lib/components/kit/Donut.svelte';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import type { Part } from '#lib/charts/parts.ts';
+  import { crossfade, resize } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, fadeOnly, isReducedMotion } from '#lib/motion/tokens.ts';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import ReadingTile from '#lib/components/kit/ReadingTile.svelte';
+  import { joinReadGroup } from '#lib/components/kit/readGroup.svelte.ts';
 
   let {
     span,

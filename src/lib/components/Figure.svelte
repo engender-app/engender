@@ -6,8 +6,8 @@
      motion keeps a crossfade. The first value is the screen's own arrival and is drawn as
      it is. */
   import { untrack } from 'svelte';
-  import { formatPlaces } from '$lib/data/numbers';
-  import { EASE_OUT, EASE_OUT_CSS, NIL_OPACITY, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { formatPlaces } from '#lib/data/numbers.ts';
+  import { EASE_OUT, EASE_OUT_CSS, NIL_OPACITY, crossfadeDuration, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
 
   let { value }: { value: string } = $props();
 

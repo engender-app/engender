@@ -240,8 +240,7 @@ export interface HomeTileActions {
   openLetterDismiss: () => void;
 }
 
-/** The display formats, as callbacks: every one of them reaches
-    paraglide through `$lib`, which the Node tier cannot resolve. */
+/** The display formats, as callbacks. */
 /* HomeTileFormat stays exported only for liveTiles.grid.test.ts, which cross-checks against
    it. */
 export interface HomeTileFormat {

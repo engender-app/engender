@@ -1,14 +1,14 @@
 <script lang="ts" generics="T">
   import type { Snippet } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   import Notice from './Notice.svelte';
   import Skeleton from '../Skeleton.svelte';
   import { gateBranch } from './readGate';
-  import type { LiveList } from '$lib/data/live/journal.svelte';
-  import { crossfade, resize } from '$lib/motion/reveal';
-  import { EASE_OUT_CSS, NIL_OPACITY } from '$lib/motion/tokens';
-  import { fitReadArrival, playAfterPaint, readRevealDuration } from '$lib/motion/screenArrival';
-  import { holdForArrival } from '$lib/motion/arrivalHold.svelte';
+  import type { LiveList } from '#lib/data/live/journal.svelte.ts';
+  import { crossfade, resize } from '#lib/motion/reveal.ts';
+  import { EASE_OUT_CSS, NIL_OPACITY } from '#lib/motion/tokens.ts';
+  import { fitReadArrival, playAfterPaint, readRevealDuration } from '#lib/motion/screenArrival.ts';
+  import { holdForArrival } from '#lib/motion/arrivalHold.svelte.ts';
 
   let {
     read,

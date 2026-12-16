@@ -13,14 +13,14 @@
    in flight tells the person their paper came unfiled for as long as the
    read takes. */
 
-import { m } from '$lib/paraglide/messages';
-import { liveList } from '$lib/data/live/journal.svelte';
-import { fmtDay } from '$lib/data/dates';
-import { prefs } from '$lib/data/prefs/store.svelte';
-import { POLISH_INSTITUTIONS, POLISH_PACK, isBuiltInGoal, isBuiltInInstitution, polishLegalStepsShown, socialGoalsInView } from '$lib/data/roadmap';
-import { roadmapGoalTitle, roadmapInstitutionName } from '$lib/data/vocabulary/roadmapLabels';
-import { DOCUMENT_TARGET_SECTION_HEADING } from '$lib/data/vocabulary/documentTargetLabels';
-import type { DocumentTarget } from '$lib/data/types';
+import { m } from '#lib/paraglide/messages.js';
+import { liveList } from '#lib/data/live/journal.svelte.ts';
+import { fmtDay } from '#lib/data/dates.ts';
+import { prefs } from '#lib/data/prefs/store.svelte.ts';
+import { POLISH_INSTITUTIONS, POLISH_PACK, isBuiltInGoal, isBuiltInInstitution, polishLegalStepsShown, socialGoalsInView } from '#lib/data/roadmap.ts';
+import { roadmapGoalTitle, roadmapInstitutionName } from '#lib/data/vocabulary/roadmapLabels.ts';
+import { DOCUMENT_TARGET_SECTION_HEADING } from '#lib/data/vocabulary/documentTargetLabels.ts';
+import type { DocumentTarget } from '#lib/data/types.ts';
 import { documentTargetHref, orderedSections, type TargetSection } from './documentTargets';
 
 /** What a document's own link resolves to: still reading, the target's name

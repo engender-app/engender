@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { journalTextAutocomplete } from '$lib/platform';
-  import { m } from '$lib/paraglide/messages';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import { m } from '#lib/paraglide/messages.js';
   import DatePicker from './DatePicker.svelte';
   import Icon from './Icon.svelte';
   import MoodFace from './MoodFace.svelte';
@@ -11,12 +11,12 @@
     todayEpochDay,
     epochDayFromDateInputValueOrToday,
     dateInputValueFromEpochDay
-  } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { moodName } from '$lib/data/vocabulary/labels';
-  import { adoptionMood } from '$lib/data/adoptionMood';
-  import type { FeltSenseEntry, Tryout } from '$lib/data/types';
-  import type { OfferCopy } from '$lib/data/offers';
+  } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { moodName } from '#lib/data/vocabulary/labels.ts';
+  import { adoptionMood } from '#lib/data/adoptionMood.ts';
+  import type { FeltSenseEntry, Tryout } from '#lib/data/types.ts';
+  import type { OfferCopy } from '#lib/data/offers.ts';
 
   /* The title and the two outer answers arrive as one `copy` object: this is one entry in the offer registry, and an
      offer's words live beside what it writes. The middle button stays

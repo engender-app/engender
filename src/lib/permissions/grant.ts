@@ -10,8 +10,8 @@
    a second door onto the same prompts, not a replacement for the first. */
 
 import { nativePermissions } from './native-bridge';
-import { nativeReminders } from '$lib/reminders/native-bridge';
-import { isNative } from '$lib/platform';
+import { nativeReminders } from '#lib/reminders/native-bridge.ts';
+import { isNative } from '#lib/platform.ts';
 import { NOTHING_GRANTED } from './catalogue';
 import type { GrantKey, GrantState, GrantStates, SettingsTarget } from './catalogue';
 

@@ -13,7 +13,7 @@
   import Icon from '../Icon.svelte';
   import { gridCell } from './readingGrid';
   import { heldByReadGroup, readGroup } from './readGroup.svelte';
-  import { asCount, countUp } from '$lib/motion/countUp';
+  import { asCount, countUp } from '#lib/motion/countUp.ts';
 
   let {
     name,

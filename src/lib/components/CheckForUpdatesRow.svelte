@@ -8,13 +8,13 @@
      Nothing is drawn on Android: a new release arrives there as an APK, so there is nothing
      to ask. The row's absence is the platform's, not a flag set here (isNative reads the
      shell the page runs in). */
-  import { m } from '$lib/paraglide/messages';
-  import { isNative } from '$lib/platform';
-  import { checkForNewerRelease } from '$lib/pwa/register';
-  import { applyUpdate } from '$lib/pwa/update';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { isNative } from '#lib/platform.ts';
+  import { checkForNewerRelease } from '#lib/pwa/register.ts';
+  import { applyUpdate } from '#lib/pwa/update.ts';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
 
   const MIN_LOOK_MS = 500;
   let looking = $state(false);

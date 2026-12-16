@@ -4,11 +4,11 @@
      phone left like that had nothing to press short of uninstalling. The two doors here are
      the ones DeviceBoundRecovery already offers for its own dead end, with its copy and its
      confirmation, so the loss is stated before it happens in the same words. */
-  import { m } from '$lib/paraglide/messages';
-  import { resetApp } from '$lib/stores/boot.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { resetApp } from '#lib/stores/boot.svelte.ts';
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
-  import { disclose } from '$lib/motion/reveal';
+  import { disclose } from '#lib/motion/reveal.ts';
 
   let resetOpen = $state(false);
   let restoringArchive = $state(false);

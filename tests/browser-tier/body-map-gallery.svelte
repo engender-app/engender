@@ -4,11 +4,11 @@
      Mixed checks dashed edges at levels 1 and 4. Saturated checks the
      edge against deep fill. tests/tools/body-map-gallery.mjs captures each
      reading set across palettes and themes. */
-  import BodyRegionMap from '$lib/components/BodyRegionMap.svelte';
-  import type { RegionSideReading } from '$lib/data/bodyMap';
-  import type { BodyRegion } from '$lib/data/types';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import BodyRegionMap from '#lib/components/BodyRegionMap.svelte';
+  import type { RegionSideReading } from '#lib/data/bodyMap.ts';
+  import type { BodyRegion } from '#lib/data/types.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   /* The regions somebody has: the ten built-ins, named the way labels.ts
      names them, plus one they added. The custom one is the whole point of

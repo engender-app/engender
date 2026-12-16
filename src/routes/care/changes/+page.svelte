@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
-  import type { UndoableDelete } from '$lib/data/journal/undoableDelete';
-  import { journalTextAutocomplete } from '$lib/platform';
+  import { offerUndo, undoable } from '#lib/stores/deleteUndo.ts';
+  import type { UndoableDelete } from '#lib/data/journal/undoableDelete.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
   /* NoticedAxis shows recorded dates before any group opens. Keep
      personal effects and side effects in the axis and their own
      sections in the log. Literature bands stay with the individual
@@ -10,11 +10,11 @@
      A category opens its own height and moves the rows below it.
      Reduced motion applies the open state immediately. The cycle
      block keeps its own availability gate. */
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
-  import { m } from '$lib/paraglide/messages';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import { journal, liveList } from '$lib/data/live/journal.svelte';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import { journal, liveList } from '#lib/data/live/journal.svelte.ts';
   import {
     effectTier,
     effectWindowShape,
@@ -24,51 +24,51 @@
     literatureWindow,
     literatureWindowDays,
     type LiteratureSourceKey
-  } from '$lib/data/personalEffectWindow';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { offeredEffectTypes } from '$lib/data/effectPicker';
-  import { RETIRED_PERSONAL_EFFECT_KEYS } from '$lib/data/vocabulary/retiredEffects';
-  import { fmtDay } from '$lib/data/dates';
+  } from '#lib/data/personalEffectWindow.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { offeredEffectTypes } from '#lib/data/effectPicker.ts';
+  import { RETIRED_PERSONAL_EFFECT_KEYS } from '#lib/data/vocabulary/retiredEffects.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
   import {
     crossesCalendarYear,
     todayEpochDay,
     epochDayFromDateInputValue,
     epochDayFromDateInputValueOrToday,
     dateInputValueFromEpochDay
-  } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { writer } from '$lib/stores/attempt.svelte';
-  import { severityName } from '$lib/data/vocabulary/labels';
-  import type { PersonalEffectCatalogEntry, SideEffect } from '$lib/data/types';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { collapse, disclose } from '$lib/motion/reveal';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { writer } from '#lib/stores/attempt.svelte.ts';
+  import { severityName } from '#lib/data/vocabulary/labels.ts';
+  import type { PersonalEffectCatalogEntry, SideEffect } from '#lib/data/types.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { collapse, disclose } from '#lib/motion/reveal.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
-  import Switch from '$lib/components/Switch.svelte';
-  import EffectsTimeline from '$lib/components/EffectsTimeline.svelte';
-  import NoticedAxis from '$lib/components/NoticedAxis.svelte';
-  import type { NoticedChange, NoticedChangeKind } from '$lib/data/noticedAxis';
+  import Switch from '#lib/components/Switch.svelte';
+  import EffectsTimeline from '#lib/components/EffectsTimeline.svelte';
+  import NoticedAxis from '#lib/components/NoticedAxis.svelte';
+  import type { NoticedChange, NoticedChangeKind } from '#lib/data/noticedAxis.ts';
   import {
     EFFECT_DIRECTIONS,
     effectDirectionLabel,
     type EffectDirectionGroup
-  } from '$lib/data/effectDirections';
-  import AreaFinish from '$lib/components/AreaFinish.svelte';
-  import HrtStartRow from '$lib/components/HrtStartRow.svelte';
+  } from '#lib/data/effectDirections.ts';
+  import AreaFinish from '#lib/components/AreaFinish.svelte';
+  import HrtStartRow from '#lib/components/HrtStartRow.svelte';
 
   const SEVERITIES = [1, 2, 3, 4, 5];
 

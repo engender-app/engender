@@ -97,8 +97,7 @@ export default defineConfig({
   plugins: [svelte(), mutableServiceWorker()],
   resolve: {
     alias: {
-      '$lib/stores/boot.svelte': resolve(import.meta.dirname, 'entry-editor-boot-stub.ts'),
-      $lib: resolve(import.meta.dirname, '../../src/lib'),
+      '#lib/stores/boot.svelte.ts': resolve(import.meta.dirname, 'entry-editor-boot-stub.ts'),
       /* SvelteKit's own modules, which this tier has no router to provide:
          see app-state-stub.ts and app-navigation-stub.ts. Without the first
          the kit gallery does not mount, because a real kit component imports
@@ -106,7 +105,7 @@ export default defineConfig({
          navigates. */
       '$app/state': resolve(import.meta.dirname, 'screen-router.svelte.ts'),
       '$app/navigation': resolve(import.meta.dirname, 'app-navigation-stub.ts'),
-      '$app/environment': resolve(import.meta.dirname, 'app-environment-stub.ts'),
+      '$app/env': resolve(import.meta.dirname, 'app-environment-stub.ts'),
       '$app/paths': resolve(import.meta.dirname, '../update-handover/paths.ts')
     }
   },

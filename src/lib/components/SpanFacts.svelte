@@ -3,11 +3,11 @@
      full-width targets and exact dates for the same facts. A stretch's row selects its own
      two days, as a tap on its band does; a day's row selects the thirty days ending on it
      (factSpan). Use BatchedList for long journals. */
-  import { m } from '$lib/paraglide/messages';
-  import { factSpan, type RailFact, type RailFactKind, type Span } from '$lib/data/lookBackSpan';
-  import { dayLabel, spanLabel } from '$lib/data/spanLabel';
-  import { disclose } from '$lib/motion/reveal';
-  import type { Role } from '$lib/theme/roles';
+  import { m } from '#lib/paraglide/messages.js';
+  import { factSpan, type RailFact, type RailFactKind, type Span } from '#lib/data/lookBackSpan.ts';
+  import { dayLabel, spanLabel } from '#lib/data/spanLabel.ts';
+  import { disclose } from '#lib/motion/reveal.ts';
+  import type { Role } from '#lib/theme/roles.ts';
   import Icon from './Icon.svelte';
   import BatchedList from './kit/BatchedList.svelte';
   import ListRow from './kit/ListRow.svelte';

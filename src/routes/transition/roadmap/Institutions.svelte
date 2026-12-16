@@ -14,46 +14,46 @@
      The page owns the reads, so its reserve waits for these rows too and
      nothing arrives after the screen has been revealed. All of it sits
      behind the "Polish legal steps" switch with the court steps. */
-  import { journalTextAutocomplete } from '$lib/platform';
-  import { m } from '$lib/paraglide/messages';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { dateInputValueFromEpochDay, epochDayFromDateInputValue, epochDayFromLocalDate } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { deleter, rowWriter, writer } from '$lib/stores/attempt.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
-  import type { UndoableDelete } from '$lib/data/journal/undoableDelete';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { dateInputValueFromEpochDay, epochDayFromDateInputValue, epochDayFromLocalDate } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { deleter, rowWriter, writer } from '#lib/stores/attempt.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { offerUndo, undoable } from '#lib/stores/deleteUndo.ts';
+  import type { UndoableDelete } from '#lib/data/journal/undoableDelete.ts';
   import {
     INSTITUTIONS_REVIEWED_ON,
     institutionList,
     institutionState,
     institutionsLeft,
     isBuiltInInstitution
-  } from '$lib/data/roadmap';
-  import { INSTITUTION_STATUSES } from '$lib/data/rowValues';
+  } from '#lib/data/roadmap.ts';
+  import { INSTITUTION_STATUSES } from '#lib/data/rowValues.ts';
   import {
     institutionStateLine,
     institutionStatusWord,
     roadmapInstitutionName,
     roadmapInstitutionNote
-  } from '$lib/data/vocabulary/roadmapLabels';
-  import type { InstitutionChange, RoadmapInstitution } from '$lib/data/types';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import LinkedDocuments from '$lib/components/LinkedDocuments.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import ChoiceChips from '$lib/components/kit/ChoiceChips.svelte';
-  import ConfirmDeleteSheet from '$lib/components/kit/ConfirmDeleteSheet.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import FieldGroupHeading from '$lib/components/kit/FieldGroupHeading.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { collapse, disclose, resize } from '$lib/motion/reveal';
-  import { crossfadeDuration, fadeOnly, motionDuration } from '$lib/motion/tokens';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  } from '#lib/data/vocabulary/roadmapLabels.ts';
+  import type { InstitutionChange, RoadmapInstitution } from '#lib/data/types.ts';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import LinkedDocuments from '#lib/components/LinkedDocuments.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import ChoiceChips from '#lib/components/kit/ChoiceChips.svelte';
+  import ConfirmDeleteSheet from '#lib/components/kit/ConfirmDeleteSheet.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import FieldGroupHeading from '#lib/components/kit/FieldGroupHeading.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { collapse, disclose, resize } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, fadeOnly, motionDuration } from '#lib/motion/tokens.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   let {
     shown,

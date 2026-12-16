@@ -13,12 +13,12 @@
      than read from SQLite, which is the seam chartAnnotations.test.ts covers against a real
      database. */
   import { onMount } from 'svelte';
-  import AreaChart from '$lib/components/kit/AreaChart.svelte';
-  import ChartCard from '$lib/components/kit/ChartCard.svelte';
-  import { annotationsInRange, type ChartAnnotationSource } from '$lib/charts/annotations';
-  import { fmtDay } from '$lib/data/dates';
-  import { readFlagRoles, roleAt, type Role } from '$lib/theme/roles';
-  import { prefs } from '$lib/data/prefs/store.svelte';
+  import AreaChart from '#lib/components/kit/AreaChart.svelte';
+  import ChartCard from '#lib/components/kit/ChartCard.svelte';
+  import { annotationsInRange, type ChartAnnotationSource } from '#lib/charts/annotations.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { readFlagRoles, roleAt, type Role } from '#lib/theme/roles.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
 
   /** Any settled day: nothing here reads a clock, and the marks are placed
       by offset from it so the three grains carry the same eight ticks. */

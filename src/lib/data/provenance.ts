@@ -5,7 +5,7 @@
 
    Live tiles already name their feature in the title. */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import { DOSE_PREFIX, STOCK_PREFIX, WEAR_PREFIX } from './autoSource';
 import { isBuiltInGoal, isBuiltInInstitution } from './roadmap';
 import { roadmapGoalTitle, roadmapInstitutionName } from './vocabulary/roadmapLabels';

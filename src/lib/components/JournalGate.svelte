@@ -2,9 +2,9 @@
   /* Setup and unlock render before journal data can appear. Unsupported
      legacy storage reaches the same refusal screen without changing files. */
 
-  import { m } from '$lib/paraglide/messages';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { appWordmark } from '$lib/disguise/identity';
+  import { m } from '#lib/paraglide/messages.js';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { appWordmark } from '#lib/disguise/identity.ts';
   import {
     bootState,
     submitAccessModeSetup,
@@ -13,21 +13,21 @@
     submitPinUnlock,
     submitBiometricUnlock,
     resetApp
-  } from '$lib/stores/boot.svelte';
-  import { passphraseMode, passphraseScreen } from '$lib/stores/boot-state';
-  import { MIN_PASSPHRASE_LENGTH } from '$lib/data/journal-passphrase';
-  import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
+  } from '#lib/stores/boot.svelte.ts';
+  import { passphraseMode, passphraseScreen } from '#lib/stores/boot-state.ts';
+  import { MIN_PASSPHRASE_LENGTH } from '#lib/data/journal-passphrase.ts';
+  import { UnlockCancelledError } from '#lib/lock/unlock-attempt.ts';
   import GateScreen from './GateScreen.svelte';
   import SecretInput from './SecretInput.svelte';
   import RecoveryKeyEntry from './RecoveryKeyEntry.svelte';
-  import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
+  import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '#lib/data/recoveryKeyPresence.svelte.ts';
   import AccessModeSetup, { accessModeSetupErrorMessage, accessModeTitle, type AccessSetupMode } from './AccessModeSetup.svelte';
   import PinEntry, { type PinAttempt } from './PinEntry.svelte';
   import Icon from './Icon.svelte';
   import StatusLine from './StatusLine.svelte';
   import SwapLabel from './SwapLabel.svelte';
   import Sheet from './Sheet.svelte';
-  import { disclose } from '$lib/motion/reveal';
+  import { disclose } from '#lib/motion/reveal.ts';
 
   let passphrase = $state('');
   let error = $state('');

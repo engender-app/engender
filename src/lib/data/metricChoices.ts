@@ -7,7 +7,7 @@
    would have copied it into each, and the three copies were the code
    review's one finding. Called inside a `$derived`, so a scale ticked or
    unticked in settings re-derives the list where it is read. */
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import type { Locale } from '../i18n/locales';
 import { MOOD_RANGE } from './metricRange';
 import { vocabulary } from './vocabulary/vocabulary';

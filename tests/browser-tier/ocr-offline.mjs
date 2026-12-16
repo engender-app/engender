@@ -46,8 +46,9 @@ try {
   const versionA = JSON.parse(readFileSync('build/_app/version.json', 'utf8')).version;
   const versionB = `${versionA}-ocr-b`;
   const workerB = readFileSync(join(b, 'build/service-worker.js'), 'utf8')
-    .replaceAll(prefixA, prefixB).replaceAll(versionA, versionB);
-  assert(workerB.includes(generationB) && workerB.includes(versionB));
+    // SvelteKit's asset list holds the paths without their leading slash.
+    .replaceAll(prefixA.slice(1), prefixB.slice(1)).replaceAll(versionA, versionB);
+  assert(workerB.includes(generationB) && workerB.includes(versionB) && !workerB.includes(manifestA.generation));
   writeFileSync(join(b, 'build/service-worker.js'), workerB);
 
   await build({ configFile: false, logLevel: 'warn', build: { outDir: join(temporary, 'probe'),

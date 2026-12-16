@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { m } from '$lib/paraglide/messages';
-  import { prefs, setPreferenceDurably } from '$lib/data/prefs/store.svelte';
-  import { writer } from '$lib/stores/attempt.svelte';
-  import { isNative } from '$lib/platform';
+  import { m } from '#lib/paraglide/messages.js';
+  import { prefs, setPreferenceDurably } from '#lib/data/prefs/store.svelte.ts';
+  import { writer } from '#lib/stores/attempt.svelte.ts';
+  import { isNative } from '#lib/platform.ts';
   import Icon from './Icon.svelte';
   import ListRow from './kit/ListRow.svelte';
   import Sheet from './Sheet.svelte';

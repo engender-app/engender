@@ -9,17 +9,17 @@
      palette with a pale stripe. Each mark is a labelled button that opens
      the same editor as its row below. Pass the mark's kind with its key so
      the editor can distinguish catalogue keys from record IDs. */
-  import { m } from '$lib/paraglide/messages';
-  import { fmtDay } from '$lib/data/dates';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtDay } from '#lib/data/dates.ts';
   import {
     EFFECT_DIRECTIONS,
     effectDirectionLabel,
     type EffectDirectionGroup
-  } from '$lib/data/effectDirections';
-  import { noticedAxis, type NoticedChange, type NoticedChangeKind } from '$lib/data/noticedAxis';
-  import { crossfade, wipe } from '$lib/motion/reveal';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  } from '#lib/data/effectDirections.ts';
+  import { noticedAxis, type NoticedChange, type NoticedChangeKind } from '#lib/data/noticedAxis.ts';
+  import { crossfade, wipe } from '#lib/motion/reveal.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
   import { roleAttrs } from './kit/role';
 
   let {

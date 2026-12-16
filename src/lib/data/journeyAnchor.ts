@@ -7,7 +7,7 @@
    today has no time since it yet and draws nothing; the agenda already counts down to it.
    On the day itself the line says today rather than "0 days". */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import { fmtDuration } from './dates';
 import { calendarDuration } from './epochDay';
 

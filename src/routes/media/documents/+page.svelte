@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { collapse } from '$lib/motion/reveal';
-  import { undoable } from '$lib/stores/deleteUndo';
-  import { journalTextAutocomplete } from '$lib/platform';
+  import { collapse } from '#lib/motion/reveal.ts';
+  import { undoable } from '#lib/stores/deleteUndo.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
   /* The documents index shows the total, then groups by filing target
      kind (ADR-0065). Reuse the four picker groups and put unfiled
      documents last. documentTargets.svelte.ts shares the target reads
@@ -16,31 +16,31 @@
      picker leaves no draft. Require a title because search uses it
      to identify the document. */
   import { onDestroy, onMount } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import DocumentThumb from '$lib/components/DocumentThumb.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { documentTargets } from '$lib/components/documentTargets.svelte';
-  import { journal, liveList, type LiveList } from '$lib/data/live/journal.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { dateInputValueFromEpochDay, epochDayFromDateInputValueOrToday, todayEpochDay } from '$lib/data/epochDay';
-  import { isPdfDocument } from '$lib/data/journal/documents';
-  import { groupDocumentsByTarget, type DocumentGroupKind } from '$lib/data/journal/documentGroups';
-  import type { DocumentFile } from '$lib/data/documents/accept';
-  import { DOCUMENT_TARGET_SECTION_HEADING } from '$lib/data/vocabulary/documentTargetLabels';
-  import type { JournalDocument } from '$lib/data/types';
-  import { claimPendingDocument, pickDocument, type DocumentSource } from '$lib/stores/documentPicking';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import { m } from '#lib/paraglide/messages.js';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import DocumentThumb from '#lib/components/DocumentThumb.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import Field from '#lib/components/kit/Field.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { documentTargets } from '#lib/components/documentTargets.svelte.ts';
+  import { journal, liveList, type LiveList } from '#lib/data/live/journal.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { dateInputValueFromEpochDay, epochDayFromDateInputValueOrToday, todayEpochDay } from '#lib/data/epochDay.ts';
+  import { isPdfDocument } from '#lib/data/journal/documents.ts';
+  import { groupDocumentsByTarget, type DocumentGroupKind } from '#lib/data/journal/documentGroups.ts';
+  import type { DocumentFile } from '#lib/data/documents/accept.ts';
+  import { DOCUMENT_TARGET_SECTION_HEADING } from '#lib/data/vocabulary/documentTargetLabels.ts';
+  import type { JournalDocument } from '#lib/data/types.ts';
+  import { claimPendingDocument, pickDocument, type DocumentSource } from '#lib/stores/documentPicking.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   let documentsQuery = liveList((j) => j.documents.getDocuments());
 

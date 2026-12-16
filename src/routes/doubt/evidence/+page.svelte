@@ -5,16 +5,16 @@
 
      Show six at first and disclose the rest in place.
      Opening writes nothing, as safeSpaceReads.test.ts checks. */
-  import { m } from '$lib/paraglide/messages';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { EUPHORIA_TAG_KEYS } from '$lib/data/vocabulary/builtinTemplates';
-  import { COUNTEREVIDENCE_LIMIT, previewWholeDays } from '$lib/data/counterevidence';
-  import EntryDays from '$lib/components/EntryDays.svelte';
-  import { entryDayGroups } from '$lib/data/recentEntries';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import { disclose } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { EUPHORIA_TAG_KEYS } from '#lib/data/vocabulary/builtinTemplates.ts';
+  import { COUNTEREVIDENCE_LIMIT, previewWholeDays } from '#lib/data/counterevidence.ts';
+  import EntryDays from '#lib/components/EntryDays.svelte';
+  import { entryDayGroups } from '#lib/data/recentEntries.ts';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import { disclose } from '#lib/motion/reveal.ts';
 
   let counterevidenceQuery = liveList((j) =>
     j.entries.counterevidencePool(EUPHORIA_TAG_KEYS, COUNTEREVIDENCE_LIMIT)

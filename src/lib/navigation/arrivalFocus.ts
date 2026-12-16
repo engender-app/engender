@@ -4,7 +4,7 @@
    exists. Preserve focus already held by a new-screen control or an
    overlay. */
 import { ACTIVE_DOOR_CONTENT, isDoorActive } from './doorActivity';
-import { overlayIsOpen } from '$lib/components/overlayLock';
+import { overlayIsOpen } from '#lib/components/overlayLock.ts';
 
 const ARRIVAL_FOCUS_ATTR = 'data-arrival-focus';
 

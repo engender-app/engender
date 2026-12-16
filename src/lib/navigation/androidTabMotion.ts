@@ -1,12 +1,12 @@
-import type { OnNavigate } from '@sveltejs/kit';
+import type { OnNavigate } from '$app/navigation';
 import { ACTIVE_DOOR_CONTENT } from './doorActivity';
 
-import { blindSettle } from '$lib/motion/blindSettle';
-import { EASE_OUT_CSS, NIL_OPACITY, motionDuration } from '$lib/motion/tokens';
-import { dropOutgoingScreens } from '$lib/motion/outgoingScreen';
+import { blindSettle } from '#lib/motion/blindSettle.ts';
+import { EASE_OUT_CSS, NIL_OPACITY, motionDuration } from '#lib/motion/tokens.ts';
+import { dropOutgoingScreens } from '#lib/motion/outgoingScreen.ts';
 import { restoreScroll } from './scroll-region';
-import { ui } from '$lib/stores/ui.svelte';
-import { beginTabArrival, endTabArrival, playAfterPaint } from '$lib/motion/screenArrival';
+import { ui } from '#lib/stores/ui.svelte.ts';
+import { beginTabArrival, endTabArrival, playAfterPaint } from '#lib/motion/screenArrival.ts';
 
 const FIELD = `:is([data-screen-field], [data-home-field])${ACTIVE_DOOR_CONTENT}`;
 const SCREEN = `[data-app-scroll-region] .screen${ACTIVE_DOOR_CONTENT}`;

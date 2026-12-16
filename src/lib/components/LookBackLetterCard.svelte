@@ -3,14 +3,14 @@
      read-only letter. letterRetrospective.ts excludes sealed texts.
      Use letterOpening for the excerpt. A CSS clamp limits only the paint,
      so passing full text would make it the entire accessible link name. */
-  import { m } from '$lib/paraglide/messages';
-  import { fmtDay } from '$lib/data/dates';
-  import type { Letter } from '$lib/data/types';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import type { Letter } from '#lib/data/types.ts';
   import {
     letterOpening,
     LETTER_OPENING_LIMIT,
     type RetrospectiveLetter
-  } from '$lib/data/letterRetrospective';
+  } from '#lib/data/letterRetrospective.ts';
   import ListRow from './kit/ListRow.svelte';
 
   let {

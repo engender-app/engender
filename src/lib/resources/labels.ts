@@ -1,7 +1,7 @@
 /* Localize directory.ts resources here. Both maps cover the full key union. Null hours mean
    none were published. Keep this Paraglide module out of Node imports. */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import type { Locale } from '../i18n/locales';
 import type { ResourceKey } from './directory';
 

@@ -29,7 +29,7 @@ this record replaces it.
   reads the built APK's permissions through aapt2 and refuses anything outside
   its expected list; `tests/node/release/check-release-artifacts.test.ts` checks that it
   rejects a dependency-added `INTERNET` or `ACCESS_NETWORK_STATE`.
-- **The content security policy.** `svelte.config.js` sets `connect-src 'self'`
+- **The content security policy.** `kit.config.js` sets `connect-src 'self'`
   and `default-src 'self'` in the document's own policy, so it applies inside
   the Capacitor WebView where no server header exists. Script injection is the
   bug that could reach the data key in memory, and this leaves it nowhere to

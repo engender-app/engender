@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { audioMimeOf } from '$lib/data/voiceRecordings/mime';
-  import { readRecording } from '$lib/stores/voiceFiles';
-  import { waveformFor } from '$lib/media/waveform';
-  import { wipe } from '$lib/motion/reveal';
+  import { audioMimeOf } from '#lib/data/voiceRecordings/mime.ts';
+  import { readRecording } from '#lib/stores/voiceFiles.ts';
+  import { waveformFor } from '#lib/media/waveform.ts';
+  import { wipe } from '#lib/motion/reveal.ts';
   import MediaTransport from './MediaTransport.svelte';
 
   /* Plays a recording directly from the entry view/editor - no separate screen. The

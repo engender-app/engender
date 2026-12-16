@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
-  import type { UndoableDelete } from '$lib/data/journal/undoableDelete';
-  import { journalTextAutocomplete } from '$lib/platform';
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
-  import SourceRecordHandoff from '$lib/components/SourceRecordHandoff.svelte';
+  import { offerUndo, undoable } from '#lib/stores/deleteUndo.ts';
+  import type { UndoableDelete } from '#lib/data/journal/undoableDelete.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
+  import SourceRecordHandoff from '#lib/components/SourceRecordHandoff.svelte';
   /* The roadmap has two optional built-in packs. Social and presentation
      steps default on and store ticks under the social pack. Polish legal
      steps default off in every language. Personal categories and their
@@ -19,13 +19,13 @@
      how to read it. Sources and the review date sit below. The heading
      counts unchecked steps in words (ADR-0012). */
   import { page } from '$app/state';
-  import { withSourceReturn } from '$lib/navigation/sourceRecord';
-  import { m } from '$lib/paraglide/messages';
-  import { attempt, deleter, writer } from '$lib/stores/attempt.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { journal, liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { epochDayFromLocalDate } from '$lib/data/epochDay';
+  import { withSourceReturn } from '#lib/navigation/sourceRecord.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { attempt, deleter, writer } from '#lib/stores/attempt.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { journal, liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { epochDayFromLocalDate } from '#lib/data/epochDay.ts';
   import {
     LEGAL_GROUP,
     POLISH_INSTITUTIONS,
@@ -39,11 +39,11 @@
     roadmapStepsLeft,
     socialGoalsInView,
     type RoadmapGoalKey
-  } from '$lib/data/roadmap';
+  } from '#lib/data/roadmap.ts';
   import { tick } from 'svelte';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import type { RoadmapGoalStatus } from '$lib/data/types';
-  import LinkedDocuments from '$lib/components/LinkedDocuments.svelte';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import type { RoadmapGoalStatus } from '#lib/data/types.ts';
+  import LinkedDocuments from '#lib/components/LinkedDocuments.svelte';
   import {
     roadmapGoalNote,
     roadmapGoalNoteSecondary,
@@ -54,32 +54,32 @@
     roadmapPackMarkerNote,
     roadmapPackName,
     roadmapPackSources
-  } from '$lib/data/vocabulary/roadmapLabels';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import RoadmapMilestonePromptSheet from '$lib/components/RoadmapMilestonePromptSheet.svelte';
+  } from '#lib/data/vocabulary/roadmapLabels.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import RoadmapMilestonePromptSheet from '#lib/components/RoadmapMilestonePromptSheet.svelte';
   import {
     OFFERS,
     answerOffer,
     milestoneMintedByGoal,
     type OfferAnswer,
     type RoadmapGoalMilestone
-  } from '$lib/data/offers';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Switch from '$lib/components/Switch.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import ConfirmDeleteSheet from '$lib/components/kit/ConfirmDeleteSheet.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { collapse, disclose, resize } from '$lib/motion/reveal';
-  import { followersAfter, openBlocks, type Opening } from '$lib/motion/openBlocks';
+  } from '#lib/data/offers.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Switch from '#lib/components/Switch.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import ConfirmDeleteSheet from '#lib/components/kit/ConfirmDeleteSheet.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { collapse, disclose, resize } from '#lib/motion/reveal.ts';
+  import { followersAfter, openBlocks, type Opening } from '#lib/motion/openBlocks.ts';
   import Institutions from './Institutions.svelte';
-  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   /* One bundled pack, so no picker: the scope decision ships Polish only. A second pack
      would turn this into a choice, and nothing below assumes there is one. */
@@ -356,7 +356,7 @@
   /* The milestone itself, not the list it sits in. Back from it reopens this goal's sheet
      through the `?goal=` the roadmap already answers. */
   function milestoneHref(milestoneId: string, goalKey: string): string {
-    const here = new URL(page.url);
+    const here = new URL(page.url.href);
     here.hash = '';
     here.searchParams.set('goal', goalKey);
     return withSourceReturn(`/transition/milestones?edit=${encodeURIComponent(milestoneId)}`, here);

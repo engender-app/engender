@@ -3,7 +3,7 @@
    belongs on this side of the seam because it speaks paraglide, which calendarFile.ts may
    not import - that module stays pure so its own test can assert on the text it builds. */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import type { CalendarEventKind } from '../calendarFile';
 
 const DEFAULT_TITLE: Record<CalendarEventKind, () => string> = {

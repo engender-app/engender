@@ -8,13 +8,13 @@
      header already names the day (DayRecords.svelte); that card is its entries and nothing
      above them.
 
-     The words arrive written or come from $lib/data/dates - a component that formatted a
+     The words arrive written or come from #lib/data/dates - a component that formatted a
      date itself would be a second place that decides how this app writes one. */
   import type { Snippet } from 'svelte';
   import { roleAttrs } from './role';
-  import type { Role } from '$lib/theme/roles';
-  import { fmtDayGutter } from '$lib/data/dates';
-  import { currentDay } from '$lib/stores/today.svelte';
+  import type { Role } from '#lib/theme/roles.ts';
+  import { fmtDayGutter } from '#lib/data/dates.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
 
   let {
     heading,

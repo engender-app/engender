@@ -8,10 +8,10 @@
      The handle, frame and clip share --dur-med, clamped to 1ms for reduced
      motion. Save dismissal of the first-drag hint. */
   import { untrack } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { useDoorActivity } from '$lib/navigation/doorActivity.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { localDateFromEpochDay } from '$lib/data/epochDay';
+  import { m } from '#lib/paraglide/messages.js';
+  import { useDoorActivity } from '#lib/navigation/doorActivity.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { localDateFromEpochDay } from '#lib/data/epochDay.ts';
   import {
     dayAtPosition,
     eraBands,
@@ -30,13 +30,13 @@
     type RailLegendKind,
     type Span,
     type SpanHandle
-  } from '$lib/data/lookBackSpan';
-  import { countUp } from '$lib/motion/countUp';
-  import { crossfade } from '$lib/motion/reveal';
-  import { EASE_OUT, EASE_OUT_CSS, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  } from '#lib/data/lookBackSpan.ts';
+  import { countUp } from '#lib/motion/countUp.ts';
+  import { crossfade } from '#lib/motion/reveal.ts';
+  import { EASE_OUT, EASE_OUT_CSS, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
   import type { TransitionConfig } from 'svelte/transition';
-  import type { Era } from '$lib/data/types';
-  import { eraBandRoles, roleAt, type Role } from '$lib/theme/roles';
+  import type { Era } from '#lib/data/types.ts';
+  import { eraBandRoles, roleAt, type Role } from '#lib/theme/roles.ts';
   import { roleAttrs } from './kit/role';
   import { clusterMarks, distinctHandlePositions, visibleSegment } from './spanTimelineGeometry';
 

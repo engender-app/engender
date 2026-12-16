@@ -1,7 +1,7 @@
 <script lang="ts">
   /* A button's label that changes in place ("Unlock" to "Decrypting...") by crossfade rather
      than by swap. The two labels share one grid cell, so the button keeps its size. */
-  import { labelIn, lineOut } from '$lib/motion/statusLine';
+  import { labelIn, lineOut } from '#lib/motion/statusLine.ts';
 
   let { text }: { text: string } = $props();
 </script>

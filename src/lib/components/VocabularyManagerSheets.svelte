@@ -4,10 +4,10 @@
      "manage" links (EntryEditor.svelte) can raise the same sheet without navigating
      anywhere. `ui.raisedManager` is the one flag both launchers drive. */
   import { onMount } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { ui } from '$lib/stores/ui.svelte';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { focusArrivedScreen } from '$lib/navigation/arrivalFocus';
+  import { m } from '#lib/paraglide/messages.js';
+  import { ui } from '#lib/stores/ui.svelte.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { focusArrivedScreen } from '#lib/navigation/arrivalFocus.ts';
   import Sheet from './Sheet.svelte';
   import PresentationsManager from './PresentationsManager.svelte';
 

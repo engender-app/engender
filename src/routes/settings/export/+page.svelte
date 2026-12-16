@@ -1,22 +1,22 @@
 <script lang="ts">
-  import { intlLocale } from '$lib/data/dates';
-  import { m } from '$lib/paraglide/messages';
-  import { runExport, type ExportPath } from '$lib/data/archive/backup';
-  import { PLAIN_AREA_KEYS, PLAIN_CSV_AREAS, plainScopeCounts, type BookArea, type PlainScope } from '$lib/data/archive/plain';
-  import { customInclusiveRange, dateInputValueFromEpochDay, epochDayFromDateInputValue, ongoingWindowRange, todayEpochDay } from '$lib/data/epochDay';
-  import { JOURNAL_BOOK_DEFAULT_INCLUSION, JOURNAL_BOOK_INCLUSION_KEYS } from '$lib/data/journal/journalBook';
-  import type { ArchiveJournal } from '$lib/data/archive/payload';
-  import PlainScopePicker from '$lib/components/PlainScopePicker.svelte';
-  import SecretInput from '$lib/components/SecretInput.svelte';
-  import { runNativeAutoExport } from '$lib/data/archive/native-auto-export';
-  import { nativeAutoExport, type AutoExportStatus, type FolderSyncOutcome } from '$lib/data/archive/native-auto-export-bridge';
-  import { backupAgeDays, backupStanding } from '$lib/data/backupHealth';
-  import { preferencesAttached, prefs } from '$lib/data/prefs/store.svelte';
-  import { disclose, resize } from '$lib/motion/reveal';
-  import { crossfadeDuration, fadeOnly, scrollBehavior } from '$lib/motion/tokens';
-  import { archivePasswordProblem } from '$lib/data/archive/password';
-  import { changeBackupPassword, checkBackupNow, journalBackupPasswordDoor } from '$lib/data/archive/backup-password';
-  import { askFolderAccess, folderAccess, type FolderAccess } from '$lib/data/archive/web-folder-backup';
+  import { intlLocale } from '#lib/data/dates.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { runExport, type ExportPath } from '#lib/data/archive/backup.ts';
+  import { PLAIN_AREA_KEYS, PLAIN_CSV_AREAS, plainScopeCounts, type BookArea, type PlainScope } from '#lib/data/archive/plain.ts';
+  import { customInclusiveRange, dateInputValueFromEpochDay, epochDayFromDateInputValue, ongoingWindowRange, todayEpochDay } from '#lib/data/epochDay.ts';
+  import { JOURNAL_BOOK_DEFAULT_INCLUSION, JOURNAL_BOOK_INCLUSION_KEYS } from '#lib/data/journal/journalBook.ts';
+  import type { ArchiveJournal } from '#lib/data/archive/payload.ts';
+  import PlainScopePicker from '#lib/components/PlainScopePicker.svelte';
+  import SecretInput from '#lib/components/SecretInput.svelte';
+  import { runNativeAutoExport } from '#lib/data/archive/native-auto-export.ts';
+  import { nativeAutoExport, type AutoExportStatus, type FolderSyncOutcome } from '#lib/data/archive/native-auto-export-bridge.ts';
+  import { backupAgeDays, backupStanding } from '#lib/data/backupHealth.ts';
+  import { preferencesAttached, prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { disclose, resize } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, fadeOnly, scrollBehavior } from '#lib/motion/tokens.ts';
+  import { archivePasswordProblem } from '#lib/data/archive/password.ts';
+  import { changeBackupPassword, checkBackupNow, journalBackupPasswordDoor } from '#lib/data/archive/backup-password.ts';
+  import { askFolderAccess, folderAccess, type FolderAccess } from '#lib/data/archive/web-folder-backup.ts';
   import {
     folderPickerAvailable,
     loadBackupDestination,
@@ -25,46 +25,46 @@
     saveBackupDestination,
     setFolderSyncEnabled,
     type WebBackupDestination
-  } from '$lib/data/archive/web-backup-destination';
-  import { backUpToWebFolder, checkWebBackupNow, onWebBackupChange } from '$lib/data/archive/web-backup-scheduler';
-  import { MIN_PASSPHRASE_LENGTH } from '$lib/data/journal-passphrase';
-  import { exportFailureMessage, importFailureMessage, verifyFailureMessage } from '$lib/data/vocabulary/archiveErrorLabels';
-  import type { PickedArchive } from '$lib/data/archive/pick';
+  } from '#lib/data/archive/web-backup-destination.ts';
+  import { backUpToWebFolder, checkWebBackupNow, onWebBackupChange } from '#lib/data/archive/web-backup-scheduler.ts';
+  import { MIN_PASSPHRASE_LENGTH } from '#lib/data/journal-passphrase.ts';
+  import { exportFailureMessage, importFailureMessage, verifyFailureMessage } from '#lib/data/vocabulary/archiveErrorLabels.ts';
+  import type { PickedArchive } from '#lib/data/archive/pick.ts';
   import {
     pickForRestore,
     restoreGuard,
     runRestore,
     runVerify,
     type RestoreFailureKind
-  } from '$lib/data/journal/restoreFlow';
-  import type { DaylioPreview } from '$lib/data/archive/daylio';
-  import { DaylioBackupError, type DaylioBackupPreview, type DaylioSkipKind } from '$lib/data/archive/daylioBackup';
-  import { normalizePhoto } from '$lib/data/photos/normalize';
-  import { recognizeSource, type ArchiveSource } from '$lib/data/archive/sources';
-  import { IMPORT_FILE_SIZE_CEILING_BYTES } from '$lib/data/archive/zipReader';
-  import { checkDaylioCsvFileSize, ImportTooLargeError } from '$lib/data/archive/daylioInputBudget';
-  import type { ArchiveImportLogRecord } from '$lib/data/archive/payload';
-  import { chooseFiles } from '$lib/data/fileDialog';
-  import { dimensionName, moodName, tagLabel } from '$lib/data/vocabulary/labels';
-  import { journalBookPartName } from '$lib/data/vocabulary/journalBookLabels';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import Progress from '$lib/components/Progress.svelte';
-  import { createProgress } from '$lib/components/progress.svelte';
-  import type { RestoreProgress } from '$lib/data/journal/restore';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Switch from '$lib/components/Switch.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import { rovingRadio } from '$lib/components/rovingRadio';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { isNative } from '$lib/platform';
+  } from '#lib/data/journal/restoreFlow.ts';
+  import type { DaylioPreview } from '#lib/data/archive/daylio.ts';
+  import { DaylioBackupError, type DaylioBackupPreview, type DaylioSkipKind } from '#lib/data/archive/daylioBackup.ts';
+  import { normalizePhoto } from '#lib/data/photos/normalize.ts';
+  import { recognizeSource, type ArchiveSource } from '#lib/data/archive/sources.ts';
+  import { IMPORT_FILE_SIZE_CEILING_BYTES } from '#lib/data/archive/zipReader.ts';
+  import { checkDaylioCsvFileSize, ImportTooLargeError } from '#lib/data/archive/daylioInputBudget.ts';
+  import type { ArchiveImportLogRecord } from '#lib/data/archive/payload.ts';
+  import { chooseFiles } from '#lib/data/fileDialog.ts';
+  import { dimensionName, moodName, tagLabel } from '#lib/data/vocabulary/labels.ts';
+  import { journalBookPartName } from '#lib/data/vocabulary/journalBookLabels.ts';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import Progress from '#lib/components/Progress.svelte';
+  import { createProgress } from '#lib/components/progress.svelte.ts';
+  import type { RestoreProgress } from '#lib/data/journal/restore.ts';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Switch from '#lib/components/Switch.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import { rovingRadio } from '#lib/components/rovingRadio.ts';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { isNative } from '#lib/platform.ts';
   import { onMount } from 'svelte';
-  import { periodicCheck } from '$lib/data/backgroundSchedulers';
+  import { periodicCheck } from '#lib/data/backgroundSchedulers.ts';
 
   let native = $derived(isNative());
   /* The web build's folder block: Chrome and Edge, which have the folder picker. Elsewhere
@@ -967,7 +967,7 @@
         bytes = new Uint8Array(await file.arrayBuffer());
         source = recognizeSource(bytes)?.name;
       }
-      const { tagLabels } = await import('$lib/data/vocabulary/import-labels');
+      const { tagLabels } = await import('#lib/data/vocabulary/import-labels.ts');
       if (source === 'daylio') {
         checkDaylioCsvFileSize(file.size);
         daylioPreview = await journal.archive.previewDaylioImport(await file.text(), { tagLabels });

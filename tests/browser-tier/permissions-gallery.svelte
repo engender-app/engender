@@ -3,16 +3,16 @@
      for notifications and exact alarms are Android-only. Feed grantRows
      simulated platform, grant and request history to show Android
      prompt, grant, refusal and no-prompt states via PermissionRow. */
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   import {
     NOTHING_GRANTED as NOTHING,
     grantRows,
     type GrantKey,
     type GrantStates
-  } from '$lib/permissions/catalogue';
-  import PermissionRow from '$lib/components/PermissionRow.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import { readFlagRoles, roleAt, type Role } from '$lib/theme/roles';
+  } from '#lib/permissions/catalogue.ts';
+  import PermissionRow from '#lib/components/PermissionRow.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import { readFlagRoles, roleAt, type Role } from '#lib/theme/roles.ts';
   import { PALETTES } from '../palettes.mjs';
 
   let palette = $state('trans');

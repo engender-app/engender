@@ -3,10 +3,8 @@
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { test, vi } from 'vitest';
+import { test } from 'vitest';
 
-// vitest.config.ts (node tier) has no `$lib` alias; see dayAheadRows.test.ts.
-vi.mock('$lib/paraglide/messages', async () => await import('../paraglide/messages.js'));
 const { describeAgent, problemReportText, problemReportMailto, SUPPORT_ADDRESS } = await import('./problemReport.ts');
 const { persona, demoPreferences } = await import('../data/demo/persona.ts');
 
@@ -173,7 +171,7 @@ test('a report over the demo persona carries none of its content or counts', () 
 test('the report module cannot reach the journal', () => {
   const source = readFileSync(new URL('./problemReport.ts', import.meta.url), 'utf8');
   const imports = [...source.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((match) => match[1]);
-  assert.deepEqual(imports, ['$lib/paraglide/messages', '../i18n/locales', '$lib/platform', './crashRecord']);
+  assert.deepEqual(imports, ['#lib/paraglide/messages.js', '../i18n/locales', '#lib/platform.ts', './crashRecord']);
   // And the record's module, whose type it borrows, imports nothing at all.
   const record = readFileSync(new URL('./crashRecord.ts', import.meta.url), 'utf8');
   assert.deepEqual([...record.matchAll(/from\s+['"]([^'"]+)['"]/g)], []);

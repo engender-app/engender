@@ -1,5 +1,5 @@
-import type { Reminder } from '$lib/data/types';
-import type { QuietHours } from '$lib/unprompted/quietHours';
+import type { Reminder } from '#lib/data/types.ts';
+import type { QuietHours } from '#lib/unprompted/quietHours.ts';
 import type { NativeReminderSyncPayload, NativeReminderTexts } from './native-bridge';
 
 export function buildAndroidReminderPayload(input: {

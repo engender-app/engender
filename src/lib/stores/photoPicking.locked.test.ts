@@ -18,7 +18,7 @@ const { filePick, cameraPick, cameraRecheck, normalizePhoto, toast, androidPicke
   };
 });
 
-vi.mock('$lib/paraglide/messages', () => ({
+vi.mock('#lib/paraglide/messages.js', () => ({
   m: {
     photo_picker_failed: () => 'picker-failed',
     photo_heic: () => 'heic',

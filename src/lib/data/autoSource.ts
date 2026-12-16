@@ -8,7 +8,7 @@
    Collected here, kept free of imports, because three modules had the same two literals:
    stock.ts and wearSessions.ts each built their own with a template string, provenance.ts
    re-declared both prefixes to read them back, and needed a fourth reader on the Node tier,
-   where provenance.ts's own `$lib/paraglide` import does not resolve. A fourth copy of
+   where provenance.ts's own `#lib/paraglide` import does not resolve. A fourth copy of
    `'wear:'` is the kind of drift that shows up as a preference switch that silently stops
    matching the rows it gates. */
 
