@@ -49,8 +49,8 @@
      .screen-part > *` spaces individually, so each arriving child is
      faded here instead. An `$effect` runs after the DOM update and before
      the next paint, so the first frame that shows the answer already has
-     it at the start of the fade. Only the swap out of loading: a gate that
-     mounts on a warm answer has nothing to cross from. */
+     it at the start of the fade. Only the swap out of loading, or out of the
+     empty notice into rows: a gate that mounts on a warm answer has nothing to cross from. */
   let part = $state<HTMLElement>();
   let wasLoading: boolean | undefined;
   /* The empty notice leaving as the first row arrives is a swap too: rows that land in
@@ -62,18 +62,22 @@
   const released = holdForArrival(() => branch !== 'loading', () => wasLoading === true);
   let shown = $derived(released() ? branch : 'loading');
   let revealVersion = 0;
+  /* Rows arriving in place of the skeleton, or of the empty notice. */
+  const answerArrives = () =>
+    wasLoading === true
+      ? shown !== 'loading'
+      : wasEmpty === true && (shown === 'rows' || (shown === 'stale' && read.rows.length > 0));
   /* Hide the answer before Svelte inserts it. Android can paint one frame
      before a new Web Animation starts, exposing content through the skeleton. */
   $effect.pre(() => {
-    const loading = shown === 'loading';
-    if ((wasLoading === true || (wasEmpty === true && shown === 'rows')) && !loading && part) {
+    if (answerArrives() && part) {
       part.dataset.gateRevealing = '';
       revealVersion += 1;
     }
   });
   $effect(() => {
     const loading = shown === 'loading';
-    if ((wasLoading === true || (wasEmpty === true && shown === 'rows')) && !loading && part) {
+    if (answerArrives() && part) {
       fitReadArrival(part);
       const duration = readRevealDuration('--dur-fast');
       if (duration > 0) {
@@ -82,7 +86,7 @@
         const animations: Animation[] = [];
         for (const child of part.children) {
           if ((child as HTMLElement).dataset.gateSkeleton !== undefined) continue;
-          if (child.classList.contains('gate-empty')) continue;
+          if ((child as HTMLElement).dataset.leaving !== undefined) continue;
           animations.push(child.animate([{ opacity: NIL_OPACITY }, { opacity: 1 }], { duration, easing: EASE_OUT_CSS, fill: 'forwards' }));
         }
         playAfterPaint(part, animations, { fitArrival: true });
@@ -140,7 +144,7 @@
 </div>
 
 <style>
-  :global(.screen-part[data-gate-revealing] > :not([data-gate-skeleton], .gate-empty)) {
+  :global(.screen-part[data-gate-revealing] > :not([data-gate-skeleton], [data-leaving])) {
     opacity: 0;
   }
   /* The empty state's wrapper stands where its blocks stood, so they keep

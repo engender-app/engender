@@ -20,7 +20,7 @@
   import { calendarDuration, durationParts } from '#lib/data/epochDay.ts';
   import type { DurationUnit } from '#lib/data/epochDay.ts';
   import { collapse, crossfade, maskHeight } from '#lib/motion/reveal.ts';
-  import { isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import { EASE_OUT_CSS, NIL_OPACITY, crossfadeDuration, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
   import type { Letter } from '#lib/data/types.ts';
 
   let {
@@ -81,21 +81,35 @@
      jump 116px). `$effect.pre` runs before this card's DOM is written, so
      the height it reads is still the old one. */
   let maskedOpen = untrack(() => open);
+  /* The travel in progress, so a second press inside it starts from where the box is and
+     the first travel's ending cannot touch the second's state. */
+  let run: AbortController | null = null;
+  $effect(() => () => run?.abort());
+
   $effect.pre(() => {
     const next = open;
     if (next === maskedOpen) return;
     maskedOpen = next;
-    if (!folds || isReducedMotion() || !card) return;
+    if (!folds || !card) return;
+    if (isReducedMotion()) {
+      /* The change cuts, and the card arrives in its new state on a crossfade. */
+      card.animate([{ opacity: NIL_OPACITY }, { opacity: 1 }], { duration: crossfadeDuration(), easing: EASE_OUT_CSS });
+      return;
+    }
+    /* Read before anything is cancelled: a box part-way through a travel is as tall as it
+       looks, and that is where the next travel starts. */
     const from = card.getBoundingClientRect().height;
     const scroller = card.closest<HTMLElement>('[data-app-scroll-region]');
     const top = scroller?.scrollTop ?? 0;
-    const restoreScroll = () => {
-      if (scroller && scroller.scrollTop !== top) scroller.scrollTo({ top, behavior: 'instant' });
-    };
+    run?.abort();
+    const mine = (run = new AbortController());
+    closing = false;
+    const duration = motionDuration('--dur-med');
+    const live = () => card !== null && run === mine && !mine.signal.aborted;
     void tick().then(async () => {
-      if (!card) return;
+      if (!live() || !card) return;
       if (next) {
-        maskHeight(card, from, motionDuration('--dur-med'));
+        maskHeight(card, from, duration, { signal: mine.signal });
         return;
       }
       /* A close keeps the open content in place while the mask folds the box
@@ -104,16 +118,33 @@
          frame. The folded height is measured first, then the open content
          comes back for the length of the travel. */
       const to = card.getBoundingClientRect().height;
+      const folded = card.querySelector<HTMLElement>('.letter-text')?.offsetHeight ?? 0;
       closing = true;
       await tick();
-      if (!card) return;
-      const travel = maskHeight(card, from, motionDuration('--dur-med'), { to });
+      if (!live() || !card) return;
+      const travel = maskHeight(card, from, duration, { to, signal: mine.signal });
       /* Measuring the folded height laid the page out short, and a shorter
          page clamps the scroll position: closing a letter at the end of the
          list moved every card 60px in one frame. The mask has just put the
          old height back, so the old position is reachable again. */
-      restoreScroll();
+      if (scroller && scroller.scrollTop !== top) scroller.scrollTo({ top, behavior: 'instant' });
+      /* The button fades and the lines past the second are clipped on the mask's own clock,
+         so nothing of either is left showing at the end of the travel to leave in one frame. */
+      card.querySelector<HTMLElement>('.letter-shut')?.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration,
+        easing: EASE_OUT_CSS,
+        fill: 'forwards'
+      });
+      const text = card.querySelector<HTMLElement>('.letter-text');
+      if (text && text.offsetHeight > folded) {
+        text.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: `inset(0 0 ${text.offsetHeight - folded}px 0)` }], {
+          duration,
+          easing: EASE_OUT_CSS,
+          fill: 'forwards'
+        });
+      }
       void travel.then(() => {
+        if (!live()) return;
         closing = false;
         flushSync();
       });
@@ -187,6 +218,8 @@
        lines are the letter, and a letter nobody has opened yet should not be read off its
        envelope. Opening it puts the text under the mask below the folded edge, so it is
        uncovered by the same travel. -->
+  <!-- `data-letter-text` keys on `open`, not `unfolded`: it names the letter the person is
+       reading, and a card folding away is no longer being read. -->
   {#if unfolded || read}
     <!-- The first line sits above the folded edge, so the mask uncovers only what is under
          it: without a fade of its own that line was painted whole in the frame the letter
