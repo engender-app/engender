@@ -239,10 +239,10 @@ export function bannedTermProblems(catalogues, fileOf = (locale) => `messages/${
  */
 export function packCopyProblems(dir = PACKS) {
   const problems = [];
-  for (const country of readdirSync(dir)) {
-    for (const name of readdirSync(join(dir, country))) {
+  for (const country of readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
+    for (const name of readdirSync(join(dir, country.name))) {
       if (name === 'pack.json' || !name.endsWith('.json')) continue;
-      const file = `${dir}/${country}/${name}`;
+      const file = `${dir}/${country.name}/${name}`;
       const locale = name.slice(0, -'.json'.length);
       const text = JSON.parse(readFileSync(file, 'utf8'));
       if (locale === 'pl') problems.push(...genderedReaderFindings(text, file).map(({ message }) => message));
