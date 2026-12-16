@@ -4,7 +4,8 @@
    Run it from a clean checkout of the branch the pack should land on (main). */
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { importPack, problemComment, pullRequest } from './pack-import-lib.mjs';
+import { isCountryCode } from '../src/lib/data/packSchema.ts';
+import { importPack, pullRequest } from './pack-import-lib.mjs';
 
 const args = process.argv.slice(2);
 const noPr = args.includes('--no-pr');
@@ -37,12 +38,12 @@ try {
   // importPack reports the bad JSON below.
 }
 const branch = `pack/${cc}-${today}`;
-if (typeof cc === 'string' && /^[a-z]{2}$/.test(cc)) run('git', ['switch', '-c', branch]);
+if (isCountryCode(cc)) run('git', ['switch', '-c', branch]);
 
 const result = importPack(text, { today });
 if (!result.ok) {
-  console.error(problemComment(result.problems));
-  if (typeof cc === 'string' && /^[a-z]{2}$/.test(cc)) {
+  console.error(`The pack file has these problems, and nothing was saved:\n\n${result.problems.map((line) => `- ${line}`).join('\n')}`);
+  if (isCountryCode(cc)) {
     spawnSync('git', ['switch', '-']);
     spawnSync('git', ['branch', '-d', branch]);
   }

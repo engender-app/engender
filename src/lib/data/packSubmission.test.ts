@@ -125,3 +125,11 @@ test('rendering the bundled Polish pack gives its files byte for byte', async ()
     expect(text, name).toBe(readFileSync(new URL(`./packs/pl/${name}`, import.meta.url), 'utf8'));
   }
 });
+
+test('an update keeps the review date, the reviewer count and earlier renames', () => {
+  const existing: BundledPack = { pack: { ...polish.pack, reviewedOn: '2026-01-01', reviewers: 2, renamed: { 'pl-old': 'pl-legal-birth-certificate' } }, texts: polish.texts };
+  const sent = { pack: { key: 'pl', source: 'pl', steps: polish.pack.steps, institutions: polish.pack.institutions }, texts: { pl: polish.texts.pl } };
+  const result = packFromSubmission(sent, existing, TODAY);
+  if ('problems' in result) throw new Error(result.problems.join('; '));
+  expect(result.pack.pack).toMatchObject({ reviewedOn: '2026-01-01', reviewers: 2, renamed: { 'pl-old': 'pl-legal-birth-certificate' } });
+});

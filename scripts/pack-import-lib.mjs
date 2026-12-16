@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { packFromSubmission, renderPackFiles } from '../src/lib/data/packSchema.ts';
+import { isCountryCode, packFromSubmission, renderPackFiles } from '../src/lib/data/packSchema.ts';
 
 export const PACKS_DIR = fileURLToPath(new URL('../src/lib/data/packs', import.meta.url));
 
@@ -40,7 +40,7 @@ export function importPack(text, { packsDir = PACKS_DIR, today }) {
     return { ok: false, problems: [`the file is not valid JSON (${error instanceof Error ? error.message : error})`] };
   }
   const cc = input?.pack?.key;
-  const existing = typeof cc === 'string' && /^[a-z]{2}$/.test(cc) ? readPack(packsDir, cc) : undefined;
+  const existing = isCountryCode(cc) ? readPack(packsDir, cc) : undefined;
   const result = packFromSubmission(input, existing, today);
   if ('problems' in result) return { ok: false, problems: result.problems };
 
@@ -72,7 +72,9 @@ export function extractIssuePack(body) {
  * @param {string[]} problems
  */
 export function problemComment(problems) {
-  return `No pull request was opened, because the pack file has these problems:\n\n${problems.map((line) => `- ${line}`).join('\n')}\n\nFix the file and open a new issue from the form. Nothing was saved.`;
+  // The lines quote the sender's own text, so take out what would mention someone or break the markup.
+  const plain = (/** @type {string} */ line) => line.replace(/[@`<>]/g, '');
+  return `No pull request was opened, because the pack file has these problems:\n\n${problems.map((line) => `- ${plain(line)}`).join('\n')}\n\nFix the file and open a new issue from the form. Nothing was saved.`;
 }
 
 /** The pull request that adds or changes a pack. `from` says where the file came from, for

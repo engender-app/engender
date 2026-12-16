@@ -122,3 +122,7 @@ it('the issue form, the script and the workflow agree on the field label and the
   const issueLabel = template.match(/^labels: \[(.+)\]/m)?.[1];
   expect(read('.github/workflows/pack-issue.yml')).toContain(`contains(github.event.issue.labels.*.name, '${issueLabel}')`);
 });
+
+it('keeps a sender from mentioning people or breaking markup in the comment', () => {
+  expect(problemComment(['pack: "@everyone" is not a field of a `pack`'])).toContain('- pack: "everyone" is not a field of a pack');
+});

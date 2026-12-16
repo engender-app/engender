@@ -73,7 +73,7 @@ export function packProblems({ pack, texts }: BundledPack): string[] {
   const source = texts[pack.source];
   if (!source) return [`${pack.key}: no text file for its source language "${pack.source}"`];
 
-  if (!/^[a-z]{2}$/.test(pack.key)) problems.push(`${pack.key}: the key is not a two-letter country code`);
+  if (!isCountryCode(pack.key)) problems.push(`${pack.key}: the key is not a two-letter country code`);
   if (pack.origin !== 'maintainer' && pack.origin !== 'contributors') problems.push(`${pack.key}: origin "${pack.origin}" is neither maintainer nor contributors`);
   for (const day of [pack.reviewedOn, pack.institutionsReviewedOn]) {
     if (!ISO_DAY.test(day) || Number.isNaN(Date.parse(day))) problems.push(`${pack.key}: "${day}" is not an ISO day`);
@@ -113,6 +113,9 @@ export function packProblems({ pack, texts }: BundledPack): string[] {
   return problems;
 }
 
+/** A two-letter country code, which is also the folder name and every key's prefix. */
+export const isCountryCode = (value: unknown): value is string => typeof value === 'string' && /^[a-z]{2}$/.test(value);
+
 const LANGUAGE = /^[a-z]{2,3}(-[A-Z]{2})?$/;
 const MAX_STEPS = 80;
 const MAX_STRING = 4000;
@@ -132,7 +135,7 @@ function submissionShape(input: unknown): { problems: string[] } | { pack: Recor
   if (!isRecord(pack) || !isRecord(texts)) return { problems };
 
   for (const field of Object.keys(pack)) if (!PACK_FIELDS.has(field)) problems.push(`pack: "${field}" is not a field of a pack`);
-  if (typeof pack.key !== 'string' || !/^[a-z]{2}$/.test(pack.key)) problems.push('pack: the key is not a two-letter country code');
+  if (!isCountryCode(pack.key)) problems.push('pack: the key is not a two-letter country code');
   if (typeof pack.source !== 'string' || !LANGUAGE.test(pack.source)) problems.push('pack: the source is not a language code');
 
   const steps: PackStep[] = [];
@@ -175,8 +178,9 @@ function submissionShape(input: unknown): { problems: string[] } | { pack: Recor
 
 /** What a contributor sends, as a pack: `{ pack, texts }`, where `pack` is pack.json
     without the review fields and `texts` maps a language to its flat text file. The review
-    fields are set here, never taken from the sender: the pack is dated `today` and has no
-    reviewers until the pull request is merged. An update (`existing` is the pack being
+    fields are set here, never taken from the sender: a new pack is dated `today` with no
+    reviewers, an update keeps the dates and count it had until the merging review changes
+    them, and `renamed` keeps the old entries so earlier ticks still carry over. An update (`existing` is the pack being
     changed) keeps the translations of every key the new source still has, so a step with
     a new key loses the translations of its old wording. */
 export function packFromSubmission(input: unknown, existing: BundledPack | undefined, today: string): { pack: BundledPack } | { problems: string[] } {
@@ -197,12 +201,12 @@ export function packFromSubmission(input: unknown, existing: BundledPack | undef
     key: shape.pack.key as string,
     source,
     origin: existing?.pack.origin ?? 'contributors',
-    reviewedOn: today,
-    reviewers: 0,
+    reviewedOn: existing?.pack.reviewedOn ?? today,
+    reviewers: existing?.pack.reviewers ?? 0,
     steps: shape.steps,
     institutions: shape.institutions,
-    institutionsReviewedOn: today,
-    renamed: shape.renamed
+    institutionsReviewedOn: existing?.pack.institutionsReviewedOn ?? today,
+    renamed: { ...existing?.pack.renamed, ...shape.renamed }
   };
   const bundle: BundledPack = { pack, texts };
   const problems = packProblems(bundle);
