@@ -24,6 +24,7 @@ fails when one is missing here.
 - `npm run check:ai-directories`: no AI tool directories in the tree.
 - `npm run check:copy`: the user-facing copy rules.
 - `npm run check:packs`: no country pack holds a slur or outdated clinical word.
+- `npm run pack:import`: `<file>` is an emailed pack file; it becomes a branch and a pull request, with the checks the issue form runs. `-- --no-pr` stops after the commit.
 - `npm run check:comments`: the comment rules.
 - `npm run check:licences`: dependency licences and notices.
 - `npm run check:screens-classes`: the screen class rules.
