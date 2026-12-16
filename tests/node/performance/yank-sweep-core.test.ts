@@ -79,6 +79,21 @@ describe('findYanks', () => {
     expect(findYanks(run({}), 'rows')).toContainEqual(expect.objectContaining({ kind: 'teleport', mark: 'mark' }));
   });
 
+  it('ignores a jump made at zero opacity, counts it, and reports the same jump once it paints', () => {
+    /* A group fading in behind a delay moves with the layout around it while nothing of it
+       is painted. The sweep that flagged it had `c` falling on the steps either side, which
+       dropped them, so the jump had nothing to be read against. */
+    const run = (over) => [
+      ...Array.from({ length: 4 }, (_, i) => frame(mark({ y: 300, c: 0.5, ...over }), i * 16)),
+      frame(mark({ y: 331, c: 0.6, ...over }), 64),
+      ...still(4, { y: 331, c: 0.6, ...over })
+    ];
+    const stats = {};
+    expect(findYanks(run({ o: 0 }), 'rows', undefined, undefined, undefined, stats).filter((y) => y.kind === 'teleport')).toEqual([]);
+    expect(stats.unpainted).toBe(1);
+    expect(findYanks(run({ o: 0.3 }), 'rows')).toContainEqual(expect.objectContaining({ kind: 'teleport', mark: 'mark' }));
+  });
+
   it('skips an arrival of a mark resting beneath the app nav, counts it once, and counts a static one not at all', () => {
     const arriving = (over) => [
       frame(mark({ o: 0, c: 0, v: false, y: 810, ...over }), 0),
@@ -154,13 +169,19 @@ describe('findYanks', () => {
     expect(vanishes(rows('rgba(233, 241, 247, 0.6)', { bo: true }))).toHaveLength(1);
   });
 
-  it('reads the first step of a row sliding off the viewport as a slide, not a teleport', () => {
-    const f = (y, c, at) => ({ ...frame(mark({ y, c, o: c, v: c > 0 }), at), ft: 16.7 * (at / 16 + 1) });
+  it('does not read a row sliding off the viewport edge as still, and still reports a lone jump', () => {
+    const slide = (ys, cs) => ys.map((y, i) => frame(mark({ y, c: cs[i], v: cs[i] > 0 }), i * 16));
     const stats = {};
-    const slide = [f(800, 1, 0), f(800, 1, 16), f(800, 1, 32), f(824, 1, 48), f(854, 0.4, 64), f(900, 0, 80), f(960, 0, 96)];
-    expect(findYanks(slide, 'rows', undefined, undefined, undefined, stats).filter((y) => y.kind === 'teleport')).toEqual([]);
-    const lone = [f(800, 1, 0), f(800, 1, 16), f(800, 1, 32), f(824, 1, 48), f(824, 1, 64), f(824, 1, 80), f(824, 1, 96)];
-    expect(findYanks(lone, 'rows').filter((y) => y.kind === 'teleport')).toHaveLength(1);
+    expect(
+      findYanks(slide([752, 752, 752, 782, 818, 864, 920], [1, 1, 1, 1, 0.47, 0, 0]), 'rows', undefined, undefined, undefined, stats)
+    ).toEqual([]);
+    expect(stats.slidingWhileFading).toBe(1);
+    expect(findYanks(slide([752, 752, 752, 782, 782, 782, 782], [1, 1, 1, 1, 1, 1, 1]), 'rows')).toContainEqual(
+      expect.objectContaining({ kind: 'teleport', mark: 'mark' })
+    );
+    expect(findYanks(slide([752, 752, 752, 782, 785, 785, 785], [1, 1, 1, 1, 0.9, 0.9, 0.9]), 'rows')).toContainEqual(
+      expect.objectContaining({ kind: 'teleport', mark: 'mark' })
+    );
   });
 
   it('ignores motion that stays outside the viewport', () => {
