@@ -1526,10 +1526,11 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
       /* Moved while nothing of it was painted: its own opacity is under 0.5% (`o` is that
          opacity times the visible fraction `c`, so it is read only where at least a tenth of
          the box is on screen; `vo` stands in for it on a link that paints nothing itself,
-         the strongest opacity of the pictures inside). A group fading in behind a delay travels with the layout
+         the strongest opacity of the pictures inside, read as unseen under GONE). A group fading in behind a delay travels with the layout
          around it unseen. Counted in `stats.unpainted`, as `covered` is; its steps stay as
          context for the marks beside it, like a fade's, but are never a finding. */
-      if ((a.vo ?? a.o) === 0 && (b.vo ?? b.o) === 0 && (a.c ?? 1) >= 0.1 && (b.c ?? 1) >= 0.1) {
+      const unseen = (r) => (r.vo === undefined ? r.o === 0 : r.vo < GONE);
+      if (unseen(a) && unseen(b) && (a.c ?? 1) >= 0.1 && (b.c ?? 1) >= 0.1) {
         const moved = Math.hypot(b.x - a.x, b.y - a.y);
         if (moved >= teleportPx) stats.unpainted = (stats.unpainted ?? 0) + 1;
         const unseenDt = Math.max(1, (run[i].ft ?? run[i].at ?? (i * 16)) - (run[i - 1].ft ?? run[i - 1].at ?? ((i - 1) * 16)));

@@ -149,6 +149,8 @@ describe('findYanks', () => {
     expect(teleports({ o: 0 }, hidden)).toEqual([]);
     expect(hidden.unpainted).toBe(1);
     expect(teleports({ o: 1, vo: 0 })).toEqual([]);
+    expect(teleports({ o: 1, vo: 0.021 })).toEqual([]);
+    expect(teleports({ o: 1, vo: 0.2 })).toHaveLength(1);
     expect(teleports({ o: 1, vo: 1 })).toHaveLength(1);
     expect(teleports({ o: 1 })).toHaveLength(1);
   });
