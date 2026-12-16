@@ -69,6 +69,10 @@ export const packLanguage = ({ pack, texts }: BundledPack, locale: string): stri
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+/** The figures in a string. Only digits count: a translation that spells "7" out as
+    "seven" reads as having none. */
+const figuresIn = (text: string): Set<string> => new Set(text.match(/\d+/g) ?? []);
+
 /** Every text key the pack's structure asks for, required or not, mapped to whether the
     source must hold it. */
 function textKeys(pack: Pack): Map<string, boolean> {
@@ -91,8 +95,9 @@ function textKeys(pack: Pack): Map<string, boolean> {
 }
 
 /** What is wrong with a pack, one line each; empty when nothing is. This replaces the
-    typecheck the packs had as code: a step with no title, a note flag with no note, or a
-    translation of text the source no longer has. */
+    typecheck the packs had as code: a step with no title, a note flag with no note, a
+    translation of text the source no longer has, or one missing a figure the source
+    has. */
 export function packProblems({ pack, texts }: BundledPack): string[] {
   const problems: string[] = [];
   const source = texts[pack.source];
@@ -125,6 +130,13 @@ export function packProblems({ pack, texts }: BundledPack): string[] {
       if (typeof value !== 'string') problems.push(`${language}.json: ${id} is not text`);
       if (language === pack.source ? !wanted.get(id) : !(id in source)) {
         problems.push(language === pack.source ? `${language}.json: pack.json asks for no ${id}` : `${language}.json: ${id} is not in the source`);
+      } else if (language !== pack.source && typeof value === 'string' && typeof source[id] === 'string') {
+        /* Fees, deadlines and dates are written as figures in every language, so a
+           translation missing one of the source's figures is a translation of older
+           wording. A translation may add figures of its own. */
+        const own = figuresIn(value);
+        const missing = [...figuresIn(source[id])].filter((figure) => !own.has(figure));
+        if (missing.length > 0) problems.push(`${language}.json: ${id} lacks the source's ${missing.join(', ')}`);
       }
     }
   }
