@@ -49,6 +49,7 @@ import {
   missingProofYanks,
   missingPaintedProof,
   readRenderYanks,
+  sheetSurfaces,
   scenesFor,
   resetSceneProfile,
   sceneForTheme,
@@ -231,7 +232,11 @@ for (const profile of profiles) {
           const stats = {};
           const all = findYanks(frames, instrument, frames.length - 1, undefined, undefined, stats);
           const yanks = all.filter((y) => !EXEMPT.test(y.mark));
-          const render = await readRenderYanks(cast, outDir, scene.name, `${profile}-${theme}-p${pass}`, undefined, { allowThin: true });
+          const render = await readRenderYanks(cast, outDir, scene.name, `${profile}-${theme}-p${pass}`, undefined, {
+            allowThin: true,
+            /* Sheet rects are CSS px; the cast is capped at 390x844. */
+            surfaces: viewport.width <= 390 && viewport.height <= 844 ? sheetSurfaces(all_frames) : []
+          });
           const evidence = captureEvidence;
           report.push({
             scene: scene.name,
@@ -253,6 +258,7 @@ for (const profile of profiles) {
             yanks,
             pixelFindings: render.findings,
             suppressed: all.length - yanks.length,
+            pixelSuppressed: render.suppressed ?? { notHollow: 0, sheetSettle: 0 },
             coveredSkipped: stats.covered ?? 0,
             coveredArrivalsSkipped: stats.coveredArrivals ?? 0,
             slidingWhileFading: stats.slidingWhileFading ?? 0,

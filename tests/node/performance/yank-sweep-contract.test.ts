@@ -536,6 +536,71 @@ it('orders reversed compositor arrivals before the detector can invent an A-B-A 
 });
 
 
+describe('findPixelYanks reads a dropout as a region that went blank', () => {
+  const W = 40;
+  const H = 40;
+  const PAGE = 240;
+  const ats = (n: number) => Array.from({ length: n }, (_, i) => i * 16);
+  /* A 20x12 block of ink stripes on the page, optionally dimmed or blanked. */
+  const frame = (paint: (x: number, y: number) => number) => {
+    const g = new Uint8Array(W * H).fill(PAGE);
+    for (let y = 10; y < 22; y++) for (let x = 10; x < 30; x++) g[y * W + x] = paint(x, y);
+    return g;
+  };
+  const stripes = frame((x) => (x % 2 ? PAGE : 40));
+  const blank = frame(() => PAGE);
+  const dim = frame((x) => (x % 2 ? 200 : 20));
+  const run = (middle: Uint8Array[], surfaces = []) =>
+    import('../../yank-sweep-core.mjs').then(({ findPixelYanks }) =>
+      findPixelYanks([stripes, stripes, ...middle, stripes, stripes], W, H, ats(middle.length + 4), { surfaces }));
+
+  it('reports content blanked to the page colour for three frames, and counts nothing suppressed', async () => {
+    const { findings, suppressed } = await run([blank, blank, blank]);
+    expect(findings).toContainEqual(expect.objectContaining({ kind: 'dropout', frame: 2, toFrame: 4 }));
+    expect(suppressed).toEqual({ notHollow: 0, sheetSettle: 0 });
+  });
+
+  it('does not report the same block dimmed by a scrim, and counts it', async () => {
+    const { findings, suppressed } = await run([dim, dim, dim]);
+    expect(findings).toEqual([]);
+    expect(suppressed.notHollow).toBe(1);
+  });
+
+  it('does not report a blank region that never had content to lose', async () => {
+    const { findings } = await import('../../yank-sweep-core.mjs').then(({ findPixelYanks }) =>
+      findPixelYanks([blank, blank, dim, dim, dim, blank, blank], W, H, ats(7)));
+    expect(findings).toEqual([]);
+  });
+
+  it('does not report a block blanked inside a sheet whose top is settling, and counts it', async () => {
+    const sheet = (y: number) => ({ at: 0, rects: [{ key: 'a', x: 0, y, w: W, h: H }] });
+    const surfaces = [0, 16, 32, 48, 64, 80, 96].map((at, i) => ({ ...sheet(i % 2 ? 6 : 0), at }));
+    const { findings, suppressed } = await run([blank, blank, blank], surfaces);
+    expect(findings).toEqual([]);
+    expect(suppressed.sheetSettle).toBe(1);
+  });
+
+  it('reports content blacked out for three frames, not only content blanked to the page', async () => {
+    const black = frame(() => 0);
+    const { findings } = await run([black, black, black]);
+    expect(findings).toContainEqual(expect.objectContaining({ kind: 'dropout' }));
+  });
+
+  it('does not read two static sheets resting at different heights as one settling sheet', async () => {
+    const at = [0, 16, 32, 48, 64, 80, 96];
+    const surfaces = at.map((t) => ({ at: t, rects: [
+      { key: 'a', x: 0, y: 0, w: W, h: H }, { key: 'b', x: 0, y: 6, w: W, h: H - 6 }] }));
+    const { findings } = await run([blank, blank, blank], surfaces);
+    expect(findings).toContainEqual(expect.objectContaining({ kind: 'dropout' }));
+  });
+
+  it('still reports the blanked block inside a sheet that is not moving', async () => {
+    const surfaces = [0, 16, 32, 48, 64, 80, 96].map((at) => ({ at, rects: [{ x: 0, y: 0, w: W, h: H }] }));
+    const { findings } = await run([blank, blank, blank], surfaces);
+    expect(findings).toContainEqual(expect.objectContaining({ kind: 'dropout' }));
+  });
+});
+
 describe('full persona fixture readiness', () => {
   const run = async (options = {}) => {
     const { runInNewContext } = await import('node:vm');
