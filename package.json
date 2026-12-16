@@ -48,6 +48,7 @@
     "check:ai-directories": "node scripts/check-ai-directories.mjs",
     "check:copy": "node scripts/check-copy.mjs",
     "check:packs": "node scripts/check-packs.mjs",
+    "pack:import": "node scripts/pack-import.mjs",
     "check:comments": "node scripts/check-comments.mjs",
     "check:licences": "node scripts/check-licences.mjs",
     "check:screens-classes": "node scripts/check-screens-classes.mjs",

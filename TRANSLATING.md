@@ -26,6 +26,53 @@ name and e-mail. To keep those private, set **Commit name** and **Commit
 e-mail** in your Weblate account settings before you start. They apply only to
 commits made after you change them.
 
+## Country packs
+
+The Roadmap's legal steps for a country are a pack: a folder
+`src/lib/data/packs/<country>/` with `pack.json` (the order of the steps, which
+have notes, the review date), a text file in the country's own language
+(`pl.json` for Poland) and one file per translation (`en.json`). Packs are not
+part of `app`; each has its own Weblate component, `pack-<country>`.
+
+### Writing or updating a pack
+
+Use the packs page at engender.app/packs. It loads the current packs, lets you
+add, reorder and write steps, and needs a caveat, a marker note and sources.
+Then send it one of two ways:
+
+- **On GitHub.** The page opens the Roadmap pack issue form with your file in
+  it. A bot checks the file and opens a pull request, or comments on the issue
+  with what is wrong and opens nothing. You do not need to understand the
+  pull request.
+- **By email.** The page downloads `pack-<country>.json` and opens an email to
+  the support address. Attach the file. The maintainer sends it through the
+  same checks.
+
+A reviewer reads the steps against their sources before merging. A country's
+volunteers, listed in `.github/CODEOWNERS`, review its pack; without one, the
+maintainer does.
+
+When a step's meaning changes (a fee, a deadline, a court), give it a new key
+(`pl-legal-court-fee` becomes `pl-legal-court-fee-2`) and list the old key
+under `renamed`. Translations of the old wording drop out, so the step shows in
+the country's own language until it is translated again. People who ticked the
+old step keep their tick.
+
+### Translating a pack
+
+Open the pack's component, `pack-<country>`, in the Weblate project
+[`engender`](https://hosted.weblate.org/projects/engender/) and translate it
+like `app`. The source is the country's own language, not English. A step you
+leave untranslated shows in that source language. Keep every number and date
+exactly as the source has it.
+
+### The language check
+
+Every pack file, from the form, an email or Weblate, goes through
+`npm run check:packs`. It fails a file that holds a slur or an outdated
+clinical word about trans or intersex people. The pull request still opens so
+nothing sent is lost; the red check tells the reviewer to read it closely.
+
 ## Listing a language in the app
 
 A language Weblate adds reaches the app only when it is listed. Add its code
