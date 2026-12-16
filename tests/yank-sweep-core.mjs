@@ -1465,12 +1465,18 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
        the tree on both sides. Normalized to nominal 16ms frames so a dropped
        frame on hardware does not inflate apparent velocity. */
     const deltas = [];
+    /* Pairs skipped for fading (below) still show the mark sliding. They
+       never become findings, but a frame beside one is not "still": the
+       fade can start a frame earlier on one pass than the next, and the
+       first move of an ordinary slide then read as a teleport. Pairs a
+       cover or a scroll carries are filtered first, as for findings. */
+    const fadingNorm = new Map();
     for (let i = 1; i < run.length; i++) {
       const a = run[i - 1].row;
       const b = run[i].row;
       if (!a || !b) continue;
       if (instrument === 'rows' && (a.v === false || b.v === false)) continue;
-      if (a.c !== undefined && b.c < a.c) continue;
+      const fading = a.c !== undefined && b.c < a.c;
       /* Crossfade placeholders can move when lifted out of flow, but
          their measured jump happens after paint is under 10% opacity. */
       if (a.leaving && b.leaving && Math.max(a.o, b.o) < 0.1) continue;
@@ -1487,6 +1493,10 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
       const d = Math.hypot(b.x - a.x, b.y - a.y);
       if (Math.abs(b.y - a.y + (b.sy ?? 0) - (a.sy ?? 0)) < teleportPx &&
           Math.abs((b.sy ?? 0) - (a.sy ?? 0)) >= teleportPx) continue;
+      if (fading) {
+        fadingNorm.set(i, d / steps);
+        continue;
+      }
       deltas.push({ i, d, dNorm: d / steps, steps, at: run[i].at });
     }
 
@@ -1498,8 +1508,21 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
          Across dropped frames on hardware, scale the ratio by the square root
          of steps to absorb normal ease-out deceleration across the multi-frame
          window while catching true teleport spikes. */
-      const around = Math.max(deltas[n - 1]?.dNorm ?? 0, deltas[n + 1]?.dNorm ?? 0);
+      const stillAround = Math.max(deltas[n - 1]?.dNorm ?? 0, deltas[n + 1]?.dNorm ?? 0);
+      /* A fading neighbour counts only when the pair beyond it moves too:
+         a slide keeps moving, a jump that merely happens to be followed by
+         another jump does not. */
+      const stillNorm = (j) => deltas.find((x) => x.i === j)?.dNorm ?? 0;
+      const slidNorm = (j) => fadingNorm.get(j) ?? 0;
+      const fadeAround = Math.max(
+        Math.min(slidNorm(i - 1), Math.max(stillNorm(i - 2), slidNorm(i - 2))),
+        Math.min(slidNorm(i + 1), Math.max(stillNorm(i + 2), slidNorm(i + 2)))
+      );
+      const around = Math.max(stillAround, fadeAround);
       const ratio = TELEPORT_RATIO * Math.max(1, Math.sqrt(steps));
+      if (dNorm >= Math.max(stillAround, 0.25) * ratio && dNorm < Math.max(around, 0.25) * ratio) {
+        stats.slidingWhileFading = (stats.slidingWhileFading ?? 0) + 1;
+      }
       if (dNorm >= Math.max(around, 0.25) * ratio) {
         yanks.push({
           kind: 'teleport',
