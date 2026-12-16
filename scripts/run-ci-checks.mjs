@@ -14,6 +14,7 @@ export const CI_CHECKS = {
     { id: 'node-warsaw', name: 'Node tier (Europe/Warsaw)', command: 'npm', args: ['test', '--', '--maxWorkers=2'], env: { TZ: 'Europe/Warsaw' }, requires: ['build'] },
     { id: 'copy', name: 'Message catalogues and user-facing literals', command: 'npm', args: ['run', 'check:copy'] },
     { id: 'packs', name: 'Pack language', command: 'npm', args: ['run', 'check:packs'] },
+    { id: 'pack-keys', name: 'Pack keys kept since the last release', command: 'npm', args: ['run', 'check:pack-keys'] },
     { id: 'comments', name: 'Internal references in source comments', command: 'npm', args: ['run', 'check:comments'] },
     { id: 'licences', name: 'Dependency licences', command: 'npm', args: ['run', 'check:licences'] },
     { id: 'classes', name: 'screens.css single-consumer classes', command: 'npm', args: ['run', 'check:screens-classes'] },

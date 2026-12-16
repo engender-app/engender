@@ -27,6 +27,10 @@ export interface Pack {
   readonly institutionsReviewedOn: string;
   /** Old step key to the step key that replaced it. */
   readonly renamed: Readonly<Record<string, string>>;
+  /** Step and institution keys taken out on purpose, with no step to carry their ticks to.
+      A tick or a filed document on one stays in the journal, unseen. Packs released before
+      this list existed have none, and lostKeys reads them as retiring nothing. */
+  readonly retired: readonly string[];
 }
 
 export type PackTexts = Readonly<Record<string, string>>;
@@ -90,6 +94,18 @@ export function packProblems({ pack, texts }: BundledPack): string[] {
     if (steps.has(from)) problems.push(`renamed ${from}: still a step`);
     if (!steps.has(to)) problems.push(`renamed ${from}: "${to}" is not a step`);
   }
+  if (!Array.isArray(pack.retired)) problems.push(`${pack.key}: retired is not a list of keys`);
+  else {
+    for (const [index, key] of pack.retired.entries()) {
+      if (pack.retired.indexOf(key) !== index) {
+        problems.push(`retired ${key}: listed twice`);
+        continue;
+      }
+      if (items.includes(key)) problems.push(`retired ${key}: still a step or an institution`);
+      if (key in pack.renamed) problems.push(`retired ${key}: also renamed`);
+      if (!key.startsWith(`${pack.key}-`)) problems.push(`retired ${key}: does not start with "${pack.key}-"`);
+    }
+  }
 
   const wanted = textKeys(pack);
   for (const [id, required] of wanted) {
@@ -113,20 +129,29 @@ export function packProblems({ pack, texts }: BundledPack): string[] {
   return problems;
 }
 
+/** Every key `before` knew that `after` does not: a key a released pack had, which a later
+    one dropped without renaming or retiring it. Journals store these keys, so each one has
+    to stay known. A pack from before `retired` existed retires nothing. */
+export function lostKeys(before: Pack, after: Pack): string[] {
+  const known = (pack: Pack) => [...pack.steps.map((step) => step.key), ...pack.institutions, ...Object.keys(pack.renamed), ...(pack.retired ?? [])];
+  const now = new Set(known(after));
+  return known(before).filter((key) => !now.has(key));
+}
+
 /** A two-letter country code, which is also the folder name and every key's prefix. */
 export const isCountryCode = (value: unknown): value is string => typeof value === 'string' && /^[a-z]{2}$/.test(value);
 
 const LANGUAGE = /^[a-z]{2,3}(-[A-Z]{2})?$/;
 const MAX_STEPS = 80;
 const MAX_STRING = 4000;
-const PACK_FIELDS = new Set(['key', 'source', 'steps', 'institutions', 'renamed', 'origin', 'reviewedOn', 'reviewers', 'institutionsReviewedOn']);
+const PACK_FIELDS = new Set(['key', 'source', 'steps', 'institutions', 'renamed', 'retired', 'origin', 'reviewedOn', 'reviewers', 'institutionsReviewedOn']);
 const STEP_FIELDS = new Set(['key', 'note', 'secondNote']);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The shape of what a contributor sent, before the pack rules look at it. Returns the
     pack's structure and its texts with the right types, or what is wrong. */
-function submissionShape(input: unknown): { problems: string[] } | { pack: Record<string, unknown>; steps: PackStep[]; institutions: string[]; renamed: Record<string, string>; texts: Record<string, Record<string, unknown>> } {
+function submissionShape(input: unknown): { problems: string[] } | { pack: Record<string, unknown>; steps: PackStep[]; institutions: string[]; renamed: Record<string, string>; retired: string[]; texts: Record<string, Record<string, unknown>> } {
   if (!isRecord(input)) return { problems: ['the submission is not an object'] };
   const problems: string[] = [];
   const { pack, texts } = input;
@@ -159,6 +184,8 @@ function submissionShape(input: unknown): { problems: string[] } | { pack: Recor
   if (!Array.isArray(institutions) || institutions.some((key) => typeof key !== 'string')) problems.push('pack: institutions is not a list of keys');
   const renamed = pack.renamed ?? {};
   if (!isRecord(renamed) || Object.values(renamed).some((to) => typeof to !== 'string')) problems.push('pack: renamed is not a map from old key to new key');
+  const retired = pack.retired ?? [];
+  if (!Array.isArray(retired) || retired.some((key) => typeof key !== 'string')) problems.push('pack: retired is not a list of keys');
 
   const typedTexts: Record<string, Record<string, unknown>> = {};
   for (const [language, text] of Object.entries(texts)) {
@@ -173,14 +200,15 @@ function submissionShape(input: unknown): { problems: string[] } | { pack: Recor
     }
   }
   if (problems.length > 0) return { problems };
-  return { pack, steps, institutions: institutions as string[], renamed: renamed as Record<string, string>, texts: typedTexts };
+  return { pack, steps, institutions: institutions as string[], renamed: renamed as Record<string, string>, retired: retired as string[], texts: typedTexts };
 }
 
 /** What a contributor sends, as a pack: `{ pack, texts }`, where `pack` is pack.json
     without the review fields and `texts` maps a language to its flat text file. The review
     fields are set here, never taken from the sender: a new pack is dated `today` with no
     reviewers, an update keeps the dates and count it had until the merging review changes
-    them, and `renamed` keeps the old entries so earlier ticks still carry over. An update (`existing` is the pack being
+    them, and `renamed` and `retired` keep their old entries so earlier ticks stay
+    accounted for. An update (`existing` is the pack being
     changed) keeps the translations of every key the new source still has, so a step with
     a new key loses the translations of its old wording. */
 export function packFromSubmission(input: unknown, existing: BundledPack | undefined, today: string): { pack: BundledPack } | { problems: string[] } {
@@ -206,7 +234,8 @@ export function packFromSubmission(input: unknown, existing: BundledPack | undef
     steps: shape.steps,
     institutions: shape.institutions,
     institutionsReviewedOn: existing?.pack.institutionsReviewedOn ?? today,
-    renamed: { ...existing?.pack.renamed, ...shape.renamed }
+    renamed: { ...existing?.pack.renamed, ...shape.renamed },
+    retired: [...new Set([...(existing?.pack.retired ?? []), ...shape.retired])]
   };
   const bundle: BundledPack = { pack, texts };
   const problems = packProblems(bundle);

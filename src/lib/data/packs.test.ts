@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, test } from 'vitest';
 import { BUNDLED_PACKS, packLanguage, packProblems, packString, type BundledPack, type Pack } from './packs.ts';
+import { lostKeys } from './packSchema.ts';
 import * as labels from './vocabulary/roadmapLabels.ts';
 
 const { overwriteGetLocale } = await import('../paraglide/runtime.js');
@@ -127,6 +128,22 @@ describe('a planted defect is a problem', () => {
     ]);
   });
 
+  test('a retired key that is still a step, still renamed, outside the pack, or listed twice', () => {
+    const retired = ['pl-legal-appeal', 'pl-legal-gone', 'pl-legal-gone', 'xx-legal-old', 'pl-legal-pesel'];
+    expect(packProblems(planted({ pack: { retired, renamed: { 'pl-legal-gone': 'pl-legal-expert' } } }))).toEqual([
+      'retired pl-legal-appeal: still a step or an institution',
+      'retired pl-legal-gone: also renamed',
+      'retired pl-legal-gone: listed twice',
+      'retired xx-legal-old: does not start with "pl-"',
+      'retired pl-legal-pesel: still a step or an institution'
+    ]);
+  });
+
+  test('a pack with no retired list', () => {
+    const { retired: _, ...rest } = polish.pack;
+    expect(packProblems({ pack: rest as Pack, texts: polish.texts })).toEqual(['pl: retired is not a list of keys']);
+  });
+
   test('a step key outside the pack, or listed twice', () => {
     const steps = [...polish.pack.steps, { key: 'pl-legal-birth-certificate' }, { key: 'xx-legal-first' }];
     const texts = { pl: { 'xx-legal-first.title': 'Pierwszy' } };
@@ -174,5 +191,37 @@ describe('the roadmap wording in a language the pack has no file for', () => {
     expect(screen).toContain('const untranslated = packLang !== getLocale();');
     expect(screen).toMatch(/\{#if untranslated\}\s*<p[^>]*data-roadmap-untranslated>\{m\.roadmap_pack_not_translated\(\)\}<\/p>/);
     expect(screen).toContain('data-roadmap-pack-goals lang={untranslated ? packLang : undefined}');
+  });
+});
+
+/* A released pack's keys are what journals store. A later pack has to keep knowing each
+   one, as a step or an institution, as an old key in `renamed`, or in `retired`. */
+describe('the keys a later pack no longer knows', () => {
+  const before: Pack = { ...polish.pack, renamed: { 'pl-legal-court-file': 'pl-legal-file-it' }, retired: ['pl-legal-institutions'] };
+  const without = (key: string): Pack => ({ ...before, steps: before.steps.filter((step) => step.key !== key) });
+
+  test('none while every key is still there', () => {
+    expect(lostKeys(before, before)).toEqual([]);
+  });
+
+  test('a step taken out with nothing said about it is lost', () => {
+    expect(lostKeys(before, without('pl-legal-appeal'))).toEqual(['pl-legal-appeal']);
+  });
+
+  test('a step retired, or renamed, is not', () => {
+    expect(lostKeys(before, { ...without('pl-legal-appeal'), retired: [...before.retired, 'pl-legal-appeal'] })).toEqual([]);
+    const renamedSteps = before.steps.map((step) => (step.key === 'pl-legal-appeal' ? { ...step, key: 'pl-legal-appeal-2' } : step));
+    expect(lostKeys(before, { ...before, steps: renamedSteps, renamed: { ...before.renamed, 'pl-legal-appeal': 'pl-legal-appeal-2' } })).toEqual([]);
+  });
+
+  test('an institution, an old renamed key or a retired key dropped later is lost', () => {
+    expect(lostKeys(before, { ...before, institutions: before.institutions.filter((key) => key !== 'pl-legal-bank') })).toEqual(['pl-legal-bank']);
+    expect(lostKeys(before, { ...before, renamed: {} })).toEqual(['pl-legal-court-file']);
+    expect(lostKeys(before, { ...before, retired: [] })).toEqual(['pl-legal-institutions']);
+  });
+
+  test('a pack from before the retired list existed reads as retiring nothing', () => {
+    const { retired: _, ...old } = before;
+    expect(lostKeys(old as Pack, before)).toEqual([]);
   });
 });
