@@ -12,7 +12,7 @@
      maskHeight. ResizeObserver would start after the expanded box had
      already painted, which let a 149px frame appear before the motion
      from 105px. */
-  import { tick, untrack } from 'svelte';
+  import { flushSync, tick, untrack } from 'svelte';
   import { navigating } from '$app/state';
   import Icon from './Icon.svelte';
   import { m } from '#lib/paraglide/messages.js';
@@ -65,6 +65,9 @@
   let folds = $derived(onopen !== undefined || onclose !== undefined);
 
   let card: HTMLElement | null = $state(null);
+  /* True while a closing card still shows what it showed open. */
+  let closing = $state(false);
+  let unfolded = $derived(open || closing);
 
   /* Measure, flip, then mask from what was measured. The measurement has to
      happen before the state changes and the mask has to be started before
@@ -86,14 +89,34 @@
     const from = card.getBoundingClientRect().height;
     const scroller = card.closest<HTMLElement>('[data-app-scroll-region]');
     const top = scroller?.scrollTop ?? 0;
-    void tick().then(() => {
+    const restoreScroll = () => {
+      if (scroller && scroller.scrollTop !== top) scroller.scrollTo({ top, behavior: 'instant' });
+    };
+    void tick().then(async () => {
       if (!card) return;
-      maskHeight(card, from, motionDuration('--dur-med'));
+      if (next) {
+        maskHeight(card, from, motionDuration('--dur-med'));
+        return;
+      }
+      /* A close keeps the open content in place while the mask folds the box
+         over it, the opening run backwards: the button and the lines past the
+         second go under the shrinking edge rather than vanishing in the first
+         frame. The folded height is measured first, then the open content
+         comes back for the length of the travel. */
+      const to = card.getBoundingClientRect().height;
+      closing = true;
+      await tick();
+      if (!card) return;
+      const travel = maskHeight(card, from, motionDuration('--dur-med'), { to });
       /* Measuring the folded height laid the page out short, and a shorter
          page clamps the scroll position: closing a letter at the end of the
          list moved every card 60px in one frame. The mask has just put the
          old height back, so the old position is reachable again. */
-      if (scroller && scroller.scrollTop !== top) scroller.scrollTo({ top, behavior: 'instant' });
+      restoreScroll();
+      void travel.then(() => {
+        closing = false;
+        flushSync();
+      });
     });
   });
 
@@ -164,11 +187,11 @@
        lines are the letter, and a letter nobody has opened yet should not be read off its
        envelope. Opening it puts the text under the mask below the folded edge, so it is
        uncovered by the same travel. -->
-  {#if open || read}
+  {#if unfolded || read}
     <!-- The first line sits above the folded edge, so the mask uncovers only what is under
          it: without a fade of its own that line was painted whole in the frame the letter
          opened. -->
-    <span class="letter-text" class:is-folded={!open} data-letter-text={open ? '' : undefined} in:crossfade>{letter.text}</span>
+    <span class="letter-text" class:is-folded={!unfolded} data-letter-text={open ? '' : undefined} in:crossfade>{letter.text}</span>
   {/if}
 {/snippet}
 
@@ -226,7 +249,7 @@
          first frame of an opening the box is still its folded height and
          this sits below that edge, so it is uncovered by the same travel
          that uncovers the rest of the letter. -->
-    {#if open && onclose}
+    {#if unfolded && onclose}
       <div class="letter-shut">
         <button type="button" class="btn btn-soft press" data-letter-close onclick={toggle}>
           <span>{m.letters_close()}</span>
