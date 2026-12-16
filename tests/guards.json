@@ -482,7 +482,7 @@
     "holds": "an ordinary sheet's rise and scrim fade actually play rather than teleporting open/shut in one frame, a save that closes its sheet and returns to the list moves nothing the person can see, a letter closes under its mask (button and long text fold away, list stays put) and the first letter fades in over the empty notice, and leaving scrolled Letters for Transition is measured - `--gate` exits non-zero on any style yank; render findings don't gate (tickets 149/231/152's scrim-blur-fade-in false positive)",
     "args": [
       "--scenes",
-      "doses-sheet,surgery-sheet,regimen-add,settings-about,settings-about-close,letters-compose,eras-add,hair-removal-save,letters-reading-close,letters-save,letters-return,doubt-evidence-see-all,care-stock-add",
+      "doses-sheet,surgery-sheet,regimen-add,settings-about,settings-about-close,letters-compose,eras-add,hair-removal-save,letters-reading-close,letters-save,letters-return,doubt-evidence-see-all,care-stock-add,sheet-quick-add",
       "--passes",
       "1",
       "--gate",
