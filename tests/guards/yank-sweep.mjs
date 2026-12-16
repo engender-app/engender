@@ -244,6 +244,8 @@ for (const profile of profiles) {
             pixelFindings: render.findings,
             suppressed: all.length - yanks.length,
             coveredSkipped: stats.covered ?? 0,
+            coveredArrivalsSkipped: stats.coveredArrivals ?? 0,
+            slidingWhileFading: stats.slidingWhileFading ?? 0,
             unpaintedSkipped: stats.unpainted ?? 0
           });
           console.log(
