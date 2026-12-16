@@ -100,6 +100,12 @@ describe('findYanks', () => {
     expect(findYanks(frames, 'rows')).toContainEqual(expect.objectContaining({ kind: 'teleport', mark: 'mark' }));
   });
 
+  it('still reports a jump beside a fading pair that is the only other move', () => {
+    const f = (y, c, at) => ({ ...frame(mark({ y, c, v: c > 0 }), at), ft: 16.7 * (at / 16 + 1) });
+    const frames = [f(300, 1, 0), f(300, 1, 16), f(300, 1, 32), f(340, 1, 48), f(380, 0.5, 64), f(380, 0.2, 80), f(380, 0.1, 96)];
+    expect(findYanks(frames, 'rows')).toContainEqual(expect.objectContaining({ kind: 'teleport', mark: 'mark' }));
+  });
+
   it('ignores motion that stays outside the viewport', () => {
     const frames = [
       frame(mark({ y: 4800, v: false }), 0),
