@@ -479,10 +479,10 @@
   {
     "name": "yank-sweep",
     "tier": "built",
-    "holds": "an ordinary sheet's rise and scrim fade actually play rather than teleporting open/shut in one frame, a save that closes its sheet and returns to the list moves nothing the person can see, a letter closes under its mask (button and long text fold away, list stays put) and the first letter fades in over the empty notice, leaving scrolled Letters for Transition is measured, settling a Stats span opens the naming offer without the readings below it jumping, a goal sheet opening takes no focus ring a tap would not draw, and the Polish steps switch slides the list from rest on the ease-out rather than teleporting it - `--gate` exits non-zero on any style yank; render findings don't gate (tickets 149/231/152's scrim-blur-fade-in false positive)",
+    "holds": "an ordinary sheet's rise and scrim fade actually play rather than teleporting open/shut in one frame, a save that closes its sheet and returns to the list moves nothing the person can see, a letter closes under its mask (button and long text fold away, list stays put) and the first letter fades in over the empty notice, leaving scrolled Letters for Transition is measured, settling a Stats span opens the naming offer without the readings below it jumping, a goal sheet opening takes no focus ring a tap would not draw, and the Polish steps switch slides the list from rest on the ease-out rather than teleporting it, and Log a dose and Next dose on Care arrive at the dose log without the sheet opening under the leaving screen - `--gate` exits non-zero on any style yank; render findings don't gate (tickets 149/231/152's scrim-blur-fade-in false positive)",
     "args": [
       "--scenes",
-      "doses-sheet,surgery-sheet,regimen-add,settings-about,settings-about-close,letters-compose,eras-add,hair-removal-save,letters-reading-close,letters-save,letters-return,doubt-evidence-see-all,care-stock-add,sheet-quick-add,span-offer-appear,roadmap-open-goal,roadmap-polish-steps-switch",
+      "doses-sheet,care-log-a-dose,care-next-dose,surgery-sheet,regimen-add,settings-about,settings-about-close,letters-compose,eras-add,hair-removal-save,letters-reading-close,letters-save,letters-return,doubt-evidence-see-all,care-stock-add,sheet-quick-add,span-offer-appear,roadmap-open-goal,roadmap-polish-steps-switch",
       "--passes",
       "1",
       "--gate",
@@ -534,6 +534,18 @@
     ],
     "diagnostics": [
       ".claude/care-cold-load/*"
+    ]
+  },
+  {
+    "name": "care-dose-arrival-yank",
+    "tier": "built",
+    "holds": "Log a dose and Next dose on Care, at 390x844 and 1280x900: the dose log's editor sheet attaches only after the arrival transition has ended, so no frame draws the log's list over the sheet's body map and fields",
+    "args": [
+      "--viewport",
+      "390x844,1280x900"
+    ],
+    "diagnostics": [
+      ".claude/care-dose-arrival/*"
     ]
   },
   {

@@ -284,6 +284,15 @@ describe('shared sweep action contract', () => {
     expect(action).toMatchObject({ requested: '#open', dispatched: true, beforeRoute: '/settings' });
     expect(() => verifySceneAction({ after: { route: '/settings/tags' } }, action, environment([hit]))).toThrow('postcondition');
   });
+  it('rejects an arrival whose route matches but whose selector is missing', () => {
+    const env = environment();
+    env.location.pathname = '/care/doses';
+    env.document.querySelector = () => null;
+    const action = { dispatched: true, beforeRoute: '/care', requested: '#open' };
+    expect(() => verifySceneAction({ after: { route: '/care/doses', selector: '[data-sheet]' } }, action, env)).toThrow('postcondition present: [data-sheet]');
+    env.document.querySelector = () => control();
+    expect(verifySceneAction({ after: { route: '/care/doses', selector: '[data-sheet]' } }, action, env)).toMatchObject({ verified: true });
+  });
   it('rejects navigation that never leaves its original destination', () => {
     const action = { dispatched: true, beforeRoute: '/settings', requested: '#open' };
     expect(() => verifySceneAction({ after: { route: '/settings' } }, action, environment())).toThrow('unchanged');

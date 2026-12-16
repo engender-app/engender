@@ -293,6 +293,8 @@ const SCENES = [
   { name: 'regimen-add', at: '/care/regimen', act: '[data-add]', after: {"selector": "[data-sheet]"}, is: 'opening regimen template picker sheet' },
   { name: 'doses-sheet', at: '/care/doses', act: '[data-add]', after: {"selector": "[data-sheet]"}, is: 'the dose editor sheet opening' },
   { name: 'surgery-sheet', at: '/health/surgery', act: '[data-add]', after: {"selector": "[data-sheet]"}, is: 'the procedure sheet opening' },
+  { name: 'care-log-a-dose', at: '/care', act: '[data-care-log]', when: 'persona', nav: true, after: { route: '/care/doses', selector: '[data-sheet]' }, is: 'Log a dose on Care arriving at the dose log with its editor sheet open' },
+  { name: 'care-next-dose', at: '/care', act: '[data-care-next-dose]', when: 'persona', nav: true, after: { route: '/care/doses', selector: '[data-sheet]' }, is: 'Next dose on Care arriving at the dose log with its editor sheet open' },
   { name: 'regimen-edit', at: '/care/regimen', act: '[data-episode]', when: 'persona', after: {"selector": "[data-sheet]"}, is: 'opening regimen episode editor' },
   /* The stock editor stopped being its own screen, so opening it is no longer one
      `at`/`act` step from a cold load - it is a sheet off Care's regimen block, which the
@@ -573,6 +575,7 @@ export function verifySceneAction(scene, action, env = globalThis) {
     const expected = after.route === 'chosen-href' ? action.chosen?.href?.split(/[?#]/)[0] : after.route;
     if (route !== expected) throw new Error(`postcondition route: expected ${expected}, got ${route}`);
     if (route === action.beforeRoute && env.location.search === (action.beforeSearch ?? '')) throw new Error(`postcondition route unchanged: ${route}`);
+    if (after.selector && !env.document.querySelector(after.selector)) throw new Error(`postcondition present: ${after.selector}`);
   } else {
     const subject = env.document.querySelectorAll(after.selector)[0];
     if (after.absent ? !!subject : !subject) throw new Error(`postcondition ${after.absent ? 'absent' : 'present'}: ${after.selector}`);
