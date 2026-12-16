@@ -81,9 +81,8 @@ describe('findYanks', () => {
 
   it('ignores a jump made at zero opacity, counts it, and reports the same jump once it paints', () => {
     /* A group fading in behind a delay moves with the layout around it while nothing of it
-       is painted. Where the group is clipped by less on the jump than around it, the
-       neighbouring steps are dropped (`c` falling), so the jump had nothing to be read
-       against and read as a teleport. */
+       is painted. The sweep that flagged it had `c` falling on the steps either side, which
+       dropped them, so the jump had nothing to be read against. */
     const run = (over) => [
       ...Array.from({ length: 4 }, (_, i) => frame(mark({ y: 300, c: 0.5, ...over }), i * 16)),
       frame(mark({ y: 331, c: 0.6, ...over }), 64),
