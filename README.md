@@ -78,6 +78,33 @@ Chrome and Edge, you can also schedule encrypted backups to a folder. CSV
 files, journal books and clinician summaries are not encrypted: anyone you
 share them with can read them.
 
+## Translate engender
+
+Translation happens on
+[Hosted Weblate](https://hosted.weblate.org/projects/engender/), in your
+browser, with nothing to install. Where an English string could be read two
+ways, a note says which one is meant, and the glossary next to each string
+gives the word the app uses for each term. Read [Translating](TRANSLATING.md)
+before you start: the people reading these strings are often in a vulnerable
+place, and the guide says how to word things for them.
+
+```mermaid
+flowchart TD
+  en["English strings<br>change on main"] --> wl["Weblate<br>you translate in the browser"]
+  wl --> checks["Weblate checks<br>placeholders, plurals, numbers"]
+  checks --> pr["Pull request<br>one commit per translator"]
+  pr --> ci["CI checks<br>catalogues, banned terms"]
+  ci --> merged["Maintainer merges"]
+  merged --> listed{"Language listed<br>in the app?"}
+  listed -- yes --> release["Next release<br>Android and web"]
+  listed -- "not yet" --> read["Waits for a native<br>speaker to read it"]
+  read --> listed
+```
+
+Weblate keeps strings you mark as needing work out of the pull request. A new
+language shows up in the app once a native speaker other than its translator
+has read the whole file.
+
 ## Run from source
 
 You need Node.js 24 (the exact version is in `.nvmrc`), npm, and podman or
