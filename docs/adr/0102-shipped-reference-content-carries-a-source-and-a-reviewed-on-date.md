@@ -30,8 +30,8 @@ Registered in `REVIEWED_CONTENT` in `src/lib/reviewedContent.ts`:
 | Area | What | Kind | Date and source live in |
 | --- | --- | --- | --- |
 | Resources | every number, address and opening time | helpline | `RESOURCES_REVIEWED_ON` in `src/lib/resources/directory.ts`; each entry's own site |
-| Roadmap | each legal pack's court steps | legal | each pack's `reviewedOn` in `src/lib/data/roadmap.ts`; sources beside the wording in `src/lib/data/vocabulary/roadmapLabels.ts` |
-| Roadmap | institutions to update after the ruling | legal | `INSTITUTIONS_REVIEWED_ON` in `src/lib/data/roadmap.ts` |
+| Roadmap | each legal pack's court steps | legal | `reviewedOn` in the pack's `src/lib/data/packs/<country>/pack.json`; `sources` in its text files beside it |
+| Roadmap | institutions to update after the ruling | legal | `institutionsReviewedOn` in the same `pack.json` |
 | Voice | figures on the metric reference screen | literature | `VOICE_METRICS_REVIEWED_ON` in `src/lib/data/voice/metrics.ts` |
 | Wear | the binder cue hours and each safety fact | literature | `WEAR_SAFETY_REVIEWED_ON` in `src/lib/data/journal/wearSessions.ts`; each fact's `source` in `src/lib/data/vocabulary/wearLabels.ts` |
 | Onset bands | each effect's window | literature | `LITERATURE_SOURCES` and each window's `reviewedOn` in `src/lib/data/personalEffectWindow.ts` (ADR-0096) |

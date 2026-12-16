@@ -9,7 +9,8 @@ A built-in goal is a step in a list, not a record. How much of a record a
 goal becomes is settled here.
 
 **A built-in goal has no row and never gains a note.** It is a key in
-`src/lib/data/roadmap.ts`. Its only journal traces are a `roadmap_check`
+its pack's `pack.json` under `src/lib/data/packs/`, or in
+`src/lib/data/roadmap.ts` for the social steps. Its only journal traces are a `roadmap_check`
 row while it holds a status and a hidden flag, deleted when neither
 remains.
 
