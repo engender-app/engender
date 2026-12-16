@@ -1291,6 +1291,21 @@ export function samplerExpression(act, ms, names) {
               return !!top && (cover.sheet.contains(top) || !!top.closest('[data-sheet-drag]')?.contains(cover.sheet));
             }));
           };
+          /* The app's floating nav paints an opaque surface over the screen's
+             bottom edge. A mark that rests wholly beneath it is never seen, so
+             its arrival is not one (`nv`, read in findYanks). */
+          const navEl = document.querySelector('[data-app-nav]');
+          const navBox = navEl && /^rgb\(|^#/.test(getComputedStyle(navEl).backgroundColor) &&
+            opacityUp(navEl, document.documentElement) >= coverOpacity
+            ? navEl.getBoundingClientRect() : null;
+          const underNav = (el, box) => {
+            if (!navBox || navEl.contains(el)) return false;
+            const w = Math.min(box.right, navBox.right) - Math.max(box.left, navBox.left);
+            const h = Math.min(box.bottom, navBox.bottom) - Math.max(box.top, navBox.top);
+            if (w <= 0 || h <= 0 || (w * h) / (box.width * box.height) < 0.6) return false;
+            const top = document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2);
+            return !!top && navEl.contains(top);
+          };
           const ancestorClips = new WeakMap();
           for (const el of live.querySelectorAll(act === 'inject' ? '[class^="yank-proof-"]' : '*')) {
             const cs = getComputedStyle(el);
@@ -1364,6 +1379,7 @@ export function samplerExpression(act, ms, names) {
               v: visibleArea > 0,
               leaving: !!el.closest('[data-leaving]'),
               ...(underSheet(el, box) ? { cv: true } : {}),
+              ...(underNav(el, box) ? { nv: true } : {}),
               /* Viewport movement caused by scroll is not mark motion. */
               sy: scrollY,
               bg: cs.backgroundColor,
@@ -1644,6 +1660,9 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
        are animating to their destination, not arriving there unannounced. */
     if (allowArrivals) {
       const resting = run[settles]?.row ?? present.at(-1)?.row;
+      /* Resting wholly beneath the opaque app nav: never on screen, so nothing
+         arrives. Counted so a later sweep can tell a fix from a silenced finding. */
+      const hiddenUnderNav = !!resting?.nv;
       for (let i = 1; i < run.length; i++) {
         const a = run[i - 1].row;
         const b = run[i].row;
@@ -1670,6 +1689,10 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
             const travel = postDeltas.reduce((sum, d) => sum + d.d, 0);
             const distFromRest = resting ? Math.hypot(b.x - resting.x, b.y - resting.y) : 0;
             const isTravelling = travel >= teleportPx || distFromRest >= teleportPx;
+            if (!isTravelling && hiddenUnderNav && b.nv) {
+              stats.coveredArrivals = (stats.coveredArrivals ?? 0) + 1;
+              break;
+            }
             if (!isTravelling) {
               yanks.push({
                 kind: 'arrival',

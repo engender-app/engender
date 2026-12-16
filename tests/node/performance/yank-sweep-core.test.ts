@@ -79,6 +79,22 @@ describe('findYanks', () => {
     expect(findYanks(run({}), 'rows')).toContainEqual(expect.objectContaining({ kind: 'teleport', mark: 'mark' }));
   });
 
+  it('skips an arrival of a mark resting beneath the app nav, counts it once, and counts a static one not at all', () => {
+    const arriving = (over) => [
+      frame(mark({ o: 0, c: 0, v: false, y: 810, ...over }), 0),
+      frame(mark({ o: 0, c: 0, v: false, y: 810, ...over }), 16),
+      frame(mark({ o: 1, c: 1, v: true, y: 810, ...over }), 32),
+      ...still(4, { y: 810, ...over })
+    ];
+    const stats = {};
+    expect(findYanks(arriving({ nv: true }), 'rows', undefined, undefined, undefined, stats).filter((y) => y.kind === 'arrival')).toEqual([]);
+    expect(stats.coveredArrivals).toBe(1);
+    expect(findYanks(arriving({}), 'rows')).toContainEqual(expect.objectContaining({ kind: 'arrival', mark: 'mark' }));
+    const quiet = {};
+    findYanks(still(6, { y: 810, nv: true }), 'rows', undefined, undefined, undefined, quiet);
+    expect(quiet.coveredArrivals ?? 0).toBe(0);
+  });
+
   it('ignores motion that stays outside the viewport', () => {
     const frames = [
       frame(mark({ y: 4800, v: false }), 0),
