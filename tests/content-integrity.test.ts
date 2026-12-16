@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RESOURCES } from '../src/lib/resources/directory.ts';
+import { BUNDLED_PACKS } from '../src/lib/data/packs.ts';
 
 const root = resolve(__dirname, '..');
 
@@ -42,8 +43,13 @@ describe('red-team K1: crisis and support resources are pinned', () => {
 /** Message key -> the exact matches it may carry. Vetted 2026-12-08: every
     match in en.json and pl.json today. */
 const MESSAGE_ALLOWLIST: Record<string, string[]> = {
-  roadmap_sources_pl: ['tranzycja.pl', 'gov.pl'],
   clinician_summary_dob_placeholder: ['1995-04-12']
+};
+
+/** Pack -> string key -> the exact matches it may carry, in every language file of the pack.
+    Vetted 2026-12-16, when the Polish pack's sources moved here from the catalogues. */
+const PACK_ALLOWLIST: Record<string, Record<string, string[]>> = {
+  pl: { sources: ['tranzycja.pl', 'gov.pl'] }
 };
 
 /** Matches only one catalogue carries. Vetted 2026-12-13: the Polish label
@@ -78,5 +84,22 @@ describe('red-team K3: message catalogues carry no stray URL, address or phone n
       const allowlist = { ...MESSAGE_ALLOWLIST, ...LOCALE_ALLOWLIST[locale] };
       expect(found).toEqual(Object.fromEntries(Object.entries(allowlist).map(([k, v]) => [k, [...v].sort()])));
     });
+  }
+});
+
+describe('red-team K3: country packs carry no stray URL, address or phone number', () => {
+  for (const { pack, texts } of BUNDLED_PACKS) {
+    for (const [language, text] of Object.entries(texts)) {
+      it(`${pack.key}/${language}.json matches only the vetted allowlist`, () => {
+        const found: Record<string, string[]> = {};
+        for (const [key, value] of Object.entries(text)) {
+          const hits = LINKISH.flatMap((re) => value.match(re) ?? []);
+          const unique = [...new Set(hits)].filter((h, _, all) => !all.some((o) => o !== h && o.includes(h)));
+          if (unique.length) found[key] = unique.sort();
+        }
+        const allowlist = PACK_ALLOWLIST[pack.key] ?? {};
+        expect(found).toEqual(Object.fromEntries(Object.entries(allowlist).map(([k, v]) => [k, [...v].sort()])));
+      });
+    }
   }
 });

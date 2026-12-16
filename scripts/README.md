@@ -23,6 +23,7 @@ fails when one is missing here.
 - `npm test`: the unit tests. Also stops first when generated files are missing.
 - `npm run check:ai-directories`: no AI tool directories in the tree.
 - `npm run check:copy`: the user-facing copy rules.
+- `npm run check:packs`: no country pack holds a slur or outdated clinical word.
 - `npm run check:comments`: the comment rules.
 - `npm run check:licences`: dependency licences and notices.
 - `npm run check:screens-classes`: the screen class rules.

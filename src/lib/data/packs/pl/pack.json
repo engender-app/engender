@@ -1,0 +1,89 @@
+{
+  "key": "pl",
+  "source": "pl",
+  "origin": "maintainer",
+  "reviewedOn": "2026-08-19",
+  "reviewers": 0,
+  "steps": [
+    {
+      "key": "pl-legal-birth-certificate"
+    },
+    {
+      "key": "pl-legal-which-court",
+      "note": true
+    },
+    {
+      "key": "pl-legal-court-fee",
+      "note": true
+    },
+    {
+      "key": "pl-legal-opinions",
+      "note": true
+    },
+    {
+      "key": "pl-legal-application",
+      "note": true,
+      "secondNote": true
+    },
+    {
+      "key": "pl-legal-file-it",
+      "note": true
+    },
+    {
+      "key": "pl-legal-formal-defects",
+      "note": true
+    },
+    {
+      "key": "pl-legal-remote-hearing",
+      "note": true
+    },
+    {
+      "key": "pl-legal-closed-hearing",
+      "note": true
+    },
+    {
+      "key": "pl-legal-fee-waiver",
+      "note": true
+    },
+    {
+      "key": "pl-legal-expert",
+      "note": true
+    },
+    {
+      "key": "pl-legal-written-reasons",
+      "note": true
+    },
+    {
+      "key": "pl-legal-appeal",
+      "note": true
+    },
+    {
+      "key": "pl-legal-final-copy",
+      "note": true
+    },
+    {
+      "key": "pl-legal-new-birth-copy",
+      "note": true
+    },
+    {
+      "key": "pl-legal-name-usc",
+      "note": true
+    },
+    {
+      "key": "pl-legal-document-set",
+      "note": true
+    }
+  ],
+  "institutions": [
+    "pl-legal-pesel",
+    "pl-legal-id-card",
+    "pl-legal-passport",
+    "pl-legal-driving-licence",
+    "pl-legal-bank",
+    "pl-legal-zus-ceidg",
+    "pl-legal-employer",
+    "pl-legal-diplomas"
+  ],
+  "institutionsReviewedOn": "2026-10-30",
+  "renamed": {}
+}

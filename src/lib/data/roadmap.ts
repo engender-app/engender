@@ -1,79 +1,63 @@
-/* The roadmap ships two independent packs: Polish legal and paperwork steps, and social and
-   presentation steps. Each has its own visibility switch. Packs are synchronous bundled
-   content with no network dependency or seeded rows. journal/roadmap.ts stores personal
-   status and visibility.
+/* The roadmap ships two independent groups of built-in steps: a country pack of legal and
+   paperwork steps (Poland, today), and social and presentation steps. Each has its own
+   visibility switch. A country pack is data in packs/<country>/, read by packs.ts; the
+   social steps are app text. Both are bundled, with no network dependency or seeded rows.
+   journal/roadmap.ts stores personal status and visibility.
 
-   This file holds stable keys; vocabulary/roadmapLabels.ts supplies localized wording
+   This file holds stable keys; vocabulary/roadmapLabels.ts supplies the wording
    (ADR-0002). Goals can be checked independently, and their order follows the usual
    procedure for display. */
 
+import { BUNDLED_PACKS, bundledPackOf } from './packs';
 import type { InstitutionChange, RoadmapGoalStatus } from './types';
 
-interface RoadmapGoal<K extends string = string> {
-  readonly key: K;
+interface RoadmapGoal {
+  readonly key: string;
 }
 
 /* RoadmapPack stays exported only for its own test. */
-export interface RoadmapPack<K extends string = string> {
+export interface RoadmapPack {
   /** Prefixes every goal key in the pack, and is what a stored tick names
       the pack by. */
   readonly key: string;
   /** The day this pack's legal and procedural content was last checked
-      against its sources, as an ISO day. Recorded here rather than in a
-      comment because it is shown on screen: Polish gender-recognition
-      procedure changes with legislation, so a reader needs to know how old
-      what they are reading is. */
+      against its sources, as an ISO day. Shown on screen: Polish
+      gender-recognition procedure changes with legislation, so a reader
+      needs to know how old what they are reading is. */
   readonly reviewedOn: string;
-  readonly goals: readonly RoadmapGoal<K>[];
+  readonly goals: readonly RoadmapGoal[];
+  /** Old goal key to the key that replaced it, so a stored tick follows a
+      step whose meaning changed. */
+  readonly renamed: Readonly<Record<string, string>>;
 }
 
-/* Polish pack. Sources and the reasoning behind the wording are in
-   vocabulary/roadmapLabels.ts, next to the text itself. The court procedure
-   Poland runs is one procedure, the same steps and documents whichever
-   direction the applicant is transitioning. */
-const POLISH_GOALS = [
-  { key: 'pl-legal-birth-certificate' },
-  { key: 'pl-legal-which-court' },
-  { key: 'pl-legal-court-fee' },
-  { key: 'pl-legal-opinions' },
-  { key: 'pl-legal-application' },
-  { key: 'pl-legal-file-it' },
-  { key: 'pl-legal-formal-defects' },
-  { key: 'pl-legal-remote-hearing' },
-  { key: 'pl-legal-closed-hearing' },
-  { key: 'pl-legal-fee-waiver' },
-  { key: 'pl-legal-expert' },
-  { key: 'pl-legal-written-reasons' },
-  { key: 'pl-legal-appeal' },
-  { key: 'pl-legal-final-copy' },
-  { key: 'pl-legal-new-birth-copy' },
-  { key: 'pl-legal-name-usc' },
-  { key: 'pl-legal-document-set' }
-] as const satisfies readonly RoadmapGoal[];
-
-export const POLISH_PACK = {
-  key: 'pl',
-  reviewedOn: '2026-08-19',
-  goals: POLISH_GOALS
-} as const satisfies RoadmapPack;
-
-/** Every pack this build bundles. One for now, by the grilling session's scope decision
-    (Q14): the structure holds a second country's content without a schema change, but
-    populating one is separate content work. */
+/** Every pack this build bundles, in packs/. One for now: a second country is content work
+    in a new folder, with no schema change. */
 /* Exported for its own test and for the reviewed-on guard in
    reviewedContent.ts, which reads each pack's reviewedOn. */
-export const ROADMAP_PACKS = [POLISH_PACK] as const satisfies readonly RoadmapPack[];
+export const ROADMAP_PACKS: readonly RoadmapPack[] = BUNDLED_PACKS.map(({ pack }) => ({
+  key: pack.key,
+  reviewedOn: pack.reviewedOn,
+  goals: pack.steps.map((step) => ({ key: step.key })),
+  renamed: pack.renamed
+}));
 
-/** Every goal key any bundled pack holds - what roadmapLabels.ts has to
-    cover, so a goal added without wording is a typecheck failure rather
-    than a raw key on screen. Read off ROADMAP_PACKS rather than written
-    out, so adding a second country's pack widens what the wording layer
-    must cover on its own: the pack list is the single place a new pack is
-    declared, which is what makes it content work and not a schema
-    change. */
-export type RoadmapGoalKey = (typeof ROADMAP_PACKS)[number]['goals'][number]['key'] | SocialGoalKey;
+/* The court procedure Poland runs is one procedure, the same steps and documents whichever
+   direction the applicant is transitioning. Sources are in the pack's own text. */
+export const POLISH_PACK: RoadmapPack = ROADMAP_PACKS.find((pack) => pack.key === 'pl')!;
 
-export type RoadmapPackKey = (typeof ROADMAP_PACKS)[number]['key'];
+const POLISH_DATA = BUNDLED_PACKS.find(({ pack }) => pack.key === POLISH_PACK.key)!.pack;
+
+/** The key a step has now: its pack's replacement for a key it renamed, or the key itself. */
+export const currentGoalKey = (goalKey: string): string => bundledPackOf(goalKey)?.pack.renamed[goalKey] ?? goalKey;
+
+/** The keys a step had before its pack renamed it, from the pack's `renamed` map. A write
+    to the step moves a tick stored under one of them onto the current key
+    (journal/roadmap.ts). */
+export const formerKeysOf = (renamed: Readonly<Record<string, string>>, goalKey: string): string[] =>
+  Object.entries(renamed)
+    .filter(([, to]) => to === goalKey)
+    .map(([from]) => from);
 
 /* The social and presentation group: eight plain steps, none of them a legal or medical
    claim, so the pack has no review date and sits outside ROADMAP_PACKS, which the
@@ -97,20 +81,22 @@ export type SocialGoalKey = (typeof SOCIAL_GOALS)[number]['key'];
 export const SOCIAL_PACK = { key: 'social', goals: SOCIAL_GOALS } as const;
 
 /** Every built-in step on the roadmap, legal then social. */
-export const BUILT_IN_GOALS: readonly RoadmapGoal<RoadmapGoalKey>[] = [...POLISH_PACK.goals, ...SOCIAL_PACK.goals];
+export const BUILT_IN_GOALS: readonly RoadmapGoal[] = [...POLISH_PACK.goals, ...SOCIAL_PACK.goals];
 
 const BUILT_IN_GOAL_KEYS: ReadonlySet<string> = new Set(BUILT_IN_GOALS.map((goal) => goal.key));
 
-export const isBuiltInGoal = (key: string): key is RoadmapGoalKey => BUILT_IN_GOAL_KEYS.has(key);
+export const isBuiltInGoal = (key: string): boolean => BUILT_IN_GOAL_KEYS.has(key);
 
 const SOCIAL_GOAL_KEYS: ReadonlySet<string> = new Set(SOCIAL_GOALS.map((goal) => goal.key));
 
+export const isSocialGoal = (key: string): key is SocialGoalKey => SOCIAL_GOAL_KEYS.has(key);
+
 /** The pack a built-in step's tick is stored under (`roadmap_check.pack_key`). */
-export const packKeyOf = (goalKey: RoadmapGoalKey): string => (SOCIAL_GOAL_KEYS.has(goalKey) ? SOCIAL_PACK.key : POLISH_PACK.key);
+export const packKeyOf = (goalKey: string): string => (SOCIAL_GOAL_KEYS.has(goalKey) ? SOCIAL_PACK.key : POLISH_PACK.key);
 
 /** The social steps in view: none while the group's switch is off, and
     never one the person hid. Ticks stay stored either way. */
-export function socialGoalsInView(shown: boolean, hiddenGoals: readonly string[]): readonly RoadmapGoal<SocialGoalKey>[] {
+export function socialGoalsInView(shown: boolean, hiddenGoals: readonly string[]): readonly RoadmapGoal[] {
   if (!shown) return [];
   const hidden = new Set(hiddenGoals);
   return SOCIAL_GOALS.filter((goal) => !hidden.has(goal.key));
@@ -150,11 +136,11 @@ interface OwnGoal {
 
 /** The roadmap as the screen draws it: the Polish legal group, and every
     category the person made with the goals they put in it. */
-export interface RoadmapList<K extends string, C, Cat> {
+export interface RoadmapList<C, Cat> {
   /** The pack's goals still in view. Empty while the switch is off; the
       stored ticks are untouched, so switching back brings back exactly
       what was ticked. */
-  readonly goals: readonly RoadmapGoal<K>[];
+  readonly goals: readonly RoadmapGoal[];
   /** Goals the person added to the legal group, shown and hidden with it. */
   readonly legalGoals: readonly C[];
   /** Every category, an empty one included, in the order they were made,
@@ -162,13 +148,13 @@ export interface RoadmapList<K extends string, C, Cat> {
   readonly categories: readonly { readonly category: Cat; readonly goals: readonly C[] }[];
 }
 
-export function roadmapList<K extends string, C extends OwnGoal, Cat extends { readonly id: string }>(
-  pack: RoadmapPack<K>,
+export function roadmapList<C extends OwnGoal, Cat extends { readonly id: string }>(
+  pack: RoadmapPack,
   shown: boolean,
   customGoals: readonly C[],
   hiddenGoals: readonly string[],
   categories: readonly Cat[]
-): RoadmapList<K, C, Cat> {
+): RoadmapList<C, Cat> {
   const hidden = new Set(hiddenGoals);
   return {
     goals: shown ? pack.goals.filter((goal) => !hidden.has(goal.key)) : [],
@@ -184,9 +170,9 @@ export function roadmapList<K extends string, C extends OwnGoal, Cat extends { r
     fraction of the whole pack. `not-my-path` counts
     as resolved the same way `checked` does: a step somebody has ruled out
     is not one they are still on. */
-export function roadmapStepsLeft<K extends string, C extends OwnGoal, Cat>(
-  list: RoadmapList<K, C, Cat>,
-  statusOf: (key: K) => RoadmapGoalStatus
+export function roadmapStepsLeft<C extends OwnGoal, Cat>(
+  list: RoadmapList<C, Cat>,
+  statusOf: (key: string) => RoadmapGoalStatus
 ): number {
   return list.goals.filter((goal) => statusOf(goal.key) === 'unchecked').length + ownStepsLeft(list.legalGoals);
 }
@@ -210,26 +196,15 @@ export function ownStepsLeft(goals: readonly { readonly status: RoadmapGoalStatu
    against "the driving licence" before is filed against the driving
    licence still, with no migration of the link. `pl-legal-zus-ceidg` is
    NFZ and ZUS now; the key is only a name. Bank and employer are new.
-   Wording is in vocabulary/roadmapLabels.ts, like the steps'. */
-export const POLISH_INSTITUTIONS = [
-  { key: 'pl-legal-pesel' },
-  { key: 'pl-legal-id-card' },
-  { key: 'pl-legal-passport' },
-  { key: 'pl-legal-driving-licence' },
-  { key: 'pl-legal-bank' },
-  { key: 'pl-legal-zus-ceidg' },
-  { key: 'pl-legal-employer' },
-  { key: 'pl-legal-diplomas' }
-] as const satisfies readonly RoadmapGoal[];
+   The list and its wording are in the pack. */
+export const POLISH_INSTITUTIONS: readonly RoadmapGoal[] = POLISH_DATA.institutions.map((key) => ({ key }));
 
 /** The day the institution notes were last checked against their sources,
     as an ISO day. Its own date rather than the pack's: the court steps were
     checked on POLISH_PACK.reviewedOn and the institutions later, and the
     reviewed-on guard warns on each by its own
     age. */
-export const INSTITUTIONS_REVIEWED_ON = '2026-10-30';
-
-export type RoadmapInstitutionKey = (typeof POLISH_INSTITUTIONS)[number]['key'];
+export const INSTITUTIONS_REVIEWED_ON = POLISH_DATA.institutionsReviewedOn;
 
 /** The step that said "bank, insurers, clinic, phone operator" in one line,
     which the institution list replaces with one row per institution. */
@@ -237,7 +212,7 @@ const RETIRED_INSTITUTIONS_STEP = 'pl-legal-institutions';
 
 const INSTITUTION_KEYS: ReadonlySet<string> = new Set(POLISH_INSTITUTIONS.map((one) => one.key));
 
-export const isBuiltInInstitution = (key: string): key is RoadmapInstitutionKey => INSTITUTION_KEYS.has(key);
+export const isBuiltInInstitution = (key: string): boolean => INSTITUTION_KEYS.has(key);
 
 interface StoredTick {
   readonly packKey: string;
@@ -282,7 +257,7 @@ export function institutionList<Own>(
   shown: boolean,
   own: readonly Own[],
   hiddenGoals: readonly string[]
-): { builtIns: readonly RoadmapGoal<RoadmapInstitutionKey>[]; own: readonly Own[] } {
+): { builtIns: readonly RoadmapGoal[]; own: readonly Own[] } {
   if (!shown) return { builtIns: [], own: [] };
   const hidden = new Set(hiddenGoals);
   return { builtIns: POLISH_INSTITUTIONS.filter((one) => !hidden.has(one.key)), own };

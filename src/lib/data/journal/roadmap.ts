@@ -14,15 +14,21 @@ import { assertChanged, mintUuid, now } from './support';
 
 export interface RoadmapArea {
   /** Every bundled goal in one pack that has a status recorded at all, by
-      goal key. A key absent from the result is unchecked. */
-  getGoalStatuses(packKey: string): Promise<Record<string, RoadmapGoalStatus>>;
-  /** Clearing a status preserves a hidden goal's visibility record. */
-  setGoalStatus(packKey: string, goalKey: string, status: RoadmapGoalStatus): Promise<void>;
+      goal key. A key absent from the result is unchecked. `renamed` maps an
+      old goal key to the one that replaced it: a row under the old key reads
+      as the new one, unless the new key has a row of its own. */
+  getGoalStatuses(packKey: string, renamed?: Readonly<Record<string, string>>): Promise<Record<string, RoadmapGoalStatus>>;
+  /** Clearing a status preserves a hidden goal's visibility record.
+      `formerKeys` are the goal's old keys: a row stored under one moves to
+      `goalKey` first, so the write replaces what the read showed. */
+  setGoalStatus(packKey: string, goalKey: string, status: RoadmapGoalStatus, formerKeys?: readonly string[]): Promise<void>;
 
-  /** Hidden built-in goal keys in one pack, sorted for stable reads. */
-  getHiddenGoals(packKey: string): Promise<string[]>;
-  /** Visibility only: never changes status, milestones or documents. */
-  setGoalHidden(packKey: string, goalKey: string, hidden: boolean): Promise<void>;
+  /** Hidden built-in goal keys in one pack, sorted for stable reads, with
+      `renamed` read as getGoalStatuses reads it. */
+  getHiddenGoals(packKey: string, renamed?: Readonly<Record<string, string>>): Promise<string[]>;
+  /** Visibility only: never changes status, milestones or documents.
+      `formerKeys` as for setGoalStatus. */
+  setGoalHidden(packKey: string, goalKey: string, hidden: boolean, formerKeys?: readonly string[]): Promise<void>;
 
   /** Every custom goal in every group, in the order they were added -
       the order a screen appends them in to their group. */
@@ -85,58 +91,83 @@ const nameOf = (name: string): string => {
   return trimmed;
 };
 
+/** Rows with each renamed key read as its new key. A row stored under the new key wins over
+    one carried from an old key, since it was written after the rename. */
+function underCurrentKeys<T extends { goal_key: string }>(rows: readonly T[], renamed: Readonly<Record<string, string>>): T[] {
+  const own = new Set(rows.map((row) => row.goal_key));
+  return rows.flatMap((row) => {
+    const current = renamed[row.goal_key];
+    if (current === undefined) return [row];
+    return own.has(current) ? [] : [{ ...row, goal_key: current }];
+  });
+}
+
+/** Moves a row stored under one of the goal's old keys to the goal's key, or drops it when
+    the goal already has a row of its own. */
+async function foldFormerKeys(driver: SqliteDriver, packKey: string, goalKey: string, formerKeys: readonly string[]): Promise<void> {
+  for (const former of formerKeys) {
+    const current = await driver.query('SELECT 1 FROM roadmap_check WHERE pack_key = ? AND goal_key = ?', [packKey, goalKey]);
+    if (current.length > 0) await driver.run('DELETE FROM roadmap_check WHERE pack_key = ? AND goal_key = ?', [packKey, former]);
+    else await driver.run('UPDATE roadmap_check SET goal_key = ? WHERE pack_key = ? AND goal_key = ?', [goalKey, packKey, former]);
+  }
+}
+
 export function makeRoadmapArea(driver: SqliteDriver): RoadmapArea {
   return {
-    async getGoalStatuses(packKey) {
+    async getGoalStatuses(packKey, renamed = {}) {
       const rows = await driver.query<{ goal_key: string; status: RoadmapGoalStatus }>(
         "SELECT goal_key, status FROM roadmap_check WHERE pack_key = ? AND status != 'unchecked'",
         [packKey]
       );
-      return Object.fromEntries(rows.map((row) => [row.goal_key, row.status]));
+      return Object.fromEntries(underCurrentKeys(rows, renamed).map((row) => [row.goal_key, row.status]));
     },
 
-    async setGoalStatus(packKey, goalKey, status) {
-      if (status === 'unchecked') {
-        await driver.transaction(async (driver) => {
+    async setGoalStatus(packKey, goalKey, status, formerKeys = []) {
+      await driver.transaction(async (driver) => {
+        await foldFormerKeys(driver, packKey, goalKey, formerKeys);
+        if (status === 'unchecked') {
           await driver.run(
             "UPDATE roadmap_check SET status = 'unchecked', updated_at = ? WHERE pack_key = ? AND goal_key = ? AND hidden = 1",
             [now(), packKey, goalKey]
           );
           await driver.run('DELETE FROM roadmap_check WHERE pack_key = ? AND goal_key = ? AND hidden = 0', [packKey, goalKey]);
-        });
-        return;
-      }
-      await driver.run(
-        `INSERT INTO roadmap_check (pack_key, goal_key, status, updated_at) VALUES (?, ?, ?, ?)
-           ON CONFLICT (pack_key, goal_key) DO UPDATE SET status = excluded.status, updated_at = excluded.updated_at`,
-        [packKey, goalKey, status, now()]
-      );
+          return;
+        }
+        await driver.run(
+          `INSERT INTO roadmap_check (pack_key, goal_key, status, updated_at) VALUES (?, ?, ?, ?)
+             ON CONFLICT (pack_key, goal_key) DO UPDATE SET status = excluded.status, updated_at = excluded.updated_at`,
+          [packKey, goalKey, status, now()]
+        );
+      });
     },
 
-    async getHiddenGoals(packKey) {
+    async getHiddenGoals(packKey, renamed = {}) {
       const rows = await driver.query<{ goal_key: string }>(
         'SELECT goal_key FROM roadmap_check WHERE pack_key = ? AND hidden = 1 ORDER BY goal_key',
         [packKey]
       );
-      return rows.map((row) => row.goal_key);
+      return underCurrentKeys(rows, renamed)
+        .map((row) => row.goal_key)
+        .sort();
     },
 
-    async setGoalHidden(packKey, goalKey, hidden) {
-      if (!hidden) {
-        await driver.transaction(async (driver) => {
+    async setGoalHidden(packKey, goalKey, hidden, formerKeys = []) {
+      await driver.transaction(async (driver) => {
+        await foldFormerKeys(driver, packKey, goalKey, formerKeys);
+        if (!hidden) {
           await driver.run(
             'UPDATE roadmap_check SET hidden = 0, updated_at = ? WHERE pack_key = ? AND goal_key = ?',
             [now(), packKey, goalKey]
           );
           await driver.run("DELETE FROM roadmap_check WHERE pack_key = ? AND goal_key = ? AND status = 'unchecked'", [packKey, goalKey]);
-        });
-        return;
-      }
-      await driver.run(
-        `INSERT INTO roadmap_check (pack_key, goal_key, status, hidden, updated_at) VALUES (?, ?, 'unchecked', 1, ?)
-           ON CONFLICT (pack_key, goal_key) DO UPDATE SET hidden = 1, updated_at = excluded.updated_at`,
-        [packKey, goalKey, now()]
-      );
+          return;
+        }
+        await driver.run(
+          `INSERT INTO roadmap_check (pack_key, goal_key, status, hidden, updated_at) VALUES (?, ?, 'unchecked', 1, ?)
+             ON CONFLICT (pack_key, goal_key) DO UPDATE SET hidden = 1, updated_at = excluded.updated_at`,
+          [packKey, goalKey, now()]
+        );
+      });
     },
 
     async getCustomGoals() {
