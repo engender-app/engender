@@ -1,0 +1,75 @@
+# A roadmap-pack issue becomes a pull request that adds or changes src/lib/data/packs/<cc>/.
+# scripts/pack-from-issue.mjs does the checking and writes the files; this file only moves
+# them into a branch. The pull request is opened with a GitHub App's token, because a pull
+# request opened with GITHUB_TOKEN does not start CI. The issue body is untrusted: it is read
+# from the event payload by the script and never put on a command line.
+name: Pack issue
+
+on:
+  issues:
+    types: [opened]
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: pack-issue-${{ github.event.issue.number }}
+
+jobs:
+  pack:
+    name: Issue to pull request
+    if: contains(github.event.issue.labels.*.name, 'roadmap-pack')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      # The default branch's own script and schema run, never anything from the issue.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: .nvmrc
+      - name: Check the pack and write its files
+        id: pack
+        env:
+          OUT_DIR: ${{ runner.temp }}/pack
+        run: node scripts/pack-from-issue.mjs
+      - name: Say what is wrong with the file
+        if: steps.pack.outputs.ok == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+          OUT_DIR: ${{ runner.temp }}/pack
+        run: gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$OUT_DIR/comment.md"
+      - name: Get the App's token
+        if: steps.pack.outputs.ok == 'true'
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.PACK_APP_ID }}
+          private-key: ${{ secrets.PACK_APP_PRIVATE_KEY }}
+      - name: Open the pull request
+        if: steps.pack.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          CC: ${{ steps.pack.outputs.cc }}
+          NUMBER: ${{ github.event.issue.number }}
+          BASE: ${{ github.event.repository.default_branch }}
+          OUT_DIR: ${{ runner.temp }}/pack
+        run: |
+          set -euo pipefail
+          branch="pack/${CC}-issue-${NUMBER}"
+          git config user.name "engender pack bot"
+          git config user.email "pack-bot@users.noreply.github.com"
+          git switch -c "$branch"
+          git add "src/lib/data/packs/${CC}"
+          git commit -m "$(cat "$OUT_DIR/pr-title.txt")"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
+          gh pr create --repo "$GITHUB_REPOSITORY" --head "$branch" --base "$BASE" \
+            --title "$(cat "$OUT_DIR/pr-title.txt")" --body-file "$OUT_DIR/pr-body.md"

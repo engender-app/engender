@@ -112,3 +112,13 @@ it('the issue script writes the pull request files for a good issue and a commen
   expect(bad.output).toBe('ok=false\n');
   expect(readFileSync(join(bad.out, 'comment.md'), 'utf8')).toMatch(/No pull request was opened/);
 });
+
+it('the issue form, the script and the workflow agree on the field label and the issue label', () => {
+  const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
+  const template = read('.github/ISSUE_TEMPLATE/roadmap-pack.yml');
+  const label = template.match(/id: pack\n\s+attributes:\n\s+label: (.+)/)?.[1];
+  expect(label).toBe('Pack file');
+  expect(extractIssuePack(`### ${label}\n\n{}\n`)).toEqual({ text: '{}' });
+  const issueLabel = template.match(/^labels: \[(.+)\]/m)?.[1];
+  expect(read('.github/workflows/pack-issue.yml')).toContain(`contains(github.event.issue.labels.*.name, '${issueLabel}')`);
+});

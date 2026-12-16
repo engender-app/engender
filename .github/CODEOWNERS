@@ -12,3 +12,13 @@
 /Gemfile                      @barankiewicz
 /Gemfile.lock                 @barankiewicz
 /android/gradle/verification-metadata.xml @barankiewicz
+
+# Country packs. Each pack folder is owned by Alicja and the native-speaker volunteers for that
+# country: when one offers, put their handle after hers on a line for the folder, for example
+#   /src/lib/data/packs/fr/    @barankiewicz @volunteer
+# A country without a line falls back to the first line below. A translation file is owned by
+# reviewers who read both that language and the pack's source language. CODEOWNERS takes the
+# last matching line, so the language lines come after the pack lines and win for their files:
+#   /src/lib/data/packs/*/uk.json    @barankiewicz @volunteer
+/src/lib/data/packs/          @barankiewicz
+/src/lib/data/packs/pl/en.json  @barankiewicz

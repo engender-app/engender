@@ -1,0 +1,16 @@
+name: Roadmap pack
+description: Send a new country pack, or an update to one, for the Roadmap. The packs page on engender.app fills this in.
+labels: [roadmap-pack]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write the pack on the packs page at engender.app and let it open this form. A bot checks the file and opens a pull request that adds or changes `src/lib/data/packs/<country>/`. If the file has a problem, the bot comments here and opens nothing. No GitHub account is needed to write a pack, only to send it this way. The email route is on the same page.
+  - type: textarea
+    id: pack
+    attributes:
+      label: Pack file
+      description: The contents of the pack file, as the packs page made it.
+      render: json
+    validations:
+      required: true
