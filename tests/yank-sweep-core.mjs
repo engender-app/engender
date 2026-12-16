@@ -1475,8 +1475,11 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
       const a = run[i - 1].row;
       const b = run[i].row;
       if (!a || !b) continue;
-      if (instrument === 'rows' && (a.v === false || b.v === false)) continue;
       const fading = a.c !== undefined && b.c < a.c;
+      /* A pair that ends out of view while fading (a row sliding off the
+         viewport edge) still shows the slide, so only the other hidden
+         pairs are dropped here. */
+      if (instrument === 'rows' && (a.v === false || (b.v === false && !fading))) continue;
       /* Crossfade placeholders can move when lifted out of flow, but
          their measured jump happens after paint is under 10% opacity. */
       if (a.leaving && b.leaving && Math.max(a.o, b.o) < 0.1) continue;
