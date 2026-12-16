@@ -155,6 +155,10 @@
     border-radius: calc(var(--r-block) + 3px);
     scale: 1;
     pointer-events: none;
+    /* Keeps the ring on its own layer after the arrival ends. Without it the
+       layer is dropped and the ring's edge is rasterized again a pixel off,
+       one frame after it looked finished. */
+    will-change: opacity, scale;
     animation: dose-day-ring-in var(--dur-med) var(--ease-out) backwards;
     animation-delay: calc(var(--i) * 14ms + var(--dur-med));
   }
