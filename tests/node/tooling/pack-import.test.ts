@@ -46,7 +46,7 @@ it('writes nothing and names the problem for a malformed submission', () => {
   const result = importPack(JSON.stringify(missing), { packsDir: dir, today: '2027-01-05' });
   expect(result).toEqual({ ok: false, problems: ['fr.json: no text for fr-legal-request.title'] });
   expect(existsSync(join(dir, 'fr'))).toBe(false);
-  expect(problemComment(result.problems)).toMatch(/fr-legal-request\.title/);
+  expect(problemComment('problems' in result ? result.problems : [])).toMatch(/fr-legal-request\.title/);
 });
 
 it('says so when the text is not JSON', () => {

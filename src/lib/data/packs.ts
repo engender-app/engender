@@ -10,15 +10,27 @@
    meaning changes gets a new key instead, which drops every translation of the old wording,
    and `renamed` carries a stored tick from the old key to the new one. */
 
-import plPack from './packs/pl/pack.json';
-import plSource from './packs/pl/pl.json';
-import plEn from './packs/pl/en.json';
-import type { BundledPack, Pack } from './packSchema.ts';
+import type { BundledPack, Pack, PackTexts } from './packSchema.ts';
 
 export * from './packSchema.ts';
 
-/* JSON imports type `origin` as a plain string; the pack test checks the value. */
-export const BUNDLED_PACKS: readonly BundledPack[] = [{ pack: plPack as Pack, texts: { pl: plSource, en: plEn } }];
+/* Every packs/<country>/ folder is bundled as it stands: pack.json is the structure and each
+   other file is one language's text, named by the language. A pull request that adds a folder
+   adds a pack; no list here needs an edit. JSON imports type `origin` as a plain string; the
+   pack test checks the value. */
+const files = import.meta.glob<PackTexts | Pack>('./packs/*/*.json', { eager: true, import: 'default' });
+
+export const BUNDLED_PACKS: readonly BundledPack[] = Object.keys(files)
+  .filter((path) => path.endsWith('/pack.json'))
+  .sort()
+  .map((path) => {
+    const folder = path.slice(0, -'pack.json'.length);
+    const texts: Record<string, PackTexts> = {};
+    for (const [file, content] of Object.entries(files)) {
+      if (file.startsWith(folder) && file !== path) texts[file.slice(folder.length, -'.json'.length)] = content as PackTexts;
+    }
+    return { pack: files[path] as Pack, texts };
+  });
 
 /** The bundled pack with this country code. */
 export const bundledPack = (packKey: string): BundledPack | undefined => BUNDLED_PACKS.find(({ pack }) => pack.key === packKey);

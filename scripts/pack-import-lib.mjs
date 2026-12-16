@@ -9,10 +9,15 @@ import { packFromSubmission, renderPackFiles } from '../src/lib/data/packSchema.
 
 export const PACKS_DIR = fileURLToPath(new URL('../src/lib/data/packs', import.meta.url));
 
-/** The pack already in `packsDir` for this country, or undefined. */
+/** The pack already in `packsDir` for this country, or undefined.
+ * @param {string} packsDir
+ * @param {string} cc
+ * @returns {import('../src/lib/data/packSchema.ts').BundledPack | undefined}
+ */
 function readPack(packsDir, cc) {
   const dir = join(packsDir, cc);
   if (!existsSync(join(dir, 'pack.json'))) return undefined;
+  /** @type {Record<string, Record<string, string>>} */
   const texts = {};
   for (const name of readdirSync(dir)) {
     if (name.endsWith('.json') && name !== 'pack.json') texts[name.slice(0, -'.json'.length)] = JSON.parse(readFileSync(join(dir, name), 'utf8'));
@@ -32,7 +37,7 @@ export function importPack(text, { packsDir = PACKS_DIR, today }) {
   try {
     input = JSON.parse(text);
   } catch (error) {
-    return { ok: false, problems: [`the file is not valid JSON (${error.message})`] };
+    return { ok: false, problems: [`the file is not valid JSON (${error instanceof Error ? error.message : error})`] };
   }
   const cc = input?.pack?.key;
   const existing = typeof cc === 'string' && /^[a-z]{2}$/.test(cc) ? readPack(packsDir, cc) : undefined;
@@ -47,7 +52,10 @@ export function importPack(text, { packsDir = PACKS_DIR, today }) {
 }
 
 /** The pack file out of an issue made with the roadmap-pack form: the text under its "Pack file"
-    heading, with the code fence the form adds taken off. */
+    heading, with the code fence the form adds taken off.
+ * @param {string} body
+ * @returns {{ text: string, problem?: undefined } | { problem: string, text?: undefined }}
+ */
 export function extractIssuePack(body) {
   const section = body.replace(/\r\n/g, '\n').match(/^### Pack file[ \t]*\n([\s\S]*?)(?=^### |(?![\s\S]))/m);
   if (!section) return { problem: 'The issue has no pack file section. Use the roadmap-pack form.' };
@@ -60,13 +68,17 @@ export function extractIssuePack(body) {
   return { text };
 }
 
-/** The issue comment for a submission that did not become a pull request. */
+/** The issue comment for a submission that did not become a pull request.
+ * @param {string[]} problems
+ */
 export function problemComment(problems) {
   return `No pull request was opened, because the pack file has these problems:\n\n${problems.map((line) => `- ${line}`).join('\n')}\n\nFix the file and open a new issue from the form. Nothing was saved.`;
 }
 
 /** The pull request that adds or changes a pack. `from` says where the file came from, for
-    the reviewer: "issue #12" or "an emailed file". */
+    the reviewer: "issue #12" or "an emailed file".
+ * @param {{ cc: string, from: string, closes?: number }} options
+ */
 export function pullRequest({ cc, from, closes }) {
   const body = [
     `Adds or changes the ${cc} pack, from ${from}. The pack file passed the pack schema; nobody has read the text yet.`,

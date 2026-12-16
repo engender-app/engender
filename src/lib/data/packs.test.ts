@@ -2,7 +2,7 @@
    with no title, so packProblems has to, and each rule here is shown failing on a pack with
    the defect planted in it. */
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, test } from 'vitest';
 import { BUNDLED_PACKS, packLanguage, packProblems, packString, type BundledPack, type Pack } from './packs.ts';
 
@@ -23,6 +23,18 @@ function planted(change: { pack?: Partial<Pack>; text?: Record<string, Record<st
   }
   return { pack: { ...polish.pack, ...change.pack }, texts };
 }
+
+/* A pack arrives as a pull request that only adds packs/<cc>/, so the bundle has to be the
+   folder, not a list someone must also edit. */
+test('every folder in packs/ is bundled, with every language file in it', () => {
+  const root = new URL('./packs/', import.meta.url);
+  const folders = readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+  expect(BUNDLED_PACKS.map(({ pack }) => pack.key).sort()).toEqual(folders);
+  for (const { pack, texts } of BUNDLED_PACKS) {
+    const files = readdirSync(new URL(`./packs/${pack.key}/`, import.meta.url)).filter((name) => name !== 'pack.json').map((name) => name.replace(/\.json$/, ''));
+    expect(Object.keys(texts).sort(), pack.key).toEqual(files.sort());
+  }
+});
 
 test('every bundled pack is whole', () => {
   for (const bundle of BUNDLED_PACKS) expect(packProblems(bundle), bundle.pack.key).toEqual([]);
