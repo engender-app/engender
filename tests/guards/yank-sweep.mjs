@@ -244,7 +244,8 @@ for (const profile of profiles) {
             pixelFindings: render.findings,
             suppressed: all.length - yanks.length,
             coveredSkipped: stats.covered ?? 0,
-            clipSlideSkipped: stats.clipSlide ?? 0
+            coveredArrivalsSkipped: stats.coveredArrivals ?? 0,
+            slidingWhileFading: stats.slidingWhileFading ?? 0
           });
           console.log(
             `[${profile}-${theme}] ${scene.name} p${pass}: ${frames.length} frames read as ${instrument === 'vt' ? 'a transition' : 'a state change'} / ${render.cast} render frames, ${yanks.length} style / ${render.findings.length} render yank(s)` +

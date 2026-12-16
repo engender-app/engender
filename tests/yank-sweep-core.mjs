@@ -1291,6 +1291,21 @@ export function samplerExpression(act, ms, names) {
               return !!top && (cover.sheet.contains(top) || !!top.closest('[data-sheet-drag]')?.contains(cover.sheet));
             }));
           };
+          /* The app's floating nav paints an opaque surface over the screen's
+             bottom edge. A mark that rests wholly beneath it is never seen, so
+             its arrival is not one (`nv`, read in findYanks). */
+          const navEl = document.querySelector('[data-app-nav]');
+          const navBox = navEl && /^rgb\(|^#/.test(getComputedStyle(navEl).backgroundColor) &&
+            opacityUp(navEl, document.documentElement) >= coverOpacity
+            ? navEl.getBoundingClientRect() : null;
+          const underNav = (el, box) => {
+            if (!navBox || navEl.contains(el)) return false;
+            const w = Math.min(box.right, navBox.right) - Math.max(box.left, navBox.left);
+            const h = Math.min(box.bottom, navBox.bottom) - Math.max(box.top, navBox.top);
+            if (w <= 0 || h <= 0 || (w * h) / (box.width * box.height) < 0.6) return false;
+            const top = document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2);
+            return !!top && navEl.contains(top);
+          };
           const ancestorClips = new WeakMap();
           for (const el of live.querySelectorAll(act === 'inject' ? '[class^="yank-proof-"]' : '*')) {
             const cs = getComputedStyle(el);
@@ -1364,6 +1379,7 @@ export function samplerExpression(act, ms, names) {
               v: visibleArea > 0,
               leaving: !!el.closest('[data-leaving]'),
               ...(underSheet(el, box) ? { cv: true } : {}),
+              ...(underNav(el, box) ? { nv: true } : {}),
               /* Viewport movement caused by scroll is not mark motion. */
               sy: scrollY,
               bg: cs.backgroundColor,
@@ -1449,24 +1465,21 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
        the tree on both sides. Normalized to nominal 16ms frames so a dropped
        frame on hardware does not inflate apparent velocity. */
     const deltas = [];
-    /* Steps skipped because the mark was sliding out past the viewport edge
-       (`c` falling). They are not candidates, but they are motion: a row
-       leaving the screen at speed has moving neighbours, and reading them as
-       stillness flagged the first step of every sheet withdrawal. */
-    const clipping = new Map();
+    /* Pairs skipped for fading (below) still show the mark sliding. They
+       never become findings, but a frame beside one is not "still": the
+       fade can start a frame earlier on one pass than the next, and the
+       first move of an ordinary slide then read as a teleport. Pairs a
+       cover or a scroll carries are filtered first, as for findings. */
+    const fadingNorm = new Map();
     for (let i = 1; i < run.length; i++) {
       const a = run[i - 1].row;
       const b = run[i].row;
       if (!a || !b) continue;
-      if (instrument === 'rows' && a.v === false) continue;
-      const dt = Math.max(1, (run[i].ft ?? run[i].at ?? (i * 16)) - (run[i - 1].ft ?? run[i - 1].at ?? ((i - 1) * 16)));
-      if (a.c !== undefined && b.c < a.c) {
-        /* Only the state-change windows read it: the hydration pass
-           (allowArrivals false) keeps its stricter reading of load-time shifts. */
-        if (allowArrivals) clipping.set(i, Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, dt / 16));
-        continue;
-      }
-      if (instrument === 'rows' && b.v === false) continue;
+      const fading = a.c !== undefined && b.c < a.c;
+      /* A pair that ends out of view while fading (a row sliding off the
+         viewport edge) still shows the slide, so only the other hidden
+         pairs are dropped here. */
+      if (instrument === 'rows' && (a.v === false || (b.v === false && !fading))) continue;
       /* Crossfade placeholders can move when lifted out of flow, but
          their measured jump happens after paint is under 10% opacity. */
       if (a.leaving && b.leaving && Math.max(a.o, b.o) < 0.1) continue;
@@ -1478,10 +1491,15 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
         if (Math.hypot(b.x - a.x, b.y - a.y) >= teleportPx) stats.covered = (stats.covered ?? 0) + 1;
         continue;
       }
+      const dt = Math.max(1, (run[i].ft ?? run[i].at ?? (i * 16)) - (run[i - 1].ft ?? run[i - 1].at ?? ((i - 1) * 16)));
       const steps = Math.max(1, dt / 16);
       const d = Math.hypot(b.x - a.x, b.y - a.y);
       if (Math.abs(b.y - a.y + (b.sy ?? 0) - (a.sy ?? 0)) < teleportPx &&
           Math.abs((b.sy ?? 0) - (a.sy ?? 0)) >= teleportPx) continue;
+      if (fading) {
+        fadingNorm.set(i, d / steps);
+        continue;
+      }
       deltas.push({ i, d, dNorm: d / steps, steps, at: run[i].at });
     }
 
@@ -1493,11 +1511,20 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
          Across dropped frames on hardware, scale the ratio by the square root
          of steps to absorb normal ease-out deceleration across the multi-frame
          window while catching true teleport spikes. */
-      const aroundDeltas = Math.max(deltas[n - 1]?.dNorm ?? 0, deltas[n + 1]?.dNorm ?? 0);
-      const around = Math.max(aroundDeltas, clipping.get(i - 1) ?? 0, clipping.get(i + 1) ?? 0);
+      const stillAround = Math.max(deltas[n - 1]?.dNorm ?? 0, deltas[n + 1]?.dNorm ?? 0);
+      /* A fading neighbour counts only when the pair beyond it moves too:
+         a slide keeps moving, a jump that merely happens to be followed by
+         another jump does not. */
+      const stillNorm = (j) => deltas.find((x) => x.i === j)?.dNorm ?? 0;
+      const slidNorm = (j) => fadingNorm.get(j) ?? 0;
+      const fadeAround = Math.max(
+        Math.min(slidNorm(i - 1), Math.max(stillNorm(i - 2), slidNorm(i - 2))),
+        Math.min(slidNorm(i + 1), Math.max(stillNorm(i + 2), slidNorm(i + 2)))
+      );
+      const around = Math.max(stillAround, fadeAround);
       const ratio = TELEPORT_RATIO * Math.max(1, Math.sqrt(steps));
-      if (dNorm >= Math.max(aroundDeltas, 0.25) * ratio && dNorm < Math.max(around, 0.25) * ratio) {
-        stats.clipSlide = (stats.clipSlide ?? 0) + 1;
+      if (dNorm >= Math.max(stillAround, 0.25) * ratio && dNorm < Math.max(around, 0.25) * ratio) {
+        stats.slidingWhileFading = (stats.slidingWhileFading ?? 0) + 1;
       }
       if (dNorm >= Math.max(around, 0.25) * ratio) {
         yanks.push({
@@ -1659,6 +1686,9 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
        are animating to their destination, not arriving there unannounced. */
     if (allowArrivals) {
       const resting = run[settles]?.row ?? present.at(-1)?.row;
+      /* Resting wholly beneath the opaque app nav: never on screen, so nothing
+         arrives. Counted so a later sweep can tell a fix from a silenced finding. */
+      const hiddenUnderNav = !!resting?.nv;
       for (let i = 1; i < run.length; i++) {
         const a = run[i - 1].row;
         const b = run[i].row;
@@ -1685,6 +1715,10 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
             const travel = postDeltas.reduce((sum, d) => sum + d.d, 0);
             const distFromRest = resting ? Math.hypot(b.x - resting.x, b.y - resting.y) : 0;
             const isTravelling = travel >= teleportPx || distFromRest >= teleportPx;
+            if (!isTravelling && hiddenUnderNav && b.nv) {
+              stats.coveredArrivals = (stats.coveredArrivals ?? 0) + 1;
+              break;
+            }
             if (!isTravelling) {
               yanks.push({
                 kind: 'arrival',
