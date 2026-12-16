@@ -594,6 +594,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg
       - name: WebKit
         run: npx playwright-core install --with-deps webkit
+      # The matrix and the scripts build their own synthetic journals, so the
+      # logs and capability output hold no real Journal, key or password.
       - name: Build the verification bundle
         run: npm run build
       - name: Verify WebKit
