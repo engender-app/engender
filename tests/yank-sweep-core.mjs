@@ -1854,6 +1854,12 @@ export const GAP_RATIO = 2.5;
 export const HOLLOW_STD_RATIO = 0.5;
 /** Consecutive hollow frames a dropout needs; one is a flash, found above. */
 export const HOLLOW_FRAMES = 2;
+/** How far a region's mean grey must move to count as nearer the page. */
+export const HOLLOW_MEAN_MARGIN = 12;
+/** A blackout is a flat fill (spread under FLAT_STD) at or under this mean
+ *  grey; a scrim dims content but never takes it this dark. */
+export const BLACKOUT_MEAN = 16;
+export const FLAT_STD = 2;
 /** A sheet settling on its resting top overshoots by a few pixels and its
  *  edge, its rows and its headers all ride that move, so a box fixed to the
  *  screen sees the edge paint white and rows cross it. A box inside a sheet
@@ -2015,9 +2021,11 @@ export function sheetSurfaces(styleFrames) {
     at: f.wallAt,
     rects: Object.values(f.rows ?? {})
       .filter((row) => /^\.sheet[.|]/.test(row.semantic) && row.v)
-      .map((row) => ({ x: row.x, y: row.y, w: row.w, h: row.h }))
+      .map((row) => ({ key: row.semantic, x: row.x, y: row.y, w: row.w, h: row.h }))
   }));
 }
+
+const NO_SUPPRESSED = Object.freeze({ notHollow: 0, sheetSettle: 0 });
 
 /** Why a candidate dropout is not one, or null when it is. `from` is the
  *  frame before the region changed, `to` the frame it is back. */
@@ -2030,8 +2038,11 @@ function dropoutVerdict(grays, w, ats, from, to, box, surfaces) {
   let hollow = 0;
   for (let i = from + 1; i < to; i++) {
     const mid = boxStats(grays[i], w, box);
-    const gone =
-      Math.abs(mid.mean - page) < fromPage - DIFF_EPS && mid.std <= HOLLOW_STD_RATIO * before.std;
+    const collapsed = mid.std <= HOLLOW_STD_RATIO * before.std;
+    /* Gone to the page, or blacked out: a flat fill unlike both ends. */
+    const toPage = Math.abs(mid.mean - page) < fromPage - HOLLOW_MEAN_MARGIN;
+    const toFill = mid.std <= FLAT_STD && mid.mean <= BLACKOUT_MEAN && before.mean > BLACKOUT_MEAN + HOLLOW_MEAN_MARGIN;
+    const gone = collapsed && (toPage || toFill);
     run = gone ? run + 1 : 0;
     hollow = Math.max(hollow, run);
   }
@@ -2039,21 +2050,26 @@ function dropoutVerdict(grays, w, ats, from, to, box, surfaces) {
   /* The sampler reads a little after the compositor paints; widen the span by a frame. */
   const lo = ats[from] - 40;
   const hi = ats[to] + 40;
-  const tops = [];
+  /* Each sheet's own top over the span: two stacked sheets resting at
+   * different heights are not one sheet moving. */
+  const tops = new Map();
   let left = Infinity;
   let right = -Infinity;
   let floor = -Infinity;
   for (const s of surfaces ?? [])
     if (s.at >= lo && s.at <= hi)
       for (const r of s.rects) {
-        tops.push(r.y);
+        const t = tops.get(r.key) ?? { min: Infinity, max: -Infinity };
+        t.min = Math.min(t.min, r.y);
+        t.max = Math.max(t.max, r.y);
+        tops.set(r.key, t);
         left = Math.min(left, r.x);
         right = Math.max(right, r.x + r.w);
         floor = Math.max(floor, r.y + r.h);
       }
-  if (tops.length) {
-    const top = Math.min(...tops);
-    const move = Math.max(...tops) - top;
+  if (tops.size) {
+    const top = Math.min(...[...tops.values()].map((t) => t.min));
+    const move = Math.max(...[...tops.values()].map((t) => t.max - t.min));
     if (move > 0.5 && move <= SETTLE_PX &&
         box.y >= top - 3 && box.y + box.h <= floor + 3 &&
         box.x >= left - 2 && box.x + box.w <= right + 2) return 'sheetSettle';
@@ -2073,7 +2089,7 @@ export function findPixelYanks(grays, w, h, ats, { surfaces = [] } = {}) {
   const motion = [];
   /* Candidates the old detector reported that lost nothing, by reason, so a
    * fix is told apart from a silenced finding. */
-  const suppressed = { notHollow: 0, sheetSettle: 0 };
+  const suppressed = { ...NO_SUPPRESSED };
   const dismissed = [];
   for (let i = 1; i < grays.length - 1; i++) {
     const prev = diffMask(grays[i - 1], grays[i]);
@@ -2660,7 +2676,7 @@ export async function readRenderYanks(cast, outDir, name, label, cap = EVIDENCE_
   }
   const [width, height] = dominantKey.split('x').map(Number);
   const uniform = decoded.filter((d) => d.png.width === width && d.png.height === height);
-  if (uniform.length < 3) return { findings: [], cast: cast.length };
+  if (uniform.length < 3) return { findings: [], cast: cast.length, suppressed: NO_SUPPRESSED };
 
   const { findings, suppressed } = findPixelYanks(
     uniform.map((d) => d.gray),

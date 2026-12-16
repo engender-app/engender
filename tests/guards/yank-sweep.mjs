@@ -222,7 +222,11 @@ for (const profile of profiles) {
           const stats = {};
           const all = findYanks(frames, instrument, frames.length - 1, undefined, undefined, stats);
           const yanks = all.filter((y) => !EXEMPT.test(y.mark));
-          const render = await readRenderYanks(cast, outDir, scene.name, `${profile}-${theme}-p${pass}`, undefined, { allowThin: true, surfaces: sheetSurfaces(all_frames) });
+          const render = await readRenderYanks(cast, outDir, scene.name, `${profile}-${theme}-p${pass}`, undefined, {
+            allowThin: true,
+            /* Sheet rects are CSS px; the cast is capped at 390x844. */
+            surfaces: viewport.width <= 390 && viewport.height <= 844 ? sheetSurfaces(all_frames) : []
+          });
           const evidence = captureEvidence;
           report.push({
             scene: scene.name,
