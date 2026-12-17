@@ -1,0 +1,1 @@
+Nazwiesz własne rodzaje prób. Mapa tranzycji to teraz Kroki tranzycji: dodasz albo usuniesz cały zestaw kroków, a odhaczenie nie proponuje już kamienia milowego. Kamienie milowe zobaczysz na osi czasu albo jako listę. Statystyki mają pasek z erami, kuracjami, kamieniami milowymi i operacjami. Leki pokazują ostatnie piętnaście dni dawek, a wiele ekranów przestało skakać.

@@ -10,11 +10,48 @@ release also needs What changed notes in English and Polish in
 
 ## 1.5.0
 
+1.5.0 lets you name your own tryout kinds, turns the transition roadmap into
+Transition steps, and gives Look back a rail of eras and treatment courses.
+
+Tryouts can be filed under a kind you name. "New kind" on the tryout form adds
+one, and the pencil on Tryouts renames or hides them. A kind can be deleted
+while no tryout uses it.
+
+The transition roadmap is now called Transition steps. Its switches are
+replaced by sets of steps that you add or remove one set at a time, with Undo,
+and ticks you made are kept. Ticking a step writes the tick and nothing else:
+it no longer offers a milestone. Transition steps and Milestones link to each
+other instead, and Milestones can be read as a timeline or as a list. The
+Polish steps now ship as a country pack, a data file that translators can
+propose changes to.
+
+Look back has a rail over its charts with your eras and treatment courses.
+Milestones and surgery days sit on it as notches that show their name when
+tapped, and the span's dates update while a handle is dragged.
+
+Meds shows the last fifteen dose days of each regimen as a grid of squares,
+logged, missed or next, and a square opens what that day holds.
+
+Many screens stopped jumping or popping in: Letters, quick add, the calendar
+month, the dose grid and stock on Meds, Good moments and About now move or fade.
+
 The journal no longer counts its openings; only the website does, with one
 empty request per opening kept as hourly totals. Web apps from before 1.5.0
 still send their request until they update, and the server answers it
-without counting it. The privacy policy says so in both languages, and the
-landing's copy of it waits on its branch `privacy-website-count`.
+without counting it. The privacy policy says so in both languages.
+
+Capacitor 8.7.1 fixes advisory GHSA-7h4g-wwcm-g79w in the Android app, which
+1.4.0 is affected by. SQLCipher 4.22.0 no longer uses OpenSSL, so the OpenSSL
+licence notice is gone.
+
+- Schema changes: this release uses schema 126, which adds the table for tryout
+  kinds you name. Journals at schema 125 migrate forward on first open.
+- Archive format changes: archives gain a section for tryout kinds. Older
+  archives still restore, with no kinds of your own. A 1.5.0 archive holds a
+  section 1.4.0 does not know, so 1.4.0 refuses it as made by a newer
+  version.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
 
 ## 1.4.0
 

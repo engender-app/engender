@@ -1,0 +1,16 @@
+{
+  "en": [
+    "File tryouts under kinds you name. New kind on the tryout form adds one, and the pencil on Tryouts renames or hides them.",
+    "The roadmap is now Transition steps. Add or remove whole sets of steps, with Undo, and your ticks stay. A tick no longer offers a milestone.",
+    "Milestones can be read as a timeline or a list, and it links to Transition steps.",
+    "Look back has a rail with your eras and treatment courses. Milestones and surgeries sit on it as notches you can tap.",
+    "Meds shows each regimen's last fifteen dose days as squares, and a square opens its day."
+  ],
+  "pl": [
+    "Próby zapiszesz pod własnym rodzajem. Nowy rodzaj dodasz w formularzu próby, a w Próbach genderowych zmienisz nazwę rodzaju albo go ukryjesz.",
+    "Mapa tranzycji to teraz Kroki tranzycji. Dodasz albo usuniesz cały zestaw kroków, z możliwością cofnięcia, a twoje odhaczenia zostaną. Odhaczenie nie proponuje już kamienia milowego.",
+    "Kamienie milowe zobaczysz na osi czasu albo jako listę, a z nich przejdziesz do Kroków tranzycji.",
+    "W Statystykach jest pasek z twoimi erami i kuracjami. Kamienie milowe i operacje są na nim znacznikami, które możesz dotknąć.",
+    "Leki pokazują ostatnie piętnaście dni dawek każdej kuracji jako kwadraty, a kwadrat otwiera swój dzień."
+  ]
+}
