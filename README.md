@@ -172,6 +172,8 @@ Where to go next:
 - To host the web app on your own domain, follow the [self-hosting guide](deploy/SELF-HOSTING.md).
 - To publish a release, see [Integrating a change](CONTRIBUTING.md#integrating-a-change).
 
+[![Translation status per language](https://hosted.weblate.org/widget/engender/multi-auto.svg)](https://hosted.weblate.org/engage/engender/)
+
 ## Help and licence
 
 When you report a bug, use invented entries, never your real journal.
