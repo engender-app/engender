@@ -9,7 +9,6 @@ release also needs What changed notes in English and Polish in
 `src/lib/whatChanged/notes/<version>.json`, and the tag cannot be cut without them.
 
 ## 1.5.0
-
 On Care, each running regimen shows its dose days: the fifteen days around
 today, marking the days a dose was logged, the days a slot passed with
 nothing logged, and the day the next dose is due. The grid replaces the dose
@@ -18,11 +17,11 @@ when a lead time sets one.
 
 The Transition roadmap is now called Transition steps. It sits next to
 Milestones on the hub, and each screen links to the other. Ticking a step no
-longer offers a milestone; the step's sheet has "Add as a milestone"
-instead, and a milestone template can tick its step. Milestones has a
-Timeline and a List view. The Social and Polish switches are gone: a set of
-steps is added from the screen's + and removed from its group menu, and a
-journal that had a switch on keeps the same steps. The voice practice row
+longer opens a milestone sheet; the tick's toast and the step's sheet offer
+"Add as a milestone" instead, and a milestone template can tick its step.
+Milestones has a Timeline and a List view. The Social and Polish switches are
+gone: a set of steps is added from the screen's + and removed from its group
+menu, and a journal that had a switch on keeps the same steps. The Voice row
 moved into the hub's Transition group.
 
 Tryouts take kinds of your own. "New kind" at the end of the kind chips adds
@@ -30,8 +29,9 @@ one, and the Tryouts screen renames and hides them. A kind in use can be
 hidden but not deleted.
 
 Look back's rail draws milestones and surgery days as notches on the eras,
-and a tap on a notch names it. An era can now start on the day the one
-before it ends.
+and a tap on a notch names it. Tryouts are no longer drawn on the rail, and
+only an era or a regimen sets the stretch. An era can now start on the day
+the one before it ends.
 
 Country steps are data now. The Polish legal steps are a pack, and steps for
 another country can be proposed through a GitHub issue form that a workflow
@@ -39,9 +39,9 @@ turns into a pull request.
 
 The journal no longer counts its openings; only the website does, with one
 empty request per opening kept as hourly totals. Web apps from before 1.5.0
-still send their request until they update, and the server answers it
-without counting it. The privacy policy says so in both languages, and the
-landing's copy of it waits on its branch `privacy-website-count`.
+still send their request until they update, and the server answers it without
+counting it. The privacy policy says so in both languages, and the landing's
+copy waits on its `v150` branch.
 
 The Android app moves to Capacitor 8.7.1, which fixes advisory
 GHSA-7h4g-wwcm-g79w (critical, reachable from embedded frames) in 1.4.0's
