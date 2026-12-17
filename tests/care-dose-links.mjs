@@ -14,6 +14,16 @@ export async function verifyCareDoseLinks() {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
+  /* Coming back to Care marks no block: every block reads the same. Until
+     clickthrough/01 the block a trip left from kept a --surface-2 ground and
+     the others had none, which read as one drug selected. */
+  async function assertBlocksReadTheSame(step) {
+    await page.waitForURL((url) => url.pathname === '/care');
+    await page.waitForSelector('[data-care-regimen-block]');
+    const grounds = await page.$$eval('[data-care-regimen-block]', (blocks) => blocks.map((block) => getComputedStyle(block).backgroundColor));
+    assert.equal(new Set(grounds).size, 1, `${step}: every block reads the same on the way back (${grounds.join(' / ')})`);
+  }
+
   async function visit(href) {
     await page.evaluate((targetHref) => {
       const link = document.createElement('a');
@@ -192,10 +202,9 @@ export async function verifyCareDoseLinks() {
     await page.locator(`[data-dose-target] [data-dose="${fixture.estradiolDoseId}"]`).waitFor({ timeout: 5000 });
     assert.equal(await page.locator('[data-record-sheet]').count(), 0, 'new dose modal not open');
 
-    // Back to /care with the block followed from highlighted.
+    // Back to /care, where no block is marked as the one followed from.
     await page.locator('[data-screen-back]').click();
-    await page.waitForURL('**/care**');
-    await page.locator('[data-care-regimen-block="Estradiol"].is-source-lane').waitFor({ timeout: 5000 });
+    await assertBlocksReadTheSame('last dose, Estradiol');
 
     // 2b. The same handoff on a third concurrent drug.
     await sertralineBlock.locator('[data-care-last-dose]').click();
@@ -205,8 +214,7 @@ export async function verifyCareDoseLinks() {
     assert.equal(sertralineUrl.searchParams.get('dose'), fixture.sertralineDoseId);
     await page.locator(`[data-dose-target] [data-dose="${fixture.sertralineDoseId}"]`).waitFor({ timeout: 5000 });
     await page.locator('[data-screen-back]').click();
-    await page.waitForURL('**/care**');
-    await page.locator('[data-care-regimen-block="Sertraline"].is-source-lane').waitFor({ timeout: 5000 });
+    await assertBlocksReadTheSame('last dose, Sertraline');
 
     // 3. The next dose, in words, opens Log a dose on that regimen.
     await progesteroneBlock.locator('[data-care-next-dose]').click();
@@ -215,8 +223,7 @@ export async function verifyCareDoseLinks() {
     assert.ok((await page.locator('[data-sheet]').last().textContent()).includes('Progesterone'), 'Next dose opens Log on that drug');
     await page.locator('[data-close-record]').click();
     await page.locator('[data-screen-back]').click();
-    await page.waitForURL((url) => url.pathname === '/care');
-    await page.locator('[data-care-regimen-block="Progesterone"].is-source-lane').waitFor({ timeout: 5000 });
+    await assertBlocksReadTheSame('Log a dose, Progesterone');
 
     // 3b. "Nothing logged" opens the Schedule tab for that regimen, on the first of
     // the days, where each such day is a row that opens the dose editor.
@@ -231,8 +238,7 @@ export async function verifyCareDoseLinks() {
     assert.equal(await page.locator('.screen-part p', { hasText: 'Progesterone' }).count(), 1, 'schedule context names Progesterone');
     assert.equal(await page.locator('[data-dose-unavailable]').count(), 0, 'no unavailable notice for a scheduled fact');
     await page.locator('[data-screen-back]').click();
-    await page.waitForURL('**/care**');
-    await page.locator('[data-care-regimen-block="Progesterone"].is-source-lane').waitFor({ timeout: 5000 });
+    await assertBlocksReadTheSame('nothing logged, Progesterone');
 
     // 4. The lab draw is the Labs row's, with how long ago it was.
     assert.match(await page.locator('[data-list-row="labs"]').innerText(), /· 15 days ago/);

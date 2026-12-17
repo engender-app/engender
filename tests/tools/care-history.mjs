@@ -92,7 +92,7 @@ try {
       assert.equal(new URL(page.url()).searchParams.get('episode'), fixture.episodeId);
       await page.locator(`[data-dose-target] [data-dose="${fixture.doseId}"]`).waitFor();
       await page.locator('[data-screen-back]').click();
-      await page.locator(`[data-care-regimen-block="${canary}"].is-source-lane`).waitFor();
+      await page.waitForURL((url) => url.pathname === '/care'); await block.waitFor();
       await block.locator('[data-care-next-dose]').click();
       await page.locator('[data-close-record]').waitFor();
       await page.waitForURL((url) => url.pathname === '/care/doses' && !url.searchParams.has('add'));
@@ -100,7 +100,7 @@ try {
       assert.ok((await page.locator('[data-sheet]').last().textContent()).includes(canary), 'Next dose opens Log on the chosen drug');
       await page.locator('[data-close-record]').click();
       await page.locator('[data-screen-back]').click();
-      await page.locator(`[data-care-regimen-block="${canary}"].is-source-lane`).waitFor();
+      await page.waitForURL((url) => url.pathname === '/care'); await block.waitFor();
       await page.locator(`[data-care-log="${canary}"]`).click();
       await page.locator('[data-close-record]').waitFor();
       await page.waitForURL((url) => url.pathname === '/care/doses' && !url.searchParams.has('add'));
@@ -108,7 +108,7 @@ try {
       assert.ok((await page.locator('[data-sheet]').last().textContent()).includes(canary), 'Log keeps the chosen drug in the editor');
       await page.locator('[data-close-record]').click();
       await page.locator('[data-screen-back]').click();
-      await page.locator(`[data-care-regimen-block="${canary}"].is-source-lane`).waitFor();
+      await page.waitForURL((url) => url.pathname === '/care'); await block.waitFor();
       await page.waitForSelector('[data-care-dose-days]');
       assertPrivateUrl();
       assert.deepEqual(errors, []);
