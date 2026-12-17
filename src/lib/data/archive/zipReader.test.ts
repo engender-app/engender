@@ -322,6 +322,18 @@ test('a member declaring more than the per-member limit is refused before fflate
   assert.throws(() => reader.readPrefix('backup.daylio', 12), ZipTooLargeError);
 });
 
+test('the default per-member ceiling applies when no options are passed', () => {
+  // A stored member is not subject to fflate's 1032 to 1 check, so a few bytes on disk can
+  // claim 257 MiB (one over the default 256 MiB) without building anything that large.
+  const bytes = zipSync({ 'backup.daylio': [strToU8('tiny'), { level: 0 }] });
+  const signature = [0x50, 0x4b, 0x01, 0x02];
+  const at = bytes.findIndex((_, i) => signature.every((byte, j) => bytes[i + j] === byte));
+  new DataView(bytes.buffer, bytes.byteOffset + at + 24, 4).setUint32(0, 257 * MIB, true);
+  const reader = openZip(bytes);
+  assert.throws(() => reader.read('backup.daylio'), ZipTooLargeError);
+  assert.throws(() => reader.readPrefix('backup.daylio', 4), ZipTooLargeError);
+});
+
 test('a read can name a tighter limit than the reader default', () => {
   const reader = openZip(inflatingTo('backup.daylio', 65 * MIB));
   assert.throws(() => reader.read('backup.daylio', 64 * MIB), ZipTooLargeError);
