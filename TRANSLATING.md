@@ -36,8 +36,9 @@ part of `app`; each has its own Weblate component, `pack-<country>`.
 
 ### Writing or updating a pack
 
-Use the packs page at engender.app/packs. It loads the current packs, lets you
-add, reorder and write steps, and needs a caveat, a marker note and sources.
+Use the packs page at [engender.app/packs](https://engender.app/packs). It
+loads the current packs, lets you add, reorder and write steps, and needs a
+note on what could change, a note on gender on documents, and sources.
 Then send it one of two ways:
 
 - **On GitHub.** The page opens the Roadmap pack issue form with your file in
