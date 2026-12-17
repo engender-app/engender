@@ -32,13 +32,13 @@
     type SpanHandle
   } from '#lib/data/lookBackSpan.ts';
   import { countUp } from '#lib/motion/countUp.ts';
-  import { crossfade } from '#lib/motion/reveal.ts';
-  import { crossfadeDuration, EASE_OUT, EASE_OUT_CSS, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import { crossfadeDuration, EASE_OUT, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import type { Action } from 'svelte/action';
   import type { TransitionConfig } from 'svelte/transition';
   import type { Era } from '#lib/data/types.ts';
   import { eraBandRoles, roleAt, type Role } from '#lib/theme/roles.ts';
   import { roleAttrs } from './kit/role';
-  import { clusterMarks, distinctHandlePositions, visibleSegment } from './spanTimelineGeometry';
+  import { clusterMarks, visibleSegment } from './spanTimelineGeometry';
 
   let {
     railStart,
@@ -86,9 +86,22 @@
   /* How close a finger has to be to an era's edge for the handle to land
      on it rather than on the grain. */
   const MAGNET_PX = 10;
-  /* A band narrower than this carries no name: at 13px bold the shortest
-     era name is wider than the band. */
-  const NAME_MIN_PX = 56;
+  /* A name is drawn only where it fits whole, or where at least its first two
+     words fit with room for the ellipsis after them: a single word cut from a
+     longer name ("First…") names nothing. The lead's width is read from the
+     drawn name itself, so it follows the face and the text size. */
+  const ELLIPSIS_PX = 10;
+  let leadWidth = $state<Record<string, number>>({});
+  const splitName = (name: string) => {
+    const words = name.split(/(\s+)/);
+    /* The first two words and the gap between them. */
+    const at = words.slice(0, 3).join('').length;
+    return [name.slice(0, at), name.slice(at)];
+  };
+  const nameFits = (id: string, name: string, room: number) => {
+    const lead = leadWidth[id];
+    return lead !== undefined && room >= lead + (splitName(name)[1] ? ELLIPSIS_PX : 0);
+  };
 
   let rail = $state<HTMLElement | undefined>();
   let railWidth = $state(0);
@@ -193,6 +206,7 @@
   let active = $state(false);
   const raise = (event?: Event) => {
     if (event?.target instanceof Element && event.target.closest('[data-span-mark]')) return;
+    answering = false;
     if (doorActive()) active = true;
   };
   function onFocusOut(event: FocusEvent) {
@@ -214,9 +228,16 @@
     document.addEventListener('pointerdown', lower);
     return () => document.removeEventListener('pointerdown', lower);
   });
+  /* Whether the last change to the span came from outside the rail, which
+     puts the rail on the answering clock (the styles say why). A touch on
+     the rail takes it back to its own. */
+  let answering = $state(false);
   $effect(() => {
     const settled = span;
-    if (dragging === null) live = { ...settled };
+    if (dragging !== null) return;
+    const shown = untrack(() => live);
+    if (settled.start !== shown.start || settled.end !== shown.end) answering = true;
+    live = { ...settled };
   });
 
   /* The hint goes on the first move of a handle, by finger or by key, and
@@ -233,17 +254,6 @@
     if (!doorActive()) { hintDrawn = false; return; }
     if (!hintSeen) hintDrawn = true;
   });
-  /* Crossfade date and day count together. The leaving text leaves flow so
-     two long ranges cannot wrap the line. Skip the first mount's fade. */
-  let dateFirstRun = true;
-  const dateFadeIn = (node: Element) => {
-    if (dateFirstRun) {
-      dateFirstRun = false;
-      return;
-    }
-    if (!doorActive()) return;
-    node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: isReducedMotion() ? crossfadeDuration() : motionDuration('--dur-fast'), easing: EASE_OUT_CSS });
-  };
   function answerHint() {
     if (!doorActive() || hintGone || hintSeen) return;
     hintGone = true;
@@ -254,10 +264,6 @@
 
   let startX = $derived(x(live.start));
   let endX = $derived(x(live.end));
-  /* Two dates can share one pixel on a one-day rail. Keep slider grips and
-     their opposing hit areas apart, while their values stay on the real
-     dates. */
-  let handleXs = $derived(distinctHandlePositions(startX, endX, railWidth));
   /* Equal-day events still need a visible mark on the scale. Grow only the
      drawing; date values and selection ranges remain exact. */
   const segment = (from: number, to: number) =>
@@ -265,6 +271,10 @@
   /* The clip that lifts the span out of the history: the far edge of the
      end handle's day, so a one-day span is still a visible stretch. */
   let clipRight = $derived(Math.max(0, railWidth - Math.min(railWidth, endX + Math.max(2, pxPerDayAt(live.end)))));
+  /* The grips bracket the span from outside: the start grip ends on the span's first
+     pixel and the end grip starts on its last, so the selection is never under its own
+     handles, and two grips can never cover each other however short the span. */
+  let spanRight = $derived(railWidth - clipRight);
 
   /* The day under a point on the rail, to the day: what a held handle
      follows. */
@@ -280,6 +290,7 @@
   const dayAtClientX = (clientX: number): number => snapTo(rawDayAtClientX(clientX));
 
   const settle = (next: Span) => {
+    answering = false;
     live = next;
     onLive?.(next);
   };
@@ -302,13 +313,20 @@
     const node = event.currentTarget as HTMLElement;
     node.setPointerCapture(event.pointerId);
     capture = { node, id: event.pointerId };
+    /* The grips stand outside the span, so a finger on one is several pixels
+       off the day it holds. Keep that distance for the whole drag, or the
+       first move would jump the edge to the finger. Measured from the held
+       day's own position, which reads back as that day. */
+    const day = handle === 'start' ? live.start : live.end;
+    const box = rail?.getBoundingClientRect();
+    grab = box ? event.clientX - (box.left + x(day)) : 0;
     dragging = handle;
   }
   function onHandleMove(event: PointerEvent, handle: SpanHandle) {
     if (!doorActive() || dragging !== handle) return;
     moving = true;
     answerHint();
-    settle(moveHandle(live, handle, rawDayAtClientX(event.clientX)));
+    settle(moveHandle(live, handle, rawDayAtClientX(event.clientX - grab)));
   }
   function onHandleUp(handle: SpanHandle) {
     if (!doorActive() || dragging !== handle) return;
@@ -328,6 +346,7 @@
     onChange(live);
   };
   let capture: { node: HTMLElement; id: number } | undefined;
+  let grab = 0;
   /* A hidden retained door holds still: a drag or a raised rail ends and
      the rail goes back to the committed span. A key move still waiting for
      its beat is committed first, not dropped, the same as when a door that
@@ -447,16 +466,78 @@
       document.removeEventListener('keydown', escape);
     };
   });
-  /* Which way the label hangs: centred on the mark, or held to the side of
-     it near either end of the rail so it never runs off the column. */
-  const tipAnchor = (centre: number) => (centre < railWidth * 0.2 ? 'start' : centre > railWidth * 0.8 ? 'end' : 'middle');
-  /* Rises 4px into place as it fades in and only fades on the way out.
-     Reduced motion keeps the fade. */
-  function tipFade(_node: Element, _params?: unknown, options?: { direction?: 'in' | 'out' | 'both' }): TransitionConfig {
-    const duration = motionDuration('--dur-fast');
-    if (isReducedMotion() || options?.direction === 'out') return fadeOnly(duration);
-    return { duration, easing: EASE_OUT, css: (t, u) => `opacity: ${t}; translate: 0 ${u * 4}px;` };
+  /* The label hangs under the rail, centred on its mark but held inside the
+     column by its own measured width, with a stem that keeps pointing at the
+     mark. Above the rail it had no room on a phone: two lines are about 60px
+     and the field ends 38px over the rail, so it ran over the field's corner
+     and, near the ends, off the column and the screen. */
+  const STEM_INSET = 10;
+  let tipWidth = $state(0);
+  let tipLeft = $derived(tipMark ? Math.max(0, Math.min(railWidth - tipWidth, tipMark.centre - tipWidth / 2)) : 0);
+  let tipStem = $derived(tipMark ? Math.max(STEM_INSET, Math.min(tipWidth - STEM_INSET, tipMark.centre - tipLeft)) : 0);
+  /* The first placement is not a move: the width is read as the label mounts
+     and the label is put in place before its first frame, and only after
+     that frame does it take the transition that slides it from one mark to
+     the next. */
+  let tipPlaced = $state(false);
+  const placeTip: Action<HTMLElement> = (node) => {
+    tipWidth = node.offsetWidth;
+    const frame = requestAnimationFrame(() => (tipPlaced = true));
+    return { destroy: () => { cancelAnimationFrame(frame); tipPlaced = false; } };
+  };
+  /* Opens from its stem's side, as a wipe down from the rail, and closes back
+     up into it. Reduced motion takes a crossfade instead, and a new mark's
+     label is a new label that crossfades with the last rather than sliding. */
+  function tipOpen(node: Element): TransitionConfig {
+    /* By tick, not css: base.css clamps every CSS animation to 1ms under
+       reduced motion, which would make this fade a cut. */
+    if (isReducedMotion()) return { duration: crossfadeDuration(), tick: (t) => ((node as HTMLElement).style.opacity = String(t)) };
+    return {
+      duration: motionDuration('--dur-fast'),
+      easing: EASE_OUT,
+      css: (_t, u) => `clip-path: inset(-${STEM_INSET}px -1px calc(${u} * (100% + ${STEM_INSET}px)) -1px);`
+    };
   }
+  /* Reduced motion keeps a crossfade, never a cut. Every rail change - a
+     rise, a lower, a span that moves - is otherwise a 1ms translate under the
+     clamp, so it is drawn as a dissolve instead: a still copy of the rail as
+     it was is laid over it and fades out over --dur-crossfade while the new
+     state stands underneath. Taken before the DOM updates, faded by the Web
+     Animations API (the clamp reaches CSS animations only), and stripped of
+     everything a test or a reader could take for the real rail. A held
+     finger is followed, not dissolved. */
+  const COPY_DROPS = ['data-span-timeline', 'data-span-state', 'data-span-start', 'data-span-end', 'data-rail-start', 'data-span-handle', 'data-span-mark', 'data-span-tip', 'data-span-era', 'role', 'tabindex', 'aria-label', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext', 'aria-orientation'];
+  function dissolve(node: HTMLElement) {
+    const copy = node.cloneNode(true) as HTMLElement;
+    for (const child of [...copy.children]) if (!child.matches('.span-tl-years, .span-tl-rail')) child.remove();
+    for (const el of [copy, ...copy.querySelectorAll('*')]) for (const name of COPY_DROPS) el.removeAttribute(name);
+    copy.inert = true;
+    copy.setAttribute('aria-hidden', 'true');
+    Object.assign(copy.style, {
+      position: 'absolute',
+      left: `${node.offsetLeft}px`,
+      top: `${node.offsetTop}px`,
+      width: `${node.offsetWidth}px`,
+      margin: '0',
+      pointerEvents: 'none',
+      zIndex: '5'
+    });
+    node.after(copy);
+    copy
+      .animate([{ opacity: 1 }, { opacity: 0 }], { duration: crossfadeDuration(), easing: 'linear', fill: 'forwards' })
+      .finished.then(() => copy.remove(), () => copy.remove());
+  }
+  let drawn: { active: boolean; start: number; end: number } | null = null;
+  $effect.pre(() => {
+    const now = { active, start: live.start, end: live.end };
+    const held = dragging !== null;
+    const was = drawn;
+    drawn = now;
+    if (!was || held || !root || !isReducedMotion() || !doorActive()) return;
+    if (was.active === now.active && was.start === now.start && was.end === now.end) return;
+    dissolve(root);
+  });
+
   /* The span written under the rail, in the words the range picker uses.
      Years only where they carry information: the start's when it is not
      this year, the end's when it is not this year either. */
@@ -473,21 +554,6 @@
       to: dayWithYear(live.end, localDateFromEpochDay(today).getFullYear())
     })
   );
-
-  /* The reading crossfades on every change except a held drag. While a
-     finger holds a handle the dates are the day under it, so the text
-     changes in place on the one node, as the length number does; a tap, a
-     key and the settle after a release change the key and so crossfade. A
-     release that lands on the dates already drawn changes nothing. */
-  let readingKey = $state(0);
-  let lastDates = untrack(() => spanDates);
-  $effect.pre(() => {
-    const dates = spanDates;
-    const held = dragging !== null;
-    if (dates === lastDates) return;
-    lastDates = dates;
-    if (!held) readingKey += 1;
-  });
 
   /* The length counts rather than cutting, on the same rule the rest of
      this component follows: while a finger holds a handle the number is
@@ -511,7 +577,7 @@
       show(days);
       return;
     }
-    return countUp(lastShown, days, show);
+    return countUp(lastShown, days, show, untrack(() => answering) ? { after: '--stagger-step' } : {});
   });
 </script>
 
@@ -520,13 +586,14 @@
   class="span-tl"
   class:is-dragging={moving}
   class:is-active={active}
+  class:is-answering={answering}
   data-span-timeline
   data-span-state={active ? 'raised' : 'rest'}
   data-rail-start={railStart}
   data-span-start={live.start}
   data-span-end={live.end}
-  style:--tl-start="{handleXs.start}px"
-  style:--tl-end="{handleXs.end}px"
+  style:--tl-start="{startX}px"
+  style:--tl-end="{spanRight}px"
   style:--tl-span-start="{startX}px"
   style:--tl-clip-right="{clipRight}px"
   style:--tl-has-regimen={hasRow('regimen')}
@@ -570,6 +637,7 @@
           class="span-tl-band"
           style:left="{shape.left}%"
           style:width="{shape.width}%"
+          style:--band-edge={bandRole(i)?.edge ?? null}
           {...roleAttrs(bandRole(i))}
         ></span>
       {/each}
@@ -596,21 +664,39 @@
         {@const right = left + shape.widthPx}
         {@const shownFrom = Math.max(left, startX)}
         {@const shownTo = Math.min(right, railWidth - clipRight)}
+        {@const room = shownTo - shownFrom - 16}
+        {@const [lead, restOfName] = splitName(band.name)}
         <!-- The name sits at the left edge of the part of the band the clip
              shows, not of the band: a band that runs on under the start
              handle would otherwise show only the tail of its name. It
-             rides the clip's edge as the span moves. -->
+             rides the clip's edge as the span moves, on the clip's own
+             transition, stopping where its lead (`nameFits`) still fits in the
+             band, so a start edge sweeping past wipes band and name
+             together rather than the name sliding out ahead of it. Where
+             the shown part has no room for its lead it closes with the
+             same wipe it opens with rather than leaving in one frame, and
+             keeps at least the lead's width
+             while it closes, so the words go with the wipe and not before
+             it. -->
         <span
           class="span-tl-band span-tl-era"
           class:is-open-start={band.openStart}
           class:is-open-end={band.openEnd}
           style:left="{left}px"
           style:width="{right - left}px"
+          style:--band-edge={bandRole(i)?.edge ?? null}
           {...roleAttrs(bandRole(i))}
         >
-          {#if shownTo - shownFrom >= NAME_MIN_PX}
-            <span class="span-tl-era-name" style:left="{shownFrom - left + 8}px" style:max-width="{shownTo - shownFrom - 16}px"><span class="span-tl-era-text">{band.name}</span></span>
-          {/if}
+          <span
+            class="span-tl-era-place"
+            style:--name-x="min(max(0px, calc(var(--tl-span-start) - {left}px)), {Math.max(0, right - left - 16 - (leadWidth[band.id] ?? 0))}px)"
+          >
+            <span
+              class="span-tl-era-name"
+              class:is-closed={!nameFits(band.id, band.name, room)}
+              style:max-width="{Math.max(0, room, leadWidth[band.id] ?? 0)}px"
+            ><span class="span-tl-era-text"><span class="span-tl-era-lead" bind:offsetWidth={leadWidth[band.id]}>{lead}</span>{restOfName}</span></span>
+          </span>
         </span>
       {/each}
     </div>
@@ -683,6 +769,7 @@
             type="button"
             class="span-tl-mark"
             class:is-hollow={mark.hollow}
+            class:is-in={mark.centre >= startX && mark.centre <= spanRight}
             class:is-shown={tipMark?.key === mark.key}
             style:left="{mark.left - mark.reachBefore}px"
             style:width="{mark.width + mark.reachBefore + mark.reachAfter}px"
@@ -697,15 +784,18 @@
             onclick={() => tapMark(mark.key)}
           ><span class="span-tl-mark-ink"></span></button>
         {/each}
-        {#key tipMark?.key}
+        {#key isReducedMotion() ? tipMark?.key : null}
           {#if tipMark}
             <span
               class="span-tl-tip"
-              data-anchor={tipAnchor(tipMark.centre)}
-              style:left="{tipMark.centre}px"
+              class:is-placed={tipPlaced}
+              style:translate="{tipLeft}px 0"
+              style:--stem-x="{tipStem}px"
               data-span-tip={tipMark.key}
               aria-hidden="true"
-              transition:tipFade|global
+              bind:offsetWidth={tipWidth}
+              use:placeTip
+              transition:tipOpen|global
             >
               {#each tipMark.items as day (day.id)}
                 <span class="span-tl-tip-row">
@@ -719,8 +809,9 @@
       </div>
     {/if}
 
-    <!-- Today, in ink. -->
-    <span class="span-tl-today" aria-label={m.tl_you_are_here()} role="img"></span>
+    <!-- Today, in ink, when the span stops short of it. While the end grip stands on today
+         the grip is the mark, and the tick beside it read as a stray stub. -->
+    <span class="span-tl-today" class:is-covered={live.end === today} aria-label={m.tl_you_are_here()} role="img"></span>
 
     {#each ['start', 'end'] as const as handle (handle)}
       <!-- A div with the slider role rather than a button: slider is not a role a button
@@ -746,14 +837,15 @@
         onpointercancel={() => onHandleUp(handle)}
         onkeydown={(e) => onHandleKey(e, handle)}
       >
-        <span class="span-tl-grip" aria-hidden="true"><span class="span-tl-grip-ink"></span></span>
+        <span class="span-tl-grip" aria-hidden="true"><span class="span-tl-grip-ink"><span class="span-tl-grip-seam"></span></span></span>
       </div>
     {/each}
   </div>
 
-  <!-- Keep the reading next to the rail handles. -->
+  <!-- Keep the reading next to the rail handles. Its dates cut in the frame the span
+       changes, held or not (DIRECTION: a date cuts); the day count beside them counts. -->
   <p class="span-tl-state" data-span-state-line>
-    {#key readingKey}<span class="span-tl-reading" out:crossfade={{ keep: true }} use:dateFadeIn>{spanDates}{`, ${m.n_days({ count: shownDays })}`}</span>{/key}
+    <span class="span-tl-reading">{spanDates}{`, ${m.n_days({ count: shownDays })}`}</span>
   </p>
 
   <!-- The one-time hint, gone on the first move of either handle. Under the rail's own
@@ -785,7 +877,7 @@
     position: relative;
     /* No room kept for the handles at the rail's ends: the rail runs the
        column's full width, as the stretch switcher under it does, and a
-       grip at either end stands half over the screen's own margin. */
+       grip at either end stands outside it, over the screen's own margin. */
     --handle: 48px;
     --grip: 14px;
     --rail-h: 52px;
@@ -807,7 +899,28 @@
        "a band a little taller than the history under it" and a share of a
        27px layer is not taller than an 8px strip. */
     --rest-h: max(calc(var(--low-h) + 5px), calc(var(--span-h) / 2.9));
-    --rest-grip: 26px;
+    /* A grip stands on the axis and reaches up to the span's top edge, so at
+       rest it shows the resting span plus the lanes under it, and its top
+       rises the same distance as the span's on the same curve: the two tops
+       stay level through the whole rise. */
+    --axis: 1px;
+    --rest-grip: calc(var(--rest-h) + var(--hist-h));
+    /* One clock for everything on the rail that moves. A change made on the
+       rail answers at once on --dur-med. A span set from outside it - a
+       preset, a row of the list - lands with the control that set it: the
+       preset pill's trailing edge waits --stagger-step and runs --dur-slow
+       (indicator.ts, TRAIL), and so do the rail and the day count, so the
+       pill, the rail and the count finish on one frame. */
+    --rail-dur: var(--dur-med);
+    --rail-delay: 0ms;
+    /* Where the resting era strip's top edge stands, from the rail's top: the
+       line the notches sit astride. */
+    --strip-top: calc(var(--rail-h) - var(--axis) - var(--hist-h) - var(--low-h));
+  }
+
+  .span-tl.is-answering {
+    --rail-dur: var(--dur-slow);
+    --rail-delay: var(--stagger-step);
   }
 
   .span-tl-years {
@@ -828,8 +941,8 @@
   .span-tl-rail {
     position: relative;
     height: var(--rail-h);
-    /* The axis. */
-    border-bottom: 2px solid var(--hairline);
+    /* The axis: a guide in the page's second ink, not a filled track (Rule 9). */
+    border-bottom: var(--axis) solid var(--text-2);
     touch-action: none;
     cursor: pointer;
     user-select: none;
@@ -871,8 +984,12 @@
     background: var(--role-draw);
     color: var(--role-fill-ink);
     /* Every block wears an edge, so eras with similar stripes still read
-       as separate bands. */
-    border: 1px solid var(--outline);
+       as separate bands: the stripe's own casing where its role hands one
+       in (the stripe alone fell under 3:1 on a light page), the page's
+       outline where the stripe already reads. Set per band rather than
+       read from --role-edge, which a band whose role has no casing would
+       inherit from the rail's own role. */
+    border: 1px solid var(--band-edge, var(--outline));
     border-radius: 0;
     font: inherit;
   }
@@ -894,13 +1011,13 @@
     inset: 0;
     overflow: clip;
     translate: var(--tl-span-start) calc(100% - var(--rest-h));
-    transition: translate var(--dur-med) var(--ease-out);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
   .span-tl-window-in {
     position: absolute;
     inset: 0;
     translate: calc(-1 * var(--tl-span-start)) calc(var(--rest-h) - 100%);
-    transition: translate var(--dur-med) var(--ease-out);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
   .is-active .span-tl-window-start {
     translate: var(--tl-span-start) 0;
@@ -913,7 +1030,7 @@
     inset: 0;
     overflow: clip;
     translate: calc(-1 * var(--tl-clip-right)) 0;
-    transition: translate var(--dur-med) var(--ease-out);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
   .span-tl-full {
     position: absolute;
@@ -921,7 +1038,7 @@
     border-top: 3px solid var(--text);
     border-bottom: 3px solid var(--text);
     translate: var(--tl-clip-right) 0;
-    transition: translate var(--dur-med) var(--ease-out);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
 
   .span-tl-full .span-tl-band {
@@ -960,17 +1077,30 @@
      - a wipe rather than a fade, which is rule 10's own answer. Drawn the
      way the window is, so it opens on the compositor with the band: the
      name's box slides up from a whole height below and its words slide
-     down by the same, so only the box's top edge travels. */
-  .span-tl-era-name {
+     down by the same, so only the box's top edge travels. A name with no
+     room for its lead (`nameFits`) keeps that closed state, raised or not.
+
+     Its place along the band is a wrapper of its own, so the name follows
+     the clip's start edge on the clip's own transition - the window's
+     translate and this one are the same value of --tl-span-start - and
+     drops the transition with it under a held finger, while the wipe keeps
+     its own. */
+  .span-tl-era-place {
     position: absolute;
     top: 6px;
+    left: 8px;
+    translate: var(--name-x) 0;
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
+  }
+  .span-tl-era-name {
+    display: block;
     font-size: 0.8125rem;
     font-weight: var(--weight-bold);
     letter-spacing: 0.02em;
     line-height: 1.2;
     overflow: clip;
     translate: 0 100%;
-    transition: translate var(--dur-med) var(--ease-out);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
   .span-tl-era-text {
     display: block;
@@ -978,14 +1108,17 @@
     overflow: hidden;
     text-overflow: ellipsis;
     translate: 0 -100%;
-    transition: translate var(--dur-med) var(--ease-out);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
-  .is-active .span-tl-era-name,
-  .is-active .span-tl-era-text {
+  .span-tl-era-lead {
+    display: inline-block;
+  }
+  .is-active .span-tl-era-name:not(.is-closed),
+  .is-active .span-tl-era-name:not(.is-closed) .span-tl-era-text {
     translate: 0 0;
   }
-  /* A name drawn while its band is already open - the part of the band the span shows has
-     just grown past NAME_MIN_PX - had no closed state to travel from, so it was painted
+  /* A name drawn while its band is already open - a band that mounts into a raised rail -
+     had no closed state to travel from, so it was painted
      whole in one frame (span-offer-appear, 0 to 0.9 between 51 and 68ms). It opens from
      closed like one that opens with its band. */
   @starting-style {
@@ -1054,10 +1187,14 @@
 
   /* The days that happened, astride the top edge of the resting strip. Ink,
      since colour on this rail means an era: a milestone filled, a surgery
-     day hollow. A bar end's 2px radius, since discs are faces. The button
-     is the target, 24px tall and reaching sideways as far as `marks`
-     allows. The layer has no z-index of its own, which would make it a
-     stacking context; the marks take 2, over the era targets, and the
+     day hollow. A bar end's 2px radius, since discs are faces. Raised, a
+     notch inside the span rides up with the window, on its duration and
+     curve, to sit astride the raised frame's top edge, so it never prints
+     over an era's name. The button is the target: from the rail's top down
+     to 12px under the strip, so a thumb that lands above a notch names it
+     rather than selecting the whole era, reaching sideways as far as
+     `marks` allows. The layer has no z-index of its own, which would make it
+     a stacking context; the marks take 2, over the era targets, and the
      label 4, over the handles too. */
   .span-tl-notches {
     position: absolute;
@@ -1069,8 +1206,8 @@
   }
   .span-tl-mark {
     position: absolute;
-    top: -12px;
-    height: 24px;
+    top: calc(-1 * var(--strip-top));
+    height: calc(var(--strip-top) + 12px);
     padding: 0;
     margin: 0;
     border: 0;
@@ -1081,7 +1218,7 @@
   }
   .span-tl-mark-ink {
     position: absolute;
-    top: 8px;
+    top: calc(var(--strip-top) - 4px);
     left: var(--mark-in);
     width: var(--mark-w);
     height: 8px;
@@ -1090,8 +1227,12 @@
     border: 1px solid var(--bg);
     border-radius: 2px;
     transition:
+      translate var(--rail-dur) var(--ease-out) var(--rail-delay),
       scale var(--dur-fast) var(--ease-out),
       opacity var(--dur-fast) var(--ease-out);
+  }
+  .is-active .span-tl-mark.is-in .span-tl-mark-ink {
+    translate: 0 calc(1.5px - var(--strip-top));
   }
   /* The surgery days arrive with the annotations query, which can answer
      after the rail has faded in: a notch drawn then fades in rather than
@@ -1109,16 +1250,19 @@
     scale: 1.3;
   }
 
-  /* A mark's name, kind and day, over it. Opaque on the page's second
-     surface inside a hairline, as the kit separates anything laid over
-     marks: no shadow. Over everything on the rail, handles included. */
+  /* A mark's name, kind and day, under the rail. Opaque on the page's
+     second surface inside a hairline, as the kit separates anything laid
+     over marks: no shadow. Over everything on the rail, handles included.
+     Placed by translate from the column's left edge (`tipLeft`), which
+     slides it from one mark to the next once it has been placed. */
   .span-tl-tip {
     position: absolute;
-    bottom: calc(100% + 10px);
+    top: calc(var(--low-h) + var(--hist-h) + var(--axis) + 10px);
+    left: 0;
     z-index: 4;
     display: grid;
     gap: var(--space-1);
-    max-width: min(260px, 80vw);
+    max-width: min(260px, 100%);
     padding: var(--space-2) var(--space-3);
     background: var(--surface-2);
     border: 1px solid var(--outline);
@@ -1128,10 +1272,31 @@
     line-height: 1.35;
     white-space: nowrap;
     pointer-events: none;
-    transform: translateX(-50%);
+    /* Only its place ever transitions: its opacity belongs to tipOpen. */
+    transition: translate 0s;
   }
-  .span-tl-tip[data-anchor='start'] { transform: translateX(-12px); }
-  .span-tl-tip[data-anchor='end'] { transform: translateX(calc(-100% + 12px)); }
+  .span-tl-tip.is-placed,
+  .span-tl-tip.is-placed::before {
+    transition: translate var(--dur-fast) var(--ease-out);
+  }
+  /* The stem: a square turned to a point, the label's own surface and edge,
+     standing on its top edge under the mark. Placed by translate too, so
+     when a label held at the column's edge points at another mark the stem
+     slides there with it. */
+  .span-tl-tip::before {
+    content: '';
+    position: absolute;
+    top: -5px;
+    left: -4px;
+    translate: var(--stem-x) 0;
+    box-sizing: border-box;
+    width: 8px;
+    height: 8px;
+    background: var(--surface-2);
+    border-top: 1px solid var(--outline);
+    border-left: 1px solid var(--outline);
+    rotate: 45deg;
+  }
   .span-tl-tip-row {
     display: grid;
   }
@@ -1154,24 +1319,28 @@
     background: var(--text);
     pointer-events: none;
     z-index: 2;
+    opacity: 1;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .span-tl-today.is-covered {
+    opacity: 0;
   }
 
-  /* The handles: the grip of ink is drawn in the middle of its day, and the button around
-     it is the 48px target, reaching away from the span - left of the start's grip, right of
-     the end's - so at a short span the two targets meet at the grips rather than lying on
-     top of each other, and a finger on either grip gets the handle it can see. Placed by
-     transform alone, so a move is a transform and nothing else.
+  /* The handles: a grip of ink outside each end of the span, standing on the axis, and
+     the button around it is the 48px target: 6px over its own side of the span, the rest
+     reaching away from it - left of the start's grip, right of the end's. Two targets meet
+     only inside a span under 12px wide, between the grips, so a finger on either grip gets
+     the handle it can see; and the end's, at today, keeps its centre on a 390px screen.
+     Placed by transform alone, so a move is a transform and nothing else.
 
      The target is the button's own box rather than a pseudo element around a 14px button: a
      hit area drawn by `::before` answers a finger, but the box an accessibility service
-     measures and announces is the element's, and that was 14px wide. Same geometry as
-     before: the handle's width plus the 6px the grip's far side carried, from the same left
-     edge. */
+     measures and announces is the element's, and that was 14px wide. */
   .span-tl-handle {
     position: absolute;
     top: -6px;
     bottom: -6px;
-    width: calc(var(--handle) + 6px);
+    width: var(--handle);
     padding: 0;
     margin: 0;
     border: 0;
@@ -1179,31 +1348,32 @@
     cursor: ew-resize;
     z-index: 3;
     touch-action: none;
-    transition: transform var(--dur-med) var(--ease-out);
+    transition: transform var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
   .span-tl-handle.is-start {
-    left: calc(var(--grip) / 2 - var(--handle));
+    left: calc(6px - var(--handle));
     transform: translateX(var(--tl-start));
   }
   .span-tl-handle.is-end {
-    left: calc(var(--grip) / -2 - 6px);
+    left: -6px;
     transform: translateX(var(--tl-end));
   }
 
   /* The grip rises with the window, on the compositor the same way: its
-     rounded box slides up from where only the resting 26px show, and the
+     rounded box slides up from where only the resting part shows, and the
      ink inside slides down by the same, so the grip and the band it
-     frames keep rising together through a busy main thread. */
+     frames keep rising together through a busy main thread. It runs from
+     the rail's top to the axis and no further, clear of the years above. */
   .span-tl-grip {
     position: absolute;
-    top: 0;
-    bottom: 0;
+    top: 6px;
+    bottom: 6px;
     width: var(--grip);
     border-radius: var(--r-block);
     overflow: clip;
     translate: 0 calc(100% - var(--rest-grip));
     transition:
-      translate var(--dur-med) var(--ease-out),
+      translate var(--rail-dur) var(--ease-out) var(--rail-delay),
       scale var(--dur-fast) var(--ease-out);
   }
   .span-tl-grip-ink {
@@ -1212,32 +1382,47 @@
     background: var(--text);
     border-radius: var(--r-block);
     translate: 0 calc(var(--rest-grip) - 100%);
-    transition: translate var(--dur-med) var(--ease-out);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
-  .is-start .span-tl-grip { left: calc(var(--handle) - var(--grip)); }
-  .is-end .span-tl-grip { left: 6px; }
+  .is-start .span-tl-grip { left: calc(var(--handle) - 6px - var(--grip)); transform-origin: right center; }
+  .is-end .span-tl-grip { left: 6px; transform-origin: left center; }
+  /* Rounded only on the outer side: a rounded corner against the span's
+     square end left ground showing between the span's lines and the grip. */
+  .is-start .span-tl-grip,
+  .is-start .span-tl-grip-ink { border-radius: var(--r-block) 0 0 var(--r-block); }
+  .is-end .span-tl-grip,
+  .is-end .span-tl-grip-ink { border-radius: 0 var(--r-block) var(--r-block) 0; }
   .is-active .span-tl-grip,
   .is-active .span-tl-grip-ink {
     translate: 0 0;
   }
-  .span-tl-grip-ink::after {
-    content: '';
+  /* The seam cut into the grip, centred in whatever part of it shows. The ink
+     stands still while the box over it rises, so the shown part's centre
+     travels half as far as the box's top on the same curve: the seam rides
+     there, from the resting part's middle to the full grip's. */
+  .span-tl-grip-seam {
     position: absolute;
-    top: 14px;
-    bottom: 14px;
+    top: calc(50% - 5px);
     left: calc(50% - 1px);
     width: 2px;
+    height: 10px;
     background: var(--bg);
+    translate: 0 calc((var(--rail-h) - var(--axis) - var(--rest-grip)) / 2);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
+  }
+  .is-active .span-tl-grip-seam {
+    translate: 0 0;
   }
 
   /* The finger has it: no transition stands between the pointer and the
-     handle, and the clip follows the same way. A held grip grows, which is
+     handle, and the clip and the era names follow the same way. A held grip grows, which is
      the tier-1 response a control that cannot scale gives. */
   .is-dragging .span-tl-handle.is-held,
   .is-dragging .span-tl-window-start,
   .is-dragging .span-tl-window-in,
   .is-dragging .span-tl-window-end,
-  .is-dragging .span-tl-full {
+  .is-dragging .span-tl-full,
+  .is-dragging .span-tl-era-place {
     transition: none;
   }
   .span-tl-handle.is-held .span-tl-grip {
@@ -1258,14 +1443,14 @@
   .span-tl-handle::after {
     content: '';
     position: absolute;
-    top: -2px;
-    bottom: -2px;
+    top: 4px;
+    bottom: 4px;
     box-sizing: border-box;
     width: calc(var(--grip) + 4px);
     border-radius: calc(var(--r-block) + 2px);
     pointer-events: none;
   }
-  .span-tl-handle.is-start::after { left: calc(var(--handle) - var(--grip) - 2px); }
+  .span-tl-handle.is-start::after { left: calc(var(--handle) - 6px - var(--grip) - 2px); }
   .span-tl-handle.is-end::after { left: 4px; }
   .span-tl-handle:focus-visible::after {
     border: 2px solid var(--bg);
@@ -1346,5 +1531,25 @@
     height: var(--row-regimen);
     background: var(--text-2);
     border-color: var(--bg);
+  }
+
+  /* Reduced motion: the fades on the rail keep --dur-crossfade, which the
+     base clamp's 1ms would otherwise turn into cuts. The notch's own lift
+     and growth stay clamped; the dissolve above draws those. */
+  :global(html[data-a11y-motion='reduce']) .span-tl-hint,
+  :global(html[data-a11y-motion='reduce']) .span-tl-today {
+    transition-duration: var(--dur-crossfade) !important;
+  }
+  :global(html[data-a11y-motion='reduce']) .span-tl-mark-ink {
+    transition-duration: 1ms, 1ms, var(--dur-crossfade) !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .span-tl-hint,
+    .span-tl-today {
+      transition-duration: var(--dur-crossfade) !important;
+    }
+    .span-tl-mark-ink {
+      transition-duration: 1ms, 1ms, var(--dur-crossfade) !important;
+    }
   }
 </style>

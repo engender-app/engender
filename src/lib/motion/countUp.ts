@@ -4,7 +4,7 @@
    final number immediately instead of waiting 380 ms. The runner
    returns a cancel function and lets the component own the DOM. */
 
-import { EASE_OUT, motionDuration } from './tokens';
+import { EASE_OUT, motionDuration, type DurationToken } from './tokens';
 
 /** The whole number a tile's value is, or null where the value is anything
     else. Digits only, deliberately: a thousands separator differs by
@@ -31,8 +31,11 @@ export function countAt(from: number, to: number, t: number): number {
  *
  * Reduced motion, and a travel with no distance, both call `show(to)` once
  * and schedule nothing.
+ *
+ * `after` holds the first number for a token's length before setting off,
+ * for a count that has to land with a control waiting on the same token.
  */
-export function countUp(from: number, to: number, show: (n: number) => void): () => void {
+export function countUp(from: number, to: number, show: (n: number) => void, { after }: { after?: DurationToken } = {}): () => void {
   /* motionDuration is 0 under reduced motion already, so the one check
      covers both the clamp and a token authored at nothing. */
   const duration = motionDuration('--dur-slow');
@@ -41,9 +44,9 @@ export function countUp(from: number, to: number, show: (n: number) => void): ()
     return () => {};
   }
   let frame = 0;
-  const began = performance.now();
+  const began = performance.now() + (after ? motionDuration(after) : 0);
   const step = (now: number) => {
-    const t = Math.min(1, (now - began) / duration);
+    const t = Math.min(1, Math.max(0, now - began) / duration);
     show(countAt(from, to, t));
     if (t < 1) frame = requestAnimationFrame(step);
   };

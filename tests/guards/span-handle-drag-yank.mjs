@@ -1,15 +1,14 @@
 /* Drag a Look back span handle with a real pointer and sample every frame.
-   While a finger holds the handle the dates under the rail follow it in
-   place: exactly one reading node is painted, at full opacity, and it is
-   the same node from the first move to the last. A release, a band tap and
-   a key press still crossfade the reading, so a second node is painted for
-   a few frames there - the controls below prove the sampler can see one.
+   The dates under the rail cut (DIRECTION: a date cuts): while a finger
+   holds the handle, and on a release, a band tap and a key press, exactly
+   one reading node is painted, at full opacity, and it is the same node
+   from the first frame to the last. The tap and the key must change the
+   dates, or the run measured nothing.
 
    VITE_DEMO=1 npm run build
    node tests/guards/span-handle-drag-yank.mjs [--runs 6] [--viewport 390x844,1280x900] [--motion normal,reduce] [--out <abs dir>]
    Each viewport and motion setting is its own set of runs. Exit 1 on any
-   finding, or when a control never saw the crossfade. Under reduce the
-   controls still paint a second node: reduced motion crossfades, never cuts. */
+   finding, or when a tap or key left the dates as they were. */
 import { preview } from 'vite';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -84,7 +83,7 @@ for (const [width, height] of VIEWPORTS) for (const motion of MOTIONS) {
     await page.waitForTimeout(800);
     await page.evaluate(() => { window.__readingFrames.length = 0; window.__readingOn = true; });
 
-    /* A band tap: a control, the reading crossfades. */
+    /* A band tap: the dates change on the one node. */
     await phase('tap');
     /* A script click, as the yank sweep dispatches it: the bands overlap and a
        pointer click is intercepted by the one on top. */
@@ -118,7 +117,7 @@ for (const [width, height] of VIEWPORTS) for (const motion of MOTIONS) {
     await page.mouse.up();
     await page.waitForTimeout(700);
 
-    /* A key press: a control. */
+    /* A key press: the same. */
     await phase('key');
     await handle.focus();
     await page.keyboard.press('ArrowRight');
@@ -141,6 +140,14 @@ for (const [width, height] of VIEWPORTS) for (const motion of MOTIONS) {
     const lastHeld = [...held].reverse().map((f) => painted(f).map((n) => n.text)).find((t) => t.length)?.[0];
     const settled = frames.some((f) => f.phase === 'release' && painted(f).some((n) => n.text !== lastHeld));
     const control = (name) => Math.max(0, ...frames.filter((f) => f.phase === name).map((f) => painted(f).length));
+    /* The texts painted during a phase and in the frame before it, since a change with no
+       count to run (reduced motion) can land before the phase's first sample. */
+    const changed = (name) => {
+      const at = frames.findIndex((f) => f.phase === name);
+      const span = frames.filter((f, i) => f.phase === name || i === at - 1);
+      return new Set(span.flatMap((f) => painted(f).map((n) => n.text))).size;
+    };
+    const allIds = new Set(frames.flatMap((f) => painted(f).map((n) => n.id)));
     const range = (rows) => (rows.length ? `${rows[0].at}-${rows[rows.length - 1].at}ms` : '-');
     const row = {
       viewport: `${width}x${height}`,
@@ -155,13 +162,15 @@ for (const [width, height] of VIEWPORTS) for (const motion of MOTIONS) {
       faintFrames: faint.length,
       faintRange: range(faint),
       settled,
-      controls: { tap: control('tap'), release: control('release'), key: control('key') }
+      controls: { tap: control('tap'), release: control('release'), key: control('key') },
+      changes: { tap: changed('tap'), key: changed('key') },
+      runNodeIds: allIds.size
     };
     runs.push(row);
     console.log(
       `${row.viewport} ${motion} run ${row.run}: ${row.heldFrames} held frames, ${row.texts} texts, ${row.nodeIds} reading node(s), up to ${row.maxPaintedNodes} painted at once, ` +
         `${row.stackedFrames} frame(s) overlapping (${row.stackedRange}), ${row.faintFrames} frame(s) below 0.95 (${row.faintRange}); ` +
-        `crossfade nodes painted at tap ${row.controls.tap}, release ${row.controls.release}, key ${row.controls.key}`
+        `nodes painted at tap ${row.controls.tap}, release ${row.controls.release}, key ${row.controls.key}; ${row.runNodeIds} reading node(s) over the run`
     );
     await writeFile(`${outDir}/${row.viewport}-${motion}-run-${row.run}.frames.json`, JSON.stringify(frames));
   }
@@ -172,14 +181,17 @@ for (const [width, height] of VIEWPORTS) for (const motion of MOTIONS) {
 await browser.close();
 await app.close();
 
-/* A drag whose dates never changed is not a measurement, and a control that
-   never saw a second node means the sampler is blind to the crossfade. */
+/* A drag whose dates never changed is not a measurement, nor is a tap or a
+   key that left them as they were. */
 const idle = runs.filter((r) => r.texts < 3);
-const blind = runs.filter((r) => r.controls.tap < 2 || r.controls.key < 2 || (r.settled && r.controls.release < 2));
-const failed = runs.filter((r) => r.stackedFrames > 0 || r.faintFrames > 0 || r.maxPaintedNodes > 1 || r.nodeIds > 1);
+const blind = runs.filter((r) => r.changes.tap < 2 || r.changes.key < 2);
+const failed = runs.filter(
+  (r) => r.stackedFrames > 0 || r.faintFrames > 0 || r.maxPaintedNodes > 1 || r.nodeIds > 1 ||
+    r.controls.tap > 1 || r.controls.release > 1 || r.controls.key > 1 || r.runNodeIds > 1
+);
 await writeFile(`${outDir}/report.json`, JSON.stringify({ viewports: VIEWPORTS, motions: MOTIONS, runs, errors }, null, 2));
 if (errors.length) console.log('page errors:', errors);
 if (idle.length) console.log(`${idle.length} run(s) changed the dates under 3 times - not a measurement`);
-if (blind.length) console.log(`${blind.length} run(s) never painted a second reading at a tap, key or settling release - the sampler is blind`);
+if (blind.length) console.log(`${blind.length} run(s) where a tap or key left the dates as they were - not a measurement`);
 console.log(`\n${failed.length} of ${runs.length} run(s) with a finding over ${VIEWPORTS.map((v) => v.join('x')).join(', ')} (${MOTIONS.join(', ')}); ${outDir}/report.json`);
 if (failed.length || idle.length || blind.length || errors.length) process.exitCode = 1;
