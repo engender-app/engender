@@ -879,6 +879,23 @@ export function collapse(
 }
 
 /**
+ * Put back what `crossfade` pinned on a leaving node. Svelte resumes a `{#key}` or `{#if}`
+ * branch that is still on its way out when it is wanted again, and runs the entrance on the
+ * same node, which still holds the absolute position, the -1 z-index and the pointer-events
+ * none of its exit, so it would draw behind the page and take no taps. Call it from the
+ * entrance of anything that leaves by `crossfade`.
+ */
+export function unpinLeaving(node: Element): void {
+  const el = node as HTMLElement;
+  if (!el.style || el.dataset?.leaving === undefined) return;
+  el.style.position = '';
+  el.style.width = '';
+  el.style.zIndex = '';
+  el.style.pointerEvents = '';
+  delete el.dataset.leaving;
+}
+
+/**
  * Put out:crossfade on the skeleton and let the incoming content render
  * normally. A second entrance would replay the shell's arrival animation.
  *
@@ -903,6 +920,7 @@ export function crossfade(
       crossfade(node, params, each)) as unknown as TransitionConfig;
   }
 
+  if (options?.direction === 'in') unpinLeaving(node);
   const width = node.getBoundingClientRect().width;
   if (options?.direction !== 'in') {
     const style = (node as HTMLElement).style;

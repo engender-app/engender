@@ -946,6 +946,19 @@ describe('tier 3, a skeleton uncovering the content under it', () => {
     expect((node as unknown as { style: CSSStyleDeclaration }).style.pointerEvents).toBe('none');
   });
 
+  /* Svelte resumes a branch still on its way out when it is wanted again and runs the
+     entrance on that same node. Left pinned, a Resources country switched back to within
+     its fade drew behind the page and took no taps. */
+  it('puts a resumed node back in the flow and under the pointer when it enters again', () => {
+    stubDocument(false, true, {});
+    const node = measured(240);
+    crossfade(node);
+    crossfade(node, undefined, { direction: 'in' });
+    const { style, dataset } = node as unknown as { style: CSSStyleDeclaration; dataset: DOMStringMap };
+    expect([style.position, style.width, style.zIndex, style.pointerEvents]).toEqual(['', '', '', '']);
+    expect(dataset.leaving).toBeUndefined();
+  });
+
   /* Out of flow, but still a DOM sibling for the length of its fade, so it
      still counts for `:first-child`: a heading after it lost 24px of top
      margin in one frame when it was finally removed.
