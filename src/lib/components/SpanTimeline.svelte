@@ -1315,10 +1315,11 @@
   }
 
   /* The handles: a grip of ink outside each end of the span, standing on the axis, and
-     the button around it is the 48px target, reaching further away from the span - left of
-     the start's grip, right of the end's - so the two targets never lie on top of each
-     other and a finger on either grip gets the handle it can see. Placed by transform
-     alone, so a move is a transform and nothing else.
+     the button around it is the 48px target: 6px over its own side of the span, the rest
+     reaching away from it - left of the start's grip, right of the end's. Two targets meet
+     only inside a span under 12px wide, between the grips, so a finger on either grip gets
+     the handle it can see; and the end's, at today, keeps its centre on a 390px screen.
+     Placed by transform alone, so a move is a transform and nothing else.
 
      The target is the button's own box rather than a pseudo element around a 14px button: a
      hit area drawn by `::before` answers a finger, but the box an accessibility service
@@ -1338,11 +1339,11 @@
     transition: transform var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
   .span-tl-handle.is-start {
-    left: calc(-1 * var(--handle));
+    left: calc(6px - var(--handle));
     transform: translateX(var(--tl-start));
   }
   .span-tl-handle.is-end {
-    left: 0;
+    left: -6px;
     transform: translateX(var(--tl-end));
   }
 
@@ -1371,8 +1372,8 @@
     translate: 0 calc(var(--rest-grip) - 100%);
     transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
-  .is-start .span-tl-grip { left: calc(var(--handle) - var(--grip)); transform-origin: right center; }
-  .is-end .span-tl-grip { left: 0; transform-origin: left center; }
+  .is-start .span-tl-grip { left: calc(var(--handle) - 6px - var(--grip)); transform-origin: right center; }
+  .is-end .span-tl-grip { left: 6px; transform-origin: left center; }
   .is-active .span-tl-grip,
   .is-active .span-tl-grip-ink {
     translate: 0 0;
@@ -1431,8 +1432,8 @@
     border-radius: calc(var(--r-block) + 2px);
     pointer-events: none;
   }
-  .span-tl-handle.is-start::after { left: calc(var(--handle) - var(--grip) - 2px); }
-  .span-tl-handle.is-end::after { left: -2px; }
+  .span-tl-handle.is-start::after { left: calc(var(--handle) - 6px - var(--grip) - 2px); }
+  .span-tl-handle.is-end::after { left: 4px; }
   .span-tl-handle:focus-visible::after {
     border: 2px solid var(--bg);
     outline: var(--focus-ring-width) solid var(--focus-ring);
