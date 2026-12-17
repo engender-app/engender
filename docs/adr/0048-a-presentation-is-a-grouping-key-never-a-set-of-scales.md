@@ -2,7 +2,7 @@
 
 Status: Accepted
 Decided: 2026-09-01
-Last reviewed: 2026-11-02
+Last reviewed: 2026-12-17
 Supersedes: ADR-0057 (merged in)
 
 An **Entry** carries at most one **Presentation**, which screens call a **mode**, in a nullable

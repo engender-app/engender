@@ -2,7 +2,7 @@
 
 Status: Accepted
 Decided: 2026-08-31
-Last reviewed: 2026-11-02
+Last reviewed: 2026-12-17
 Supersedes: ADR-0086 (merged in)
 
 No automatic trigger writes a record the person did not confirm. A flow that

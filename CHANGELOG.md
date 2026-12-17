@@ -40,8 +40,7 @@ turns into a pull request.
 The journal no longer counts its openings; only the website does, with one
 empty request per opening kept as hourly totals. Web apps from before 1.5.0
 still send their request until they update, and the server answers it without
-counting it. The privacy policy says so in both languages, and the landing's
-copy waits on its `v150` branch.
+counting it. The privacy policy says so in both languages.
 
 The Android app moves to Capacitor 8.7.1, which fixes advisory
 GHSA-7h4g-wwcm-g79w (critical, reachable from embedded frames) in 1.4.0's

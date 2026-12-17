@@ -147,11 +147,11 @@ Configure these in GitHub's `release` environment: `VPS_HOST`, `VPS_PORT`,
 including `[hostname]:port` for a non-default port. The job refuses unknown or
 changed host keys and fails if any secret is missing.
 
-The `pack-bot` environment holds the GitHub App that turns `roadmap-pack`
-issues into pull requests: `PACK_APP_ID` and `PACK_APP_PRIVATE_KEY`. Only
-[pack-issue.yml](../.github/workflows/pack-issue.yml) reads them. The App
-pushes the branch and opens the pull request, so it needs write access to
-contents and pull requests on this repository.
+The `pack-bot` environment holds `PACK_APP_ID` and `PACK_APP_PRIVATE_KEY`, the
+GitHub App that opens pack pull requests
+([ARCHITECTURE.md](../ARCHITECTURE.md#87-country-packs)). Only
+[pack-issue.yml](../.github/workflows/pack-issue.yml) reads them. Install the
+App on this repository with write access to contents and pull requests.
 
 ## Deploying a release
 
