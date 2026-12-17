@@ -2,7 +2,7 @@
    they come from: daylioInputBudget.ts. */
 
 import { expect, test } from 'vitest';
-import { strToU8, zipSync } from 'fflate';
+import { zipSync } from 'fflate';
 import { emptyArchiveJournal } from '../journal/archiveSections';
 import { daylioBackupPreview } from './daylioBackup';
 import { ImportTooLargeError } from './daylioInputBudget';
@@ -12,17 +12,11 @@ import { daylioPayload, makeDaylioBackupFrom } from './test-support/daylio-backu
 const MIB = 1024 * 1024;
 const naming = { tagLabels: () => [] };
 
-/** A real tiny backup whose central directory claims `declared` bytes. */
-function forgedMember(declared: number): Uint8Array {
-  const real = zipSync({ 'backup.daylio': [strToU8('not base64'), { level: 6 }] });
-  const forged = real.slice();
-  for (let i = 0; i + 4 <= forged.length; i++) {
-    if (forged[i] === 0x50 && forged[i + 1] === 0x4b && forged[i + 2] === 1 && forged[i + 3] === 2) {
-      new DataView(forged.buffer, forged.byteOffset + i + 24, 4).setUint32(0, declared, true);
-      return forged;
-    }
-  }
-  throw new Error('no central directory record');
+/** A real backup.daylio member of zeros that inflates to `size` bytes, a
+    few dozen KB on disk: fflate 0.8.4 refuses a claim past 1032 times the
+    compressed size, so the size has to be real. */
+function forgedMember(size: number): Uint8Array {
+  return zipSync({ 'backup.daylio': [new Uint8Array(size), { level: 6 }] });
 }
 
 test('a backup.daylio declaring more than 64 MiB is refused before it is inflated', async () => {
