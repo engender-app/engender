@@ -113,7 +113,8 @@
      not exist yet. */
   let template: MilestoneTemplate | null = null;
   /* The same for a draft opened from a step: its name and its key. */
-  let fromStep: { key: string; title: string } | null = null;
+  type StepSeed = { key: string; title: string };
+  let fromStep: StepSeed | null = null;
 
   const record = recordEditor<Milestone, Draft>({
     blank: () => ({
@@ -166,7 +167,7 @@
     findById: (id) => sorted.find((mi) => mi.id === id)
   });
 
-  function openEditor(existing: Milestone | null, seed: MilestoneTemplate | null, step: { key: string; title: string } | null = null) {
+  function openEditor(existing: Milestone | null, seed: MilestoneTemplate | null, step: StepSeed | null = null) {
     picking = false;
     template = seed;
     fromStep = step;
@@ -193,6 +194,8 @@
     if (made) openEditor(made, null);
     else openEditor(null, null, { key: stepKey, title: stepTitle });
   }
+
+
 
   /* A new milestone from a template that names a step asks whether to tick it, while the
      step is in view and unchecked. Read after the save has landed, so a failed read only
@@ -242,7 +245,12 @@
   let reopenTo = $derived(reopeningReturnTo(page.url));
   let sourceId = $derived(restoredId ?? page.url.searchParams.get('edit'));
   let sourceMilestone = $derived(sorted.find((mi) => mi.id === sourceId));
-
+  /* What the address asks to open: a milestone by id (`?edit=`), else a step's new one. */
+  let handoff = $derived(
+    sourceId !== null
+      ? { id: sourceId, found: !!sourceMilestone, open: () => sourceMilestone && openEditor(sourceMilestone, null) }
+      : { id: stepKey, found: stepTitle !== null, open: openFromStep }
+  );
   function milestoneOriginHref(href: string, id: string): string {
     const source = new URL(page.url.href);
     source.searchParams.set('edit', id);
@@ -328,17 +336,13 @@
     <Icon name="era" size={20} />
     <span>{m.eras_manage()}</span>
   </a>
-  <!-- The other half of the pair (spec: two modules, closely tied). -->
+  <!-- Transition steps holds the undated side of the same transition; this screen links
+       there and it links back. -->
   <a class="btn btn-ghost press" data-to-steps href="/transition/roadmap">
     <Icon name="route" size={20} />
     <span>{m.roadmap_title()}</span>
   </a>
-  <SourceRecordHandoff
-    id={sourceId ?? stepKey}
-    ready={bootState.status === 'ready' && !customSteps.loading}
-    found={sourceId !== null ? !!sourceMilestone : stepTitle !== null}
-    onOpen={() => (sourceId !== null ? openEditor(sourceMilestone!, null) : openFromStep())}
-  />
+  <SourceRecordHandoff id={handoff.id} ready={bootState.status === 'ready' && !customSteps.loading} found={handoff.found} onOpen={() => handoff.open()} />
 
 
   <div use:resize>

@@ -143,12 +143,8 @@ export function stepMilestone<M extends { roadmapGoalKey?: string | null }>(
   goalKey: string,
   renamed: Readonly<Record<string, string>>
 ): M | null {
-  return (
-    milestones.find((milestone) => {
-      const key = milestone.roadmapGoalKey;
-      return key != null && (key === goalKey || renamed[key] === goalKey);
-    }) ?? null
-  );
+  const keys = [goalKey, ...formerKeysOf(renamed, goalKey)];
+  return milestones.find((milestone) => milestone.roadmapGoalKey != null && keys.includes(milestone.roadmapGoalKey)) ?? null;
 }
 
 /** The tracks cut that a custom goal could still name. Migration 111 gave each one holding

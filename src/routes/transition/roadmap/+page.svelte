@@ -330,7 +330,7 @@
 
   /* The milestone itself, or the milestone form with this step in it, not the list. Back
      from either reopens this goal's sheet through the `?goal=` this screen already answers. */
-  function milestonesHref(target: string, goalKey: string): string {
+  function returningToGoal(target: string, goalKey: string): string {
     const here = new URL(page.url.href);
     here.hash = '';
     here.searchParams.set('goal', goalKey);
@@ -618,7 +618,8 @@
 
 <div class="screen" bind:this={screenEl}>
   <ScreenHeader title={m.roadmap_title()} back="/more" />
-  <!-- The other half of the pair (spec: two modules, closely tied). -->
+  <!-- Milestones holds the dated side of the same transition; this screen links there and
+       it links back. -->
   <a class="btn btn-ghost press" data-to-milestones href="/transition/milestones">
     <Icon name="summit" size={20} />
     <span>{m.milestones()}</span>
@@ -974,7 +975,7 @@
               icon="summit"
               title={selectedMilestone.name}
               subtitle={m.roadmap_goal_milestone_sub()}
-              href={milestonesHref(`/transition/milestones?edit=${encodeURIComponent(selectedMilestone.id)}`, selectedGoal.key)}
+              href={returningToGoal(`/transition/milestones?edit=${encodeURIComponent(selectedMilestone.id)}`, selectedGoal.key)}
             />
           </ListCard>
         </div>
@@ -983,7 +984,7 @@
           <a
             class="btn btn-soft press"
             data-add-step-milestone={selectedGoal.key}
-            href={milestonesHref('/transition/milestones?step=' + encodeURIComponent(selectedGoal.key), selectedGoal.key)}
+            href={returningToGoal('/transition/milestones?step=' + encodeURIComponent(selectedGoal.key), selectedGoal.key)}
           >
             <Icon name="summit" size={18} />
             <span>{m.roadmap_add_as_milestone()}</span>
