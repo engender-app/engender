@@ -17,7 +17,10 @@ import {
   institutionsLeft,
   keptTick,
   ownStepsLeft,
-  polishLegalStepsShown,
+  polishSetAdded,
+  ROADMAP_SETS,
+  setsToAdd,
+  withSet,
   roadmapList,
   roadmapStepsLeft,
   isBuiltInGoal,
@@ -82,7 +85,9 @@ test('a second pack satisfies the same shape without any change to it', () => {
     key: 'xx',
     reviewedOn: '2026-01-31',
     goals: [{ key: 'xx-legal-first' }, { key: 'xx-legal-second' }],
-    renamed: {}
+    renamed: {},
+    origin: 'maintainer',
+    reviewers: 0
   } satisfies RoadmapPack;
 
   expect(roadmapList(stub, true, [], [], []).goals.map((goal) => goal.key)).toEqual(['xx-legal-first', 'xx-legal-second']);
@@ -97,16 +102,27 @@ test('a stored tick is cut only when it names one of the three dropped tracks', 
   expect(isCutTrackGoal('pl-legal-court-file')).toBe(false);
 });
 
-/* The "Polish legal steps" switch: off in every language until somebody
-   turns it on. The group is 721 of the 754
-   words the Polish roadmap opened with, so it starts closed there too. */
-test('the Polish legal steps stay closed until somebody answers the switch', () => {
-  expect(polishLegalStepsShown(null)).toBe(false);
-  // It used to take the locale and open for Polish; a locale passed by an
-  // old caller must not open it again.
-  expect((polishLegalStepsShown as (choice: boolean | null, locale?: string) => boolean)(null, 'pl')).toBe(false);
-  expect(polishLegalStepsShown(true)).toBe(true);
-  expect(polishLegalStepsShown(false)).toBe(false);
+/* The Polish legal steps show once the Polish set is added, in every language: the group is
+   721 of the 754 words the Polish roadmap once opened with. */
+test('the Polish legal steps show only once the Polish set is added', () => {
+  expect(polishSetAdded([])).toBe(false);
+  expect(polishSetAdded(['social'])).toBe(false);
+  expect(polishSetAdded(['social', 'pl'])).toBe(true);
+});
+
+test('adding and removing a set keeps the screen\'s order and any set this build does not know', () => {
+  expect(withSet(['pl'], 'social', true)).toEqual(['social', 'pl']);
+  expect(withSet(['social', 'pl'], 'pl', false)).toEqual(['social']);
+  expect(withSet(withSet(['social', 'pl'], 'pl', false), 'pl', true)).toEqual(['social', 'pl']);
+  expect(withSet(['de', 'pl'], 'social', true)).toEqual(['social', 'pl', 'de']);
+  expect(withSet(['social'], 'social', true)).toEqual(['social']);
+});
+
+test('"Add a set of steps" lists every set not added: Social, then one per pack', () => {
+  expect(ROADMAP_SETS).toEqual(['social', ...ROADMAP_PACKS.map((pack) => pack.key)]);
+  expect(setsToAdd([])).toEqual(ROADMAP_SETS);
+  expect(setsToAdd(['social'])).toEqual(['pl']);
+  expect(setsToAdd(['pl', 'social'])).toEqual([]);
 });
 
 const CATEGORIES = [
@@ -183,7 +199,7 @@ test('the roadmap screen draws the legal group and the person\'s categories, gat
      show a Polish step with the switch off and no test above would notice. */
   const screen = readFileSync(new URL('../../routes/transition/roadmap/+page.svelte', import.meta.url), 'utf8');
 
-  expect(screen).toContain('polishLegalStepsShown(prefs.roadmapPolishStepsChoice)');
+  expect(screen).toContain('polishSetAdded(prefs.roadmapSets)');
   expect(screen).toContain('roadmapList(pack, polishShown, customGoals, hiddenGoals, categories)');
   expect(screen).toContain('journal.roadmap.addCategory(');
   expect(screen).toContain('journal.roadmap.renameCategory(');
@@ -305,18 +321,20 @@ test('a stored tick on a social step is kept whole, hidden flag included', () =>
   expect(keptTick(tick)).toEqual(tick);
 });
 
-test('the social group shows with its switch, hidden steps leave it, and the count follows', () => {
-  expect(socialGoalsInView(false, []).length).toBe(0);
-  expect(socialGoalsInView(true, []).map((goal) => goal.key)).toEqual(SOCIAL_PACK.goals.map((goal) => goal.key));
-  const trimmed = socialGoalsInView(true, ['social-voice', 'pl-legal-appeal']);
+test('the social group shows with its set, hidden steps leave it, and the count follows', () => {
+  expect(socialGoalsInView([], []).length).toBe(0);
+  expect(socialGoalsInView(['pl'], []).length).toBe(0);
+  expect(socialGoalsInView(['social'], []).map((goal) => goal.key)).toEqual(SOCIAL_PACK.goals.map((goal) => goal.key));
+  const trimmed = socialGoalsInView(['social'], ['social-voice', 'pl-legal-appeal']);
   expect(trimmed.some((goal) => goal.key === 'social-voice')).toBe(false);
   expect(trimmed.length).toBe(SOCIAL_PACK.goals.length - 1);
 });
 
-test('the roadmap screen draws the social group behind its own switch', () => {
+test('the roadmap screen draws the social group from its set, with no switch rows', () => {
   const screen = readFileSync(new URL('../../routes/transition/roadmap/+page.svelte', import.meta.url), 'utf8');
-  expect(screen).toContain('prefs.roadmapSocialStepsShown');
-  expect(screen).toContain('socialGoalsInView(prefs.roadmapSocialStepsShown, hiddenGoals)');
+  expect(screen).toContain('socialGoalsInView(prefs.roadmapSets, hiddenGoals)');
+  expect(screen).not.toContain('<Switch');
+  expect(screen).not.toContain('data-roadmap-polish-steps');
   expect(screen).toContain('data-roadmap-social');
 });
 

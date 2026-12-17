@@ -227,8 +227,9 @@
     "voiceComfortHighHz": null,
     "surfaceOverrides": {},
     "areaFinishOfferDeclined": [],
-    "roadmapPolishStepsChoice": null,
-    "roadmapSocialStepsShown": true,
+    "roadmapSets": [
+      "social"
+    ],
     "pinnedRows": null,
     "onboardingAreas": null,
     "acknowledgements": {

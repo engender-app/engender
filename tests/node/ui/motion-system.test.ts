@@ -1772,9 +1772,10 @@ describe('the legal group mounts in parts', () => {
      the list waited for the main thread while the composited thumb ran. The
      group's two boxes skip it and open as transforms in the commit's own
      flush (openBlocks.ts), on the same duration and curve. */
-  it('opens the pack and the section as composited transforms, not a height disclose', () => {
+  it('opens the Polish group, its provenance inside it, as composited transforms, not a height disclose', () => {
     const source = stripComments(readFileSync(join(root, 'src/routes/transition/roadmap/+page.svelte'), 'utf8'));
-    expect(source).toMatch(/<div data-roadmap-pack transition:openOrDisclose>/);
+    expect(source).toMatch(/<div data-roadmap-pack>/);
+    expect(source).toMatch(/pack: null,/);
     expect(source).toMatch(/data-roadmap-legal transition:openOrDisclose=\{\{ onScreen: true \}\}/);
     expect(source).toMatch(/openBlocks\(\{/);
     expect(source).toMatch(/disclose\(node, \{ \.\.\.params, skip: skipOpening \}\)/);

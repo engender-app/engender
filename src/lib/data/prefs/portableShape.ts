@@ -11,6 +11,7 @@ import type { PortablePreferences } from '../archive/payload';
 import { sanitizePreferredLabUnits, type PreferredLabUnits } from '../labs/units';
 import { sanitizeAcknowledgements } from '../acknowledgements';
 import { PORTABLE_KEYS } from './catalogue';
+import { setsFromSwitches } from '../roadmapSets';
 
 export type PortableKey = (typeof PORTABLE_KEYS)[number];
 
@@ -53,8 +54,7 @@ const PORTABLE_SHAPE: Record<PortableKey, (value: unknown) => boolean> = {
   surfaceOverrides: (v) =>
     typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every((on) => typeof on === 'boolean'),
   areaFinishOfferDeclined: isStringArray,
-  roadmapPolishStepsChoice: (v) => v === null || typeof v === 'boolean',
-  roadmapSocialStepsShown: (v) => typeof v === 'boolean',
+  roadmapSets: isStringArray,
   pinnedRows: (v) => v === null || isStringArray(v),
   onboardingAreas: (v) => v === null || isStringArray(v),
   acknowledgements: (v) => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -101,6 +101,11 @@ export function portablePreferencePatch(portable: Partial<PortablePreferences> |
      replacing a journal whose choice was explicit, except that the legacy
      opt-in they may carry (`cycleTrackingEnabled`, no longer a preference)
      read as a yes in that rule, so it is kept as one. */
+  /* Archives written before the sets carry the two switches they replaced. */
+  const legacy = portable as { roadmapSocialStepsShown?: unknown; roadmapPolishStepsChoice?: unknown };
+  if (patch.roadmapSets === undefined && ('roadmapSocialStepsShown' in legacy || 'roadmapPolishStepsChoice' in legacy)) {
+    patch.roadmapSets = setsFromSwitches(legacy.roadmapSocialStepsShown, legacy.roadmapPolishStepsChoice);
+  }
   if (!Object.prototype.hasOwnProperty.call(portable, 'cycleTrackingChoice')) {
     const legacyOptIn = (portable as { cycleTrackingEnabled?: unknown }).cycleTrackingEnabled;
     patch.cycleTrackingChoice = legacyOptIn === true ? true : null;
