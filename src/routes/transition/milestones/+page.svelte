@@ -53,6 +53,7 @@
   import PhotoDayPromptSheet from '#lib/components/kit/PhotoDayPromptSheet.svelte';
   import ListCard from '#lib/components/kit/ListCard.svelte';
   import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Check from '#lib/components/kit/Check.svelte';
   import Notice from '#lib/components/kit/Notice.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
@@ -207,6 +208,8 @@
   const STEP_TICK = OFFERS['template-step-tick'];
   let stepTick = $state<TemplateStepTick | null>(null);
   let stepTickOpen = $state(false);
+  /* Set by Tick once the write lands, so the step's box draws its mark as the sheet leaves. */
+  let stepTicked = $state(false);
   async function askToTickTemplateStep(templateKey: string) {
     try {
       const [statuses, hiddenGoals] = await Promise.all([
@@ -220,6 +223,7 @@
       });
       if (goalKey !== null) {
         stepTick = { packKey: POLISH_PACK.key, goalKey, formerKeys: formerKeysOf(POLISH_PACK.renamed, goalKey) };
+        stepTicked = false;
         stepTickOpen = true;
         return;
       }
@@ -232,7 +236,9 @@
   async function answerStepTick(given: OfferAnswer) {
     const subject = stepTickOpen ? stepTick : null;
     if (!subject) return;
-    if (!(await tickWrite.run(() => answerOffer(STEP_TICK, subject, given, journal), m.write_failed()))) return;
+    let ticked = false;
+    if (!(await tickWrite.run(async () => (ticked = await answerOffer(STEP_TICK, subject, given, journal)), m.write_failed()))) return;
+    stepTicked = ticked;
     stepTickOpen = false;
     toast(m.saved(), { kind: 'record-saved' });
   }
@@ -548,12 +554,15 @@
   />
 
   <Sheet busy={tickWrite.busy} open={stepTickOpen} title={STEP_TICK.copy.title()} onClose={() => void answerStepTick('decline')}>
-    <!-- The question short, and the step drawn as the row it is in Transition steps rather
-         than quoted inside the heading, where a long step name broke it over three lines.
-         The answers are the confirmation's own pair: the action, then the text action. -->
+    <!-- The question short, and the step drawn as a step, its box and its words, rather than
+         quoted inside the heading, where a long step name broke it over three lines. Not a
+         tile and a chevron: it is not a way somewhere. Tick draws the box's mark as the sheet
+         leaves. The answers are the confirmation's own pair: the action, then the text action. -->
     <h3>{m.template_step_tick_q()}</h3>
     <ListCard role={roleAt(activeFlag.roles, 0)}>
-      <ListRow static key="step-tick" icon="route" title={stepTick ? roadmapGoalTitle(stepTick.goalKey) : ''} subtitle={m.roadmap_title()} />
+      <ListRow static key="step-tick" title={stepTick ? roadmapGoalTitle(stepTick.goalKey) : ''}>
+        {#snippet leading()}<Check checked={stepTicked} />{/snippet}
+      </ListRow>
     </ListCard>
     <div class="stack-3 step-tick-answers">
       <button class="btn btn-primary" data-confirm-step-tick disabled={tickWrite.busy} onclick={() => void answerStepTick('confirm')}>

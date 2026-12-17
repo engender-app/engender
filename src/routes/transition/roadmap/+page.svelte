@@ -633,6 +633,11 @@
 
 <div class="screen" bind:this={screenEl}>
   <ScreenHeader title={m.roadmap_title()} back="/more" />
+  <!-- Milestones holds the dated side of the same transition, and links back: a row in a list
+       of its own, the app's way of going somewhere, rather than heading the switches below. -->
+  <ListCard role={roleAt(activeFlag.roles, 0)}>
+    <ListRow key="to-milestones" data-to-milestones icon="summit" title={m.milestones()} href="/transition/milestones" />
+  </ListCard>
   <SourceRecordHandoff
     id={sourceId}
     ready={!!sourceBuiltin || (!customQuery.loading && !customQuery.failed && !institutionQuery.loading && !institutionQuery.failed)}
@@ -644,9 +649,6 @@
        rule the notifications screen keeps for its switch rows: the row
        does nothing when tapped, the switch inside it does. -->
   <ListCard role={roleAt(activeFlag.roles, 0)}>
-    <!-- Milestones holds the dated side of the same transition, and links back: a row of
-         this list, the app's way of going somewhere, rather than a loose text action. -->
-    <ListRow key="to-milestones" data-to-milestones icon="summit" title={m.milestones()} href="/transition/milestones" />
     <div class="kit-row" data-roadmap-social-steps>
       <span class="kit-row-text">
         <span class="kit-row-title">{m.roadmap_social_steps_title()}</span>
