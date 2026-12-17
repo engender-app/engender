@@ -29,7 +29,8 @@
     selectOnArrow = true,
     key,
     grows = false,
-    field = false
+    field = false,
+    glyphs = false
   }: {
     name: string;
     /** A `href` makes the segment a link and the group a nav: each choice is its own screen
@@ -62,6 +63,10 @@
         in the field's own ink, on an opaque `--field` ground inside a `--field-ink` edge
         (rule 5). */
     field?: boolean;
+    /** Icon segments drawn like the header's icon buttons: no track and no edge, each a
+        48px target around its glyph, and the chosen one on a small ink square. For a pair
+        that sits among a screen's actions (Milestones' Timeline / List, beside Add). */
+    glyphs?: boolean;
   } = $props();
 
   /* The segment's width, its side padding and its share of the gap all
@@ -401,6 +406,7 @@
       class="segmented"
       class:is-compact={compact}
       class:is-field={field}
+      class:is-glyphs={glyphs}
       class:can-scroll={canScroll}
       data-segmented={key}
       role="radiogroup"
@@ -477,4 +483,28 @@
   }
   .segmented.is-field .segment.is-active { color: var(--field); }
   .segmented.is-field .segment-pill { top: 1px; bottom: 1px; background: var(--field-ink); }
+
+  /* `glyphs`: the size and weight of the icon buttons beside it. The track, its ground and
+     its edge go; each segment is the 48px touch target an icon button is; the pill is a
+     36px ink square, 6px inside its segment, the ink rule's "smallest things". On the field
+     the glyph takes the field's ink and the chosen one the field's ground. */
+  .segmented.is-glyphs {
+    gap: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .segmented.is-glyphs .segment {
+    padding: 0;
+    width: var(--touch-target);
+    min-width: var(--touch-target);
+    height: var(--touch-target);
+  }
+  .segmented.is-glyphs .segment-pill {
+    top: 6px;
+    bottom: 6px;
+    left: calc(var(--seg-left, 0px) + 6px);
+    right: calc(var(--seg-right, 0px) + 6px);
+  }
 </style>

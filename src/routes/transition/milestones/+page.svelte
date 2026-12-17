@@ -367,8 +367,8 @@
         options={viewOptions}
         value={view}
         onChange={(v) => (prefs.milestonesView = v === 'list' ? 'list' : 'timeline')}
-        compact
         field
+        glyphs
         key="milestones-view"
       />
       <button class="icon-btn press" data-add aria-label={m.ms_add_heading()} onclick={openPicker}>
