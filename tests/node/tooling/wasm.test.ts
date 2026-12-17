@@ -72,7 +72,7 @@ beforeEach(() => {
   modules = join(root, 'node_modules');
   build = join(root, 'build');
   process.env.ENGENDER_WASM_DIR = build;
-  for (const [name, version] of [['@evolu/sqlite-wasm', '2.2.4'], ['tesseract.js-core', '7.0.0'], ['pdfjs-dist', '4.10.38'], ['hash-wasm', '4.12.0']]) {
+  for (const [name, version] of [['@evolu/sqlite-wasm', '2.2.4'], ['tesseract.js-core', '7.0.0'], ['pdfjs-dist', '4.10.38'], ['hash-wasm', '4.13.0']]) {
     write(join(modules, name, 'package.json'), JSON.stringify({ version }));
   }
   write(join(modules, '@evolu/sqlite-wasm/sqlite-wasm/jswasm/sqlite3.wasm'), 'npm sqlite');

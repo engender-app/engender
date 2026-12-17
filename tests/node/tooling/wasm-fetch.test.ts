@@ -156,7 +156,7 @@ test('the default verifier asks gh to check the release workflow\'s attestation'
 
 test('a fetched build is refused in CI and in a release package, a built one is not', async () => {
   const modules = join(root, 'node_modules');
-  for (const [name, version] of [['@evolu/sqlite-wasm', '2.2.4'], ['tesseract.js-core', '7.0.0'], ['pdfjs-dist', '4.10.38'], ['hash-wasm', '4.12.0']]) {
+  for (const [name, version] of [['@evolu/sqlite-wasm', '2.2.4'], ['tesseract.js-core', '7.0.0'], ['pdfjs-dist', '4.10.38'], ['hash-wasm', '4.13.0']]) {
     write(join(modules, name, 'package.json'), JSON.stringify({ version }));
   }
   process.env.ENGENDER_WASM_DIR = cache;

@@ -34,7 +34,7 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const sources = join(root, 'wasm');
 
 /** The npm releases build.sh rebuilds. A bump needs build.sh to follow. */
-const BUILT_FOR = { '@evolu/sqlite-wasm': '2.2.4', 'tesseract.js-core': '7.0.0', 'pdfjs-dist': '4.10.38', 'hash-wasm': '4.12.0' };
+const BUILT_FOR = { '@evolu/sqlite-wasm': '2.2.4', 'tesseract.js-core': '7.0.0', 'pdfjs-dist': '4.10.38', 'hash-wasm': '4.13.0' };
 
 /** Written into a cache directory by `fetch`, never by `build`. */
 export const FETCHED_MARK = 'FETCHED';

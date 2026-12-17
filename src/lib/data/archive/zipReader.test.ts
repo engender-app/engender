@@ -1,37 +1,45 @@
 /* zipReader.ts's own tests.
 
-   fflate allocates its output buffer from the central directory's declared
-   uncompressed size before it decompresses anything (`new u8(su)` in
-   unzipSync), so a member never has to be a real bomb to force a huge
-   synchronous allocation - a forged central directory entry does it with a
-   handful of real bytes on disk. `declaring` below builds exactly that: a
-   real, tiny deflate member whose declared uncompressed size is patched
-   after the fact. The ceiling has to refuse it from inside the filter,
-   before fflate ever calls `new u8(...)` on the forged number - that is
-   the property every test here is checking. */
+   A member never has to be a real bomb to cost a lot: deflate expands up to
+   1032 to 1, so a few dozen kilobytes on disk can claim tens of megabytes.
+   fflate 0.8.4 refuses a central directory entry that claims more than 1032
+   times its compressed size when the directory is scanned (error 13), which
+   is what stopped the older forged-size fixtures, so `inflatingTo` builds the
+   largest thing that still opens: a real member of zeros, a few dozen KB
+   compressed, that inflates to `declaredSize` bytes. The ceiling has to
+   refuse it from inside the filter, before fflate calls `new u8(...)` on
+   the claimed size - that is the property every test here is checking. */
 
 import assert from 'node:assert/strict';
 import { strToU8, unzipSync, zipSync, Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 import { test } from 'vitest';
-import { openZip, ZipTooLargeError } from './zipReader.ts';
+import { openZip, ZipFormatError, ZipTooLargeError } from './zipReader.ts';
 
-/** A real one-member deflate zip whose central directory is then patched to
-    declare `declaredSize` bytes of uncompressed content - far more than the
-    handful of real bytes on disk. Central directory layout (zh() in
+const bombs = new Map<string, Uint8Array>();
+
+/** A real one-member deflate zip whose member inflates to `declaredSize`
+    zero bytes. Cached: compressing 65 MiB takes a moment. */
+function inflatingTo(name: string, declaredSize: number): Uint8Array {
+  const key = `${name}:${declaredSize}`;
+  let bytes = bombs.get(key);
+  if (!bytes) {
+    bytes = zipSync({ [name]: [new Uint8Array(declaredSize), { level: 6 }] });
+    bombs.set(key, bytes);
+  }
+  return bytes;
+}
+
+/** A real one-member deflate zip whose central directory is patched to
+    declare `declaredSize` bytes, which fflate accepts while it is within
+    1032 times the compressed size. Central directory layout (zh() in
     fflate): signature 'PK\x01\x02', then uncompressed size at offset+24
-    from the signature. Only that field is patched; the real compressed
-    size at offset+20 is left alone, so fflate still reads the true (short)
-    byte range for decompression and only over-allocates its *output*
-    buffer from the forged number - which is exactly the shape of the real
-    attack the ticket describes. */
+    from the signature. */
 function declaring(name: string, content: string, declaredSize: number): Uint8Array {
-  const real = zipSync({ [name]: [strToU8(content), { level: 6 }] });
-  const forged = real.slice();
+  const forged = zipSync({ [name]: [strToU8(content), { level: 6 }] });
   const signature = [0x50, 0x4b, 0x01, 0x02];
   for (let i = 0; i + 4 <= forged.length; i++) {
     if (signature.every((byte, j) => forged[i + j] === byte)) {
-      const view = new DataView(forged.buffer, forged.byteOffset + i + 24, 4);
-      view.setUint32(0, declaredSize, true);
+      new DataView(forged.buffer, forged.byteOffset + i + 24, 4).setUint32(0, declaredSize, true);
       return forged;
     }
   }
@@ -39,10 +47,8 @@ function declaring(name: string, content: string, declaredSize: number): Uint8Ar
 }
 
 test('a member declaring an enormous uncompressed size is refused, not allocated', () => {
-  // Comfortably past any real ceiling and past what a genuine decompress of
-  // a few bytes could ever produce - the 200-byte-zip-claims-4GiB shape the
-  // ticket names.
-  const bytes = declaring('huge.json', 'not actually huge', 4_000_000_000);
+  // Past any ceiling this test sets, from a few dozen KB on disk.
+  const bytes = inflatingTo('huge.json', 65 * 1024 * 1024);
   const reader = openZip(bytes, 1_000_000);
   assert.throws(() => reader.read('huge.json'), ZipTooLargeError);
 });
@@ -71,7 +77,7 @@ test('members individually under the ceiling are refused once their running tota
 });
 
 test('names() walks the central directory without decompressing anything, whatever a member declares', () => {
-  const bytes = declaring('huge.json', 'not actually huge', 4_000_000_000);
+  const bytes = inflatingTo('huge.json', 65 * 1024 * 1024);
   const reader = openZip(bytes, 1_000_000);
   assert.deepEqual(reader.names(), ['huge.json']);
 });
@@ -176,7 +182,7 @@ test('prefix sniffing leaves assets uncached and bills each member once', () => 
 });
 
 test('prefix sniffing refuses a forged oversized member before inflating', () => {
-  assert.throws(() => openZip(declaring('photo.bin', 'JPEG', 4_000_000_000), 100).readPrefix('photo.bin', 12), ZipTooLargeError);
+  assert.throws(() => openZip(inflatingTo('photo.bin', 65 * 1024 * 1024), 100).readPrefix('photo.bin', 12), ZipTooLargeError);
 });
 
 for (const level of [0, 6] as const) {
@@ -242,12 +248,13 @@ for (const deflate of [false, true]) {
 }
 
 function zip64(level: 0 | 6): Uint8Array {
-  const bytes = zipSync({ 'photo.bin': [new Uint8Array(4096).fill(42), { level, extra: { 1: new Uint8Array(24) } }] });
+  const bytes = zipSync({ 'photo.bin': [new Uint8Array(4096).fill(42), { level, extra: { 0x7a7a: new Uint8Array(24) } }] });
   const original = new DataView(bytes.buffer);
   const end = bytes.length - 22;
   const central = original.getUint32(end + 16, true);
   const compressed = original.getUint32(central + 20, true);
   const extra = central + 46 + original.getUint16(central + 28, true);
+  original.setUint16(extra, 1, true); // fflate 0.8.4 refuses a caller-supplied ZIP64 extra id, so rename one
   original.setUint32(extra + 4, 4096, true);
   original.setUint32(extra + 12, compressed, true);
   original.setUint32(extra + 20, 0, true);
@@ -294,7 +301,7 @@ test('prefix sniffing refuses truncated member ranges and corrupt deflate stream
   const central = view.getUint32(bytes.length - 6, true);
   const truncated = bytes.slice();
   new DataView(truncated.buffer).setUint32(central + 20, bytes.length, true);
-  assert.throws(() => openZip(truncated).readPrefix('a', 12), /truncated ZIP member/);
+  assert.throws(() => openZip(truncated).readPrefix('a', 12), ZipFormatError);
   const corrupt = bytes.slice();
   corrupt[31] = 7; // Reserved DEFLATE block type at the local payload start.
   assert.throws(() => openZip(corrupt).readPrefix('a', 12));
@@ -306,15 +313,17 @@ test('prefix sniffing refuses truncated member ranges and corrupt deflate stream
 const MIB = 1024 * 1024;
 
 test('a member declaring more than the per-member limit is refused before fflate allocates it', () => {
-  // 300 MiB in a few real bytes: under the old 1536 MiB ceiling it reached
-  // unzipSync, which allocated the buffer from the forged number.
-  const reader = openZip(declaring('backup.daylio', 'tiny', 300 * MIB));
+  // 65 MiB of zeros in a few dozen KB, past a 64 MiB member limit. A real
+  // 257 MiB member would cross the default 256 MiB limit but costs a quarter
+  // of a gigabyte to build, and fflate 0.8.4 refuses a bigger claim than
+  // 1032 times the compressed size.
+  const reader = openZip(inflatingTo('backup.daylio', 65 * MIB), undefined, { memberBytes: 64 * MIB });
   assert.throws(() => reader.read('backup.daylio'), ZipTooLargeError);
   assert.throws(() => reader.readPrefix('backup.daylio', 12), ZipTooLargeError);
 });
 
 test('a read can name a tighter limit than the reader default', () => {
-  const reader = openZip(declaring('backup.daylio', 'tiny', 65 * MIB));
+  const reader = openZip(inflatingTo('backup.daylio', 65 * MIB));
   assert.throws(() => reader.read('backup.daylio', 64 * MIB), ZipTooLargeError);
 });
 
@@ -349,7 +358,7 @@ test('a zip at the entry limit with ordinary names still opens', () => {
 });
 
 test('a member first accepted by a prefix read still meets a tighter limit on a later full read', () => {
-  const reader = openZip(declaring('backup.daylio', 'tiny', 65 * MIB));
+  const reader = openZip(inflatingTo('backup.daylio', 65 * MIB));
   reader.readPrefix('backup.daylio', 12);
   assert.throws(() => reader.read('backup.daylio', 64 * MIB), ZipTooLargeError);
 });
