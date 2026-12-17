@@ -320,9 +320,8 @@ test('the roadmap screen draws the social group behind its own switch', () => {
   expect(screen).toContain('data-roadmap-social');
 });
 
-/* Spec "Milestone templates offer to tick their step": one link, from the ticket 03
-   sign-off. coming_out and marker_change each name several steps, so any one pick would
-   tick the wrong step for somebody. */
+/* One link only: coming_out and marker_change each name several steps, so any one pick
+   would tick the wrong step for somebody, and the other templates name no step. */
 test('only the name change template is tied to a step, the USC decision', () => {
   expect(TEMPLATE_STEPS).toEqual({ name_change: 'pl-legal-name-usc' });
   const polish = POLISH_PACK.goals.map((goal) => goal.key) as string[];

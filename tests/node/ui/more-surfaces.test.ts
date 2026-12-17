@@ -137,7 +137,7 @@ describe('what the More hub is built from', () => {
 
 describe('what the door and its groups are called', () => {
   /* The group took the words "Transition steps" when the tab was renamed Transition. Once
-     the roadmap itself was called Transition steps (spec-roadmap-and-packs, 2026-12-17),
+     the roadmap itself was called Transition steps (December 2026),
      a group and a row of the same name said nothing, so the group is Transition. Both
      catalogues, since a rename in one language only is how the two screens stop agreeing. */
   const catalogue = (locale: string) => JSON.parse(read(`messages/${locale}.json`)) as Record<string, string>;
