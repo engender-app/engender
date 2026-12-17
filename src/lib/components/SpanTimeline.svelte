@@ -1375,6 +1375,12 @@
   }
   .is-start .span-tl-grip { left: calc(var(--handle) - 6px - var(--grip)); transform-origin: right center; }
   .is-end .span-tl-grip { left: 6px; transform-origin: left center; }
+  /* Rounded only on the outer side: a rounded corner against the span's
+     square end left ground showing between the span's lines and the grip. */
+  .is-start .span-tl-grip,
+  .is-start .span-tl-grip-ink { border-radius: var(--r-block) 0 0 var(--r-block); }
+  .is-end .span-tl-grip,
+  .is-end .span-tl-grip-ink { border-radius: 0 var(--r-block) var(--r-block) 0; }
   .is-active .span-tl-grip,
   .is-active .span-tl-grip-ink {
     translate: 0 0;
