@@ -4647,9 +4647,18 @@ try {
   await page.locator('[data-set-menu="social"]').click();
   await page.locator('[data-remove-set="social"]').click();
   await page.waitForFunction(() => !document.querySelector('[data-roadmap-social]') && document.querySelectorAll('[data-sheet]').length === 0);
+  // Removing says so, and its Undo brings the set back with its ticks.
+  await page.locator('[data-toast] [data-toast-action]').last().click();
+  await page.waitForFunction(() => document.querySelector('[data-goal="social-family"]')?.getAttribute('data-status') === 'checked');
+  await page.locator('[data-set-menu="social"]').click();
+  await page.locator('[data-remove-set="social"]').click();
+  await page.waitForFunction(() => !document.querySelector('[data-roadmap-social]') && document.querySelectorAll('[data-sheet]').length === 0);
+  // With no set and no category of their own, the screen says where the steps went.
+  if (!(await page.locator('[data-roadmap-category]').count())) await page.locator('[data-roadmap-empty]').waitFor();
   await page.locator('[data-add]').click();
   await page.locator('[data-add-set="social"]').click();
   await page.waitForFunction(() => document.querySelector('[data-goal="social-family"]')?.getAttribute('data-status') === 'checked');
+  await page.waitForFunction(() => !document.querySelector('[data-roadmap-empty]'));
 
   await polishSteps(true);
   const order = await page.evaluate(() => {

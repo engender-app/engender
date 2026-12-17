@@ -66,6 +66,7 @@
   import Icon from '#lib/components/Icon.svelte';
   import ScreenHeader from '#lib/components/ScreenHeader.svelte';
   import ChoiceChips from '#lib/components/kit/ChoiceChips.svelte';
+  import FieldGroupHeading from '#lib/components/kit/FieldGroupHeading.svelte';
   import { POLISH_SET, SOCIAL_SET } from '#lib/data/roadmapSets.ts';
   import { scrollBehavior } from '#lib/motion/tokens.ts';
   import Sheet from '#lib/components/Sheet.svelte';
@@ -230,6 +231,15 @@
     if (change.key === pack.key) setPolishSet(change.on);
     else prefs.roadmapSets = withSet(prefs.roadmapSets, change.key, change.on);
     if (change.on) showAddedSet(change.key);
+    /* Removing says it worked, and can be taken back from the toast. */
+    else
+      toast(m.roadmap_set_removed({ set: setName(change.key) }), {
+        actionLabel: m.delete_undo(),
+        onAction: () => {
+          pendingSet = { key: change.key, on: true };
+          applyPendingSet();
+        }
+      });
   }
 
   /* A set added lands where the screen puts its group, often under the fold (the Polish
@@ -903,6 +913,19 @@
       </section>
     {/each}
 
+    <!-- With no set and no category of their own the screen would be the Milestones row and
+         this last row alone, and nothing on it says where the steps went. -->
+    {#if prefs.roadmapSets.length === 0 && list.categories.length === 0}
+      <div data-roadmap-empty transition:disclose>
+        <Notice
+          icon="route"
+          key="roadmap-empty"
+          text={m.roadmap_empty()}
+          action={{ label: m.roadmap_sets_add(), onclick: () => (addSheetOpen = true) }}
+        />
+      </div>
+    {/if}
+
     <div class="roadmap-new-category">
       <ListCard role={roleAt(activeFlag.roles, 2)}>
         <button
@@ -1017,7 +1040,7 @@
     />
   </ListCard>
   {#if setsNotAdded.length > 0}
-    <h4 class="roadmap-sets-heading">{m.roadmap_sets_add()}</h4>
+    <div class="roadmap-sets-heading"><FieldGroupHeading legend={m.roadmap_sets_add()} /></div>
     <ListCard role={roleAt(activeFlag.roles, 0)}>
       {#each setsNotAdded as key (key)}
         <ListRow
