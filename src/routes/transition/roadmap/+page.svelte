@@ -914,20 +914,22 @@
       </section>
     {/each}
 
-    <!-- With no set and no category of their own the screen would be the Milestones row and
-         this last row alone, and nothing on it says where the steps went. -->
-    {#if prefs.roadmapSets.length === 0 && list.categories.length === 0}
-      <div data-roadmap-empty transition:disclose>
-        <Notice
-          icon="route"
-          key="roadmap-empty"
-          text={m.roadmap_empty()}
-          action={{ label: m.roadmap_sets_add(), onclick: () => (addSheetOpen = true) }}
-        />
-      </div>
-    {/if}
-
     <div class="roadmap-new-category">
+      <!-- With no set and no category of their own the screen would be the Milestones row
+           and this last row alone, and nothing on it says where the steps went. Inside this
+           block rather than before it: a group leaving measures the margin it closes against
+           its next sibling, and a notice slipped in between in the same flush left it closing
+           against the wrong one, 20px short, given back in the frame it was removed. -->
+      {#if prefs.roadmapSets.length === 0 && list.categories.length === 0}
+        <div class="roadmap-empty" data-roadmap-empty transition:disclose>
+          <Notice
+            icon="route"
+            key="roadmap-empty"
+            text={m.roadmap_empty()}
+            action={{ label: m.roadmap_sets_add(), onclick: () => (addSheetOpen = true) }}
+          />
+        </div>
+      {/if}
       <ListCard role={roleAt(activeFlag.roles, 2)}>
         <button
           class="kit-row"
@@ -1272,6 +1274,10 @@
 
   .roadmap-sets-heading {
     margin: var(--space-5) 0 var(--space-3);
+  }
+
+  .roadmap-empty {
+    padding-bottom: var(--space-4);
   }
 
   .roadmap-new-category {
