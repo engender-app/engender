@@ -5,22 +5,29 @@
      there. One header names the days for every row, so drugs compare down a
      column.
 
-     The grid is not a target and is hidden from assistive technology: its
-     cells are about 21px wide on a phone, under the touch floor, and every
-     fact it draws is said in words in the regimen's block below. */
+     A square opens what its day holds: a logged day the dose log on that day,
+     a passed day the Schedule tab on it, and today or a day ahead Log a dose.
+     A past day that held nothing is not a link. The squares are a pointer's
+     shortcut, the way the calendar's compact strip is: they are about 19px on
+     a phone, under the touch floor, so the grid stays hidden from assistive
+     technology and out of the tab order, and every fact and every
+     destination it offers is in the words of the regimen's block below. */
   import { fmtDay } from '#lib/data/dates.ts';
-  import type { DoseDays } from '#lib/data/doseDays.ts';
+  import type { DoseDay, DoseDays } from '#lib/data/doseDays.ts';
   import { roleAttrs } from '#lib/components/kit/role.ts';
   import { roleAt } from '#lib/theme/roles.ts';
   import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
 
   let {
     rows,
-    today
+    today,
+    href
   }: {
     /** `role` is the regimen's index among Care's blocks, so a row and its block share a stripe. */
     rows: { id: string; drug: string; days: DoseDays; role: number }[];
     today: number;
+    /** Where a square opens, or null for a square that is not a link. */
+    href: (rowId: string, day: DoseDay) => string | null;
   } = $props();
 
   let columns = $derived(rows[0]?.days.days.map((day) => day.epochDay) ?? []);
@@ -40,9 +47,18 @@
       <span class="dose-days-drug">{row.drug}</span>
       <div class="dose-days-cells">
         {#each row.days.days as day, index (day.epochDay)}
+          {@const to = href(row.id, day)}
           <!-- Three layers per cell, so a change of kind crossfades instead
                of repainting the cell in one frame. -->
-          <span class="dose-day" style={`--i: ${index}`} data-care-dose-day={day.epochDay} data-kind={day.kind ?? 'none'}>
+          <svelte:element
+            this={to === null ? 'span' : 'a'}
+            class="dose-day"
+            style={`--i: ${index}`}
+            href={to ?? undefined}
+            tabindex={to === null ? undefined : -1}
+            data-care-dose-day={day.epochDay}
+            data-kind={day.kind ?? 'none'}
+          >
             <span class="dose-day-cell">
               <span class="dose-day-layer is-logged" class:on={day.kind === 'logged'}></span>
               <span class="dose-day-layer is-passed" class:on={day.kind === 'passed'}></span>
@@ -54,7 +70,7 @@
                    in one frame when the clip let go. -->
               <span class="dose-day-today" data-care-today-ring></span>
             {/if}
-          </span>
+          </svelte:element>
         {/each}
       </div>
     </div>
@@ -65,11 +81,16 @@
   .dose-days {
     padding: var(--space-2) 0 var(--space-3);
   }
+  /* Columns up to 32px, spread across the width with at least 5px between
+     them. The 5px is today's ring (2px, 1px out from its cell) plus 2px clear
+     of the next square: at 3px the ring touched both neighbours. The cap is
+     for the desktop column, where a fifteenth of 680px drew 42px squares. */
   .dose-days-head,
   .dose-days-cells {
     display: grid;
-    grid-template-columns: repeat(var(--columns), 1fr);
-    gap: 3px;
+    grid-template-columns: repeat(var(--columns), minmax(0, 32px));
+    justify-content: space-between;
+    column-gap: 5px;
   }
   .dose-days-col {
     display: flex;
@@ -105,6 +126,8 @@
   .dose-day {
     position: relative;
     display: grid;
+    color: inherit;
+    text-decoration: none;
   }
   /* The calendar's empty day: a cell of the page's second surface. */
   .dose-day-cell {

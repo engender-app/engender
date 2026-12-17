@@ -17,9 +17,17 @@ export const DOSE_DAYS_REACH = 7;
 
 export type DoseDayKind = 'logged' | 'passed' | 'next' | null;
 
+/** One day of the window. `doseId` is the day's latest logged dose, the record its
+    square opens; null on any other day. */
+export interface DoseDay {
+  epochDay: number;
+  kind: DoseDayKind;
+  doseId: string | null;
+}
+
 export interface DoseDays {
   /** One per day, today minus `DOSE_DAYS_REACH` to today plus it, oldest first. */
-  days: { epochDay: number; kind: DoseDayKind }[];
+  days: DoseDay[];
   /** Days in the window whose slot passed with nothing logged, oldest first. */
   passedDays: number[];
 }
@@ -49,12 +57,16 @@ export function doseDays(
     if (!was || KIND_PRECEDENCE[kind] > KIND_PRECEDENCE[was]) kindByDay.set(epochDay, kind);
   };
 
+  const latestByDay = new Map<number, DoseEvent>();
   for (const dose of doses) {
     if (dose.status === 'skipped') continue;
     const day = epochDayFromTimestamp(dose.timestamp);
     if (day > todayEpochDay) continue;
     const { drug } = attributeDrug(episodes, dose);
-    if (drug !== null && sameDrug(drug, episode.drug)) mark(day, 'logged');
+    if (drug === null || !sameDrug(drug, episode.drug)) continue;
+    mark(day, 'logged');
+    const latest = latestByDay.get(day);
+    if (!latest || dose.timestamp > latest.timestamp) latestByDay.set(day, dose);
   }
 
   if (schedule) {
@@ -67,8 +79,11 @@ export function doseDays(
   }
   if (nextDoseEpochDay !== null) mark(nextDoseEpochDay, 'next');
 
-  const days: DoseDays['days'] = [];
-  for (let epochDay = fromEpochDay; epochDay <= toEpochDay; epochDay++) days.push({ epochDay, kind: kindByDay.get(epochDay) ?? null });
+  const days: DoseDay[] = [];
+  for (let epochDay = fromEpochDay; epochDay <= toEpochDay; epochDay++) {
+    const kind = kindByDay.get(epochDay) ?? null;
+    days.push({ epochDay, kind, doseId: kind === 'logged' ? (latestByDay.get(epochDay)?.id ?? null) : null });
+  }
   return {
     days,
     passedDays: days.filter((day) => day.kind === 'passed').map((day) => day.epochDay)
