@@ -1843,7 +1843,11 @@ describe('colour and name arrivals', () => {
     // Raised, each pair stands at values that still cancel.
     expect(css).toMatch(/\.is-active \.span-tl-window-start \{\s*translate: var\(--tl-span-start\) 0;/);
     expect(css).toMatch(/\.is-active \.span-tl-window-in \{\s*translate: calc\(-1 \* var\(--tl-span-start\)\) 0;/);
-    expect(css).toMatch(/\.is-active \.span-tl-era-name,\s*\.is-active \.span-tl-era-text \{\s*translate: 0 0;/);
+    expect(css).toMatch(/\.is-active \.span-tl-era-name:not\(\.is-closed\),\s*\.is-active \.span-tl-era-name:not\(\.is-closed\) \.span-tl-era-text \{\s*translate: 0 0;/);
+    /* A name's place along its band rides the clip's start edge on the clip's own clock,
+       and drops it under a held finger with the window. */
+    expect(rule('.span-tl-era-place')).toContain('translate: var(--name-x) 0;');
+    expect(rule('.span-tl-era-place')).toMatch(/transition:\s*translate var\(--dur-med\) var\(--ease-out\)/);
     expect(css).toMatch(/\.is-active \.span-tl-grip,\s*\.is-active \.span-tl-grip-ink \{\s*translate: 0 0;/);
     expect(rule('.span-tl-era-name')).toContain('translate: 0 100%;');
     expect(rule('.span-tl-era-text')).toContain('translate: 0 -100%;');
@@ -1851,7 +1855,7 @@ describe('colour and name arrivals', () => {
     expect(rule('.span-tl-grip-ink')).toContain('translate: 0 calc(var(--rest-grip) - 100%);');
     // A held handle follows the finger: both halves of both window pairs drop their transition together.
     const held = css.match(/((?:\.is-dragging [^,{]+,\s*)*\.is-dragging [^,{]+)\{\s*transition: none;/)?.[1] ?? '';
-    for (const selector of ['.span-tl-window-start', '.span-tl-window-in', '.span-tl-window-end', '.span-tl-full']) {
+    for (const selector of ['.span-tl-window-start', '.span-tl-window-in', '.span-tl-window-end', '.span-tl-full', '.span-tl-era-place']) {
       expect(held, selector).toContain(`.is-dragging ${selector}`);
     }
   });

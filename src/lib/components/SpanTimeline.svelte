@@ -85,9 +85,20 @@
   /* How close a finger has to be to an era's edge for the handle to land
      on it rather than on the grain. */
   const MAGNET_PX = 10;
-  /* A band narrower than this carries no name: at 13px bold the shortest
-     era name is wider than the band. */
-  const NAME_MIN_PX = 56;
+  /* A name is drawn only where at least its first word fits, with room for
+     the ellipsis after it when there are more: a five-letter fragment of a
+     name ("First…") names nothing. The first word's width is read from the
+     drawn name itself, so it follows the face and the text size. */
+  const ELLIPSIS_PX = 10;
+  let firstWordWidth = $state<Record<string, number>>({});
+  const splitName = (name: string) => {
+    const at = name.search(/\s/);
+    return at < 0 ? [name, ''] : [name.slice(0, at), name.slice(at)];
+  };
+  const nameFits = (id: string, name: string, room: number) => {
+    const first = firstWordWidth[id];
+    return first !== undefined && room >= first + (splitName(name)[1] ? ELLIPSIS_PX : 0);
+  };
 
   let rail = $state<HTMLElement | undefined>();
   let railWidth = $state(0);
@@ -570,10 +581,19 @@
         {@const right = left + shape.widthPx}
         {@const shownFrom = Math.max(left, startX)}
         {@const shownTo = Math.min(right, railWidth - clipRight)}
+        {@const [firstWord, restOfName] = splitName(band.name)}
         <!-- The name sits at the left edge of the part of the band the clip
              shows, not of the band: a band that runs on under the start
              handle would otherwise show only the tail of its name. It
-             rides the clip's edge as the span moves. -->
+             rides the clip's edge as the span moves, on the clip's own
+             transition, stopping where its first word still fits in the
+             band, so a start edge sweeping past wipes band and name
+             together rather than the name sliding out ahead of it. Where
+             the shown part has no room for its first
+             word it closes with the same wipe it opens with rather than
+             leaving in one frame, and keeps at least that word's width
+             while it closes, so the words go with the wipe and not before
+             it. -->
         <span
           class="span-tl-band span-tl-era"
           class:is-open-start={band.openStart}
@@ -583,9 +603,16 @@
           style:--band-edge={bandRole(i)?.edge ?? null}
           {...roleAttrs(bandRole(i))}
         >
-          {#if shownTo - shownFrom >= NAME_MIN_PX}
-            <span class="span-tl-era-name" style:left="{shownFrom - left + 8}px" style:max-width="{shownTo - shownFrom - 16}px"><span class="span-tl-era-text">{band.name}</span></span>
-          {/if}
+          <span
+            class="span-tl-era-place"
+            style:--name-x="min(max(0px, calc(var(--tl-span-start) - {left}px)), {Math.max(0, right - left - 16 - (firstWordWidth[band.id] ?? 0))}px)"
+          >
+            <span
+              class="span-tl-era-name"
+              class:is-closed={!nameFits(band.id, band.name, shownTo - shownFrom - 16)}
+              style:max-width="{Math.max(0, shownTo - shownFrom - 16, firstWordWidth[band.id] ?? 0)}px"
+            ><span class="span-tl-era-text"><span class="span-tl-era-first" bind:offsetWidth={firstWordWidth[band.id]}>{firstWord}</span>{restOfName}</span></span>
+          </span>
         </span>
       {/each}
     </div>
@@ -658,6 +685,7 @@
             type="button"
             class="span-tl-mark"
             class:is-hollow={mark.hollow}
+            class:is-in={mark.centre >= startX && mark.centre <= spanRight}
             class:is-shown={tipMark?.key === mark.key}
             style:left="{mark.left - mark.reachBefore}px"
             style:width="{mark.width + mark.reachBefore + mark.reachAfter}px"
@@ -790,6 +818,9 @@
        stay level through the whole rise. */
     --axis: 1px;
     --rest-grip: calc(var(--rest-h) + var(--hist-h));
+    /* Where the resting era strip's top edge stands, from the rail's top: the
+       line the notches sit astride. */
+    --strip-top: calc(var(--rail-h) - var(--axis) - var(--hist-h) - var(--low-h));
   }
 
   .span-tl-years {
@@ -946,10 +977,23 @@
      - a wipe rather than a fade, which is rule 10's own answer. Drawn the
      way the window is, so it opens on the compositor with the band: the
      name's box slides up from a whole height below and its words slide
-     down by the same, so only the box's top edge travels. */
-  .span-tl-era-name {
+     down by the same, so only the box's top edge travels. A name with no
+     room for its first word keeps that closed state, raised or not.
+
+     Its place along the band is a wrapper of its own, so the name follows
+     the clip's start edge on the clip's own transition - the window's
+     translate and this one are the same value of --tl-span-start - and
+     drops the transition with it under a held finger, while the wipe keeps
+     its own. */
+  .span-tl-era-place {
     position: absolute;
     top: 6px;
+    left: 8px;
+    translate: var(--name-x) 0;
+    transition: translate var(--dur-med) var(--ease-out);
+  }
+  .span-tl-era-name {
+    display: block;
     font-size: 0.8125rem;
     font-weight: var(--weight-bold);
     letter-spacing: 0.02em;
@@ -966,12 +1010,15 @@
     translate: 0 -100%;
     transition: translate var(--dur-med) var(--ease-out);
   }
-  .is-active .span-tl-era-name,
-  .is-active .span-tl-era-text {
+  .span-tl-era-first {
+    display: inline-block;
+  }
+  .is-active .span-tl-era-name:not(.is-closed),
+  .is-active .span-tl-era-name:not(.is-closed) .span-tl-era-text {
     translate: 0 0;
   }
-  /* A name drawn while its band is already open - the part of the band the span shows has
-     just grown past NAME_MIN_PX - had no closed state to travel from, so it was painted
+  /* A name drawn while its band is already open - a band that mounts into a raised rail -
+     had no closed state to travel from, so it was painted
      whole in one frame (span-offer-appear, 0 to 0.9 between 51 and 68ms). It opens from
      closed like one that opens with its band. */
   @starting-style {
@@ -1040,10 +1087,14 @@
 
   /* The days that happened, astride the top edge of the resting strip. Ink,
      since colour on this rail means an era: a milestone filled, a surgery
-     day hollow. A bar end's 2px radius, since discs are faces. The button
-     is the target, 24px tall and reaching sideways as far as `marks`
-     allows. The layer has no z-index of its own, which would make it a
-     stacking context; the marks take 2, over the era targets, and the
+     day hollow. A bar end's 2px radius, since discs are faces. Raised, a
+     notch inside the span rides up with the window, on its duration and
+     curve, to sit astride the raised frame's top edge, so it never prints
+     over an era's name. The button is the target: from the rail's top down
+     to 12px under the strip, so a thumb that lands above a notch names it
+     rather than selecting the whole era, reaching sideways as far as
+     `marks` allows. The layer has no z-index of its own, which would make it
+     a stacking context; the marks take 2, over the era targets, and the
      label 4, over the handles too. */
   .span-tl-notches {
     position: absolute;
@@ -1055,8 +1106,8 @@
   }
   .span-tl-mark {
     position: absolute;
-    top: -12px;
-    height: 24px;
+    top: calc(-1 * var(--strip-top));
+    height: calc(var(--strip-top) + 12px);
     padding: 0;
     margin: 0;
     border: 0;
@@ -1067,7 +1118,7 @@
   }
   .span-tl-mark-ink {
     position: absolute;
-    top: 8px;
+    top: calc(var(--strip-top) - 4px);
     left: var(--mark-in);
     width: var(--mark-w);
     height: 8px;
@@ -1076,8 +1127,12 @@
     border: 1px solid var(--bg);
     border-radius: 2px;
     transition:
+      translate var(--dur-med) var(--ease-out),
       scale var(--dur-fast) var(--ease-out),
       opacity var(--dur-fast) var(--ease-out);
+  }
+  .is-active .span-tl-mark.is-in .span-tl-mark-ink {
+    translate: 0 calc(1.5px - var(--strip-top));
   }
   /* The surgery days arrive with the annotations query, which can answer
      after the rail has faded in: a notch drawn then fades in rather than
@@ -1228,13 +1283,14 @@
   }
 
   /* The finger has it: no transition stands between the pointer and the
-     handle, and the clip follows the same way. A held grip grows, which is
+     handle, and the clip and the era names follow the same way. A held grip grows, which is
      the tier-1 response a control that cannot scale gives. */
   .is-dragging .span-tl-handle.is-held,
   .is-dragging .span-tl-window-start,
   .is-dragging .span-tl-window-in,
   .is-dragging .span-tl-window-end,
-  .is-dragging .span-tl-full {
+  .is-dragging .span-tl-full,
+  .is-dragging .span-tl-era-place {
     transition: none;
   }
   .span-tl-handle.is-held .span-tl-grip {
