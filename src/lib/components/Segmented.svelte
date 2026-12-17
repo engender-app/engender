@@ -36,7 +36,10 @@
         at its own URL, so switching is navigation and belongs in history. Wrapped's four
         cadences are that, and they had a hand-written copy of this control with no pill on
         it, so the same gesture looked like two different controls one tab apart. */
-    options: { value: string; label: string; href?: string; aria?: string; lang?: string }[];
+    /** An `icon` draws the segment as that glyph alone, with `label` as its accessible name:
+        for a pair whose meaning a glyph carries and whose words would not fit where it sits
+        (Milestones' Timeline / List switch, on the header field). */
+    options: { value: string; label: string; icon?: string; href?: string; aria?: string; lang?: string }[];
     value: string;
     onChange?: (v: string) => void;
     /** For a set of short labels - a range in days, a number of steps. The buttons keep
@@ -387,7 +390,8 @@
           data-segment={o.value}
           data-sveltekit-replacestate
           data-no-press
-          href={o.href}>{o.label}</a
+          aria-label={o.icon ? (o.aria ?? o.label) : o.aria}
+          href={o.href}>{#if o.icon}<Icon name={o.icon} size={20} />{:else}{o.label}{/if}</a
         >
       {/each}
     </nav>
@@ -427,13 +431,13 @@
           class:is-active={o.value === value}
           role="radio"
           aria-checked={o.value === value}
-          aria-label={o.aria}
+          aria-label={o.icon ? (o.aria ?? o.label) : o.aria}
           lang={o.lang}
           data-segment={o.value}
           data-no-press
           in:segmentWidth
           out:segmentLeaving
-          onclick={() => onChange?.(o.value)}>{o.label}</button
+          onclick={() => onChange?.(o.value)}>{#if o.icon}<Icon name={o.icon} size={20} />{:else}{o.label}{/if}</button
         >
       {/each}
     </div>

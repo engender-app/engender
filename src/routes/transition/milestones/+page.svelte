@@ -75,8 +75,8 @@
      order the journal already keeps). Anything stored that is not 'list' is the rail. */
   let view = $derived(prefs.milestonesView === 'list' ? 'list' : 'timeline');
   const viewOptions = $derived([
-    { value: 'timeline', label: m.ms_view_timeline() },
-    { value: 'list', label: m.ms_view_list() }
+    { value: 'timeline', label: m.ms_view_timeline(), icon: 'timeline' },
+    { value: 'list', label: m.ms_view_list(), icon: 'list' }
   ]);
   let today = $derived(currentDay());
   /* A fade-through: the view leaving fades out of flow first (crossfade, --dur-fast, at 0.02
@@ -359,6 +359,18 @@
 <div class="screen">
   <ScreenHeader title={m.milestones()} back={reopenTo ? () => void goto(reopenTo) : '/more'}>
     {#snippet actions()}
+      <!-- How the screen draws its milestones, so it sits with the screen's own actions on
+           the field, as the welcome's language switch does: two glyphs, small, and no row of
+           the page spent on it. Always there, so it never appears with the first milestone. -->
+      <Segmented
+        name={m.ms_view_label()}
+        options={viewOptions}
+        value={view}
+        onChange={(v) => (prefs.milestonesView = v === 'list' ? 'list' : 'timeline')}
+        compact
+        field
+        key="milestones-view"
+      />
       <button class="icon-btn press" data-add aria-label={m.ms_add_heading()} onclick={openPicker}>
         <Icon name="plus" size={22} />
       </button>
@@ -387,16 +399,6 @@
       <!-- Wrapped so the rail can leave as one when the last milestone is deleted, and the
            empty notice can arrive, instead of one swapping for the other in a frame. -->
       <div out:crossfade>
-        <div class="ms-view">
-          <Segmented
-            name={m.ms_view_label()}
-            options={viewOptions}
-            value={view}
-            onChange={(v) => (prefs.milestonesView = v === 'list' ? 'list' : 'timeline')}
-            compact
-            key="milestones-view"
-          />
-        </div>
         <div use:resize>
           {#if view === 'list'}
             <div data-milestone-list in:viewArrival out:crossfade>
@@ -641,12 +643,6 @@
 </div>
 
 <style>
-  /* A small switch, not a bar across the screen: two short words need no more. */
-  .ms-view {
-    inline-size: min(100%, 16rem);
-    margin-bottom: var(--space-4);
-  }
-
   .step-tick-answers {
     margin-top: var(--space-5);
   }

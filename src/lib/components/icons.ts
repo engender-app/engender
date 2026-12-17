@@ -88,6 +88,8 @@ export const PATHS: Record<string, string> = {
   columns: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 3v18"/>',
   curve: '<path d="M3 17.22h18"/><path d="M4 14.22c3.5 0 4-9 8-9s4.5 9 8 9"/>',
   timeline: '<circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="19" r="2.2"/><path d="M12 7.2v9.6"/>',
+  /* Three rows with a mark each: the same things as `timeline`, one under another. */
+  list: '<circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/><path d="M9 6h12M9 12h12M9 18h12"/>',
   shuffle: '<path d="M1.5 18h4a4 4 0 0 0 3.2-1.6l6.6-8.8A4 4 0 0 1 18.5 6H21"/><path d="M1.5 6h4a4 4 0 0 1 3.2 1.6l.9 1.2M14 15l1.3 1.4a4 4 0 0 0 3.2 1.6H21"/><path d="m18.6 3.6 2.4 2.4-2.4 2.4M18.6 15.6l2.4 2.4-2.4 2.4"/>',
   print: '<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6zM18 12h.01"/>',
   share: '<circle cx="5.26" cy="12" r="2.5"/><circle cx="17.26" cy="6" r="2.5"/><circle cx="17.26" cy="18" r="2.5"/><path d="m7.56 10.8 7.4-3.6M7.56 13.2l7.4 3.6"/>',
