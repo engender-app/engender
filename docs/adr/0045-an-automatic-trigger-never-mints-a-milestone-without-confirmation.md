@@ -2,7 +2,7 @@
 
 Status: Accepted
 Decided: 2026-08-31
-Last reviewed: 2026-11-02
+Last reviewed: 2026-12-17
 Supersedes: ADR-0086 (merged in)
 
 No automatic trigger writes a record the person did not confirm. A flow that
@@ -78,7 +78,7 @@ person and cannot be told from one they made.
 
 A dose written under that instruction happened by the person's standing
 instruction, so it is a dose like any other to `adherence`, the stock
-projection and the care spine's last-dose reading. A slot marked skipped is
+projection and Care's last-dose line. A slot marked skipped is
 stated and never counted, as with every skipped dose (the agenda never counts
 what did not happen).
 
@@ -104,4 +104,4 @@ another device.
 Nothing here licenses an automatic write elsewhere. The next feature that
 wants one states its own rules or opens a sheet.
 
-History: decided 2026-08-31; amended 2026-10-21 (milestones hold no felt sense), 2026-12-17 (a roadmap tick offers nothing); absorbed ADR-0086 (decided 2026-09-16, amended 2026-10-06 for nearby-slot pairing) 2026-11-02.
+History: decided 2026-08-31; amended 2026-10-21 (milestones hold no felt sense), 2026-12-15 (Care's dose days replaced the spine), 2026-12-17 (a roadmap tick offers nothing); absorbed ADR-0086 (decided 2026-09-16, amended 2026-10-06 for nearby-slot pairing) 2026-11-02.

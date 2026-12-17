@@ -14,9 +14,10 @@ Run commands from the repository root.
 
 `node tests/run-guards.mjs --list` prints every guard with its tier and build. `node tests/run-guards.mjs --only <guard>` runs one guard, building what its tier needs first.
 
-On a fresh checkout, install dependencies, build the app, and generate the full message catalogue. The Android signing tests also need JDK 21 and `ANDROID_HOME` set to the Android SDK.
+On a fresh checkout, build the WebAssembly first ([Run from source](../README.md#run-from-source)), then install dependencies, build the app, and generate the full message catalogue. The Android signing tests also need JDK 21 and `ANDROID_HOME` set to the Android SDK.
 
 ```sh
+node scripts/wasm.mjs build
 npm ci
 npm run build
 node scripts/paraglide.mjs

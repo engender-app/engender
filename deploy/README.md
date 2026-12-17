@@ -147,6 +147,12 @@ Configure these in GitHub's `release` environment: `VPS_HOST`, `VPS_PORT`,
 including `[hostname]:port` for a non-default port. The job refuses unknown or
 changed host keys and fails if any secret is missing.
 
+The `pack-bot` environment holds `PACK_APP_ID` and `PACK_APP_PRIVATE_KEY`, the
+GitHub App that opens pack pull requests
+([ARCHITECTURE.md](../ARCHITECTURE.md#87-country-packs)). Only
+[pack-issue.yml](../.github/workflows/pack-issue.yml) reads them. Install the
+App on this repository with write access to contents and pull requests.
+
 ## Deploying a release
 
 Stable signed tags (`v<major>.<minor>.<patch>`) deploy from the last jobs of
@@ -282,11 +288,11 @@ Things that make it fail or go quiet:
 ### Host monitor
 
 `deploy/monitor/` holds the monitor that runs on the VPS every minute. It
-checks the journal's `release.json`, the stats dashboard, the co-hosted app's
-health endpoint, certificate expiry, disk use, failed units and a pending
-reboot. It mails only what changed since the last run and pings Healthchecks,
-so a host that stops running it is noticed from outside. It does not check
-what the live files contain; the live integrity check does that.
+checks the journal's `release.json`, the co-hosted app's health endpoint,
+certificate expiry, disk use, failed units and a pending reboot. It mails
+only what changed since the last run and pings Healthchecks, so a host that
+stops running it is noticed from outside. It does not check what the live
+files contain; the live integrity check does that.
 
 Install `engender-monitor.py` as root-owned, mode 644, under
 `/usr/local/lib/engender/`, and the two units under `/etc/systemd/system/`.
@@ -360,8 +366,8 @@ npm ci && npm run build:demo-hosting
 node tests/guards/public-demo-check.mjs
 tar -C build -czf demo.tar.gz .
 digest=$(sha256sum demo.tar.gz | cut -d' ' -f1)
-scp demo.tar.gz zabka-vps:/tmp/demo.tar.gz
-ssh -t zabka-vps "sudo -u journal env SSH_ORIGINAL_COMMAND='demo sha256:$digest' /usr/local/libexec/engender-receive-release < /tmp/demo.tar.gz; rm /tmp/demo.tar.gz"
+scp demo.tar.gz bor-czuwa-vps:/tmp/demo.tar.gz
+ssh -t bor-czuwa-vps "sudo -u journal env SSH_ORIGINAL_COMMAND='demo sha256:$digest' /usr/local/libexec/engender-receive-release < /tmp/demo.tar.gz; rm /tmp/demo.tar.gz"
 ```
 
 The archive goes over first so that sudo's password prompt has the terminal to
@@ -590,8 +596,8 @@ Before claiming it works, keep:
   level, artifact identities and results. A matching certificate alone is not
   enough.
 
-Keep the F-Droid submission disabled and its release-record claims unset until
-that evidence exists. Wait for a compatible version rather than downgrading.
+Keep the release record's GitHub/F-Droid switching claims unset until that
+evidence exists. Wait for a compatible version rather than downgrading.
 Existing GitHub and Play installations keep their original signing and update
 paths.
 

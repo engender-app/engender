@@ -1,11 +1,11 @@
 # Translating engender
 
 Translation happens on Hosted Weblate, in the project
-[`engender`](https://hosted.weblate.org/projects/engender/). It has two
-components. `app` holds the app's text: `messages/en.json` is the English
-source and each language gets its own `messages/<code>.json`. `glossary` holds
-the app's terms, each with a note on what it means, so a word means the same
-thing everywhere. Read the glossary before you start.
+[`engender`](https://hosted.weblate.org/projects/engender/). Besides the
+packs, it has two components. `app` holds the app's text: `messages/en.json`
+is the English source and each language gets its own `messages/<code>.json`.
+`glossary` holds the app's terms, each with a note on what it means, so a word
+means the same thing everywhere. Read the glossary before you start.
 
 ## Translating
 
@@ -28,7 +28,7 @@ commits made after you change them.
 
 ## Country packs
 
-The Roadmap's legal steps for a country are a pack: a folder
+A country's legal steps in Transition steps are a pack: a folder
 `src/lib/data/packs/<country>/` with `pack.json` (the order of the steps, which
 have notes, the review date), a text file in the country's own language
 (`pl.json` for Poland) and one file per translation (`en.json`). Packs are not

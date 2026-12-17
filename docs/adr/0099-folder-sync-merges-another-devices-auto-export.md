@@ -48,7 +48,7 @@ a cloud provider's folder). The app still makes no network request (ADR-0100).
   `FolderArchives.java` and `web-folder-sync.ts` hold the same rule.
 - **The saved backup password opens it**: on Android derived behind the
   bridge as packing an auto-export does, so it never reaches the WebView; on
-  the web read from the journal after unlock (ADR draft-web-backup-password). Devices that sync need
+  the web read from the journal after unlock (ADR-0108). Devices that sync need
   the same backup password; the switch's note says so.
 - **It says what happened.** A merge shows a toast; an archive that would not
   open shows one saying whether the password differed or the file could not be
