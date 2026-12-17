@@ -237,11 +237,13 @@ for (const theme of ['light', 'dark']) {
   await page.waitForTimeout(1500);
   await dress();
 
-  /* The picker offers the Polish legal steps only while the roadmap shows
-     them, and they are off until switched on. */
+  /* The picker offers the Polish legal steps only while their set is added. */
   await settle('/transition/roadmap');
-  const polishSwitch = page.locator('[data-roadmap-polish-steps] [role="switch"]');
-  if ((await polishSwitch.getAttribute('aria-checked')) !== 'true') await polishSwitch.click();
+  if (!(await page.locator('[data-roadmap-legal]').count())) {
+    await page.locator('[data-add]').click();
+    await page.locator('[data-add-set="pl"]').click();
+    await page.waitForSelector('[data-roadmap-legal]');
+  }
 
   await settle('/media/documents');
   await page.locator('[data-list-row]').first().click();

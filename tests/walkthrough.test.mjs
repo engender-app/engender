@@ -4507,17 +4507,22 @@ try {
 } catch (e) { fail('compare two periods', e); }
 });
 
-/* The roadmap's "Polish legal steps" switch.
-   Its answer is a stored preference, so it outlives fresh(); every roadmap
-   flow sets the state it needs rather than inheriting the last one. */
+/* The Polish set of steps, added from the header's add sheet and removed from its group's
+   menu. The list of sets is a stored preference, so it outlives fresh(); every roadmap flow
+   sets the state it needs rather than inheriting the last one. */
 async function polishSteps(on) {
-  const control = page.locator('[data-roadmap-polish-steps] [role="switch"]');
-  await control.waitFor();
-  if ((await control.getAttribute('aria-checked')) !== String(on)) await control.click();
-  await page.waitForFunction(
-    (want) => document.querySelector('[data-roadmap-polish-steps] [role="switch"]')?.getAttribute('aria-checked') === want,
-    String(on)
-  );
+  await page.locator('[data-add]').waitFor();
+  const added = (await page.locator('[data-roadmap-legal]').count()) > 0;
+  if (added !== on) {
+    if (on) {
+      await page.locator('[data-add]').click();
+      await page.locator('[data-add-set="pl"]').click();
+    } else {
+      await page.locator('[data-set-menu="pl"]').click();
+      await page.locator('[data-remove-set="pl"]').click();
+    }
+    await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 0);
+  }
   /* And past the disclosure: the 23 rows stay in the DOM for the length of
      the closing travel, so a count taken straight after the tap still sees
      them. */
@@ -4536,14 +4541,13 @@ async function polishSteps(on) {
 await flow('transition roadmap tri-state', async () => {
 try {
   await fresh('/transition/roadmap');
-  await page.waitForSelector('[data-roadmap-polish-steps]');
+  await page.waitForSelector('[data-add]');
+  await polishSteps(false);
 
-  // This run is English, so the Polish steps start switched off.
-  if ((await page.locator('[data-roadmap-polish-steps] [role="switch"]').getAttribute('aria-checked')) !== 'false') {
-    throw new Error('the Polish legal steps are on by default in English');
-  }
-  if (await page.locator('[data-goal^="pl-"]').count()) throw new Error('a Polish step shows with the switch off');
-  if (await page.locator('[data-roadmap-pack-toggle]').count()) throw new Error('the Polish pack details show with the switch off');
+  // The Polish set is added in no language until somebody adds it, and there are no switch rows.
+  if (await page.locator('[role="switch"]').count()) throw new Error('Transition steps still draws switch rows');
+  if (await page.locator('[data-goal^="pl-"]').count()) throw new Error('a Polish step shows with the set not added');
+  if (await page.locator('[data-roadmap-pack-toggle]').count()) throw new Error('the Polish pack details show with the set not added');
 
   await polishSteps(true);
 
@@ -4562,7 +4566,7 @@ try {
   if (await page.locator('[data-goal^="pl-social-"], [data-goal^="pl-medical-"], [data-goal^="pl-presentational-"]').count()) {
     throw new Error('a cut track still shows a step');
   }
-  if (!/steps? left/.test(await page.locator('[data-roadmap-steps-left]').innerText())) {
+  if (!/steps? left/.test(await page.locator('[data-set-heading="pl"]').innerText())) {
     throw new Error('the roadmap has no remaining-step context');
   }
 
@@ -4620,6 +4624,57 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('[data-goal][data-status="checked"]').length === 1);
   ok('the English roadmap hides the Polish steps until switched on, then cycles a goal through checked, not-my-path and unchecked, offline, and remembers it across a reload');
 } catch (e) { fail('transition roadmap tri-state', e); }
+});
+
+/* Flow: sets of steps. The Social set is there by default and the Polish one is not; "Add a
+   set of steps" lists only what is not added; removing a set and adding it back brings back
+   its ticks; a country set opens with its provenance row; and the sets outlive a reload. */
+await flow('transition roadmap sets of steps', async () => {
+try {
+  await fresh('/transition/roadmap');
+  await page.locator('[data-add]').waitFor();
+  await polishSteps(false);
+  if (!(await page.locator('[data-roadmap-social]').count())) throw new Error('the Social set is not there by default');
+  await page.locator('[data-add]').click();
+  await page.locator('[data-add-set="pl"]').waitFor();
+  if (await page.locator('[data-add-set="social"]').count()) throw new Error('an added set is offered again');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 0);
+
+  const family = page.locator('[data-goal="social-family"]');
+  if ((await family.getAttribute('data-status')) !== 'checked') await family.click();
+  await page.waitForFunction(() => document.querySelector('[data-goal="social-family"]')?.getAttribute('data-status') === 'checked');
+  await page.locator('[data-set-menu="social"]').click();
+  await page.locator('[data-remove-set="social"]').click();
+  await page.waitForFunction(() => !document.querySelector('[data-roadmap-social]') && document.querySelectorAll('[data-sheet]').length === 0);
+  await page.locator('[data-add]').click();
+  await page.locator('[data-add-set="social"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-goal="social-family"]')?.getAttribute('data-status') === 'checked');
+
+  await polishSteps(true);
+  const order = await page.evaluate(() => {
+    const legal = document.querySelector('[data-roadmap-legal]');
+    const toggle = legal?.querySelector('[data-roadmap-pack-toggle]');
+    const firstStep = legal?.querySelector('[data-goal^="pl-"]');
+    return !!toggle && !!firstStep && !!(toggle.compareDocumentPosition(firstStep) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  if (!order) throw new Error('the Polish set does not open with its provenance row');
+  await page.locator('[data-add]').click();
+  await page.locator('[data-sheet]').waitFor();
+  if (await page.locator('[data-add-set]').count()) throw new Error('the add sheet offers a set that is added');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 0);
+  /* A closed sheet takes back its history entry a moment after it leaves, and a reload
+     started during that step back never starts at all. There is no event for it to end on. */
+  await page.waitForTimeout(800);
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await booted();
+  await page.locator('[data-roadmap-legal]').waitFor();
+  await page.locator('[data-roadmap-social]').waitFor();
+  await polishSteps(false);
+  ok('sets of steps add and remove from the screen, keep their ticks, open the Polish set with its provenance, and outlive a reload');
+} catch (e) { fail('transition roadmap sets of steps', e); }
 });
 
 /* Custom goals in categories of the person's own. With the Polish steps off - an English
