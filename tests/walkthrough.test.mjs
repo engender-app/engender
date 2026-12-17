@@ -4708,7 +4708,7 @@ try {
 
   // A tick opens nothing, and its toast carries the way to the form while the step has no milestone.
   await page.locator('[data-to-steps]').click();
-  await page.locator('[data-goal="pl-legal-court-fee"] .kit-row-main').click();
+  await page.locator('[data-goal="pl-legal-court-fee"]').click();
   await page.locator('[data-toast] [data-toast-action]').last().click();
   await page.waitForURL(/[?&]step=pl-legal-court-fee/);
   await page.locator('#ms-name').waitFor();
