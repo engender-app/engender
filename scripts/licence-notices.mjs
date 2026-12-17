@@ -115,16 +115,10 @@ export const ANDROID_LIBRARIES = [
     licence: 'BSD-3-Clause',
     files: ['scripts/licence-texts/sqlcipher.txt']
   },
-  {
-    /* Linked into libsqlcipher.so rather than declared anywhere Gradle can
-       see: the arm64 library in sqlcipher-android 4.9.0 carries the version
-       string "OpenSSL 3.0.16 11 Feb 2025". No group, so nothing in the
-       graph has to match it. */
-    name: 'OpenSSL (inside SQLCipher)',
-    groups: [],
-    licence: 'Apache-2.0',
-    files: [APACHE]
-  },
+  /* No OpenSSL entry: sqlcipher-android 4.9.0's arm64 library carried the
+     string "OpenSSL 3.0.16 11 Feb 2025", but 4.22.0's four libraries (arm64-v8a,
+     armeabi-v7a, x86, x86_64) carry none and link LibTomCrypt instead, which
+     is public domain and asks for no notice. */
   {
     name: 'Bouncy Castle',
     groups: ['org.bouncycastle'],
@@ -161,8 +155,7 @@ const COPIED = [{ name: 'Lucide', licence: 'ISC', files: ['scripts/licence-texts
       libc++ (Apache-2.0 with the LLVM exception) needs no notice in a
       compiled binary.
 
-    Names take the "(inside ...)" form of the OpenSSL entry in
-    ANDROID_LIBRARIES. */
+    Names take the "(inside ...)" form. */
 const COMPILED_IN = [
   { name: 'SQLite3 Multiple Ciphers (inside SQLite WASM)', licence: 'MIT', files: ['scripts/licence-texts/sqlite3mc.txt'] },
   { name: 'libaegis (inside SQLite3 Multiple Ciphers)', licence: 'MIT', files: ['scripts/licence-texts/libaegis.txt'] },
