@@ -32,7 +32,8 @@
     type SpanHandle
   } from '#lib/data/lookBackSpan.ts';
   import { countUp } from '#lib/motion/countUp.ts';
-  import { crossfadeDuration, EASE_OUT, EASE_OUT_CSS, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import { crossfadeDuration, EASE_OUT, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import type { Action } from 'svelte/action';
   import type { TransitionConfig } from 'svelte/transition';
   import type { Era } from '#lib/data/types.ts';
   import { eraBandRoles, roleAt, type Role } from '#lib/theme/roles.ts';
@@ -446,15 +447,35 @@
       document.removeEventListener('keydown', escape);
     };
   });
-  /* Which way the label hangs: centred on the mark, or held to the side of
-     it near either end of the rail so it never runs off the column. */
-  const tipAnchor = (centre: number) => (centre < railWidth * 0.2 ? 'start' : centre > railWidth * 0.8 ? 'end' : 'middle');
-  /* Rises 4px into place as it fades in and only fades on the way out.
-     Reduced motion keeps the fade. */
-  function tipFade(_node: Element, _params?: unknown, options?: { direction?: 'in' | 'out' | 'both' }): TransitionConfig {
-    const duration = motionDuration('--dur-fast');
-    if (isReducedMotion() || options?.direction === 'out') return fadeOnly(duration);
-    return { duration, easing: EASE_OUT, css: (t, u) => `opacity: ${t}; translate: 0 ${u * 4}px;` };
+  /* The label hangs under the rail, centred on its mark but held inside the
+     column by its own measured width, with a stem that keeps pointing at the
+     mark. Above the rail it had no room on a phone: two lines are about 60px
+     and the field ends 38px over the rail, so it ran over the field's corner
+     and, near the ends, off the column and the screen. */
+  const STEM_INSET = 10;
+  let tipWidth = $state(0);
+  let tipLeft = $derived(tipMark ? Math.max(0, Math.min(railWidth - tipWidth, tipMark.centre - tipWidth / 2)) : 0);
+  let tipStem = $derived(tipMark ? Math.max(STEM_INSET, Math.min(tipWidth - STEM_INSET, tipMark.centre - tipLeft)) : 0);
+  /* The first placement is not a move: the width is read as the label mounts
+     and the label is put in place before its first frame, and only after
+     that frame does it take the transition that slides it from one mark to
+     the next. */
+  let tipPlaced = $state(false);
+  const placeTip: Action<HTMLElement> = (node) => {
+    tipWidth = node.offsetWidth;
+    const frame = requestAnimationFrame(() => (tipPlaced = true));
+    return { destroy: () => { cancelAnimationFrame(frame); tipPlaced = false; } };
+  };
+  /* Opens from its stem's side, as a wipe down from the rail, and closes back
+     up into it. Reduced motion takes a crossfade instead, and a new mark's
+     label is a new label that crossfades with the last rather than sliding. */
+  function tipOpen(_node: Element): TransitionConfig {
+    if (isReducedMotion()) return fadeOnly(crossfadeDuration());
+    return {
+      duration: motionDuration('--dur-fast'),
+      easing: EASE_OUT,
+      css: (_t, u) => `clip-path: inset(-${STEM_INSET}px -1px calc(${u} * (100% + ${STEM_INSET}px)) -1px);`
+    };
   }
   /* The span written under the rail, in the words the range picker uses.
      Years only where they carry information: the start's when it is not
@@ -700,15 +721,18 @@
             onclick={() => tapMark(mark.key)}
           ><span class="span-tl-mark-ink"></span></button>
         {/each}
-        {#key tipMark?.key}
+        {#key isReducedMotion() ? tipMark?.key : null}
           {#if tipMark}
             <span
               class="span-tl-tip"
-              data-anchor={tipAnchor(tipMark.centre)}
-              style:left="{tipMark.centre}px"
+              class:is-placed={tipPlaced}
+              style:translate="{tipLeft}px 0"
+              style:--stem-x="{tipStem}px"
               data-span-tip={tipMark.key}
               aria-hidden="true"
-              transition:tipFade|global
+              bind:offsetWidth={tipWidth}
+              use:placeTip
+              transition:tipOpen|global
             >
               {#each tipMark.items as day (day.id)}
                 <span class="span-tl-tip-row">
@@ -1150,16 +1174,19 @@
     scale: 1.3;
   }
 
-  /* A mark's name, kind and day, over it. Opaque on the page's second
-     surface inside a hairline, as the kit separates anything laid over
-     marks: no shadow. Over everything on the rail, handles included. */
+  /* A mark's name, kind and day, under the rail. Opaque on the page's
+     second surface inside a hairline, as the kit separates anything laid
+     over marks: no shadow. Over everything on the rail, handles included.
+     Placed by translate from the column's left edge (`tipLeft`), which
+     slides it from one mark to the next once it has been placed. */
   .span-tl-tip {
     position: absolute;
-    bottom: calc(100% + 10px);
+    top: calc(var(--low-h) + var(--hist-h) + var(--axis) + 10px);
+    left: 0;
     z-index: 4;
     display: grid;
     gap: var(--space-1);
-    max-width: min(260px, 80vw);
+    max-width: min(260px, 100%);
     padding: var(--space-2) var(--space-3);
     background: var(--surface-2);
     border: 1px solid var(--outline);
@@ -1169,10 +1196,29 @@
     line-height: 1.35;
     white-space: nowrap;
     pointer-events: none;
-    transform: translateX(-50%);
   }
-  .span-tl-tip[data-anchor='start'] { transform: translateX(-12px); }
-  .span-tl-tip[data-anchor='end'] { transform: translateX(calc(-100% + 12px)); }
+  .span-tl-tip.is-placed,
+  .span-tl-tip.is-placed::before {
+    transition: translate var(--dur-fast) var(--ease-out);
+  }
+  /* The stem: a square turned to a point, the label's own surface and edge,
+     standing on its top edge under the mark. Placed by translate too, so
+     when a label held at the column's edge points at another mark the stem
+     slides there with it. */
+  .span-tl-tip::before {
+    content: '';
+    position: absolute;
+    top: -5px;
+    left: -4px;
+    translate: var(--stem-x) 0;
+    box-sizing: border-box;
+    width: 8px;
+    height: 8px;
+    background: var(--surface-2);
+    border-top: 1px solid var(--outline);
+    border-left: 1px solid var(--outline);
+    rotate: 45deg;
+  }
   .span-tl-tip-row {
     display: grid;
   }
