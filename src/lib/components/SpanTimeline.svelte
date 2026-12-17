@@ -32,7 +32,7 @@
     type SpanHandle
   } from '#lib/data/lookBackSpan.ts';
   import { countUp } from '#lib/motion/countUp.ts';
-  import { crossfadeDuration, EASE_OUT, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import { crossfadeDuration, EASE_OUT, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
   import type { Action } from 'svelte/action';
   import type { TransitionConfig } from 'svelte/transition';
   import type { Era } from '#lib/data/types.ts';
@@ -478,14 +478,56 @@
   /* Opens from its stem's side, as a wipe down from the rail, and closes back
      up into it. Reduced motion takes a crossfade instead, and a new mark's
      label is a new label that crossfades with the last rather than sliding. */
-  function tipOpen(_node: Element): TransitionConfig {
-    if (isReducedMotion()) return fadeOnly(crossfadeDuration());
+  function tipOpen(node: Element): TransitionConfig {
+    /* By tick, not css: base.css clamps every CSS animation to 1ms under
+       reduced motion, which would make this fade a cut. */
+    if (isReducedMotion()) return { duration: crossfadeDuration(), tick: (t) => ((node as HTMLElement).style.opacity = String(t)) };
     return {
       duration: motionDuration('--dur-fast'),
       easing: EASE_OUT,
       css: (_t, u) => `clip-path: inset(-${STEM_INSET}px -1px calc(${u} * (100% + ${STEM_INSET}px)) -1px);`
     };
   }
+  /* Reduced motion keeps a crossfade, never a cut. Every rail change - a
+     rise, a lower, a span that moves - is otherwise a 1ms translate under the
+     clamp, so it is drawn as a dissolve instead: a still copy of the rail as
+     it was is laid over it and fades out over --dur-crossfade while the new
+     state stands underneath. Taken before the DOM updates, faded by the Web
+     Animations API (the clamp reaches CSS animations only), and stripped of
+     everything a test or a reader could take for the real rail. A held
+     finger is followed, not dissolved. */
+  const COPY_DROPS = ['data-span-timeline', 'data-span-state', 'data-span-start', 'data-span-end', 'data-rail-start', 'data-span-handle', 'data-span-mark', 'data-span-tip', 'data-span-era', 'role', 'tabindex', 'aria-label', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext', 'aria-orientation'];
+  function dissolve(node: HTMLElement) {
+    const copy = node.cloneNode(true) as HTMLElement;
+    for (const child of [...copy.children]) if (!child.matches('.span-tl-years, .span-tl-rail')) child.remove();
+    for (const el of [copy, ...copy.querySelectorAll('*')]) for (const name of COPY_DROPS) el.removeAttribute(name);
+    copy.inert = true;
+    copy.setAttribute('aria-hidden', 'true');
+    Object.assign(copy.style, {
+      position: 'absolute',
+      left: `${node.offsetLeft}px`,
+      top: `${node.offsetTop}px`,
+      width: `${node.offsetWidth}px`,
+      margin: '0',
+      pointerEvents: 'none',
+      zIndex: '5'
+    });
+    node.after(copy);
+    copy
+      .animate([{ opacity: 1 }, { opacity: 0 }], { duration: crossfadeDuration(), easing: 'linear', fill: 'forwards' })
+      .finished.finally(() => copy.remove());
+  }
+  let drawn: { active: boolean; start: number; end: number } | null = null;
+  $effect.pre(() => {
+    const now = { active, start: live.start, end: live.end };
+    const held = dragging !== null;
+    const was = drawn;
+    drawn = now;
+    if (!was || held || !root || !isReducedMotion() || !doorActive()) return;
+    if (was.active === now.active && was.start === now.start && was.end === now.end) return;
+    dissolve(root);
+  });
+
   /* The span written under the rail, in the words the range picker uses.
      Years only where they carry information: the start's when it is not
      this year, the end's when it is not this year either. */
@@ -1219,6 +1261,8 @@
     line-height: 1.35;
     white-space: nowrap;
     pointer-events: none;
+    /* Only its place ever transitions: its opacity belongs to tipOpen. */
+    transition: translate 0s;
   }
   .span-tl-tip.is-placed,
   .span-tl-tip.is-placed::before {
@@ -1468,5 +1512,25 @@
     height: var(--row-regimen);
     background: var(--text-2);
     border-color: var(--bg);
+  }
+
+  /* Reduced motion: the fades on the rail keep --dur-crossfade, which the
+     base clamp's 1ms would otherwise turn into cuts. The notch's own lift
+     and growth stay clamped; the dissolve above draws those. */
+  :global(html[data-a11y-motion='reduce']) .span-tl-hint,
+  :global(html[data-a11y-motion='reduce']) .span-tl-today {
+    transition-duration: var(--dur-crossfade) !important;
+  }
+  :global(html[data-a11y-motion='reduce']) .span-tl-mark-ink {
+    transition-duration: 1ms, 1ms, var(--dur-crossfade) !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .span-tl-hint,
+    .span-tl-today {
+      transition-duration: var(--dur-crossfade) !important;
+    }
+    .span-tl-mark-ink {
+      transition-duration: 1ms, 1ms, var(--dur-crossfade) !important;
+    }
   }
 </style>
