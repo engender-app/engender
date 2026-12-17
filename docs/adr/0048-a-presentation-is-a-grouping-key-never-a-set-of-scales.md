@@ -38,7 +38,8 @@ A tryout is deliberately plural: several can be open at once, overlapping or
 in the past, and it is read by date overlap, a filter and not a partition.
 Grouping needs a partition. An entry counted under two presentations means "the
 body map for this mode" stops denoting one set of entries, so each entry has one
-presentation or none. Tryout kinds are name, pronouns, style and makeup. The garment and
+presentation or none. Tryout kinds are name, pronouns, style, makeup and the
+person's own. The garment and
 presentation-step kinds are gone, so a tryout cannot stand in for a mode.
 
 ## Why it is not an entry template
@@ -107,4 +108,4 @@ never rendered on an entry, so it gets no colour.
   restore independently and a Replace restore rewrites `presentation` wholesale,
   so a template must survive an archive with no modes in it.
 
-History: decided 2026-09-01; absorbed ADR-0057 (decided 2026-09-03, entry template seeds a presentation) 2026-11-02, when tryouts lost presentation-step and garment kinds; column names follow migration 119 (ADR-0103); 2026-12-15 the person's own tryout kinds joined these four (`tryout_type`, schema 126), and none of them is a mode either.
+History: decided 2026-09-01; absorbed ADR-0057 (decided 2026-09-03, entry template seeds a presentation) 2026-11-02, when tryouts lost presentation-step and garment kinds; column names follow migration 119 (ADR-0103); amended 2026-12-15 (the person's own tryout kinds).
