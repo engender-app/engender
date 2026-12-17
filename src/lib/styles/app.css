@@ -1339,6 +1339,15 @@ html[data-nav='open'][data-open-tint]::view-transition-new(blind) {
    height) is drawn in place over the gate before the fade or after it. The substitute an
    appearance change takes under reduced motion, and its keyframes. */
 html[data-open-reduce] * { view-transition-name: none !important; }
+/* A link followed out of an open sheet (screen-transition.ts, `from-sheet`): no name survives,
+   so the old side is the window as painted, the sheet and its blur included, and the new
+   screen fades in over it while it stays whole, as the reduced unlock above does. */
+html[data-nav='from-sheet'] * { view-transition-name: none !important; }
+html[data-nav='from-sheet']::view-transition-old(root) { animation: none; opacity: 1; }
+html[data-nav='from-sheet']::view-transition-new(root) {
+  animation: palette-fade var(--dur-med) var(--ease-out) both;
+  mix-blend-mode: normal;
+}
 /* The old picture stays whole under the new one rather than fading too: both pictures are
    opaque, so the new fading in over the old is exactly a mix of the two, where two fades in
    opposite directions let the ground through and the field and sun paled half way. */
