@@ -159,9 +159,12 @@
         photo
       });
     },
+    /* A save that may be followed by the tick question says "Saved." after it instead:
+       the toast sat over the question's buttons. */
     saved: (draft) => {
-      if (!draft.id) void askToTickTemplateStep(draft.templateKey);
-      return m.saved();
+      if (draft.id || templateStepToTick(draft.templateKey, { polishShown: polishLegalStepsShown(prefs.roadmapPolishStepsChoice), hiddenGoals: [], statuses: {} }) === null) return m.saved();
+      void askToTickTemplateStep(draft.templateKey!);
+      return null;
     },
     remove: (id) => undoable((j) => j.milestones.deleteMilestone(id)),
     findById: (id) => sorted.find((mi) => mi.id === id)
@@ -199,13 +202,12 @@
 
   /* A new milestone from a template that names a step asks whether to tick it, while the
      step is in view and unchecked. Read after the save has landed, so a failed read only
-     means no question. The step stays in `stepTick` after the sheet closes, so its words do
+     means no question. Either way the save's own "Saved." comes after. The step stays in `stepTick` after the sheet closes, so its words do
      not go blank while it slides away. */
   const STEP_TICK = OFFERS['template-step-tick'];
   let stepTick = $state<TemplateStepTick | null>(null);
   let stepTickOpen = $state(false);
-  async function askToTickTemplateStep(templateKey: string | null) {
-    if (templateKey === null) return;
+  async function askToTickTemplateStep(templateKey: string) {
     try {
       const [statuses, hiddenGoals] = await Promise.all([
         journal.roadmap.getGoalStatuses(POLISH_PACK.key, POLISH_PACK.renamed),
@@ -216,21 +218,23 @@
         hiddenGoals,
         statuses
       });
-      if (goalKey === null) return;
-      stepTick = { packKey: POLISH_PACK.key, goalKey, formerKeys: formerKeysOf(POLISH_PACK.renamed, goalKey) };
-      stepTickOpen = true;
+      if (goalKey !== null) {
+        stepTick = { packKey: POLISH_PACK.key, goalKey, formerKeys: formerKeysOf(POLISH_PACK.renamed, goalKey) };
+        stepTickOpen = true;
+        return;
+      }
     } catch (error) {
       console.error(error);
     }
+    toast(m.saved(), { kind: 'record-saved' });
   }
   const tickWrite = writer();
   async function answerStepTick(given: OfferAnswer) {
     const subject = stepTickOpen ? stepTick : null;
     if (!subject) return;
-    let ticked = false;
-    if (!(await tickWrite.run(async () => { ticked = await answerOffer(STEP_TICK, subject, given, journal); }, m.write_failed()))) return;
+    if (!(await tickWrite.run(() => answerOffer(STEP_TICK, subject, given, journal), m.write_failed()))) return;
     stepTickOpen = false;
-    if (ticked) toast(m.saved(), { kind: 'record-saved' });
+    toast(m.saved(), { kind: 'record-saved' });
   }
 
   let restoredId = $state<string | null>(null);
@@ -332,16 +336,18 @@
       </button>
     {/snippet}
   </ScreenHeader>
-  <a class="btn btn-ghost press" data-manage-eras href="/settings/eras">
-    <Icon name="era" size={20} />
-    <span>{m.eras_manage()}</span>
-  </a>
-  <!-- Transition steps holds the undated side of the same transition; this screen links
-       there and it links back. -->
-  <a class="btn btn-ghost press" data-to-steps href="/transition/roadmap">
-    <Icon name="route" size={20} />
-    <span>{m.roadmap_title()}</span>
-  </a>
+  <div class="ms-links">
+    <a class="btn btn-ghost press" data-manage-eras href="/settings/eras">
+      <Icon name="era" size={20} />
+      <span>{m.eras_manage()}</span>
+    </a>
+    <!-- Transition steps holds the undated side of the same transition; this screen links
+         there and it links back. -->
+    <a class="btn btn-ghost press" data-to-steps href="/transition/roadmap">
+      <Icon name="route" size={20} />
+      <span>{m.roadmap_title()}</span>
+    </a>
+  </div>
   <SourceRecordHandoff id={handoff.id} ready={bootState.status === 'ready' && !customSteps.loading} found={handoff.found} onOpen={() => handoff.open()} />
 
 
@@ -568,6 +574,13 @@
 </div>
 
 <style>
+  /* The two ghost links share a line, so the second costs no row. */
+  .ms-links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+  }
+
   .ms-picker-heading {
     margin: 0 0 var(--space-3);
   }

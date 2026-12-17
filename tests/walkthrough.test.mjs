@@ -4686,8 +4686,13 @@ try {
   await page.locator('[data-to-milestones]').click();
   await page.locator('[data-add]').click();
   await page.locator('[data-template="name_change"]').click();
+  // The save's own "Saved." waits for the answer rather than covering the question.
+  await page.waitForFunction(() => !document.querySelector('[data-toast]'), null, { timeout: 10000 });
   await page.locator('[data-save-milestone]').click();
+  await page.locator('[data-confirm-step-tick]').waitFor();
+  if (await page.locator('[data-toast]').count()) throw new Error('a toast is up over the tick question');
   await page.locator('[data-confirm-step-tick]').click();
+  await page.locator('[data-toast]').first().waitFor();
   await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 0);
   await page.locator('[data-to-steps]').click();
   await page.waitForFunction(() => document.querySelector('[data-goal="pl-legal-name-usc"]')?.getAttribute('data-status') === 'checked');
