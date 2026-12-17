@@ -3,7 +3,6 @@
   import { offerUndo, undoable } from '#lib/stores/deleteUndo.ts';
   import type { UndoableDelete } from '#lib/data/journal/undoableDelete.ts';
   import { journalTextAutocomplete } from '#lib/platform.ts';
-  import { rememberSourceLane, takeSourceLane } from '#lib/navigation/sourceLane.ts';
   import { careEpisodeId } from '#lib/navigation/sourceRecord.ts';
   import { takeLegacyCareDrug } from '#lib/navigation/journalTextParams.ts';
   import { replaceRoute } from '#lib/navigation/smart-back.ts';
@@ -36,6 +35,7 @@
   import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
   import { journal, liveList, liveListIn, liveQuery } from '#lib/data/live/journal.svelte.ts';
   import DoseDaysGrid from './DoseDaysGrid.svelte';
+  import type { DoseDay } from '#lib/data/doseDays.ts';
   import { gapTo } from '#lib/data/vocabulary/hubLabels.ts';
   import {
     dateInputValueFromEpochDay,
@@ -327,26 +327,19 @@
     offerUndo(deletion!, m.stock_deleted({ drug: target.drug }));
   }
 
-  /* The lane a spine mark was tapped from, for one return: written as a
-       mark leaves, read once here - and, when the trip came in through a
-       link rather than history-back, from the episode UUID the dose and lab
-       screens' own back hrefs carry. The highlight answers "which lane did
-       I come back to" and is gone the next time Care opens for another
-       reason; the scroll position itself is scroll-region.ts's, which is
-       what puts that lane in view. */
-  let sourceLane = $state(takeSourceLane() ?? careEpisodeId(page.url));
   /* An address from before Care carried episode ids named the lane by its
      drug; it reached here in memory (journalTextParams.ts) and becomes the
-     episode it names, in the highlight and in the address. The address is
-     read first: an in-app arrival is cleaned after this screen has mounted,
-     and that replacement is what brings the name here. */
+     episode it names in the address. The address is read first: an in-app
+     arrival is cleaned after this screen has mounted, and that replacement
+     is what brings the name here. Coming back to Care marks no block: every
+     block reads the same, and scroll-region.ts puts the one the trip left
+     from back in view. */
   $effect(() => {
     const url = new URL(page.url.href);
-    if (sourceLane !== null || careQuery.value === undefined) return;
+    if (careEpisodeId(page.url) !== null || careQuery.value === undefined) return;
     const legacyDrug = takeLegacyCareDrug();
     const lane = legacyDrug === null ? undefined : lanes.find((lane) => sameDrug(lane.episode.drug, legacyDrug));
     if (!lane) return;
-    sourceLane = lane.episode.id;
     url.searchParams.set('episode', lane.episode.id);
     void replaceRoute(url, { reset: false });
   });
@@ -374,6 +367,15 @@
       such day is a row that opens the dose editor. */
   const passedHref = (episodeId: string, epochDay: number) =>
     `/care/doses?${new URLSearchParams({ view: 'schedule', episode: episodeId, date: String(epochDay) }).toString()}`;
+  /** Where a square of the dose days grid opens, by what its day holds: a logged day the
+      dose log on that day with its dose picked out, a passed day the Schedule tab on it,
+      and today or a day ahead Log a dose. A past day that held nothing opens nothing. */
+  const doseDayHref = (episodeId: string, day: DoseDay): string | null => {
+    if (day.kind === 'logged') return lastDoseHref(episodeId, day.epochDay, day.doseId);
+    if (day.kind === 'passed') return passedHref(episodeId, day.epochDay);
+    if (day.kind === 'next' || day.epochDay >= today) return logHref(episodeId);
+    return null;
+  };
   /** The days in the grid's window whose slot passed with nothing logged, said as days and
       never as missed doses. Two are named; from three on they are counted. */
   const nothingLogged = (days: readonly number[]): string => {
@@ -454,7 +456,7 @@
     {#snippet rows()}
   {#if doseRows.length > 0}
     <div transition:disclose={{ skip: !!navigating.to }}>
-      <DoseDaysGrid rows={doseRows} {today} />
+      <DoseDaysGrid rows={doseRows} {today} href={doseDayHref} />
     </div>
   {/if}
 
@@ -463,12 +465,9 @@
     {#each lanes as lane (lane.episode.id)}
       {@const route = blockRoute(lane.episode)}
       <!-- `tabindex="-1"` so a fragment naming this block lands focus here and not
-           only the scroll: a fragment lands on a focusable target or on nothing.
-           The block a dose or schedule link was followed from is highlighted on the
-           way back. -->
+           only the scroll: a fragment lands on a focusable target or on nothing. -->
       <div
         class="care-regimen-block"
-        class:is-source-lane={sourceLane !== null && lane.episode.id === sourceLane}
         id={blockAnchor(lane.episode.id)}
         tabindex="-1"
         data-care-regimen-block={lane.episode.drug}
@@ -504,14 +503,13 @@
                 class="care-day"
                 data-care-last-dose
                 href={lastDoseHref(lane.episode.id, lane.lastDoseEpochDay, lane.lastDoseId)}
-                onclick={() => rememberSourceLane(lane.episode.id)}
               >
                 <span class="care-day-what">{m.care_mark_last_dose()}</span>
                 <span class="care-day-when">{#key lastWhen}<span transition:wordsFade>{lastWhen}</span>{/key}</span>
               </a>
             {/if}
             {#if nextWhen !== null}
-              <a class="care-day" data-care-next-dose href={logHref(lane.episode.id)} onclick={() => rememberSourceLane(lane.episode.id)}>
+              <a class="care-day" data-care-next-dose href={logHref(lane.episode.id)}>
                 <span class="care-day-what">{m.care_mark_next_dose()}</span>
                 <span class="care-day-when">{#key nextWhen}<span transition:wordsFade>{nextWhen}</span>{/key}</span>
               </a>
@@ -524,7 +522,6 @@
               class="care-regimen-nothing"
               data-care-nothing-logged
               href={passedHref(lane.episode.id, lane.days.passedDays[0])}
-              onclick={() => rememberSourceLane(lane.episode.id)}
             >{nothingLogged(lane.days.passedDays)}</a>
           </div>
         {/if}
@@ -565,7 +562,7 @@
              block's own drug: a person on three regimens has already said
              which one by pressing this button rather than the one two
              blocks down. -->
-        <a class="btn btn-soft btn-block press care-regimen-log" data-care-log={lane.episode.drug} href={logHref(lane.episode.id)} onclick={() => rememberSourceLane(lane.episode.id)}>
+        <a class="btn btn-soft btn-block care-regimen-log" data-care-log={lane.episode.drug} href={logHref(lane.episode.id)}>
           <Icon name="plus" size={18} /> <span>{m.log_a_dose()}</span>
         </a>
       </div>
@@ -975,12 +972,6 @@
     color: var(--text-2);
     text-decoration: none;
   }
-  /* The block a dose or schedule link was followed from, on the way back. */
-  .care-regimen-block.is-source-lane {
-    background: var(--surface-2);
-    border-radius: var(--r-block);
-  }
-
   /* The dose total (ADR-0084's "a fact with its unit and window, no
      comparison"): plain text, since there is nothing here to tap through
      to any more. */

@@ -92,9 +92,9 @@ try {
     await page.locator('[data-close-record]').click();
   });
 
-  await step('an old Care lane link followed in-app highlights the regimen and carries the episode UUID', async () => {
+  await step('an old Care lane link followed in-app carries the episode UUID', async () => {
     await follow(`/care?lane=${enc}&date=${fixture.today}`);
-    await page.locator(`[data-care-regimen-block="${canary}"].is-source-lane`).waitFor();
+    await page.locator(`[data-care-regimen-block="${canary}"]`).waitFor();
     await page.waitForURL((url) => url.searchParams.get('episode') === fixture.episodeId);
     assertClean('Care lane, in-app');
   });
