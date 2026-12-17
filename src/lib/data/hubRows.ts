@@ -26,8 +26,8 @@ import { ROW_FORWARD_KEYS, type RowForward, type RowForwardKey, type RowForwardM
  * Draw hub groups in this order. Media holds photos and voice
  * memos, with video notes included in the photo library (ADR-0085).
  * Support groups resources and Safe Space. Body holds physical
- * changes. Steps holds plans, milestones, tryouts and voice practice. Care
- * owns the medication lanes and hosted rows.
+ * changes. Transition holds Transition steps, milestones, tryouts and voice
+ * practice. Care owns the dose days and hosted rows.
  */
 /* hub_screen_title (messages/*.json) names these five by hand for the
    hub's own hidden screen title - add, rename or reorder a group here and
