@@ -336,18 +336,16 @@
       </button>
     {/snippet}
   </ScreenHeader>
-  <div class="ms-links">
-    <a class="btn btn-ghost press" data-manage-eras href="/settings/eras">
-      <Icon name="era" size={20} />
-      <span>{m.eras_manage()}</span>
-    </a>
-    <!-- Transition steps holds the undated side of the same transition; this screen links
-         there and it links back. -->
-    <a class="btn btn-ghost press" data-to-steps href="/transition/roadmap">
-      <Icon name="route" size={20} />
-      <span>{m.roadmap_title()}</span>
-    </a>
-  </div>
+  <a class="btn btn-ghost press" data-manage-eras href="/settings/eras">
+    <Icon name="era" size={20} />
+    <span>{m.eras_manage()}</span>
+  </a>
+  <!-- Transition steps holds the undated side of the same transition; this screen links
+       there and it links back. -->
+  <a class="btn btn-ghost press" data-to-steps href="/transition/roadmap">
+    <Icon name="route" size={20} />
+    <span>{m.roadmap_title()}</span>
+  </a>
   <SourceRecordHandoff id={handoff.id} ready={bootState.status === 'ready' && !customSteps.loading} found={handoff.found} onOpen={() => handoff.open()} />
 
 
@@ -574,13 +572,6 @@
 </div>
 
 <style>
-  /* The two ghost links share a line, so the second costs no row. */
-  .ms-links {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: var(--space-2);
-  }
-
   .ms-picker-heading {
     margin: 0 0 var(--space-3);
   }
