@@ -956,10 +956,13 @@
   .care-day-what {
     color: var(--text-2);
   }
-  /* Old and new words share one grid cell while they crossfade. */
+  /* The day is the link's action, so it takes a text action's look
+     (DIRECTION, "A text action is accent ink"); the label before it stays a
+     label. Old and new words share one grid cell while they crossfade. */
   .care-day-when {
     display: inline-grid;
-    font-weight: var(--weight-medium);
+    color: var(--accent-ink);
+    font-weight: var(--weight-bold);
   }
   .care-day-when > :global(span) {
     grid-area: 1 / 1;
@@ -969,7 +972,8 @@
     align-items: center;
     min-height: var(--touch-target);
     font-size: var(--text-sm);
-    color: var(--text-2);
+    color: var(--accent-ink);
+    font-weight: var(--weight-bold);
     text-decoration: none;
   }
   /* The dose total (ADR-0084's "a fact with its unit and window, no

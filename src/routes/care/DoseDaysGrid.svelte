@@ -31,12 +31,13 @@
   } = $props();
 
   let columns = $derived(rows[0]?.days.days.map((day) => day.epochDay) ?? []);
+  let todayIndex = $derived(Math.max(0, columns.indexOf(today)));
 </script>
 
-<div class="dose-days" data-care-dose-days aria-hidden="true" style={`--columns: ${columns.length}`}>
+<div class="dose-days" data-care-dose-days aria-hidden="true" style={`--columns: ${columns.length}; --today-i: ${todayIndex}`}>
   <div class="dose-days-head">
-    {#each columns as epochDay (epochDay)}
-      <span class="dose-days-col" class:is-today={epochDay === today}>
+    {#each columns as epochDay, index (epochDay)}
+      <span class="dose-days-col" class:is-today={epochDay === today} class:is-ahead={epochDay > today} style={`--i: ${index}`}>
         <span>{fmtDay(epochDay, { weekday: 'narrow' })}</span>
         <span class="dose-days-num">{fmtDay(epochDay, { day: 'numeric' })}</span>
       </span>
@@ -63,6 +64,15 @@
               <span class="dose-day-layer is-logged" class:on={day.kind === 'logged'}></span>
               <span class="dose-day-layer is-passed" class:on={day.kind === 'passed'}></span>
               <span class="dose-day-layer is-next" class:on={day.kind === 'next'}></span>
+              <!-- A dose past the window's edge shows at that edge: a sliver of
+                   a logged day coming in from the left, half of the next
+                   dose's disc going out at the right. -->
+              {#if index === 0 && row.days.beyond.earlier}
+                <span class="dose-day-edge is-earlier" data-care-dose-edge="earlier"></span>
+              {/if}
+              {#if index === row.days.days.length - 1 && row.days.beyond.later}
+                <span class="dose-day-edge is-later" data-care-dose-edge="later"></span>
+              {/if}
             </span>
             {#if day.epochDay === today}
               <!-- Outside the cell's arrival clip on purpose: inside it the
@@ -79,6 +89,11 @@
 
 <style>
   .dose-days {
+    /* One disc for every slot mark (next, passed, the later edge), sized to
+       the cell: 8px across up to a 27px cell, about 10px on the desktop's
+       32px. A radius, read as a share of a closest-side gradient's ray,
+       which is half the cell. */
+    --disc-r: clamp(4px, 30%, 6px);
     padding: var(--space-2) 0 var(--space-3);
   }
   /* Columns up to 32px, spread across the width with at least 5px between
@@ -101,10 +116,16 @@
     font-size: var(--text-xs);
     line-height: 1.25;
     color: var(--text-2);
+    animation: dose-day-in var(--dur-med) var(--ease-out) backwards;
+    animation-delay: calc(var(--i) * 14ms);
   }
   .dose-days-num {
     font-weight: var(--weight-medium);
     color: var(--text);
+  }
+  /* Days still ahead in the second ink, the way the calendar's numbers are. */
+  .dose-days-col.is-ahead .dose-days-num {
+    color: var(--text-2);
   }
   /* Today's column in ink, the way a day card's gutter states today. */
   .dose-days-col.is-today,
@@ -121,6 +142,9 @@
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
     color: var(--role-ink);
+    /* The name opens left to right as its row's first cells land, so no row
+       is named before it is drawn. */
+    animation: dose-name-in var(--dur-med) var(--ease-out) backwards;
   }
 
   .dose-day {
@@ -135,6 +159,7 @@
     aspect-ratio: 1;
     border-radius: var(--r-block);
     background: var(--heat-0);
+    overflow: clip;
     animation: dose-day-in var(--dur-med) var(--ease-out) backwards;
     animation-delay: calc(var(--i) * 14ms);
   }
@@ -152,24 +177,65 @@
     opacity: 1;
     scale: 1;
   }
-  .dose-day-layer.is-logged {
-    background: var(--role-mark);
+  /* A logged day is the flag's own stripe, as a calendar day's fill is
+     (kit.css: fills take --role-draw, the floored --role-mark is for small
+     glyphs). The edge is there only where the stripe would vanish into the
+     cell, the white band on a light page. */
+  .dose-day-layer.is-logged,
+  .dose-day-edge.is-earlier {
+    background: var(--role-draw);
+    outline: 1px solid var(--role-edge);
+    outline-offset: -1px;
   }
-  .dose-day-layer.is-passed {
-    border: 2px solid var(--role-mark);
-  }
-  /* The next dose is the calendar's coming-day mark: a disc, so it differs
-     from a logged day by shape and not only by colour - the trans flag's
-     white stripe is the ink in dark theme. */
-  .dose-day-layer.is-next::after {
+  /* A slot is a disc: filled in the drug's mark when it is coming, hollow and
+     in the page's second ink when it passed with nothing logged. Not the
+     drug's colour and not a ring round the cell, so a daily row with one
+     such day reads as a day with an empty slot and not as a broken run.
+     Each disc is a gradient over the whole cell rather than a box of its
+     own: a box at the centre of a 18.67px cell snapped a pixel off it. */
+  .dose-day-layer.is-next::after,
+  .dose-day-layer.is-passed::after {
     content: '';
     position: absolute;
-    inset: 50% auto auto 50%;
-    width: 8px;
-    height: 8px;
-    margin: -4px 0 0 -4px;
-    border-radius: 50%;
-    background: var(--role-mark);
+    inset: 0;
+  }
+  .dose-day-layer.is-next::after,
+  .dose-day-edge.is-later {
+    background: radial-gradient(
+      circle closest-side,
+      var(--role-mark) calc(var(--disc-r) - 0.5px),
+      transparent calc(var(--disc-r) + 0.5px)
+    );
+  }
+  .dose-day-layer.is-passed::after {
+    background: radial-gradient(
+      circle closest-side,
+      transparent calc(var(--disc-r) - 1.5px),
+      var(--text-2) calc(var(--disc-r) - 0.5px),
+      transparent calc(var(--disc-r) + 0.5px)
+    );
+  }
+  /* The next dose grows in last, after today's ring: what was, then now, then
+     what is coming. It starts half a beat into the ring, so the two read as
+     one gesture rather than two waits. */
+  .dose-day-layer.is-next::after,
+  .dose-day-edge.is-later {
+    scale: 1;
+    animation: dose-next-in var(--dur-med) var(--ease-out) backwards;
+    animation-delay: calc(var(--today-i) * 14ms + var(--dur-med) * 1.5);
+  }
+  .dose-day-edge {
+    position: absolute;
+  }
+  /* The earlier edge: a logged day's fill, 4px of it, entering from the left. */
+  .dose-day-edge.is-earlier {
+    inset: 0 auto 0 0;
+    width: 4px;
+  }
+  /* The later edge: the next dose's disc, centred on the right edge and cut
+     in half by the cell. A cell-sized box whose centre is that edge. */
+  .dose-day-edge.is-later {
+    inset: 0 -50% 0 50%;
   }
   .dose-day-today {
     position: absolute;
@@ -190,6 +256,14 @@
     from { clip-path: inset(0 0 100% 0); }
     to { clip-path: inset(0 0 0 0); }
   }
+  @keyframes dose-name-in {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 0 0 0); }
+  }
+  @keyframes dose-next-in {
+    from { scale: 0; }
+    to { scale: 1; }
+  }
   @keyframes dose-day-ring-in {
     from { opacity: 0; scale: 0.8; }
     to { opacity: 1; scale: 1; }
@@ -201,7 +275,15 @@
   /* Reduced motion gives up the clip and the scales and keeps a crossfade
      over --dur-crossfade, which base.css's 1ms clamp does not reach. */
   @media (prefers-reduced-motion: reduce) {
-    .dose-day-cell { animation-name: none; }
+    .dose-day-cell,
+    .dose-days-col,
+    .dose-days-drug { animation-name: none; }
+    .dose-day-layer.is-next::after,
+    .dose-day-edge.is-later {
+      animation-name: dose-day-ring-fade;
+      animation-duration: var(--dur-crossfade) !important;
+      animation-delay: 0ms !important;
+    }
     .dose-day-layer {
       scale: 1;
       transition: opacity var(--dur-crossfade) linear !important;
@@ -212,7 +294,15 @@
       animation-delay: 0ms !important;
     }
   }
-  :global(html[data-a11y-motion='reduce']) .dose-day-cell { animation-name: none; }
+  :global(html[data-a11y-motion='reduce']) .dose-day-cell,
+  :global(html[data-a11y-motion='reduce']) .dose-days-col,
+  :global(html[data-a11y-motion='reduce']) .dose-days-drug { animation-name: none; }
+  :global(html[data-a11y-motion='reduce']) .dose-day-layer.is-next::after,
+  :global(html[data-a11y-motion='reduce']) .dose-day-edge.is-later {
+    animation-name: dose-day-ring-fade;
+    animation-duration: var(--dur-crossfade) !important;
+    animation-delay: 0ms !important;
+  }
   :global(html[data-a11y-motion='reduce']) .dose-day-layer {
     scale: 1;
     transition: opacity var(--dur-crossfade) linear !important;

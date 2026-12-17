@@ -207,6 +207,26 @@ async function verifyEmptyTimeline(page, { gallery, out }) {
   assert.equal(await row.locator(`[data-care-dose-day="${await page.evaluate(() => window.timelineProof.today)}"][data-kind="next"]`).count(), 1,
     'today holds the next dose');
   assert.match(await regimen.locator('[data-care-next-dose]').innerText(), /Next dose\s+today/);
+
+  /* A regimen dosed every twelve weeks has both of its doses outside the fifteen days,
+     so its row marks the edge each one lies past instead of drawing fifteen empty days. */
+  await page.evaluate(async () => {
+    const { journal } = await import('/src/lib/data/live/journal.svelte.ts');
+    const { startOfDayTimestamp } = await import('/src/lib/data/epochDay.ts');
+    const { today } = window.timelineProof;
+    const episodeId = await journal.regimen.upsertEpisode({ drug: 'Edge proof', ester: null, dose: 1000, doseUnit: 'mg',
+      route: 'im', interval: 'other', startEpochDay: today - 40, endEpochDay: null, endReason: null });
+    await journal.doses.upsertSchedule({ episodeId, recurrence: { kind: 'everyNDays', everyNDays: 84 }, dosesPerDay: 1,
+      doseAmounts: [{ dose: 1000, doseUnit: 'mg' }], autoLogFromEpochDay: null });
+    await journal.doses.upsertDose({ drug: 'Edge proof', timestamp: startOfDayTimestamp(today - 40) + 9 * 3600000,
+      route: 'im', dose: 1000, doseUnit: 'mg' });
+  });
+  const edgeRow = page.locator('[data-care-dose-row="Edge proof"]');
+  await edgeRow.waitFor();
+  assert.equal(await edgeRow.locator('[data-kind]:not([data-kind="none"])').count(), 0, 'nothing in the window');
+  assert.equal(await edgeRow.locator('[data-care-dose-edge="earlier"]').count(), 1, 'the last dose is marked at the left edge');
+  assert.equal(await edgeRow.locator('[data-care-dose-edge="later"]').count(), 1, 'the next dose is marked at the right edge');
+  assert.equal(await row.locator('[data-care-dose-edge]').count(), 0, 'a regimen with its doses in the window marks no edge');
 }
 
 export async function verifyCareRead({ gallery = false, out = '.claude/care-read-shots' } = {}) {
