@@ -7,13 +7,29 @@
   /* Open with the rail to show which milestones fall before and after today.
      Tapping a milestone on it opens its editor, where it is edited or deleted, and
      tapping an era opens the era's editor in place. The header's add control
-     opens a sheet with all eight neutral templates in fixed order. */
+     opens a sheet with all eight neutral templates in fixed order.
+
+     Transition steps is the other half of the pair: a step's "Add as a milestone"
+     opens the editor here in the step's name (`?step=`), and the one template that
+     names a step asks, once saved, whether to tick it (ADR-0045). */
   import { m } from '#lib/paraglide/messages.js';
   import { page } from '$app/state';
   import { afterNavigate, goto } from '$app/navigation';
   import DatePicker from '#lib/components/DatePicker.svelte';
   import EraSheet from '#lib/components/EraSheet.svelte';
   import { journal, liveList } from '#lib/data/live/journal.svelte.ts';
+  import { OFFERS, answerOffer, type OfferAnswer, type TemplateStepTick } from '#lib/data/offers.ts';
+  import {
+    POLISH_PACK,
+    formerKeysOf,
+    isBuiltInGoal,
+    polishLegalStepsShown,
+    stepMilestone,
+    templateStepToTick
+  } from '#lib/data/roadmap.ts';
+  import { roadmapGoalTitle } from '#lib/data/vocabulary/roadmapLabels.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { writer } from '#lib/stores/attempt.svelte.ts';
   import { prefs } from '#lib/data/prefs/store.svelte.ts';
   import { resolveMilestoneOrigin } from '#lib/data/provenance.ts';
   import {
@@ -72,6 +88,8 @@
     storedPhotoId: string | null;
     originalPhoto: Photo | null;
     templateKey: string | null;
+    /* The step this milestone was made from (`?step=`), kept through an edit. */
+    roadmapGoalKey: string | null;
     /* Part of the record and of Save, unlike
        the journey anchor below: whether Home celebrates a milestone is a
        fact about this milestone, not a global choice pointing at one. */
@@ -94,16 +112,19 @@
      template is not one - it is a name and a key for a milestone that does
      not exist yet. */
   let template: MilestoneTemplate | null = null;
+  /* The same for a draft opened from a step: its name and its key. */
+  let fromStep: { key: string; title: string } | null = null;
 
   const record = recordEditor<Milestone, Draft>({
     blank: () => ({
-      name: template?.name ?? '',
+      name: template?.name ?? fromStep?.title ?? '',
       date: dateInputValueFromEpochDay(todayEpochDay()),
       description: '',
       photo: null,
       storedPhotoId: null,
       originalPhoto: null,
       templateKey: template?.key ?? null,
+      roadmapGoalKey: fromStep?.key ?? null,
       celebrate: true
     }),
     fromRecord: (existing) => ({
@@ -115,6 +136,7 @@
       storedPhotoId: existing.photo?.id ?? null,
       originalPhoto: existing.photo ?? null,
       templateKey: existing.templateKey,
+      roadmapGoalKey: existing.roadmapGoalKey ?? null,
       celebrate: existing.celebrate !== false
     }),
     async upsert(draft) {
@@ -131,19 +153,81 @@
         epochDay: epochDayFromDateInputValueOrToday(draft.date),
         description: draft.description,
         templateKey: draft.templateKey,
+        roadmapGoalKey: draft.roadmapGoalKey,
         celebrate: draft.celebrate,
         photo
       });
     },
-    saved: () => m.saved(),
+    saved: (draft) => {
+      if (!draft.id) void askToTickTemplateStep(draft.templateKey);
+      return m.saved();
+    },
     remove: (id) => undoable((j) => j.milestones.deleteMilestone(id)),
     findById: (id) => sorted.find((mi) => mi.id === id)
   });
 
-  function openEditor(existing: Milestone | null, seed: MilestoneTemplate | null) {
+  function openEditor(existing: Milestone | null, seed: MilestoneTemplate | null, step: { key: string; title: string } | null = null) {
     picking = false;
     template = seed;
+    fromStep = step;
     record.openEditor(existing);
+  }
+
+  /* Opened from a step's "Add as a milestone": a new milestone in the step's name, linked
+     to it. A step that already has its milestone opens that one instead, so a reload of
+     this address never makes a second. Custom steps are read only then, for the name. */
+  let stepKey = $derived(page.url.searchParams.get('step'));
+  let customSteps = liveList((j) =>
+    stepKey !== null && !isBuiltInGoal(stepKey) ? j.roadmap.getCustomGoals() : Promise.resolve(undefined)
+  );
+  let stepTitle = $derived(
+    stepKey === null
+      ? null
+      : isBuiltInGoal(stepKey)
+        ? roadmapGoalTitle(stepKey)
+        : (customSteps.rows.find((goal) => goal.id === stepKey)?.text ?? null)
+  );
+  function openFromStep() {
+    if (stepKey === null || stepTitle === null) return;
+    const made = stepMilestone(sorted, stepKey, POLISH_PACK.renamed);
+    if (made) openEditor(made, null);
+    else openEditor(null, null, { key: stepKey, title: stepTitle });
+  }
+
+  /* A new milestone from a template that names a step asks whether to tick it, while the
+     step is in view and unchecked. Read after the save has landed, so a failed read only
+     means no question. The step stays in `stepTick` after the sheet closes, so its words do
+     not go blank while it slides away. */
+  const STEP_TICK = OFFERS['template-step-tick'];
+  let stepTick = $state<TemplateStepTick | null>(null);
+  let stepTickOpen = $state(false);
+  async function askToTickTemplateStep(templateKey: string | null) {
+    if (templateKey === null) return;
+    try {
+      const [statuses, hiddenGoals] = await Promise.all([
+        journal.roadmap.getGoalStatuses(POLISH_PACK.key, POLISH_PACK.renamed),
+        journal.roadmap.getHiddenGoals(POLISH_PACK.key, POLISH_PACK.renamed)
+      ]);
+      const goalKey = templateStepToTick(templateKey, {
+        polishShown: polishLegalStepsShown(prefs.roadmapPolishStepsChoice),
+        hiddenGoals,
+        statuses
+      });
+      if (goalKey === null) return;
+      stepTick = { packKey: POLISH_PACK.key, goalKey, formerKeys: formerKeysOf(POLISH_PACK.renamed, goalKey) };
+      stepTickOpen = true;
+    } catch (error) {
+      console.error(error);
+    }
+  }
+  const tickWrite = writer();
+  async function answerStepTick(given: OfferAnswer) {
+    const subject = stepTickOpen ? stepTick : null;
+    if (!subject) return;
+    let ticked = false;
+    if (!(await tickWrite.run(async () => { ticked = await answerOffer(STEP_TICK, subject, given, journal); }, m.write_failed()))) return;
+    stepTickOpen = false;
+    if (ticked) toast(m.saved(), { kind: 'record-saved' });
   }
 
   let restoredId = $state<string | null>(null);
@@ -244,7 +328,17 @@
     <Icon name="era" size={20} />
     <span>{m.eras_manage()}</span>
   </a>
-  <SourceRecordHandoff id={sourceId} ready={bootState.status === 'ready'} found={!!sourceMilestone} onOpen={() => openEditor(sourceMilestone!, null)} />
+  <!-- The other half of the pair (spec: two modules, closely tied). -->
+  <a class="btn btn-ghost press" data-to-steps href="/transition/roadmap">
+    <Icon name="route" size={20} />
+    <span>{m.roadmap_title()}</span>
+  </a>
+  <SourceRecordHandoff
+    id={sourceId ?? stepKey}
+    ready={bootState.status === 'ready' && !customSteps.loading}
+    found={sourceId !== null ? !!sourceMilestone : stepTitle !== null}
+    onOpen={() => (sourceId !== null ? openEditor(sourceMilestone!, null) : openFromStep())}
+  />
 
 
   <div use:resize>
@@ -445,6 +539,18 @@
     onRetake={milestonePhoto.review.capture}
     onCancel={milestonePhoto.review.cancel}
   />
+
+  <Sheet busy={tickWrite.busy} open={stepTickOpen} title={STEP_TICK.copy.title()} onClose={() => void answerStepTick('decline')}>
+    <h3>{m.template_step_tick_q({ step: stepTick ? roadmapGoalTitle(stepTick.goalKey) : '' })}</h3>
+    <div class="stack-3">
+      <button class="btn btn-primary" data-confirm-step-tick disabled={tickWrite.busy} onclick={() => void answerStepTick('confirm')}>
+        <span>{STEP_TICK.copy.confirm()}</span>
+      </button>
+      <button class="btn btn-soft" data-decline-step-tick disabled={tickWrite.busy} onclick={() => void answerStepTick('decline')}>
+        <span>{STEP_TICK.copy.decline()}</span>
+      </button>
+    </div>
+  </Sheet>
 
   <PhotoDayPromptSheet
     open={pendingMilestonePhoto !== null}

@@ -95,9 +95,8 @@ export interface PreferenceValues {
       household tape), and a person turning off an eight-hour marker is not
       asking to be told less about tape.
 
-      Device-local for the same reason `guidedPromptsEnabled` and
-      `roadmapMilestoneSyncEnabled` are: a yes/no about what this
-      installation's screens say. */
+      Device-local for the same reason `guidedPromptsEnabled` is: a yes/no
+      about what this installation's screens say. */
   wearDurationCueEnabled: boolean;
   /** The entry ID of the most recent bad-moment entry whose Safe Space nudge
       was dismissed or opened. A subsequent qualifying entry with a
@@ -212,9 +211,6 @@ export interface PreferenceValues {
       milliseconds, like `lastBackupAt`, and just as device-local: it
       describes what this installation has checked, not the journal. */
   lastVerifiedAt: number | null;
-  /** Whether ticking a roadmap goal prompts to record it as a milestone
-      on the timeline (ADR-0045). */
-  roadmapMilestoneSyncEnabled: boolean;
   /** The answer to the roadmap's "Polish legal steps" switch, null until somebody touches it. Null is off in
       every language (roadmap.ts, `polishLegalStepsShown`). Portable, on `areaFinishOfferDeclined`'s
       argument: whether a Polish court procedure is somebody's path is
@@ -345,7 +341,6 @@ export const PREFERENCE_DEFAULTS: PreferenceValues = {
   backupNoticeDismissedAt: null,
   storageNoticeDismissed: false,
   lastVerifiedAt: null,
-  roadmapMilestoneSyncEnabled: true,
   roadmapPolishStepsChoice: null,
   roadmapSocialStepsShown: true,
   areaFinishOfferDeclined: [],
@@ -402,7 +397,7 @@ export const PORTABLE_KEYS = [
 
 /** Describes this installation, so it never leaves it (ADR-0003). */
 /* DEVICE_LOCAL_KEYS stays exported for its own test, and cross-checked in pack.test.ts,
-   roadmap-milestone-sync.test.ts. */
+   steps-and-milestones.test.ts. */
 export const DEVICE_LOCAL_KEYS = [
   'onboarded',
   'a11yTextSize',
@@ -431,7 +426,6 @@ export const DEVICE_LOCAL_KEYS = [
   'backupNoticeDismissedAt',
   'storageNoticeDismissed',
   'lastVerifiedAt',
-  'roadmapMilestoneSyncEnabled',
   'spanRailHintDismissed',
   'comingBackSeenSince',
   'whatChangedSeenVersion',

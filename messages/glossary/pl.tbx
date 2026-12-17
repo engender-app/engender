@@ -396,8 +396,8 @@
       </termEntry>
       <termEntry id="module-roadmap" weblate-flags="terminology">
         <descrip>Module name: the goals and steps the person plans for their transition.</descrip>
-        <langSet xml:lang="en"><tig><term>Transition roadmap</term></tig></langSet>
-        <langSet xml:lang="pl"><tig><term>Mapa tranzycji</term></tig></langSet>
+        <langSet xml:lang="en"><tig><term>Transition steps</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>Kroki tranzycji</term></tig></langSet>
       </termEntry>
       <termEntry id="module-safe-space" weblate-flags="terminology">
         <descrip>Module name: a calming space the app offers after a hard entry.</descrip>

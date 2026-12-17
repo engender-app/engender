@@ -5,15 +5,15 @@
   import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
   import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
   import SourceRecordHandoff from '#lib/components/SourceRecordHandoff.svelte';
-  /* The roadmap has two optional built-in packs. Social and presentation
+  /* Transition steps has two optional built-in packs. Social and presentation
      steps default on and store ticks under the social pack. Polish legal
      steps default off in every language. Personal categories and their
-     goals remain available in either case. The milestone prompt lives here
-     because it responds to roadmap ticks.
+     goals remain available in either case.
 
      The main control cycles a goal through its three states and announces
-     its name and state. The separate kit-row-act opens the goal sheet in
-     any state (ADR-0068). A document may arrive before its goal is checked.
+     its name and state, and does nothing else. The separate kit-row-act
+     opens the goal sheet in any state (ADR-0068), where a milestone is made
+     by hand. A document may arrive before its goal is checked.
 
      Keep the caveat and marker key above the legal list so readers know
      how to read it. Sources and the review date sit below. The heading
@@ -39,7 +39,8 @@
     polishLegalStepsShown,
     roadmapList,
     roadmapStepsLeft,
-    socialGoalsInView
+    socialGoalsInView,
+    stepMilestone
   } from '#lib/data/roadmap.ts';
   import { tick } from 'svelte';
   import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
@@ -58,14 +59,6 @@
     roadmapPackSources
   } from '#lib/data/vocabulary/roadmapLabels.ts';
   import { prefs } from '#lib/data/prefs/store.svelte.ts';
-  import RoadmapMilestonePromptSheet from '#lib/components/RoadmapMilestonePromptSheet.svelte';
-  import {
-    OFFERS,
-    answerOffer,
-    milestoneMintedByGoal,
-    type OfferAnswer,
-    type RoadmapGoalMilestone
-  } from '#lib/data/offers.ts';
   import Icon from '#lib/components/Icon.svelte';
   import ScreenHeader from '#lib/components/ScreenHeader.svelte';
   import Switch from '#lib/components/Switch.svelte';
@@ -76,7 +69,7 @@
   import ListRow from '#lib/components/kit/ListRow.svelte';
   import Notice from '#lib/components/kit/Notice.svelte';
   import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
-  import { collapse, disclose, resize } from '#lib/motion/reveal.ts';
+  import { collapse, crossfade, disclose, resize, unpinLeaving } from '#lib/motion/reveal.ts';
   import { followersAfter, openBlocks, type Opening } from '#lib/motion/openBlocks.ts';
   import Institutions from './Institutions.svelte';
   import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
@@ -258,6 +251,13 @@
   );
   const fadeCount = (_node: Element) =>
     fadeOnly(Math.max(motionDuration('--dur-fast'), crossfadeDuration()));
+  /* The goal sheet's milestone row and its "Add as a milestone" button swap in one place:
+     the leaving one crossfades out of flow, this one fades in where it lands, and `resize`
+     carries the height between them. One resumed mid-fade is unpinned (unpinLeaving). */
+  const fadeArrival = (node: Element) => {
+    unpinLeaving(node);
+    return fadeCount(node);
+  };
 
   /* Split by hand rather than run through epochDayFromDateInputValue: the
      review date is a bundled constant that roadmap.test.ts already asserts
@@ -280,47 +280,15 @@
     return 'unchecked';
   }
 
-  /* One entry in the offer registry (ADR-0045), and `answerOffer` below is the only path from a tick to a
-     milestone. */
-  const MILESTONE_OFFER = OFFERS['roadmap-goal-milestone'];
-  let promptGoal = $state<{ key: string; title: string } | null>(null);
-
-  /* ADR-0045's second half, which this screen did not keep: "each confirmed
-     link is recorded ... so the same source doesn't offer to mint twice".
-     Unchecking a goal and checking it again re-offered, and confirming a
-     second time wrote a *second* milestone against the same
-     `roadmapGoalKey`, because `upsertMilestone` inserts whenever it is
-     handed no id. `milestoneMintedByGoal` is that lookup, which the surgery
-     hub has always made in its own way through `linkedMilestone`. */
-  const offerMilestone = (key: string, title: string) => {
-    if (!prefs.roadmapMilestoneSyncEnabled) return;
-    /* A milestone minted before the pack renamed the step names its old key. */
-    if ([key, ...formerKeysOf(pack.renamed, key)].some((one) => milestoneMintedByGoal(vocabulary.milestones, one))) return;
-    promptGoal = { key, title };
-  };
-
   const toggleBuiltIn = (goalKey: string) => {
     const current = statuses[goalKey] ?? 'unchecked';
     const next = nextStatus(current);
     attempt(() => journal.roadmap.setGoalStatus(packKeyOf(goalKey), goalKey, next, formerKeysOf(pack.renamed, goalKey)), m.write_failed());
-    if (current === 'unchecked' && next === 'checked') offerMilestone(goalKey, roadmapGoalTitle(goalKey));
   };
 
-  const toggleCustom = (goal: { id: string; status: RoadmapGoalStatus; text: string }) => {
-    const current = goal.status;
-    const next = nextStatus(current);
-    attempt(() => journal.roadmap.setCustomGoalStatus(goal.id, next), m.write_failed());
-    if (current === 'unchecked' && next === 'checked') offerMilestone(goal.id, goal.text);
+  const toggleCustom = (goal: { id: string; status: RoadmapGoalStatus }) => {
+    attempt(() => journal.roadmap.setCustomGoalStatus(goal.id, nextStatus(goal.status)), m.write_failed());
   };
-
-  /* Closed once the write lands: the sheet holds its button while it runs and turns a
-     rejection into a toast, keeping what was typed. */
-  async function answerMilestoneOffer(given: OfferAnswer, data: RoadmapGoalMilestone | null) {
-    if (promptGoal === null) return;
-    const added = await answerOffer(MILESTONE_OFFER, data, given, journal);
-    promptGoal = null;
-    if (added) toast(m.milestone_added());
-  }
 
   function stateLabel(status: RoadmapGoalStatus): string {
     if (status === 'checked') return m.roadmap_state_checked();
@@ -346,7 +314,7 @@
         ? (statuses[selectedGoal.key] ?? 'unchecked')
         : (customGoals.find((goal) => goal.id === selectedGoal!.key)?.status ?? 'unchecked')
   );
-  let selectedMilestone = $derived(selectedGoal ? milestoneMintedByGoal(vocabulary.milestones, selectedGoal.key) : null);
+  let selectedMilestone = $derived(selectedGoal ? stepMilestone(vocabulary.milestones, selectedGoal.key, pack.renamed) : null);
 
   /* Read live for the same reason the tick is: a custom goal's
      text is editable from inside this sheet, so the title it was opened
@@ -360,13 +328,13 @@
         : (customGoals.find((goal) => goal.id === selectedGoal!.key)?.text ?? selectedGoal.title)
   );
 
-  /* The milestone itself, not the list it sits in. Back from it reopens this goal's sheet
-     through the `?goal=` the roadmap already answers. */
-  function milestoneHref(milestoneId: string, goalKey: string): string {
+  /* The milestone itself, or the milestone form with this step in it, not the list. Back
+     from either reopens this goal's sheet through the `?goal=` this screen already answers. */
+  function milestonesHref(target: string, goalKey: string): string {
     const here = new URL(page.url.href);
     here.hash = '';
     here.searchParams.set('goal', goalKey);
-    return withSourceReturn(`/transition/milestones?edit=${encodeURIComponent(milestoneId)}`, here);
+    return withSourceReturn(target, here);
   }
 
   const openBuiltInGoal = (key: string) => (selectedGoal = { key, title: roadmapGoalTitle(key), builtin: true });
@@ -650,6 +618,11 @@
 
 <div class="screen" bind:this={screenEl}>
   <ScreenHeader title={m.roadmap_title()} back="/more" />
+  <!-- The other half of the pair (spec: two modules, closely tied). -->
+  <a class="btn btn-ghost press" data-to-milestones href="/transition/milestones">
+    <Icon name="summit" size={20} />
+    <span>{m.milestones()}</span>
+  </a>
   <SourceRecordHandoff
     id={sourceId}
     ready={!!sourceBuiltin || (!customQuery.loading && !customQuery.failed && !institutionQuery.loading && !institutionQuery.failed)}
@@ -657,9 +630,7 @@
     onOpen={openSource}
   />
 
-  <!-- The two questions this screen answers for itself, above what they
-       govern: whether the Polish steps show
-       at all, and whether ticking one offers a milestone. Plain divs, the
+  <!-- Which built-in groups show, above what they govern. Plain divs, the
        rule the notifications screen keeps for its switch rows: the row
        does nothing when tapped, the switch inside it does. -->
   <ListCard role={roleAt(activeFlag.roles, 0)}>
@@ -679,15 +650,6 @@
       </span>
       <span class="kit-row-trail">
         <Switch checked={polishShown} label={m.roadmap_polish_steps_title()} onChange={switchPolishSteps} />
-      </span>
-    </div>
-    <div class="kit-row" data-roadmap-milestone-sync>
-      <span class="kit-row-text">
-        <span class="kit-row-title">{m.roadmap_milestone_sync_title()}</span>
-        <span class="kit-row-sub">{m.roadmap_milestone_sync_sub()}</span>
-      </span>
-      <span class="kit-row-trail">
-        <Switch checked={prefs.roadmapMilestoneSyncEnabled} label={m.roadmap_milestone_sync_title()} onChange={(v) => (prefs.roadmapMilestoneSyncEnabled = v)} />
       </span>
     </div>
   </ListCard>
@@ -978,16 +940,8 @@
   packKey={pack.key}
 />
 
-<RoadmapMilestonePromptSheet
-  open={promptGoal !== null}
-  copy={MILESTONE_OFFER.copy}
-  goalKey={promptGoal?.key ?? null}
-  goalTitle={promptGoal?.title ?? ''}
-  onConfirm={(data) => answerMilestoneOffer('confirm', data)}
-  onDismiss={() => void answerMilestoneOffer('decline', null)}
-/>
-
-<!-- The goal sheet holds the tick, documents and any linked milestone (ADR-0068). -->
+<!-- The goal sheet holds the tick, documents and the step's milestone, or the button that
+     makes one (ADR-0068). -->
 <Sheet busy={goalWrite.busy || visibilityWrite.busy} open={selectedGoal !== null} title={selectedTitle} onClose={closeGoalSheet}>
   {#if selectedGoal}
     <!-- The sheet stays open over a rewording, so its heading crossfades to
@@ -1009,17 +963,34 @@
       <span class="kit-row-text"><span class="kit-row-title">{stateLabel(selectedStatus)}</span></span>
     </div>
 
-    {#if selectedMilestone}
-      <ListCard role={roleAt(activeFlag.roles, 0)}>
-        <ListRow
-          key="goal-milestone"
-          icon="summit"
-          title={selectedMilestone.name}
-          subtitle={m.roadmap_goal_milestone_sub()}
-          href={milestoneHref(selectedMilestone.id, selectedGoal.key)}
-        />
-      </ListCard>
-    {/if}
+    <!-- Made by hand only: the button opens the milestone form with the step's name and
+         today, and saving there stores the link. -->
+    <div class="goal-milestone" use:resize>
+      {#if selectedMilestone}
+        <div data-goal-milestone in:fadeArrival out:crossfade>
+          <ListCard role={roleAt(activeFlag.roles, 0)}>
+            <ListRow
+              key="goal-milestone"
+              icon="summit"
+              title={selectedMilestone.name}
+              subtitle={m.roadmap_goal_milestone_sub()}
+              href={milestonesHref(`/transition/milestones?edit=${encodeURIComponent(selectedMilestone.id)}`, selectedGoal.key)}
+            />
+          </ListCard>
+        </div>
+      {:else}
+        <div in:fadeArrival out:crossfade>
+          <a
+            class="btn btn-soft press"
+            data-add-step-milestone={selectedGoal.key}
+            href={milestonesHref('/transition/milestones?step=' + encodeURIComponent(selectedGoal.key), selectedGoal.key)}
+          >
+            <Icon name="summit" size={18} />
+            <span>{m.roadmap_add_as_milestone()}</span>
+          </a>
+        </div>
+      {/if}
+    </div>
 
     <LinkedDocuments kind="goal" id={selectedGoal.key} role={roleAt(activeFlag.roles, 0)} />
 

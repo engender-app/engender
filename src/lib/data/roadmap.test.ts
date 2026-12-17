@@ -23,6 +23,9 @@ import {
   isBuiltInGoal,
   packKeyOf,
   socialGoalsInView,
+  stepMilestone,
+  TEMPLATE_STEPS,
+  templateStepToTick,
   type RoadmapPack
 } from './roadmap.ts';
 import type { RoadmapGoalStatus } from './types.ts';
@@ -188,7 +191,8 @@ test('the roadmap screen draws the legal group and the person\'s categories, gat
   expect(screen).toContain('j.roadmap.deleteCategory(');
   expect(screen).not.toContain('<Segmented');
   expect(screen).not.toContain('data-track-toggle');
-  expect(screen).toContain('prefs.roadmapMilestoneSyncEnabled = v');
+  // Ticking a step offers nothing any more, so there is no switch for the offer.
+  expect(screen).not.toContain('roadmapMilestoneSyncEnabled');
 });
 
 /* After the ruling every institution is updated on its own, so the generic post-ruling
@@ -314,4 +318,38 @@ test('the roadmap screen draws the social group behind its own switch', () => {
   expect(screen).toContain('prefs.roadmapSocialStepsShown');
   expect(screen).toContain('socialGoalsInView(prefs.roadmapSocialStepsShown, hiddenGoals)');
   expect(screen).toContain('data-roadmap-social');
+});
+
+/* Spec "Milestone templates offer to tick their step": one link, from the ticket 03
+   sign-off. coming_out and marker_change each name several steps, so any one pick would
+   tick the wrong step for somebody. */
+test('only the name change template is tied to a step, the USC decision', () => {
+  expect(TEMPLATE_STEPS).toEqual({ name_change: 'pl-legal-name-usc' });
+  const polish = POLISH_PACK.goals.map((goal) => goal.key) as string[];
+  for (const step of Object.values(TEMPLATE_STEPS)) expect(polish).toContain(step);
+});
+
+test('a template milestone offers its step only while the step is in view and unchecked', () => {
+  const view = { polishShown: true, hiddenGoals: [] as string[], statuses: {} as Record<string, RoadmapGoalStatus> };
+  expect(templateStepToTick('name_change', view)).toBe('pl-legal-name-usc');
+  expect(templateStepToTick('name_change', { ...view, statuses: { 'pl-legal-name-usc': 'checked' } })).toBe(null);
+  expect(templateStepToTick('name_change', { ...view, statuses: { 'pl-legal-name-usc': 'not-my-path' } })).toBe(null);
+  expect(templateStepToTick('name_change', { ...view, hiddenGoals: ['pl-legal-name-usc'] })).toBe(null);
+  expect(templateStepToTick('name_change', { ...view, polishShown: false })).toBe(null);
+  for (const other of ['coming_out', 'marker_change', 'hrt_start', 'surgery', 'presenting_publicly']) {
+    expect(templateStepToTick(other, view), other).toBe(null);
+  }
+  expect(templateStepToTick(null, view)).toBe(null);
+});
+
+/* A step's sheet shows the milestone made from it. One made before the pack renamed the
+   step names the old key, and is still that step's. */
+test("a step finds its milestone, under the step's key or one its pack renamed from", () => {
+  const made = { id: 'ms-1', roadmapGoalKey: 'pl-legal-name-usc' };
+  const older = { id: 'ms-2', roadmapGoalKey: 'pl-legal-old-name' };
+  const unrelated = { id: 'ms-3', roadmapGoalKey: null };
+  expect(stepMilestone([unrelated, made], 'pl-legal-name-usc', {})).toBe(made);
+  expect(stepMilestone([unrelated, older], 'pl-legal-name-usc', { 'pl-legal-old-name': 'pl-legal-name-usc' })).toBe(older);
+  expect(stepMilestone([unrelated, older], 'pl-legal-name-usc', {})).toBe(null);
+  expect(stepMilestone([], 'pl-legal-name-usc', {})).toBe(null);
 });
