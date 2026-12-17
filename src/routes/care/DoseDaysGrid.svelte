@@ -13,7 +13,7 @@
      technology and out of the tab order, and every fact and every
      destination it offers is in the words of the regimen's block below. */
   import { fmtDay } from '#lib/data/dates.ts';
-  import type { DoseDays } from '#lib/data/doseDays.ts';
+  import type { DoseDay, DoseDays } from '#lib/data/doseDays.ts';
   import { roleAttrs } from '#lib/components/kit/role.ts';
   import { roleAt } from '#lib/theme/roles.ts';
   import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
@@ -27,7 +27,7 @@
     rows: { id: string; drug: string; days: DoseDays; role: number }[];
     today: number;
     /** Where a square opens, or null for a square that is not a link. */
-    href: (rowId: string, day: DoseDays['days'][number]) => string | null;
+    href: (rowId: string, day: DoseDay) => string | null;
   } = $props();
 
   let columns = $derived(rows[0]?.days.days.map((day) => day.epochDay) ?? []);

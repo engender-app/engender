@@ -17,10 +17,17 @@ export const DOSE_DAYS_REACH = 7;
 
 export type DoseDayKind = 'logged' | 'passed' | 'next' | null;
 
+/** One day of the window. `doseId` is the day's latest logged dose, the record its
+    square opens; null on any other day. */
+export interface DoseDay {
+  epochDay: number;
+  kind: DoseDayKind;
+  doseId: string | null;
+}
+
 export interface DoseDays {
-  /** One per day, today minus `DOSE_DAYS_REACH` to today plus it, oldest first. `doseId`
-      is the day's latest logged dose, the record its square opens; null on any other day. */
-  days: { epochDay: number; kind: DoseDayKind; doseId: string | null }[];
+  /** One per day, today minus `DOSE_DAYS_REACH` to today plus it, oldest first. */
+  days: DoseDay[];
   /** Days in the window whose slot passed with nothing logged, oldest first. */
   passedDays: number[];
 }
@@ -72,7 +79,7 @@ export function doseDays(
   }
   if (nextDoseEpochDay !== null) mark(nextDoseEpochDay, 'next');
 
-  const days: DoseDays['days'] = [];
+  const days: DoseDay[] = [];
   for (let epochDay = fromEpochDay; epochDay <= toEpochDay; epochDay++) {
     const kind = kindByDay.get(epochDay) ?? null;
     days.push({ epochDay, kind, doseId: kind === 'logged' ? (latestByDay.get(epochDay)?.id ?? null) : null });

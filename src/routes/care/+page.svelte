@@ -35,7 +35,7 @@
   import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
   import { journal, liveList, liveListIn, liveQuery } from '#lib/data/live/journal.svelte.ts';
   import DoseDaysGrid from './DoseDaysGrid.svelte';
-  import type { DoseDays } from '#lib/data/doseDays.ts';
+  import type { DoseDay } from '#lib/data/doseDays.ts';
   import { gapTo } from '#lib/data/vocabulary/hubLabels.ts';
   import {
     dateInputValueFromEpochDay,
@@ -370,7 +370,7 @@
   /** Where a square of the dose days grid opens, by what its day holds: a logged day the
       dose log on that day with its dose picked out, a passed day the Schedule tab on it,
       and today or a day ahead Log a dose. A past day that held nothing opens nothing. */
-  const doseDayHref = (episodeId: string, day: DoseDays['days'][number]): string | null => {
+  const doseDayHref = (episodeId: string, day: DoseDay): string | null => {
     if (day.kind === 'logged') return lastDoseHref(episodeId, day.epochDay, day.doseId);
     if (day.kind === 'passed') return passedHref(episodeId, day.epochDay);
     if (day.kind === 'next' || day.epochDay >= today) return logHref(episodeId);
@@ -562,7 +562,7 @@
              block's own drug: a person on three regimens has already said
              which one by pressing this button rather than the one two
              blocks down. -->
-        <a class="btn btn-soft btn-block press care-regimen-log" data-care-log={lane.episode.drug} href={logHref(lane.episode.id)}>
+        <a class="btn btn-soft btn-block care-regimen-log" data-care-log={lane.episode.drug} href={logHref(lane.episode.id)}>
           <Icon name="plus" size={18} /> <span>{m.log_a_dose()}</span>
         </a>
       </div>
