@@ -39,7 +39,8 @@
         it, so the same gesture looked like two different controls one tab apart. */
     /** An `icon` draws the segment as that glyph alone, with `label` as its accessible name:
         for a pair whose meaning a glyph carries and whose words would not fit where it sits
-        (Milestones' Timeline / List switch, on the header field). */
+        (Milestones' Timeline / List switch, on the header field). Drawn at 22px, the
+        header's icon size. */
     options: { value: string; label: string; icon?: string; href?: string; aria?: string; lang?: string }[];
     value: string;
     onChange?: (v: string) => void;
@@ -396,7 +397,7 @@
           data-sveltekit-replacestate
           data-no-press
           aria-label={o.icon ? (o.aria ?? o.label) : o.aria}
-          href={o.href}>{#if o.icon}<Icon name={o.icon} size={20} />{:else}{o.label}{/if}</a
+          href={o.href}>{#if o.icon}<Icon name={o.icon} size={22} />{:else}{o.label}{/if}</a
         >
       {/each}
     </nav>
@@ -443,7 +444,7 @@
           data-no-press
           in:segmentWidth
           out:segmentLeaving
-          onclick={() => onChange?.(o.value)}>{#if o.icon}<Icon name={o.icon} size={20} />{:else}{o.label}{/if}</button
+          onclick={() => onChange?.(o.value)}>{#if o.icon}<Icon name={o.icon} size={22} />{:else}{o.label}{/if}</button
         >
       {/each}
     </div>
@@ -495,7 +496,12 @@
     border-radius: 0;
     background: none;
   }
+  /* A flex box, not the button's block: a block set the inline glyph on a text baseline,
+     3.25px above the middle of its segment, its pill and the Add beside it. */
   .segmented.is-glyphs .segment {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 0;
     width: var(--touch-target);
     min-width: var(--touch-target);

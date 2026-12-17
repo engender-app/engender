@@ -2147,6 +2147,18 @@ await flow('milestones as a list', async () => {
 try {
   await fresh('/transition/milestones');
   await page.locator('[data-milestone-rail]').waitFor();
+  /* The switch's glyphs sit level with Add's and in the middle of their own segments: a
+     button drawn as a block set them on a text baseline, 3.25px high. */
+  const offsets = await page.evaluate(() => {
+    const mid = (el) => { const b = el.getBoundingClientRect(); return [(b.top + b.bottom) / 2, (b.left + b.right) / 2]; };
+    const add = mid(document.querySelector('[data-add] svg'))[0];
+    return [...document.querySelectorAll('[data-segmented="milestones-view"] [data-segment]')].map((seg) => {
+      const glyph = mid(seg.querySelector('svg'));
+      const own = mid(seg);
+      return Math.max(Math.abs(glyph[0] - add), Math.abs(glyph[0] - own[0]), Math.abs(glyph[1] - own[1]));
+    });
+  });
+  if (offsets.length !== 2 || offsets.some((off) => off > 0.5)) throw new Error('the view switch glyphs are off centre by ' + JSON.stringify(offsets));
   const onRail = await page.locator('[data-tl-open]').count();
   await page.locator('[data-segmented="milestones-view"] [data-segment="list"]').click();
   await page.locator('[data-milestone-list]').waitFor();
