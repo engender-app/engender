@@ -32,7 +32,6 @@
     type SpanHandle
   } from '#lib/data/lookBackSpan.ts';
   import { countUp } from '#lib/motion/countUp.ts';
-  import { crossfade } from '#lib/motion/reveal.ts';
   import { crossfadeDuration, EASE_OUT, EASE_OUT_CSS, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
   import type { TransitionConfig } from 'svelte/transition';
   import type { Era } from '#lib/data/types.ts';
@@ -233,17 +232,6 @@
     if (!doorActive()) { hintDrawn = false; return; }
     if (!hintSeen) hintDrawn = true;
   });
-  /* Crossfade date and day count together. The leaving text leaves flow so
-     two long ranges cannot wrap the line. Skip the first mount's fade. */
-  let dateFirstRun = true;
-  const dateFadeIn = (node: Element) => {
-    if (dateFirstRun) {
-      dateFirstRun = false;
-      return;
-    }
-    if (!doorActive()) return;
-    node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: isReducedMotion() ? crossfadeDuration() : motionDuration('--dur-fast'), easing: EASE_OUT_CSS });
-  };
   function answerHint() {
     if (!doorActive() || hintGone || hintSeen) return;
     hintGone = true;
@@ -473,21 +461,6 @@
       to: dayWithYear(live.end, localDateFromEpochDay(today).getFullYear())
     })
   );
-
-  /* The reading crossfades on every change except a held drag. While a
-     finger holds a handle the dates are the day under it, so the text
-     changes in place on the one node, as the length number does; a tap, a
-     key and the settle after a release change the key and so crossfade. A
-     release that lands on the dates already drawn changes nothing. */
-  let readingKey = $state(0);
-  let lastDates = untrack(() => spanDates);
-  $effect.pre(() => {
-    const dates = spanDates;
-    const held = dragging !== null;
-    if (dates === lastDates) return;
-    lastDates = dates;
-    if (!held) readingKey += 1;
-  });
 
   /* The length counts rather than cutting, on the same rule the rest of
      this component follows: while a finger holds a handle the number is
@@ -751,9 +724,10 @@
     {/each}
   </div>
 
-  <!-- Keep the reading next to the rail handles. -->
+  <!-- Keep the reading next to the rail handles. Its dates cut in the frame the span
+       changes, held or not (DIRECTION: a date cuts); the day count beside them counts. -->
   <p class="span-tl-state" data-span-state-line>
-    {#key readingKey}<span class="span-tl-reading" out:crossfade={{ keep: true }} use:dateFadeIn>{spanDates}{`, ${m.n_days({ count: shownDays })}`}</span>{/key}
+    <span class="span-tl-reading">{spanDates}{`, ${m.n_days({ count: shownDays })}`}</span>
   </p>
 
   <!-- The one-time hint, gone on the first move of either handle. Under the rail's own

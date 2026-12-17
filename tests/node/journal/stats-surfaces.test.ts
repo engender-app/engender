@@ -160,15 +160,13 @@ describe('the Look back door leads with the rail, and the span is the range', ()
     expect(timeline).not.toContain('--tl-hint-x');
   });
 
-  it('crossfades the written span instead of cutting it, with the day count riding along', () => {
-    expect(timeline).toContain("import { crossfade } from '#lib/motion/reveal.ts';");
-    expect(timeline).toMatch(
-      /\{#key readingKey\}<span class="span-tl-reading" out:crossfade=\{\{ keep: true \}\} use:dateFadeIn>\{spanDates\}\{`, \$\{m\.n_days\(\{ count: shownDays \}\)\}`\}/
-    );
-    expect(timeline).not.toMatch(/transition:dateFade/);
-    /* A held drag edits the one node's text; only other changes advance the key. */
-    expect(timeline).not.toMatch(/\{#key spanDates\}/);
-    expect(timeline).toMatch(/if \(!held\) readingKey \+= 1;/);
+  /* DIRECTION's motion brief: a name, a duration and a date cut, and a count counts. The
+     written span is one node whose dates change in the frame the span does, held drag or
+     not, while the day count beside them counts. */
+  it('cuts the written span on one node, with the day count counting', () => {
+    expect(timeline).toMatch(/<span class="span-tl-reading">\{spanDates\}\{`, \$\{m\.n_days\(\{ count: shownDays \}\)\}`\}<\/span>/);
+    expect(timeline).not.toMatch(/\{#key readingKey\}/);
+    expect(timeline).not.toMatch(/out:crossfade/);
   });
 
   /* One way into Wrapped, the gated tile in the resurfacing pair. The quick picks are gone,
