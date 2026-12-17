@@ -374,13 +374,12 @@ test("a step finds its milestone, under the step's key or one its pack renamed f
   expect(stepMilestone([], 'pl-legal-name-usc', {})).toBe(null);
 });
 
-/* A country set opens with its provenance, and a pack the contributors wrote says so with
-   how many native speakers checked it and when. */
-test('the Polish group carries its provenance, and a contributors pack names its reviewers', () => {
+/* A country set opens with its provenance, and a pack the contributors wrote says so. */
+test('the Polish group carries its provenance, and a contributors pack says who wrote it', () => {
   const screen = readFileSync(new URL('../../routes/transition/roadmap/+page.svelte', import.meta.url), 'utf8');
   const legal = screen.slice(screen.indexOf('data-roadmap-legal'), screen.indexOf('<Institutions', screen.indexOf('data-roadmap-legal')));
   expect(legal).toContain('data-roadmap-pack-toggle');
   expect(legal).toContain("{#if pack.origin === 'contributors'}");
-  expect(legal).toContain('m.roadmap_pack_contributors({ count: pack.reviewers, date: reviewedLabel })');
+  expect(legal).toContain('m.roadmap_pack_contributors({ count: pack.reviewers })');
   expect(POLISH_PACK.origin).toBe('maintainer');
 });
