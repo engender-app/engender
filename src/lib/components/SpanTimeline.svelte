@@ -86,19 +86,20 @@
   /* How close a finger has to be to an era's edge for the handle to land
      on it rather than on the grain. */
   const MAGNET_PX = 10;
-  /* A name is drawn only where at least its first word fits, with room for
-     the ellipsis after it when there are more: a five-letter fragment of a
-     name ("First…") names nothing. The first word's width is read from the
+  /* A name is drawn only where it fits whole, or where at least its first two
+     words fit with room for the ellipsis after them: a single word cut from a
+     longer name ("First…") names nothing. The lead's width is read from the
      drawn name itself, so it follows the face and the text size. */
   const ELLIPSIS_PX = 10;
-  let firstWordWidth = $state<Record<string, number>>({});
+  let leadWidth = $state<Record<string, number>>({});
   const splitName = (name: string) => {
-    const at = name.search(/\s/);
-    return at < 0 ? [name, ''] : [name.slice(0, at), name.slice(at)];
+    const words = name.split(/(\s+)/);
+    const at = words.slice(0, 3).join('').length;
+    return [name.slice(0, at), name.slice(at)];
   };
   const nameFits = (id: string, name: string, room: number) => {
-    const first = firstWordWidth[id];
-    return first !== undefined && room >= first + (splitName(name)[1] ? ELLIPSIS_PX : 0);
+    const lead = leadWidth[id];
+    return lead !== undefined && room >= lead + (splitName(name)[1] ? ELLIPSIS_PX : 0);
   };
 
   let rail = $state<HTMLElement | undefined>();
@@ -654,17 +655,17 @@
         {@const right = left + shape.widthPx}
         {@const shownFrom = Math.max(left, startX)}
         {@const shownTo = Math.min(right, railWidth - clipRight)}
-        {@const [firstWord, restOfName] = splitName(band.name)}
+        {@const [lead, restOfName] = splitName(band.name)}
         <!-- The name sits at the left edge of the part of the band the clip
              shows, not of the band: a band that runs on under the start
              handle would otherwise show only the tail of its name. It
              rides the clip's edge as the span moves, on the clip's own
-             transition, stopping where its first word still fits in the
+             transition, stopping where its lead (`nameFits`) still fits in the
              band, so a start edge sweeping past wipes band and name
              together rather than the name sliding out ahead of it. Where
-             the shown part has no room for its first
-             word it closes with the same wipe it opens with rather than
-             leaving in one frame, and keeps at least that word's width
+             the shown part has no room for its lead it closes with the
+             same wipe it opens with rather than leaving in one frame, and
+             keeps at least the lead's width
              while it closes, so the words go with the wipe and not before
              it. -->
         <span
@@ -678,13 +679,13 @@
         >
           <span
             class="span-tl-era-place"
-            style:--name-x="min(max(0px, calc(var(--tl-span-start) - {left}px)), {Math.max(0, right - left - 16 - (firstWordWidth[band.id] ?? 0))}px)"
+            style:--name-x="min(max(0px, calc(var(--tl-span-start) - {left}px)), {Math.max(0, right - left - 16 - (leadWidth[band.id] ?? 0))}px)"
           >
             <span
               class="span-tl-era-name"
               class:is-closed={!nameFits(band.id, band.name, shownTo - shownFrom - 16)}
-              style:max-width="{Math.max(0, shownTo - shownFrom - 16, firstWordWidth[band.id] ?? 0)}px"
-            ><span class="span-tl-era-text"><span class="span-tl-era-first" bind:offsetWidth={firstWordWidth[band.id]}>{firstWord}</span>{restOfName}</span></span>
+              style:max-width="{Math.max(0, shownTo - shownFrom - 16, leadWidth[band.id] ?? 0)}px"
+            ><span class="span-tl-era-text"><span class="span-tl-era-lead" bind:offsetWidth={leadWidth[band.id]}>{lead}</span>{restOfName}</span></span>
           </span>
         </span>
       {/each}
@@ -1067,7 +1068,7 @@
      way the window is, so it opens on the compositor with the band: the
      name's box slides up from a whole height below and its words slide
      down by the same, so only the box's top edge travels. A name with no
-     room for its first word keeps that closed state, raised or not.
+     room for its lead (`nameFits`) keeps that closed state, raised or not.
 
      Its place along the band is a wrapper of its own, so the name follows
      the clip's start edge on the clip's own transition - the window's
@@ -1099,7 +1100,7 @@
     translate: 0 -100%;
     transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
-  .span-tl-era-first {
+  .span-tl-era-lead {
     display: inline-block;
   }
   .is-active .span-tl-era-name:not(.is-closed),
