@@ -51,14 +51,14 @@ test('a milestone linked to a procedure names it and links to the surgery journe
 test('a milestone linked to a built-in roadmap goal names the goal and links to the roadmap screen', () => {
   const origin = resolveMilestoneOrigin(milestone({ roadmapGoalKey: 'pl-legal-id-card' }));
   assert.equal(origin?.href, '/transition/roadmap?goal=pl-legal-id-card');
-  assert.ok(origin?.text.startsWith('From your roadmap: '));
+  assert.ok(origin?.text.startsWith('From your transition steps: '));
 });
 
 test('a milestone linked to a custom roadmap goal reads its own text, not the built-in table', () => {
   const origin = resolveMilestoneOrigin(
     milestone({ roadmapGoalKey: 'custom-goal-uuid', customRoadmapGoalText: 'Tell my sister' })
   );
-  assert.deepEqual(origin, { text: 'From your roadmap: Tell my sister', href: '/transition/roadmap?goal=custom-goal-uuid' });
+  assert.deepEqual(origin, { text: 'From your transition steps: Tell my sister', href: '/transition/roadmap?goal=custom-goal-uuid' });
 });
 
 test('a roadmap goal key that resolves to nothing degrades to the shared honest fallback, not a dangling reference', () => {
