@@ -2,10 +2,10 @@
 
 Translation happens on Hosted Weblate, in the project
 [`engender`](https://hosted.weblate.org/projects/engender/). Besides the
-packs, it has two components. `app` holds the app's text: `messages/en.json` is the English
-source and each language gets its own `messages/<code>.json`. `glossary` holds
-the app's terms, each with a note on what it means, so a word means the same
-thing everywhere. Read the glossary before you start.
+packs, it has two components. `app` holds the app's text: `messages/en.json`
+is the English source and each language gets its own `messages/<code>.json`.
+`glossary` holds the app's terms, each with a note on what it means, so a word
+means the same thing everywhere. Read the glossary before you start.
 
 ## Translating
 
