@@ -25,7 +25,7 @@
   import { fmtDay } from '#lib/data/dates.ts';
   import { epochDayFromDateInputValue } from '#lib/data/epochDay.ts';
   import { RESOURCES_REVIEWED_ON, resourcesFor, type ResourceRegion } from '#lib/resources/directory.ts';
-  import { crossfade, resize } from '#lib/motion/reveal.ts';
+  import { crossfade, resize, unpinLeaving } from '#lib/motion/reveal.ts';
   import { crossfadeDuration, fadeOnly } from '#lib/motion/tokens.ts';
   import { telUri } from '#lib/resources/comfortAction.ts';
   import { resourceDescription, resourceHours } from '#lib/resources/labels.ts';
@@ -55,7 +55,11 @@
   let region = $derived<ResourceRegion>(picked ?? openingRegion(prefs.resourcesRegion, getLocale()));
   let talk = $derived(resourcesFor(region).filter((resource) => resource.kind !== 'info'));
   let read = $derived(resourcesFor(region).filter((resource) => resource.kind === 'info'));
-  const panelIn = (_node: Element) => fadeOnly(crossfadeDuration());
+  /* A country switched back to within its fade is the same list resumed (unpinLeaving). */
+  const panelIn = (node: Element) => {
+    unpinLeaving(node);
+    return fadeOnly(crossfadeDuration());
+  };
 
   /* The host alone, which is what a person recognizes and what fits a phone
      column. The full address is still where the link goes. */
