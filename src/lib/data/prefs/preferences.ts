@@ -16,6 +16,7 @@
 import type { SqliteDriver } from '../sqlite/driver.ts';
 import type { PortablePreferences } from '../archive/payload';
 import { portablePreferencePatch } from './portableShape';
+import { setsFromSwitches } from '../roadmapSets';
 import {
   BOOT_KEYS,
   DISGUISED_PALETTE,
@@ -96,6 +97,16 @@ async function readPreferences(driver: SqliteDriver) {
     if (isPreferenceKey(row.key)) {
       values[row.key] = JSON.parse(row.value) as never;
     }
+  }
+
+  /* Transition steps' two switches became a list of sets. Until the list is written, it is
+     read off whatever the switches said, and the old rows stay as the older app left them. */
+  if (!rows.some((row) => row.key === 'roadmapSets')) {
+    const old = (key: string) => {
+      const row = rows.find((one) => one.key === key);
+      return row ? JSON.parse(row.value) : undefined;
+    };
+    values.roadmapSets = setsFromSwitches(old('roadmapSocialStepsShown'), old('roadmapPolishStepsChoice'));
   }
 
   /* The text size was a switch before it was four steps. A device that has never chosen a

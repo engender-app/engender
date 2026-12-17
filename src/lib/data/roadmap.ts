@@ -9,6 +9,7 @@
    procedure for display. */
 
 import { BUNDLED_PACKS, bundledPack, bundledPackOf } from './packs';
+import { POLISH_SET, SOCIAL_SET } from './roadmapSets';
 import type { InstitutionChange, RoadmapGoalStatus } from './types';
 
 interface RoadmapGoal {
@@ -29,6 +30,10 @@ export interface RoadmapPack {
   /** Old goal key to the key that replaced it, so a stored tick follows a
       step whose meaning changed. */
   readonly renamed: Readonly<Record<string, string>>;
+  /** Who wrote it, and how many native speakers checked it on `reviewedOn`: a pack the
+      contributors wrote says so in its provenance. */
+  readonly origin: 'maintainer' | 'contributors';
+  readonly reviewers: number;
 }
 
 /** Every pack this build bundles, in packs/. One for now: a second country is content work
@@ -39,7 +44,9 @@ export const ROADMAP_PACKS: readonly RoadmapPack[] = BUNDLED_PACKS.map(({ pack }
   key: pack.key,
   reviewedOn: pack.reviewedOn,
   goals: pack.steps.map((step) => ({ key: step.key })),
-  renamed: pack.renamed
+  renamed: pack.renamed,
+  origin: pack.origin,
+  reviewers: pack.reviewers
 }));
 
 /* The court procedure Poland runs is one procedure, the same steps and documents whichever
@@ -63,8 +70,7 @@ export const formerKeysOf = (renamed: Readonly<Record<string, string>>, goalKey:
    claim, so the pack has no review date and sits outside ROADMAP_PACKS, which the
    reviewed-on guard reads. Its keys start `social-`, never `pl-social-`: isCutTrackGoal
    below drops a tick by that older prefix, and these must survive it. The person trims the
-   list with each step's own "hide" and the group with its switch
-   (`prefs.roadmapSocialStepsShown`). */
+   list with each step's own "hide" and the whole set by removing it (`prefs.roadmapSets`). */
 const SOCIAL_GOALS = [
   { key: 'social-family' },
   { key: 'social-friends' },
@@ -94,10 +100,34 @@ export const isSocialGoal = (key: string): key is SocialGoalKey => SOCIAL_GOAL_K
 /** The pack a built-in step's tick is stored under (`roadmap_check.pack_key`). */
 export const packKeyOf = (goalKey: string): string => (SOCIAL_GOAL_KEYS.has(goalKey) ? SOCIAL_PACK.key : POLISH_PACK.key);
 
-/** The social steps in view: none while the group's switch is off, and
-    never one the person hid. Ticks stay stored either way. */
-export function socialGoalsInView(shown: boolean, hiddenGoals: readonly string[]): readonly RoadmapGoal[] {
-  if (!shown) return [];
+/** Every set of steps, in the order the screen draws their groups: Social and presentation,
+    then each country pack. */
+export const ROADMAP_SETS: readonly string[] = [SOCIAL_SET, ...ROADMAP_PACKS.map((pack) => pack.key)];
+
+/** The added sets with `key` added or removed. The list keeps the screen's order, and a key
+    this build does not know (an archive from a newer app with another pack) stays where it
+    is rather than being dropped. Removing writes nothing but this list. */
+export function withSet(added: readonly string[], key: string, on: boolean): string[] {
+  const kept = added.filter((one) => one !== key);
+  if (!on) return kept;
+  return [...ROADMAP_SETS.filter((one) => one === key || kept.includes(one)), ...kept.filter((one) => !ROADMAP_SETS.includes(one))];
+}
+
+/** The sets not added yet, which is what "Add a set of steps" lists. */
+export const setsToAdd = (added: readonly string[]): string[] => ROADMAP_SETS.filter((key) => !added.includes(key));
+
+/** Whether the Polish legal steps show: the Polish set is added. Not added in every
+    language until somebody adds it; the group is 721 of the 754 words the Polish roadmap
+    once opened with. */
+export const polishSetAdded = (added: readonly string[]): boolean => added.includes(POLISH_SET);
+
+/** Whether the Social and presentation set is added: by default it is. */
+export const socialSetAdded = (added: readonly string[]): boolean => added.includes(SOCIAL_SET);
+
+/** The social steps in view: none while the Social set is not added, and never one the
+    person hid. Ticks stay stored either way. */
+export function socialGoalsInView(added: readonly string[], hiddenGoals: readonly string[]): readonly RoadmapGoal[] {
+  if (!socialSetAdded(added)) return [];
   const hidden = new Set(hiddenGoals);
   return SOCIAL_GOALS.filter((goal) => !hidden.has(goal.key));
 }
@@ -108,15 +138,6 @@ export function socialGoalsInView(shown: boolean, hiddenGoals: readonly string[]
     still bundled, so a tick naming a legal goal that a pack renamed earlier stays exactly
     as it was. */
 export const isCutTrackGoal = (goalKey: string): boolean => /^pl-(social|presentational|medical)-/.test(goalKey);
-
-/** Whether the Polish legal steps show.
-    `choice` is the person's answer to the switch, null until they give
-    one, and until then the steps stay closed in every language. They used
-    to open for Polish, which put 721 words of court procedure on a screen
-    of 754 before anybody asked for them. */
-export function polishLegalStepsShown(choice: boolean | null): boolean {
-  return choice ?? false;
-}
 
 /** The Polish step a milestone template names the same event as. Only `name_change` has
     one: `coming_out` and `marker_change` each match several steps, and one pick would tick

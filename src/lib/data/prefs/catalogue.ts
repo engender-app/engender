@@ -211,15 +211,11 @@ export interface PreferenceValues {
       milliseconds, like `lastBackupAt`, and just as device-local: it
       describes what this installation has checked, not the journal. */
   lastVerifiedAt: number | null;
-  /** The answer to the roadmap's "Polish legal steps" switch, null until somebody touches it. Null is off in
-      every language (roadmap.ts, `polishLegalStepsShown`). Portable, on `areaFinishOfferDeclined`'s
-      argument: whether a Polish court procedure is somebody's path is
-      something they said about their own journal. */
-  roadmapPolishStepsChoice: boolean | null;
-  /** Whether the roadmap's built-in "Social and presentation" group shows. On until
-      switched off: unlike the Polish steps it is not tied to a country, so there is no
-      locale to follow. Portable, on `roadmapPolishStepsChoice`'s argument. */
-  roadmapSocialStepsShown: boolean;
+  /** The sets of steps added to Transition steps, by key: `social` for Social and
+      presentation, a pack's key (`pl`) for its country. Portable: which steps are somebody's
+      path is something they said about their own journal. It replaced two switches; with
+      no list stored it is read off them (roadmapSets.ts). */
+  roadmapSets: string[];
   /** Portable list of declined finish offers (ADR-0045). Ask once per
       journal and area. Store stable `ArchiveSectionName` keys instead of
       hub row keys (ADR-0052). `areaGroups.ts` treats a group as declined
@@ -345,8 +341,7 @@ export const PREFERENCE_DEFAULTS: PreferenceValues = {
   backupNoticeDismissedAt: null,
   storageNoticeDismissed: false,
   lastVerifiedAt: null,
-  roadmapPolishStepsChoice: null,
-  roadmapSocialStepsShown: true,
+  roadmapSets: ['social'],
   areaFinishOfferDeclined: [],
   comingBackSeenSince: null,
   whatChangedSeenVersion: null,
@@ -387,8 +382,7 @@ export const PORTABLE_KEYS = [
   'voiceComfortHighHz',
   'surfaceOverrides',
   'areaFinishOfferDeclined',
-  'roadmapPolishStepsChoice',
-  'roadmapSocialStepsShown',
+  'roadmapSets',
   /* Both 's remaining front-page preferences travel, on `areaFinishOfferDeclined`'s own
      argument next door: each is something the person said about their own journal rather
      than something this installation happens to be showing, and a restore that handed

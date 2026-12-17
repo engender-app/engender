@@ -11,6 +11,7 @@ import type { PortablePreferences } from '../archive/payload';
 import { sanitizePreferredLabUnits, type PreferredLabUnits } from '../labs/units';
 import { sanitizeAcknowledgements } from '../acknowledgements';
 import { PORTABLE_KEYS } from './catalogue';
+import { setsFromSwitches } from '../roadmapSets';
 
 export type PortableKey = (typeof PORTABLE_KEYS)[number];
 
@@ -53,8 +54,7 @@ const PORTABLE_SHAPE: Record<PortableKey, (value: unknown) => boolean> = {
   surfaceOverrides: (v) =>
     typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every((on) => typeof on === 'boolean'),
   areaFinishOfferDeclined: isStringArray,
-  roadmapPolishStepsChoice: (v) => v === null || typeof v === 'boolean',
-  roadmapSocialStepsShown: (v) => typeof v === 'boolean',
+  roadmapSets: isStringArray,
   pinnedRows: (v) => v === null || isStringArray(v),
   onboardingAreas: (v) => v === null || isStringArray(v),
   acknowledgements: (v) => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -96,6 +96,11 @@ export function portablePreferencePatch(portable: Partial<PortablePreferences> |
   for (const key of PORTABLE_KEYS) {
     const value = portableValueForKey(key, portable?.[key]);
     if (value !== undefined) patch[key] = value as never;
+  }
+  /* Archives written before the sets carry the two switches they replaced. */
+  const legacy = portable as { roadmapSocialStepsShown?: unknown; roadmapPolishStepsChoice?: unknown };
+  if (patch.roadmapSets === undefined && ('roadmapSocialStepsShown' in legacy || 'roadmapPolishStepsChoice' in legacy)) {
+    patch.roadmapSets = setsFromSwitches(legacy.roadmapSocialStepsShown, legacy.roadmapPolishStepsChoice);
   }
   /* Archives written before cycle choices keep the automatic rule even when
      replacing a journal whose choice was explicit, except that the legacy

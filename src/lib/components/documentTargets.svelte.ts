@@ -17,7 +17,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { liveList } from '#lib/data/live/journal.svelte.ts';
 import { fmtDay } from '#lib/data/dates.ts';
 import { prefs } from '#lib/data/prefs/store.svelte.ts';
-import { POLISH_INSTITUTIONS, POLISH_PACK, isBuiltInGoal, isBuiltInInstitution, polishLegalStepsShown, socialGoalsInView } from '#lib/data/roadmap.ts';
+import { POLISH_INSTITUTIONS, POLISH_PACK, isBuiltInGoal, isBuiltInInstitution, polishSetAdded, socialGoalsInView } from '#lib/data/roadmap.ts';
 import { roadmapGoalTitle, roadmapInstitutionName } from '#lib/data/vocabulary/roadmapLabels.ts';
 import { DOCUMENT_TARGET_SECTION_HEADING } from '#lib/data/vocabulary/documentTargetLabels.ts';
 import type { DocumentTarget } from '#lib/data/types.ts';
@@ -75,8 +75,8 @@ export function documentTargets() {
       rows: [
         /* The social steps, while their switch is on. Like the legal ones
            below, hiding a single step does not take it off this list. */
-        ...socialGoalsInView(prefs.roadmapSocialStepsShown, []).map((goal) => ({ id: goal.key, title: roadmapGoalTitle(goal.key) })),
-        ...(polishLegalStepsShown(prefs.roadmapPolishStepsChoice)
+        ...socialGoalsInView(prefs.roadmapSets, []).map((goal) => ({ id: goal.key, title: roadmapGoalTitle(goal.key) })),
+        ...(polishSetAdded(prefs.roadmapSets)
           ? [
               ...POLISH_PACK.goals.map((goal) => ({ id: goal.key, title: roadmapGoalTitle(goal.key) })),
               /* The institutions sit under the

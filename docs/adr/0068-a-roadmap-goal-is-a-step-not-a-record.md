@@ -14,9 +14,11 @@ its pack's `pack.json` under `src/lib/data/packs/`, or in
 row while it holds a status and a hidden flag, deleted when neither
 remains.
 
-**Built-in goals come in two groups**: the social and presentation steps,
-and a country pack (Poland). Each has a switch; the Polish one is off
-until the person turns it on (`roadmapPolishStepsChoice`).
+**Built-in goals come in sets** the person adds and removes: the social and
+presentation steps, and one per country pack (Poland). There is no switch;
+the Polish set is added in no language until the person adds it
+(`roadmapSets`). Removing a set keeps every tick, status, hidden flag and
+filed document.
 
 **The person makes their own.** Custom goals can be edited and deleted,
 and live in roadmap categories the person creates, renames and deletes.
@@ -85,7 +87,7 @@ A document filed against a custom goal, category or institution can dangle
 and is unfiled on delete. One filed against a built-in step cannot, since
 nothing can delete it.
 
-Dismissing a track hides its goals and leaves statuses alone. A sheet
+Removing a set hides its goals and leaves statuses alone. A sheet
 reached from a document's link opens one goal and is not a way around that.
 
 The pack carries a reviewed-on date shown on screen, since Polish
@@ -107,4 +109,4 @@ procedure changes with legislation.
   the most clinical text outside Care. Ticks and filed documents against
   them were dropped in October 2026.
 
-History: decided 2026-09-06; amended 2026-10-11 (hide a built-in goal), 2026-10-21 (legal track only, categories) and 2026-10-30 (institutions); folded into the body 2026-11-02; amended 2026-12-17 (social group, a tick offers nothing, milestones by hand).
+History: decided 2026-09-06; amended 2026-10-11 (hide a built-in goal), 2026-10-21 (legal track only, categories) and 2026-10-30 (institutions); folded into the body 2026-11-02; amended 2026-12-17 (social group, a tick offers nothing, milestones by hand; sets replace the switches).

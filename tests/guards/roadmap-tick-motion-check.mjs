@@ -78,10 +78,12 @@ try {
   }
 
   await page.goto(`${server.resolvedUrls.local[0]}transition/roadmap`, { waitUntil: 'networkidle' });
-  /* The Polish legal steps are off until the switch is answered, in
-     either language, so turn them on. */
-  const polishSwitch = page.locator('[data-roadmap-polish-steps] [role="switch"]');
-  if ((await polishSwitch.getAttribute('aria-checked')) !== 'true') await polishSwitch.click();
+  /* The Polish legal steps show once their set is added, in either language, so add it. */
+  await page.locator('[data-add]').waitFor();
+  if (!(await page.locator('[data-roadmap-legal]').count())) {
+    await page.locator('[data-add]').click();
+    await page.locator('[data-add-set="pl"]').click();
+  }
   await page.waitForSelector('[data-goal]');
 
   // Every goal starts unchecked on a fresh journal; the first one in DOM

@@ -23,7 +23,7 @@
     POLISH_PACK,
     formerKeysOf,
     isBuiltInGoal,
-    polishLegalStepsShown,
+    polishSetAdded,
     stepMilestone,
     templateStepToTick
   } from '#lib/data/roadmap.ts';
@@ -185,7 +185,7 @@
     /* A save that may be followed by the tick question says "Saved." after it instead:
        the toast sat over the question's buttons. */
     saved: (draft) => {
-      if (draft.id || templateStepToTick(draft.templateKey, { polishShown: polishLegalStepsShown(prefs.roadmapPolishStepsChoice), hiddenGoals: [], statuses: {} }) === null) return m.saved();
+      if (draft.id || templateStepToTick(draft.templateKey, { polishShown: polishSetAdded(prefs.roadmapSets), hiddenGoals: [], statuses: {} }) === null) return m.saved();
       void askToTickTemplateStep(draft.templateKey!);
       return null;
     },
@@ -239,7 +239,7 @@
         journal.roadmap.getHiddenGoals(POLISH_PACK.key, POLISH_PACK.renamed)
       ]);
       const goalKey = templateStepToTick(templateKey, {
-        polishShown: polishLegalStepsShown(prefs.roadmapPolishStepsChoice),
+        polishShown: polishSetAdded(prefs.roadmapSets),
         hiddenGoals,
         statuses
       });

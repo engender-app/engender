@@ -205,8 +205,7 @@ function portableWith(marker: string) {
     voiceComfortHighHz: values.voiceComfortHighHz,
     surfaceOverrides: values.surfaceOverrides,
     areaFinishOfferDeclined: values.areaFinishOfferDeclined,
-    roadmapPolishStepsChoice: values.roadmapPolishStepsChoice,
-    roadmapSocialStepsShown: values.roadmapSocialStepsShown,
+    roadmapSets: values.roadmapSets,
     pinnedRows: values.pinnedRows,
     onboardingAreas: values.onboardingAreas,
     acknowledgements: values.acknowledgements
