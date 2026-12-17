@@ -1,8 +1,9 @@
 # Verify a release
 
 A release of engender can be checked from a terminal, without trusting the
-download page. Each check below answers a different question. Replace `1.3.5` with the version you downloaded. The examples were
-run against v1.3.5.
+download page. Each check below answers a different question. Replace the
+version in each example with the one you downloaded. The examples were run
+against v1.3.5, and section 5's against v1.4.0.
 
 You need `git`, `sha256sum`, `gh` (the GitHub CLI) and, for the APK checks,
 `apksigner` and `aapt` from the Android SDK `build-tools` directory. The

@@ -19,4 +19,4 @@ Android's hardware Back already closes the top sheet, picker or confirmation bef
 
 ## Cost
 
-The cover depends on two router details (the `sveltekit:history` state key and `navigating`); `overlayLock.test.ts` fails if either changes. A surface that closes and navigates in the same tick can leave a same-address entry under the new screen, which makes Forward bounce at that point.
+The cover depends on two router details (the `sveltekit:metadata` state key and `navigating`); `overlayLock.test.ts` fails if either changes. A surface that closes and navigates in the same tick can leave a same-address entry under the new screen, which makes Forward bounce at that point.
