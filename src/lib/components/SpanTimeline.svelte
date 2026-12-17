@@ -94,6 +94,7 @@
   let leadWidth = $state<Record<string, number>>({});
   const splitName = (name: string) => {
     const words = name.split(/(\s+)/);
+    /* The first two words and the gap between them. */
     const at = words.slice(0, 3).join('').length;
     return [name.slice(0, at), name.slice(at)];
   };
@@ -204,8 +205,8 @@
   let root = $state<HTMLElement | undefined>();
   let active = $state(false);
   const raise = (event?: Event) => {
-    answering = false;
     if (event?.target instanceof Element && event.target.closest('[data-span-mark]')) return;
+    answering = false;
     if (doorActive()) active = true;
   };
   function onFocusOut(event: FocusEvent) {
@@ -312,13 +313,20 @@
     const node = event.currentTarget as HTMLElement;
     node.setPointerCapture(event.pointerId);
     capture = { node, id: event.pointerId };
+    /* The grips stand outside the span, so a finger on one is several pixels
+       off the day it holds. Keep that distance for the whole drag, or the
+       first move would jump the edge to the finger. Measured from the held
+       day's own position, which reads back as that day. */
+    const day = handle === 'start' ? live.start : live.end;
+    const box = rail?.getBoundingClientRect();
+    grab = box ? event.clientX - (box.left + x(day)) : 0;
     dragging = handle;
   }
   function onHandleMove(event: PointerEvent, handle: SpanHandle) {
     if (!doorActive() || dragging !== handle) return;
     moving = true;
     answerHint();
-    settle(moveHandle(live, handle, rawDayAtClientX(event.clientX)));
+    settle(moveHandle(live, handle, rawDayAtClientX(event.clientX - grab)));
   }
   function onHandleUp(handle: SpanHandle) {
     if (!doorActive() || dragging !== handle) return;
@@ -338,6 +346,7 @@
     onChange(live);
   };
   let capture: { node: HTMLElement; id: number } | undefined;
+  let grab = 0;
   /* A hidden retained door holds still: a drag or a raised rail ends and
      the rail goes back to the committed span. A key move still waiting for
      its beat is committed first, not dropped, the same as when a door that
@@ -516,7 +525,7 @@
     node.after(copy);
     copy
       .animate([{ opacity: 1 }, { opacity: 0 }], { duration: crossfadeDuration(), easing: 'linear', fill: 'forwards' })
-      .finished.finally(() => copy.remove());
+      .finished.then(() => copy.remove(), () => copy.remove());
   }
   let drawn: { active: boolean; start: number; end: number } | null = null;
   $effect.pre(() => {
@@ -655,6 +664,7 @@
         {@const right = left + shape.widthPx}
         {@const shownFrom = Math.max(left, startX)}
         {@const shownTo = Math.min(right, railWidth - clipRight)}
+        {@const room = shownTo - shownFrom - 16}
         {@const [lead, restOfName] = splitName(band.name)}
         <!-- The name sits at the left edge of the part of the band the clip
              shows, not of the band: a band that runs on under the start
@@ -683,8 +693,8 @@
           >
             <span
               class="span-tl-era-name"
-              class:is-closed={!nameFits(band.id, band.name, shownTo - shownFrom - 16)}
-              style:max-width="{Math.max(0, shownTo - shownFrom - 16, leadWidth[band.id] ?? 0)}px"
+              class:is-closed={!nameFits(band.id, band.name, room)}
+              style:max-width="{Math.max(0, room, leadWidth[band.id] ?? 0)}px"
             ><span class="span-tl-era-text"><span class="span-tl-era-lead" bind:offsetWidth={leadWidth[band.id]}>{lead}</span>{restOfName}</span></span>
           </span>
         </span>
@@ -1309,6 +1319,7 @@
     background: var(--text);
     pointer-events: none;
     z-index: 2;
+    opacity: 1;
     transition: opacity var(--dur-fast) var(--ease-out);
   }
   .span-tl-today.is-covered {
