@@ -184,6 +184,43 @@ export async function verifyCareDoseLinks() {
     assert.equal(await page.locator('[data-care-today-ring]').count(), 3, 'today ringed on every row');
     assert.equal(await page.locator('[data-care-dose-days]').getAttribute('aria-hidden'), 'true', 'the words carry the facts');
 
+    // 1b. A square opens what its day holds; a past day that held nothing is no link.
+    const squares = await page.$$eval('[data-care-dose-row] [data-care-dose-day]', (cells) =>
+      cells.map((cell) => ({
+        row: cell.closest('[data-care-dose-row]').getAttribute('data-care-dose-row'),
+        day: Number(cell.getAttribute('data-care-dose-day')),
+        kind: cell.getAttribute('data-kind'),
+        href: cell.getAttribute('href'),
+        tabindex: cell.getAttribute('tabindex')
+      }))
+    );
+    const episodeOf = { Estradiol: fixture.estradiolEpisodeId, Progesterone: fixture.progesteroneEpisodeId, Sertraline: fixture.sertralineEpisodeId };
+    for (const square of squares) {
+      const where = `${square.row} day ${square.day - fixture.today} (${square.kind})`;
+      if (square.kind === 'none' && square.day < fixture.today) {
+        assert.equal(square.href, null, `${where}: no link`);
+        continue;
+      }
+      assert.ok(square.href, `${where}: a link`);
+      assert.equal(square.tabindex, '-1', `${where}: out of the tab order, the words are the keyboard's way`);
+      const url = new URL(square.href, 'http://x');
+      assert.equal(url.pathname, '/care/doses', where);
+      assert.equal(url.searchParams.get('episode'), episodeOf[square.row], where);
+      if (square.kind === 'logged') {
+        assert.equal(url.searchParams.get('date'), String(square.day), `${where}: the dose log on that day`);
+      } else if (square.kind === 'passed') {
+        assert.equal(url.searchParams.get('view'), 'schedule', `${where}: the Schedule tab`);
+        assert.equal(url.searchParams.get('date'), String(square.day), `${where}: on that day`);
+      } else {
+        assert.equal(url.searchParams.get('add'), '1', `${where}: Log a dose`);
+      }
+    }
+    await estradiolRow.locator(`[data-care-dose-day="${fixture.today - 5}"]`).click();
+    await page.waitForURL((url) => url.pathname === '/care/doses' && url.searchParams.get('date') === String(fixture.today - 5));
+    await page.locator(`[data-dose-target] [data-dose="${fixture.estradiolDoseId}"]`).waitFor({ timeout: 5000 });
+    await page.locator('[data-screen-back]').click();
+    await assertBlocksReadTheSame('a logged square');
+
     const estradiolBlock = page.locator('[data-care-regimen-block="Estradiol"]');
     const progesteroneBlock = page.locator('[data-care-regimen-block="Progesterone"]');
     const sertralineBlock = page.locator('[data-care-regimen-block="Sertraline"]');

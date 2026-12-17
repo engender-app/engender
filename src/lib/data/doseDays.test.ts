@@ -136,3 +136,15 @@ test('days before the regimen started are not passed', () => {
   const days = doseDays(ep, [ep], { ...everyDay }, [], pausesNone, TODAY, TODAY);
   assert.deepEqual(kinds(days), { [-2]: 'passed', [-1]: 'passed', 0: 'next' });
 });
+
+test('a logged day names its dose, the latest of the day when there are several, so a square opens that record', () => {
+  const ep = episode();
+  const morning = dose(TODAY - 2, { id: 'morning' });
+  const evening = dose(TODAY - 2, { id: 'evening', timestamp: startOfDayTimestamp(TODAY - 2) + 20 * 3600000 });
+  const skipped = dose(TODAY - 2, { id: 'skipped', status: 'skipped', timestamp: startOfDayTimestamp(TODAY - 2) + 22 * 3600000 });
+  const days = doseDays(ep, [ep], null, [evening, skipped, morning], pausesNone, TODAY, TODAY + 3);
+  const byDay = new Map(days.days.map((day) => [day.epochDay - TODAY, day.doseId]));
+  assert.equal(byDay.get(-2), 'evening');
+  assert.equal(byDay.get(-1), null, 'a day with no dose names none');
+  assert.equal(byDay.get(3), null, 'the next dose names none');
+});

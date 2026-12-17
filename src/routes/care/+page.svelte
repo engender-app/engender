@@ -35,6 +35,7 @@
   import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
   import { journal, liveList, liveListIn, liveQuery } from '#lib/data/live/journal.svelte.ts';
   import DoseDaysGrid from './DoseDaysGrid.svelte';
+  import type { DoseDays } from '#lib/data/doseDays.ts';
   import { gapTo } from '#lib/data/vocabulary/hubLabels.ts';
   import {
     dateInputValueFromEpochDay,
@@ -366,6 +367,15 @@
       such day is a row that opens the dose editor. */
   const passedHref = (episodeId: string, epochDay: number) =>
     `/care/doses?${new URLSearchParams({ view: 'schedule', episode: episodeId, date: String(epochDay) }).toString()}`;
+  /** Where a square of the dose days grid opens, by what its day holds: a logged day the
+      dose log on that day with its dose picked out, a passed day the Schedule tab on it,
+      and today or a day ahead Log a dose. A past day that held nothing opens nothing. */
+  const doseDayHref = (episodeId: string, day: DoseDays['days'][number]): string | null => {
+    if (day.kind === 'logged') return lastDoseHref(episodeId, day.epochDay, day.doseId);
+    if (day.kind === 'passed') return passedHref(episodeId, day.epochDay);
+    if (day.kind === 'next' || day.epochDay >= today) return logHref(episodeId);
+    return null;
+  };
   /** The days in the grid's window whose slot passed with nothing logged, said as days and
       never as missed doses. Two are named; from three on they are counted. */
   const nothingLogged = (days: readonly number[]): string => {
@@ -446,7 +456,7 @@
     {#snippet rows()}
   {#if doseRows.length > 0}
     <div transition:disclose={{ skip: !!navigating.to }}>
-      <DoseDaysGrid rows={doseRows} {today} />
+      <DoseDaysGrid rows={doseRows} {today} href={doseDayHref} />
     </div>
   {/if}
 

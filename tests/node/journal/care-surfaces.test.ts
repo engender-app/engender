@@ -13,7 +13,7 @@ describe('the dose days grid draws one row per running regimen', () => {
   it('draws every running episode, in railEpisodes order, with the block’s own stripe', () => {
     expect(care).toContain('careQuery.value?.lanes ?? []');
     expect(care).toContain('.map((lane, role) => ({ id: lane.episode.id, drug: lane.episode.drug, days: lane.days, role }))');
-    expect(care).toContain('<DoseDaysGrid rows={doseRows} {today} />');
+    expect(care).toContain('<DoseDaysGrid rows={doseRows} {today} href={doseDayHref} />');
   });
 
   it('has no "Other regimens" heading left to put a drug under', () => {
