@@ -65,11 +65,16 @@
   .dose-days {
     padding: var(--space-2) 0 var(--space-3);
   }
+  /* Columns up to 32px, spread across the width with at least 5px between
+     them. The 5px is today's ring (2px, 1px out from its cell) plus 2px clear
+     of the next square: at 3px the ring touched both neighbours. The cap is
+     for the desktop column, where a fifteenth of 680px drew 42px squares. */
   .dose-days-head,
   .dose-days-cells {
     display: grid;
-    grid-template-columns: repeat(var(--columns), 1fr);
-    gap: 3px;
+    grid-template-columns: repeat(var(--columns), minmax(0, 32px));
+    justify-content: space-between;
+    column-gap: 5px;
   }
   .dose-days-col {
     display: flex;
