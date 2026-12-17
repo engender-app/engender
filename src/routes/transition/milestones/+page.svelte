@@ -641,7 +641,9 @@
 </div>
 
 <style>
+  /* A small switch, not a bar across the screen: two short words need no more. */
   .ms-view {
+    inline-size: min(100%, 16rem);
     margin-bottom: var(--space-4);
   }
 
