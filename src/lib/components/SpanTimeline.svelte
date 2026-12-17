@@ -203,6 +203,7 @@
   let root = $state<HTMLElement | undefined>();
   let active = $state(false);
   const raise = (event?: Event) => {
+    answering = false;
     if (event?.target instanceof Element && event.target.closest('[data-span-mark]')) return;
     if (doorActive()) active = true;
   };
@@ -225,9 +226,16 @@
     document.addEventListener('pointerdown', lower);
     return () => document.removeEventListener('pointerdown', lower);
   });
+  /* Whether the last change to the span came from outside the rail, which
+     puts the rail on the answering clock (the styles say why). A touch on
+     the rail takes it back to its own. */
+  let answering = $state(false);
   $effect(() => {
     const settled = span;
-    if (dragging === null) live = { ...settled };
+    if (dragging !== null) return;
+    const shown = untrack(() => live);
+    if (settled.start !== shown.start || settled.end !== shown.end) answering = true;
+    live = { ...settled };
   });
 
   /* The hint goes on the first move of a handle, by finger or by key, and
@@ -280,6 +288,7 @@
   const dayAtClientX = (clientX: number): number => snapTo(rawDayAtClientX(clientX));
 
   const settle = (next: Span) => {
+    answering = false;
     live = next;
     onLive?.(next);
   };
@@ -516,7 +525,7 @@
       show(days);
       return;
     }
-    return countUp(lastShown, days, show);
+    return countUp(lastShown, days, show, untrack(() => answering) ? { after: '--stagger-step' } : {});
   });
 </script>
 
@@ -525,6 +534,7 @@
   class="span-tl"
   class:is-dragging={moving}
   class:is-active={active}
+  class:is-answering={answering}
   data-span-timeline
   data-span-state={active ? 'raised' : 'rest'}
   data-rail-start={railStart}
@@ -842,9 +852,22 @@
        stay level through the whole rise. */
     --axis: 1px;
     --rest-grip: calc(var(--rest-h) + var(--hist-h));
+    /* One clock for everything on the rail that moves. A change made on the
+       rail answers at once on --dur-med. A span set from outside it - a
+       preset, a row of the list - lands with the control that set it: the
+       preset pill's trailing edge waits --stagger-step and runs --dur-slow
+       (indicator.ts, TRAIL), and so do the rail and the day count, so the
+       pill, the rail and the count finish on one frame. */
+    --rail-dur: var(--dur-med);
+    --rail-delay: 0ms;
     /* Where the resting era strip's top edge stands, from the rail's top: the
        line the notches sit astride. */
     --strip-top: calc(var(--rail-h) - var(--axis) - var(--hist-h) - var(--low-h));
+  }
+
+  .span-tl.is-answering {
+    --rail-dur: var(--dur-slow);
+    --rail-delay: var(--stagger-step);
   }
 
   .span-tl-years {
@@ -935,13 +958,13 @@
     inset: 0;
     overflow: clip;
     translate: var(--tl-span-start) calc(100% - var(--rest-h));
-    transition: translate var(--dur-med) var(--ease-out);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
   .span-tl-window-in {
     position: absolute;
     inset: 0;
     translate: calc(-1 * var(--tl-span-start)) calc(var(--rest-h) - 100%);
-    transition: translate var(--dur-med) var(--ease-out);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
   .is-active .span-tl-window-start {
     translate: var(--tl-span-start) 0;
@@ -954,7 +977,7 @@
     inset: 0;
     overflow: clip;
     translate: calc(-1 * var(--tl-clip-right)) 0;
-    transition: translate var(--dur-med) var(--ease-out);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
   .span-tl-full {
     position: absolute;
@@ -962,7 +985,7 @@
     border-top: 3px solid var(--text);
     border-bottom: 3px solid var(--text);
     translate: var(--tl-clip-right) 0;
-    transition: translate var(--dur-med) var(--ease-out);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
 
   .span-tl-full .span-tl-band {
@@ -1014,7 +1037,7 @@
     top: 6px;
     left: 8px;
     translate: var(--name-x) 0;
-    transition: translate var(--dur-med) var(--ease-out);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
   .span-tl-era-name {
     display: block;
@@ -1024,7 +1047,7 @@
     line-height: 1.2;
     overflow: clip;
     translate: 0 100%;
-    transition: translate var(--dur-med) var(--ease-out);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
   .span-tl-era-text {
     display: block;
@@ -1032,7 +1055,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     translate: 0 -100%;
-    transition: translate var(--dur-med) var(--ease-out);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
   .span-tl-era-first {
     display: inline-block;
@@ -1151,7 +1174,7 @@
     border: 1px solid var(--bg);
     border-radius: 2px;
     transition:
-      translate var(--dur-med) var(--ease-out),
+      translate var(--rail-dur) var(--ease-out) var(--rail-delay),
       scale var(--dur-fast) var(--ease-out),
       opacity var(--dur-fast) var(--ease-out);
   }
@@ -1268,7 +1291,7 @@
     cursor: ew-resize;
     z-index: 3;
     touch-action: none;
-    transition: transform var(--dur-med) var(--ease-out);
+    transition: transform var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
   .span-tl-handle.is-start {
     left: calc(-1 * var(--handle));
@@ -1293,7 +1316,7 @@
     overflow: clip;
     translate: 0 calc(100% - var(--rest-grip));
     transition:
-      translate var(--dur-med) var(--ease-out),
+      translate var(--rail-dur) var(--ease-out) var(--rail-delay),
       scale var(--dur-fast) var(--ease-out);
   }
   .span-tl-grip-ink {
@@ -1302,7 +1325,7 @@
     background: var(--text);
     border-radius: var(--r-block);
     translate: 0 calc(var(--rest-grip) - 100%);
-    transition: translate var(--dur-med) var(--ease-out);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
   .is-start .span-tl-grip { left: calc(var(--handle) - var(--grip)); transform-origin: right center; }
   .is-end .span-tl-grip { left: 0; transform-origin: left center; }
@@ -1322,7 +1345,7 @@
     height: 10px;
     background: var(--bg);
     translate: 0 calc((var(--rail-h) - var(--axis) - var(--rest-grip)) / 2);
-    transition: translate var(--dur-med) var(--ease-out);
+    transition: translate var(--rail-dur) var(--ease-out) var(--rail-delay);
   }
   .is-active .span-tl-grip-seam {
     translate: 0 0;
