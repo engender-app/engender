@@ -2,7 +2,7 @@
 
 Status: Accepted
 Decided: 2026-09-06
-Last reviewed: 2026-11-02
+Last reviewed: 2026-12-17
 Supersedes: none
 
 A built-in goal is a step in a list, not a record. How much of a record a
@@ -14,9 +14,9 @@ its pack's `pack.json` under `src/lib/data/packs/`, or in
 row while it holds a status and a hidden flag, deleted when neither
 remains.
 
-**Built-in goals are the Polish legal track alone**, behind a "Polish legal
-steps" switch that follows the app's language (on for Polish) until the
-person answers it (`roadmapPolishStepsChoice`).
+**Built-in goals come in two groups**: the social and presentation steps,
+and a country pack (Poland). Each has a switch; the Polish one is off
+until the person turns it on (`roadmapPolishStepsChoice`).
 
 **The person makes their own.** Custom goals can be edited and deleted,
 and live in roadmap categories the person creates, renames and deletes.
@@ -24,10 +24,13 @@ Deleting a goal or category unfiles any document filed against it and
 leaves a milestone it minted whole.
 
 **Either kind gets a sheet, not a route.** It holds the tick, the filed
-documents and a link to the milestone it minted.
+documents, and the step's milestone or an "Add as a milestone" button.
 
-**Words about a goal go on the milestone it mints.** Ticking a goal keeps
-offering to mint one.
+**A tick only ticks.** A milestone is made by hand: the sheet's button
+opens the milestone form in the step's name, and saving stores
+`roadmapGoalKey`. Unticking never touches it; deleting it never unticks.
+The one milestone template that names a step (`name_change`, the USC
+decision) asks before ticking it. Words about a goal go on its milestone.
 
 **Institutions are a second kind of item with a record.** Post-ruling
 steps that each name an office are institutions, with dated changes
@@ -41,6 +44,10 @@ the whole storage model. A note on a built-in goal means a row per goal
 anybody opened, a migration and an archive section for a sentence about
 bundled text. What somebody wants to write about a step is the record of
 taking it, which is a milestone.
+
+**No milestone on tick.** Milestones stay milestones. A step such as
+working on your voice is not a dated moment, and an offer on every tick
+blurred the two modules into one. They stay apart and link to each other.
 
 **Not the milestone alone.** A goal not yet reached has no milestone, and
 that is when paper arrives. The Polish pack has a step about keeping
@@ -99,4 +106,4 @@ procedure changes with legislation.
   the most clinical text outside Care. Ticks and filed documents against
   them were dropped in October 2026.
 
-History: decided 2026-09-06; amended 2026-10-11 (hide a built-in goal), 2026-10-21 (legal track only, categories) and 2026-10-30 (institutions); folded into the body 2026-11-02.
+History: decided 2026-09-06; amended 2026-10-11 (hide a built-in goal), 2026-10-21 (legal track only, categories) and 2026-10-30 (institutions); folded into the body 2026-11-02; amended 2026-12-17 (social group, a tick offers nothing, milestones by hand).
