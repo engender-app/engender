@@ -37,7 +37,7 @@
   import type { Era } from '#lib/data/types.ts';
   import { eraBandRoles, roleAt, type Role } from '#lib/theme/roles.ts';
   import { roleAttrs } from './kit/role';
-  import { clusterMarks, distinctHandlePositions, visibleSegment } from './spanTimelineGeometry';
+  import { clusterMarks, visibleSegment } from './spanTimelineGeometry';
 
   let {
     railStart,
@@ -242,10 +242,6 @@
 
   let startX = $derived(x(live.start));
   let endX = $derived(x(live.end));
-  /* Two dates can share one pixel on a one-day rail. Keep slider grips and
-     their opposing hit areas apart, while their values stay on the real
-     dates. */
-  let handleXs = $derived(distinctHandlePositions(startX, endX, railWidth));
   /* Equal-day events still need a visible mark on the scale. Grow only the
      drawing; date values and selection ranges remain exact. */
   const segment = (from: number, to: number) =>
@@ -253,6 +249,10 @@
   /* The clip that lifts the span out of the history: the far edge of the
      end handle's day, so a one-day span is still a visible stretch. */
   let clipRight = $derived(Math.max(0, railWidth - Math.min(railWidth, endX + Math.max(2, pxPerDayAt(live.end)))));
+  /* The grips bracket the span from outside: the start grip ends on the span's first
+     pixel and the end grip starts on its last, so the selection is never under its own
+     handles, and two grips can never cover each other however short the span. */
+  let spanRight = $derived(railWidth - clipRight);
 
   /* The day under a point on the rail, to the day: what a held handle
      follows. */
@@ -498,8 +498,8 @@
   data-rail-start={railStart}
   data-span-start={live.start}
   data-span-end={live.end}
-  style:--tl-start="{handleXs.start}px"
-  style:--tl-end="{handleXs.end}px"
+  style:--tl-start="{startX}px"
+  style:--tl-end="{spanRight}px"
   style:--tl-span-start="{startX}px"
   style:--tl-clip-right="{clipRight}px"
   style:--tl-has-regimen={hasRow('regimen')}
@@ -694,8 +694,9 @@
       </div>
     {/if}
 
-    <!-- Today, in ink. -->
-    <span class="span-tl-today" aria-label={m.tl_you_are_here()} role="img"></span>
+    <!-- Today, in ink, when the span stops short of it. While the end grip stands on today
+         the grip is the mark, and the tick beside it read as a stray stub. -->
+    <span class="span-tl-today" class:is-covered={live.end === today} aria-label={m.tl_you_are_here()} role="img"></span>
 
     {#each ['start', 'end'] as const as handle (handle)}
       <!-- A div with the slider role rather than a button: slider is not a role a button
@@ -721,7 +722,7 @@
         onpointercancel={() => onHandleUp(handle)}
         onkeydown={(e) => onHandleKey(e, handle)}
       >
-        <span class="span-tl-grip" aria-hidden="true"><span class="span-tl-grip-ink"></span></span>
+        <span class="span-tl-grip" aria-hidden="true"><span class="span-tl-grip-ink"><span class="span-tl-grip-seam"></span></span></span>
       </div>
     {/each}
   </div>
@@ -761,7 +762,7 @@
     position: relative;
     /* No room kept for the handles at the rail's ends: the rail runs the
        column's full width, as the stretch switcher under it does, and a
-       grip at either end stands half over the screen's own margin. */
+       grip at either end stands outside it, over the screen's own margin. */
     --handle: 48px;
     --grip: 14px;
     --rail-h: 52px;
@@ -783,7 +784,12 @@
        "a band a little taller than the history under it" and a share of a
        27px layer is not taller than an 8px strip. */
     --rest-h: max(calc(var(--low-h) + 5px), calc(var(--span-h) / 2.9));
-    --rest-grip: 26px;
+    /* A grip stands on the axis and reaches up to the span's top edge, so at
+       rest it shows the resting span plus the lanes under it, and its top
+       rises the same distance as the span's on the same curve: the two tops
+       stay level through the whole rise. */
+    --axis: 1px;
+    --rest-grip: calc(var(--rest-h) + var(--hist-h));
   }
 
   .span-tl-years {
@@ -805,7 +811,7 @@
     position: relative;
     height: var(--rail-h);
     /* The axis: a guide in the page's second ink, not a filled track (Rule 9). */
-    border-bottom: 1px solid var(--text-2);
+    border-bottom: var(--axis) solid var(--text-2);
     touch-action: none;
     cursor: pointer;
     user-select: none;
@@ -1134,24 +1140,26 @@
     background: var(--text);
     pointer-events: none;
     z-index: 2;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .span-tl-today.is-covered {
+    opacity: 0;
   }
 
-  /* The handles: the grip of ink is drawn in the middle of its day, and the button around
-     it is the 48px target, reaching away from the span - left of the start's grip, right of
-     the end's - so at a short span the two targets meet at the grips rather than lying on
-     top of each other, and a finger on either grip gets the handle it can see. Placed by
-     transform alone, so a move is a transform and nothing else.
+  /* The handles: a grip of ink outside each end of the span, standing on the axis, and
+     the button around it is the 48px target, reaching further away from the span - left of
+     the start's grip, right of the end's - so the two targets never lie on top of each
+     other and a finger on either grip gets the handle it can see. Placed by transform
+     alone, so a move is a transform and nothing else.
 
      The target is the button's own box rather than a pseudo element around a 14px button: a
      hit area drawn by `::before` answers a finger, but the box an accessibility service
-     measures and announces is the element's, and that was 14px wide. Same geometry as
-     before: the handle's width plus the 6px the grip's far side carried, from the same left
-     edge. */
+     measures and announces is the element's, and that was 14px wide. */
   .span-tl-handle {
     position: absolute;
     top: -6px;
     bottom: -6px;
-    width: calc(var(--handle) + 6px);
+    width: var(--handle);
     padding: 0;
     margin: 0;
     border: 0;
@@ -1162,22 +1170,23 @@
     transition: transform var(--dur-med) var(--ease-out);
   }
   .span-tl-handle.is-start {
-    left: calc(var(--grip) / 2 - var(--handle));
+    left: calc(-1 * var(--handle));
     transform: translateX(var(--tl-start));
   }
   .span-tl-handle.is-end {
-    left: calc(var(--grip) / -2 - 6px);
+    left: 0;
     transform: translateX(var(--tl-end));
   }
 
   /* The grip rises with the window, on the compositor the same way: its
-     rounded box slides up from where only the resting 26px show, and the
+     rounded box slides up from where only the resting part shows, and the
      ink inside slides down by the same, so the grip and the band it
-     frames keep rising together through a busy main thread. */
+     frames keep rising together through a busy main thread. It runs from
+     the rail's top to the axis and no further, clear of the years above. */
   .span-tl-grip {
     position: absolute;
-    top: 0;
-    bottom: 0;
+    top: 6px;
+    bottom: 6px;
     width: var(--grip);
     border-radius: var(--r-block);
     overflow: clip;
@@ -1194,20 +1203,28 @@
     translate: 0 calc(var(--rest-grip) - 100%);
     transition: translate var(--dur-med) var(--ease-out);
   }
-  .is-start .span-tl-grip { left: calc(var(--handle) - var(--grip)); }
-  .is-end .span-tl-grip { left: 6px; }
+  .is-start .span-tl-grip { left: calc(var(--handle) - var(--grip)); transform-origin: right center; }
+  .is-end .span-tl-grip { left: 0; transform-origin: left center; }
   .is-active .span-tl-grip,
   .is-active .span-tl-grip-ink {
     translate: 0 0;
   }
-  .span-tl-grip-ink::after {
-    content: '';
+  /* The seam cut into the grip, centred in whatever part of it shows. The ink
+     stands still while the box over it rises, so the shown part's centre
+     travels half as far as the box's top on the same curve: the seam rides
+     there, from the resting part's middle to the full grip's. */
+  .span-tl-grip-seam {
     position: absolute;
-    top: 14px;
-    bottom: 14px;
+    top: calc(50% - 5px);
     left: calc(50% - 1px);
     width: 2px;
+    height: 10px;
     background: var(--bg);
+    translate: 0 calc((var(--rail-h) - var(--axis) - var(--rest-grip)) / 2);
+    transition: translate var(--dur-med) var(--ease-out);
+  }
+  .is-active .span-tl-grip-seam {
+    translate: 0 0;
   }
 
   /* The finger has it: no transition stands between the pointer and the
@@ -1238,15 +1255,15 @@
   .span-tl-handle::after {
     content: '';
     position: absolute;
-    top: -2px;
-    bottom: -2px;
+    top: 4px;
+    bottom: 4px;
     box-sizing: border-box;
     width: calc(var(--grip) + 4px);
     border-radius: calc(var(--r-block) + 2px);
     pointer-events: none;
   }
   .span-tl-handle.is-start::after { left: calc(var(--handle) - var(--grip) - 2px); }
-  .span-tl-handle.is-end::after { left: 4px; }
+  .span-tl-handle.is-end::after { left: -2px; }
   .span-tl-handle:focus-visible::after {
     border: 2px solid var(--bg);
     outline: var(--focus-ring-width) solid var(--focus-ring);

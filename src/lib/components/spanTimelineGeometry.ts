@@ -9,14 +9,6 @@ export function visibleSegment(left: number, right: number, railWidth: number) {
   return { left: (left / width) * 100, width: ((right - left) / width) * 100, leftPx: left, widthPx: right - left };
 }
 
-/** Separate coincident slider grips; keep slider values on actual dates. */
-export function distinctHandlePositions(start: number, end: number, railWidth: number) {
-  const minGap = 14;
-  if (end - start >= minGap || railWidth < minGap) return { start, end };
-  const separatedEnd = Math.min(railWidth, Math.max(minGap, (start + end + minGap) / 2));
-  return { start: separatedEnd - minGap, end: separatedEnd };
-}
-
 /** Marks closer than `minGap` pixels, chained along the rail, drawn and
     labelled as one: otherwise the one on top hides the other from both the
     eye and the finger. Each cluster carries its marks in rail order and the
