@@ -25,7 +25,7 @@ load. The Android app is on the
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-new-entry.png" width="30%" alt="A new entry with a mood picker and two scales, dysphoria to euphoria and femininity.">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-look-back.png" width="30%" alt="Look back over 30 days: 32 entries, average mood and the scale that moved furthest.">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04-care.png" width="30%" alt="Medication timeline with each drug's last dose, next dose and the day its supply runs out.">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04-care.png" width="30%" alt="Dose days for three drugs, then one drug's last and next dose and its run-out day.">
 </p>
 
 ## What you can keep
@@ -57,9 +57,8 @@ file, you pick the app that receives it, and that app has its own internet
 access.
 
 **On the web,** your browser contacts the host to load engender and check for
-updates. The host keeps hourly totals of page openings, with no record of
-individual visits. Your entries and photos stay in your browser's storage for
-the site.
+updates. Your entries and photos stay in your browser's storage for the
+site.
 
 Both versions encrypt your journal and media on your device. You can lock the
 journal and turn on disguise mode, which gives the app a neutral name and icon

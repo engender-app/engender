@@ -28,7 +28,7 @@ commits made after you change them.
 
 ## Country packs
 
-The Roadmap's legal steps for a country are a pack: a folder
+A country's legal steps in Transition steps are a pack: a folder
 `src/lib/data/packs/<country>/` with `pack.json` (the order of the steps, which
 have notes, the review date), a text file in the country's own language
 (`pl.json` for Poland) and one file per translation (`en.json`). Packs are not
