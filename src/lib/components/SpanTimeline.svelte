@@ -543,6 +543,7 @@
           class="span-tl-band"
           style:left="{shape.left}%"
           style:width="{shape.width}%"
+          style:--band-edge={bandRole(i)?.edge ?? null}
           {...roleAttrs(bandRole(i))}
         ></span>
       {/each}
@@ -579,6 +580,7 @@
           class:is-open-end={band.openEnd}
           style:left="{left}px"
           style:width="{right - left}px"
+          style:--band-edge={bandRole(i)?.edge ?? null}
           {...roleAttrs(bandRole(i))}
         >
           {#if shownTo - shownFrom >= NAME_MIN_PX}
@@ -802,8 +804,8 @@
   .span-tl-rail {
     position: relative;
     height: var(--rail-h);
-    /* The axis. */
-    border-bottom: 2px solid var(--hairline);
+    /* The axis: a guide in the page's second ink, not a filled track (Rule 9). */
+    border-bottom: 1px solid var(--text-2);
     touch-action: none;
     cursor: pointer;
     user-select: none;
@@ -845,8 +847,12 @@
     background: var(--role-draw);
     color: var(--role-fill-ink);
     /* Every block wears an edge, so eras with similar stripes still read
-       as separate bands. */
-    border: 1px solid var(--outline);
+       as separate bands: the stripe's own casing where its role hands one
+       in (the stripe alone fell under 3:1 on a light page), the page's
+       outline where the stripe already reads. Set per band rather than
+       read from --role-edge, which a band whose role has no casing would
+       inherit from the rail's own role. */
+    border: 1px solid var(--band-edge, var(--outline));
     border-radius: 0;
     font: inherit;
   }
