@@ -57,7 +57,12 @@
   import Notice from '#lib/components/kit/Notice.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
-  import { crossfade, resize } from '#lib/motion/reveal.ts';
+  import { crossfade, disclose, resize, unpinLeaving } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, fadeOnly, motionDuration } from '#lib/motion/tokens.ts';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { milestoneStatusLine } from '#lib/data/vocabulary/milestoneLabels.ts';
   import { photoSection } from '#lib/components/kit/photoSection.svelte.ts';
   import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
   import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
@@ -65,6 +70,23 @@
   import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
 
   let templates = $derived(vocabulary.milestoneTemplates);
+
+  /* The rail at true time, or the same milestones as a plain list in date order (the
+     order the journal already keeps). Anything stored that is not 'list' is the rail. */
+  let view = $derived(prefs.milestonesView === 'list' ? 'list' : 'timeline');
+  const viewOptions = $derived([
+    { value: 'timeline', label: m.ms_view_timeline() },
+    { value: 'list', label: m.ms_view_list() }
+  ]);
+  let today = $derived(currentDay());
+  /* A fade-through: the view leaving fades out of flow first (crossfade, --dur-fast, at 0.02
+     by 113ms), then the one arriving fades in where it lands from --dur-crossfade, so the rail's words and the list's are never
+     drawn through each other; `resize` carries the height between them. One resumed
+     mid-fade is unpinned. */
+  const viewArrival = (node: Element) => {
+    unpinLeaving(node);
+    return { ...fadeOnly(Math.max(motionDuration('--dur-fast'), crossfadeDuration())), delay: crossfadeDuration() };
+  };
   let picking = $state(false);
   let eraSheet = $state<EraSheet>();
 
@@ -365,13 +387,46 @@
       <!-- Wrapped so the rail can leave as one when the last milestone is deleted, and the
            empty notice can arrive, instead of one swapping for the other in a frame. -->
       <div out:crossfade>
-      <MilestoneRail
-        milestones={sorted}
-        eras={erasQuery.rows}
-        entryCounts={entryCountsQuery.rows}
-        onOpen={(mi) => openEditor(mi, null)}
-        onOpenEra={(id) => { const era = erasQuery.rows.find((e) => e.id === id); if (era) eraSheet?.open(era); }}
-      />
+        <div class="ms-view">
+          <Segmented
+            name={m.ms_view_label()}
+            options={viewOptions}
+            value={view}
+            onChange={(v) => (prefs.milestonesView = v === 'list' ? 'list' : 'timeline')}
+            compact
+            key="milestones-view"
+          />
+        </div>
+        <div use:resize>
+          {#if view === 'list'}
+            <div data-milestone-list in:viewArrival out:crossfade>
+              <ListCard role={roleAt(activeFlag.roles, 0)}>
+                {#each sorted as mi (mi.id)}
+                  <div class="rows-divide" transition:disclose>
+                    <ListRow
+                      key="milestone"
+                      data-milestone-row={mi.id}
+                      icon="summit"
+                      title={mi.name}
+                      subtitle={`${fmtDay(mi.epochDay, { day: 'numeric', month: 'short', year: 'numeric' })} · ${milestoneStatusLine(mi, today)}`}
+                      onclick={() => openEditor(mi, null)}
+                    />
+                  </div>
+                {/each}
+              </ListCard>
+            </div>
+          {:else}
+            <div in:viewArrival out:crossfade>
+              <MilestoneRail
+                milestones={sorted}
+                eras={erasQuery.rows}
+                entryCounts={entryCountsQuery.rows}
+                onOpen={(mi) => openEditor(mi, null)}
+                onOpenEra={(id) => { const era = erasQuery.rows.find((e) => e.id === id); if (era) eraSheet?.open(era); }}
+              />
+            </div>
+          {/if}
+        </div>
       </div>
     {:else}
       <div in:crossfade>
@@ -586,6 +641,10 @@
 </div>
 
 <style>
+  .ms-view {
+    margin-bottom: var(--space-4);
+  }
+
   .step-tick-answers {
     margin-top: var(--space-5);
   }

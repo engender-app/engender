@@ -253,6 +253,10 @@ export interface PreferenceValues {
       a choice about what this installation's screen currently shows, not
       something the journal itself remembers. */
   adherenceRegimenPick: string | null;
+  /** How Milestones draws the milestones: the rail at true time (the default) or a plain
+      list in date order. Device-local, like `adherenceRegimenPick`: a choice about what this
+      installation's screen shows, not something the journal remembers. */
+  milestonesView: 'timeline' | 'list';
   /** Which country's list Resources was last left on, `'pl'` or `'int'`. Null until the
       person picks one, and Resources then opens on the list that matches the app's language.
       Device-local: it describes how this installation was used, not the journal. */
@@ -349,6 +353,7 @@ export const PREFERENCE_DEFAULTS: PreferenceValues = {
   whatChangedAnnouncedVersion: null,
   clinicianSummaryDrugExcluded: {},
   adherenceRegimenPick: null,
+  milestonesView: 'timeline',
   resourcesRegion: null,
   pinnedRows: null,
   onboardingAreas: null,
@@ -432,6 +437,7 @@ export const DEVICE_LOCAL_KEYS = [
   'whatChangedAnnouncedVersion',
   'clinicianSummaryDrugExcluded',
   'adherenceRegimenPick',
+  'milestonesView',
   'resourcesRegion',
   'layoutReserves'
 ] as const satisfies readonly PreferenceKey[];

@@ -2141,6 +2141,32 @@ try {
 } catch (e) { fail('milestone templates', e); }
 });
 
+/* Milestones drawn as a list: the switch over the rail swaps it for the same milestones in
+   date order, a row opens the milestone, and the choice outlives a reload. */
+await flow('milestones as a list', async () => {
+try {
+  await fresh('/transition/milestones');
+  await page.locator('[data-milestone-rail]').waitFor();
+  const onRail = await page.locator('[data-tl-open]').count();
+  await page.locator('[data-segmented="milestones-view"] [data-segment="list"]').click();
+  await page.locator('[data-milestone-list]').waitFor();
+  await page.waitForFunction(() => !document.querySelector('[data-milestone-rail]'));
+  const rows = page.locator('[data-milestone-row]');
+  if ((await rows.count()) !== onRail) throw new Error(`the list has ${await rows.count()} rows for ${onRail} milestones on the rail`);
+  const ids = await rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-milestone-row')));
+  await page.reload({ waitUntil: 'networkidle' });
+  await booted();
+  await page.locator('[data-milestone-list]').waitFor();
+  await page.locator(`[data-milestone-row="${ids[0]}"]`).click();
+  await page.locator('#ms-name').waitFor();
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('#ms-name'));
+  await page.locator('[data-segmented="milestones-view"] [data-segment="timeline"]').click();
+  await page.locator('[data-milestone-rail]').waitFor();
+  ok('Milestones switches to a list of the same milestones, a row opens one, and the choice survives a reload');
+} catch (e) { fail('milestones as a list', e); }
+});
+
 /* 10. custom scale: the live preview, then saving it, then finding it in the
    checklist looking like any built-in */
 await flow('custom dimension', async () => {
