@@ -1419,9 +1419,11 @@
   }
   /* The foot: two lines of secondary text at 15/600 (rule 2) and the gear at
      the end of the first, on the page. 12 under the field, and the gear's
-     48px box is pulled up and out by the 13px its 22px glyph sits inside,
-     so the glyph aligns with the content edge and the hello line's own
-     first line rather than floating in the middle of the foot. */
+     48px box is pulled up by the 12px its 22px glyph sits inside, so the
+     glyph sits on the hello line's first line rather than floating in the
+     middle of the foot. Not pulled out: its hover and press square ends at
+     the column's edge, level with the field and the tiles, and the glyph
+     sits 13px inside it. */
   .home-foot {
     display: flex; align-items: flex-start; justify-content: space-between;
     gap: var(--space-3);
@@ -1462,7 +1464,7 @@
     position: relative;
     flex: none;
     color: var(--text-2);
-    margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0 0;
+    margin-top: calc(-1 * var(--space-3));
   }
   /* What changed's unread dot on the 22px gear's shoulder, as on the rail. */
   .home-gear :global(.unread-dot) {

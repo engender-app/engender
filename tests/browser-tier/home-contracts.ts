@@ -88,6 +88,14 @@ export async function homeContracts(): Promise<Result[]> {
       foot.querySelector('[data-home-gear]')
     );
   });
+  /* clickthrough/01: the gear's 48px box was pulled 12px out past the column so its glyph
+     sat on the content edge, and its hover square hung off the edge the field and the
+     tiles share. */
+  await check('Home gear square ends at the column edge, not past it', () => {
+    const foot = node(root(), '[data-home-foot]').getBoundingClientRect();
+    const gear = node(root(), '[data-home-gear]').getBoundingClientRect();
+    return gear.width > 0 && Math.abs(gear.right - foot.right) <= 0.5;
+  });
   for (const palette of ['trans', 'agender', 'nonbinary']) {
     await check(`Home log and pins use current ${palette} roles`, () => {
       prefs.palette = palette;
