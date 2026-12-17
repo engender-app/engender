@@ -329,23 +329,22 @@
 </script>
 
 <div class="screen">
-  <ScreenHeader title={m.milestones()} subtitle={m.ms_intro()} back={reopenTo ? () => void goto(reopenTo) : '/more'}>
+  <ScreenHeader title={m.milestones()} back={reopenTo ? () => void goto(reopenTo) : '/more'}>
     {#snippet actions()}
       <button class="icon-btn press" data-add aria-label={m.ms_add_heading()} onclick={openPicker}>
         <Icon name="plus" size={22} />
       </button>
     {/snippet}
   </ScreenHeader>
-  <a class="btn btn-ghost press" data-manage-eras href="/settings/eras">
-    <Icon name="era" size={20} />
-    <span>{m.eras_manage()}</span>
-  </a>
-  <!-- Transition steps holds the undated side of the same transition; this screen links
-       there and it links back. -->
-  <a class="btn btn-ghost press" data-to-steps href="/transition/roadmap">
-    <Icon name="route" size={20} />
-    <span>{m.roadmap_title()}</span>
-  </a>
+  <!-- Where this screen leads: its eras, and Transition steps, the undated side of the same
+       transition, which links back. Rows in one flush list, the app's way of going somewhere,
+       so the two sit on one rhythm instead of two loose text actions. -->
+  <ListCard role={roleAt(activeFlag.roles, 0)}>
+    <ListRow key="manage-eras" data-manage-eras icon="era" title={m.eras_manage()} href="/settings/eras" />
+    <div class="rows-divide">
+      <ListRow key="to-steps" data-to-steps icon="route" title={m.roadmap_title()} href="/transition/roadmap" />
+    </div>
+  </ListCard>
   <SourceRecordHandoff id={handoff.id} ready={bootState.status === 'ready' && !customSteps.loading} found={handoff.found} onOpen={() => handoff.open()} />
 
 
@@ -549,12 +548,18 @@
   />
 
   <Sheet busy={tickWrite.busy} open={stepTickOpen} title={STEP_TICK.copy.title()} onClose={() => void answerStepTick('decline')}>
-    <h3>{m.template_step_tick_q({ step: stepTick ? roadmapGoalTitle(stepTick.goalKey) : '' })}</h3>
-    <div class="stack-3">
+    <!-- The question short, and the step drawn as the row it is in Transition steps rather
+         than quoted inside the heading, where a long step name broke it over three lines.
+         The answers are the confirmation's own pair: the action, then the text action. -->
+    <h3>{m.template_step_tick_q()}</h3>
+    <ListCard role={roleAt(activeFlag.roles, 0)}>
+      <ListRow static key="step-tick" icon="route" title={stepTick ? roadmapGoalTitle(stepTick.goalKey) : ''} subtitle={m.roadmap_title()} />
+    </ListCard>
+    <div class="stack-3 step-tick-answers">
       <button class="btn btn-primary" data-confirm-step-tick disabled={tickWrite.busy} onclick={() => void answerStepTick('confirm')}>
         <span>{STEP_TICK.copy.confirm()}</span>
       </button>
-      <button class="btn btn-soft" data-decline-step-tick disabled={tickWrite.busy} onclick={() => void answerStepTick('decline')}>
+      <button class="btn btn-ghost" data-decline-step-tick disabled={tickWrite.busy} onclick={() => void answerStepTick('decline')}>
         <span>{STEP_TICK.copy.decline()}</span>
       </button>
     </div>
@@ -572,6 +577,10 @@
 </div>
 
 <style>
+  .step-tick-answers {
+    margin-top: var(--space-5);
+  }
+
   .ms-picker-heading {
     margin: 0 0 var(--space-3);
   }

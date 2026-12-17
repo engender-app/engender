@@ -37,6 +37,13 @@ describe('ticking a step does only that', () => {
     expect(screen).not.toContain('answerOffer(');
   });
 
+  it('says a tick worked, with the way to the milestone form while the step has none', () => {
+    const screen = read('src/routes/transition/roadmap/+page.svelte');
+    expect(screen).toContain('toast(m.roadmap_step_ticked()');
+    expect(screen).toContain('const made = stepMilestone(vocabulary.milestones, goalKey, pack.renamed);');
+    expect(screen).toContain('actionLabel: m.roadmap_add_as_milestone()');
+  });
+
   it('leaves a step\'s milestone alone when the step is unticked', async () => {
     const { journal } = await journalWithBuiltIns();
     await journal.roadmap.setGoalStatus('pl', 'pl-legal-court-fee', 'checked');
@@ -114,7 +121,8 @@ describe('copy', () => {
     expect([en.roadmap_title, pl.roadmap_title]).toEqual(['Transition steps', 'Kroki tranzycji']);
     expect([en.hub_group_transition, pl.hub_group_transition]).toEqual(['Transition', 'Tranzycja']);
     expect([en.roadmap_add_as_milestone, pl.roadmap_add_as_milestone]).toEqual(['Add as a milestone', 'Dodaj jako kamień milowy']);
-    for (const key of ['template_step_tick_q', 'template_step_tick_confirm', 'template_step_tick_sheet']) {
+    expect([en.ms_intro, pl.ms_intro]).toEqual([undefined, undefined]);
+    for (const key of ['template_step_tick_q', 'template_step_tick_confirm', 'template_step_tick_sheet', 'roadmap_step_ticked']) {
       expect(en[key], `en.${key}`).toBeDefined();
       expect(pl[key], `pl.${key}`).toBeDefined();
     }

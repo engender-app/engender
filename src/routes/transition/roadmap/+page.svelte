@@ -19,6 +19,7 @@
      how to read it. Sources and the review date sit below. The heading
      counts unchecked steps in words (ADR-0012). */
   import { page } from '$app/state';
+  import { goto } from '$app/navigation';
   import { withSourceReturn } from '#lib/navigation/sourceRecord.ts';
   import { m } from '#lib/paraglide/messages.js';
   import { getLocale } from '#lib/paraglide/runtime.js';
@@ -280,14 +281,28 @@
     return 'unchecked';
   }
 
-  const toggleBuiltIn = (goalKey: string) => {
-    const current = statuses[goalKey] ?? 'unchecked';
-    const next = nextStatus(current);
-    attempt(() => journal.roadmap.setGoalStatus(packKeyOf(goalKey), goalKey, next, formerKeysOf(pack.renamed, goalKey)), m.write_failed());
+  /* A tick writes the tick and nothing else. Its toast says so, and while the step has no
+     milestone it carries "Add as a milestone", the sheet's own link: a way to the form the
+     person can take or let expire, never a sheet that stops them. */
+  function sayTicked(goalKey: string) {
+    const made = stepMilestone(vocabulary.milestones, goalKey, pack.renamed);
+    toast(m.roadmap_step_ticked(), {
+      kind: 'record-saved',
+      ...(made ? {} : {
+        actionLabel: m.roadmap_add_as_milestone(),
+        onAction: () => void goto(returningToGoal('/transition/milestones?step=' + encodeURIComponent(goalKey), goalKey))
+      })
+    });
+  }
+
+  const toggleBuiltIn = async (goalKey: string) => {
+    const next = nextStatus(statuses[goalKey] ?? 'unchecked');
+    if (await attempt(() => journal.roadmap.setGoalStatus(packKeyOf(goalKey), goalKey, next, formerKeysOf(pack.renamed, goalKey)), m.write_failed()) && next === 'checked') sayTicked(goalKey);
   };
 
-  const toggleCustom = (goal: { id: string; status: RoadmapGoalStatus }) => {
-    attempt(() => journal.roadmap.setCustomGoalStatus(goal.id, nextStatus(goal.status)), m.write_failed());
+  const toggleCustom = async (goal: { id: string; status: RoadmapGoalStatus }) => {
+    const next = nextStatus(goal.status);
+    if (await attempt(() => journal.roadmap.setCustomGoalStatus(goal.id, next), m.write_failed()) && next === 'checked') sayTicked(goal.id);
   };
 
   function stateLabel(status: RoadmapGoalStatus): string {
@@ -618,12 +633,6 @@
 
 <div class="screen" bind:this={screenEl}>
   <ScreenHeader title={m.roadmap_title()} back="/more" />
-  <!-- Milestones holds the dated side of the same transition; this screen links there and
-       it links back. -->
-  <a class="btn btn-ghost press" data-to-milestones href="/transition/milestones">
-    <Icon name="summit" size={20} />
-    <span>{m.milestones()}</span>
-  </a>
   <SourceRecordHandoff
     id={sourceId}
     ready={!!sourceBuiltin || (!customQuery.loading && !customQuery.failed && !institutionQuery.loading && !institutionQuery.failed)}
@@ -635,6 +644,9 @@
        rule the notifications screen keeps for its switch rows: the row
        does nothing when tapped, the switch inside it does. -->
   <ListCard role={roleAt(activeFlag.roles, 0)}>
+    <!-- Milestones holds the dated side of the same transition, and links back: a row of
+         this list, the app's way of going somewhere, rather than a loose text action. -->
+    <ListRow key="to-milestones" data-to-milestones icon="summit" title={m.milestones()} href="/transition/milestones" />
     <div class="kit-row" data-roadmap-social-steps>
       <span class="kit-row-text">
         <span class="kit-row-title">{m.roadmap_social_steps_title()}</span>
@@ -980,15 +992,18 @@
           </ListCard>
         </div>
       {:else}
+        <!-- The same row in the same place as the milestone it makes, so the slot reads as
+             "this step's milestone" before there is one and after. -->
         <div in:fadeArrival out:crossfade>
-          <a
-            class="btn btn-soft press"
-            data-add-step-milestone={selectedGoal.key}
-            href={returningToGoal('/transition/milestones?step=' + encodeURIComponent(selectedGoal.key), selectedGoal.key)}
-          >
-            <Icon name="summit" size={18} />
-            <span>{m.roadmap_add_as_milestone()}</span>
-          </a>
+          <ListCard role={roleAt(activeFlag.roles, 0)}>
+            <ListRow
+              key="add-step-milestone"
+              data-add-step-milestone={selectedGoal.key}
+              icon="summit"
+              title={m.roadmap_add_as_milestone()}
+              href={returningToGoal('/transition/milestones?step=' + encodeURIComponent(selectedGoal.key), selectedGoal.key)}
+            />
+          </ListCard>
         </div>
       {/if}
     </div>

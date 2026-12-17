@@ -26,9 +26,10 @@ leaves a milestone it minted whole.
 **Either kind gets a sheet, not a route.** It holds the tick, the filed
 documents, and the step's milestone or an "Add as a milestone" button.
 
-**A tick only ticks.** A milestone is made by hand: the sheet's button
-opens the milestone form in the step's name, and saving stores
-`roadmapGoalKey`. Unticking never touches it; deleting it never unticks.
+**A tick only ticks.** Its toast says so and, while the step has no
+milestone, carries "Add as a milestone", which the person can take or let
+expire. A milestone is made by hand: that action and the sheet's row open
+the milestone form in the step's name, and saving stores `roadmapGoalKey`. Unticking never touches it; deleting it never unticks.
 The one milestone template that names a step (`name_change`, the USC
 decision) asks before ticking it. Words about a goal go on its milestone.
 

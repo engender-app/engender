@@ -4705,6 +4705,13 @@ try {
   await page.waitForFunction(() => !document.querySelector('#ms-name'));
   await page.waitForTimeout(500);
   if (await page.locator('[data-confirm-step-tick]').count()) throw new Error('a ticked step was offered again');
+
+  // A tick opens nothing, and its toast carries the way to the form while the step has no milestone.
+  await page.locator('[data-to-steps]').click();
+  await page.locator('[data-goal="pl-legal-court-fee"] .kit-row-main').click();
+  await page.locator('[data-toast] [data-toast-action]').last().click();
+  await page.waitForURL(/[?&]step=pl-legal-court-fee/);
+  await page.locator('#ms-name').waitFor();
   ok('a step makes its milestone through the milestone form and shows it after, and the name change template ticks its step only on Tick');
 } catch (e) { fail('transition roadmap step to milestone', e); }
 });
