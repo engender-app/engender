@@ -366,8 +366,8 @@ npm ci && npm run build:demo-hosting
 node tests/guards/public-demo-check.mjs
 tar -C build -czf demo.tar.gz .
 digest=$(sha256sum demo.tar.gz | cut -d' ' -f1)
-scp demo.tar.gz zabka-vps:/tmp/demo.tar.gz
-ssh -t zabka-vps "sudo -u journal env SSH_ORIGINAL_COMMAND='demo sha256:$digest' /usr/local/libexec/engender-receive-release < /tmp/demo.tar.gz; rm /tmp/demo.tar.gz"
+scp demo.tar.gz bor-czuwa-vps:/tmp/demo.tar.gz
+ssh -t bor-czuwa-vps "sudo -u journal env SSH_ORIGINAL_COMMAND='demo sha256:$digest' /usr/local/libexec/engender-receive-release < /tmp/demo.tar.gz; rm /tmp/demo.tar.gz"
 ```
 
 The archive goes over first so that sudo's password prompt has the terminal to
@@ -596,8 +596,8 @@ Before claiming it works, keep:
   level, artifact identities and results. A matching certificate alone is not
   enough.
 
-Keep the F-Droid submission disabled and its release-record claims unset until
-that evidence exists. Wait for a compatible version rather than downgrading.
+Keep the release record's GitHub/F-Droid switching claims unset until that
+evidence exists. Wait for a compatible version rather than downgrading.
 Existing GitHub and Play installations keep their original signing and update
 paths.
 

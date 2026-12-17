@@ -168,7 +168,7 @@ Where to go next:
 - To find where a change belongs, read the [architecture guide](ARCHITECTURE.md).
 - To run the browser, walkthrough and Android suites, see [Running tests](tests/README.md).
 - To get a change merged, follow [Contributing](CONTRIBUTING.md).
-- To translate engender or add a language, read [Translating](TRANSLATING.md).
+- To translate engender, add a language or write a country pack, read [Translating](TRANSLATING.md).
 - To host the web app on your own domain, follow the [self-hosting guide](deploy/SELF-HOSTING.md).
 - To publish a release, see [Integrating a change](CONTRIBUTING.md#integrating-a-change).
 
