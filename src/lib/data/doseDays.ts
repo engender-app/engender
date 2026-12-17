@@ -30,6 +30,9 @@ export interface DoseDays {
   days: DoseDay[];
   /** Days in the window whose slot passed with nothing logged, oldest first. */
   passedDays: number[];
+  /** Whether the last dose falls before the window and the next after it, so a row
+      for a regimen dosed every few weeks or months still says where its doses are. */
+  beyond: { earlier: boolean; later: boolean };
 }
 
 /** Which kind wins when two land on one day: a dose that was logged is the
@@ -38,7 +41,8 @@ const KIND_PRECEDENCE: Record<Exclude<DoseDayKind, null>, number> = { logged: 3,
 
 /** `doses` are any doses the read holds; this keeps the ones that are this
     regimen's drug, attributed the way the last-dose read attributes them
-    (`scheduleDoseFacts`). `nextDoseEpochDay` is that read's next slot. */
+    (`scheduleDoseFacts`). `nextDoseEpochDay` is that read's next slot and
+    `lastDoseEpochDay` its last dose. */
 export function doseDays(
   episode: RegimenEpisode,
   episodes: readonly RegimenEpisode[],
@@ -46,7 +50,8 @@ export function doseDays(
   doses: readonly DoseEvent[],
   pauses: readonly DosePause[],
   todayEpochDay: number,
-  nextDoseEpochDay: number | null
+  nextDoseEpochDay: number | null,
+  lastDoseEpochDay: number | null
 ): DoseDays {
   const fromEpochDay = todayEpochDay - DOSE_DAYS_REACH;
   const toEpochDay = todayEpochDay + DOSE_DAYS_REACH;
@@ -86,6 +91,10 @@ export function doseDays(
   }
   return {
     days,
-    passedDays: days.filter((day) => day.kind === 'passed').map((day) => day.epochDay)
+    passedDays: days.filter((day) => day.kind === 'passed').map((day) => day.epochDay),
+    beyond: {
+      earlier: lastDoseEpochDay !== null && lastDoseEpochDay < fromEpochDay,
+      later: nextDoseEpochDay !== null && nextDoseEpochDay > toEpochDay
+    }
   };
 }

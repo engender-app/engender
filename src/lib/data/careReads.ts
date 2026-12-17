@@ -67,7 +67,8 @@ export async function readCare(
     doseTotals: totals.filter((total) => sameDrug(total.drug, episode.drug)),
     days: doseDays(
       episode, episodes, schedules.find((schedule) => schedule.episodeId === episode.id) ?? null,
-      readDoses, pauses.filter((pause) => pause.episodeId === episode.id), today, facts[i].nextDoseEpochDay
+      readDoses, pauses.filter((pause) => pause.episodeId === episode.id), today, facts[i].nextDoseEpochDay,
+      facts[i].lastDoseEpochDay
     )
   }));
   return {
