@@ -4512,6 +4512,8 @@ try {
    sets the state it needs rather than inheriting the last one. */
 async function polishSteps(on) {
   await page.locator('[data-add]').waitFor();
+  /* The list is held until its reads answer; asking before that reads every set as missing. */
+  await page.locator('[data-add-category]').waitFor();
   const added = (await page.locator('[data-roadmap-legal]').count()) > 0;
   if (added !== on) {
     if (on) {
@@ -4648,7 +4650,9 @@ try {
   await page.locator('[data-remove-set="social"]').click();
   await page.waitForFunction(() => !document.querySelector('[data-roadmap-social]') && document.querySelectorAll('[data-sheet]').length === 0);
   // Removing says so, and its Undo brings the set back with its ticks.
-  await page.locator('[data-toast] [data-toast-action]').last().click();
+  /* The newest removal's toast: ids only grow, and the stack does not keep DOM order. */
+  const removedId = await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-toast-kind="set-removed"]')].map((el) => Number(el.getAttribute('data-toast-id')))));
+  await page.locator(`[data-toast-id="${removedId}"] [data-toast-action]`).click();
   await page.waitForFunction(() => document.querySelector('[data-goal="social-family"]')?.getAttribute('data-status') === 'checked');
   await page.locator('[data-set-menu="social"]').click();
   await page.locator('[data-remove-set="social"]').click();

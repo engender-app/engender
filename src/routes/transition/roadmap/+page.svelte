@@ -234,6 +234,7 @@
     /* Removing says it worked, and can be taken back from the toast. */
     else
       toast(m.roadmap_set_removed({ set: setName(change.key) }), {
+        kind: 'set-removed',
         actionLabel: m.delete_undo(),
         onAction: () => {
           pendingSet = { key: change.key, on: true };
