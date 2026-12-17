@@ -91,10 +91,10 @@ Exact versions are in [package-lock.json](package-lock.json), [android/variables
 
 | Layer | Technology | Role |
 |---|---|---|
-| UI | Svelte 5 | Components and reactive state, written with runes (`$state`, `$derived`, `$effect`) |
-| App framework | SvelteKit 2, `adapter-static` | Routing and build. Server rendering and prerendering are off, so the output is a static SPA with an `index.html` fallback |
+| UI | Svelte | Components and reactive state, written with runes (`$state`, `$derived`, `$effect`) |
+| App framework | SvelteKit, `adapter-static` | Routing and build. Server rendering and prerendering are off, so the output is a static SPA with an `index.html` fallback |
 | Language and build | TypeScript (strict), Vite | `svelte-check --fail-on-warnings` treats Svelte warnings as errors |
-| Native shell | Capacitor 8 | Android shell and JS-to-Java bridge. `@capacitor/app` is the only official plugin; the rest are local Java plugins |
+| Native shell | Capacitor | Android shell and JS-to-Java bridge. `@capacitor/app` is the only official plugin; the rest are local Java plugins |
 | Web database | SQLite3MultipleCiphers (`@evolu/sqlite-wasm`) | Encrypted SQLite in WebAssembly. The WASM is rebuilt from source by [wasm/build.sh](wasm/build.sh) |
 | Android database | SQLCipher for Android | Encrypted SQLite with FTS5 (ADR-0020) |
 | Encryption | WebCrypto AES-256-GCM; Argon2id (`hash-wasm` on the web, Bouncy Castle on Android) | File and archive encryption; key derivation from secrets |
@@ -126,7 +126,7 @@ Two policies apply to every dependency. The app is GPL-3.0-only and F-Droid rebu
 ├── deploy/                nginx config, self-host Dockerfile, hosting docs
 ├── fixtures/released/     archives and databases from every released version
 ├── docs/adr/              architecture decision records
-└── .github/workflows/     CI, release and live-integrity workflows
+└── .github/workflows/     CI, release, live-integrity and pack-issue workflows
 ```
 
 Never edit generated files by hand. The main ones are `src/lib/paraglide/` (compiled from `messages/` by [scripts/paraglide.mjs](scripts/paraglide.mjs)), `static/tesseract/` and `static/pdf-fonts/` (copied from `node_modules` by [scripts/prepare-vendor-assets.mjs](scripts/prepare-vendor-assets.mjs)), and `android/app/src/main/assets/public` (written by `npx cap sync android`).
@@ -420,6 +420,12 @@ stateDiagram-v2
 ```
 
 Media files no row refers to are reclaimed by the boot sweep. Reset ([data/reset.ts](src/lib/data/reset.ts)) erases everything the installation holds, including keys and preferences, and never touches archives made earlier.
+
+### 8.7 Country packs
+
+A country's legal steps are data, not code: a folder under [data/packs/](src/lib/data/packs) with `pack.json` for the structure and one text file per language. [packs.ts](src/lib/data/packs.ts) bundles every folder at build time, so the app never fetches a pack, and the journal stores only what the person recorded against a pack's keys (ticks, filed documents). So a key a release shipped must not disappear: `npm run check:pack-keys` fails CI when one is dropped without being renamed or retired, and `npm run check:packs` fails on a slur or an outdated clinical word.
+
+A pack reaches the repository as a pull request. A `roadmap-pack` issue, opened from the website's packs page, is untrusted input: [pack-issue.yml](.github/workflows/pack-issue.yml) runs the default branch's [pack-from-issue.mjs](scripts/pack-from-issue.mjs), which reads the body from the event payload, checks it against [packSchema.ts](src/lib/data/packSchema.ts), and either comments the problems on the issue or writes the files. A GitHub App whose key lives only in the `pack-bot` environment opens the pull request, because one opened with `GITHUB_TOKEN` starts no CI. A pack sent by email goes through `npm run pack:import`, which applies the same checks.
 
 ## 9. Security model
 

@@ -1,8 +1,9 @@
 # Verify a release
 
 A release of engender can be checked from a terminal, without trusting the
-download page. Each check below answers a different question. Replace `1.3.5` with the version you downloaded. The examples were
-run against v1.3.5.
+download page. Each check below answers a different question. Replace the
+version in each example with the one you downloaded. The examples were run
+against v1.3.5, and section 5's against v1.4.0.
 
 You need `git`, `sha256sum`, `gh` (the GitHub CLI) and, for the APK checks,
 `apksigner` and `aapt` from the Android SDK `build-tools` directory. The
@@ -98,14 +99,14 @@ let the app open a network connection of its own. The last two lines are
 added by AndroidX for the app's own broadcast receivers. If a download lists
 `INTERNET`, it is not this app.
 
-## 5. The build record names this workflow (future releases)
+## 5. The build record names this workflow
 
-From the first release cut after v1.3.5, the release workflow records which
-workflow run built the APK, the AAB and the web bundle, as a signed GitHub
-attestation. With the files in the current directory:
+From v1.4.0 on, the release workflow records which workflow run built the
+APK, the AAB and the web bundle, as a signed GitHub attestation. With the
+files in the current directory:
 
 ```sh
-gh attestation verify engender-android-release-1.3.5.apk \
+gh attestation verify engender-android-release-1.4.0.apk \
   --repo engender-app/engender \
   --signer-workflow engender-app/engender/.github/workflows/release.yml
 ```
@@ -137,7 +138,7 @@ web_sha256=fac312d5c148ea5b48ed0b345901979283b362e75b5a5c8672b54454af37882c
 
 The `web_sha256` value must equal the `engender-web-1.3.5.tar.gz` line in
 `SHA256SUMS`. The WebAssembly build is the slow step, and the first run
-takes several minutes. The tarball is at
+takes about half an hour. The tarball is at
 `dist/release/engender-web-1.3.5.tar.gz`.
 
 ## 7. The live site equals the release
