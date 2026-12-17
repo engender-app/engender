@@ -147,6 +147,12 @@ Configure these in GitHub's `release` environment: `VPS_HOST`, `VPS_PORT`,
 including `[hostname]:port` for a non-default port. The job refuses unknown or
 changed host keys and fails if any secret is missing.
 
+The `pack-bot` environment holds the GitHub App that turns `roadmap-pack`
+issues into pull requests: `PACK_APP_ID` and `PACK_APP_PRIVATE_KEY`. Only
+[pack-issue.yml](../.github/workflows/pack-issue.yml) reads them. The App
+pushes the branch and opens the pull request, so it needs write access to
+contents and pull requests on this repository.
+
 ## Deploying a release
 
 Stable signed tags (`v<major>.<minor>.<patch>`) deploy from the last jobs of
@@ -282,11 +288,11 @@ Things that make it fail or go quiet:
 ### Host monitor
 
 `deploy/monitor/` holds the monitor that runs on the VPS every minute. It
-checks the journal's `release.json`, the stats dashboard, the co-hosted app's
-health endpoint, certificate expiry, disk use, failed units and a pending
-reboot. It mails only what changed since the last run and pings Healthchecks,
-so a host that stops running it is noticed from outside. It does not check
-what the live files contain; the live integrity check does that.
+checks the journal's `release.json`, the co-hosted app's health endpoint,
+certificate expiry, disk use, failed units and a pending reboot. It mails
+only what changed since the last run and pings Healthchecks, so a host that
+stops running it is noticed from outside. It does not check what the live
+files contain; the live integrity check does that.
 
 Install `engender-monitor.py` as root-owned, mode 644, under
 `/usr/local/lib/engender/`, and the two units under `/etc/systemd/system/`.

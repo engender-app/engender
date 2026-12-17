@@ -48,7 +48,7 @@ Run these commands from the repository root. Use [the probe index](../PROBES.md)
 
 | Tool | Command | Shows |
 | --- | --- | --- |
-| `sweep:yanks` | `VITE_DEMO=1 npm run build && node tests/guards/yank-sweep.mjs --prove` | Every navigation and state change, per frame, for teleports and vanishes (`--prove` injects three) |
+| `sweep:yanks` | `VITE_DEMO=1 npm run build && node tests/guards/yank-sweep.mjs --prove` | Every navigation and state change, per frame, for teleports and vanishes (`--prove` injects six) |
 | `sweep:yanks-device` | `node tests/tools/yank-sweep-device.mjs <serial> --package dev.engender.app.test.<name> [apk]` | The yank sweep on a phone over USB. Accepts `--port` and `--reduced-motion`. |
 | `sweep:hydration` | `VITE_DEMO=1 npm run build && node tests/tools/hydration-sweep.mjs --prove` | Every screen cold-mounted in both database profiles, for the pops the gesture sweep misses |
 
