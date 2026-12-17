@@ -97,15 +97,15 @@ export function portablePreferencePatch(portable: Partial<PortablePreferences> |
     const value = portableValueForKey(key, portable?.[key]);
     if (value !== undefined) patch[key] = value as never;
   }
-  /* Archives written before cycle choices keep the automatic rule even when
-     replacing a journal whose choice was explicit, except that the legacy
-     opt-in they may carry (`cycleTrackingEnabled`, no longer a preference)
-     read as a yes in that rule, so it is kept as one. */
   /* Archives written before the sets carry the two switches they replaced. */
   const legacy = portable as { roadmapSocialStepsShown?: unknown; roadmapPolishStepsChoice?: unknown };
   if (patch.roadmapSets === undefined && ('roadmapSocialStepsShown' in legacy || 'roadmapPolishStepsChoice' in legacy)) {
     patch.roadmapSets = setsFromSwitches(legacy.roadmapSocialStepsShown, legacy.roadmapPolishStepsChoice);
   }
+  /* Archives written before cycle choices keep the automatic rule even when
+     replacing a journal whose choice was explicit, except that the legacy
+     opt-in they may carry (`cycleTrackingEnabled`, no longer a preference)
+     read as a yes in that rule, so it is kept as one. */
   if (!Object.prototype.hasOwnProperty.call(portable, 'cycleTrackingChoice')) {
     const legacyOptIn = (portable as { cycleTrackingEnabled?: unknown }).cycleTrackingEnabled;
     patch.cycleTrackingChoice = legacyOptIn === true ? true : null;

@@ -18,6 +18,7 @@ import {
   keptTick,
   ownStepsLeft,
   polishSetAdded,
+  socialSetAdded,
   ROADMAP_SETS,
   setsToAdd,
   withSet,
@@ -108,6 +109,8 @@ test('the Polish legal steps show only once the Polish set is added', () => {
   expect(polishSetAdded([])).toBe(false);
   expect(polishSetAdded(['social'])).toBe(false);
   expect(polishSetAdded(['social', 'pl'])).toBe(true);
+  expect(socialSetAdded(['social'])).toBe(true);
+  expect(socialSetAdded(['pl'])).toBe(false);
 });
 
 test('adding and removing a set keeps the screen\'s order and any set this build does not know', () => {

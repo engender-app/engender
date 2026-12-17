@@ -121,10 +121,13 @@ export const setsToAdd = (added: readonly string[]): string[] => ROADMAP_SETS.fi
     once opened with. */
 export const polishSetAdded = (added: readonly string[]): boolean => added.includes(POLISH_SET);
 
+/** Whether the Social and presentation set is added: by default it is. */
+export const socialSetAdded = (added: readonly string[]): boolean => added.includes(SOCIAL_SET);
+
 /** The social steps in view: none while the Social set is not added, and never one the
     person hid. Ticks stay stored either way. */
 export function socialGoalsInView(added: readonly string[], hiddenGoals: readonly string[]): readonly RoadmapGoal[] {
-  if (!added.includes(SOCIAL_SET)) return [];
+  if (!socialSetAdded(added)) return [];
   const hidden = new Set(hiddenGoals);
   return SOCIAL_GOALS.filter((goal) => !hidden.has(goal.key));
 }

@@ -39,6 +39,7 @@
     packKeyOf,
     polishSetAdded,
     setsToAdd,
+    socialSetAdded,
     withSet,
     roadmapList,
     roadmapStepsLeft,
@@ -65,7 +66,8 @@
   import Icon from '#lib/components/Icon.svelte';
   import ScreenHeader from '#lib/components/ScreenHeader.svelte';
   import ChoiceChips from '#lib/components/kit/ChoiceChips.svelte';
-  import { SOCIAL_SET } from '#lib/data/roadmapSets.ts';
+  import { POLISH_SET, SOCIAL_SET } from '#lib/data/roadmapSets.ts';
+  import { scrollBehavior } from '#lib/motion/tokens.ts';
   import Sheet from '#lib/components/Sheet.svelte';
   import ConfirmDeleteSheet from '#lib/components/kit/ConfirmDeleteSheet.svelte';
   import Field from '#lib/components/kit/Field.svelte';
@@ -122,7 +124,7 @@
   /* Only what the screen is showing a group for: the "Hidden steps" list
      is a way back to rows of a group that is on. */
   let hiddenBuiltIns = $derived(
-    [...(polishShown ? pack.goals : []), ...(prefs.roadmapSets.includes(SOCIAL_SET) ? SOCIAL_PACK.goals : [])].filter((goal) =>
+    [...(polishShown ? pack.goals : []), ...(socialSetAdded(prefs.roadmapSets) ? SOCIAL_PACK.goals : [])].filter((goal) =>
       hiddenGoals.includes(goal.key)
     )
   );
@@ -227,6 +229,21 @@
     if (!change) return;
     if (change.key === pack.key) setPolishSet(change.on);
     else prefs.roadmapSets = withSet(prefs.roadmapSets, change.key, change.on);
+    if (change.on) showAddedSet(change.key);
+  }
+
+  /* A set added lands where the screen puts its group, often under the fold (the Polish
+     group goes below the Social one), where adding it looked like nothing happened. Once
+     its opening has had its time, the screen brings the group's heading up into view. */
+  function showAddedSet(key: string) {
+    setTimeout(() => {
+      const heading = screenEl?.querySelector<HTMLElement>(`[data-set-heading="${key}"]`);
+      const region = screenEl?.closest<HTMLElement>('[data-app-scroll-region]');
+      if (!heading || !region) return;
+      const top = heading.getBoundingClientRect().top;
+      if (top > 96 && top < innerHeight - 160) return;
+      region.scrollTo({ top: region.scrollTop + top - 96, behavior: scrollBehavior() });
+    }, motionDuration('--dur-med') + 120);
   }
 
   /* The header's add sheet: a step, a category, or a set of steps not added yet. A step
@@ -237,9 +254,13 @@
     ...(polishShown ? [{ value: LEGAL_GROUP, label: m.roadmap_polish_steps_title() }] : []),
     ...categories.map((category) => ({ value: category.id, label: roadmapCategoryName(category) }))
   ]);
-  let setsNotAdded = $derived(setsToAdd(prefs.roadmapSets));
-  const setName = (key: string) => (key === SOCIAL_SET ? m.roadmap_social_steps_title() : m.roadmap_polish_steps_title());
-  const setAbout = (key: string) => (key === SOCIAL_SET ? m.roadmap_social_steps_sub() : m.roadmap_polish_steps_sub());
+  let setsNotAdded = $derived(setsToAdd(prefs.roadmapSets).filter((key) => key in SET_FACES));
+  /* What each set is called and drawn with, one table for the sheets and the headings. */
+  const SET_FACES: Record<string, { name: () => string; about: () => string; icon: string }> = {
+    [SOCIAL_SET]: { name: m.roadmap_social_steps_title, about: m.roadmap_social_steps_sub, icon: 'person' },
+    [POLISH_SET]: { name: m.roadmap_polish_steps_title, about: m.roadmap_polish_steps_sub, icon: 'globe' }
+  };
+  const setName = (key: string) => SET_FACES[key]?.name() ?? key;
   function chooseFromAddSheet(next: () => void) {
     afterAddSheet = next;
     addSheetOpen = false;
@@ -730,19 +751,25 @@
 
     <!-- The social and presentation steps, above the legal group: nothing in them is tied
          to a country. With the set not added, or every step hidden, there is nothing to draw. -->
-    {#if socialGoals.length > 0}
+    <!-- While the set is added its heading stays, even with every step hidden, so its menu
+         can still remove it. -->
+    {#if socialSetAdded(prefs.roadmapSets)}
       <section class="roadmap-group" data-roadmap-social transition:disclose>
-        {@render setHeading(SOCIAL_SET, socialLeft, true)}
-        <ListCard role={roleAt(activeFlag.roles, 2)}>
-          <div class="rows-divide" data-roadmap-social-goals>
-            {#each socialGoals as goal (goal.key)}
-              {@const status = statuses[goal.key] ?? 'unchecked'}
-              <div class="kit-row is-split" data-goal={goal.key} data-status={status} transition:disclose>
-                {@render builtInRow(goal.key, status)}
+        {@render setHeading(SOCIAL_SET, socialLeft, socialGoals.length > 0)}
+        {#if socialGoals.length > 0}
+          <div transition:disclose>
+            <ListCard role={roleAt(activeFlag.roles, 2)}>
+              <div class="rows-divide" data-roadmap-social-goals>
+                {#each socialGoals as goal (goal.key)}
+                  {@const status = statuses[goal.key] ?? 'unchecked'}
+                  <div class="kit-row is-split" data-goal={goal.key} data-status={status} transition:disclose>
+                    {@render builtInRow(goal.key, status)}
+                  </div>
+                {/each}
               </div>
-            {/each}
+            </ListCard>
           </div>
-        </ListCard>
+        {/if}
       </section>
     {/if}
 
@@ -994,11 +1021,11 @@
     <ListCard role={roleAt(activeFlag.roles, 0)}>
       {#each setsNotAdded as key (key)}
         <ListRow
-          key="add-set"
+          key={`add-set-${key}`}
           data-add-set={key}
-          icon={key === SOCIAL_SET ? 'person' : 'globe'}
-          title={setName(key)}
-          subtitle={setAbout(key)}
+          icon={SET_FACES[key].icon}
+          title={SET_FACES[key].name()}
+          subtitle={SET_FACES[key].about()}
           onclick={() => chooseFromAddSheet(() => { pendingSet = { key, on: true }; applyPendingSet(); })}
         />
       {/each}

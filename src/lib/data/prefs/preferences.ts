@@ -99,10 +99,6 @@ async function readPreferences(driver: SqliteDriver) {
     }
   }
 
-  /* The text size was a switch before it was four steps. A device that has never chosen a
-     step and still holds the switch's `true` keeps the size it had: the old row is read,
-     never rewritten, so a downgrade finds it as it left it. A step the person chose, normal
-     included, is a row of its own and outranks the old one. */
   /* Transition steps' two switches became a list of sets. Until the list is written, it is
      read off whatever the switches said, and the old rows stay as the older app left them. */
   if (!rows.some((row) => row.key === 'roadmapSets')) {
@@ -113,6 +109,10 @@ async function readPreferences(driver: SqliteDriver) {
     values.roadmapSets = setsFromSwitches(old('roadmapSocialStepsShown'), old('roadmapPolishStepsChoice'));
   }
 
+  /* The text size was a switch before it was four steps. A device that has never chosen a
+     step and still holds the switch's `true` keeps the size it had: the old row is read,
+     never rewritten, so a downgrade finds it as it left it. A step the person chose, normal
+     included, is a row of its own and outranks the old one. */
   const chosenStep = rows.some((row) => row.key === 'a11yTextSize');
   if (!chosenStep && values.a11yTextSizeBoost === true) values.a11yTextSize = 'larger';
   if (!(TEXT_SIZES as readonly unknown[]).includes(values.a11yTextSize)) values.a11yTextSize = 'normal';
