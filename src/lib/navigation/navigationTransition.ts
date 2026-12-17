@@ -117,6 +117,10 @@ export function navigateWithTransition(navigation: OnNavigate, replacesApp: bool
     restoring: savedScroll(navigation.to.url.pathname, navigation.type) > 1
   });
 
+  /* The sheets open as the navigation starts. Their outro would keep them in the DOM, over
+     the new screen, for the new side's photograph; the old side already holds them. */
+  const leavingSheets = pattern === 'from-sheet' ? [...document.querySelectorAll('[data-sheet-scrim]')] : [];
+
   return new Promise((resolve) => {
     document.documentElement.dataset.nav = pattern;
     if (shortBlindHold) document.documentElement.dataset.blindHold = 'short';
@@ -143,6 +147,7 @@ export function navigateWithTransition(navigation: OnNavigate, replacesApp: bool
            snapped at the end of its transition. See
            #lib/motion/outgoingScreen for why waiting is not an option. */
         dropOutgoingScreens();
+        for (const sheet of leavingSheets) sheet.remove();
         /* Before the "new" side is captured, not after: a view transition photographs the
            incoming screen the instant this callback's own promise resolves, and the
            layout's `afterNavigate` - the only other caller of restoreScroll - fires as its

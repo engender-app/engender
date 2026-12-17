@@ -228,6 +228,18 @@ const ROWS = [
   },
   // --- Transition --------------------------------------------------------
   {
+    /* `summit`, a flag on a mountain: a day reached.
+       It drew `sparkle` before that, and `flag` before that, which it shared
+       with the surgery journey. */
+    key: 'milestones',
+    icon: 'summit',
+    href: '/transition/milestones',
+    home: 'transition',
+    areas: ['milestones'],
+    finishes: null,
+    line: 'read'
+  },
+  {
     /* `route`, a way from one point to another. It
        drew `globe`, which said "the world" rather than "a plan". */
     key: 'roadmap',
@@ -239,18 +251,6 @@ const ROWS = [
     areas: ['roadmapGoals', 'roadmapCategories', 'roadmapChecks'],
     finishes: null,
     line: 'written'
-  },
-  {
-    /* `summit`, a flag on a mountain: a day reached.
-       It drew `sparkle` before that, and `flag` before that, which it shared
-       with the surgery journey. */
-    key: 'milestones',
-    icon: 'summit',
-    href: '/transition/milestones',
-    home: 'transition',
-    areas: ['milestones'],
-    finishes: null,
-    line: 'read'
   },
   {
     /* `hanger`, for trying something on; it drew

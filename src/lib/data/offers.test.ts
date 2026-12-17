@@ -9,7 +9,6 @@ import {
   OFFERS,
   OFFER_KEYS,
   answerOffer,
-  milestoneMintedByGoal,
   type OfferJournal,
   type OfferKey
 } from './offers.ts';
@@ -24,6 +23,11 @@ function recordingJournal() {
       upsertMilestone: async () => {
         calls.push('milestones.upsertMilestone');
         return 'ms-1';
+      }
+    },
+    roadmap: {
+      setGoalStatus: async () => {
+        calls.push('roadmap.setGoalStatus');
       }
     },
     procedures: {
@@ -55,12 +59,7 @@ function recordingJournal() {
     one thing that genuinely differs per entry - and because a generic
     placeholder would let an entry that ignores its subject pass. */
 const SUBJECTS: { [K in OfferKey]: Parameters<(typeof OFFERS)[K]['write']>[1] } = {
-  'roadmap-goal-milestone': {
-    title: 'Legal name change',
-    epochDay: 20000,
-    photo: null,
-    goalKey: 'pl-legal-name-usc'
-  },
+  'template-step-tick': { packKey: 'pl', goalKey: 'pl-legal-name-usc', formerKeys: [] },
   'surgery-day-milestone': { procedureId: 'proc-1' },
   'tryout-adoption-milestone': {
     tryoutId: 'try-1',
@@ -136,18 +135,5 @@ describe('the confirmation rule (ADR-0045)', () => {
 
     expect(written).toBe(false);
     expect(calls).toEqual([]);
-  });
-
-  it('finds the milestone a roadmap goal already minted, so it is not offered twice', () => {
-    /* ADR-0045's own consequence: "each confirmed link is recorded ... so
-       the same source doesn't offer to mint twice". Checking and unchecking
-       a roadmap goal is the trigger the ADR names, and before this it
-       re-offered and minted a duplicate every time. */
-    const minted = { id: 'ms-1', roadmapGoalKey: 'pl-legal-name-usc' };
-    const unrelated = { id: 'ms-2', roadmapGoalKey: null };
-
-    expect(milestoneMintedByGoal([unrelated, minted], 'pl-legal-name-usc')).toBe(minted);
-    expect(milestoneMintedByGoal([unrelated], 'pl-legal-name-usc')).toBe(null);
-    expect(milestoneMintedByGoal([], 'pl-legal-name-usc')).toBe(null);
   });
 });

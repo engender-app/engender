@@ -16,7 +16,7 @@
   import { untrack } from 'svelte';
   import { fade } from 'svelte/transition';
   import { currentDay } from '#lib/stores/today.svelte.ts';
-  import { milestoneStatus } from '#lib/data/milestoneStatus.ts';
+  import { milestoneStatusLine } from '#lib/data/vocabulary/milestoneLabels.ts';
   import { resolveMilestoneOrigin } from '#lib/data/provenance.ts';
   import { railAnchors, railRiver, railScale, riverBars, type RailAnchor } from '#lib/data/milestoneRail.ts';
   import { fmtDay } from '#lib/data/dates.ts';
@@ -62,12 +62,7 @@
   let bandRoles = $derived(eraBandRoles(activeFlag.roles));
   const eraColour = (index: number) => roleAt(bandRoles, index)?.stripe ?? 'var(--text-2)';
 
-  const statusOf = (milestone: Milestone) => {
-    const s = milestoneStatus(milestone, today);
-    if (s.type === 'countdown') return m.ms_status_in_days({ days: m.n_days({ count: s.days ?? 0 }) });
-    if (s.type === 'today') return m.today_status();
-    return m.ms_status_years_ago({ years: m.n_years({ count: s.years ?? 0 }) });
-  };
+  const statusOf = (milestone: Milestone) => milestoneStatusLine(milestone, today);
   const monthYear = (day: number) => fmtDay(day, { month: 'short', year: 'numeric' });
   const entriesIn = (start: number, end: number) =>
     entryCounts.reduce((sum, c) => (c.epochDay >= start && c.epochDay <= end ? sum + c.count : sum), 0);

@@ -11,7 +11,7 @@
 
 import { activeTabKey } from './active-tab';
 
-type ScreenTransition = 'none' | 'fade-through' | 'shared-axis' | 'shared-axis-back' | 'container';
+type ScreenTransition = 'none' | 'fade-through' | 'shared-axis' | 'shared-axis-back' | 'container' | 'from-sheet';
 
 /* NavigationFacts stays exported only for its own test. */
 export interface NavigationFacts {
@@ -48,6 +48,13 @@ export function screenTransition(facts: NavigationFacts): ScreenTransition {
      the app's navigation - they render instead of it. */
   if (from === null || isChromeless) return 'none';
   if (from === to) return 'none';
+  /* A link followed out of an open sheet. The sheet and its blur are outside the screen's
+     group, so any pattern that moves the screen alone drew three pictures at once: the
+     window with the sheet over an empty, unblurred page, the old screen sharp above it, and
+     the new one, with the leaving sheet still in the DOM for the new side. This one is the
+     whole window on each side, the new over the old (app.css), and the leaving sheet is
+     taken out before the new side is photographed (navigationTransition.ts). */
+  if (fromSheet) return 'from-sheet';
 
   if (isBack(from, to, type, delta, chromeOrigin)) {
     /* Out of the editor the transform runs backwards, which is the pattern
@@ -82,17 +89,9 @@ export function screenTransition(facts: NavigationFacts): ScreenTransition {
      transform, and leaving the editor back to Home already fades through the tab rule at
      the bottom, since /entry lights the calendar tab and / is no tab's step. */
   if (isEntryEditor(to)) {
-    /* Out of a sheet it is a fade-through whatever screen the sheet was over. The tag
-       insights on /stats open a sheet of the entries carrying a tag, and those cards are a
-       correct source by the rule above - so the card's box grew out of an open modal into
-       the whole screen while the sheet sat behind it. The navigation instead reflects
-       that a modal was dismissed and a screen replaced the one underneath it, and the
-       transform says the card became the screen instead.
-
-       A fact and not a route, unlike the two carve-outs below. /stats draws entry cards
-       only inside that sheet today, so naming the route would be right by accident and
-       wrong the day a screen draws them both ways. */
-    if (fromSheet) return 'fade-through';
+    /* An entry opened out of a sheet (the tag insights on /stats) never reaches here: a
+       card's box growing out of an open modal into the whole screen said the card became
+       the screen while the sheet sat behind it, and `from-sheet` above replaces both. */
     if (from === NO_CONTAINER) return 'shared-axis';
     if (from === '/') return 'fade-through';
     return 'container';

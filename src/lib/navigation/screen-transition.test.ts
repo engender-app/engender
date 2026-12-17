@@ -121,13 +121,13 @@ describe('choosing a tier-2 pattern', () => {
     );
   });
 
-  it('fades an entry open out of a sheet, because a modal is not a container', () => {
+  it('opens anything out of a sheet as the whole window, because a modal is not a container', () => {
     /* Why, in screen-transition.ts beside the branch. What is pinned here
        is the pair the reasoning turns on: a sheet is carved out, and the
        same screen with nothing open over it is not. */
-    expect(screenTransition(nav({ from: '/stats', to: '/entry/41', fromSheet: true }))).toBe(
-      'fade-through'
-    );
+    expect(screenTransition(nav({ from: '/stats', to: '/entry/41', fromSheet: true }))).toBe('from-sheet');
+    /* Any other link in a sheet too: a step's milestone row, Add as a milestone. */
+    expect(screenTransition(nav({ from: '/transition/roadmap', to: '/transition/milestones', fromSheet: true }))).toBe('from-sheet');
     /* And the same screen with nothing open over it is still a container:
        the carve-out is the sheet, not /stats. */
     expect(screenTransition(nav({ from: '/stats', to: '/entry/41' }))).toBe('container');

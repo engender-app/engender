@@ -1329,7 +1329,11 @@ describe('the field is a blind over the content', () => {
       )
     ];
     expect(patterns.length).toBeGreaterThan(4);
-    for (const pattern of patterns) {
+    /* A pattern that takes every name away has no screen group, so no blind and nothing to
+       follow it: the window is one picture on each side (`from-sheet`). */
+    const flattens = (pattern: string) => app.includes(`html[data-nav='${pattern}'] * { view-transition-name: none !important; }`);
+    expect(patterns.filter(flattens)).toEqual(['from-sheet']);
+    for (const pattern of patterns.filter((one) => !flattens(one))) {
       const rule = ruleOf(app, `html[data-nav='${pattern}']::view-transition-new(screen)`);
       expect(declarations(rule?.body ?? '')['animation-name'], pattern).toMatch(
         /, blind-follow$/

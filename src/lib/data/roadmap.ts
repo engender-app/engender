@@ -118,6 +118,35 @@ export function polishLegalStepsShown(choice: boolean | null): boolean {
   return choice ?? false;
 }
 
+/** The Polish step a milestone template names the same event as. Only `name_change` has
+    one: `coming_out` and `marker_change` each match several steps, and one pick would tick
+    the wrong one for somebody. */
+export const TEMPLATE_STEPS: Readonly<Record<string, string>> = { name_change: 'pl-legal-name-usc' };
+
+/** The step a milestone saved from `templateKey` offers to tick: its linked step, while
+    that step is in view and unchecked. A step marked not part of the person's path is an
+    answer already, so it is not asked about again. */
+export function templateStepToTick(
+  templateKey: string | null,
+  view: { polishShown: boolean; hiddenGoals: readonly string[]; statuses: Readonly<Record<string, RoadmapGoalStatus>> }
+): string | null {
+  const step = templateKey === null ? undefined : TEMPLATE_STEPS[templateKey];
+  if (!step || !view.polishShown || view.hiddenGoals.includes(step)) return null;
+  return (view.statuses[step] ?? 'unchecked') === 'unchecked' ? step : null;
+}
+
+/** The milestone made from a step: its `roadmapGoalKey` names the step, or a key the step's
+    pack renamed to it. Nothing else links the two, so this is also what keeps a step from
+    getting a second milestone through its sheet. */
+export function stepMilestone<M extends { roadmapGoalKey?: string | null }>(
+  milestones: readonly M[],
+  goalKey: string,
+  renamed: Readonly<Record<string, string>>
+): M | null {
+  const keys = [goalKey, ...formerKeysOf(renamed, goalKey)];
+  return milestones.find((milestone) => milestone.roadmapGoalKey != null && keys.includes(milestone.roadmapGoalKey)) ?? null;
+}
+
 /** The tracks cut that a custom goal could still name. Migration 111 gave each one holding
     a goal a category whose uuid is the track key and whose name is empty, and a restore of
     an older archive does the same, so the person's own goals keep their grouping.

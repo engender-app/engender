@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { goto } from '$app/navigation';
   import { sheetEntranceDelay, sheetRise, scrimFade } from '#lib/motion/navigation.ts';
   import { isReducedMotion } from '#lib/motion/tokens.ts';
   import { firstFocusable, hostAppOverlay, lockBackground, registerOverlay } from './overlayLock';
@@ -66,6 +67,32 @@
   function leave() {
     open = false;
     onClose?.();
+  }
+
+  /* A link inside the sheet (a step's milestone, Add as a milestone) dismisses the sheet
+     first and is followed once the sheet has left, so the screen changes with its own
+     pattern under nothing. Followed at once, the sheet and its scrim, which sit beside the
+     screen's group, were drawn over both screens. A sheet that would not close here (a
+     write running, typed text to ask about, a screen that asks in its own words) keeps the
+     plain navigation. */
+  let followAfterLeaving: string | null = null;
+  function followLink(event: MouseEvent) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href]');
+    if (!link || link.target || link.hasAttribute('download')) return;
+    const url = new URL(link.href, location.href);
+    if (url.origin !== location.origin || busy || onRequestClose || (!unguarded && typedChange())) return;
+    event.preventDefault();
+    followAfterLeaving = url.pathname + url.search + url.hash;
+    /* The exit alone, not `leave()`: the screen's own close can rewrite the address (the
+       photo viewer drops `?photo=`), and Back from the link's screen has to find the sheet
+       open where it was. The screen goes when the link is followed. */
+    open = false;
+  }
+  /* Delegated from the panel: Enter on a link fires the same click. */
+  function followLinks(node: HTMLElement) {
+    node.addEventListener('click', followLink);
+    return () => node.removeEventListener('click', followLink);
   }
 
   /* Text typed into the sheet and not saved. A field is compared with what it
@@ -256,7 +283,12 @@
       recedeBackground = null;
       release();
       unhost();
-      queueMicrotask(() => onClosed?.());
+      queueMicrotask(() => {
+        onClosed?.();
+        const href = followAfterLeaving;
+        followAfterLeaving = null;
+        if (href) void goto(href);
+      });
     };
   }
 
@@ -338,6 +370,7 @@
       onoutrostart={() => recedeBackground?.()}
       {@attach focusInitial}
       {@attach ownSheet}
+      {@attach followLinks}
       {@attach trackTyping}
       {@attach freezeWhileBusy}
     >

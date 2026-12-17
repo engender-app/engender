@@ -7,13 +7,29 @@
   /* Open with the rail to show which milestones fall before and after today.
      Tapping a milestone on it opens its editor, where it is edited or deleted, and
      tapping an era opens the era's editor in place. The header's add control
-     opens a sheet with all eight neutral templates in fixed order. */
+     opens a sheet with all eight neutral templates in fixed order.
+
+     Transition steps is the other half of the pair: a step's "Add as a milestone"
+     opens the editor here in the step's name (`?step=`), and the one template that
+     names a step asks, once saved, whether to tick it (ADR-0045). */
   import { m } from '#lib/paraglide/messages.js';
   import { page } from '$app/state';
   import { afterNavigate, goto } from '$app/navigation';
   import DatePicker from '#lib/components/DatePicker.svelte';
   import EraSheet from '#lib/components/EraSheet.svelte';
   import { journal, liveList } from '#lib/data/live/journal.svelte.ts';
+  import { OFFERS, answerOffer, type OfferAnswer, type TemplateStepTick } from '#lib/data/offers.ts';
+  import {
+    POLISH_PACK,
+    formerKeysOf,
+    isBuiltInGoal,
+    polishLegalStepsShown,
+    stepMilestone,
+    templateStepToTick
+  } from '#lib/data/roadmap.ts';
+  import { roadmapGoalTitle } from '#lib/data/vocabulary/roadmapLabels.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { writer } from '#lib/stores/attempt.svelte.ts';
   import { prefs } from '#lib/data/prefs/store.svelte.ts';
   import { resolveMilestoneOrigin } from '#lib/data/provenance.ts';
   import {
@@ -37,10 +53,16 @@
   import PhotoDayPromptSheet from '#lib/components/kit/PhotoDayPromptSheet.svelte';
   import ListCard from '#lib/components/kit/ListCard.svelte';
   import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Check from '#lib/components/kit/Check.svelte';
   import Notice from '#lib/components/kit/Notice.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
-  import { crossfade, resize } from '#lib/motion/reveal.ts';
+  import { crossfade, disclose, resize, unpinLeaving } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, fadeOnly, motionDuration } from '#lib/motion/tokens.ts';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { milestoneStatusLine } from '#lib/data/vocabulary/milestoneLabels.ts';
   import { photoSection } from '#lib/components/kit/photoSection.svelte.ts';
   import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
   import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
@@ -48,6 +70,23 @@
   import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
 
   let templates = $derived(vocabulary.milestoneTemplates);
+
+  /* The rail at true time, or the same milestones as a plain list in date order (the
+     order the journal already keeps). Anything stored that is not 'list' is the rail. */
+  let view = $derived(prefs.milestonesView === 'list' ? 'list' : 'timeline');
+  const viewOptions = $derived([
+    { value: 'timeline', label: m.ms_view_timeline(), icon: 'timeline' },
+    { value: 'list', label: m.ms_view_list(), icon: 'list' }
+  ]);
+  let today = $derived(currentDay());
+  /* A fade-through: the view leaving fades out of flow first (crossfade, --dur-fast, at 0.02
+     by 113ms), then the one arriving fades in where it lands from --dur-crossfade, so the rail's words and the list's are never
+     drawn through each other; `resize` carries the height between them. One resumed
+     mid-fade is unpinned. */
+  const viewArrival = (node: Element) => {
+    unpinLeaving(node);
+    return { ...fadeOnly(Math.max(motionDuration('--dur-fast'), crossfadeDuration())), delay: crossfadeDuration() };
+  };
   let picking = $state(false);
   let eraSheet = $state<EraSheet>();
 
@@ -72,6 +111,8 @@
     storedPhotoId: string | null;
     originalPhoto: Photo | null;
     templateKey: string | null;
+    /* The step this milestone was made from (`?step=`), kept through an edit. */
+    roadmapGoalKey: string | null;
     /* Part of the record and of Save, unlike
        the journey anchor below: whether Home celebrates a milestone is a
        fact about this milestone, not a global choice pointing at one. */
@@ -94,16 +135,20 @@
      template is not one - it is a name and a key for a milestone that does
      not exist yet. */
   let template: MilestoneTemplate | null = null;
+  /* The same for a draft opened from a step: its name and its key. */
+  type StepSeed = { key: string; title: string };
+  let fromStep: StepSeed | null = null;
 
   const record = recordEditor<Milestone, Draft>({
     blank: () => ({
-      name: template?.name ?? '',
+      name: template?.name ?? fromStep?.title ?? '',
       date: dateInputValueFromEpochDay(todayEpochDay()),
       description: '',
       photo: null,
       storedPhotoId: null,
       originalPhoto: null,
       templateKey: template?.key ?? null,
+      roadmapGoalKey: fromStep?.key ?? null,
       celebrate: true
     }),
     fromRecord: (existing) => ({
@@ -115,6 +160,7 @@
       storedPhotoId: existing.photo?.id ?? null,
       originalPhoto: existing.photo ?? null,
       templateKey: existing.templateKey,
+      roadmapGoalKey: existing.roadmapGoalKey ?? null,
       celebrate: existing.celebrate !== false
     }),
     async upsert(draft) {
@@ -131,19 +177,92 @@
         epochDay: epochDayFromDateInputValueOrToday(draft.date),
         description: draft.description,
         templateKey: draft.templateKey,
+        roadmapGoalKey: draft.roadmapGoalKey,
         celebrate: draft.celebrate,
         photo
       });
     },
-    saved: () => m.saved(),
+    /* A save that may be followed by the tick question says "Saved." after it instead:
+       the toast sat over the question's buttons. */
+    saved: (draft) => {
+      if (draft.id || templateStepToTick(draft.templateKey, { polishShown: polishLegalStepsShown(prefs.roadmapPolishStepsChoice), hiddenGoals: [], statuses: {} }) === null) return m.saved();
+      void askToTickTemplateStep(draft.templateKey!);
+      return null;
+    },
     remove: (id) => undoable((j) => j.milestones.deleteMilestone(id)),
     findById: (id) => sorted.find((mi) => mi.id === id)
   });
 
-  function openEditor(existing: Milestone | null, seed: MilestoneTemplate | null) {
+  function openEditor(existing: Milestone | null, seed: MilestoneTemplate | null, step: StepSeed | null = null) {
     picking = false;
     template = seed;
+    fromStep = step;
     record.openEditor(existing);
+  }
+
+  /* Opened from a step's "Add as a milestone": a new milestone in the step's name, linked
+     to it. A step that already has its milestone opens that one instead, so a reload of
+     this address never makes a second. Custom steps are read only then, for the name. */
+  let stepKey = $derived(page.url.searchParams.get('step'));
+  let customSteps = liveList((j) =>
+    stepKey !== null && !isBuiltInGoal(stepKey) ? j.roadmap.getCustomGoals() : Promise.resolve(undefined)
+  );
+  let stepTitle = $derived(
+    stepKey === null
+      ? null
+      : isBuiltInGoal(stepKey)
+        ? roadmapGoalTitle(stepKey)
+        : (customSteps.rows.find((goal) => goal.id === stepKey)?.text ?? null)
+  );
+  function openFromStep() {
+    if (stepKey === null || stepTitle === null) return;
+    const made = stepMilestone(sorted, stepKey, POLISH_PACK.renamed);
+    if (made) openEditor(made, null);
+    else openEditor(null, null, { key: stepKey, title: stepTitle });
+  }
+
+
+
+  /* A new milestone from a template that names a step asks whether to tick it, while the
+     step is in view and unchecked. Read after the save has landed, so a failed read only
+     means no question. Either way the save's own "Saved." comes after. The step stays in `stepTick` after the sheet closes, so its words do
+     not go blank while it slides away. */
+  const STEP_TICK = OFFERS['template-step-tick'];
+  let stepTick = $state<TemplateStepTick | null>(null);
+  let stepTickOpen = $state(false);
+  /* Set by Tick once the write lands, so the step's box draws its mark as the sheet leaves. */
+  let stepTicked = $state(false);
+  async function askToTickTemplateStep(templateKey: string) {
+    try {
+      const [statuses, hiddenGoals] = await Promise.all([
+        journal.roadmap.getGoalStatuses(POLISH_PACK.key, POLISH_PACK.renamed),
+        journal.roadmap.getHiddenGoals(POLISH_PACK.key, POLISH_PACK.renamed)
+      ]);
+      const goalKey = templateStepToTick(templateKey, {
+        polishShown: polishLegalStepsShown(prefs.roadmapPolishStepsChoice),
+        hiddenGoals,
+        statuses
+      });
+      if (goalKey !== null) {
+        stepTick = { packKey: POLISH_PACK.key, goalKey, formerKeys: formerKeysOf(POLISH_PACK.renamed, goalKey) };
+        stepTicked = false;
+        stepTickOpen = true;
+        return;
+      }
+    } catch (error) {
+      console.error(error);
+    }
+    toast(m.saved(), { kind: 'record-saved' });
+  }
+  const tickWrite = writer();
+  async function answerStepTick(given: OfferAnswer) {
+    const subject = stepTickOpen ? stepTick : null;
+    if (!subject) return;
+    let ticked = false;
+    if (!(await tickWrite.run(async () => (ticked = await answerOffer(STEP_TICK, subject, given, journal)), m.write_failed()))) return;
+    stepTicked = ticked;
+    stepTickOpen = false;
+    toast(m.saved(), { kind: 'record-saved' });
   }
 
   let restoredId = $state<string | null>(null);
@@ -158,7 +277,12 @@
   let reopenTo = $derived(reopeningReturnTo(page.url));
   let sourceId = $derived(restoredId ?? page.url.searchParams.get('edit'));
   let sourceMilestone = $derived(sorted.find((mi) => mi.id === sourceId));
-
+  /* What the address asks to open: a milestone by id (`?edit=`), else a step's new one. */
+  let handoff = $derived(
+    sourceId !== null
+      ? { id: sourceId, found: !!sourceMilestone, open: () => sourceMilestone && openEditor(sourceMilestone, null) }
+      : { id: stepKey, found: stepTitle !== null, open: openFromStep }
+  );
   function milestoneOriginHref(href: string, id: string): string {
     const source = new URL(page.url.href);
     source.searchParams.set('edit', id);
@@ -233,18 +357,35 @@
 </script>
 
 <div class="screen">
-  <ScreenHeader title={m.milestones()} subtitle={m.ms_intro()} back={reopenTo ? () => void goto(reopenTo) : '/more'}>
+  <ScreenHeader title={m.milestones()} back={reopenTo ? () => void goto(reopenTo) : '/more'}>
     {#snippet actions()}
+      <!-- How the screen draws its milestones, so it sits with the screen's own actions on
+           the field, as the welcome's language switch does: two glyphs, small, and no row of
+           the page spent on it. Always there, so it never appears with the first milestone. -->
+      <Segmented
+        name={m.ms_view_label()}
+        options={viewOptions}
+        value={view}
+        onChange={(v) => (prefs.milestonesView = v === 'list' ? 'list' : 'timeline')}
+        field
+        glyphs
+        key="milestones-view"
+      />
       <button class="icon-btn press" data-add aria-label={m.ms_add_heading()} onclick={openPicker}>
         <Icon name="plus" size={22} />
       </button>
     {/snippet}
   </ScreenHeader>
-  <a class="btn btn-ghost press" data-manage-eras href="/settings/eras">
-    <Icon name="era" size={20} />
-    <span>{m.eras_manage()}</span>
-  </a>
-  <SourceRecordHandoff id={sourceId} ready={bootState.status === 'ready'} found={!!sourceMilestone} onOpen={() => openEditor(sourceMilestone!, null)} />
+  <!-- Where this screen leads: its eras, and Transition steps, the undated side of the same
+       transition, which links back. Rows in one flush list, the app's way of going somewhere,
+       so the two sit on one rhythm instead of two loose text actions. -->
+  <ListCard role={roleAt(activeFlag.roles, 0)}>
+    <ListRow key="manage-eras" data-manage-eras icon="era" title={m.eras_manage()} href="/settings/eras" />
+    <div class="rows-divide">
+      <ListRow key="to-steps" data-to-steps icon="route" title={m.roadmap_title()} href="/transition/roadmap" />
+    </div>
+  </ListCard>
+  <SourceRecordHandoff id={handoff.id} ready={bootState.status === 'ready' && !customSteps.loading} found={handoff.found} onOpen={() => handoff.open()} />
 
 
   <div use:resize>
@@ -258,13 +399,36 @@
       <!-- Wrapped so the rail can leave as one when the last milestone is deleted, and the
            empty notice can arrive, instead of one swapping for the other in a frame. -->
       <div out:crossfade>
-      <MilestoneRail
-        milestones={sorted}
-        eras={erasQuery.rows}
-        entryCounts={entryCountsQuery.rows}
-        onOpen={(mi) => openEditor(mi, null)}
-        onOpenEra={(id) => { const era = erasQuery.rows.find((e) => e.id === id); if (era) eraSheet?.open(era); }}
-      />
+        <div use:resize>
+          {#if view === 'list'}
+            <div data-milestone-list in:viewArrival out:crossfade>
+              <ListCard role={roleAt(activeFlag.roles, 0)}>
+                {#each sorted as mi (mi.id)}
+                  <div class="rows-divide" transition:disclose>
+                    <ListRow
+                      key="milestone"
+                      data-milestone-row={mi.id}
+                      icon="summit"
+                      title={mi.name}
+                      subtitle={`${fmtDay(mi.epochDay, { day: 'numeric', month: 'short', year: 'numeric' })} · ${milestoneStatusLine(mi, today)}`}
+                      onclick={() => openEditor(mi, null)}
+                    />
+                  </div>
+                {/each}
+              </ListCard>
+            </div>
+          {:else}
+            <div in:viewArrival out:crossfade>
+              <MilestoneRail
+                milestones={sorted}
+                eras={erasQuery.rows}
+                entryCounts={entryCountsQuery.rows}
+                onOpen={(mi) => openEditor(mi, null)}
+                onOpenEra={(id) => { const era = erasQuery.rows.find((e) => e.id === id); if (era) eraSheet?.open(era); }}
+              />
+            </div>
+          {/if}
+        </div>
       </div>
     {:else}
       <div in:crossfade>
@@ -446,6 +610,27 @@
     onCancel={milestonePhoto.review.cancel}
   />
 
+  <Sheet busy={tickWrite.busy} open={stepTickOpen} title={STEP_TICK.copy.title()} onClose={() => void answerStepTick('decline')}>
+    <!-- The question short, and the step drawn as a step, its box and its words, rather than
+         quoted inside the heading, where a long step name broke it over three lines. Not a
+         tile and a chevron: it is not a way somewhere. Tick draws the box's mark as the sheet
+         leaves. The answers are the confirmation's own pair: the action, then the text action. -->
+    <h3>{m.template_step_tick_q()}</h3>
+    <ListCard role={roleAt(activeFlag.roles, 0)}>
+      <ListRow static key="step-tick" title={stepTick ? roadmapGoalTitle(stepTick.goalKey) : ''}>
+        {#snippet leading()}<Check checked={stepTicked} />{/snippet}
+      </ListRow>
+    </ListCard>
+    <div class="stack-3 step-tick-answers">
+      <button class="btn btn-primary" data-confirm-step-tick disabled={tickWrite.busy} onclick={() => void answerStepTick('confirm')}>
+        <span>{STEP_TICK.copy.confirm()}</span>
+      </button>
+      <button class="btn btn-ghost" data-decline-step-tick disabled={tickWrite.busy} onclick={() => void answerStepTick('decline')}>
+        <span>{STEP_TICK.copy.decline()}</span>
+      </button>
+    </div>
+  </Sheet>
+
   <PhotoDayPromptSheet
     open={pendingMilestonePhoto !== null}
     bind:day={pendingMilestoneDay}
@@ -458,6 +643,10 @@
 </div>
 
 <style>
+  .step-tick-answers {
+    margin-top: var(--space-5);
+  }
+
   .ms-picker-heading {
     margin: 0 0 var(--space-3);
   }

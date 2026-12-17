@@ -133,6 +133,10 @@ try {
       await page.waitForURL((url) => url.pathname === '/media/photos');
     }
     if (photo.source !== 'entry') {
+      /* A record's sheet opens once the screen has stopped arriving (SourceRecordHandoff),
+         so look for it after the transition, not during it. */
+      await page.waitForFunction(() => document.documentElement.dataset.nav === undefined);
+      await page.waitForTimeout(150);
       if (await page.getByRole('dialog').count()) await page.keyboard.press('Escape');
       await page.locator('[data-source-return]').click();
     }

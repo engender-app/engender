@@ -1,14 +1,14 @@
 /* Register offers that write records (ADR-0045). Screens choose when to ask and the owning
    area commits the write. Links that open a prefilled era editor leave saving to that
    editor. Tryout adoption can create a milestone in the same transaction. Each source uses
-   its existing milestone or end day to suppress repeats. */
+   its existing milestone, end day or tick to suppress repeats. */
 
 import { m } from '../paraglide/messages';
 import type { FinishableArea, SuspendableArea } from './areaState';
 import type { AreaStatesArea } from './journal/areaStates';
 import type { MilestonesArea } from './journal/milestones';
-import type { NormalizedPhoto } from './journal/photos';
 import type { ProceduresArea } from './journal/procedures';
+import type { RoadmapArea } from './journal/roadmap';
 import type { TryoutsArea } from './journal/tryouts';
 
 /** Every offer this registry knows about. A key here with no entry in
@@ -16,7 +16,7 @@ import type { TryoutsArea } from './journal/tryouts';
     this union - demonstrated by deleting an entry below. */
 /* OfferKey stays exported only for its own test. */
 export type OfferKey =
-  | 'roadmap-goal-milestone'
+  | 'template-step-tick'
   | 'surgery-day-milestone'
   | 'tryout-adoption-milestone'
   | 'area-finished'
@@ -25,7 +25,7 @@ export type OfferKey =
 /** What the person is being offered. One record, named by the archive
     section that holds it, so an offer cannot claim to write something the
     journal has no home for. */
-type OfferedRecord = 'milestones' | 'areaStates';
+type OfferedRecord = 'milestones' | 'areaStates' | 'roadmapChecks';
 
 /** How the person answered. `'decline'` is a real answer and not the
     absence of one: it closes the offer and writes nothing. */
@@ -50,6 +50,7 @@ export interface OfferJournal {
   areaStates: AreaStatesArea;
   milestones: MilestonesArea;
   procedures: ProceduresArea;
+  roadmap: RoadmapArea;
   tryouts: TryoutsArea;
 }
 
@@ -65,14 +66,14 @@ interface OfferRow<Subject> {
   write(journal: OfferJournal, subject: Subject): Promise<void>;
 }
 
-/** What ticking a roadmap goal offers: a milestone named after the goal, on
-    a day the person can change, with an optional photo. `roadmapGoalKey` is
-    what links it back, and what stops the goal offering twice. */
-export interface RoadmapGoalMilestone {
-  title: string;
-  epochDay: number;
-  photo: NormalizedPhoto | null;
-  goalKey: string | null;
+/** What a milestone saved from a linked template offers: a tick on its step
+    (`TEMPLATE_STEPS`, roadmap.ts). The screen names the step's pack and the keys the
+    pack renamed to it, as every other tick write does, so this file stays free of the
+    pack data. A ticked step is not offered again. */
+export interface TemplateStepTick {
+  packKey: string;
+  goalKey: string;
+  formerKeys: string[];
 }
 
 /** What accepting the finish offer writes: every area the hub row fronts,
@@ -109,22 +110,17 @@ export interface TryoutAdoption {
     missing-property error at this line - and so a screen names the offer it
     is making rather than searching a list for it. */
 export const OFFERS = {
-  'roadmap-goal-milestone': {
-    key: 'roadmap-goal-milestone',
-    trigger: 'a transition roadmap goal goes from unchecked to checked, while roadmapMilestoneSyncEnabled is on',
-    offers: 'milestones',
+  'template-step-tick': {
+    key: 'template-step-tick',
+    trigger: 'a milestone saved from a template linked to a Polish step (TEMPLATE_STEPS), while that step is in view and unchecked',
+    offers: 'roadmapChecks',
     copy: {
-      title: () => m.roadmap_milestone_prompt_sheet_title(),
-      confirm: () => m.add_milestone(),
-      decline: () => m.skip()
+      title: () => m.template_step_tick_sheet(),
+      confirm: () => m.template_step_tick_confirm(),
+      decline: () => m.not_now()
     },
-    write: async ({ milestones }: OfferJournal, subject: RoadmapGoalMilestone) => {
-      await milestones.upsertMilestone({
-        name: subject.title,
-        epochDay: subject.epochDay,
-        roadmapGoalKey: subject.goalKey,
-        photo: subject.photo ? { action: 'replace', photo: subject.photo } : { action: 'preserve' }
-      });
+    write: async ({ roadmap }: OfferJournal, subject: TemplateStepTick) => {
+      await roadmap.setGoalStatus(subject.packKey, subject.goalKey, 'checked', subject.formerKeys);
     }
   },
 
@@ -218,24 +214,6 @@ export const OFFERS = {
     registry's name. */
 /* OFFER_KEYS stays exported only for its own test. */
 export const OFFER_KEYS = Object.keys(OFFERS) as readonly OfferKey[];
-
-/** The milestone a roadmap goal has already minted, if it has one.
-
-    ADR-0045's second half - "each confirmed link is recorded ... so the
-    same source doesn't offer to mint twice" - needs somebody to look that
-    link up, and `roadmapGoalKey` is where it is recorded (types.ts). Here
-    rather than inline on the roadmap screen so it can be tested with no
-    driver.
-
-    Only the roadmap needs it. The surgery hub reads its own link through
-    `procedures.getMilestone`, and a tryout has no minted record to look
-    for - what stops it being adopted twice is its own end day. */
-export function milestoneMintedByGoal<M extends { id: string; roadmapGoalKey?: string | null }>(
-  milestones: readonly M[],
-  goalKey: string
-): M | null {
-  return milestones.find((milestone) => milestone.roadmapGoalKey === goalKey) ?? null;
-}
 
 /** The only path from an open offer to a write (ADR-0045).
 
