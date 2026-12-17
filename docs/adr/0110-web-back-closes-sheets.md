@@ -1,6 +1,9 @@
 # Web Back closes the top surface, and a sheet with typed text asks first
 
-Status: proposed (ticket 06, break-test findings WA3-01, WD2-01, WA3-02, WA3-03, WD-01)
+Status: Accepted
+Decided: 2026-12-08
+Last reviewed: 2026-12-17
+Amends: web Back, which left the page with a sheet open
 
 ## Context
 

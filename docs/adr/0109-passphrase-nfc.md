@@ -1,6 +1,9 @@
 # Typed secrets are normalized to NFC
 
-Status: proposed (ticket 05, break-test finding WA-01)
+Status: Accepted
+Decided: 2026-12-08
+Last reviewed: 2026-12-17
+Amends: the KDF input, which took the typed string as it came
 
 ## Context
 
