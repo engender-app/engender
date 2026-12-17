@@ -116,14 +116,6 @@ try {
 
   await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute('data-status') === 'checked', rowSel);
 
-  // Checking a goal can mint a milestone and prompt a sheet over the row
-  // (unrelated to this ticket) - close it before the next click, harmless
-  // if none appeared.
-  if (await page.locator('[data-sheet]').count()) {
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 0);
-  }
-
   console.log('border-color channel sum, first 10 frames:', borderSeries.slice(0, 10));
   console.log('tick opacity, first 10 frames:', opacitySeries.slice(0, 10));
   console.log('tick scale, first 10 frames:', scaleSeries.slice(0, 10));

@@ -4572,11 +4572,9 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('[data-goal][data-status="checked"]').length === 1);
   if (requested.length) throw new Error('the roadmap made requests: ' + JSON.stringify(requested.slice(0, 4)));
 
-  // That tick offered a milestone; say no, so the sheet is not over the switch.
-  if (await page.locator('[data-sheet]').count()) {
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 0);
-  }
+  // A tick ticks and offers nothing: no sheet comes up over the list.
+  await page.waitForTimeout(500);
+  if (await page.locator('[data-sheet]').count()) throw new Error('ticking a step opened a sheet');
 
   // Off again: the steps leave, and their ticks wait underneath.
   await polishSteps(false);
@@ -4654,6 +4652,56 @@ try {
 
   ok('with the Polish steps off, a category of my own takes goals that append in order and tick, survives a reload, renames, and deletes with its goals');
 } catch (e) { fail('transition roadmap own category', e); }
+});
+
+/* Flow: a step and its milestone, made by hand. The step's sheet opens the milestone form
+   in the step's name and today's date, saving links the two, and back on the step its
+   sheet shows the milestone instead of the button. Then the one template tied to a step
+   asks before ticking it. */
+await flow('transition roadmap step to milestone', async () => {
+try {
+  await fresh('/transition/roadmap');
+  await polishSteps(true);
+  await page.locator('[data-open-goal="pl-legal-written-reasons"]').click();
+  const add = page.locator('[data-add-step-milestone="pl-legal-written-reasons"]');
+  await add.waitFor();
+  const stepTitle = (await page.locator('[data-sheet] h3').innerText()).trim();
+  await add.click();
+  await page.locator('#ms-name').waitFor();
+  if ((await page.locator('#ms-name').inputValue()) !== stepTitle) throw new Error('the milestone form is not named after the step');
+  const today = await page.evaluate(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+  if ((await page.locator('[name="ms-date"]').getAttribute('data-date-value')) !== today) throw new Error('the milestone form is not dated today');
+  await page.locator('[data-save-milestone]').click();
+  await page.waitForFunction(() => !document.querySelector('#ms-name'));
+  await page.locator('[data-source-return]').click();
+  await page.locator('[data-goal-milestone]').waitFor();
+  if (await page.locator('[data-add-step-milestone]').count()) throw new Error('a step with its milestone still offers to add one');
+  if (!(await page.locator('[data-goal-milestone]').innerText()).includes(stepTitle)) throw new Error('the step sheet does not name its milestone');
+
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 0);
+  await page.locator('[data-to-milestones]').click();
+  await page.locator('[data-add]').click();
+  await page.locator('[data-template="name_change"]').click();
+  await page.locator('[data-save-milestone]').click();
+  await page.locator('[data-confirm-step-tick]').click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 0);
+  await page.locator('[data-to-steps]').click();
+  await page.waitForFunction(() => document.querySelector('[data-goal="pl-legal-name-usc"]')?.getAttribute('data-status') === 'checked');
+
+  // Ticked now, so a second name change milestone asks nothing.
+  await page.locator('[data-to-milestones]').click();
+  await page.locator('[data-add]').click();
+  await page.locator('[data-template="name_change"]').click();
+  await page.locator('[data-save-milestone]').click();
+  await page.waitForFunction(() => !document.querySelector('#ms-name'));
+  await page.waitForTimeout(500);
+  if (await page.locator('[data-confirm-step-tick]').count()) throw new Error('a ticked step was offered again');
+  ok('a step makes its milestone through the milestone form and shows it after, and the name change template ticks its step only on Tick');
+} catch (e) { fail('transition roadmap step to milestone', e); }
 });
 
 /* 27. the journal book: what the inclusion picker says
