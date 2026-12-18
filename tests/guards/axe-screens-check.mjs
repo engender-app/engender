@@ -44,13 +44,13 @@ const SCREENS = [
 /** False positives: { rule, selector, why }. A node is skipped only when it
     sits inside `selector` and breaks `rule`. */
 const SCOPED = [
-  /* A sheet takes focus when it opens (see Sheet.svelte), so arrow and page
-     keys scroll it from the keyboard; axe only counts tabindex >= 0. */
   /* The header's field is the role colour painted on a layer under the
      title, which axe cannot see through, so it reads the dark page behind it
      (#101820 on #0d141a, 1.03:1). The real pair, ink on field, is the contrast
      tests' job; checked by pixel on /on-this-day in dark (pink field). */
   { rule: 'color-contrast', selector: '.screen-header', why: 'the field sits on its own layer; palette-contrast.test.ts holds ink on field' },
+  /* A sheet takes focus when it opens (see Sheet.svelte), so arrow and page
+     keys scroll it from the keyboard; axe only counts tabindex >= 0. */
   { rule: 'scrollable-region-focusable', selector: '[data-sheet]', why: 'the open dialog holds focus and scrolls by keyboard' }
 ];
 
@@ -66,6 +66,9 @@ const base = flag('url', null) ?? `http://localhost:${app.httpServer.address().p
 
 const blocking = new Map();
 const advisory = new Map();
+/** A press that rewrites the boot prefs would change what every later screen
+    paints, so it fails the guard rather than skewing the scan. */
+const drifted = [];
 let surfaces = 0;
 let sheets = 0;
 let current = '';
@@ -75,6 +78,7 @@ const scan = async (page, surface, include) => {
   const found = await page.evaluate(async ({ include, scoped }) => {
     // eslint-disable-next-line no-undef
     const result = await axe.run({ include: [[include]], exclude: [['.demo-bar']] }, {
+      // axe 4.9 has no wcag22a tag; its WCAG 2.2 rules are all AA (target-size).
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }
     });
     /* One row per node; a contrast finding carries its colour pair, so each
@@ -117,9 +121,8 @@ const OPENERS = [
   'main button:visible',
   '[data-quick-add]:visible'
 ].join(', ');
-/** A press that is a setting, not an opener: it would change what every later
-    screen paints. */
-const SETTINGS = '[role=radio], [role=switch], [role=checkbox], [role=tab], [aria-pressed], [aria-checked], [aria-expanded], [data-segmented] *';
+/** Controls that change state in place and open no sheet. */
+const STATEFUL = '[role=radio], [role=switch], [role=checkbox], [role=tab], [aria-pressed], [aria-checked], [aria-expanded], [data-segmented] *';
 
 /** Press each button on the screen, one by one. One that opens a sheet gets
     the sheet scanned (once per theme and sheet name, at most 3 a screen), then
@@ -133,12 +136,12 @@ const sheetsOf = async (path, theme) => {
     if (known && !known.includes(i)) continue;
     const trigger = page.locator(OPENERS).nth(i);
     if (!(await trigger.isVisible().catch(() => false))) continue;
-    if (await trigger.evaluate((el, sel) => el.matches(sel), SETTINGS).catch(() => true)) continue;
+    if (await trigger.evaluate((el, sel) => el.matches(sel), STATEFUL).catch(() => true)) continue;
     const label = await trigger.evaluate((el) => (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40)).catch(() => '?');
     const before = await page.evaluate(() => localStorage.getItem('engender-boot-prefs'));
     await trigger.click({ timeout: 3000 }).catch(() => {});
     const after = await page.evaluate(() => localStorage.getItem('engender-boot-prefs'));
-    if (before !== after) console.log(`PREFS CHANGED by "${label}" on ${path}: ${before} -> ${after}`);
+    if (before !== after) drifted.push(`"${label}" on ${path}: ${before} -> ${after}`);
     const sheet = page.locator('[role="dialog"][data-sheet]').first();
     const opened = await sheet.waitFor({ state: 'visible', timeout: known ? 3000 : 700 }).then(() => true, () => false);
     if (opened) {
@@ -181,4 +184,7 @@ for (const [key, row] of blocking) {
 await context.close();
 await browser.close();
 await app?.close();
-process.exit(blocking.size ? 1 : 0);
+const MIN_SHEETS = 100;
+if (!only && sheets < MIN_SHEETS) console.log(`  FAIL only ${sheets} sheets opened, expected at least ${MIN_SHEETS}: an opener stopped working`);
+for (const line of drifted) console.log(`  FAIL a press changed the boot prefs: ${line}`);
+process.exit(blocking.size || drifted.length || (!only && sheets < MIN_SHEETS) ? 1 : 0);
