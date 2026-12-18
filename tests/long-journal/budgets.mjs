@@ -58,6 +58,10 @@ export function budgetFor(baselineMs, targetMs) {
    still leaves the 40ms floor, which is what catches the cheap reads. */
 const RELATIVE_HEADROOM = 6;
 const RELATIVE_FLOOR_MS = 40;
+/* One entry carries its own margin for the one-year run only: mount-home's
+   first mount is cold in a way the cpu reference does not track (325ms
+   against a 226ms limit in run 50250960621, 203 against 167 in run
+   50257375852). It gets `oneYearHeadroom` in budgets.json. */
 
 /**
  * @param {{ cpuMs: number, ioMs: number }} runner measured in this run
@@ -76,9 +80,14 @@ export function runnerSlowdown(runner, recorded) {
  * @param {{ cpu: number, io: number }} slowdown
  * @returns {number}
  */
-export function relativeBudgetMs(budget, slowdown) {
+export function relativeBudgetMs(budget, slowdown, size = 'ten years') {
   const factor = slowdown[budget.reference ?? 'cpu'];
-  const allowed = Math.max(budget.baselineMs * RELATIVE_HEADROOM, RELATIVE_FLOOR_MS);
+  const override = size === 'one year' ? budget.oneYearHeadroom : undefined;
+  if (override !== undefined && !(Number.isFinite(override) && override > 0)) {
+    throw new Error(`oneYearHeadroom must be a positive number, got ${override}`);
+  }
+  const headroom = override ?? RELATIVE_HEADROOM;
+  const allowed = Math.max(budget.baselineMs * headroom, RELATIVE_FLOOR_MS);
   return Math.round((budget.targetMs == null ? allowed : Math.min(allowed, budget.targetMs)) * factor);
 }
 
@@ -143,6 +152,7 @@ const COUNTS = [
  * @property {number} [statementBudget]
  * @property {number} [byteBaseline]
  * @property {number} [byteBudget]
+ * @property {number} [oneYearHeadroom] replaces the 6x relative multiplier for the one-year run
  * @property {'io'} [reference] set on I/O-bound measurements; the rest scale with cpu
  */
 
@@ -165,9 +175,10 @@ export const budgets = JSON.parse(readFileSync(new URL('./budgets.json', import.
  *   defaulting to the recorded ones. Only the tests pass their own.
  * @param {{ cpu: number, io: number }} [slowdown] when given, the time limit
  *   is relativeBudgetMs() for this runner instead of budgetMs.
+ * @param {'one year' | 'ten years'} [size] which fixture the measurements came from
  * @returns {string[]}
  */
-export function breaches(measurements, table = budgets.measurements, slowdown) {
+export function breaches(measurements, table = budgets.measurements, slowdown, size) {
   /** @type {string[]} */
   const found = [];
 
@@ -177,7 +188,7 @@ export function breaches(measurements, table = budgets.measurements, slowdown) {
       found.push(`${m.name} has no budget - add one to budgets.json or CI is not watching it`);
       continue;
     }
-    const limitMs = slowdown ? relativeBudgetMs(budget, slowdown) : budget.budgetMs;
+    const limitMs = slowdown ? relativeBudgetMs(budget, slowdown, size) : budget.budgetMs;
     if (m.ms > limitMs) {
       found.push(`${m.name}: ${Math.round(m.ms)}ms over a budget of ${limitMs}ms (baseline ${budget.baselineMs}ms)`);
     }

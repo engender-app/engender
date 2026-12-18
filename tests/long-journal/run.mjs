@@ -343,12 +343,12 @@ for (const { size, list, runner } of judged) {
   if (Math.max(slowdown.cpu, slowdown.io) > MAX_PLAUSIBLE_SLOWDOWN) {
     fail(`${size} runner reference`, `${slowdown.cpu.toFixed(1)}x cpu, ${slowdown.io.toFixed(1)}x io: over ${MAX_PLAUSIBLE_SLOWDOWN}x, so the limits are not trusted`);
   }
-  for (const line of breaches(list, undefined, slowdown)) fail(`${size} within budget`, line);
+  for (const line of breaches(list, undefined, slowdown, size)) fail(`${size} within budget`, line);
   // Where each limit sits against what was measured, for tuning from real runs.
   for (const m of list) {
     const budget = budgets.measurements[m.name];
     if (!budget) continue;
-    const limit = relativeBudgetMs(budget, slowdown);
+    const limit = relativeBudgetMs(budget, slowdown, size);
     if (m.ms >= limit / 2) console.log(`::notice title=${size} ${m.name}::${Math.round(m.ms)}ms of ${limit}ms (${((m.ms / limit) * 100).toFixed(0)}%), baseline ${budget.baselineMs}ms`);
   }
 }
