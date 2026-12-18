@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { zipSync, strToU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error plain-JS module
 import { collectLedgers, formatReport, summarize } from '../../../scripts/flake-report.mjs';
 import { validateRoster } from '../../run-guards.mjs';
 
@@ -90,7 +89,7 @@ describe('quarantine', () => {
 
   it('refuses a quarantine entry without a ticket path', () => {
     for (const quarantine of ['', '  ', true, 7]) {
-      expect(() => validateRoster([{ name: 'a', tier: 'dev', holds: 'x', quarantine }]), String(quarantine)).toThrow(/quarantine.*ticket path/);
+      expect(() => validateRoster([{ name: 'a', tier: 'dev', holds: 'x', quarantine } as never]), String(quarantine)).toThrow(/quarantine.*ticket path/);
     }
     expect(() => validateRoster(roster)).not.toThrow();
     const root = fixture([{ name: 'a', tier: 'dev', holds: 'x', quarantine: '' }], { a: fine });
@@ -134,7 +133,7 @@ describe('browser ledger wrapper', () => {
 });
 
 describe('flake report', () => {
-  const file = (runId: string, records: object[]) => ({ schema: 1, job: 'j', revision: 'abc', runId, runAttempt: 1, records });
+  const file = (runId: string, records: { kind: string, name: string, outcome: string, attempts: number[] }[]) => ({ schema: 1, job: 'j', revision: 'abc', runId, runAttempt: 1, records });
   const ledgers = [
     file('1', [{ kind: 'guard', name: 'a', outcome: 'passed', attempts: [0] }, { kind: 'guard', name: 'b', outcome: 'recovered', attempts: [1, 0] }]),
     file('2', [{ kind: 'guard', name: 'a', outcome: 'recovered', attempts: [1, 0] }, { kind: 'guard', name: 'b', outcome: 'recovered', attempts: [1, 0] }]),
