@@ -47,13 +47,15 @@ describe('the bundles every job shares', () => {
       mkdirSync(join(home, '.svelte-kit'), { recursive: true });
       writeFileSync(join(home, 'build/index.html'), 'packed');
       writeFileSync(join(home, '.svelte-kit/locale-graphs.json'), '{"packed":true}');
-      execFileSync('tar', ['-cf', join(home, 'demo.tar'), 'build', '.svelte-kit/locale-graphs.json'], { cwd: home });
+      execFileSync('tar', ['-czf', join(home, 'demo.tgz'), 'build', '.svelte-kit'], { cwd: home });
       writeFileSync(join(home, 'build/index.html'), 'stale');
       writeFileSync(join(home, 'build/leftover.js'), 'stale');
+      writeFileSync(join(home, '.svelte-kit/stale-output.json'), 'stale');
       process.chdir(home);
-      unpackBundle(join(home, 'demo.tar'));
+      unpackBundle(join(home, 'demo.tgz'));
       expect(readFileSync(join(home, 'build/index.html'), 'utf8')).toBe('packed');
       expect(existsSync(join(home, 'build/leftover.js'))).toBe(false);
+      expect(existsSync(join(home, '.svelte-kit/stale-output.json'))).toBe(false);
       expect(readFileSync(join(home, '.svelte-kit/locale-graphs.json'), 'utf8')).toBe('{"packed":true}');
     } finally {
       process.chdir(previous);

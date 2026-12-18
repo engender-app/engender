@@ -1,7 +1,7 @@
 # Puts the bundles the `builds` job in ci.yml made where scripts/bundle.mjs
 # looks for them, so a job uses one instead of running its own npm run build.
 name: Build bundles from the builds job
-description: Downloads the named bundle tars and points ENGENDER_BUNDLES at them.
+description: Downloads the named bundle archives and points ENGENDER_BUNDLES at them.
 inputs:
   pattern:
     description: Artifact name pattern, bundle-<name> for one or bundle-* for all.

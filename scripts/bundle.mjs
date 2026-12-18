@@ -1,9 +1,10 @@
 /* The builds the checks run against, made once per CI run and handed to
    every job that needs one. `pack` builds a bundle and tars what the checks
-   read from it: build/, .svelte-kit/locale-graphs.json (the first-load
-   budget, the third-language guard and a Node test read it) and the list of
-   emitted assets the service worker imports, which the type check needs. `use`
-   puts a bundle in place: it unpacks the tar from ENGENDER_BUNDLES when CI
+   read from it: build/, .svelte-kit (vite preview serves from its output/,
+   and the first-load budget, the third-language guard and a Node test read
+   its locale-graphs.json) and the list of emitted assets the service worker
+   imports, which the type check needs. `use`
+   puts a bundle in place: it unpacks the archive from ENGENDER_BUNDLES when CI
    set that, and builds from source otherwise, so a local run needs nothing new. */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
@@ -20,7 +21,7 @@ export const BUNDLES = {
   production: { VITE_DEMO: '0' }
 };
 
-const CONTENTS = ['build', '.svelte-kit/locale-graphs.json', 'src/lib/pwa/emitted-client-assets.generated.ts'];
+const CONTENTS = ['build', '.svelte-kit', 'src/lib/pwa/emitted-client-assets.generated.ts'];
 
 /** @param {string} name */
 function known(name) {
@@ -43,21 +44,22 @@ export function buildBundle(name) {
 export function packBundle(name, directory) {
   buildBundle(name);
   mkdirSync(directory, { recursive: true });
-  const file = join(directory, `${name}.tar`);
-  run('tar', ['-cf', file, ...CONTENTS]);
+  const file = join(directory, `${name}.tgz`);
+  run('tar', ['-czf', file, ...CONTENTS]);
   return file;
 }
 
-/** Replaces build/ and the locale graphs with the ones in the tar. @param {string} file */
+/** Replaces build/ and .svelte-kit with the ones in the tar. @param {string} file */
 export function unpackBundle(file) {
   rmSync('build', { recursive: true, force: true });
-  run('tar', ['-xf', file]);
+  rmSync('.svelte-kit', { recursive: true, force: true });
+  run('tar', ['-xzf', file]);
 }
 
 /** @param {string} name @param {string | undefined} [directory] */
 export function useBundle(name, directory = process.env.ENGENDER_BUNDLES) {
   if (!directory) return buildBundle(name);
-  unpackBundle(join(resolve(directory), `${known(name)}.tar`));
+  unpackBundle(join(resolve(directory), `${known(name)}.tgz`));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
