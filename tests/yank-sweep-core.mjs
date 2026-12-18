@@ -1274,7 +1274,7 @@ export function samplerExpression(act, ms, names) {
         /* Elements whose animation is waiting to start. Until it starts, the main
            thread reads the animation's held first keyframe, while a compositor
            that started it in an earlier frame already paints further along. */
-        const waiting = new Set((document.getAnimations?.() ?? []).filter((a) => a.pending && a.playState === 'running').map((a) => a.effect?.target).filter(Boolean));
+        const waiting = new Set((document.getAnimations?.() ?? []).filter((a) => a.pending && a.playState === 'running' && (a.effect?.getKeyframes?.() ?? []).some((k) => 'opacity' in k)).map((a) => a.effect?.target).filter(Boolean));
         const waitsUp = (el) => {
           if (!waiting.size) return false;
           for (let n = el; n; n = n.parentElement) if (waiting.has(n)) return true;
@@ -1776,8 +1776,11 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
            a frame earlier: CI run 50179000794 read letters-save's first letter
            at 0.004 and then 0.719, the 150ms ease-out's value two frames in.
            That read says nothing about what was painted, so it starts no step.
-           A mark that lands with no fade has no waiting animation to excuse it. */
-        const opacityStepForm = a && !a.pa && !clippedReveal && a.o < VISIBLE && risePerFrame >= 0.35;
+           A mark that lands with no fade has no waiting opacity animation to
+           excuse it, and one that pops to full opacity anyway is not still
+           rising in the frame after. */
+        const fadeWaited = a?.pa && b.o < 1 && (run[i + 1]?.row?.o ?? 0) > b.o;
+        const opacityStepForm = a && !fadeWaited && !clippedReveal && a.o < VISIBLE && risePerFrame >= 0.35;
 
         if (treeForm || opacityStepForm) {
           const holds = run[i + 1]?.row?.o >= VISIBLE && run[i + 2]?.row?.o >= VISIBLE;

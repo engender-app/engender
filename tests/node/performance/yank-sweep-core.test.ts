@@ -471,6 +471,17 @@ describe('findYanks', () => {
       expect(findYanks(curve(false), 'rows')).toContainEqual(expect.objectContaining({ kind: 'arrival', mark: 'mark', at: 67 }));
     });
 
+    it('still reports a pop to full opacity after a read taken while some fade waited to start', () => {
+      const frames = [
+        frame(null, 0),
+        frame(mark({ o: 0.004, pa: true }), 17),
+        frame(mark({ o: 1 }), 33),
+        frame(mark({ o: 1 }), 50),
+        frame(mark({ o: 1 }), 67)
+      ];
+      expect(findYanks(frames, 'rows')).toContainEqual(expect.objectContaining({ kind: 'arrival', mark: 'mark', at: 33 }));
+    });
+
     it('does not report arrivals when allowArrivals is false (hydration window)', () => {
       const frames = [
         frame(null, 0),
