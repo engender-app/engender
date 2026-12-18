@@ -328,7 +328,13 @@ function judgeArrival(frames) {
      held answer is let go in the very frame the field stops). */
   const held = !!deadline && !deadline.readable && !!frames[lastMotion]?.placeholder && !overran;
   const after = held && frames.some((f) => f.at > deadline.at && f.readable);
-  const ok = lastMotion >= 0 && !!deadline && shortest >= MIN_REVEAL_MS - 1 && !overran && (deadline.readable || after);
+  /* Readable at the stop, give or take the frame the overran rule already
+     allows: a reveal fitted to end with the field can still read its last
+     frame's opacity in the stop frame on a slow runner, and is readable in
+     the next (a diag run: 201ms fitted from 419ms still running at the 622ms stop). */
+  const lastFrame = !!deadline && !deadline.readable && !!frames[lastMotion + 2]?.readable &&
+    deadline.reveals.length > 0 && deadline.reveals.every((r) => !r.running || r.left <= 17);
+  const ok = lastMotion >= 0 && !!deadline && shortest >= MIN_REVEAL_MS - 1 && !overran && (deadline.readable || lastFrame || after);
   const squeezed = frames.flatMap((f) => f.reveals).find((r) => r.length < MIN_REVEAL_MS - 1);
   return { ok, deadline, readable, shortest, held, overran, lastMotion, squeezed };
 }
