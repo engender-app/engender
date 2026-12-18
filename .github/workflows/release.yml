@@ -12,6 +12,9 @@
 #            job takes its version and commit from here and re-derives nothing.
 #   checks   the pull-request checks, against that commit.
 #   build    npm ci, Gradle and the unsigned APK and AAB. Holds no secret.
+#   rebuild-android  the unsigned APK built a second time on its own runner
+#            (no cache, no artifact from build), as F-Droid will rebuild it.
+#            Holds no secret.
 #   sign     the only job with the signing key. Runs no repository code: it
 #            downloads the two unsigned files, checks them against the digests
 #            build recorded, and calls the signing tools by absolute path.
@@ -196,9 +199,66 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  # build made the unsigned APK once, and sign would sign whatever it was
+  # handed. F-Droid publishes a version only when its own rebuild of the tag
+  # matches the APK we ship, so this job builds the APK again as F-Droid would:
+  # its own runner and checkout, its own WebAssembly build, a fresh npm install,
+  # no cache and no artifact from another job. sign refuses unless the two
+  # unsigned APK digests are equal. Only the APK is compared: the App Bundle
+  # is Play's input, not F-Droid's.
+  rebuild-android:
+    name: Rebuild the unsigned APK independently
+    needs: [resolve, checks]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Runs repository code, Capacitor and Gradle, so no secret and no environment.
+    permissions:
+      contents: read
+    env:
+      ENGENDER_VERSION: ${{ needs.resolve.outputs.version }}
+    outputs:
+      apk_sha256: ${{ steps.digest.outputs.apk_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      # No `cache:` here: nothing from another run is restored.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build WebAssembly from source
+        run: |
+          echo "ENGENDER_WASM_DIR=$RUNNER_TEMP/wasm" >> "$GITHUB_ENV"
+          ENGENDER_WASM_DIR="$RUNNER_TEMP/wasm" node scripts/wasm.mjs build
+      - run: npm ci
+      - name: Derive the Android version code as build does
+        run: |
+          mkdir -p dist
+          node scripts/android-version.mjs "$ENGENDER_VERSION" --check-file android/version-code.txt > dist/android-version.env
+          version_code="$(grep '^ANDROID_VERSION_CODE=' dist/android-version.env | cut -d= -f2)"
+          echo "ENGENDER_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+      - name: Build the unsigned APK
+        env:
+          ANDROID_REQUIRE_RELEASE_VERSION: 'true'
+        run: |
+          npm run build
+          npx cap sync android
+          (cd android && ./gradlew :app:assembleRelease --max-workers=2 --no-daemon)
+          test -f android/app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Record the digest
+        id: digest
+        run: echo "apk_sha256=$(sha256sum android/app/build/outputs/apk/release/app-release-unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
   sign:
     name: Sign Android artifacts
-    needs: [resolve, build]
+    needs: [resolve, build, rebuild-android]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # The protected environment. The Android signing credentials belong here,
@@ -211,6 +271,7 @@ jobs:
     env:
       ENGENDER_VERSION: ${{ needs.resolve.outputs.version }}
       UNSIGNED_APK_SHA256: ${{ needs.build.outputs.apk_sha256 }}
+      REBUILD_APK_SHA256: ${{ needs.rebuild-android.outputs.apk_sha256 }}
       UNSIGNED_AAB_SHA256: ${{ needs.build.outputs.aab_sha256 }}
     outputs:
       apk_sha256: ${{ steps.digest.outputs.apk_sha256 }}
@@ -224,6 +285,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      # sign checks out nothing, so scripts/require-same-digest.sh is not
+      # here; this is its rule, inline.
+      - name: Require the same unsigned APK digest from both builds
+        run: |
+          if [[ -z "$UNSIGNED_APK_SHA256" || "$UNSIGNED_APK_SHA256" != "$REBUILD_APK_SHA256" ]]; then
+            echo "::error::The two unsigned APK builds differ: build $UNSIGNED_APK_SHA256, rebuild-android ${REBUILD_APK_SHA256:-missing}. F-Droid would not publish this version."
+            exit 1
+          fi
+          echo "Unsigned APK digests match: $UNSIGNED_APK_SHA256"
       - name: Check the unsigned artifacts are the ones the build produced
         run: |
           cd unsigned

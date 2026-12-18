@@ -126,6 +126,36 @@ describe('release publication contract', () => {
     });
   });
 
+  describe('independent Android rebuild', () => {
+    const job = (name: string) => {
+      const start = workflow.indexOf(`\n  ${name}:`);
+      expect(start, `job ${name}`).toBeGreaterThan(-1);
+      const next = workflow.slice(start + 1).search(/\n  [a-z][a-z-]*:\n/);
+      return next === -1 ? workflow.slice(start) : workflow.slice(start, start + 1 + next);
+    };
+    const rebuild = () => job('rebuild-android').replace(/^\s*#.*$/gm, '');
+
+    it('shares nothing with build: no secret, no environment, no cache, no artifact, no shared action', () => {
+      expect(rebuild()).toContain('ref: ${{ needs.resolve.outputs.sha }}');
+      expect(rebuild()).not.toMatch(/environment:|secrets\.|cache:|actions\/cache|download-artifact|upload-artifact|\.\/\.github\/actions/);
+      expect(rebuild()).toMatch(/permissions:\n      contents: read\n/);
+      expect(rebuild()).toContain('node scripts/wasm.mjs build');
+      expect(rebuild()).toContain('- run: npm ci');
+      expect(rebuild()).toContain('./gradlew :app:assembleRelease');
+      expect(rebuild()).toContain('apk_sha256: ${{ steps.digest.outputs.apk_sha256 }}');
+    });
+
+    it('is a precondition of sign, which refuses before the key is touched unless both APK digests match', () => {
+      const sign = job('sign');
+      expect(needsOf(sign)).toContain('rebuild-android');
+      expect(sign).toContain('REBUILD_APK_SHA256: ${{ needs.rebuild-android.outputs.apk_sha256 }}');
+      const compare = sign.indexOf('"$UNSIGNED_APK_SHA256" != "$REBUILD_APK_SHA256"');
+      expect(compare).toBeGreaterThan(-1);
+      expect(sign.slice(compare, compare + 400)).toContain('exit 1');
+      expect(compare).toBeLessThan(sign.indexOf('ANDROID_KEYSTORE_BASE64'));
+    });
+  });
+
   describe('public demo', () => {
     // One job: from its header to the next job's header, whatever job that is.
     const jobText = (name: string) => {

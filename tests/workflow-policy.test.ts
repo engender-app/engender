@@ -145,9 +145,9 @@ describe('red-team C1: workflow policy', () => {
     expect(source).not.toMatch(/secrets\.|environment:|contents: write/);
   });
 
-  it('red-team C2: rebuild-web and verify-web hold no secret, no environment and no cache', () => {
+  it('red-team C2: rebuild-web, rebuild-android and verify-web hold no secret, no environment and no cache', () => {
     const jobs = jobsOf(text('release.yml'));
-    for (const name of ['rebuild-web', 'verify-web']) {
+    for (const name of ['rebuild-web', 'rebuild-android', 'verify-web']) {
       expect(jobs[name], name).toBeDefined();
       expect(uncommented(jobs[name]), name).not.toMatch(/secrets\.|environment:|cache:|actions\/cache|contents: write/);
     }
