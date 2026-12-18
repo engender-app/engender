@@ -340,6 +340,40 @@ test('the relative gate catches a slowdown the 200ms floor passes, on a slower r
   expect(breaches([{ ...regressed, ms: budget.baselineMs * 2 }], undefined, runner)).toEqual([]);
 });
 
+/* Run 50250960621: one-year mount-home took 325ms against 226ms (19ms
+   baseline x 6 x 1.98 cpu slowdown). A cold first mount the cpu reference
+   does not track; that one series gets 10x. */
+const SLOW_RUN = { cpu: 1.98, io: 4.5 };
+const coldMount = { name: 'mount-home', what: 'x', ms: 325, detail: 'x', statements: 50, bytes: 19005 };
+
+test('one-year mount-home gets a 10x margin, so the 325ms cold mount of run 50250960621 passes', () => {
+  const budget = budgets.measurements['mount-home'];
+  expect(relativeBudgetMs(budget, SLOW_RUN)).toBe(226);
+  expect(relativeBudgetMs(budget, SLOW_RUN, 'one year')).toBe(376);
+  expect(breaches([coldMount], undefined, SLOW_RUN)).toHaveLength(1);
+  expect(breaches([coldMount], undefined, SLOW_RUN, 'one year')).toEqual([]);
+  expect(breaches([{ ...coldMount, ms: 377 }], undefined, SLOW_RUN, 'one year')).toHaveLength(1);
+});
+
+test('the ten-year mount-home and every other entry keep 6x at both sizes', () => {
+  const budget = budgets.measurements['mount-home'];
+  expect(relativeBudgetMs(budget, SLOW_RUN, 'ten years')).toBe(226);
+  for (const [name, b] of Object.entries(budgets.measurements)) {
+    if (name === 'mount-home') continue;
+    expect(relativeBudgetMs(b, SLOW_RUN, 'one year'), name).toBe(relativeBudgetMs(b, SLOW_RUN, 'ten years'));
+  }
+});
+
+test('an entry without an override keeps 6x, and a bad override is refused', () => {
+  const plain = { what: 'x', baselineMs: 20, budgetMs: 200, targetMs: 1000 };
+  const one = { cpu: 1, io: 1 };
+  expect(relativeBudgetMs(plain, one, 'one year')).toBe(120);
+  expect(relativeBudgetMs({ ...plain, oneYearHeadroom: 10 }, one, 'one year')).toBe(200);
+  for (const bad of [0, -3, NaN]) {
+    expect(() => relativeBudgetMs({ ...plain, oneYearHeadroom: bad }, one, 'one year')).toThrow(/positive/);
+  }
+});
+
 test('every io measurement names its reference, and only io ones do', () => {
   for (const [name, budget] of Object.entries(budgets.measurements)) {
     expect([undefined, 'io'], name).toContain(budget.reference);
