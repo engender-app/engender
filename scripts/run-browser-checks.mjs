@@ -7,7 +7,8 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execute, reproCommand, writeSummary } from './check-process.mjs';
+import { spawnSync } from 'node:child_process';
+import { execute, reproCommand, writeLedger, writeSummary } from './check-process.mjs';
 
 /** @typedef {{ name: string, entry: string, args?: string[], seconds: number }} BrowserCheck */
 
@@ -51,6 +52,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const roster = JSON.parse(readFileSync(new URL('../tests/browser-checks.json', import.meta.url), 'utf8'));
     const chosen = selectChecks(roster, shard);
     const results = await runBrowserChecks(chosen);
+    // One ledger record per check, as the one-job-each matrix left, so the flake report still counts them by name.
+    const revision = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout?.trim() || 'unavailable';
+    writeLedger(`checks-${shard.replace('/', 'of')}`, results.map((row) => ({ kind: 'browser', name: row.name, outcome: row.passed ? 'passed' : 'failed', attempts: [row.code ?? 1] })), revision);
     writeSummary(['| Browser check | Result | Seconds |', '| --- | --- | --- |', ...results.map((row) => `| ${row.name} | ${row.passed ? 'passed' : 'failed'} | ${(row.durationMs / 1000).toFixed(2)} |`)]);
     for (const row of results.filter((row) => !row.passed)) {
       const check = chosen.find((candidate) => candidate.name === row.name);

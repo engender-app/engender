@@ -382,10 +382,14 @@ jobs:
             entry: scripts/run-browser-checks.mjs
             args: --shard 1/2
             bundle: production
+            # Writes one ledger record per check itself.
+            ledger: self
           - name: checks-2-of-2
             entry: scripts/run-browser-checks.mjs
             args: --shard 2/2
             bundle: production
+            # Writes one ledger record per check itself.
+            ledger: self
           - name: walkthrough-journal
             entry: tests/walkthrough.test.mjs
             args: --group journal
@@ -455,7 +459,11 @@ jobs:
           ENGENDER_FAILURE_SCREENSHOTS: ${{ github.workspace }}/ci-logs/failure-screenshots
         run: |
           mkdir -p ci-logs
-          node scripts/ledger-run.mjs ${{ matrix.name }} node ${{ matrix.entry }} ${{ matrix.args }} 2>&1 | tee ci-logs/${{ matrix.name }}.log
+          if [ '${{ matrix.ledger }}' = self ]; then
+            node ${{ matrix.entry }} ${{ matrix.args }} 2>&1 | tee ci-logs/${{ matrix.name }}.log
+          else
+            node scripts/ledger-run.mjs ${{ matrix.name }} node ${{ matrix.entry }} ${{ matrix.args }} 2>&1 | tee ci-logs/${{ matrix.name }}.log
+          fi
 
       - name: Report verification blocked by setup
         if: ${{ always() && steps.browser-check.outcome == 'skipped' }}

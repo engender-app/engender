@@ -107,6 +107,16 @@ describe('the short browser checks', () => {
     expect(() => selectChecks(roster, '3/2')).toThrow(/Invalid shard/);
   });
 
+  it('leaves one ledger record per check: the shard writes them itself, every other entry goes through ledger-run', () => {
+    expect(read('scripts/run-browser-checks.mjs')).toContain('writeLedger(');
+    const entries = jobs.browser.split('\n          - name: ').slice(1);
+    for (const entry of entries) {
+      const self = /ledger: self/.test(entry);
+      expect(self, entry.split('\n')[0]).toBe(entry.includes('entry: scripts/run-browser-checks.mjs'));
+    }
+    expect(jobs.browser).toContain('node scripts/ledger-run.mjs ${{ matrix.name }} node ${{ matrix.entry }}');
+  });
+
   it('runs the rest of a shard after one check fails and reports each outcome by name', async () => {
     const logDirectory = mkdtempSync(join(tmpdir(), 'browser-checks-'));
     try {
