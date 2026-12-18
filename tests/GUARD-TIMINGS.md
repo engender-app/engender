@@ -29,11 +29,6 @@ came out 1.5 to 2.4 times slower on the runners, which left one shard far
 longer than the others. Seed a new guard from a hosted run, and refresh
 `guard-durations.json` when a shard's wall time diverges from its projection.
 
-On 2026-12-18 the estimates were up to three times off (yank-sweep 154
-seconds estimated, 441 to 514 measured; cold-screen-moves 522 estimated,
-156 to 180 measured), and the shards of one run took 9.3 to 20.1 minutes.
-Every guard was re-measured from three passing hosted runs: each shard's
-guards log artifact holds a `results.json` with every attempt's
-`durationMs`. Projected against those same runs, the longest dev shard
-went from 18.6 to 14.5 minutes and the longest built one from 20.1 to
-15.0.
+To re-measure, take two or three passing hosted runs. Each shard's guards
+log artifact holds a `results.json` with every attempt's `durationMs`; a
+guard's estimate is the mean of its summed attempts across those runs.

@@ -274,7 +274,8 @@ describe('guard runner', () => {
     expect(() => selectGuards(guards, 'dev', '1/2', timings as never))
       .toThrow('Missing duration for guard: second');
     const built = guards.map((guard) => ({ ...guard, tier: 'built' }));
-    expect(() => selectGuards(built, 'built', '1/2', { guards: { first: 30, second: 20, third: 10 }, builds: { demo: '5' } } as never))
+    const textBuild = { guards: { first: 30, second: 20, third: 10 }, builds: { demo: '5' } };
+    expect(() => selectGuards(built, 'built', '1/2', textBuild as never))
       .toThrow('Missing duration for build: demo');
   });
 
