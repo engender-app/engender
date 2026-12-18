@@ -88,7 +88,20 @@ async function review() {
 }
 async function capture(name) {
   const sheet = page.locator('[data-sheet]').last();
-  assert.equal(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth), true, name);
+  /* Read after layout settles: right after the zoom flips, a loaded runner can
+     read one layout pass where the sheet's content is still the 1x width, and
+     the check failed that way in 7 of 20 runs on GitHub (none locally). An
+     overflow that lasts 2s still fails. */
+  const fits = await sheet.evaluate((el) => new Promise((done) => {
+    const until = performance.now() + 2000;
+    const check = () => {
+      if (el.scrollWidth <= el.clientWidth) done(true);
+      else if (performance.now() > until) done(false);
+      else requestAnimationFrame(check);
+    };
+    check();
+  }));
+  assert.equal(fits, true, name);
   const datesFit = await sheet.locator('input[readonly]').evaluateAll((inputs) => inputs.every((input) => {
     const style = getComputedStyle(input);
     const canvas = document.createElement('canvas');

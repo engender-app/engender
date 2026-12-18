@@ -456,6 +456,121 @@ describe('findYanks', () => {
       );
     });
 
+    it('starts no opacity step from a read taken while the fade waited to start (CI run 50179000794)', () => {
+      const curve = (pending) => [
+        frame(null, 0),
+        frame(null, 17),
+        frame(null, 33),
+        frame(mark({ o: 0.004, ...(pending ? { pa: true } : {}) }), 50),
+        frame(mark({ o: 0.719 }), 67),
+        frame(mark({ o: 0.867 }), 83),
+        frame(mark({ o: 0.941 }), 100),
+        frame(mark({ o: 1 }), 117)
+      ];
+      expect(findYanks(curve(true), 'rows').filter((y) => y.kind === 'arrival')).toEqual([]);
+      expect(findYanks(curve(false), 'rows')).toContainEqual(expect.objectContaining({ kind: 'arrival', mark: 'mark', at: 67 }));
+    });
+
+    it('still reports a pop to full opacity after a read taken while some fade waited to start', () => {
+      const frames = [
+        frame(null, 0),
+        frame(mark({ o: 0.004, pa: true }), 17),
+        frame(mark({ o: 1 }), 33),
+        frame(mark({ o: 1 }), 50),
+        frame(mark({ o: 1 }), 67)
+      ];
+      expect(findYanks(frames, 'rows')).toContainEqual(expect.objectContaining({ kind: 'arrival', mark: 'mark', at: 33 }));
+    });
+
+    it('reads a repeated frame clock as one frame, not a stop beside a step (CI run 50190156911)', () => {
+      /* letters-save's Seal letter button as that run read it, leaving with its sheet: one
+         dropped frame at 66.7ms, and the 116.7ms frame read twice.
+         [frame clock, y, opacity, share of the box on screen] */
+      const reads = [[16.7, 703, 1, 1], [33.3, 703, 0.759, 1], [50, 703, 0.605, 1], [83.3, 749.2, 0.483, 1], [116.7, 820, 0.227, 0.5], [116.7, 820, 0.227, 0.5], [133.3, 867.7, 0, 0], [150, 921.9, 0, 0], [166.7, 976.3, 0, 0], [183.3, 1024.3, 0, 0], [200, 1063.5, 0, 0], [216.7, 1094.7, 0, 0], [233.3, 1119.4, 0, 0], [250, 1139.2, 0, 0], [266.7, 1155.2, 0, 0], [283.3, 1168, 0, 0]];
+      const frames = reads.map(([ft, y, o, c]) => ({ ...frame(mark({ x: 20, y, w: 126.3, h: 48, o, c, v: c > 0 }), Math.round(ft)), ft }));
+      expect(findYanks(frames, 'rows').filter((y) => y.kind === 'teleport')).toEqual([]);
+    });
+
+    it('reads no bloat into a mark that grows while it fades out under GONE (CI run 50190156911)', () => {
+      /* calendar-month-open's week fill leaving as the month unfolds: [frame clock, w, h, opacity] */
+      const reads = [[0, 9, 24, 1], [50, 9, 24, 1], [83.3, 12, 26, 0.477], [116.7, 17, 28, 0.195], [150, 24, 32, 0.073],
+        [183.3, 31, 36, 0.024], [216.7, 36, 39, 0.006], [266.7, 40, 41, 0], [300, 41, 42, 0], [333.3, 43, 43, 0]];
+      const frames = reads.map(([ft, w, h, o]) => ({ ...frame(mark({ w, h, o }), Math.round(ft)), ft }));
+      expect(findYanks(frames, 'rows').filter((y) => y.kind === 'bloat')).toEqual([]);
+    });
+
+    it('reads no bloat into a mark that shrinks back while it fades in from under GONE (CI run 50219882071)', () => {
+      /* calendar-month-close's week fill returning as the month folds: [frame clock, w, h, opacity] */
+      const reads = [[0, 43, 43, 0], [33.3, 43, 43, 0], [66.7, 42, 43, 0.006], [100, 40, 41, 0.05], [133.3, 31, 36, 0.2],
+        [166.7, 24, 32, 0.45], [200, 17, 28, 0.7], [233.3, 12, 26, 0.9], [266.7, 9, 24, 1], [300, 9, 24, 1], [333.3, 9, 24, 1],
+        [366.7, 9, 24, 1], [400, 9, 24, 1], [433.3, 9, 24, 1], [466.7, 9, 24, 1], [500, 9, 24, 1]];
+      const frames = reads.map(([ft, w, h, o]) => ({ ...frame(mark({ w, h, o }), Math.round(ft)), ft }));
+      expect(findYanks(frames, 'rows').filter((y) => y.kind === 'bloat')).toEqual([]);
+    });
+
+    it('reads no bloat into a shrink sampled across dropped frames (4x CPU, CI run 50219882071)', () => {
+      /* calendar-month-close's returning empty-day fill, mounted mid-shrink: [frame clock, w, h] */
+      const reads = [[383.3, 38, 40], [450, 25, 33], [500, 17, 28], [550, 13, 26], [600, 11, 25], [650, 10, 24], [700, 9, 24],
+        [750, 9, 24], [800, 9, 24], [833.3, 9, 24], [866.6, 9, 24], [916.6, 9, 24], [950, 9, 24]];
+      const frames = [frame(null, 0), frame(null, 333), ...reads.map(([ft, w, h]) => ({ ...frame(mark({ w, h }), Math.round(ft)), ft }))];
+      expect(findYanks(frames, 'rows').filter((y) => y.kind === 'bloat')).toEqual([]);
+    });
+
+    it('still reports a one-frame bloat whose neighbours are at rest across dropped frames', () => {
+      const reads = [[0, 9, 24], [66.7, 9, 24], [133.3, 40, 41], [200, 9, 24], [266.7, 9, 24], [333.3, 9, 24]];
+      const frames = reads.map(([ft, w, h]) => ({ ...frame(mark({ w, h }), Math.round(ft)), ft }));
+      expect(findYanks(frames, 'rows')).toContainEqual(expect.objectContaining({ kind: 'bloat' }));
+    });
+
+    it('still reports a seen one-frame bloat beside frames at rest', () => {
+      const reads = [[0, 9, 24, 1], [16.7, 9, 24, 1], [33.3, 40, 41, 0.5], [50, 9, 24, 1], [66.7, 9, 24, 1], [83.3, 9, 24, 1]];
+      const frames = reads.map(([ft, w, h, o]) => ({ ...frame(mark({ w, h, o }), Math.round(ft)), ft }));
+      expect(findYanks(frames, 'rows')).toContainEqual(expect.objectContaining({ kind: 'bloat' }));
+    });
+
+    it('reads a wholly clipped mark uncovered across a dropped frame as a reveal, not an arrival (CI run 50224961604)', () => {
+      const read = (paint, gap) => [
+        { ...frame(mark({ o: 0, c: 0, v: false }), 0), ft: 0 },
+        { ...frame(mark({ o: 0, c: 0, v: false }), 17), ft: 16.7 },
+        { ...frame(mark({ o: 0.996 * paint, c: 0.996 }), gap ? 50 : 33), ft: gap ? 50 : 33.3 },
+        { ...frame(mark({ o: paint, c: 1 }), 67), ft: 66.7 },
+        { ...frame(mark({ o: paint, c: 1 }), 83), ft: 83.3 },
+        { ...frame(mark({ o: paint, c: 1 }), 100), ft: 100 }
+      ];
+      const arrivals = (frames) => findYanks(frames, 'rows').filter((y) => y.kind === 'arrival');
+      expect(arrivals(read(1, true))).toEqual([]);
+      /* Its own paint jumped too: an opacity arrival, dropped frame or not. */
+      expect(arrivals(read(0.85, true)).length).toBe(1);
+      /* No dropped frame: the reveal took one frame, as read. */
+      expect(arrivals(read(1, false)).length).toBe(1);
+    });
+
+    it('reads a drop from a pending fade-out as a fade, and still reports a cut (CI run 50224961604)', () => {
+      const read = (pa, last) => [
+        { ...frame(mark({ o: 1 }), 17), ft: 16.7 },
+        { ...frame(mark({ o: 1 }), 33), ft: 33.3 },
+        { ...frame(mark({ o: 1, ...(pa ? { pa: true } : {}) }), 50), ft: 50 },
+        { ...frame(last, 83), ft: 83.3 },
+        { ...frame(mark({ o: 0, c: 0 }), 100), ft: 100 },
+        { ...frame(mark({ o: 0, c: 0 }), 117), ft: 116.7 }
+      ];
+      const vanishes = (frames) => findYanks(frames, 'rows').filter((y) => y.kind === 'vanish');
+      expect(vanishes(read(true, mark({ o: 0.029, c: 0.362 })))).toEqual([]);
+      expect(vanishes(read(false, mark({ o: 0.029, c: 0.362 }))).length).toBe(1);
+      expect(vanishes(read(true, null)).length).toBe(1);
+    });
+
+    it('reads a leaving mark whose fade-out is pending as fading, and still reports one at full opacity with no fade pending (CI run 50257379741)', () => {
+      /* hair-removal-save's empty notice sliding away: [frame clock, y, opacity, pending] */
+      const read = (pendingAtJump) => [[0, 173, 1, false], [33.3, 173, 1, false], [83.3, 189, 1, true],
+        [116.7, 189, 1, true], [150, 231, 1, pendingAtJump], [183.3, 260, 0.003, false], [216.7, 278, 0, false],
+        [233.3, 286, 0, false], [250, 292, 0, false]]
+        .map(([ft, y, o, pa], i) => ({ ...frame(mark({ y, o, c: 1, ...(pa ? { pa: true } : {}), ...(i >= 2 ? { leaving: true } : {}) }), Math.round(ft)), ft }));
+      const teleports = (frames) => findYanks(frames, 'rows').filter((y) => y.kind === 'teleport');
+      expect(teleports(read(true))).toEqual([]);
+      expect(teleports(read(false)).length).toBe(1);
+    });
+
     it('does not report arrivals when allowArrivals is false (hydration window)', () => {
       const frames = [
         frame(null, 0),

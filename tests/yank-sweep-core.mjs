@@ -1271,6 +1271,15 @@ export function samplerExpression(act, ms, names) {
         const now = performance.now() - t0;
         const live = document.querySelector('[data-app-root]') ?? root;
         const rows = {};
+        /* Elements whose animation is waiting to start. Until it starts, the main
+           thread reads the animation's held first keyframe, while a compositor
+           that started it in an earlier frame already paints further along. */
+        const waiting = new Set((document.getAnimations?.() ?? []).filter((a) => a.pending && a.playState === 'running' && (a.effect?.getKeyframes?.() ?? []).some((k) => 'opacity' in k)).map((a) => a.effect?.target).filter(Boolean));
+        const waitsUp = (el) => {
+          if (!waiting.size) return false;
+          for (let n = el; n; n = n.parentElement) if (waiting.has(n)) return true;
+          return false;
+        };
         if (live) {
           const viewport = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
           /* A page mark wholly beneath an open, fully opaque sheet is not on
@@ -1405,6 +1414,7 @@ export function samplerExpression(act, ms, names) {
               ...(underSheet(el, box) ? { cv: true } : {}),
               ...(underNav(el, box) ? { nv: true } : {}),
               ...(bgOnly ? { bo: true } : {}),
+              ...(waitsUp(el) ? { pa: true } : {}),
               ...(visualOpacity !== undefined ? { vo: Math.round(visibility * visualOpacity * 1000) / 1000 } : {}),
               /* Viewport movement caused by scroll is not mark motion. */
               sy: scrollY,
@@ -1461,7 +1471,14 @@ export function samplerExpression(act, ms, names) {
  * last frame for a DOM run, where a mark still on screen at the end is
  * exactly what should be there.
  */
-export function findYanks(frames, instrument, settles = frames.length - 1, teleportPx = TELEPORT_PX, allowArrivals = true, stats = {}) {
+export function findYanks(all, instrument, settles = all.length - 1, teleportPx = TELEPORT_PX, allowArrivals = true, stats = {}) {
+  /* Two reads with one frame clock read one frame. On a loaded runner a late
+     read repeats the frame before it, and kept twice it is a zero step that
+     leaves a real step with "0px in the frames either side": CI diag run
+     50190156911 read letters-save's sheet at 116.7ms twice, and its buttons
+     then teleported 46px in one frame. Only the first read of a frame counts. */
+  const frames = all.filter((f, i) => i === 0 || f.ft === undefined || f.ft !== all[i - 1].ft);
+  settles = frames.findLastIndex((f) => all.indexOf(f) <= settles);
   const keys = new Set();
   for (const f of frames) for (const k of Object.keys(f[instrument])) keys.add(k);
   const yanks = [];
@@ -1519,7 +1536,10 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
       /* Crossfade placeholders can move when lifted out of flow, but
          their measured jump happens after paint is under 10% opacity. */
       if (a.leaving && b.leaving && Math.max(a.o, b.o) < 0.1) continue;
-      if (b.leaving && (!a.leaving || b.o < a.o)) continue;
+      /* A leaving mark whose fade-out is pending still reads its first keyframe, so its
+         opacity has not fallen yet: hair-removal-save's empty notice read 1 at the first
+         frame of its slide away (trial run 50257379741, "42px in one frame"). */
+      if (b.leaving && (!a.leaving || b.o < a.o || b.pa)) continue;
       /* Moved while an opaque sheet covered it on both frames: never painted.
          Counted in `stats.covered` so a later sweep can tell a fix from a
          silenced finding. */
@@ -1684,7 +1704,12 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
       const paintDropPerFrame = b
         ? (a.o / (a.c || 1) - b.o / (b.c || 1)) / steps
         : dropPerFrame;
-      if (b && b.o <= GONE && dropPerFrame >= 0.35 && paintDropPerFrame >= 0.35)
+      /* The arrival rule's pending excuse, mirrored for a fade out: a read that held
+         a pending fade's first keyframe. hair-removal-save's CTA read 1 while its
+         fade waited, then 0.029 33ms later (CI run 50224961604). A mark cut from
+         the tree, or cut with no pending fade, still counts. */
+      const fadeOutRead = !!b && b.o > 0 && !!a.pa;
+      if (b && b.o <= GONE && !fadeOutRead && dropPerFrame >= 0.35 && paintDropPerFrame >= 0.35)
         yanks.push({
           kind: 'vanish',
           mark: k,
@@ -1761,7 +1786,22 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
            fully opaque. That is a reveal, not an opacity arrival. */
         const clippedReveal = a && a.c > 0 && b.c > 0 && a.c < 1 &&
           Math.abs(a.o / a.c - b.o / b.c) < 0.1;
-        const opacityStepForm = a && !clippedReveal && a.o < VISIBLE && risePerFrame >= 0.35;
+        /* A read taken while the mark's fade was still waiting to start holds
+           its first keyframe, though the compositor may have started the fade
+           a frame earlier: CI run 50179000794 read letters-save's first letter
+           at 0.004 and then 0.719, the 150ms ease-out's value two frames in.
+           That read says nothing about what was painted, so it starts no step.
+           A mark that lands with no fade has no waiting opacity animation to
+           excuse it, and one that pops to full opacity anyway is not still
+           rising in the frame after. */
+        const fadeWaited = a?.pa && b.o < 1 && (run[i + 1]?.row?.o ?? 0) > b.o;
+        /* Across dropped frames, a mark wholly clipped in one read and showing with
+           its own paint opaque in the next was uncovered by its clip, not popped in:
+           span-offer-appear's era band reads 0, 0.324, 0.996 of its box at full
+           cadence and 0, 0.996 when the 33ms read is missed (CI run 50224961604; 6
+           of 6 passes at 4x CPU locally). Within one frame the step still counts. */
+        const clipSampled = steps >= 1.5 && a && a.c === 0 && b.c > 0 && b.o / b.c >= 0.9;
+        const opacityStepForm = a && !fadeWaited && !clipSampled && !clippedReveal && a.o < VISIBLE && risePerFrame >= 0.35;
 
         if (treeForm || opacityStepForm) {
           const holds = run[i + 1]?.row?.o >= VISIBLE && run[i + 2]?.row?.o >= VISIBLE;
@@ -1808,6 +1848,11 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
 function findBloat(run, k) {
   // Hidden placement can span the track before measurement without painting it.
   const rows = run.map(({ row }) => row && row.o > 0 && row.v !== false ? row : null);
+  /* A row under GONE is not seen, so it cannot be the bloat, but its size still
+     says where the box is in its travel. calendar-month-open's leaving week fill
+     read 36x39 at opacity 0.006 on a slow runner (diag run 50190156911), and
+     calendar-month-close's returning one reads 40x41 in its first seen frame. */
+  const seen = (row) => !!row && row.o >= GONE;
   const presentRows = rows.filter(Boolean);
   const restingW = resting(presentRows.map((r) => r.w));
   const restingH = resting(presentRows.map((r) => r.h));
@@ -1823,12 +1868,24 @@ function findBloat(run, k) {
     }
     return 0;
   };
+  /* How far from rest a neighbour can be and still say the box was travelling, scaled
+     by the frames dropped between the two reads as the opacity rules scale theirs: at
+     4x CPU calendar-month-close's returning fill read 38x40, then 25x33 67ms later, on
+     its way to 9x24 over 300ms (CI run 50219882071). A neighbour at rest stays at 0. */
+  const travelling = (from, dir) => {
+    for (let i = from + dir; i >= 0 && i < rows.length; i += dir) {
+      if (!rows[i]) continue;
+      const dt = Math.abs((run[i].ft ?? run[i].at ?? i * 16) - (run[from].ft ?? run[from].at ?? from * 16));
+      return neighbourDev(from, dir) >= BLOAT_PX / Math.max(1, dt / 16.7);
+    }
+    return false;
+  };
 
   const yanks = [];
   let i = 1;
   while (i < rows.length - 1) {
     const row = rows[i];
-    if (!row || !grew(row) || neighbourDev(i, -1) >= BLOAT_PX || neighbourDev(i, 1) >= BLOAT_PX) {
+    if (!seen(row) || !grew(row) || travelling(i, -1) || travelling(i, 1)) {
       i++;
       continue;
     }

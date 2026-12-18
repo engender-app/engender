@@ -247,6 +247,12 @@ try {
   await clientRoute('/entry/new/2026-10-05?seedMood=4');
   await continueToTheRest(page);
   await page.locator('#ed-note').fill(note);
+  /* Leave the field before the page goes into the cache. A focused text field can
+     send its input state after the page is frozen, and Chromium then evicts it
+     ("Circumstantial / IgnoreEventAndEvict"): about 1 run in 3 locally, and both
+     attempts of CI trial run 50237762356. The field has no blur handler, so the
+     note stays an unsaved draft. */
+  await page.locator('#ed-note').blur();
   await page.evaluate(() => { window.holdReopen = true; window.reopenHeld = false; });
   await restore();
   await page.waitForFunction(() => window.reopenHeld === true);

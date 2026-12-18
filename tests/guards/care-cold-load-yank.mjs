@@ -28,6 +28,12 @@ const RUNS = Number(flag('runs', '5'));
 const CPUS = flag('cpu', '1,4').split(',').map(Number);
 const VIEWPORTS = flag('viewport', '390x844').split(',').map(parseSweepViewport);
 const WINDOW_MS = 2400;
+/* A grid that settles late on a loaded runner is still measured: sampling runs
+   on until it settles, up to this, then for the same tail as before. At 4x CPU
+   on a GitHub runner the 1280px grid first drew at 1170-1310ms and had not
+   settled by 2400ms in 6 of 10 runs (trial run 50219882071), which failed the
+   guard as "never drew, settled or cast the grid". */
+const MAX_WINDOW_MS = 8000;
 /* The sampler reads on a rAF and the cast stamps the compositor's frame, so the
    repaint after the last animation can be stamped a frame or two before the
    sampler sees the animation list empty. The last frames of the ring's ease are
@@ -95,7 +101,10 @@ const SAMPLER = `(() => {
       pill: pill && tab ? { w: pillBox.width, tab: tab.getBoundingClientRect().width, o: Number(getComputedStyle(pill).opacity) } : null,
       marks
     });
-    if (now - t0 < ${WINDOW_MS}) requestAnimationFrame(tick);
+    const settledFor = window.__careSettledAt === undefined ? -1 : Date.now() - window.__careSettledAt;
+    if (now - t0 < ${WINDOW_MS} || (settledFor < 0 && now - t0 < ${MAX_WINDOW_MS}) || (settledFor >= 0 && settledFor < 400 * Number(sessionStorage.getItem('care-cpu') ?? 1)))
+      requestAnimationFrame(tick);
+    else window.__careDone = true;
   };
   requestAnimationFrame(tick);
 })()`;
@@ -118,7 +127,7 @@ for (const VIEWPORT of VIEWPORTS) {
 
   const cdp = await page.context().newCDPSession(page);
   for (const CPU of CPUS) for (let run = 0; run < RUNS; run += 1) {
-    await page.evaluate(() => sessionStorage.setItem('care-probe', '1'));
+    await page.evaluate((rate) => { sessionStorage.setItem('care-probe', '1'); sessionStorage.setItem('care-cpu', String(rate)); }, CPU);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
     /* Frames at the viewport's own size: the sweep's cast is 390px wide. */
     const shots = [];
@@ -129,7 +138,8 @@ for (const VIEWPORT of VIEWPORTS) {
     cdp.on('Page.screencastFrame', onShot);
     await cdp.send('Page.startScreencast', { format: 'png', maxWidth: VIEWPORT.width, maxHeight: VIEWPORT.height, everyNthFrame: 1 });
     await page.goto(`${base}/care`, { waitUntil: 'commit', timeout: 40000 });
-    await page.waitForTimeout(WINDOW_MS + 400 * CPU);
+    await page.waitForFunction(() => window.__careDone === true, null, { timeout: MAX_WINDOW_MS * 2 + 400 * CPU });
+    await page.waitForTimeout(400 * CPU);
     const frames = await page.evaluate(() => window.__careFrames ?? []);
     const settledAt = await page.evaluate(() => window.__careSettledAt ?? null);
     await cdp.send('Page.stopScreencast');

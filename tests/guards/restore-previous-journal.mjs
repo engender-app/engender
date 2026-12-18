@@ -75,9 +75,20 @@ const failAMigration = (stamp) => `
 `;
 
 const worker = /mc-worker-[^/]*\.js$/;
-const wrapWith = (stamp) => async (route) => {
-  const response = await route.fetch();
-  await route.fulfill({ response, body: (await response.text()) + failAMigration(stamp) });
+/* Routed from the start and armed later. Registering a route once the journal's
+   worker is running never returns: Playwright has to reach every target, and the
+   worker sits in a synchronous wait on its database. Both attempts of every guard
+   run timed out at 900s that way on CI (runs 50218208839, 50212259489), and every
+   local run hung in context.route(). */
+const wrapWith = (stamp) => {
+  const state = { left: 0 };
+  const handler = async (route) => {
+    if (state.left <= 0) return route.continue();
+    state.left--;
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()) + failAMigration(stamp) });
+  };
+  return { handler, arm: (times = Infinity) => { state.left = times; }, disarm: () => { state.left = 0; } };
 };
 
 /** A fresh profile with a seeded demo journal, then a boot whose migration
@@ -87,6 +98,7 @@ const wrapWith = (stamp) => async (route) => {
 async function failedMigration(label, stamp = 1, retryAtOnce = false) {
   const wrap = wrapWith(stamp);
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  await context.route(worker, wrap.handler);
   const page = await context.newPage();
   let faultInjected = false;
   page.on('console', (message) => {
@@ -109,7 +121,7 @@ async function failedMigration(label, stamp = 1, retryAtOnce = false) {
   await page.addInitScript(() => { delete window.OffscreenCanvas; });
   /* Once, when retrying at once: the failed boot's worker is the only one
      that should be wrapped, and the copy check's and the retry's are stock. */
-  await context.route(worker, wrap, retryAtOnce ? { times: 1 } : undefined);
+  wrap.arm(retryAtOnce ? 1 : Infinity);
   if (retryAtOnce) {
     /* Unrouted as soon as the failed boot's requests are in, so the retry's
        worker is the stock one; pressed in the frame the button appears. */
@@ -135,7 +147,7 @@ async function failedMigration(label, stamp = 1, retryAtOnce = false) {
   check(faultInjected, `${label}: the probe rejects migration SQL inside an opened transaction`);
   if (retryAtOnce) return { context, page, bootOf, settled };
   check((await bootOf()) === 'error', `${label}: a migration that fails after its copy ends in the boot error (boot=${await bootOf()})`);
-  await context.unroute(worker, wrap);
+  wrap.disarm();
   return { context, page, bootOf, settled };
 }
 
