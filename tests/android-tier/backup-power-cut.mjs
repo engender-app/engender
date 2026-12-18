@@ -42,7 +42,8 @@ function inspectBootLedger() {
   const xml = attempt('shell', 'run-as', pkg, 'cat', 'shared_prefs/engender-auto-export.xml');
   const encoded = /<string name="verifiedBackups">([^<]*)<\/string>/.exec(xml)?.[1];
   if (!encoded) throw new Error('backup ownership ledger missing after power cut');
-  const decoded = encoded.replaceAll('&quot;', '"').replaceAll('&amp;', '&').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&apos;', "'");
+  // &amp; last, or an escaped "&amp;lt;" would come out as "<" rather than "&lt;".
+  const decoded = encoded.replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&apos;', "'").replaceAll('&amp;', '&');
   const verified = JSON.parse(decoded);
   const sizes = verified.map((uri) => {
     const id = decodeURIComponent(new URL(uri).pathname.split('/').at(-1));
