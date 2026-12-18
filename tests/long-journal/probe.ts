@@ -19,7 +19,6 @@ import { prepareMountedLookBack } from './mount-look-back.svelte';
 import { prepareScreenJournal } from '../browser-tier/screen-journal';
 import { installWorkerReadRecorder } from './worker-reads';
 const workerReads = installWorkerReadRecorder();
-import { timedFileStore } from './file-timing.ts';
 import { measureRunnerReference } from './reference.ts';
 import { compareJournalSizes } from './scaling.ts';
 import type { NormalizedPhoto } from '../../src/lib/data/journal/photos.ts';
@@ -214,8 +213,7 @@ async function run(days: number) {
   await booted.driver.close();
 
   const reopenedSqlite = createEncryptedWebSqlite('long-journal.sqlite3', PROBE_DATA_KEY);
-  const fileTiming = timedFileStore(encryptedFileStore(rawFiles, PROBE_DATA_KEY));
-  const reopenedFiles = fileTiming.store;
+  const reopenedFiles = encryptedFileStore(rawFiles, PROBE_DATA_KEY);
   const fixtureDetail = `${days}-day fixture already present, schema current; ${summary.entries} entries across ${summary.daysWithEntries} days`;
   const startup: Measurement[] = [];
   // From the constant, so the names the budgets are checked against and the
@@ -286,7 +284,7 @@ It records only inside the windows the
   const measurements = await measureLongJournal(openJournal(recorder.driver, reopenedFiles), reopenedFiles, {
     today: summary.lastEpochDay,
     summary,
-    recorder, fileTiming, prepareLookBack: (journal, today) => prepareMountedLookBack(journal, today, recorder, workerReads), mountHome: async (journal) => {
+    recorder, prepareLookBack: (journal, today) => prepareMountedLookBack(journal, today, recorder, workerReads), mountHome: async (journal) => {
       await prepareScreenJournal(journal);
       // End the preceding benchmark's read generation before the cold mount.
       await recorder.driver.readSnapshot(async () => {});
