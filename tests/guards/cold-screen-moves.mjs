@@ -75,7 +75,19 @@ function teleports(series, samples) {
   return out;
 }
 
-function analyse(samples) {
+/* Two samples taken at one document timeline time read the same frame:
+   the timer a tick waits on can fire twice between two renders on a slow
+   runner, and the second read repeats the first. Kept twice, that repeat is
+   a zero step inside a continuous travel and splits it into lone one-frame
+   moves: /more's heading and list "up 19px in one frame" on CI, and 3 of 30
+   local runs at 4x CPU, were one collapse read that way. Only the first read
+   of a frame is kept. */
+function distinctFrames(samples) {
+  return samples.filter((s, i) => i === 0 || s.tl == null || s.tl !== samples[i - 1].tl);
+}
+
+function analyse(all) {
+  const samples = distinctFrames(all);
   const keys = new Set(samples.flatMap((s) => Object.keys(s.boxes)));
   const findings = [];
   for (const key of keys) {
