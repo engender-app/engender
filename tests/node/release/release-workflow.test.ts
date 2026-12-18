@@ -422,14 +422,24 @@ describe('the job that attests build provenance', () => {
     expect(code.indexOf('sha256sum -c')).toBeLessThan(code.indexOf('attest-build-provenance@'));
   });
 
-  it('attests exactly the APK, the AAB, the web tarball and the wasm build', () => {
+  it('attests exactly the APK, the AAB, the web tarball, the wasm build and the SBOM', () => {
     const subjects = code.match(/subject-path: \|\n((?: {12}\S.*\n)+)/)?.[1].trim().split('\n').map((line) => line.trim());
     expect(subjects).toEqual([
       'dist/release/engender-android-release-${{ needs.resolve.outputs.version }}.apk',
       'dist/release/engender-android-release-${{ needs.resolve.outputs.version }}.aab',
       'dist/release/engender-web-${{ needs.resolve.outputs.version }}.tar.gz',
-      'dist/release/engender-wasm-*.tar.gz'
+      'dist/release/engender-wasm-*.tar.gz',
+      'dist/release/engender-sbom-${{ needs.resolve.outputs.version }}.cdx.json'
     ]);
+  });
+
+  it('writes the SBOM before SHA256SUMS does, and the attest job checks its digest', () => {
+    const pkg = jobs.package;
+    expect(pkg.indexOf('node scripts/make-sbom.mjs')).toBeGreaterThan(-1);
+    expect(pkg.indexOf('node scripts/make-sbom.mjs')).toBeLessThan(pkg.indexOf('node scripts/package-release.mjs'));
+    expect(pkg).toContain('sbom_sha256=');
+    expect(jobs.attest).toContain('SBOM_SHA256: ${{ needs.package.outputs.sbom_sha256 }}');
+    expect(jobs.attest.indexOf('"$SBOM_SHA256"')).toBeLessThan(jobs.attest.indexOf('attest-build-provenance@'));
   });
 
   it('gates publication, so no release goes out without its attestation', () => {
