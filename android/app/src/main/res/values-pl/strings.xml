@@ -3,6 +3,7 @@
     <string name="app_name_disguised">Notatki</string>
     <string name="widget_quick_log_title">Jak się czujesz?</string>
     <string name="widget_quick_log_description">Otwiera wpis z zaznaczoną oceną.</string>
+    <string name="widget_button_place">%1$d z %2$d</string>
     <string-array name="widget_mood_names">
         <item>Okropnie</item>
         <item>Źle</item>

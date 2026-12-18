@@ -82,7 +82,7 @@ public class QuickLogWidgetProviderRenderTest {
         assertEquals("How is today?", widget.findViewById(R.id.widget_header).getContentDescription());
         assertEquals(View.GONE, widget.findViewById(R.id.widget_sun).getVisibility());
         for (int i = 0; i < BUTTONS.length; i++) {
-            assertNull(widget.findViewById(BUTTONS[i]).getContentDescription());
+            assertEquals((i + 1) + " of 5", widget.findViewById(BUTTONS[i]).getContentDescription().toString());
             assertEquals(View.GONE, widget.findViewById(LABELS[i]).getVisibility());
         }
     }
@@ -98,17 +98,22 @@ public class QuickLogWidgetProviderRenderTest {
             SpokenTree.logged("widget", inflate()));
     }
 
-    /* Under disguise the names are neither drawn nor spoken (ADR-0101), so the five buttons
-       have no label. Pinned here so a change to that is a decision, not an accident. */
+    /* Under disguise the names are neither drawn nor spoken (ADR-0101): each button is read
+       by its place only, and no stop may carry a mood name in either language. */
     @Test
-    public void talkBackUnderDisguiseReadsTheQuestionAndFiveUnnamedButtons() {
+    public void talkBackUnderDisguiseReadsOnlyEachButtonsPlace() {
         DisguiseAlias.apply(context, true, DisguiseAlias.DEFAULT_PALETTE, "current");
 
+        java.util.List<String> stops = SpokenTree.logged("widget-disguised", inflate());
         assertEquals(Arrays.asList(
             "heading: How is today?",
-            "button: (no label)", "button: (no label)", "button: (no label)",
-            "button: (no label)", "button: (no label)"),
-            SpokenTree.logged("widget-disguised", inflate()));
+            "button: 1 of 5", "button: 2 of 5", "button: 3 of 5", "button: 4 of 5", "button: 5 of 5"),
+            stops);
+        String said = String.join(" ", stops).toLowerCase(java.util.Locale.ROOT);
+        for (String name : new String[] {"awful", "bad", "meh", "good", "great",
+                                         "okropnie", "źle", "tak sobie", "dobrze", "świetnie"}) {
+            org.junit.Assert.assertFalse("disguise leaks " + name, said.contains(name));
+        }
     }
 
     @Test
