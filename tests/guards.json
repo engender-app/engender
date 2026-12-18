@@ -589,6 +589,11 @@
     "holds": "every screen that places a chart card has an unbroken heading order and no axe target-size, nested-interactive or heading-order finding; the changes line's marks meet 24px and each has a 48px row, the Look back rail's reachable controls are its two 48px handles and its list holds every fact it draws at 320 and 390px"
   },
   {
+    "name": "axe-screens-check",
+    "tier": "built",
+    "holds": "axe-core's WCAG 2.0 to 2.2 A and AA rules find no serious or critical violation on any top-level demo screen or on the sheets its buttons open (up to 3 a screen), in the trans palette, light and dark, at 390px; the only skips are the scoped entries in the script, each with its reason"
+  },
+  {
     "name": "changes-methodology-check",
     "tier": "built",
     "holds": "the changes screen's methodology disclosure and record action",

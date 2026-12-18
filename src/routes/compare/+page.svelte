@@ -740,6 +740,8 @@
     width: calc(100% + var(--space-2) * 2);
     margin: 0 calc(var(--space-2) * -1);
     padding: 2px var(--space-2);
+    /* WCAG 2.5.8: the two sides' bars sit flush, so each is its own 24px target. */
+    min-height: 24px;
     border: 0;
     border-radius: var(--r-block);
     background: none;
