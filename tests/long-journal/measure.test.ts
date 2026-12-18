@@ -311,8 +311,8 @@ test('a runner slower than the desktop widens the limit by how much slower it is
   expect(slow).toEqual({ cpu: 2, io: 5 });
   const cpuBound = { what: 'x', baselineMs: 20, budgetMs: 200, targetMs: 1000 };
   const ioBound = { ...cpuBound, reference: 'io' as const };
-  expect(relativeBudgetMs(cpuBound, slow)).toBe(2 * 80);
-  expect(relativeBudgetMs(ioBound, slow)).toBe(5 * 80);
+  expect(relativeBudgetMs(cpuBound, slow)).toBe(2 * 120);
+  expect(relativeBudgetMs(ioBound, slow)).toBe(5 * 120);
 });
 
 test('a runner faster than the desktop is not held to a tighter limit', () => {

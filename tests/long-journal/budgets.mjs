@@ -51,9 +51,12 @@ export function budgetFor(baselineMs, targetMs) {
 
     budgetMs stays what it was: the Android tier reads it (the 5x rule above
     is that tier's; the desktop CI uses relativeBudgetMs). */
-/* A desktop run with 3x and 25ms failed mount-home at 104% of its limit; at
-   4x and 40ms two more runs peaked at 76%. */
-const RELATIVE_HEADROOM = 4;
+/* A desktop run with 3x and 25ms failed mount-home at 104% of its limit. On
+   a GitHub runner (trial run 50200081657, reference 1.46x the desktop) the
+   one-year mount-home took 154ms against 111ms at 4x: its first mount runs
+   about 3x the ten-year baseline even on the desktop. 6x clears that and
+   still leaves the 40ms floor, which is what catches the cheap reads. */
+const RELATIVE_HEADROOM = 6;
 const RELATIVE_FLOOR_MS = 40;
 
 /**

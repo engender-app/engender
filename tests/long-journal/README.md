@@ -10,7 +10,7 @@ and the absolute budget the Android tier uses.
 The desktop gate judges time differently: each page first measures two fixed
 workloads on the runner (`reference.ts`: CPU work, and raw OPFS file I/O),
 `budgets.json` holds the same two from the desktop the baselines came from,
-and a measurement's limit is its baseline times 4 (at least 40ms) times how
+and a measurement's limit is its baseline times 6 (at least 40ms) times how
 many times slower the runner is at the workload it spends its time on
 (`"reference": "io"` marks the I/O-bound ones; the tag is set by hand and a
 `--record` run does not write it). A runner faster than the desktop gets the
