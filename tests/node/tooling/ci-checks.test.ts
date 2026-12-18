@@ -54,7 +54,7 @@ describe('CI check collection', () => {
     });
     expect(calls).toEqual(['run check:ai-directories', 'run build', 'run check:copy', 'run check:packs', 'run check:pack-keys', 'run check:comments', 'run check:licences', 'run check:workflows', 'run check:screens-classes', 'run check:progressive-release']);
     expect(results.filter((result) => result.outcome === 'failed').map((result) => result.id))
-      .toEqual(['ai-directories', 'build', 'copy', 'packs', 'pack-keys', 'comments', 'licences', 'classes', 'progressive-release']);
+      .toEqual(['ai-directories', 'build', 'copy', 'packs', 'pack-keys', 'comments', 'licences', 'workflows', 'classes', 'progressive-release']);
     expect(results.filter((result) => result.outcome === 'blocked').map((result) => result.id))
       .toEqual(['types', 'node', 'node-warsaw', 'budget']);
     expect(output.join('\n')).toContain('FAIL Message catalogues and user-facing literals');
