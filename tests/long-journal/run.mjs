@@ -329,17 +329,27 @@ if (recording) {
 
 /* Each size is judged against the speed its own page measured, on this
    runner, a minute before the measurements. */
-const judged = [['one year', oneYear.measurements, oneYear.reference], ['ten years', measurements, reference]];
-for (const [size, list, runner] of judged) {
+const judged = [
+  { size: 'one year', list: oneYear.measurements, runner: oneYear.reference },
+  { size: 'ten years', list: measurements, runner: reference }
+];
+/* A reference this far off the desktop is a broken runner or a broken
+   reference; every limit would widen with it and the gate would pass on
+   anything. */
+const MAX_PLAUSIBLE_SLOWDOWN = 10;
+for (const { size, list, runner } of judged) {
   const slowdown = runnerSlowdown(runner, budgets.reference);
   console.log(`${size}: this runner is ${slowdown.cpu.toFixed(2)}x the desktop at cpu work and ${slowdown.io.toFixed(2)}x at file I/O.`);
+  if (Math.max(slowdown.cpu, slowdown.io) > MAX_PLAUSIBLE_SLOWDOWN) {
+    fail(`${size} runner reference`, `${slowdown.cpu.toFixed(1)}x cpu, ${slowdown.io.toFixed(1)}x io: over ${MAX_PLAUSIBLE_SLOWDOWN}x, so the limits are not trusted`);
+  }
   for (const line of breaches(list, undefined, slowdown)) fail(`${size} within budget`, line);
-  // Where the limit sits against what was measured, for tuning from real runs.
+  // Where each limit sits against what was measured, for tuning from real runs.
   for (const m of list) {
     const budget = budgets.measurements[m.name];
     if (!budget) continue;
-    const used = m.ms / relativeBudgetMs(budget, slowdown);
-    if (used >= 0.5) console.log(`::notice title=${size} ${m.name}::${Math.round(m.ms)}ms of ${relativeBudgetMs(budget, slowdown)}ms (${(used * 100).toFixed(0)}%), baseline ${budget.baselineMs}ms`);
+    const limit = relativeBudgetMs(budget, slowdown);
+    if (m.ms >= limit / 2) console.log(`::notice title=${size} ${m.name}::${Math.round(m.ms)}ms of ${limit}ms (${((m.ms / limit) * 100).toFixed(0)}%), baseline ${budget.baselineMs}ms`);
   }
 }
 for (const line of scaling.breaches) fail('within scaling limit', line);

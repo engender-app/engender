@@ -22,6 +22,7 @@ const IO_FILE_BYTES = 64 * 1024;
 
 function cpuWorkload(): number {
   const startedAt = performance.now();
+  // A linear congruential generator: deterministic filler, so every run sorts the same rows.
   let state = 12345;
   const rows: { id: number; text: string }[] = [];
   for (let i = 0; i < 250_000; i++) {

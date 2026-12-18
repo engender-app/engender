@@ -6,7 +6,15 @@ generation, and reopens before measurement. Historical offsets shrink with
 shorter spans while decade dates stay unchanged. Recent tracking stays inside
 the fixture bounds; future letter unlock dates can remain in the future.
 Every timing line reports the one-year time, ten-year time, their ratio,
-and the existing absolute budget.
+and the absolute budget the Android tier uses.
+The desktop gate judges time differently: each page first measures two fixed
+workloads on the runner (`reference.ts`: CPU work, and raw OPFS file I/O),
+`budgets.json` holds the same two from the desktop the baselines came from,
+and a measurement's limit is its baseline times 4 (at least 40ms) times how
+many times slower the runner is at the workload it spends its time on
+(`"reference": "io"` marks the I/O-bound ones; the tag is set by hand and a
+`--record` run does not write it). A runner faster than the desktop gets the
+desktop limit. A measurement at half its limit or more prints a `::notice`.
 Both sizes also retain the statement and byte budgets for screen mounts.
 When `boot-ready` exceeds its budget, the runner saves original boot windows,
 retained resource and long-task entries, host metadata, and one diagnostic

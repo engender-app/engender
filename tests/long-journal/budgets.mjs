@@ -49,7 +49,10 @@ export function budgetFor(baselineMs, targetMs) {
     than the desktop is not held to a tighter limit: the quicker ratio is
     noise the gate should not chase.
 
-    budgetMs stays what it was: the Android tier reads it. */
+    budgetMs stays what it was: the Android tier reads it (the 5x rule above
+    is that tier's; the desktop CI uses relativeBudgetMs). */
+/* A desktop run with 3x and 25ms failed mount-home at 104% of its limit; at
+   4x and 40ms two more runs peaked at 76%. */
 const RELATIVE_HEADROOM = 4;
 const RELATIVE_FLOOR_MS = 40;
 
@@ -137,7 +140,7 @@ const COUNTS = [
  * @property {number} [statementBudget]
  * @property {number} [byteBaseline]
  * @property {number} [byteBudget]
- * @property {'cpu' | 'io'} [reference] which reference workload scales its time limit
+ * @property {'io'} [reference] set on I/O-bound measurements; the rest scale with cpu
  */
 
 /**
