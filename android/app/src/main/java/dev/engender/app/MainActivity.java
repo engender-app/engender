@@ -124,12 +124,10 @@ public class MainActivity extends BridgeActivity implements LockTimingPlugin.Lea
         // needs no bridge or WebView, so this runs before super.onCreate.
         ScreenCapturePlugin.applyWindowFlags(this);
         // Old retrospective channels can survive an app update after their plugin is removed.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationManager notifications = getSystemService(NotificationManager.class);
-            if (notifications != null) {
-                notifications.deleteNotificationChannel("gd-wrapped");
-                notifications.deleteNotificationChannel("gd-on-this-day");
-            }
+        NotificationManager notifications = getSystemService(NotificationManager.class);
+        if (notifications != null) {
+            notifications.deleteNotificationChannel("gd-wrapped");
+            notifications.deleteNotificationChannel("gd-on-this-day");
         }
         // Before super.onCreate: the bridge is built there, and a plugin
         // registered afterwards is not in the bridge the WebView gets.

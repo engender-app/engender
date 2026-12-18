@@ -109,10 +109,10 @@ public class QuickLogWidgetProvider extends AppWidgetProvider {
         }
     }
 
-    /** What a mood's spoken label reads as: its name, or nothing while disguise is on,
-        when the name is not printed either. */
-    static String buttonLabel(boolean disguised, String label) {
-        return disguised ? null : label;
+    /** What a mood's spoken label reads as: its name, or while disguise is on, when the
+        name is not printed either, only the button's place in the row ("2 of 5"). */
+    static String buttonLabel(boolean disguised, String label, String place) {
+        return disguised ? place : label;
     }
 
     /** The route a mood button's PendingIntent deep-links to - "today" rather than a
@@ -179,7 +179,8 @@ public class QuickLogWidgetProvider extends AppWidgetProvider {
                 setImage(views, LABELS[i], day, pair ? dark : null,
                     side -> WidgetArt.text(mood, body, labelSize, 0f, side.text2, 0));
             }
-            views.setContentDescription(BUTTONS[i], buttonLabel(disguised, moods[i]));
+            views.setContentDescription(BUTTONS[i], buttonLabel(disguised, moods[i],
+                res.getString(R.string.widget_button_place, step, BUTTONS.length)));
             views.setOnClickPendingIntent(BUTTONS[i],
                 AppLaunch.openAppIntent(context, moodRoute(step), "widget-mood-" + step, 100 + step));
         }

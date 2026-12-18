@@ -1,5 +1,6 @@
 package dev.engender.app.photos;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.util.Log;
 import android.webkit.WebView;
@@ -9,7 +10,6 @@ import androidx.annotation.Nullable;
 import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebMessagePortCompat;
 import androidx.webkit.WebViewCompat;
-import androidx.webkit.WebViewFeature;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -26,9 +26,12 @@ import java.util.Collections;
  * success only after the write lands. Restore relies on that ordering.
  * A failed write returns a JSON error.
  *
- * <p>{@link #registerIfSupported} requires WEB_MESSAGE_LISTENER and
- * WEB_MESSAGE_ARRAY_BUFFER. When unavailable, native-file-store.ts writes
- * through the base64 bridge.
+ * <p>{@link #registerIfSupported} requires the web message features
+ * {@link WebMessageReplies#channelSupported} lists. When unavailable,
+ * native-file-store.ts writes through the base64 bridge.
+ *
+ * <p>Lint's RequiresFeature check only sees a feature check in the same method, so the
+ * methods behind registerIfSupported's check carry a suppression for it.
  */
 public final class PhotoWriteChannel {
     private static final String TAG = "PhotoWriteChannel";
@@ -43,14 +46,14 @@ public final class PhotoWriteChannel {
         WebView cannot carry it. Must run after the WebView exists, which for a
         {@code BridgeActivity} means after {@code super.onCreate}. */
     public static void registerIfSupported(Context context, WebView webView, String originRule) {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
-            || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER)) {
-            Log.i(TAG, "WebView lacks WEB_MESSAGE_LISTENER/WEB_MESSAGE_ARRAY_BUFFER; photo writes stay on the bridge");
+        if (!WebMessageReplies.channelSupported()) {
+            Log.i(TAG, "WebView lacks a web message feature the channel needs; photo writes stay on the bridge");
             return;
         }
         new PhotoWriteChannel(context).register(webView, originRule);
     }
 
+    @SuppressLint("RequiresFeature") // admitted by registerIfSupported
     private void register(WebView webView, String originRule) {
         WebViewCompat.addWebMessageListener(
             webView,
@@ -60,6 +63,7 @@ public final class PhotoWriteChannel {
         );
     }
 
+    @SuppressLint("RequiresFeature") // admitted by registerIfSupported
     private void onHeader(WebMessageCompat message) {
         WebMessagePortCompat[] ports = message.getPorts();
         if (ports == null || ports.length == 0) {

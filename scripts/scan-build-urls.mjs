@@ -204,7 +204,7 @@ const WWW_LINK_CONTEXT = /startsWith\(["'`]www\.["'`]\)/;
     start with http or https, the shape webHref bundles to. */
 const COMFORT_LINK_TEMPLATE = /^https:\/\/\$\{([A-Za-z_$][\w$]*)\}$/;
 /** @param {string} name */
-const COMFORT_LINK_CONTEXT = (name) => new RegExp(`/\\^https\\?:/i\\.test\\(${name.replace(/\$/g, '\\$')}\\)\\?${name.replace(/\$/g, '\\$')}:\`$`);
+const COMFORT_LINK_CONTEXT = (name) => new RegExp(`/\\^https\\?:/i\\.test\\(${RegExp.escape(name)}\\)\\?${RegExp.escape(name)}:\`$`);
 
 /** A scheme with its address, or a protocol-relative `//host` right after a
     quote, backtick or opening bracket. An address ends at whitespace, a

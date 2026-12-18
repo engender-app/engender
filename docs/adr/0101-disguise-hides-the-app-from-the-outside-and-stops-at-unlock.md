@@ -118,3 +118,5 @@ by someone who has not unlocked anything.
 History: decided 2026-11-02. Absorbed ADR-0079 (setup offers disguise last) 2026-11-02; it replaced the hidden Home flag band, ADR-0065's disguise argument for no page images in the document list, and ADR-0088's launcher rule. Amended 2026-11-12: see Recents and screenshots.
 
 Amended 2026-11-26 and 2026-12-07: the tally and Safe Space widgets are gone, and the mood widget draws the app's look.
+
+Amended 2026-12-18: under disguise each mood widget button is spoken by its place in the row ("2 of 5", "2 z 5"), not left unnamed. Five buttons TalkBack could only read as "button" gave a screen-reader user no way to tell them apart, and a position says nothing about what the app is for. `QuickLogWidgetProviderRenderTest` fails if a disguised stop carries a mood name in either language.

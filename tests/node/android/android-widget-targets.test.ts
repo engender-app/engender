@@ -55,5 +55,6 @@ it('gives every face a 48 dp tall touch target', () => {
 });
 
 it('leaves accessible names to the provider, so disguise can withhold them', () => {
-  expect(layout).not.toMatch(/contentDescription/);
+  const said = [...layout.matchAll(/android:contentDescription="([^"]*)"/g)].map((m) => m[1]);
+  expect(said.filter((value) => value !== '@null')).toEqual([]);
 });

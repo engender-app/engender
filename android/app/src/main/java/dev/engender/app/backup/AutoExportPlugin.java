@@ -22,7 +22,6 @@ import android.util.Log;
 import androidx.activity.result.ActivityResult;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import androidx.documentfile.provider.DocumentFile;
 
@@ -39,6 +38,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import org.json.JSONArray;
 
 import javax.crypto.Cipher;
@@ -51,6 +51,7 @@ import org.bouncycastle.crypto.params.Argon2Parameters;
 
 import dev.engender.app.R;
 import dev.engender.app.JournalApplication;
+import dev.engender.app.permissions.PostNotification;
 
 /**
  * Android side of scheduled encrypted backup destination management: a SAF
@@ -360,6 +361,9 @@ public class AutoExportPlugin extends Plugin {
             try {
                 int flags = result.getData().getFlags();
                 int grants = flags & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                // The picker's flags masked to the two grant bits, which is what the typedef allows;
+                // lint cannot see through the mask.
+                //noinspection WrongConstant
                 getContext().getContentResolver().takePersistableUriPermission(uri, grants);
 
                 Uri previous = destinationUri();
@@ -798,7 +802,7 @@ public class AutoExportPlugin extends Plugin {
             String body = call.getString("body", "");
             if (body != null && !body.isEmpty()) builder.setContentText(body);
 
-            NotificationManagerCompat.from(getContext()).notify(FAILURE_NOTIFICATION_ID, builder.build());
+            PostNotification.post(getContext(), null, FAILURE_NOTIFICATION_ID, builder.build());
             call.resolve();
         } catch (Exception e) {
             call.reject(message(e), e);
@@ -996,7 +1000,6 @@ public class AutoExportPlugin extends Plugin {
        app's current language instead of freezing it at whatever it was the
        first time a backup failed. */
     private void ensureFailureChannel(String channelName) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager manager = (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;
         NotificationChannel created = new NotificationChannel(
@@ -1023,7 +1026,7 @@ public class AutoExportPlugin extends Plugin {
     }
 
     private static String classifyIoFailure(IOException e) {
-        String text = message(e).toLowerCase();
+        String text = message(e).toLowerCase(Locale.ROOT);
         if (text.contains("no space") || text.contains("enospc") || text.contains("quota")) {
             return "destination-full";
         }

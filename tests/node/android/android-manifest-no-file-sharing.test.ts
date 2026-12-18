@@ -18,7 +18,7 @@ describe('android dead cordova/file-sharing surface', () => {
     expect(startup).toHaveLength(1);
     expect(startup[0][0]).toContain('android:authorities="${applicationId}.androidx-startup"');
     expect(startup[0][0]).toContain('tools:node="merge"');
-    expect(startup[0][0]).not.toContain('android:exported="true"');
+    expect(startup[0][0]).toContain('android:exported="false"');
     expect(startup[0][0]).toContain('<meta-data android:name="androidx.work.WorkManagerInitializer" tools:node="remove" />');
     const providers = declared.filter((provider) => provider !== startup[0]);
     expect(providers).toHaveLength(1);

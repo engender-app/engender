@@ -1,7 +1,6 @@
 package dev.engender.app.widgets;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
 
@@ -21,11 +20,12 @@ public class QuickLogWidgetProviderTest {
 
     @Test
     public void buttonLabelIsTheMoodNameWhenNotDisguised() {
-        assertEquals("awful", QuickLogWidgetProvider.buttonLabel(false, "awful"));
+        assertEquals("awful", QuickLogWidgetProvider.buttonLabel(false, "awful", "1 of 5"));
     }
 
+    /* Disguise reads a button by its place only (ADR-0101), never by the mood it logs. */
     @Test
-    public void buttonLabelDropsTheMoodNameWhenDisguised() {
-        assertNull(QuickLogWidgetProvider.buttonLabel(true, "awful"));
+    public void buttonLabelIsItsPlaceWhenDisguised() {
+        assertEquals("1 of 5", QuickLogWidgetProvider.buttonLabel(true, "awful", "1 of 5"));
     }
 }

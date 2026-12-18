@@ -10,8 +10,11 @@
      header line is not drawn on a folded notification, so the question is
      set here; before it the header shows it and this line is hidden
      (CheckInFaces.foldedShowsQuestion). Each face's contentDescription and
-     PendingIntent are set in CheckInFaces.apply. -->
+     PendingIntent are set in CheckInFaces.apply, in the app's language,
+     which no string resource here can know: lint cannot see that label, so
+     each face says so with tools:ignore. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
@@ -24,27 +27,32 @@
         <ImageView
             android:id="@+id/check_in_face_1"
             style="@style/CheckInFaceFolded"
-            android:src="@drawable/check_in_mood_1" />
+            android:src="@drawable/check_in_mood_1"
+            tools:ignore="ContentDescription" />
 
         <ImageView
             android:id="@+id/check_in_face_2"
             style="@style/CheckInFaceFolded"
-            android:src="@drawable/check_in_mood_2" />
+            android:src="@drawable/check_in_mood_2"
+            tools:ignore="ContentDescription" />
 
         <ImageView
             android:id="@+id/check_in_face_3"
             style="@style/CheckInFaceFolded"
-            android:src="@drawable/check_in_mood_3" />
+            android:src="@drawable/check_in_mood_3"
+            tools:ignore="ContentDescription" />
 
         <ImageView
             android:id="@+id/check_in_face_4"
             style="@style/CheckInFaceFolded"
-            android:src="@drawable/check_in_mood_4" />
+            android:src="@drawable/check_in_mood_4"
+            tools:ignore="ContentDescription" />
 
         <ImageView
             android:id="@+id/check_in_face_5"
             style="@style/CheckInFaceFolded"
-            android:src="@drawable/check_in_mood_5" />
+            android:src="@drawable/check_in_mood_5"
+            tools:ignore="ContentDescription" />
 
     </LinearLayout>
 
