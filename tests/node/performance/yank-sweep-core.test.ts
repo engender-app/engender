@@ -560,6 +560,17 @@ describe('findYanks', () => {
       expect(vanishes(read(true, null)).length).toBe(1);
     });
 
+    it('reads a leaving mark whose fade-out is pending as fading, and still reports one at full opacity with no fade pending (CI run 50257379741)', () => {
+      /* hair-removal-save's empty notice sliding away: [frame clock, y, opacity, pending] */
+      const read = (pendingAtJump) => [[0, 173, 1, false], [33.3, 173, 1, false], [83.3, 189, 1, true],
+        [116.7, 189, 1, true], [150, 231, 1, pendingAtJump], [183.3, 260, 0.003, false], [216.7, 278, 0, false],
+        [233.3, 286, 0, false], [250, 292, 0, false]]
+        .map(([ft, y, o, pa], i) => ({ ...frame(mark({ y, o, c: 1, ...(pa ? { pa: true } : {}), ...(i >= 2 ? { leaving: true } : {}) }), Math.round(ft)), ft }));
+      const teleports = (frames) => findYanks(frames, 'rows').filter((y) => y.kind === 'teleport');
+      expect(teleports(read(true))).toEqual([]);
+      expect(teleports(read(false)).length).toBe(1);
+    });
+
     it('does not report arrivals when allowArrivals is false (hydration window)', () => {
       const frames = [
         frame(null, 0),

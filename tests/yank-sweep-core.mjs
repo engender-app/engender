@@ -1536,7 +1536,10 @@ export function findYanks(all, instrument, settles = all.length - 1, teleportPx 
       /* Crossfade placeholders can move when lifted out of flow, but
          their measured jump happens after paint is under 10% opacity. */
       if (a.leaving && b.leaving && Math.max(a.o, b.o) < 0.1) continue;
-      if (b.leaving && (!a.leaving || b.o < a.o)) continue;
+      /* A leaving mark whose fade-out is pending still reads its first keyframe, so its
+         opacity has not fallen yet: hair-removal-save's empty notice read 1 at the first
+         frame of its slide away (trial run 50257379741, "42px in one frame"). */
+      if (b.leaving && (!a.leaving || b.o < a.o || b.pa)) continue;
       /* Moved while an opaque sheet covered it on both frames: never painted.
          Counted in `stats.covered` so a later sweep can tell a fix from a
          silenced finding. */
