@@ -6,8 +6,8 @@
    - the WebAssembly built from source by wasm/build.sh: SQLite, SQLite3
      Multiple Ciphers, the Tesseract core, pdf.js's OpenJPEG decoder,
      OpenJPEG and hash-wasm, with the URL and the pinned commit or SHA-256
-     the script fetches. These replace npm's prebuilt copies of the same
-     libraries in the shipped app;
+     the script fetches. The app ships these builds, not npm's prebuilt
+     copies of the same libraries, which the lockfile part still lists;
    - the Android runtime classpath, as Gradle resolves it for the release
      variant (`:app:dependencies --configuration releaseRuntimeClasspath`).
 
@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(import.meta.url), '../..');
 
-/** @param {string} name @param {string} version @param {string} type */
+/** @param {string} type @param {string} name @param {string} version */
 const purl = (type, name, version) => {
   const [first, ...rest] = name.split('/');
   const encoded = rest.length ? `${encodeURIComponent(first)}/${rest.join('/')}` : first;
@@ -51,6 +51,7 @@ export function npmComponents(lock) {
     if (!path.startsWith('node_modules/') || !entry.version) continue;
     const name = path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length);
     const ref = purl('npm', name, entry.version);
+    const hashes = integrityHash(entry.integrity);
     components.push({
       type: 'library',
       'bom-ref': ref,
@@ -58,7 +59,7 @@ export function npmComponents(lock) {
       version: entry.version,
       purl: ref,
       scope: entry.dev ? 'optional' : 'required',
-      ...(integrityHash(entry.integrity).length ? { hashes: integrityHash(entry.integrity) } : {}),
+      ...(hashes.length ? { hashes } : {}),
       ...(entry.license ? { licenses: [{ expression: entry.license }] } : {}),
       ...(entry.resolved ? { externalReferences: [{ type: 'distribution', url: entry.resolved }] } : {})
     });
@@ -137,6 +138,10 @@ export function buildSbom({ version, lock, buildScript, androidGraph, now = new 
   const npm = npmComponents(lock);
   const wasm = wasmComponents(buildScript);
   const android = androidComponents(androidGraph);
+  // A reader that stopped matching its source would otherwise write a short file without a word.
+  if (!npm.components.length || wasm.length < 6 || !android.length) {
+    throw new Error(`SBOM sources came back thin: ${npm.components.length} npm, ${wasm.length} wasm, ${android.length} android components`);
+  }
   const rootRef = `engender@${version}`;
   return {
     bomFormat: 'CycloneDX',
@@ -150,7 +155,7 @@ export function buildSbom({ version, lock, buildScript, androidGraph, now = new 
         'bom-ref': rootRef,
         name: 'engender',
         version,
-        licenses: [{ license: { id: 'GPL-3.0-only' } }]
+        licenses: [{ expression: lock.packages[''].license }]
       }
     },
     components: [...npm.components, ...wasm, ...android],

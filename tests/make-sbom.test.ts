@@ -4,7 +4,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error plain .mjs without types
 import { androidComponents, buildSbom, wasmComponents } from '../scripts/make-sbom.mjs';
 
 const root = resolve(__dirname, '..');
@@ -59,6 +58,10 @@ describe('make-sbom', () => {
       'pkg:maven/org.jetbrains/annotations@23.0.0'
     ]);
     expect(androidComponents('+--- project :capacitor-android')).toEqual([]);
+  });
+
+  it('refuses to write a file when a source yields nothing', () => {
+    expect(() => buildSbom({ version: '1.5.1', lock, buildScript: 'echo nothing', androidGraph: GRAPH })).toThrow(/came back thin/);
   });
 
   it('has unique bom-refs and a dependency tree that points only at listed components', () => {
