@@ -32,6 +32,7 @@
     "built 6/6": 61.0
   },
   "guards": {
+    "axe-screens-check": 303,
     "dose-amount-check": 35.75,
     "margin-note-dismissal-check": 23.17,
     "range-editors-check": 87.32,
