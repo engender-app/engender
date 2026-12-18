@@ -65,19 +65,9 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      # The Gradle build reads the Capacitor plugins out of node_modules, and
-      # npm ci installs the WebAssembly from source. The same cache key as
-      # ci.yml's wasm job, so a run after one of those restores it.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ${{ runner.temp }}/wasm
-          key: wasm-${{ hashFiles('wasm/**') }}
-      - run: node scripts/wasm.mjs build
-        env:
-          ENGENDER_WASM_DIR: ${{ runner.temp }}/wasm
-      - run: npm ci
-        env:
-          ENGENDER_WASM_DIR: ${{ runner.temp }}/wasm
+      # Gradle's settings read the Capacitor plugins out of node_modules. The
+      # install scripts fetch and build the WebAssembly, which nothing here reads.
+      - run: npm ci --ignore-scripts
       # Gradle's settings read the Capacitor plugin files cap update writes. It
       # wants a web directory and does not look inside it.
       - name: Generate the Capacitor Android files
@@ -89,11 +79,11 @@ jobs:
         with:
           languages: java-kotlin
           build-mode: manual
-      # Compiles the app's own sources, the ones the analysis reads. The web
-      # assets and the packaging are not part of that.
+      # Compiles the app's own Java and Kotlin, the sources the analysis reads.
+      # The web assets and the packaging are not part of that.
       - name: Compile the Android sources
         working-directory: android
-        run: ./gradlew --no-daemon :app:compileDebugKotlin :app:compileDebugJavaWithJavac
+        run: ./gradlew --no-daemon :app:compileDebugSources
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:java-kotlin
