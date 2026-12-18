@@ -764,7 +764,7 @@ jobs:
   # rows, not failures. Every command runs even after an earlier one fails.
   firefox:
     name: Firefox capability matrix and engine-aware checks
-    needs: [screenshots, wasm, verified]
+    needs: [screenshots, wasm, verified, builds]
     if: needs.verified.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -781,6 +781,9 @@ jobs:
           cache: npm
       - uses: ./.github/actions/wasm
       - run: npm ci
+      - uses: ./.github/actions/bundles
+        with:
+          pattern: bundle-production
       # The audio and video cases synthesise speech and transcode with these.
       - name: Media tools
         run: |
@@ -790,8 +793,8 @@ jobs:
         run: npx playwright-core install --with-deps firefox
       # The matrix and the scripts build their own synthetic journals, so the
       # logs and capability output hold no real Journal, key or password.
-      - name: Build the verification bundle
-        run: npm run build
+      - name: Use the production bundle
+        run: node scripts/bundle.mjs use production
       - name: Verify Firefox
         id: firefox-check
         env:
