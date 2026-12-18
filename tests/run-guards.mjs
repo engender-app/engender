@@ -84,9 +84,9 @@ export function guardReproCommand(guard) {
 
 /**
  * @param {Guard[]} guards
- * @param {{ run?: typeof execute, log?: (line: string) => void, blocked?: boolean, evidenceDir?: string, revision?: string }} options
+ * @param {{ run?: typeof execute, log?: (line: string) => void, blocked?: boolean, evidenceDir?: string, revision?: string, bundles?: string }} options
  */
-export async function runGuards(guards, { run = execute, log = console.log, blocked = false, evidenceDir, revision = 'unavailable' } = {}) {
+export async function runGuards(guards, { run = execute, log = console.log, blocked = false, evidenceDir, revision = 'unavailable', bundles = process.env.ENGENDER_BUNDLES } = {}) {
   const builds = new Map();
   const results = [];
   for (const guard of guards) {
@@ -96,7 +96,8 @@ export async function runGuards(guards, { run = execute, log = console.log, bloc
       log(`\nBuild: ${build}`);
       const env = BUILD_ENV[/** @type {keyof typeof BUILD_ENV} */ (build)];
       if (!env) throw new Error(`Unknown guard build: ${build}`);
-      builds.set(build, await run('npm', ['run', 'build'], env));
+      // CI builds each kind once and hands the tars to every job; see scripts/bundle.mjs.
+      builds.set(build, bundles ? await run(process.execPath, ['scripts/bundle.mjs', 'use', build], { ENGENDER_BUNDLES: bundles }) : await run('npm', ['run', 'build'], env));
     }
     const buildFailed = blocked || (!!build && builds.get(build) !== 0);
     const attempts = [];

@@ -326,9 +326,10 @@ describe('walkthrough CI coverage', () => {
       expect(browser).toContain(`args: --group ${group}`);
     }
     expect(browser).toContain('fail-fast: false');
-    expect(browser).toContain("startsWith(matrix.name, 'walkthrough-') && '1'");
-    expect(browser).toContain("startsWith(matrix.name, 'walkthrough-') && '9.9.9-walkthrough'");
-    expect(checks).toMatch(/needs: \[screenshots, wasm, verified, node, android, browser, guards, benchmark, webkit\]/);
+    for (const group of ['journal', 'setup', 'features', 'actions']) {
+      expect(browser).toMatch(new RegExp(`name: walkthrough-${group}\\n(?: {12}.*\\n)*? {12}bundle: walkthrough\\n`));
+    }
+    expect(checks).toMatch(/needs: \[screenshots, wasm, verified, builds, node, android, browser, guards, benchmark, webkit\]/);
     expect(checks).toContain("if (!passed(job)) failed = true");
     expect(workflow).toContain('uses: ./.github/workflows/ci.yml');
   });
