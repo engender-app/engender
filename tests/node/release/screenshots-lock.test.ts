@@ -163,6 +163,34 @@ describe('node scripts/screenshots.mjs --check', () => {
     }
   });
 
+  /** A repo whose lock was written, then one commit (the merge commit CI checks out on a
+      pull request) that changes these files. */
+  function changedRepo(files: Record<string, string>) {
+    freshRepo();
+    writeFileSync(join(repo, 'screenshots.lock'), formatLock(inputDigests(repo)));
+    commit({});
+    commit(files);
+  }
+  const pack = { GITHUB_EVENT_NAME: 'pull_request', PR_HEAD_REPO: 'engender-app/engender', PR_HEAD_REF: 'pack/fr-issue-60' };
+
+  it('warns and passes on a pack pull request that changes only pack files', () => {
+    changedRepo({ 'src/lib/data/packs/fr/pack.json': '{}', 'src/lib/data/packs/fr/fr.json': '{}' });
+    const run = runCheck(pack);
+    expect(run.status).toBe(0);
+    expect(run.out).toMatch(/^::warning .*::/m);
+    expect(run.summary).toContain('src');
+  });
+
+  it('fails on a pack pull request that also changes a file outside the packs', () => {
+    changedRepo({ 'src/lib/data/packs/fr/fr.json': '{}', 'src/app.ts': 'two' });
+    expect(runCheck(pack).status).toBe(1);
+  });
+
+  it('fails on a pull request that changes only pack files from a branch that is not a pack branch', () => {
+    changedRepo({ 'src/lib/data/packs/fr/fr.json': '{}' });
+    expect(runCheck({ ...pack, PR_HEAD_REF: 'weblate-engender-app' }).status).toBe(1);
+  });
+
   it('fails when the pull request names no head repository', () => {
     staleRepo();
     expect(runCheck({ GITHUB_EVENT_NAME: 'pull_request' }).status).toBe(1);
@@ -193,5 +221,10 @@ describe('the Checks workflow', () => {
 
   it('hands the check the pull request head repository, so a fork can be told from this repo', () => {
     expect(jobs.screenshots).toContain('PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}');
+  });
+
+  it('hands the check the head branch and the parent of the merge commit, so a pack pull request can be told apart', () => {
+    expect(jobs.screenshots).toContain('PR_HEAD_REF: ${{ github.head_ref }}');
+    expect(jobs.screenshots).toMatch(/^          fetch-depth: 2$/m);
   });
 });

@@ -130,13 +130,17 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
+          # The merge commit's first parent, so a pack pull request's files can be listed.
+          fetch-depth: 2
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
-      # Fork pull requests only warn; see isForkPullRequest in the script.
+      # Fork and pack bot pull requests only warn; see isForkPullRequest and
+      # isPackPullRequest in the script.
       - run: node scripts/screenshots.mjs --check
         env:
           PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_HEAD_REF: ${{ github.head_ref }}
 
   # SQLite, the Tesseract core, pdf.js's OpenJPEG decoder and hash-wasm,
   # built from source with Debian's Emscripten and clang (wasm/build.sh) in
