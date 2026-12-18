@@ -153,10 +153,11 @@ test('every CI and release job installs npm dependencies over this run\'s build,
     const installs = text.match(/^ {6}- run: npm ci$/gm) ?? [];
     expect(installs.length, name).toBeGreaterThan(0);
     const overRunsBuild = text.match(/^ {6}- uses: \.\/\.github\/actions\/wasm\n {6}- run: npm ci$/gm)?.length ?? 0;
-    // The one exception: release.yml's rebuild-web shares nothing with the
-    // other jobs, so it builds its own WebAssembly from source just before.
+    // The exceptions: release.yml's rebuild-web and rebuild-android share
+    // nothing with the other jobs, so each builds its own WebAssembly from
+    // source just before.
     const ownFreshBuild = text.match(/^ {6}- name: Build WebAssembly from source\n {8}run: \|\n(?: {10}.*\n)* {10}ENGENDER_WASM_DIR="\$RUNNER_TEMP\/wasm" node scripts\/wasm\.mjs build\n {6}- run: npm ci$/gm)?.length ?? 0;
-    expect(ownFreshBuild, name).toBe(name === 'release.yml' ? 1 : 0);
+    expect(ownFreshBuild, name).toBe(name === 'release.yml' ? 2 : 0);
     expect(overRunsBuild + ownFreshBuild, name).toBe(installs.length);
   }
   expect(workflow('release.yml')).toMatch(/uses: \.\/\.github\/workflows\/ci\.yml\n {4}with:\n(?: {6}.*\n)* {6}fresh-wasm: true\n/);
