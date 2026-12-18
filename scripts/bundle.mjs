@@ -1,4 +1,4 @@
-/* The three builds the checks run against, made once per CI run and handed to
+/* The builds the checks run against, made once per CI run and handed to
    every job that needs one. `pack` builds a bundle and tars what the checks
    read from it: build/, .svelte-kit/locale-graphs.json (the first-load
    budget, the third-language guard and a Node test read it) and the list of
@@ -10,7 +10,7 @@ import { mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** What each bundle is built with. tests/run-guards.mjs asks for the first three
+/** What each bundle is built with. tests/run-guards.mjs asks for demo, public-demo and production
     by the same names and settings; a test keeps the two tables equal. The
     walkthrough has its own demo build because it asserts a fixed version. */
 export const BUNDLES = {

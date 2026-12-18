@@ -171,7 +171,7 @@ jobs:
           path: ${{ runner.temp }}/wasm
           if-no-files-found: error
 
-  # The three builds every tier runs against, made once. Jobs take the tar
+  # The builds every tier runs against, made once. Jobs take the tar
   # they need through .github/actions/bundles instead of repeating npm ci and
   # npm run build. See scripts/bundle.mjs for what each one is built with.
   builds:

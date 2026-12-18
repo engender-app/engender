@@ -76,6 +76,14 @@ describe('the short browser checks', () => {
     for (const check of roster) expect(existsSync(new URL(check.entry, root)), check.entry).toBe(true);
   });
 
+  it('keeps every check the old one-job-each matrix ran', () => {
+    expect(roster.map((check) => check.name).sort()).toEqual([
+      'credential-change', 'hosting', 'installed-ocr', 'installed-pwa', 'journal-history', 'language-confirm', 'late-dose',
+      'onboarding-language', 'photo-selection', 'protection-change', 'restore-commit', 'secret-reveal', 'settings-search',
+      'stalled-reopen', 'update-handover'
+    ]);
+  });
+
   it('puts every check in exactly one shard, balanced by seconds', () => {
     const shards = ['1/2', '2/2'].map((shard) => selectChecks(roster, shard));
     expect(shards.flat().map((check) => check.name).sort()).toEqual(roster.map((check) => check.name).sort());
@@ -115,6 +123,13 @@ describe('the Europe/Warsaw pass', () => {
     expect(sources).toContain('src/lib/data/dates.ts');
     expect(sources.some((file) => file.endsWith('.test.ts'))).toBe(false);
     expect(sources).not.toContain('src/lib/data/arrays.ts');
+  });
+
+  it('selects the zone test and every test that itself reads the clock', () => {
+    const selected = zoneSensitiveTests();
+    expect(selected).toContain('tests/node/journal/day-format-zone.test.ts');
+    const clockTests = zoneSensitiveTests(['tests'], []).filter((file) => /Date\(|Date\.now/.test(readFileSync(file, 'utf8')));
+    for (const file of clockTests) expect(selected, file).toContain(file);
   });
 
   it('adds the tests that import such a file, through any depth of imports', () => {

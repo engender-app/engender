@@ -8,7 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** Calls whose result depends on the process time zone. */
-export const ZONE_API = /new Date\(|Date\.now|\.toLocale\w*|\.getHours|\.getMinutes|\.getDate\(|\.getDay\(|\.getMonth|\.getFullYear|\.setHours|\.setDate|\.setMonth|\.toDateString|\.toTimeString|\.getTimezoneOffset|Intl\.DateTimeFormat|Temporal\./;
+export const ZONE_API = /\bDate\(|Date\.now|\.toLocale\w*|\.getHours|\.getMinutes|\.getDate\(|\.getDay\(|\.getMonth|\.getFullYear|\.setHours|\.setMinutes|\.setSeconds|\.setFullYear|\.getSeconds|\.setDate|\.setMonth|\.toDateString|\.toTimeString|\.getTimezoneOffset|Intl\.DateTimeFormat|Temporal\./;
 
 /** @param {string} directory @returns {string[]} */
 function walk(directory) {
