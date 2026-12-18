@@ -9,6 +9,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A release is proposed a week after it is published, so a version pulled
+    # for a compromise is gone before the PR opens. Security updates ignore it.
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 3
     groups:
       npm:
@@ -17,6 +21,10 @@ updates:
     directory: /android
     schedule:
       interval: weekly
+    # A release is proposed a week after it is published, so a version pulled
+    # for a compromise is gone before the PR opens. Security updates ignore it.
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 3
     groups:
       gradle:
@@ -27,6 +35,10 @@ updates:
       - /.github/actions/wasm
     schedule:
       interval: weekly
+    # A release is proposed a week after it is published, so a version pulled
+    # for a compromise is gone before the PR opens. Security updates ignore it.
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 3
     groups:
       github-actions:

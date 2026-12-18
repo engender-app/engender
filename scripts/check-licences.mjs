@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 
     - Unlicense is a public-domain dedication the FSF lists as GPL compatible.
       Same subtree: big-integer and stream-buffers. */
-const ALLOWED = new Set([
+export const ALLOWED = new Set([
   'MIT',
   'ISC',
   'Apache-2.0',
