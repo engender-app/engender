@@ -208,7 +208,8 @@ jobs:
   # its own runner and checkout, its own WebAssembly build, a fresh npm install,
   # no cache and no artifact from another job. sign refuses unless the two
   # unsigned APK digests are equal. Only the APK is compared: the App Bundle
-  # is Play's input, not F-Droid's.
+  # is Play's input, not F-Droid's. The WebAssembly, version code and Gradle
+  # steps below repeat build's on purpose; keep them in step with build.
   rebuild-android:
     name: Rebuild the unsigned APK independently
     needs: [resolve, checks]

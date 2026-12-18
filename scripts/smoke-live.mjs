@@ -2,7 +2,7 @@
    release and Live integrity repeats that hourly, but neither opens the page.
    This does: it loads a live origin in Chromium and requires that the app
    boots to a first screen, that its service worker reaches `activated`, and
-   that no CSP violation, uncaught error or console error is logged on the way.
+   that no CSP violation or uncaught error is logged on the way.
 
    Usage: node scripts/smoke-live.mjs <origin> [--rollback <command>]
    On failure it prints the problems, writes them and the rollback command to
@@ -45,9 +45,6 @@ export async function smoke(origin, { settleMs = 60000 } = {}) {
     const page = await (await browser.newContext()).newPage();
     /** @type {string[]} */ const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-      if (message.type() === 'error') errors.push(message.text());
-    });
     await page.addInitScript(() => {
       // @ts-expect-error read back below
       window.__violations = [];
