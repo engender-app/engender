@@ -7,7 +7,6 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-// @ts-expect-error plain .mjs without types
 import { ACTIONLINT, ZIZMOR, lintWorkflows } from '../scripts/check-workflows.mjs';
 
 const root = resolve(__dirname, '..');
