@@ -23,6 +23,7 @@ export function expectedArtifactNames(version) {
     `engender-web-sourcemaps-${version}.tar.gz`,
     `engender-android-mapping-${version}.txt`,
     `engender-src-${version}.tar.gz`,
+    `engender-sbom-${version}.cdx.json`,
     `engender-android-release-${version}.apk`,
     `engender-android-release-${version}.aab`,
     wasmAssetName()

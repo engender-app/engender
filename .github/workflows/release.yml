@@ -298,6 +298,7 @@ jobs:
     outputs:
       web_sha256: ${{ steps.web.outputs.web_sha256 }}
       wasm_sha256: ${{ steps.web.outputs.wasm_sha256 }}
+      sbom_sha256: ${{ steps.web.outputs.sbom_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -360,6 +361,20 @@ jobs:
       - name: Pack the WebAssembly build
         run: node scripts/wasm.mjs pack dist/release
 
+      # The bill of materials: the npm lockfile, the WebAssembly built from
+      # source and the release variant's Android runtime classpath, in one
+      # CycloneDX file. It goes into dist/release before package-release.mjs
+      # writes SHA256SUMS, so it is listed there and the attest job signs it.
+      # cap update writes the cordova plugin files Gradle's settings read; it
+      # wants a web directory to exist and does not look inside it.
+      - name: Write the software bill of materials
+        run: |
+          mkdir -p build android/app/src/main/assets
+          touch build/index.html
+          npx cap update android
+          node scripts/make-sbom.mjs "dist/release/engender-sbom-$ENGENDER_VERSION.cdx.json"
+          rm -rf build
+
       - name: Build reproducible web and source packages with checksums
         run: node scripts/package-release.mjs
 
@@ -372,8 +387,11 @@ jobs:
       - name: Record the web bundle digest
         id: web
         run: |
-          echo "web_sha256=$(sha256sum "dist/release/engender-web-$ENGENDER_VERSION.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          echo "wasm_sha256=$(sha256sum dist/release/engender-wasm-*.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          {
+            echo "web_sha256=$(sha256sum "dist/release/engender-web-$ENGENDER_VERSION.tar.gz" | cut -d' ' -f1)"
+            echo "wasm_sha256=$(sha256sum dist/release/engender-wasm-*.tar.gz | cut -d' ' -f1)"
+            echo "sbom_sha256=$(sha256sum "dist/release/engender-sbom-$ENGENDER_VERSION.cdx.json" | cut -d' ' -f1)"
+          } >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -477,6 +495,7 @@ jobs:
       SIGNED_AAB_SHA256: ${{ needs.sign.outputs.aab_sha256 }}
       WEB_SHA256: ${{ needs.package.outputs.web_sha256 }}
       WASM_SHA256: ${{ needs.package.outputs.wasm_sha256 }}
+      SBOM_SHA256: ${{ needs.package.outputs.sbom_sha256 }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -488,7 +507,8 @@ jobs:
           (cd dist/release && printf '%s  %s\n' \
             "$SIGNED_APK_SHA256" "engender-android-release-$ENGENDER_VERSION.apk" \
             "$SIGNED_AAB_SHA256" "engender-android-release-$ENGENDER_VERSION.aab" \
-            "$WEB_SHA256" "engender-web-$ENGENDER_VERSION.tar.gz" | sha256sum -c -)
+            "$WEB_SHA256" "engender-web-$ENGENDER_VERSION.tar.gz" \
+            "$SBOM_SHA256" "engender-sbom-$ENGENDER_VERSION.cdx.json" | sha256sum -c -)
           (cd dist/release && sha256sum -c <(printf '%s  %s\n' "$WASM_SHA256" engender-wasm-*.tar.gz))
 
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -498,6 +518,7 @@ jobs:
             dist/release/engender-android-release-${{ needs.resolve.outputs.version }}.aab
             dist/release/engender-web-${{ needs.resolve.outputs.version }}.tar.gz
             dist/release/engender-wasm-*.tar.gz
+            dist/release/engender-sbom-${{ needs.resolve.outputs.version }}.cdx.json
 
   publish:
     name: Publish
