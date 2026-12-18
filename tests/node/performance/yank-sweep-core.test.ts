@@ -456,6 +456,21 @@ describe('findYanks', () => {
       );
     });
 
+    it('starts no opacity step from a read taken while the fade waited to start (CI run 50179000794)', () => {
+      const curve = (pending) => [
+        frame(null, 0),
+        frame(null, 17),
+        frame(null, 33),
+        frame(mark({ o: 0.004, ...(pending ? { pa: true } : {}) }), 50),
+        frame(mark({ o: 0.719 }), 67),
+        frame(mark({ o: 0.867 }), 83),
+        frame(mark({ o: 0.941 }), 100),
+        frame(mark({ o: 1 }), 117)
+      ];
+      expect(findYanks(curve(true), 'rows').filter((y) => y.kind === 'arrival')).toEqual([]);
+      expect(findYanks(curve(false), 'rows')).toContainEqual(expect.objectContaining({ kind: 'arrival', mark: 'mark', at: 67 }));
+    });
+
     it('does not report arrivals when allowArrivals is false (hydration window)', () => {
       const frames = [
         frame(null, 0),

@@ -1271,6 +1271,15 @@ export function samplerExpression(act, ms, names) {
         const now = performance.now() - t0;
         const live = document.querySelector('[data-app-root]') ?? root;
         const rows = {};
+        /* Elements whose animation is waiting to start. Until it starts, the main
+           thread reads the animation's held first keyframe, while a compositor
+           that started it in an earlier frame already paints further along. */
+        const waiting = new Set((document.getAnimations?.() ?? []).filter((a) => a.pending && a.playState === 'running').map((a) => a.effect?.target).filter(Boolean));
+        const waitsUp = (el) => {
+          if (!waiting.size) return false;
+          for (let n = el; n; n = n.parentElement) if (waiting.has(n)) return true;
+          return false;
+        };
         if (live) {
           const viewport = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
           /* A page mark wholly beneath an open, fully opaque sheet is not on
@@ -1405,6 +1414,7 @@ export function samplerExpression(act, ms, names) {
               ...(underSheet(el, box) ? { cv: true } : {}),
               ...(underNav(el, box) ? { nv: true } : {}),
               ...(bgOnly ? { bo: true } : {}),
+              ...(waitsUp(el) ? { pa: true } : {}),
               ...(visualOpacity !== undefined ? { vo: Math.round(visibility * visualOpacity * 1000) / 1000 } : {}),
               /* Viewport movement caused by scroll is not mark motion. */
               sy: scrollY,
@@ -1761,7 +1771,13 @@ export function findYanks(frames, instrument, settles = frames.length - 1, telep
            fully opaque. That is a reveal, not an opacity arrival. */
         const clippedReveal = a && a.c > 0 && b.c > 0 && a.c < 1 &&
           Math.abs(a.o / a.c - b.o / b.c) < 0.1;
-        const opacityStepForm = a && !clippedReveal && a.o < VISIBLE && risePerFrame >= 0.35;
+        /* A read taken while the mark's fade was still waiting to start holds
+           its first keyframe, though the compositor may have started the fade
+           a frame earlier: CI run 50179000794 read letters-save's first letter
+           at 0.004 and then 0.719, the 150ms ease-out's value two frames in.
+           That read says nothing about what was painted, so it starts no step.
+           A mark that lands with no fade has no waiting animation to excuse it. */
+        const opacityStepForm = a && !a.pa && !clippedReveal && a.o < VISIBLE && risePerFrame >= 0.35;
 
         if (treeForm || opacityStepForm) {
           const holds = run[i + 1]?.row?.o >= VISIBLE && run[i + 2]?.row?.o >= VISIBLE;
