@@ -18,7 +18,8 @@
 
         <ImageView
             style="@style/CheckInFaceUnfolded"
-            android:src="@drawable/check_in_mood_1" />
+            android:src="@drawable/check_in_mood_1"
+            android:contentDescription="@null" />
 
         <TextView
             android:id="@+id/check_in_face_1_label"
@@ -31,7 +32,8 @@
 
         <ImageView
             style="@style/CheckInFaceUnfolded"
-            android:src="@drawable/check_in_mood_2" />
+            android:src="@drawable/check_in_mood_2"
+            android:contentDescription="@null" />
 
         <TextView
             android:id="@+id/check_in_face_2_label"
@@ -44,7 +46,8 @@
 
         <ImageView
             style="@style/CheckInFaceUnfolded"
-            android:src="@drawable/check_in_mood_3" />
+            android:src="@drawable/check_in_mood_3"
+            android:contentDescription="@null" />
 
         <TextView
             android:id="@+id/check_in_face_3_label"
@@ -57,7 +60,8 @@
 
         <ImageView
             style="@style/CheckInFaceUnfolded"
-            android:src="@drawable/check_in_mood_4" />
+            android:src="@drawable/check_in_mood_4"
+            android:contentDescription="@null" />
 
         <TextView
             android:id="@+id/check_in_face_4_label"
@@ -70,7 +74,8 @@
 
         <ImageView
             style="@style/CheckInFaceUnfolded"
-            android:src="@drawable/check_in_mood_5" />
+            android:src="@drawable/check_in_mood_5"
+            android:contentDescription="@null" />
 
         <TextView
             android:id="@+id/check_in_face_5_label"

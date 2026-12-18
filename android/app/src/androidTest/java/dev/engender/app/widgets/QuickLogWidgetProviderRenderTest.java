@@ -17,7 +17,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import dev.engender.app.R;
+import dev.engender.app.SpokenTree;
 import dev.engender.app.disguise.DisguiseAlias;
+
+import java.util.Arrays;
 
 import org.json.JSONObject;
 import org.junit.After;
@@ -82,6 +85,30 @@ public class QuickLogWidgetProviderRenderTest {
             assertNull(widget.findViewById(BUTTONS[i]).getContentDescription());
             assertEquals(View.GONE, widget.findViewById(LABELS[i]).getVisibility());
         }
+    }
+
+    /* What TalkBack stops on: the question as a heading, then one button per face named for its
+       mood. The faces and the drawn names are pictures of what the button already says, so
+       neither is a stop of its own. */
+    @Test
+    public void talkBackReadsTheQuestionThenFiveNamedButtons() {
+        assertEquals(Arrays.asList(
+            "heading: How is today?",
+            "button: awful", "button: bad", "button: meh", "button: good", "button: great"),
+            SpokenTree.logged("widget", inflate()));
+    }
+
+    /* Under disguise the names are neither drawn nor spoken (ADR-0101), so the five buttons
+       have no label. Pinned here so a change to that is a decision, not an accident. */
+    @Test
+    public void talkBackUnderDisguiseReadsTheQuestionAndFiveUnnamedButtons() {
+        DisguiseAlias.apply(context, true, DisguiseAlias.DEFAULT_PALETTE, "current");
+
+        assertEquals(Arrays.asList(
+            "heading: How is today?",
+            "button: (no label)", "button: (no label)", "button: (no label)",
+            "button: (no label)", "button: (no label)"),
+            SpokenTree.logged("widget-disguised", inflate()));
     }
 
     @Test
