@@ -3,9 +3,11 @@
    read from it: build/, .svelte-kit (vite preview serves from its output/,
    and the first-load budget, the third-language guard and a Node test read
    its locale-graphs.json) and the list of emitted assets the service worker
-   imports, which the type check needs. `use`
-   puts a bundle in place: it unpacks the archive from ENGENDER_BUNDLES when CI
-   set that, and builds from source otherwise, so a local run needs nothing new. */
+   imports, which the type check needs. `use` puts a bundle in place: it
+   unpacks the archive from ENGENDER_BUNDLES when CI set that, then compiles
+   the message catalogues and syncs SvelteKit, which a build does as it goes
+   and the dev-server probes read; with no archive it builds from source, so a
+   local run needs nothing new. */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -60,6 +62,10 @@ export function unpackBundle(file) {
 export function useBundle(name, directory = process.env.ENGENDER_BUNDLES) {
   if (!directory) return buildBundle(name);
   unpackBundle(join(resolve(directory), `${known(name)}.tgz`));
+  // A build compiles the message catalogues and syncs SvelteKit as it goes, and the
+  // dev-server probes and the type check read both. Neither is part of the archive.
+  run('node', ['scripts/paraglide.mjs']);
+  run('npx', ['svelte-kit', 'sync']);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

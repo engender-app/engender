@@ -86,7 +86,7 @@ export function guardReproCommand(guard) {
  * @param {Guard[]} guards
  * @param {{ run?: typeof execute, log?: (line: string) => void, blocked?: boolean, evidenceDir?: string, revision?: string, bundles?: string }} options
  */
-export async function runGuards(guards, { run = execute, log = console.log, blocked = false, evidenceDir, revision = 'unavailable', bundles = process.env.ENGENDER_BUNDLES } = {}) {
+export async function runGuards(guards, { run = execute, log = console.log, blocked = false, evidenceDir, revision = 'unavailable', bundles } = {}) {
   const builds = new Map();
   const results = [];
   for (const guard of guards) {
@@ -189,7 +189,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const revision = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout?.trim() || 'unavailable';
     mkdirSync('ci-logs/guards', { recursive: true });
     const evidenceDir = mkdtempSync('ci-logs/guards/run-');
-    const results = await runGuards(chosen, { blocked: args.includes('--blocked'), evidenceDir, revision });
+    const results = await runGuards(chosen, { blocked: args.includes('--blocked'), evidenceDir, revision, bundles: process.env.ENGENDER_BUNDLES });
     writeFileSync(join(evidenceDir, 'results.json'), JSON.stringify({ revision, tier: only === undefined ? tier : chosen[0].tier, shard, results }, null, 2) + '\n');
     writeLedger(`guards-${chosen[0].tier}${shard ? `-${shard.replace('/', 'of')}` : ''}`, results.map((row) => ({
       kind: 'guard', name: row.name, outcome: row.outcome, attempts: row.attempts.map((attempt) => attempt.code), ...(row.quarantine ? { quarantine: row.quarantine } : {})

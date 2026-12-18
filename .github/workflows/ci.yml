@@ -237,11 +237,6 @@ jobs:
       - uses: ./.github/actions/bundles
         with:
           pattern: bundle-production
-      # The build the other jobs share no longer compiles the message
-      # catalogues or syncs SvelteKit here, and the type check and the tests
-      # need both on disk.
-      - run: node scripts/paraglide.mjs
-      - run: npx svelte-kit sync
       # The release-artifact tests sign fixtures and hand them to the tool
       # F-Droid copies upstream signatures with.
       - name: apksigcopier

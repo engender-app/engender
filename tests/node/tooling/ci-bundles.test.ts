@@ -63,6 +63,14 @@ describe('the bundles every job shares', () => {
     }
   });
 
+  it('leaves a job that used an archive with the catalogues compiled and SvelteKit synced, as a build does', () => {
+    const source = read('scripts/bundle.mjs');
+    const use = source.slice(source.indexOf('export function useBundle'));
+    expect(use).toContain("run('node', ['scripts/paraglide.mjs'])");
+    expect(use).toContain("run('npx', ['svelte-kit', 'sync'])");
+    expect(use.indexOf('unpackBundle(')).toBeLessThan(use.indexOf('scripts/paraglide.mjs'));
+  });
+
   it('refuses a bundle it does not know', () => {
     const result = spawnSync(process.execPath, ['scripts/bundle.mjs', 'use', 'nope'], { cwd: new URL('.', root), encoding: 'utf8', env: { ...process.env, ENGENDER_BUNDLES: '' } });
     expect(result.status).toBe(1);
