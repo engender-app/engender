@@ -141,6 +141,19 @@ describe('Android release gates', () => {
     expect(calls).toContain('scripts/fdroid-rebuild-report.mjs');
   });
 
+  it('runs lint after sync and reports its failure without stopping the rest', async () => {
+    const calls: string[] = [];
+    const results = await runChecks(CI_CHECKS.android, {
+      run: async (_command: string, args: string[]) => {
+        calls.push(args.join(' '));
+        return args.includes(':app:lintDebug') ? 1 : 0;
+      }, log: () => {}
+    });
+    expect(calls.indexOf(':app:lintDebug')).toBeGreaterThan(calls.indexOf('cap sync android'));
+    expect(results.filter((result) => result.outcome === 'failed').map((result) => result.id)).toEqual(['lint']);
+    expect(calls).toContain(':app:assembleDebug');
+  });
+
   for (const mode of ['fails', 'differs', 'same'] as const) {
     const fails = mode === 'fails';
     it({

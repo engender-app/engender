@@ -174,7 +174,7 @@ public class ReminderSchedulerStoreTest {
         ReminderScheduler.storeLaunchRoute(context, "https://example.com/nope");
         ReminderScheduler.storeLaunchRoute(context, "//settings/reminders/r-1");
         ReminderScheduler.storeLaunchRoute(context, "/settings/reminders/r-1/extra");
-        ReminderScheduler.storeLaunchRoute(context, "/entry/new/today");
+        ReminderScheduler.storeLaunchRoute(context, "/entry/new/yesterday");
 
         assertNull(ReminderScheduler.consumeLaunchRoute(context));
     }
