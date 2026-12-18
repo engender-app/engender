@@ -391,7 +391,7 @@ itself.
 ## Page-opening counts
 
 Only the website is counted: `/website` counts its online document openings,
-including reloads, not people. The journal sent `/app` before 1.5.0; nginx
+including reloads, not people. The journal sent `/app` before 1.5.1; nginx
 still answers that path with 204 and forwards nothing. The counts are
 private.
 
