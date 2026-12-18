@@ -14,12 +14,12 @@ app looks the same with it on or off.
 
 ## What disguise covers
 
-Each surface reads the disguise, with the code that does it:
+Each surface reads the disguise in the code named beside it:
 
 - **Launcher icon and drawer name.** One `activity-alias` is enabled at a
   time, and the disguised one outranks every flag (`DisguiseAlias.java`,
   `DISGUISED`). Switching disguise restarts the app so the running task
-  and Recents take the new name at once (`DisguisePlugin.setLauncherIdentity`).
+  and Recents take the new name (`DisguisePlugin.setLauncherIdentity`).
 - **The lock screen and every gate before unlock.** They draw the neutral
   name on a neutral field (`GateScreen.svelte`, `JournalGate.svelte`,
   `SessionUnlock.svelte`, `NativeKeyGate.svelte`, `DeviceBoundRecovery.svelte`,
@@ -30,9 +30,10 @@ Each surface reads the disguise, with the code that does it:
 - **Shortcut and share sheet** (1.3.0). The disguised alias declares neither;
   the share sheet prints the application's label, which no alias changes.
 - **Home-screen widget.** The mood widget wears the notes palette without the
-  flag's sun, the mood names or their spoken labels, redrawn when disguise
-  changes. "How is today?" stays, since it names nothing. The picker preview is
-  this neutral look (`QuickLogWidgetProvider.java`, `src/lib/native/widget-look.ts`).
+  flag's sun or the mood names, redrawn when disguise changes. Its buttons are
+  spoken by their place ("2 of 5"), so TalkBack can tell them apart without
+  naming a mood. "How is today?" stays, since it names nothing. The picker
+  preview is this neutral look (`QuickLogWidgetProvider.java`, `src/lib/native/widget-look.ts`).
 - **Notifications.** The small icon is the disguised launcher foreground, and a
   dose reminder's first action says "Done" rather than "Taken"
   (`ReminderAlarmReceiver.java`).
@@ -54,8 +55,7 @@ Each surface reads the disguise, with the code that does it:
 - **The boot mirror.** The plaintext preferences the first frame reads must
   not name the person's flag while disguised. `bootSubset`
   (`src/lib/data/prefs/preferences.ts`) writes the default palette to the
-  mirror whenever `disguise` is true, so the first paint and the lock screen
-  read a neutral palette. The real palette stays in the preferences table and
+  mirror whenever `disguise` is true. The real palette stays in the preferences table and
   returns to the mirror when disguise goes off. The other
   plaintext hints (tile snoozes, letter read state, `engender-has-entries`)
   moved into the encrypted acknowledgements preference.
@@ -67,11 +67,11 @@ Each surface reads the disguise, with the code that does it:
   thumbnails and Wrapped render the same either way.
 - **What Android itself prints.** App info, permission prompts, notification
   headers and the widget picker show the application label, which an alias
-  cannot change. TalkBack reads the same label for the Recents task. The setting says so in plain words
+  cannot change. TalkBack reads the same label for the Recents task. The setting says so
   (`disguise_android_gap_note` in `messages/en.json`).
 - **Leaving the app.** Quick exit was removed on 2 October 2026. `lockAfter`
-  decides when the journal locks behind the person. Disguise hides the app; it
-  does not close it.
+  decides when the journal locks behind the person; disguise does not close the
+  app.
 
 ## Defaults
 
@@ -101,8 +101,7 @@ install, not a second flow in it.
 Somebody who has unlocked the journal is reading it, and a neutral wordmark
 over the entries hides nothing. The in-app gates were a second rendering
 spread across the UI that every change had to keep in step, and they took the
-person's own flag away inside their own journal. Every surface above is seen
-by someone who has not unlocked anything.
+person's own flag away inside their own journal.
 
 ## How it stays this way
 
@@ -110,8 +109,8 @@ by someone who has not unlocked anything.
   `outsideOwners` allowlist reads the disguise preference, and pins the
   `outsideDisguise(prefs)` call sites. A new outside surface goes on the list on
   purpose, with the reason in the commit.
-- `src/lib/disguise/identity.test.ts` is the positive half: each outside
-  surface still asks the identity helpers.
+- `src/lib/disguise/identity.test.ts` checks each outside surface still asks
+  the identity helpers.
 - `DisguiseAliasTest.java` walks every alias and holds the one-enabled
   invariant; `CaptureDecisionTest.java` holds the window and Recents decision per capture choice and disguise state, and `DisguiseCaptureTest.java` checks the live window.
 
@@ -119,4 +118,4 @@ History: decided 2026-11-02. Absorbed ADR-0079 (setup offers disguise last) 2026
 
 Amended 2026-11-26 and 2026-12-07: the tally and Safe Space widgets are gone, and the mood widget draws the app's look.
 
-Amended 2026-12-18: under disguise each mood widget button is spoken by its place in the row ("2 of 5", "2 z 5"), not left unnamed. Five buttons TalkBack could only read as "button" gave a screen-reader user no way to tell them apart, and a position says nothing about what the app is for. `QuickLogWidgetProviderRenderTest` fails if a disguised stop carries a mood name in either language.
+Amended 2026-12-18: disguised widget buttons are spoken by their place, not left unnamed.
