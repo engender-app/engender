@@ -755,7 +755,7 @@ jobs:
           failed=0
           run() {
             echo "::group::$*"
-            "$@" 2>&1 | tee -a ci-logs/firefox.log || failed=1
+            node scripts/ledger-run.mjs "firefox-$(basename "$2" .mjs)${3:+-$3}" "$@" 2>&1 | tee -a ci-logs/firefox.log || failed=1
             echo "::endgroup::"
           }
           CAPABILITY_OUTPUT="$RUNNER_TEMP/capabilities/production" run node tests/browser-tier/capability-matrix.mjs production
@@ -772,6 +772,14 @@ jobs:
           echo 'BLOCKED firefox: prerequisite setup or build failed'
           echo 'BLOCKED firefox: prerequisite setup or build failed' >> "$GITHUB_STEP_SUMMARY"
           exit 1
+      - name: Keep the flake ledger
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ledger-firefox-${{ github.run_attempt }}
+          path: ci-ledger/
+          if-no-files-found: ignore
+          retention-days: 90
       - name: Keep Firefox output
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
