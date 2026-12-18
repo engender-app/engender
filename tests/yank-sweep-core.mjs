@@ -1832,8 +1832,10 @@ export function findYanks(all, instrument, settles = all.length - 1, teleportPx 
  *  the scene already knows about, and either way the still-neighbour or
  *  missing-return guard suppresses it. */
 function findBloat(run, k) {
-  // Hidden placement can span the track before measurement without painting it.
-  const rows = run.map(({ row }) => row && row.o > 0 && row.v !== false ? row : null);
+  /* Hidden placement can span the track before measurement without painting it, and
+     a mark fading out as it grows is not seen once it is under GONE: calendar-month-open's
+     old week fill read 36x39 at opacity 0.006 on a slow runner (diag run 50190156911). */
+  const rows = run.map(({ row }) => row && row.o >= GONE && row.v !== false ? row : null);
   const presentRows = rows.filter(Boolean);
   const restingW = resting(presentRows.map((r) => r.w));
   const restingH = resting(presentRows.map((r) => r.h));

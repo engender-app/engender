@@ -491,6 +491,14 @@ describe('findYanks', () => {
       expect(findYanks(frames, 'rows').filter((y) => y.kind === 'teleport')).toEqual([]);
     });
 
+    it('reads no bloat into a mark that grows while it fades out under GONE (CI run 50190156911)', () => {
+      /* calendar-month-open's week fill leaving as the month unfolds: [frame clock, w, h, opacity] */
+      const reads = [[0, 9, 24, 1], [50, 9, 24, 1], [83.3, 12, 26, 0.477], [116.7, 17, 28, 0.195], [150, 24, 32, 0.073],
+        [183.3, 31, 36, 0.024], [216.7, 36, 39, 0.006], [266.7, 40, 41, 0], [300, 41, 42, 0], [333.3, 43, 43, 0]];
+      const frames = reads.map(([ft, w, h, o]) => ({ ...frame(mark({ w, h, o }), Math.round(ft)), ft }));
+      expect(findYanks(frames, 'rows').filter((y) => y.kind === 'bloat')).toEqual([]);
+    });
+
     it('does not report arrivals when allowArrivals is false (hydration window)', () => {
       const frames = [
         frame(null, 0),
