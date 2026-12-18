@@ -141,8 +141,13 @@ describe('Android release gates', () => {
     expect(calls).toContain('scripts/fdroid-rebuild-report.mjs');
   });
 
-  for (const fails of [true, false]) {
-    it(fails ? 'fails CI when assembleRelease fails and still writes its report' : 'reports non-reproducibility without failing a completed rebuild attempt', () => {
+  for (const mode of ['fails', 'differs', 'same'] as const) {
+    const fails = mode === 'fails';
+    it({
+      fails: 'fails CI when assembleRelease fails and still writes its report',
+      differs: 'fails CI when the two unsigned APKs differ, and says so in its report',
+      same: 'passes when the two unsigned APKs are byte-identical'
+    }[mode], () => {
       const root = mkdtempSync(join(tmpdir(), 'fdroid-report-'));
       try {
         writeFileSync(join(root, 'package.json'), '{"type":"commonjs"}\n');
@@ -155,14 +160,14 @@ if (process.argv.includes(':app:assembleRelease')) {
   const count = fs.existsSync('count') ? Number(fs.readFileSync('count', 'utf8')) + 1 : 1;
   fs.writeFileSync('count', String(count));
   fs.mkdirSync('app/build/outputs/apk/release', {recursive: true});
-  fs.writeFileSync('app/build/outputs/apk/release/app-release-unsigned.apk', String(count));
+  fs.writeFileSync('app/build/outputs/apk/release/app-release-unsigned.apk', ${mode === 'differs'} ? String(count) : 'same');
 }
 `);
         chmodSync(gradlew, 0o755);
         const result = spawnSync(process.execPath, [fileURLToPath(new URL('../../../scripts/fdroid-rebuild-report.mjs', import.meta.url))], {cwd: root, encoding: 'utf8'});
-        expect(result.status).toBe(fails ? 1 : 0);
+        expect(result.status).toBe(mode === 'same' ? 0 : 1);
         const report = readFileSync(join(root, 'ci-logs/fdroid-rebuild.md'), 'utf8');
-        expect(report).toContain(fails ? 'Status: attempt-failed' : 'Status: not-reproducible');
+        expect(report).toContain({ fails: 'Status: attempt-failed', differs: 'Status: not-reproducible', same: 'Status: reproducible' }[mode]);
         expect(report).toContain('First build SHA256:');
       } finally {
         rmSync(root, {recursive: true, force: true});

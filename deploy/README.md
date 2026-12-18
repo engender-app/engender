@@ -174,6 +174,12 @@ one ran code the tag does not name, or the build stopped being reproducible.
 Compare the two builds, in particular their WebAssembly output, before
 rerunning.
 
+After both deploys, `smoke-live` opens `journal.engender.app` and
+`demo.engender.app` in Chromium and requires a first screen, an activated
+service worker and no CSP violation or uncaught error. On failure the job
+summary names the problem and the rollback command for that host. It does not
+roll back: the release stays selected until you decide.
+
 If the upload fails, the active release stays. If the public check fails after
 the switch, the job fails and leaves the new release selected for inspection:
 an automatic rollback could strand a migrated journal. Rerun only the failed
@@ -542,6 +548,15 @@ signing and channel-switch evidence, see
 and does not authorize publication. Nothing fills in evidence automatically.
 
 ## Android channel verification
+
+Before `sign` touches the key, `rebuild-android` builds the unsigned APK a
+second time on its own runner, with its own checkout and WebAssembly build,
+and `sign` refuses unless both digests match. F-Droid publishes a version only
+when its own rebuild matches, so a mismatch here is a missing F-Droid release
+caught early. The CI Android tier's `scripts/fdroid-rebuild-report.mjs` fails
+the same way when two local builds differ. A failed Google Play upload does
+not block the release, but `publish` reports it as an error annotation and a
+job summary line.
 
 Play keeps its current app-signing key and update path. The release workflow
 signs GitHub APKs and AAB uploads with the existing developer key. Their public
