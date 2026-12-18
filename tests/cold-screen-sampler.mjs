@@ -34,7 +34,7 @@ export const COLD_SCREEN_SAMPLER = `(() => {
     /* The document timeline only advances when a frame renders, and every
        layout read between two renders sees the same animation time. Recorded
        so analysis can tell two reads of one frame from two frames. */
-    const row = { at, tl: document.timeline.currentTime, vt, boxes: {}, ops: {} };
+    const row = { at, tl: document.timeline?.currentTime, vt, boxes: {}, ops: {} };
     const opacity = new Map();
     for (const el of document.querySelectorAll('.screen > *, .screen > .screen-part > *, .read-reserve-body > *, .read-reserve-body > .screen-part > *')) {
       if (el.hasAttribute('data-gate-skeleton') || el.hasAttribute('data-read-reserve-hold')) continue;
