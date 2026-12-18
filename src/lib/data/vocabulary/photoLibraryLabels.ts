@@ -9,8 +9,8 @@
    typecheck failure rather than a tile with no label on the screen that exists to say where
    a photograph came from. */
 
-import { m } from '$lib/paraglide/messages';
-import type { PhotoChip, PhotoSource } from '$lib/data/photos/library';
+import { m } from '#lib/paraglide/messages.js';
+import type { PhotoChip, PhotoSource } from '#lib/data/photos/library.ts';
 
 const SOURCE_LABEL: Record<PhotoSource, () => string> = {
   entry: m.ph_source_entry,

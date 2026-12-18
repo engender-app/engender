@@ -1,4 +1,4 @@
-import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '#lib/native/plugin-registry.ts';
 
 /** What checkSelfPermission says about the two permissions no other plugin
     reads. "not-required" is deliberately not one of them: both are runtime

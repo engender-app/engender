@@ -1,4 +1,4 @@
-/* The web build's backup password (docs/adr/draft-web-backup-password.md).
+/* The web build's backup password (docs/adr/0108-web-backup-password.md).
 
    A device-local row in the journal's `pref` table, kept out of the preference catalogue on
    purpose. A catalogue key is loaded into the preference projection, which stays in memory

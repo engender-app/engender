@@ -3,10 +3,10 @@
      determines how many chips appear. Accent marks selection. The tile names
      the photo's source in text (ADR-0012). */
   import { slide } from 'svelte/transition';
-  import { m } from '$lib/paraglide/messages';
-  import type { PhotoChip } from '$lib/data/photos/library';
-  import { photoChipLabel } from '$lib/data/vocabulary/photoLibraryLabels';
-  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { m } from '#lib/paraglide/messages.js';
+  import type { PhotoChip } from '#lib/data/photos/library.ts';
+  import { photoChipLabel } from '#lib/data/vocabulary/photoLibraryLabels.ts';
+  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
 
   let {
     chips,

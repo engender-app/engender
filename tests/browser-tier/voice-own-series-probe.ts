@@ -4,20 +4,20 @@
    avoid bands, target shading and graded colours (ADR-0061). */
 
 import { flushSync, mount } from 'svelte';
-import '$lib/theme/fonts.css';
-import '$lib/theme/base.css';
-import '$lib/theme/palettes.css';
-import '$lib/styles/app.css';
-import '$lib/styles/kit.css';
-import '$lib/styles/components.css';
-import '$lib/styles/screens.css';
-import '$lib/motion/press.css';
-import { captureChainOf } from '$lib/audio/captureChain';
-import type { BenchmarkForSeries } from '$lib/charts/ownSeries';
-import { OWN_SERIES_METRICS } from '$lib/data/voice/metrics';
-import { readFlagRoles, roleAt } from '$lib/theme/roles';
+import '#lib/theme/fonts.css';
+import '#lib/theme/base.css';
+import '#lib/theme/palettes.css';
+import '#lib/styles/app.css';
+import '#lib/styles/kit.css';
+import '#lib/styles/components.css';
+import '#lib/styles/screens.css';
+import '#lib/motion/press.css';
+import { captureChainOf } from '#lib/audio/captureChain.ts';
+import type { BenchmarkForSeries } from '#lib/charts/ownSeries.ts';
+import { OWN_SERIES_METRICS } from '#lib/data/voice/metrics.ts';
+import { readFlagRoles, roleAt } from '#lib/theme/roles.ts';
 import { casingOf } from './casing';
-import VoiceOwnSeries from '$lib/components/VoiceOwnSeries.svelte';
+import VoiceOwnSeries from '#lib/components/VoiceOwnSeries.svelte';
 import { publish } from '../probe-handshake.mjs';
 
 const NAME = 'voice-own-series-probe';

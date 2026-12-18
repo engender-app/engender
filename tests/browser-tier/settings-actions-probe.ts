@@ -6,11 +6,11 @@ import { fixture, today } from './screen-contracts/fixture';
 import { mountScreen } from './mount-screen';
 import { mountInto } from './mount';
 import Trash from '../../src/routes/settings/trash/+page.svelte';
-import { bootState } from '$lib/stores/boot.svelte';
-import { clearToasts, toasts } from '$lib/stores/toasts.svelte';
-import { prefs } from '$lib/data/prefs/store.svelte';
-import { PREFERENCE_DEFAULTS } from '$lib/data/prefs/catalogue';
-import { stillArriving } from '$lib/motion/screenArrival';
+import { bootState } from '#lib/stores/boot.svelte.ts';
+import { clearToasts, toasts } from '#lib/stores/toasts.svelte.ts';
+import { prefs } from '#lib/data/prefs/store.svelte.ts';
+import { PREFERENCE_DEFAULTS } from '#lib/data/prefs/catalogue.ts';
+import { stillArriving } from '#lib/motion/screenArrival.ts';
 
 if (new URLSearchParams(location.search).get('native') === 'android') {
   (window as unknown as { Capacitor: unknown }).Capacitor = { getPlatform: () => 'android' };

@@ -4,8 +4,8 @@
    still finding their place, and a logged dose offers its record: an
    injection logged from a notification has no site yet. */
 
-import { m } from '$lib/paraglide/messages';
-import { toast } from '$lib/stores/toasts.svelte';
+import { m } from '#lib/paraglide/messages.js';
+import { toast } from '#lib/stores/toasts.svelte.ts';
 import type { DoseActionOutcome } from './doseActions';
 
 export function confirmDoseAction(outcome: DoseActionOutcome, open: (href: string) => void): void {

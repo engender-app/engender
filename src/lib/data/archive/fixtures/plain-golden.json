@@ -193,6 +193,7 @@
     "dosePauses": [],
     "medicationStock": [],
     "tryouts": [],
+    "tryoutTypes": [],
     "feltSenseEntries": [],
     "checklists": [],
     "wearSessions": [],
@@ -226,8 +227,9 @@
     "voiceComfortHighHz": null,
     "surfaceOverrides": {},
     "areaFinishOfferDeclined": [],
-    "roadmapPolishStepsChoice": null,
-    "roadmapSocialStepsShown": true,
+    "roadmapSets": [
+      "social"
+    ],
     "pinnedRows": null,
     "onboardingAreas": null,
     "acknowledgements": {

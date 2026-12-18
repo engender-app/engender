@@ -34,7 +34,7 @@ describe('the summary panels wait for the floor', () => {
      result to each reading. */
   it('reads its floor from the module that owns it, once, on the door and on the route', () => {
     for (const source of [stats, route]) {
-      expect(source).toContain("import { WRAPPED_ENTRY_FLOOR } from '$lib/data/wrapped'");
+      expect(source).toContain("import { WRAPPED_ENTRY_FLOOR } from '#lib/data/wrapped.ts'");
       expect(source).not.toMatch(/>= 5\b/);
     }
     expect(stats).toContain('let enoughEntries = $derived(entryCount >= WRAPPED_ENTRY_FLOOR);');
@@ -119,25 +119,34 @@ describe('the Look back door leads with the rail, and the span is the range', ()
   it('reads the rest of the history through the annotations query, over the whole rail', () => {
     expect(stats).toContain('j.chartAnnotations.getAnnotations(start, today, today)');
     expect(stats).toContain('historyBands(railAnnotationsQuery.rows)');
-    expect(stats).toContain('surgeryMarks(railAnnotationsQuery.rows)');
   });
 
-  /* Colour on the rail means an era and nothing else: the history rows are
-     ink, one solid and one hollow. */
+  /* Colour on the rail means an era and nothing else: the regimen row and
+     the notches are ink. Tryouts are not on the rail, so nothing draws or
+     names them there. */
   it('names only the kinds present, and asks the flag for nothing but the eras', () => {
-    expect(timeline).toContain('railLegendKinds(history, marks, surgeries, bands.length > 0)');
+    expect(timeline).toContain('railLegendKinds(history, bands.length > 0, days)');
     expect(timeline).toMatch(/\.span-tl-hband\[data-span-band='regimen'\] \{[^}]*background: var\(--text-2\);/);
-    expect(timeline).toMatch(
-      /\.span-tl-hband\[data-span-band='tryout'\] \{[^}]*background: var\(--bg\);\s*border-color: var\(--text-2\);/
-    );
     expect(timeline).not.toMatch(/span-tl-hband[\s\S]{0,400}--role-draw/);
+    expect(timeline).toMatch(/\.span-tl-mark-ink \{[^}]*background: var\(--text\);/);
+    expect(timeline).not.toContain("data-span-band='tryout'");
+  });
+
+  /* A notch is a day: a tap names it and never moves the span, which is
+     what the list's row for the same day is for. */
+  it('marks milestones and surgery days, and a tap on one only names it', () => {
+    expect(stats).toContain('railDays({ milestones: vocabulary.milestones, annotations: railAnnotationsQuery.rows }, railStart, today)');
+    expect(stats).toContain('days={railMarks}');
+    const tap = timeline.slice(timeline.indexOf('function tapMark'), timeline.indexOf('$effect', timeline.indexOf('function tapMark')));
+    expect(tap).toContain('tip = { key, held: true }');
+    expect(tap).not.toContain('commit(');
   });
 
   it('shows the drag hint once per journal and lets the first move answer it', () => {
     expect(stats).toContain('hintSeen={prefs.spanRailHintDismissed}');
     expect(stats).toContain('onHintSeen={() => (prefs.spanRailHintDismissed = true)}');
     expect(timeline).toContain('class:is-hidden={!showHint}');
-    /* A milestone tap commits without touching a handle. */
+    /* A tap on the rail commits without touching a handle. */
     expect((timeline.match(/answerHint\(\);/g) ?? []).length).toBe(3);
   });
 
@@ -151,12 +160,13 @@ describe('the Look back door leads with the rail, and the span is the range', ()
     expect(timeline).not.toContain('--tl-hint-x');
   });
 
-  it('crossfades the written span instead of cutting it, with the day count riding along', () => {
-    expect(timeline).toContain("import { crossfade } from '$lib/motion/reveal';");
-    expect(timeline).toMatch(
-      /\{#key spanDates\}<span class="span-tl-reading" out:crossfade use:dateFadeIn>\{spanDates\}\{`, \$\{m\.n_days\(\{ count: shownDays \}\)\}`\}/
-    );
-    expect(timeline).not.toMatch(/transition:dateFade/);
+  /* DIRECTION's motion brief: a name, a duration and a date cut, and a count counts. The
+     written span is one node whose dates change in the frame the span does, held drag or
+     not, while the day count beside them counts. */
+  it('cuts the written span on one node, with the day count counting', () => {
+    expect(timeline).toMatch(/<span class="span-tl-reading">\{spanDates\}\{`, \$\{m\.n_days\(\{ count: shownDays \}\)\}`\}<\/span>/);
+    expect(timeline).not.toMatch(/\{#key readingKey\}/);
+    expect(timeline).not.toMatch(/out:crossfade/);
   });
 
   /* One way into Wrapped, the gated tile in the resurfacing pair. The quick picks are gone,
@@ -178,7 +188,7 @@ describe('the Look back door leads with the rail, and the span is the range', ()
   });
 
   it('reads the facts off one query, so every row changes in the same flush', () => {
-    expect(stats).toContain("import { recapDimChange } from '$lib/data/recapDisplay';");
+    expect(stats).toContain("import { recapDimChange } from '#lib/data/recapDisplay.ts';");
     expect(stats).toMatch(/liveQuery\(async \(j\) => \{[\s\S]*j\.stats\.recap\(from, to\)[\s\S]*j\.stats\.dayAverages\(shown\.key, from, to\)[\s\S]*\}\)/);
     expect(stats).toContain('let dimChange = $derived(factsQuery.value ? recapDimChange(factsQuery.value.recap) : null);');
     expect(stats).toContain('{m.wrapped_scale_arc()}');
@@ -193,8 +203,8 @@ describe('the Look back door leads with the rail, and the span is the range', ()
      room. `ReadReserve` is the standing fix for a late-arriving block: hold last visit's
      height, fade the answer in over it, let any guess error travel rather than jump. */
   it('holds the facts\' room and fades the read in, rather than popping at full opacity', () => {
-    expect(stats).toContain("import ReadReserve from '$lib/components/kit/ReadReserve.svelte';");
-    expect(stats).toContain("import { readReserve, rememberReserve } from '$lib/data/homeReserve';");
+    expect(stats).toContain("import ReadReserve from '#lib/components/kit/ReadReserve.svelte';");
+    expect(stats).toContain("import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';");
     expect(stats).toContain('let factsAnswered = $derived(!factsQuery.loading && vocabulary.ready);');
     expect(stats).toMatch(/let factsRevealed = \$state\(false\);\s*\$effect\.pre\(\(\) => \{\s*if \(factsAnswered\) factsRevealed = true;\s*\}\);/);
     expect(stats).toContain('<ReadGroup answered={factsAnswered && factsCurrent} count={2}>');

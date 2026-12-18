@@ -14,21 +14,21 @@
      preserving colour feedback and both gestures. */
   import { beforeNavigate, goto } from '$app/navigation';
   import { fade } from 'svelte/transition';
-  import { m } from '$lib/paraglide/messages';
-  import { todayEpochDay, epochDayFromDateInputValue, dateInputValueFromEpochDay } from '$lib/data/epochDay';
-  import { areaHidden } from '$lib/data/areaState';
-  import { activeEpisodesAt } from '$lib/data/regimenEpisode';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import { moodName } from '$lib/data/vocabulary/labels';
-  import type { WearKind, WearSession } from '$lib/data/types';
-  import { disclose } from '$lib/motion/reveal';
-  import { crossfadeDuration, isReducedMotion, motionDistance, motionDuration } from '$lib/motion/tokens';
-  import { MAGNIFIER_SPREAD, gazeRow, magnify } from '$lib/motion/magnifier';
-  import { ui } from '$lib/stores/ui.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { todayEpochDay, epochDayFromDateInputValue, dateInputValueFromEpochDay } from '#lib/data/epochDay.ts';
+  import { areaHidden } from '#lib/data/areaState.ts';
+  import { activeEpisodesAt } from '#lib/data/regimenEpisode.ts';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import { moodName } from '#lib/data/vocabulary/labels.ts';
+  import type { WearKind, WearSession } from '#lib/data/types.ts';
+  import { disclose, discloseOrFade, discloseSoft } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, isReducedMotion, motionDistance, motionDuration } from '#lib/motion/tokens.ts';
+  import { MAGNIFIER_SPREAD, gazeRow, magnify } from '#lib/motion/magnifier.ts';
+  import { ui } from '#lib/stores/ui.svelte.ts';
   import Icon from './Icon.svelte';
   import MoodFace from './MoodFace.svelte';
   import { firstFocusable, lockBackground, registerOverlay } from './overlayLock';
-  import { holdFacesWhileStill } from '$lib/motion/holdWhileStill';
+  import { holdFacesWhileStill } from '#lib/motion/holdWhileStill.ts';
 
   let backdateOpen = $state(false);
   let backdate = $state('');
@@ -377,10 +377,25 @@
     focusFirstTarget();
   }
   function availableIn(node: Element) {
-    return fanSettled ? disclose(node) : fanIn(node);
+    return fanSettled ? discloseOrFade(node) : fanIn(node);
   }
+  /* A card that goes while the fan is up (the journal changed since the last read) is mid-arrival
+     and nearly transparent. The ease-out start moved it 30px in its first frame, and its border
+     cannot shrink below a pixel, so it stayed as a hairline and vanished in one frame: the
+     in-out ease starts at about 1px and the edges fade with the box. The fan-in animation
+     keeps running under this one, so the fade starts from the opacity it reached rather than
+     from 1, or the card would pop to full opacity in the first frame. */
   function availableOut(node: Element) {
-    return ui.chooserOpen ? disclose(node) : fanOut(node);
+    if (!ui.chooserOpen) return fanOut(node);
+    const arrived = Number.parseFloat(getComputedStyle(node).opacity) || 0;
+    const leaving = discloseSoft(node, { fadeEdges: true });
+    const css = leaving.css;
+    if (!css) return leaving;
+    return {
+      ...leaving,
+      css: (t: number, u: number) =>
+        css(t, u).replace(/opacity: ([\d.]+);?$/, (_, o) => `opacity: ${(Number(o) * arrived).toFixed(3)};`)
+    };
   }
 
   /* Press-and-slide. Listened for on the window rather than on the button,
@@ -396,7 +411,7 @@
   }
 
   /* The mood row's magnifier. The falloff is in
-     $lib/motion/magnifier.ts with its own tests; what is here is the
+     #lib/motion/magnifier.ts with its own tests; what is here is the
      measuring, and the two decisions that need the fan in front of them.
 
      The row's rectangle is read per move rather than cached when the fan

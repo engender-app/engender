@@ -11,13 +11,13 @@
      it, and the editor's canSave (costDraftOk) holds the save back. The
      message opens and closes with `disclose` inside the control's own
      block, so the field's flex gap never jumps by a row. */
-  import { m } from '$lib/paraglide/messages';
-  import { journalTextAutocomplete } from '$lib/platform';
-  import Field from '$lib/components/kit/Field.svelte';
-  import Switch from '$lib/components/Switch.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import Field from '#lib/components/kit/Field.svelte';
+  import Switch from '#lib/components/Switch.svelte';
   import CurrencyPicker from './CurrencyPicker.svelte';
-  import { disclose } from '$lib/motion/reveal';
-  import { currencyChoices } from '$lib/data/cost';
+  import { disclose } from '#lib/motion/reveal.ts';
+  import { currencyChoices } from '#lib/data/cost.ts';
   import { costDraftOk, type CostDraft } from './costDraft';
 
   let { draft = $bindable(), id }: { draft: CostDraft; id: string } = $props();

@@ -1,0 +1,18 @@
+{
+  "en": [
+    "You can add your own tryout kinds! New kind on the tryout form adds one, and the pencil on Tryouts renames or hides them.",
+    "The roadmap is now Transition steps.",
+    "Milestones can be read as a timeline or a list, and it links to Transition steps.",
+    "Look back has a timeline for filtering. Milestones and surgeries sit on it as notches you can tap.",
+    "Meds shows each regimen's last fifteen dose days as squares, and a square opens its day.",
+    "With the app disguised, TalkBack tells the widget's buttons apart by their place."
+  ],
+  "pl": [
+    "Możesz dodać własne rodzaje próby! Nowy rodzaj dodasz w formularzu próby, a w Próbach genderowych zmienisz nazwę rodzaju albo go ukryjesz.",
+    "Mapa tranzycji to teraz Kroki tranzycji.",
+    "Kamienie milowe zobaczysz na osi czasu albo jako listę, a z nich przejdziesz do Kroków tranzycji.",
+    "W statystykach znajduje się oś czasu służąca do filtrowania. Kamienie milowe i operacje są na niej znacznikami, które możesz dotknąć.",
+    "Leki pokazują ostatnie piętnaście dni dawek każdej kuracji jako kwadraty, a kwadrat otwiera swój dzień.",
+    "Przy włączonym kamuflażu TalkBack rozróżnia przyciski widżetu po ich miejscu."
+  ]
+}

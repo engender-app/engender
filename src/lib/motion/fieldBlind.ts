@@ -19,7 +19,7 @@ import { blindSettle, EASE_OUT_SOFT_VAR } from './blindSettle';
 
    The gates joined it the same way one ticket later, and the change they need is not only
    this line: a gate is not a route, so there is no navigation for the layout to catch.
-   $lib/motion/appOpening is what runs this carry when the secret is accepted. */
+   #lib/motion/appOpening is what runs this carry when the secret is accepted. */
 const FIELD = `:is([data-screen-field], [data-home-field], [data-setup-field], [data-gate-field])${ACTIVE_DOOR_CONTENT}`;
 const REGION = '[data-app-scroll-region]';
 const BLIND = '[data-field-blind]';

@@ -7,11 +7,11 @@
      opens the list, it says "Choose a type" until one is picked, and the screen holding
      these fields keeps Save disabled until then. It used to be a static row reading
      "Custom" with a small pencil, which looked like an answer already given. */
-  import { journalTextAutocomplete } from '$lib/platform';
-  import { m } from '$lib/paraglide/messages';
-  import { procedureKindName } from '$lib/data/vocabulary/labels';
-  import type { ProcedureKind } from '$lib/data/types';
-  import { disclose } from '$lib/motion/reveal';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { procedureKindName } from '#lib/data/vocabulary/labels.ts';
+  import type { ProcedureKind } from '#lib/data/types.ts';
+  import { disclose } from '#lib/motion/reveal.ts';
   import type { CostDraft } from './costDraft';
   import CostField from './CostField.svelte';
   import DatePicker from './DatePicker.svelte';
@@ -21,7 +21,7 @@
   import Field from './kit/Field.svelte';
   import ListCard from './kit/ListCard.svelte';
   import ListRow from './kit/ListRow.svelte';
-  import type { Role } from '$lib/theme/roles';
+  import type { Role } from '#lib/theme/roles.ts';
 
   let {
     name = $bindable(),

@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The mood widget (QuickLogWidgetProvider): Today's field as a band with the sun in its
      corner and the question in it, and the five faces with their names on the page ground.
-     Every colour and image is set at render time from the page's look (WidgetLook). -->
+     Every colour and image is set at render time from the page's look (WidgetLook). So are
+     the spoken names, which disguise withholds: a face and its drawn name are pictures of
+     what their button already says, so both are marked decorative (@null) here. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -40,8 +43,10 @@
                 android:layout_gravity="top|end"
                 android:importantForAccessibility="no" />
 
-            <!-- Drawn by QuickLogWidgetProvider in Outfit, and spoken from its description.
-                 fitStart only ever shrinks it: the bitmap is exactly the view's height. -->
+            <!-- Drawn by QuickLogWidgetProvider in Outfit, and spoken from its description,
+                 which the provider sets because disguise changes the words; lint cannot see
+                 that, hence tools:ignore. fitStart only ever shrinks it: the bitmap is exactly
+                 the view's height. -->
             <ImageView
                 android:id="@+id/widget_header"
                 android:layout_width="match_parent"
@@ -51,7 +56,8 @@
                 android:layout_marginEnd="64dp"
                 android:layout_marginBottom="10dp"
                 android:scaleType="fitStart"
-                android:accessibilityHeading="true" />
+                android:accessibilityHeading="true"
+                tools:ignore="ContentDescription" />
         </FrameLayout>
 
         <LinearLayout
@@ -69,11 +75,13 @@
 
             <ImageView
                 android:id="@+id/widget_mood_1_face"
-                style="@style/WidgetMoodFace" />
+                style="@style/WidgetMoodFace"
+                android:contentDescription="@null" />
 
             <ImageView
                 android:id="@+id/widget_mood_1_label"
-                style="@style/WidgetMoodLabel" />
+                style="@style/WidgetMoodLabel"
+                android:contentDescription="@null" />
         </LinearLayout>
 
         <LinearLayout
@@ -82,11 +90,13 @@
 
             <ImageView
                 android:id="@+id/widget_mood_2_face"
-                style="@style/WidgetMoodFace" />
+                style="@style/WidgetMoodFace"
+                android:contentDescription="@null" />
 
             <ImageView
                 android:id="@+id/widget_mood_2_label"
-                style="@style/WidgetMoodLabel" />
+                style="@style/WidgetMoodLabel"
+                android:contentDescription="@null" />
         </LinearLayout>
 
         <LinearLayout
@@ -95,11 +105,13 @@
 
             <ImageView
                 android:id="@+id/widget_mood_3_face"
-                style="@style/WidgetMoodFace" />
+                style="@style/WidgetMoodFace"
+                android:contentDescription="@null" />
 
             <ImageView
                 android:id="@+id/widget_mood_3_label"
-                style="@style/WidgetMoodLabel" />
+                style="@style/WidgetMoodLabel"
+                android:contentDescription="@null" />
         </LinearLayout>
 
         <LinearLayout
@@ -108,11 +120,13 @@
 
             <ImageView
                 android:id="@+id/widget_mood_4_face"
-                style="@style/WidgetMoodFace" />
+                style="@style/WidgetMoodFace"
+                android:contentDescription="@null" />
 
             <ImageView
                 android:id="@+id/widget_mood_4_label"
-                style="@style/WidgetMoodLabel" />
+                style="@style/WidgetMoodLabel"
+                android:contentDescription="@null" />
         </LinearLayout>
 
         <LinearLayout
@@ -121,11 +135,13 @@
 
             <ImageView
                 android:id="@+id/widget_mood_5_face"
-                style="@style/WidgetMoodFace" />
+                style="@style/WidgetMoodFace"
+                android:contentDescription="@null" />
 
             <ImageView
                 android:id="@+id/widget_mood_5_label"
-                style="@style/WidgetMoodLabel" />
+                style="@style/WidgetMoodLabel"
+                android:contentDescription="@null" />
         </LinearLayout>
 
         </LinearLayout>

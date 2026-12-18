@@ -25,7 +25,7 @@ load. The Android app is on the
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-new-entry.png" width="30%" alt="A new entry with a mood picker and two scales, dysphoria to euphoria and femininity.">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-look-back.png" width="30%" alt="Look back over 30 days: 32 entries, average mood and the scale that moved furthest.">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04-care.png" width="30%" alt="Medication timeline with each drug's last dose, next dose and the day its supply runs out.">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04-care.png" width="30%" alt="Dose days for three drugs, then one drug's last and next dose and its run-out day.">
 </p>
 
 ## What you can keep
@@ -57,9 +57,8 @@ file, you pick the app that receives it, and that app has its own internet
 access.
 
 **On the web,** your browser contacts the host to load engender and check for
-updates. The host keeps hourly totals of page openings, with no record of
-individual visits. Your entries and photos stay in your browser's storage for
-the site.
+updates. Your entries and photos stay in your browser's storage for the
+site.
 
 Both versions encrypt your journal and media on your device. You can lock the
 journal and turn on disguise mode, which gives the app a neutral name and icon
@@ -77,6 +76,27 @@ Restore the Archive to open your journal on another device. On Android, and in
 Chrome and Edge, you can also schedule encrypted backups to a folder. CSV
 files, journal books and clinician summaries are not encrypted: anyone you
 share them with can read them.
+
+## Translate engender
+
+Translation happens in the browser on
+[Hosted Weblate](https://hosted.weblate.org/projects/engender/), where you
+sign in with a free Weblate account. Read [Translating](TRANSLATING.md) first.
+It says how to word strings for readers who are often in a vulnerable place,
+and how to keep your name and e-mail out of the public commit history.
+
+```mermaid
+flowchart TD
+  en["English strings<br>change on main"] --> wl["Weblate<br>you translate in the browser"]
+  wl --> checks["Weblate checks<br>placeholders, plurals, numbers"]
+  checks --> pr["Pull request<br>one commit per translator"]
+  pr --> ci["CI checks<br>catalogues, banned terms"]
+  ci --> merged["Maintainer merges"]
+  merged --> listed{"Language listed<br>in the app?"}
+  listed -- yes --> release["Next release<br>Android and web"]
+  listed -- "not yet" --> read["Waits for a native<br>speaker to read it"]
+  read --> listed
+```
 
 ## Run from source
 
@@ -148,9 +168,11 @@ Where to go next:
 - To find where a change belongs, read the [architecture guide](ARCHITECTURE.md).
 - To run the browser, walkthrough and Android suites, see [Running tests](tests/README.md).
 - To get a change merged, follow [Contributing](CONTRIBUTING.md).
-- To translate engender or add a language, read [Translating](TRANSLATING.md).
+- To translate engender, add a language or write a country pack, read [Translating](TRANSLATING.md).
 - To host the web app on your own domain, follow the [self-hosting guide](deploy/SELF-HOSTING.md).
 - To publish a release, see [Integrating a change](CONTRIBUTING.md#integrating-a-change).
+
+[![Translation status per language](https://hosted.weblate.org/widget/engender/multi-auto.svg)](https://hosted.weblate.org/engage/engender/)
 
 ## Help and licence
 

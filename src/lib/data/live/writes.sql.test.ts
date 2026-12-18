@@ -858,6 +858,10 @@ beforeAll(async () => {
     journal.tryouts.upsertTryout({ kind: 'name', label: 'Alex', startEpochDay: 19800, endEpochDay: null })
   )) as string;
   await drive('tryouts', 'deleteTryout', () => journal.tryouts.deleteTryout(secondTryoutId));
+  const tryoutType = (await drive('tryouts', 'addType', () => journal.tryouts.addType('Voice'))) as { id: string };
+  await drive('tryouts', 'renameType', () => journal.tryouts.renameType(tryoutType.id, 'Speaking voice'));
+  await drive('tryouts', 'setTypeHidden', () => journal.tryouts.setTypeHidden(tryoutType.id, true));
+  await drive('tryouts', 'deleteType', () => journal.tryouts.deleteType(tryoutType.id));
 
   // --- entries with contextual cards ------------------------------------
   // The editor's contextual cards commit beside the entry in one
@@ -1084,6 +1088,7 @@ beforeAll(async () => {
   await driveRead('tryouts', 'getPhotos', () => journal.tryouts.getPhotos(tryoutId));
   await driveRead('tryouts', 'getPhotosOnDay', () => journal.tryouts.getPhotosOnDay(19906));
   await driveRead('tryouts', 'lastWriteEpochDay', () => journal.tryouts.lastWriteEpochDay(19906));
+  await driveRead('tryouts', 'getTypes', () => journal.tryouts.getTypes());
   await driveRead('feltSense', 'forTryout', () => journal.feltSense.forTryout(tryoutId));
   await driveRead('feltSense', 'onDay', () => journal.feltSense.onDay(19910));
   await driveRead('feltSense', 'lastWriteEpochDay', () => journal.feltSense.lastWriteEpochDay(19910));

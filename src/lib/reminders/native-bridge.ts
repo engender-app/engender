@@ -1,6 +1,6 @@
-import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
-import type { Reminder } from '$lib/data/types';
-import type { QuietHours } from '$lib/unprompted/quietHours';
+import { nativePluginOwners, registerNativePlugin } from '#lib/native/plugin-registry.ts';
+import type { Reminder } from '#lib/data/types.ts';
+import type { QuietHours } from '#lib/unprompted/quietHours.ts';
 import type { PendingDoseAction } from './doseActions';
 
 export interface NativeReminderTexts {

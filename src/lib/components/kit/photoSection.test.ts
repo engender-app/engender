@@ -1,8 +1,7 @@
 /* photoSection.svelte.ts is deliberately not exercised directly here, the
    same reason recordEditor.svelte.ts's own suite stops at recordEditor.ts:
    it is $state-only glue, and vitest.config.ts's Node environment has no
-   Svelte plugin, so a rune (or a $lib-aliased import, which the reactive
-   file also carries) cannot even load here, let alone run. Every path
+   Svelte plugin, so a rune cannot even load here, let alone run. Every path
    photoSection() wires - reading the list, adding a picked photo, finding
    one to remove - is covered below against a fake owner: a plain photos
    array plus spy functions standing in for the real add/remove calls. */

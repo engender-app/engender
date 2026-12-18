@@ -1,7 +1,7 @@
 /* The public demo seeds its fixture during boot, so whatever fullFixture.ts
    imports loads before Home may draw. No module the fixture reaches may
    import the PDF renderer or the import path that renders (see
-   demoDocument.ts for why). Follows runtime imports only (`import type` is erased), `$lib/` included. */
+   demoDocument.ts for why). Follows runtime imports only (`import type` is erased), `#lib/` included. */
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

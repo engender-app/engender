@@ -394,9 +394,9 @@ const PRESS_OPT_OUTS: { file: string; count: number; reason: string }[] = [
   },
   {
     file: 'src/lib/components/SpanTimeline.svelte',
-    count: 5,
+    count: 4,
     reason:
-      'the rail answers a touch by moving the span itself - a handle follows the finger and the clip travels - so a scale on an era, a history band, a mark, a surgery mark or a handle would be a second answer to the same touch (redesign ticket 11, the two history controls on phase 11 ticket 06)'
+      'the rail answers a touch by moving the span itself - a handle follows the finger and the clip travels - so a scale on an era, a regimen band or a handle would be a second answer to the same touch, and a notch answers by growing its own ink and naming its day (redesign ticket 11, the history control on phase 11 ticket 06)'
   }
 ];
 
@@ -662,7 +662,7 @@ describe('tier 1, response', () => {
   });
 
   it('is loaded by the app shell', () => {
-    expect(readFileSync(join(root, 'src/routes/+layout.svelte'), 'utf8')).toContain("import '$lib/motion/press.css'");
+    expect(readFileSync(join(root, 'src/routes/+layout.svelte'), 'utf8')).toContain("import '#lib/motion/press.css'");
   });
 
   /* A hover tint is feedback for a pointer that hovers, and only for one. On a touch
@@ -870,7 +870,7 @@ describe('the token layer behind the five tiers', () => {
       '--ease-out',
       /* Two new materials that are expressed as tokens: the withdrawal's fixed blur radius
          and the pressed step of the app's one shadow. The third, tier 3's wipe, is geometry
-         rather than a value and lives in $lib/motion/reveal.ts. */
+         rather than a value and lives in #lib/motion/reveal.ts. */
       '--blur-withdraw',
       '--scrim-withdraw',
       '--shadow-float-pressed'
@@ -1077,7 +1077,7 @@ describe('the field is a blind over the content', () => {
      flat block that carries one name across every screen and the elements painted on it,
      each named per side so nothing can pair with anything and nothing morphs.
 
-     The names are handed over by script ($lib/motion/fieldBlind), never written as a rule:
+     The names are handed over by script (#lib/motion/fieldBlind), never written as a rule:
      a rule names the outgoing and the incoming blind at once at the new capture, and the
      browser aborts the transition. So what the stylesheet is held to is that it names
      nothing, and the shell to carrying the blind on every navigation rather than on the tab
@@ -1091,7 +1091,7 @@ describe('the field is a blind over the content', () => {
       }
     }
     const layout = readFileSync(join(root, 'src/lib/navigation/navigationTransition.ts'), 'utf8');
-    expect(layout).toContain("import { carryBlind } from '$lib/motion/fieldBlind'");
+    expect(layout).toContain("import { carryBlind } from '#lib/motion/fieldBlind.ts'");
     expect(layout, 'every navigation, not the tab crossing alone').toContain(
       'const blind = carryBlind(document, {'
     );
@@ -1329,7 +1329,11 @@ describe('the field is a blind over the content', () => {
       )
     ];
     expect(patterns.length).toBeGreaterThan(4);
-    for (const pattern of patterns) {
+    /* A pattern that takes every name away has no screen group, so no blind and nothing to
+       follow it: the window is one picture on each side (`from-sheet`). */
+    const flattens = (pattern: string) => app.includes(`html[data-nav='${pattern}'] * { view-transition-name: none !important; }`);
+    expect(patterns.filter(flattens)).toEqual(['from-sheet']);
+    for (const pattern of patterns.filter((one) => !flattens(one))) {
       const rule = ruleOf(app, `html[data-nav='${pattern}']::view-transition-new(screen)`);
       expect(declarations(rule?.body ?? '')['animation-name'], pattern).toMatch(
         /, blind-follow$/
@@ -1609,7 +1613,7 @@ describe('the cap on animating layout', () => {
 });
 
 /* Both travelling indicators - the navigation's pill and the switcher's - run one mechanic
-   out of $lib/motion/indicator.ts, which owns the arithmetic and the two clocks an edge can
+   out of #lib/motion/indicator.ts, which owns the arithmetic and the two clocks an edge can
    be on. The component writes a clock per edge into custom properties; the stylesheet
    carries a fallback for the case where nothing has been written yet, which is a pill that
    has not travelled.
@@ -1624,8 +1628,8 @@ describe("the travelling indicators' shared mechanic", () => {
   const source = readFileSync(join(root, 'src/lib/motion/indicator.ts'), 'utf8');
 
   /** One schedule as indicator.ts declares it, read out of the source rather
-      than imported: the node tier has no `$lib` alias, and this file already
-      reads every other contract it holds off the text. */
+      than imported: this file reads every other contract it holds off the
+      text. */
   function scheduleIn(name: string) {
     const at = source.indexOf(`export const ${name}: Schedule = {`);
     const block = at < 0 ? '' : source.slice(at, source.indexOf('}', at));
@@ -1768,9 +1772,10 @@ describe('the legal group mounts in parts', () => {
      the list waited for the main thread while the composited thumb ran. The
      group's two boxes skip it and open as transforms in the commit's own
      flush (openBlocks.ts), on the same duration and curve. */
-  it('opens the pack and the section as composited transforms, not a height disclose', () => {
+  it('opens the Polish group, its provenance inside it, as composited transforms, not a height disclose', () => {
     const source = stripComments(readFileSync(join(root, 'src/routes/transition/roadmap/+page.svelte'), 'utf8'));
-    expect(source).toMatch(/<div data-roadmap-pack transition:openOrDisclose>/);
+    expect(source).toMatch(/<div data-roadmap-pack>/);
+    expect(source).toMatch(/pack: null,/);
     expect(source).toMatch(/data-roadmap-legal transition:openOrDisclose=\{\{ onScreen: true \}\}/);
     expect(source).toMatch(/openBlocks\(\{/);
     expect(source).toMatch(/disclose\(node, \{ \.\.\.params, skip: skipOpening \}\)/);
@@ -1828,8 +1833,12 @@ describe('colour and name arrivals', () => {
     ];
     for (const [box, contents] of pairs) {
       expect(rule(box), box).toMatch(/overflow:\s*clip;/);
-      for (const selector of [box, contents]) expect(rule(selector), selector).toMatch(/transition:\s*translate var\(--dur-med\) var\(--ease-out\)/);
+      for (const selector of [box, contents]) expect(rule(selector), selector).toMatch(/transition:\s*translate var\(--rail-dur\) var\(--ease-out\) var\(--rail-delay\)/);
     }
+    /* One clock for the rail: its own --dur-med, or, for a span set from outside the rail,
+       the preset pill's trailing schedule, so pill, rail and count land on one frame. */
+    expect(rule('.span-tl')).toMatch(/--rail-dur: var\(--dur-med\);\s*--rail-delay: 0ms;/);
+    expect(rule('.span-tl.is-answering')).toMatch(/--rail-dur: var\(--dur-slow\);\s*--rail-delay: var\(--stagger-step\);/);
     expect(css).toMatch(/\n\s*\.span-tl-window \{\s*overflow: clip;\s*\}/);
     expect(rule('.span-tl-window-start')).toContain('translate: var(--tl-span-start) calc(100% - var(--rest-h));');
     expect(rule('.span-tl-window-in')).toContain('translate: calc(-1 * var(--tl-span-start)) calc(var(--rest-h) - 100%);');
@@ -1838,7 +1847,11 @@ describe('colour and name arrivals', () => {
     // Raised, each pair stands at values that still cancel.
     expect(css).toMatch(/\.is-active \.span-tl-window-start \{\s*translate: var\(--tl-span-start\) 0;/);
     expect(css).toMatch(/\.is-active \.span-tl-window-in \{\s*translate: calc\(-1 \* var\(--tl-span-start\)\) 0;/);
-    expect(css).toMatch(/\.is-active \.span-tl-era-name,\s*\.is-active \.span-tl-era-text \{\s*translate: 0 0;/);
+    expect(css).toMatch(/\.is-active \.span-tl-era-name:not\(\.is-closed\),\s*\.is-active \.span-tl-era-name:not\(\.is-closed\) \.span-tl-era-text \{\s*translate: 0 0;/);
+    /* A name's place along its band rides the clip's start edge on the clip's own clock,
+       and drops it under a held finger with the window. */
+    expect(rule('.span-tl-era-place')).toContain('translate: var(--name-x) 0;');
+    expect(rule('.span-tl-era-place')).toMatch(/transition:\s*translate var\(--rail-dur\) var\(--ease-out\) var\(--rail-delay\)/);
     expect(css).toMatch(/\.is-active \.span-tl-grip,\s*\.is-active \.span-tl-grip-ink \{\s*translate: 0 0;/);
     expect(rule('.span-tl-era-name')).toContain('translate: 0 100%;');
     expect(rule('.span-tl-era-text')).toContain('translate: 0 -100%;');
@@ -1846,7 +1859,7 @@ describe('colour and name arrivals', () => {
     expect(rule('.span-tl-grip-ink')).toContain('translate: 0 calc(var(--rest-grip) - 100%);');
     // A held handle follows the finger: both halves of both window pairs drop their transition together.
     const held = css.match(/((?:\.is-dragging [^,{]+,\s*)*\.is-dragging [^,{]+)\{\s*transition: none;/)?.[1] ?? '';
-    for (const selector of ['.span-tl-window-start', '.span-tl-window-in', '.span-tl-window-end', '.span-tl-full']) {
+    for (const selector of ['.span-tl-window-start', '.span-tl-window-in', '.span-tl-window-end', '.span-tl-full', '.span-tl-era-place']) {
       expect(held, selector).toContain(`.is-dragging ${selector}`);
     }
   });
@@ -1904,7 +1917,7 @@ describe('the Journal month opens and folds without a smear or a squeeze', () =>
 describe('setup picks a flag the way Settings does', () => {
   it('routes the flag step through changePalette', () => {
     const setup = readFileSync(join(root, 'src/routes/onboarding/+page.svelte'), 'utf8');
-    expect(setup).toContain("import { changePalette, isAppearancePending } from '$lib/motion/paletteChange'");
+    expect(setup).toContain("import { changePalette, isAppearancePending } from '#lib/motion/paletteChange.ts'");
     expect(setup).toMatch(/data-palette-pick=\{key\}\s+onclick=\{\(\) => pickPalette\(key\)\}/);
     expect(setup).toContain("if (prefs.palette !== key || isAppearancePending('palette')) changePalette(() => { prefs.palette = key; });");
   });

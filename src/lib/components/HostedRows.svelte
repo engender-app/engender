@@ -6,18 +6,18 @@
 
      Leave lastWrites empty. Active areas use their standing descriptions.
      The hub alone pays for the assembled last-write read. */
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
   import { untrack, type Snippet } from 'svelte';
-  import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import { dilationGated } from '$lib/data/taperSchedule';
-  import { HUB_ROWS, rowLine, rowHidden, type HubRow, type HubRowKey } from '$lib/data/hubRows';
-  import { todayEpochDay } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { hubRowLine, hubRowTitle } from '$lib/data/vocabulary/hubLabels';
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
-  import type { Role } from '$lib/theme/roles';
+  import { liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { dilationGated } from '#lib/data/taperSchedule.ts';
+  import { HUB_ROWS, rowLine, rowHidden, type HubRow, type HubRowKey } from '#lib/data/hubRows.ts';
+  import { todayEpochDay } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { hubRowLine, hubRowTitle } from '#lib/data/vocabulary/hubLabels.ts';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
+  import type { Role } from '#lib/theme/roles.ts';
 
   let {
     host,

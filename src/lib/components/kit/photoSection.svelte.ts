@@ -10,13 +10,13 @@
    an area that persists a photo immediately, a draft's own single field
    for the one that holds it until Save (milestones/+page.svelte). */
 
-import type { NormalizedPhoto } from '$lib/data/journal/photos';
-import type { ReferencePhoto } from '$lib/stores/photoPicking';
-import { pickPhotos } from '$lib/stores/photoPicking';
-import { photoReview } from '$lib/stores/photoReview.svelte';
+import type { NormalizedPhoto } from '#lib/data/journal/photos.ts';
+import type { ReferencePhoto } from '#lib/stores/photoPicking.ts';
+import { pickPhotos } from '#lib/stores/photoPicking.ts';
+import { photoReview } from '#lib/stores/photoReview.svelte.ts';
 import { addPickedPhoto, findPhotoById } from './photoSection';
-import { m } from '$lib/paraglide/messages';
-import { attempt } from '$lib/stores/attempt.svelte';
+import { m } from '#lib/paraglide/messages.js';
+import { attempt } from '#lib/stores/attempt.svelte.ts';
 import { recordEditor } from './recordEditor.svelte';
 
 interface PhotoSectionOptions<TPhoto extends { id: string }> {

@@ -1,24 +1,24 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-vi.mock('$lib/data/fileDialog', () => ({ chooseFiles: vi.fn() }));
-vi.mock('$lib/data/media/playable', () => ({ checkPlayable: vi.fn() }));
-vi.mock('$lib/platform', () => ({ isNative: vi.fn() }));
-vi.mock('$lib/data/photos/native-bridge', () => ({ nativePhotos: { captureVideo: vi.fn(), pickVideo: vi.fn() } }));
-vi.mock('$lib/data/photos/picker', () => ({ androidPickedBytes: vi.fn() }));
-vi.mock('$lib/paraglide/messages', () => ({ m: {
+vi.mock('#lib/data/fileDialog.ts', () => ({ chooseFiles: vi.fn() }));
+vi.mock('#lib/data/media/playable.ts', () => ({ checkPlayable: vi.fn() }));
+vi.mock('#lib/platform.ts', () => ({ isNative: vi.fn() }));
+vi.mock('#lib/data/photos/native-bridge.ts', () => ({ nativePhotos: { captureVideo: vi.fn(), pickVideo: vi.fn() } }));
+vi.mock('#lib/data/photos/picker.ts', () => ({ androidPickedBytes: vi.fn() }));
+vi.mock('#lib/paraglide/messages.js', () => ({ m: {
   video_not_a_video: () => 'not a video', media_format_unsupported: () => 'format', video_too_large: () => 'too large',
   photo_camera_denied: () => 'camera denied', picker_failed: () => 'picker failed', picked_while_locked_lost: () => 'lost',
   video_trimmed: () => 'shortened'
 } }));
 vi.mock('./toasts.svelte', () => ({ toast: vi.fn() }));
-vi.mock('$lib/data/videoNotes/reencode', () => ({ reencodeVideo: vi.fn() }));
-vi.mock('$lib/data/videoNotes/limits', async () => import('../data/videoNotes/limits'));
+vi.mock('#lib/data/videoNotes/reencode.ts', () => ({ reencodeVideo: vi.fn() }));
+vi.mock('#lib/data/videoNotes/limits.ts', async () => import('../data/videoNotes/limits'));
 import { takeVideo, VideoDeferredError } from './videoRecording';
-import { chooseFiles } from '$lib/data/fileDialog';
-import { checkPlayable } from '$lib/data/media/playable';
-import { isNative } from '$lib/platform';
-import { nativePhotos } from '$lib/data/photos/native-bridge';
-import { androidPickedBytes } from '$lib/data/photos/picker';
-import { reencodeVideo } from '$lib/data/videoNotes/reencode';
+import { chooseFiles } from '#lib/data/fileDialog.ts';
+import { checkPlayable } from '#lib/data/media/playable.ts';
+import { isNative } from '#lib/platform.ts';
+import { nativePhotos } from '#lib/data/photos/native-bridge.ts';
+import { androidPickedBytes } from '#lib/data/photos/picker.ts';
+import { reencodeVideo } from '#lib/data/videoNotes/reencode.ts';
 import { VIDEO_SIZE_CEILING, reencodeRates } from '../data/videoNotes/limits';
 import { toast } from './toasts.svelte';
 

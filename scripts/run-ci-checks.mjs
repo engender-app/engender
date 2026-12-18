@@ -8,21 +8,25 @@ import { execute, reproCommand, writeSummary } from './check-process.mjs';
 export const CI_CHECKS = {
   node: [
     { id: 'ai-directories', name: 'Untracked docs, assistant notes and local evidence', command: 'npm', args: ['run', 'check:ai-directories'] },
-    { id: 'build', name: 'Production build', command: 'npm', args: ['run', 'build'] },
+    { id: 'build', name: 'Production build', command: 'node', args: ['scripts/bundle.mjs', 'use', 'production'] },
     { id: 'types', name: 'Svelte and TypeScript', command: 'npm', args: ['run', 'check'], requires: ['build'] },
     { id: 'node', name: 'Node tier (UTC)', command: 'npm', args: ['test', '--', '--maxWorkers=2'], env: { TZ: 'UTC' }, requires: ['build'] },
-    { id: 'node-warsaw', name: 'Node tier (Europe/Warsaw)', command: 'npm', args: ['test', '--', '--maxWorkers=2'], env: { TZ: 'Europe/Warsaw' }, requires: ['build'] },
+    { id: 'node-warsaw', name: 'Node tier (Europe/Warsaw, date and time code)', command: 'node', args: ['scripts/run-zone-tests.mjs'], env: { TZ: 'Europe/Warsaw' }, requires: ['build'] },
     { id: 'copy', name: 'Message catalogues and user-facing literals', command: 'npm', args: ['run', 'check:copy'] },
+    { id: 'packs', name: 'Pack language', command: 'npm', args: ['run', 'check:packs'] },
+    { id: 'pack-keys', name: 'Pack keys kept since the last release', command: 'npm', args: ['run', 'check:pack-keys'] },
     { id: 'comments', name: 'Internal references in source comments', command: 'npm', args: ['run', 'check:comments'] },
     { id: 'licences', name: 'Dependency licences', command: 'npm', args: ['run', 'check:licences'] },
+    { id: 'workflows', name: 'Workflow lint (actionlint, zizmor)', command: 'npm', args: ['run', 'check:workflows'] },
     { id: 'classes', name: 'screens.css single-consumer classes', command: 'npm', args: ['run', 'check:screens-classes'] },
     { id: 'progressive-release', name: 'Progressive release evidence', command: 'npm', args: ['run', 'check:progressive-release'] },
     { id: 'budget', name: 'First-load budget', command: 'npm', args: ['run', 'check:first-load-budget'], requires: ['build'] }
   ],
   android: [
-    { id: 'build', name: 'Android production build', command: 'npm', args: ['run', 'build'] },
+    { id: 'build', name: 'Android production build', command: 'node', args: ['scripts/bundle.mjs', 'use', 'production'] },
     { id: 'sync', name: 'Capacitor sync', command: 'npx', args: ['cap', 'sync', 'android'], requires: ['build'] },
     { id: 'jvm', name: 'Android JVM unit tests', command: './gradlew', args: [':app:testDebugUnitTest'], cwd: 'android', requires: ['sync'] },
+    { id: 'lint', name: 'Android lint', command: './gradlew', args: [':app:lintDebug'], cwd: 'android', requires: ['sync'] },
     { id: 'policy', name: 'Android dependency policy', command: 'node', args: ['scripts/check-android-dependencies.mjs'], requires: ['sync'] },
     { id: 'apk', name: 'Unsigned debug APK', command: './gradlew', args: [':app:assembleDebug'], cwd: 'android', requires: ['sync'] },
     { id: 'preserve-apk', name: 'Preserve debug APK', command: 'node', args: ['scripts/preserve-debug-apk.mjs'], requires: ['apk'] },

@@ -122,6 +122,22 @@ describe('the river', () => {
     expect(river[river.length - 1].day).toBe(140);
   });
 
+  it('draws nothing across weeks with no entries, not even the edge of a busy neighbour', () => {
+    /* Entries in the first week (100-106) and the sixth (135-141), none in between. The
+       smoothing used to lend an empty week a quarter of its neighbour, and the bars between
+       two week middles tapered half a week into the empty stretch, so a quiet month read as
+       a thin steady river. */
+    const counts = [
+      { epochDay: 101, count: 3 },
+      { epochDay: 136, count: 3 }
+    ];
+    const river = railRiver(counts, 100, 141);
+    expect(river.filter((p) => p.day >= 107 && p.day <= 134).every((p) => p.value === 0)).toBe(true);
+    const bars = riverBars(river.map((p) => ({ y: p.day, value: p.value })), 1);
+    expect(bars.filter((b) => b.y >= 107 && b.y <= 134)).toEqual([]);
+    expect(bars.some((b) => b.y < 107) && bars.some((b) => b.y > 134)).toBe(true);
+  });
+
   it('is flat with no entries', () => {
     expect(railRiver([], 100, 140).every((p) => p.value === 0)).toBe(true);
   });

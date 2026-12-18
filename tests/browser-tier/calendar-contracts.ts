@@ -11,16 +11,16 @@ import {
 } from './screen-contracts/fixture';
 import { nativeSearchCancelHidden } from '../native-search-cancel.mjs';
 import { setScreenRoute } from './screen-router.svelte';
-import { prefs, selectMetric } from '$lib/data/prefs/store.svelte';
-import { activeFlag, refreshActiveFlag } from '$lib/theme/activeFlag.svelte';
-import { openEntryContainer, closeEntryContainer } from '$lib/motion/container.svelte';
-import { pickRecording } from '$lib/stores/voiceRecording';
-import { takeVideo } from '$lib/stores/videoRecording';
-import { VIDEO_SIZE_CEILING } from '$lib/data/videoNotes/limits';
-import { m } from '$lib/paraglide/messages';
-import { MOOD_FACES } from '$lib/components/moodFace';
+import { prefs, selectMetric } from '#lib/data/prefs/store.svelte.ts';
+import { activeFlag, refreshActiveFlag } from '#lib/theme/activeFlag.svelte.ts';
+import { openEntryContainer, closeEntryContainer } from '#lib/motion/container.svelte.ts';
+import { pickRecording } from '#lib/stores/voiceRecording.ts';
+import { takeVideo } from '#lib/stores/videoRecording.ts';
+import { VIDEO_SIZE_CEILING } from '#lib/data/videoNotes/limits.ts';
+import { m } from '#lib/paraglide/messages.js';
+import { MOOD_FACES } from '#lib/components/moodFace.ts';
 import thirtyOneSeconds from './screen-contracts/thirty-one-seconds.webm?url';
-import { fmtDay } from '$lib/data/dates';
+import { fmtDay } from '#lib/data/dates.ts';
 
 const pickVideo = () => takeVideo('file');
 
@@ -78,9 +78,16 @@ export async function calendarContracts(): Promise<Result[]> {
   await check('Earlier days load as the end of the list comes near, five at a time', async () => {
     const days = () => root().querySelectorAll('.cal-days [data-day-card]');
     const count = days().length;
+    /* The size of the first growth, read as it lands. The region is still at its
+       end after that, so a second step follows; read after a slow poll, the two
+       together came out as 10 (trial run 50250307394). */
+    const grown: number[] = [];
+    const observer = new MutationObserver(() => grown.push(days().length));
+    observer.observe(node(root(), '.cal-days'), { childList: true, subtree: true });
     region().scrollTo({ top: region().scrollHeight, behavior: 'instant' });
     await until(() => days().length > count, 'earlier days');
-    return days().length - count === 5;
+    observer.disconnect();
+    return (grown.find((length) => length > count) ?? days().length) - count === 5;
   });
   await check('Back to top shows past the second entry and takes the region back up', async () => {
     const button = () => root().querySelector<HTMLElement>('[data-cal-to-top]');

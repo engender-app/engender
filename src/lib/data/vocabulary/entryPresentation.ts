@@ -8,8 +8,8 @@
 
 import type { Entry } from '../types';
 import { vocabulary } from './vocabulary';
-import { activeFlag } from '$lib/theme/activeFlag.svelte';
-import { roleAt, type Role } from '$lib/theme/roles';
+import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+import { roleAt, type Role } from '#lib/theme/roles.ts';
 
 export interface EntryPresentationLabel {
   name: string;

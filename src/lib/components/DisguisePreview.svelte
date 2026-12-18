@@ -9,10 +9,10 @@
      The disguise is what it is; `on` only says whether it is in force, which is the
      difference between a proposal and a description. */
 
-  import { appWordmark } from '$lib/disguise/identity';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { isNative, platform } from '$lib/platform';
+  import { appWordmark } from '#lib/disguise/identity.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { isNative, platform } from '#lib/platform.ts';
   import Icon from './Icon.svelte';
 
   let { on }: { on: boolean } = $props();

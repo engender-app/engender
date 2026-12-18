@@ -1,15 +1,15 @@
 <script lang="ts">
   /* Saved benchmark trace and its own p10-p90 span on a fixed hertz axis.
      Older benchmarks without stored frames show a sentence instead. */
-  import { m } from '$lib/paraglide/messages';
-  import { decodePitchTrack } from '$lib/audio/track';
-  import { pitchDensity } from '$lib/audio/density';
-  import { pitchAxis } from '$lib/audio/bands';
-  import type { Role } from '$lib/theme/roles';
-  import PitchFigure from '$lib/components/PitchFigure.svelte';
-  import { roleAttrs } from '$lib/components/kit/role';
-  import { hzLabel } from '$lib/components/pitchBandCopy';
-  import { wipe } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import { decodePitchTrack } from '#lib/audio/track.ts';
+  import { pitchDensity } from '#lib/audio/density.ts';
+  import { pitchAxis } from '#lib/audio/bands.ts';
+  import type { Role } from '#lib/theme/roles.ts';
+  import PitchFigure from '#lib/components/PitchFigure.svelte';
+  import { roleAttrs } from '#lib/components/kit/role.ts';
+  import { hzLabel } from '#lib/components/pitchBandCopy.ts';
+  import { wipe } from '#lib/motion/reveal.ts';
 
   let {
     pitchTrack,

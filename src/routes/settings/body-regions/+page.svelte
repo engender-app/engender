@@ -1,20 +1,20 @@
 <script lang="ts">
-  import { journalTextAutocomplete } from '$lib/platform';
-  import Disclosure from '$lib/components/kit/Disclosure.svelte';
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
-  import { m } from '$lib/paraglide/messages';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import FieldProblem from '$lib/components/kit/FieldProblem.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { discloseWidth } from '$lib/motion/reveal';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { attempt, writer } from '$lib/stores/attempt.svelte';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import Disclosure from '#lib/components/kit/Disclosure.svelte';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import FieldProblem from '#lib/components/kit/FieldProblem.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { discloseWidth } from '#lib/motion/reveal.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { attempt, writer } from '#lib/stores/attempt.svelte.ts';
 
   let builtIns = $derived(vocabulary.bodyRegions.filter((r) => r.builtIn));
   let customs = $derived(vocabulary.bodyRegions.filter((r) => !r.builtIn));

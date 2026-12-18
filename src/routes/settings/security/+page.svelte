@@ -11,20 +11,20 @@
      as a second mechanism is that screen's second question now. The Android "Open
      automatically" switch is gone altogether: the screen-lock prompt always fires by itself
      at start. */
-  import { m } from '$lib/paraglide/messages';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { bootState } from '$lib/stores/boot.svelte';
-  import { accessModeHasSecret } from '$lib/data/journal-access-mode';
-  import { lockAfterSub } from '$lib/lock/lock-after-words';
-  import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
-  import { isNative } from '$lib/platform';
-  import { screenshotsBlocked, setScreenshotsBlocked } from '$lib/lock/screenshot-block';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Switch from '$lib/components/Switch.svelte';
-  import { resize } from '$lib/motion/reveal';
-  import { accessModeTitle } from '$lib/components/AccessModeSetup.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { bootState } from '#lib/stores/boot.svelte.ts';
+  import { accessModeHasSecret } from '#lib/data/journal-access-mode.ts';
+  import { lockAfterSub } from '#lib/lock/lock-after-words.ts';
+  import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '#lib/data/recoveryKeyPresence.svelte.ts';
+  import { isNative } from '#lib/platform.ts';
+  import { screenshotsBlocked, setScreenshotsBlocked } from '#lib/lock/screenshot-block.ts';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Switch from '#lib/components/Switch.svelte';
+  import { resize } from '#lib/motion/reveal.ts';
+  import { accessModeTitle } from '#lib/components/AccessModeSetup.svelte';
 
   let native = $derived(isNative());
   /** Whether there is a secret to ask for again mid-session. False for

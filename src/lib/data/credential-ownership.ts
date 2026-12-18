@@ -31,10 +31,13 @@ async function ownCredentials<T>(work: () => Promise<T>, wait: boolean): Promise
     nativeTurn = pending.then(() => {}, () => {});
     return pending;
   }
-  return await navigator.locks.request(LOCK_NAME, { ifAvailable: !wait }, (lock) => {
-    if (!lock) throw new CredentialsBusyError();
-    return work();
-  });
+  // Firefox reports an exception thrown inside the lock callback as an uncaught
+  // page error even though the request promise rejects with it, so a refused
+  // request is returned as a marker and thrown here, outside the callback.
+  const refused = Symbol('credentials busy');
+  const result = await navigator.locks.request(LOCK_NAME, { ifAvailable: !wait }, (lock) => lock ? work() : refused);
+  if (result === refused) throw new CredentialsBusyError();
+  return result as T;
 }
 
 /** Setup waits, then rechecks durable state before creating anything. */

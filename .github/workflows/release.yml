@@ -12,6 +12,9 @@
 #            job takes its version and commit from here and re-derives nothing.
 #   checks   the pull-request checks, against that commit.
 #   build    npm ci, Gradle and the unsigned APK and AAB. Holds no secret.
+#   rebuild-android  the unsigned APK built a second time on its own runner
+#            (no cache, no artifact from build), as F-Droid will rebuild it.
+#            Holds no secret.
 #   sign     the only job with the signing key. Runs no repository code: it
 #            downloads the two unsigned files, checks them against the digests
 #            build recorded, and calls the signing tools by absolute path.
@@ -33,6 +36,9 @@
 #            Holds no secret.
 #   deploy-demo  demo.engender.app, after deploy-web, from build-demo's own
 #            archive and digest, through the same forced command.
+#   smoke-live  opens journal.engender.app and demo.engender.app in Chromium
+#            after the deploys: first screen, service worker activated, no CSP
+#            violation or error. Holds no secret, rolls nothing back.
 #   play-listing  Play store listing text, screenshots and graphics from the
 #            tagged fastlane/metadata, for stable tags.
 #   deploy-landing  starts the landing site's deploy for stable tags, whose
@@ -116,11 +122,11 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '21'
@@ -196,9 +202,67 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  # build made the unsigned APK once, and sign would sign whatever it was
+  # handed. F-Droid publishes a version only when its own rebuild of the tag
+  # matches the APK we ship, so this job builds the APK again as F-Droid would:
+  # its own runner and checkout, its own WebAssembly build, a fresh npm install,
+  # no cache and no artifact from another job. sign refuses unless the two
+  # unsigned APK digests are equal. Only the APK is compared: the App Bundle
+  # is Play's input, not F-Droid's. The WebAssembly, version code and Gradle
+  # steps below repeat build's on purpose; keep them in step with build.
+  rebuild-android:
+    name: Rebuild the unsigned APK independently
+    needs: [resolve, checks]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Runs repository code, Capacitor and Gradle, so no secret and no environment.
+    permissions:
+      contents: read
+    env:
+      ENGENDER_VERSION: ${{ needs.resolve.outputs.version }}
+    outputs:
+      apk_sha256: ${{ steps.digest.outputs.apk_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      # No `cache:` here: nothing from another run is restored.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build WebAssembly from source
+        run: |
+          echo "ENGENDER_WASM_DIR=$RUNNER_TEMP/wasm" >> "$GITHUB_ENV"
+          ENGENDER_WASM_DIR="$RUNNER_TEMP/wasm" node scripts/wasm.mjs build
+      - run: npm ci
+      - name: Derive the Android version code as build does
+        run: |
+          mkdir -p dist
+          node scripts/android-version.mjs "$ENGENDER_VERSION" --check-file android/version-code.txt > dist/android-version.env
+          version_code="$(grep '^ANDROID_VERSION_CODE=' dist/android-version.env | cut -d= -f2)"
+          echo "ENGENDER_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+      - name: Build the unsigned APK
+        env:
+          ANDROID_REQUIRE_RELEASE_VERSION: 'true'
+        run: |
+          npm run build
+          npx cap sync android
+          (cd android && ./gradlew :app:assembleRelease --max-workers=2 --no-daemon)
+          test -f android/app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Record the digest
+        id: digest
+        run: echo "apk_sha256=$(sha256sum android/app/build/outputs/apk/release/app-release-unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
   sign:
     name: Sign Android artifacts
-    needs: [resolve, build]
+    needs: [resolve, build, rebuild-android]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # The protected environment. The Android signing credentials belong here,
@@ -211,6 +275,7 @@ jobs:
     env:
       ENGENDER_VERSION: ${{ needs.resolve.outputs.version }}
       UNSIGNED_APK_SHA256: ${{ needs.build.outputs.apk_sha256 }}
+      REBUILD_APK_SHA256: ${{ needs.rebuild-android.outputs.apk_sha256 }}
       UNSIGNED_AAB_SHA256: ${{ needs.build.outputs.aab_sha256 }}
     outputs:
       apk_sha256: ${{ steps.digest.outputs.apk_sha256 }}
@@ -220,10 +285,19 @@ jobs:
         with:
           name: unsigned-android
           path: unsigned
-      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '21'
+      # sign checks out nothing, so scripts/require-same-digest.sh is not
+      # here; this is its rule, inline.
+      - name: Require the same unsigned APK digest from both builds
+        run: |
+          if [[ -z "$UNSIGNED_APK_SHA256" || "$UNSIGNED_APK_SHA256" != "$REBUILD_APK_SHA256" ]]; then
+            echo "::error::The two unsigned APK builds differ: build $UNSIGNED_APK_SHA256, rebuild-android ${REBUILD_APK_SHA256:-missing}. F-Droid would not publish this version."
+            exit 1
+          fi
+          echo "Unsigned APK digests match: $UNSIGNED_APK_SHA256"
       - name: Check the unsigned artifacts are the ones the build produced
         run: |
           cd unsigned
@@ -298,6 +372,7 @@ jobs:
     outputs:
       web_sha256: ${{ steps.web.outputs.web_sha256 }}
       wasm_sha256: ${{ steps.web.outputs.wasm_sha256 }}
+      sbom_sha256: ${{ steps.web.outputs.sbom_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -305,11 +380,11 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '21'
@@ -360,6 +435,20 @@ jobs:
       - name: Pack the WebAssembly build
         run: node scripts/wasm.mjs pack dist/release
 
+      # The bill of materials: the npm lockfile, the WebAssembly built from
+      # source and the release variant's Android runtime classpath, in one
+      # CycloneDX file. It goes into dist/release before package-release.mjs
+      # writes SHA256SUMS, so it is listed there and the attest job signs it.
+      # cap update writes the cordova plugin files Gradle's settings read; it
+      # wants a web directory to exist and does not look inside it.
+      - name: Write the software bill of materials
+        run: |
+          mkdir -p build android/app/src/main/assets
+          touch build/index.html
+          npx cap update android
+          node scripts/make-sbom.mjs "dist/release/engender-sbom-$ENGENDER_VERSION.cdx.json"
+          rm -rf build
+
       - name: Build reproducible web and source packages with checksums
         run: node scripts/package-release.mjs
 
@@ -372,8 +461,11 @@ jobs:
       - name: Record the web bundle digest
         id: web
         run: |
-          echo "web_sha256=$(sha256sum "dist/release/engender-web-$ENGENDER_VERSION.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          echo "wasm_sha256=$(sha256sum dist/release/engender-wasm-*.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          {
+            echo "web_sha256=$(sha256sum "dist/release/engender-web-$ENGENDER_VERSION.tar.gz" | cut -d' ' -f1)"
+            echo "wasm_sha256=$(sha256sum dist/release/engender-wasm-*.tar.gz | cut -d' ' -f1)"
+            echo "sbom_sha256=$(sha256sum "dist/release/engender-sbom-$ENGENDER_VERSION.cdx.json" | cut -d' ' -f1)"
+          } >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -412,7 +504,7 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
       # No `cache:` here: nothing from another run is restored.
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
       - name: Build WebAssembly from source
@@ -477,6 +569,7 @@ jobs:
       SIGNED_AAB_SHA256: ${{ needs.sign.outputs.aab_sha256 }}
       WEB_SHA256: ${{ needs.package.outputs.web_sha256 }}
       WASM_SHA256: ${{ needs.package.outputs.wasm_sha256 }}
+      SBOM_SHA256: ${{ needs.package.outputs.sbom_sha256 }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -488,7 +581,8 @@ jobs:
           (cd dist/release && printf '%s  %s\n' \
             "$SIGNED_APK_SHA256" "engender-android-release-$ENGENDER_VERSION.apk" \
             "$SIGNED_AAB_SHA256" "engender-android-release-$ENGENDER_VERSION.aab" \
-            "$WEB_SHA256" "engender-web-$ENGENDER_VERSION.tar.gz" | sha256sum -c -)
+            "$WEB_SHA256" "engender-web-$ENGENDER_VERSION.tar.gz" \
+            "$SBOM_SHA256" "engender-sbom-$ENGENDER_VERSION.cdx.json" | sha256sum -c -)
           (cd dist/release && sha256sum -c <(printf '%s  %s\n' "$WASM_SHA256" engender-wasm-*.tar.gz))
 
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -498,6 +592,7 @@ jobs:
             dist/release/engender-android-release-${{ needs.resolve.outputs.version }}.aab
             dist/release/engender-web-${{ needs.resolve.outputs.version }}.tar.gz
             dist/release/engender-wasm-*.tar.gz
+            dist/release/engender-sbom-${{ needs.resolve.outputs.version }}.cdx.json
 
   publish:
     name: Publish
@@ -558,8 +653,10 @@ jobs:
       # Goes straight out to the closed testing track's testers; Play still
       # reviews it before they get it. The track id of a custom closed track
       # is the name it was created with. A Play failure leaves the published
-      # GitHub Release and the job successful: read this step's log.
+      # GitHub Release and the job successful; the step after this one makes
+      # the failure visible as an annotation and a summary line.
       - name: Upload App Bundle to Google Play closed testing
+        id: play
         if: env.PLAY_UPLOAD_ENABLED == 'true'
         continue-on-error: true
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
@@ -569,6 +666,14 @@ jobs:
           releaseFiles: dist/release/engender-android-release-${{ needs.resolve.outputs.version }}.aab
           track: Dla queerków
           status: completed
+
+      # continue-on-error turns a failed upload into a green step, so say it.
+      - name: Report a failed Google Play upload
+        if: steps.play.outcome == 'failure'
+        run: |
+          echo "::error title=Google Play upload failed::The App Bundle engender-android-release-$ENGENDER_VERSION.aab was not uploaded to Google Play. The GitHub Release is published. Read the upload step's log, then upload it by hand."
+          echo "### Google Play upload failed" >> "$GITHUB_STEP_SUMMARY"
+          echo "The App Bundle \`engender-android-release-$ENGENDER_VERSION.aab\` was **not uploaded** to Google Play. The GitHub Release is published." >> "$GITHUB_STEP_SUMMARY"
 
   build-demo:
     name: Build the public demo
@@ -591,7 +696,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -710,7 +815,7 @@ jobs:
         with:
           # The default branch's own deploy script, not the tagged commit's.
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
       # The bundle comes from this run's artifacts and its digest from the
@@ -756,7 +861,7 @@ jobs:
         with:
           # The default branch's own deploy script, not the tagged commit's.
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -779,3 +884,38 @@ jobs:
           VPS_DEPLOY_KEY: ${{ secrets.VPS_DEPLOY_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: bash scripts/deploy-web.sh --demo "dist/engender-demo-$ENGENDER_VERSION.tar.gz" "$DEMO_SHA256"
+
+  # deploy-web and deploy-demo prove the served bytes match; this opens the
+  # pages. A wrong header, a CSP the bundle breaks or a service worker that
+  # cannot install on the live origin passes a byte comparison and still
+  # leaves a broken app. Chromium comes from the pinned playwright-core. It
+  # holds no secret and rolls nothing back: a failure names the rollback
+  # command in the job summary and the rest is a person's call.
+  smoke-live:
+    name: Open the live sites
+    needs: [deploy-web, deploy-demo]
+    if: ${{ !cancelled() && needs.deploy-web.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The default branch's own script, not the tagged commit's.
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      # Only playwright-core is needed, so skip the install scripts that
+      # prepare the app's vendor assets.
+      - run: npm ci --ignore-scripts
+      - name: Install Chromium
+        run: |
+          npx playwright-core install --with-deps chromium
+          echo "CHROMIUM_PATH=$(node -e 'console.log(require("playwright-core").chromium.executablePath())')" >> "$GITHUB_ENV"
+      - name: Boot the journal
+        run: node scripts/smoke-live.mjs https://journal.engender.app --rollback 'node scripts/journal-release.mjs rollback --previous'
+      - name: Boot the demo
+        if: ${{ !cancelled() && needs.deploy-demo.result == 'success' }}
+        run: node scripts/smoke-live.mjs https://demo.engender.app --rollback 'node scripts/journal-release.mjs rollback --previous --root /srv/engender-demo/releases --current /srv/engender-demo/current'

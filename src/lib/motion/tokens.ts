@@ -70,7 +70,7 @@ export function scrollBehavior(): 'auto' | 'smooth' {
   return isReducedMotion() ? 'auto' : 'smooth';
 }
 
-export type DurationToken = '--dur-fast' | '--dur-med' | '--dur-slow' | '--dur-press' | '--dur-authored' | '--dur-sun-open' | '--dur-bloom' | '--dur-rail-draw';
+export type DurationToken = '--dur-fast' | '--dur-med' | '--dur-slow' | '--dur-press' | '--dur-authored' | '--dur-sun-open' | '--dur-bloom' | '--dur-rail-draw' | '--stagger-step';
 type DistanceToken = '--motion-distance-xs' | '--motion-distance-sm' | '--motion-distance-md';
 
 /** The values base.css authors each token at, for the no-DOM path - exported so
@@ -85,7 +85,8 @@ export const DURATION_FALLBACK: Record<DurationToken, number> = {
   '--dur-authored': 700,
   '--dur-sun-open': 900,
   '--dur-bloom': 800,
-  '--dur-rail-draw': 1200
+  '--dur-rail-draw': 1200,
+  '--stagger-step': 50
 };
 
 /* DISTANCE_FALLBACK stays exported only for its own test. */

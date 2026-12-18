@@ -34,23 +34,23 @@ const safeSpace = [doubt, comfort, evidence].join('\n');
 
 describe('what Safe Space is built from', () => {
   it('takes its surfaces from the kit and does not reach for pre-kit SectionTitle or EmptyState', () => {
-    expect(safeSpace).not.toContain("from '$lib/components/SectionTitle.svelte'");
-    expect(safeSpace).not.toContain("from '$lib/components/EmptyState.svelte'");
+    expect(safeSpace).not.toContain("from '#lib/components/SectionTitle.svelte'");
+    expect(safeSpace).not.toContain("from '#lib/components/EmptyState.svelte'");
     expect(safeSpace).not.toMatch(/<SectionTitle/);
     expect(safeSpace).not.toMatch(/<EmptyState/);
-    expect(safeSpace).toContain("from '$lib/components/kit/Notice.svelte'");
-    expect(evidence).toContain("from '$lib/components/kit/ReadGate.svelte'");
-    expect(doubt).toContain("from '$lib/components/BreathingExercise.svelte'");
+    expect(safeSpace).toContain("from '#lib/components/kit/Notice.svelte'");
+    expect(evidence).toContain("from '#lib/components/kit/ReadGate.svelte'");
+    expect(doubt).toContain("from '#lib/components/BreathingExercise.svelte'");
   });
 
   it('keeps the breathing tool available without a separate heading', () => {
     expect(markup).toContain('<BreathingExercise');
     // No section heading over it: the field says where this is.
-    expect(doubt).not.toContain("from '$lib/components/kit/SectionHeading.svelte'");
+    expect(doubt).not.toContain("from '#lib/components/kit/SectionHeading.svelte'");
   });
 
   it('puts every way down one tap from the breath, in the order the module states', () => {
-    expect(doubt).toContain("from '$lib/data/safeSpaceWays'");
+    expect(doubt).toContain("from '#lib/data/safeSpaceWays.ts'");
     expect(markup).toMatch(/{#each SAFE_SPACE_WAYS as way[\s\S]*?<ListRow/);
     for (const way of SAFE_SPACE_WAYS) expect(doubt).toContain(`${way.key}:`);
   });
@@ -85,8 +85,8 @@ describe('what Safe Space is built from', () => {
 
   it('reads section colors from activeFlag shell roles', () => {
     for (const source of [doubt, comfort]) {
-      expect(source).toContain("from '$lib/theme/activeFlag.svelte'");
-      expect(source).toContain("from '$lib/theme/roles'");
+      expect(source).toContain("from '#lib/theme/activeFlag.svelte.ts'");
+      expect(source).toContain("from '#lib/theme/roles.ts'");
     }
   });
 
@@ -130,7 +130,7 @@ describe('letters on the letters screen', () => {
      pinned now is that the seal rule is still the only thing deciding which letters are
      readable, and that the starred photographs came across with their bound. */
   it('decides which letters are open by the seal rule and nothing else', () => {
-    expect(letters).toContain("from '$lib/data/letterStatus'");
+    expect(letters).toContain("from '#lib/data/letterStatus.ts'");
     expect(letters).toContain('isLetterSealed(letter, today)');
     /* No second, looser idea of "open" anywhere on the screen: a letter is
        readable when its unlock day has passed, and that answer is
@@ -169,7 +169,7 @@ describe('letters on the letters screen', () => {
 
 describe('the support directory panel', () => {
   it('renders as its own ListCard/ListRow panel, not a heading action link, pointing at the existing directory', () => {
-    expect(doubt).toContain("from '$lib/components/kit/ListRow.svelte'");
+    expect(doubt).toContain("from '#lib/components/kit/ListRow.svelte'");
     expect(markup).not.toContain('kit-heading-action');
     /* Its own row in the run of ways down now, rather than a panel of its own above the
        rest of a dashboard - and still the first of them, which is where it already sat and

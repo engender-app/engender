@@ -7,10 +7,10 @@
    for sub-4 kHz formants and a smaller YIN search range. Keep the
    MediaRecorder bytes intact. */
 
-import { decodeToMono } from '$lib/audio/decode';
-import { makeLiveGauge, type LiveGauge } from '$lib/audio/live';
-import type { PitchFrame } from '$lib/audio/pitch';
-import type { QualityGate, QualityReport } from '$lib/audio/quality';
+import { decodeToMono } from '#lib/audio/decode.ts';
+import { makeLiveGauge, type LiveGauge } from '#lib/audio/live.ts';
+import type { PitchFrame } from '#lib/audio/pitch.ts';
+import type { QualityGate, QualityReport } from '#lib/audio/quality.ts';
 import { captureChainOfStream, openMicrophone, recordStream, type MicRefusal } from './voiceRecording';
 
 /** Formants under 4 kHz need 8 kHz of bandwidth; 16 kHz is the standard

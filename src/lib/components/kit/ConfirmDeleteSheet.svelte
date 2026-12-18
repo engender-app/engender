@@ -3,9 +3,9 @@
      optional hint line, a danger button and a ghost one. The component takes every string
      as a prop - it does not own copy, since a screen's own wording (and whether it has a
      hint at all) is its business. */
-  import { m } from '$lib/paraglide/messages';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import { collapse } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import { collapse } from '#lib/motion/reveal.ts';
 
   let {
     open,

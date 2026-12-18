@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
-import { continueToTheRest, newCapabilityContext, launchBrowser, browserEngine } from '../browser-harness.mjs';
+import { continueToTheRest, newCapabilityContext, launchBrowser, browserEngine, appPageErrors } from '../browser-harness.mjs';
 import { serveBuild } from '../serve-build.mjs';
 import { tinyPhoto } from '../photo-fixture.mjs';
 import { mediaFixtures } from '../media-fixtures.mjs';
@@ -351,7 +351,7 @@ try {
     } finally { await isolated.close(); }
   });
 
-  await check('uncaught-errors', async () => { assert.deepEqual(errors, []); return { count: errors.length }; });
+  await check('uncaught-errors', async () => { assert.deepEqual(appPageErrors(errors), []); return { count: errors.length }; });
 } finally {
   await context.close();
   await browser.close();

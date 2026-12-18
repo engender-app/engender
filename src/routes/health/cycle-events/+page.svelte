@@ -10,16 +10,16 @@
      https://helloclue.com/articles/cycle-a-z/tips-for-using-clue-when-you're-trans): no
      prediction of a next period, no fertility framing, no assumption that a regular cycle
      exists. */
-  import { undoable } from '$lib/stores/deleteUndo';
-  import { collapse, crossfade, resize } from '$lib/motion/reveal';
-  import { fadeOnly, motionDuration } from '$lib/motion/tokens';
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
-  import { m } from '$lib/paraglide/messages';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import { journal, liveList } from '$lib/data/live/journal.svelte';
-  import { cycleEventKindName } from '$lib/data/vocabulary/labels';
-  import { fmtDay, fmtRangeEnds } from '$lib/data/dates';
+  import { undoable } from '#lib/stores/deleteUndo.ts';
+  import { collapse, crossfade, resize } from '#lib/motion/reveal.ts';
+  import { fadeOnly, motionDuration } from '#lib/motion/tokens.ts';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import { journal, liveList } from '#lib/data/live/journal.svelte.ts';
+  import { cycleEventKindName } from '#lib/data/vocabulary/labels.ts';
+  import { fmtDay, fmtRangeEnds } from '#lib/data/dates.ts';
   import {
     epochDayFromDateInputValue,
     epochDayFromDateInputValueOrToday,
@@ -29,24 +29,24 @@
     ongoingWindowRange,
     customInclusiveRange,
     todayEpochDay
-  } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import type { CycleEvent, CycleEventKind } from '$lib/data/types';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import CycleEventChart from '$lib/components/CycleEventChart.svelte';
-  import DayStrip from '$lib/components/DayStrip.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { stripWindow, type DayMark } from '$lib/components/dayStrip';
-  import Field from '$lib/components/kit/Field.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import type { CycleEvent, CycleEventKind } from '#lib/data/types.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import CycleEventChart from '#lib/components/CycleEventChart.svelte';
+  import DayStrip from '#lib/components/DayStrip.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { stripWindow, type DayMark } from '#lib/components/dayStrip.ts';
+  import Field from '#lib/components/kit/Field.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   const KINDS: CycleEventKind[] = ['period_occurred', 'spotting', 'nothing_this_month'];
 

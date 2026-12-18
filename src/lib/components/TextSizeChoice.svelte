@@ -3,7 +3,7 @@
      Segmented, for the reason LockAfterChoice gives: three labels share a 300px sheet, and at the
      largest size a Segmented scrolled sideways and hid the last size it was there to offer. Every row
      carries its check and only the chosen one shows it, so a pick fades the mark across. */
-  import { TEXT_SIZES, TEXT_SIZE_PERCENT, type TextSize } from '$lib/data/prefs/catalogue';
+  import { TEXT_SIZES, TEXT_SIZE_PERCENT, type TextSize } from '#lib/data/prefs/catalogue.ts';
   import { rovingRadio } from './rovingRadio';
   import ListCard from './kit/ListCard.svelte';
   import ListRow from './kit/ListRow.svelte';

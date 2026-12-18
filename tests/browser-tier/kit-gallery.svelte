@@ -12,25 +12,25 @@
      tests/tools/kit-gallery.mjs drives this page across all 8 palettes and both
      themes for the screenshot grid. */
   import { onMount } from 'svelte';
-  import AreaChart from '$lib/components/kit/AreaChart.svelte';
-  import BarRows from '$lib/components/kit/BarRows.svelte';
-  import BareStrip from '$lib/components/kit/BareStrip.svelte';
-  import ChartCard from '$lib/components/kit/ChartCard.svelte';
-  import ChartPicker from '$lib/components/kit/ChartPicker.svelte';
-  import DayCard from '$lib/components/kit/DayCard.svelte';
-  import DayEntry from '$lib/components/kit/DayEntry.svelte';
-  import Distribution from '$lib/components/kit/Distribution.svelte';
-  import Donut from '$lib/components/kit/Donut.svelte';
-  import OrderedStrip from '$lib/components/kit/OrderedStrip.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import MoodChips from '$lib/components/kit/MoodChips.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import Tile from '$lib/components/kit/Tile.svelte';
-  import TileGrid from '$lib/components/kit/TileGrid.svelte';
-  import { annotationsInRange, type ChartAnnotationSource } from '$lib/charts/annotations';
-  import { flagBarRole, readFlagRoles, roleAt, type Role } from '$lib/theme/roles';
+  import AreaChart from '#lib/components/kit/AreaChart.svelte';
+  import BarRows from '#lib/components/kit/BarRows.svelte';
+  import BareStrip from '#lib/components/kit/BareStrip.svelte';
+  import ChartCard from '#lib/components/kit/ChartCard.svelte';
+  import ChartPicker from '#lib/components/kit/ChartPicker.svelte';
+  import DayCard from '#lib/components/kit/DayCard.svelte';
+  import DayEntry from '#lib/components/kit/DayEntry.svelte';
+  import Distribution from '#lib/components/kit/Distribution.svelte';
+  import Donut from '#lib/components/kit/Donut.svelte';
+  import OrderedStrip from '#lib/components/kit/OrderedStrip.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import MoodChips from '#lib/components/kit/MoodChips.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import Tile from '#lib/components/kit/Tile.svelte';
+  import TileGrid from '#lib/components/kit/TileGrid.svelte';
+  import { annotationsInRange, type ChartAnnotationSource } from '#lib/charts/annotations.ts';
+  import { flagBarRole, readFlagRoles, roleAt, type Role } from '#lib/theme/roles.ts';
   import { PALETTES } from '../palettes.mjs';
 
   let palette = $state('trans');
@@ -41,7 +41,7 @@
 
   /* The two datasets the area chart tweens between, so the re-tween can be
      watched rather than read about. "Year" is 365 points, which is the
-     count the cap in $lib/charts/geometry exists for. */
+     count the cap in #lib/charts/geometry exists for. */
   let range = $state<'week' | 'year'>('week');
 
   /* Three scales on one chart, which is what the picker is for: switching

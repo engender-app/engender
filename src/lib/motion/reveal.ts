@@ -248,8 +248,8 @@ export function discloseOrFade(node: Element): TransitionConfig {
  * same time. For a single link or row that opens and closes on its own (a link under a
  * grid, a row between two cards), not for the panels the app's other disclosures share.
  */
-export function discloseSoft(node: Element): TransitionConfig {
-  return { ...disclose(node, { crossfade: true }), easing: cubicInOut };
+export function discloseSoft(node: Element, options?: { fadeEdges?: boolean }): TransitionConfig {
+  return { ...disclose(node, { crossfade: true }, options), easing: cubicInOut };
 }
 
 /**
@@ -404,7 +404,11 @@ function meetingMargin(node: Element, side: 'prev' | 'next'): number | null {
          bare top edge, and that is the margin met (the roadmap's Social heading's 16px
          under the pack closing with the Polish steps - read as 0, the pack's margin ended
          16px short and the Social group rose 16px in the frame of removal). */
-      const through = side === 'next' ? collapsedTopMargin(sibling, style) : 0;
+      /* Not when the sibling is itself a flex or grid container: its first child's margin
+         stays inside it. Home's agenda is a grid, its heading's 16px was read as met, the
+         tier above it closed to a margin of -16px and the agenda landed 16px low in the
+         frame the tier was removed. */
+      const through = side === 'next' && !/flex|grid|flow-root/.test(style.display ?? '') ? collapsedTopMargin(sibling, style) : 0;
       return Math.max(met ?? 0, parseFloat(style[facing]) || 0, through);
     }
     const wrapper = at.parentElement;
@@ -702,6 +706,31 @@ function sharesItsLine(node: Element): boolean {
   return false;
 }
 
+/** How tall the line a panel shares is once the panel is gone: the tallest of its
+    neighbours on that line, measured with the panel hidden. They stretch to the line, so
+    with the panel out they are as tall as they are on their own. The panel's own height
+    where it has no neighbour on the line. */
+function restingLineHeight(node: Element, own: number): number {
+  const parent = node.parentElement;
+  const style = (node as HTMLElement).style;
+  if (!parent || !style) return own;
+  const { top } = node.getBoundingClientRect();
+  /* Out of flow rather than display:none, which would cancel and restart the tile's own
+     entrance animation (kit-block-in) when it comes back. */
+  const position = style.position;
+  style.position = 'absolute';
+  let rest = 0;
+  for (const sibling of parent.children) {
+    if (sibling === node) continue;
+    const placed = getComputedStyle(sibling).position;
+    if (placed === 'absolute' || placed === 'fixed') continue;
+    const box = sibling.getBoundingClientRect();
+    if (Math.abs(box.top - top) < 1) rest = Math.max(rest, box.height);
+  }
+  style.position = position;
+  return rest || own;
+}
+
 /**
  * Release a panel's space on the current layout axis. Fix a horizontal
  * panel's width so siblings can grow during its exit. Use disclose when stacked.
@@ -800,7 +829,8 @@ export function collapse(
     return dissolve;
   }
 
-  const { width, height } = node.getBoundingClientRect();
+  const { width, height: heldHeight } = node.getBoundingClientRect();
+  const height = Math.min(heldHeight, restingLineHeight(node, heldHeight));
   const gap = parseFloat(getComputedStyle(node.parentElement!).columnGap) || 0;
   /* The side padding travels with the width and the two vertical edges go on
      the first frame. A tile is a padded, bordered box under `box-sizing:
@@ -830,11 +860,14 @@ export function collapse(
 
        Hold the height it started at. Narrowing, its text wrapped onto more lines and the
        card grew from 176 to 254px, stretching the card beside it and pushing Pinned down
-       63px in a frame; both dropped back 78px in the frame the node was removed. */
+       63px in a frame; both dropped back 78px in the frame the node was removed. The hold
+       travels down to the height the line has once the node is gone, when that is less: the
+       ready letter held 191.5px beside the dose card, which stands at 176px alone, and the
+       line lost 15.5px in the frame of removal. */
     css: (t, u) =>
       `overflow: hidden;` +
       `min-width: 0;` +
-      `height: ${height}px;` +
+      `height: ${height + t * (heldHeight - height)}px;` +
       `flex: 0 0 ${t * width}px;` +
       `opacity: ${Number(Math.max(0, Math.min(1, (t - CONTENT_GONE_AT) / (1 - CONTENT_GONE_AT))).toFixed(3))};` +
       `padding-left: ${t * paddingLeft}px;` +
@@ -843,6 +876,23 @@ export function collapse(
       `border-right-width: ${t >= 1 ? borderRight : 0}px;` +
       `margin-inline-start: ${-(u * gap)}px;`
   };
+}
+
+/**
+ * Put back what `crossfade` pinned on a leaving node. Svelte resumes a `{#key}` or `{#if}`
+ * branch that is still on its way out when it is wanted again, and runs the entrance on the
+ * same node, which still holds the absolute position, the -1 z-index and the pointer-events
+ * none of its exit, so it would draw behind the page and take no taps. Call it from the
+ * entrance of anything that leaves by `crossfade`.
+ */
+export function unpinLeaving(node: Element): void {
+  const el = node as HTMLElement;
+  if (!el.style || el.dataset?.leaving === undefined) return;
+  el.style.position = '';
+  el.style.width = '';
+  el.style.zIndex = '';
+  el.style.pointerEvents = '';
+  delete el.dataset.leaving;
 }
 
 /**
@@ -870,6 +920,7 @@ export function crossfade(
       crossfade(node, params, each)) as unknown as TransitionConfig;
   }
 
+  if (options?.direction === 'in') unpinLeaving(node);
   const width = node.getBoundingClientRect().width;
   if (options?.direction !== 'in') {
     const style = (node as HTMLElement).style;
@@ -1265,7 +1316,9 @@ const masks = new WeakMap<HTMLElement, { count: number; overflow: string; rows: 
 /**
  * Animate a panel from its measured old height after relayout.
  * The caller captures that measurement before changing the layout
- * and supplies the easing used by the moving content. This is the
+ * and supplies the easing used by the moving content. `to` names
+ * the end height when the layout now showing is not the one the
+ * panel settles into (a close that keeps its content until the end). This is the
  * same one-height layout exception as disclose and resize.
  *
  * Pin grid tracks during travel so the panel reveals content at
@@ -1277,7 +1330,7 @@ export function maskHeight(
   node: HTMLElement,
   from: number,
   duration: number,
-  options: { signal?: AbortSignal; easing?: string } = {}
+  options: { signal?: AbortSignal; easing?: string; to?: number } = {}
 ): Promise<void> {
   const { signal, easing = EASE_OUT_CSS } = options;
   /* A second travel can start inside the first (a month tapped twice). The
@@ -1303,7 +1356,7 @@ export function maskHeight(
     node.style.gridTemplateRows = own.rows;
   };
   const animation = node
-    .animate([{ height: `${from}px` }, { height: `${node.getBoundingClientRect().height}px` }], {
+    .animate([{ height: `${from}px` }, { height: `${options.to ?? node.getBoundingClientRect().height}px` }], {
       duration,
       easing
     });

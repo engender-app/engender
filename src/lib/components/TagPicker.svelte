@@ -1,21 +1,21 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import type { TransitionConfig } from 'svelte/transition';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
   import { tagIconOf, tagIconSvg } from './tagIcons';
-  import { familyPicked, finerOf, tapFamily, toggleTag } from '$lib/data/vocabulary/emotionFamilies';
-  import { addTargets, findInGroups, nameShown, RECENT_READ, recentTags, showsFind } from '$lib/data/tagFind';
-  import { findSameName } from '$lib/data/journal/names';
-  import { journal, liveQuery } from '$lib/data/live/journal.svelte';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { attempt } from '$lib/stores/attempt.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { discloseOrFade, resize } from '$lib/motion/reveal';
-  import { measureCells, pinnedOut, travelCells } from '$lib/motion/narrow';
-  import { crossfadeDuration, EASE_OUT, EASE_OUT_CSS, fadeOnly, isReducedMotion, motionDistance, motionDuration, NIL_OPACITY } from '$lib/motion/tokens';
-  import type { Tag, TagGroup } from '$lib/data/types';
+  import { familyPicked, finerOf, tapFamily, toggleTag } from '#lib/data/vocabulary/emotionFamilies.ts';
+  import { addTargets, findInGroups, nameShown, RECENT_READ, recentTags, showsFind } from '#lib/data/tagFind.ts';
+  import { findSameName } from '#lib/data/journal/names.ts';
+  import { journal, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { attempt } from '#lib/stores/attempt.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { discloseOrFade, resize } from '#lib/motion/reveal.ts';
+  import { measureCells, pinnedOut, travelCells } from '#lib/motion/narrow.ts';
+  import { crossfadeDuration, EASE_OUT, EASE_OUT_CSS, fadeOnly, isReducedMotion, motionDistance, motionDuration, NIL_OPACITY } from '#lib/motion/tokens.ts';
+  import type { Tag, TagGroup } from '#lib/data/types.ts';
 
   let {
     groups,
@@ -556,14 +556,6 @@
     z-index: 1;
     flex: 1;
     margin-bottom: var(--space-2);
-  }
-  .tag-add-chip {
-    color: var(--accent-ink);
-    font-weight: var(--weight-bold);
-  }
-  .tag-add-chip :global(.icon) {
-    flex: none;
-    margin-left: -3px;
   }
   .tag-add-problem {
     margin: var(--space-2) 0 0;

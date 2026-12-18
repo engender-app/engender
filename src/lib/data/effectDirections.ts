@@ -10,7 +10,7 @@
    Two copies of a three-arm if that returns copy is two places to add a
    fourth direction and one place to forget it. */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 /** In the order both surfaces show them. */
 export const EFFECT_DIRECTIONS = ['feminizing', 'masculinizing', 'other'] as const;

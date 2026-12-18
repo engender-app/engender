@@ -2,11 +2,11 @@
   /* Edits the person's own words about one benchmark ("after warm-up", "new mic"). The note
      is read on the compare tab's rows and beside each side of a comparison; this is the one
      place it is changed after the take. A blank note clears it. */
-  import { m } from '$lib/paraglide/messages';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import { journalTextAutocomplete } from '$lib/platform';
-  import { writer } from '$lib/stores/attempt.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import { writer } from '#lib/stores/attempt.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
   import Sheet from './Sheet.svelte';
   import DiscardSheet from './kit/DiscardSheet.svelte';
   import { leaveGuard } from './kit/leaveGuard.svelte';

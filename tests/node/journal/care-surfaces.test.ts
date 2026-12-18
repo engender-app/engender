@@ -5,38 +5,39 @@ import { describe, expect, it } from 'vitest';
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const care = readFileSync(root + 'src/routes/care/+page.svelte', 'utf8');
 
-/* One lane per running drug. Greps for the same reason the block above is: every one of
-   these is a fact about which branch a piece of the template sits in, not a function with
-   an answer to call. The arithmetic itself is tested where it lives
-   (src/lib/data/careSpine.test.ts). */
-describe('the spine draws one lane per running regimen', () => {
-  it('draws every running episode, in railEpisodes order', () => {
+/* One grid row and one block per running drug. Greps for the same reason the block above
+   is: every one of these is a fact about which branch a piece of the template sits in, not
+   a function with an answer to call. The arithmetic itself is tested where it lives
+   (src/lib/data/doseDays.test.ts, src/lib/data/careSpine.test.ts). */
+describe('the dose days grid draws one row per running regimen', () => {
+  it('draws every running episode, in railEpisodes order, with the block’s own stripe', () => {
     expect(care).toContain('careQuery.value?.lanes ?? []');
-    expect(care).toMatch(/\{#each spine\.lanes as lane, index \(lane\.episodeId\)\}/);
+    expect(care).toContain('.map((lane, role) => ({ id: lane.episode.id, drug: lane.episode.drug, days: lane.days, role }))');
+    expect(care).toContain('<DoseDaysGrid rows={doseRows} {today} href={doseDayHref} />');
   });
 
   it('has no "Other regimens" heading left to put a drug under', () => {
     expect(care).not.toContain('care_group_other_regimens');
     expect(care).not.toContain('otherScheduleRows');
-    /* The rail no longer picks one episode and gives up on the rest, so the
-       screen has no "more than one regimen is running" branch either. */
     expect(care).not.toContain('chooseRailEpisode');
     expect(care).not.toContain('m.care_regimen_several()');
   });
 
-  it('draws today and the draw once for the whole rail, as guides across every lane', () => {
-    expect(care.match(/\{#each spine\.shared as mark \(mark\.kind\)\}/g)).toHaveLength(2);
-    expect(care).toContain('class="care-guide"');
+  it('has no rail left: no axis, no captions, no lane jump', () => {
+    expect(care).not.toContain('careSpine(');
+    expect(care).not.toContain('class="care-guide"');
+    expect(care).not.toContain('data-care-lane-jump');
   });
 
-  it('gives each lane its own stripe, and a name that opens that drug\'s own block', () => {
-    expect(care).toContain('{...laneAttrs(index, labelRows(lane.marks))}');
-    expect(care).toContain('roleAttrs(roleAt(activeFlag.roles, index))');
-    /* The name is the lane's heading and the jump to the medication rows below, addressed
-       by the episode's own id so a free-text drug name never becomes a fragment. */
-    expect(care).toContain('<span class="care-lane-drug">{lane.drug}</span>');
-    expect(care).toContain('href={`#${blockAnchor(lane.episodeId)}`}');
+  it('says each block’s last and next dose once, as links to that dose and to logging one', () => {
+    expect(care).toContain('href={lastDoseHref(lane.episode.id, lane.lastDoseEpochDay, lane.lastDoseId)}');
+    expect(care).toContain('data-care-next-dose href={logHref(lane.episode.id)}');
     expect(care).toContain('id={blockAnchor(lane.episode.id)}');
+  });
+
+  it('names days that passed with nothing logged, and opens the Schedule tab on them', () => {
+    expect(care).toContain('{#if lane.days.passedDays.length > 0}');
+    expect(care).toContain('href={passedHref(lane.episode.id, lane.days.passedDays[0])}');
   });
 
   it('reads one lane once, so a lane and its block cannot state two different days', () => {

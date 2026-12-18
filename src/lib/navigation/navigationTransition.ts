@@ -1,22 +1,22 @@
 /* Extracted from +layout.svelte, which passes in the one fact only the shell has: whether a
    gate is being drawn instead of the app. Everything else here is read off the navigation
    and the document. */
-import type { OnNavigate } from '@sveltejs/kit';
+import type { OnNavigate } from '$app/navigation';
 
-import { ui } from '$lib/stores/ui.svelte';
-import { closeEntryContainer } from '$lib/motion/container.svelte';
-import { carryBlind } from '$lib/motion/fieldBlind';
-import { sharesTodaysSun } from '$lib/motion/flagSun';
-import { dropOutgoingScreens } from '$lib/motion/outgoingScreen';
-import { markScreenArrival } from '$lib/motion/screenArrival';
+import { ui } from '#lib/stores/ui.svelte.ts';
+import { closeEntryContainer } from '#lib/motion/container.svelte.ts';
+import { carryBlind } from '#lib/motion/fieldBlind.ts';
+import { sharesTodaysSun } from '#lib/motion/flagSun.ts';
+import { dropOutgoingScreens } from '#lib/motion/outgoingScreen.ts';
+import { markScreenArrival } from '#lib/motion/screenArrival.ts';
 import { chromeTabOrigin } from './chrome-tab-origin';
 import { cutsInsteadOfMoving } from './chromeless';
 import { leavesHomeForEntry, screenTransition } from './screen-transition';
 import { claimScrollHold, rememberScroll, restoreScroll, savedScroll } from './scroll-region';
 import { animateAndroidTab, finishAndroidTab } from './androidTabMotion';
-import { platform } from '$lib/platform';
-import { isReducedMotion } from '$lib/motion/tokens';
-import { holdUntilPainted } from '$lib/motion/paintHold';
+import { platform } from '#lib/platform.ts';
+import { isReducedMotion } from '#lib/motion/tokens.ts';
+import { holdUntilPainted } from '#lib/motion/paintHold.ts';
 
 const TAB_ROOTS = new Set(['/', '/calendar', '/stats', '/more']);
 let currentTransition: ViewTransition | null = null;
@@ -62,7 +62,7 @@ export function navigateWithTransition(navigation: OnNavigate, replacesApp: bool
     from: navigation.from?.url.pathname ?? null,
     to: navigation.to.url.pathname,
     type: navigation.type,
-    delta: navigation.delta,
+    delta: navigation.type === 'popstate' ? navigation.delta : undefined,
     /* `cutsInsteadOfMoving`, not `chromelessPath`: a route with no bar is not therefore a
        route the app did not walk to. The return moment is on neither list, so stepping into
        it and back out both move - and setup's two legs are not the same question either,
@@ -106,7 +106,7 @@ export function navigateWithTransition(navigation: OnNavigate, replacesApp: bool
      two heights and the settle it measured. On every navigation rather
      than on the tab crossing alone - a screen with no field is the blind
      closed to nothing rather than a case to skip - and see
-     $lib/motion/fieldBlind for why this is not a stylesheet rule. */
+     #lib/motion/fieldBlind for why this is not a stylesheet rule. */
   const blind = carryBlind(document, {
     /* Setup's finish is the one navigation whose sun is the same object at the same size on
        both sides: it has grown one step's worth per step and arrives at Home's resting
@@ -116,6 +116,10 @@ export function navigateWithTransition(navigation: OnNavigate, replacesApp: bool
     shareSun: sharesTodaysSun(navigation.from?.url.pathname, navigation.to.url.pathname),
     restoring: savedScroll(navigation.to.url.pathname, navigation.type) > 1
   });
+
+  /* The sheets open as the navigation starts. Their outro would keep them in the DOM, over
+     the new screen, for the new side's photograph; the old side already holds them. */
+  const leavingSheets = pattern === 'from-sheet' ? [...document.querySelectorAll('[data-sheet-scrim]')] : [];
 
   return new Promise((resolve) => {
     document.documentElement.dataset.nav = pattern;
@@ -141,8 +145,9 @@ export function navigateWithTransition(navigation: OnNavigate, replacesApp: bool
            and a new-side capture with two screens stacked in the scroll
            region is a picture of the wrong layout - every door with tiles
            snapped at the end of its transition. See
-           $lib/motion/outgoingScreen for why waiting is not an option. */
+           #lib/motion/outgoingScreen for why waiting is not an option. */
         dropOutgoingScreens();
+        for (const sheet of leavingSheets) sheet.remove();
         /* Before the "new" side is captured, not after: a view transition photographs the
            incoming screen the instant this callback's own promise resolves, and the
            layout's `afterNavigate` - the only other caller of restoreScroll - fires as its

@@ -8,7 +8,6 @@
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { migrations } from '../../../src/lib/data/sqlite/migrations.ts';
 import { androidVersionCode } from '../../../scripts/android-version.mjs';
 import { REQUIRED_CALL_OUTS, extractReleaseNotes, validateStableReleaseNotes } from '../../../scripts/release-notes.mjs';
 
@@ -166,10 +165,14 @@ describe('the What changed notes every release owes', () => {
   });
 });
 
+/* 1.1.0 shipped at schema 125. Its notes are history, so they are checked against the
+   schema it shipped with, not the latest one: a later migration does not make them wrong. */
+const SCHEMA_1_1_0 = 125;
+
 describe('published stable release notes', () => {
   it('states the actual candidate schema in the section used by publication', () => {
     const output = execFileSync(process.execPath, ['scripts/release-notes.mjs', '1.1.0'], { encoding: 'utf8' });
-    const schema = Math.max(...migrations.map((migration) => migration.version));
+    const schema = SCHEMA_1_1_0;
     validateStableReleaseNotes(output.trim(), schema);
     expect(output).not.toContain('{{schema}}');
     expect(output).toContain(`this release uses schema ${schema}.`);
@@ -178,7 +181,7 @@ describe('published stable release notes', () => {
 
   it('rejects stale schema and minimum-version facts in published output', () => {
     const output = extractReleaseNotes(readFileSync('CHANGELOG.md', 'utf8'), '1.1.0');
-    const schema = Math.max(...migrations.map((migration) => migration.version));
+    const schema = SCHEMA_1_1_0;
     expect(() => validateStableReleaseNotes(output.replace(`uses schema ${schema}`, 'uses schema 86'), schema))
       .toThrow(/candidate schema/);
     expect(() => validateStableReleaseNotes(output.replace('- Minimum supported version: 1.0.0-rc.1.', '- Minimum supported version: 1.0.0.'), schema))

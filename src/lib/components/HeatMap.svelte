@@ -4,22 +4,22 @@
      Split cells show the first rating on the left. Put dates below the fills
      for contrast and use a pip for multiple ratings. Empty days show dates alone.
      Month changes wave across the grid. Metric changes update the current month together. */
-  import { m } from '$lib/paraglide/messages';
-  import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import { ui } from '$lib/stores/ui.svelte';
-  import { fmtDay, fmtMonthYear } from '$lib/data/dates';
-  import { epochDayFromLocalDate } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { eraCoversDay } from '$lib/data/eras';
-  import type { Era } from '$lib/data/types';
-  import { heatLevel, moodStep } from '$lib/data/metricRange';
-  import MoodFace from '$lib/components/MoodFace.svelte';
-  import { dayShape, type DayShape } from '$lib/data/statsCharts';
-  import { spreadNote } from '$lib/data/wrappedDisplay';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { HEAT_STEPS, type Role } from '$lib/theme/roles';
-  import { EASE_OUT_CSS, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
-  import { disclose, maskHeight } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import { liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { ui } from '#lib/stores/ui.svelte.ts';
+  import { fmtDay, fmtMonthYear } from '#lib/data/dates.ts';
+  import { epochDayFromLocalDate } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { eraCoversDay } from '#lib/data/eras.ts';
+  import type { Era } from '#lib/data/types.ts';
+  import { heatLevel, moodStep } from '#lib/data/metricRange.ts';
+  import MoodFace from '#lib/components/MoodFace.svelte';
+  import { dayShape, type DayShape } from '#lib/data/statsCharts.ts';
+  import { spreadNote } from '#lib/data/wrappedDisplay.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { HEAT_STEPS, type Role } from '#lib/theme/roles.ts';
+  import { EASE_OUT_CSS, crossfadeDuration, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import { disclose, maskHeight } from '#lib/motion/reveal.ts';
 
   let {
     year,
@@ -776,12 +776,13 @@
      the tap, and back over a beat once the cells have landed. Closing, the screen fades
      them where they stand before the days fold (`data-cal-sits-out`, the calendar's
      toggleMonth), so by the time the strip's layout squashes them there is nothing left to
-     see. */
+     see. The beat is --ease-out-soft's: --ease-out took 0.1 then 0.51 of the fade in its first
+     two frames, which after 380ms of nothing read as a pop, not a fade. */
   .cal-grid.is-opening .cal-face,
   .cal-grid.is-opening .cal-mark,
   .cal-grid.is-opening .cal-highlight {
     transition:
-      opacity var(--dur-fast) var(--ease-out) var(--dur-slow),
+      opacity var(--dur-fast) var(--ease-out-soft) var(--dur-slow),
       transform 0s;
   }
   .cal-grid.is-compact .cal-face,

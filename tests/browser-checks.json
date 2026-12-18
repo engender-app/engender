@@ -1,0 +1,77 @@
+[
+  {
+    "name": "update-handover",
+    "entry": "tests/update-handover-check.mjs",
+    "seconds": 62
+  },
+  {
+    "name": "credential-change",
+    "entry": "tests/credential-change-check.mjs",
+    "seconds": 50
+  },
+  {
+    "name": "protection-change",
+    "entry": "tests/protection-change-check.mjs",
+    "seconds": 31
+  },
+  {
+    "name": "stalled-reopen",
+    "entry": "tests/stalled-reopen-check.mjs",
+    "seconds": 18
+  },
+  {
+    "name": "restore-commit",
+    "entry": "tests/restore-commit-check.mjs",
+    "seconds": 14
+  },
+  {
+    "name": "language-confirm",
+    "entry": "tests/language-confirm-check.mjs",
+    "seconds": 15
+  },
+  {
+    "name": "settings-search",
+    "entry": "tests/settings-search-check.mjs",
+    "seconds": 23
+  },
+  {
+    "name": "secret-reveal",
+    "entry": "tests/secret-reveal-check.mjs",
+    "seconds": 42
+  },
+  {
+    "name": "onboarding-language",
+    "entry": "tests/onboarding-language-check.mjs",
+    "seconds": 7
+  },
+  {
+    "name": "journal-history",
+    "entry": "tests/journal-history-check.mjs",
+    "seconds": 17
+  },
+  {
+    "name": "photo-selection",
+    "entry": "tests/photo-selection-check.mjs",
+    "seconds": 9
+  },
+  {
+    "name": "late-dose",
+    "entry": "tests/late-dose-check.mjs",
+    "seconds": 10
+  },
+  {
+    "name": "installed-ocr",
+    "entry": "tests/browser-tier/ocr-offline.mjs",
+    "seconds": 20
+  },
+  {
+    "name": "installed-pwa",
+    "entry": "tests/browser-tier/verify-build.mjs",
+    "seconds": 31
+  },
+  {
+    "name": "hosting",
+    "entry": "tests/hosting/run.mjs",
+    "seconds": 16
+  }
+]

@@ -112,6 +112,20 @@ export function browserEngine() {
   return engine;
 }
 
+/** The page errors that count as the app's own. Playwright reports two things
+    for WebKit that are not failures: the "ResizeObserver loop" event (Chromium
+    raises it as often and never reports it), and, for a navigation a service
+    worker answers while the context is offline, "TypeError: Load failed"
+    followed by "Cannot load http://localhost:<port>/recovery.html." (the
+    second arrives split after "http:", hence the match on the file name).
+    Pass `offlineNavigation` only for a step that reloads offline on purpose.
+    @param {string[]} messages @param {{ offlineNavigation?: boolean }} options */
+export function appPageErrors(messages, { offlineNavigation = false } = {}) {
+  if (browserEngine() !== 'webkit') return messages;
+  return messages.filter(message => !message.startsWith('ResizeObserver loop')
+    && !(offlineNavigation && (message === 'TypeError: Load failed' || /\/recovery\.html\.$/.test(message))));
+}
+
 /** @param {import('playwright-core').LaunchOptions} options */
 export function launchBrowser(options = {}) {
   const engine = browserEngine();

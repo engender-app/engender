@@ -3,7 +3,7 @@
    information - the start's when it is not this year, the end's when it is not this year
    either. Here rather than on the door so a reading's screen can write the same line under
    its title. */
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import { fmtDay } from './dates';
 import { localDateFromEpochDay } from './epochDay';
 import type { Span } from './lookBackSpan';

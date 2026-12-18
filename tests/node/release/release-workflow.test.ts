@@ -126,6 +126,80 @@ describe('release publication contract', () => {
     });
   });
 
+  describe('live smoke after the deploys', () => {
+    const smoke = workflow.slice(workflow.indexOf('\n  smoke-live:'));
+
+    it('runs after both deploys, holds no secret, and never rolls back', () => {
+      expect(needsOf(smoke)).toEqual(expect.arrayContaining(['deploy-web', 'deploy-demo']));
+      expect(smoke).toContain("needs.deploy-web.result == 'success'");
+      expect(smoke).not.toMatch(/environment:|secrets\.|cache:|rollback --previous[^'\n]*&&|journal-release\.mjs rollback[^'\n]*;/);
+      expect(smoke).toContain('node scripts/smoke-live.mjs https://journal.engender.app');
+      expect(smoke).toContain('node scripts/smoke-live.mjs https://demo.engender.app');
+    });
+
+    it('checks the demo only when the demo was deployed', () => {
+      expect(smoke.split('- name: Boot the demo\n')[1]).toContain("needs.deploy-demo.result == 'success'");
+    });
+  });
+
+  describe('a failed Google Play upload', () => {
+    const upload = workflow.split('      - name: Upload App Bundle to Google Play closed testing\n')[1].split('\n      - name: Report a failed Google Play upload\n')[0];
+    const report = workflow.split('      - name: Report a failed Google Play upload\n')[1].split('\n\n  build-demo:')[0];
+
+    it('still does not block the release, and the next step fires only when it failed', () => {
+      expect(upload).toContain('id: play');
+      expect(upload).toContain('continue-on-error: true');
+      expect(report).toContain("if: steps.play.outcome == 'failure'");
+    });
+
+    it('prints an error annotation and a job summary line naming the AAB', () => {
+      const lines = report.split('        run: |\n')[1].split('\n').map((line) => line.slice(10)).join('\n');
+      const root = mkdtempSync(join(tmpdir(), 'engender-play-report-'));
+      try {
+        const summary = join(root, 'summary.md');
+        const output = execFileSync('bash', ['--noprofile', '--norc', '-e', '-u', '-o', 'pipefail', '-c', lines], {
+          env: { PATH: '/usr/bin:/bin', ENGENDER_VERSION: '1.5.0', GITHUB_STEP_SUMMARY: summary }, encoding: 'utf8'
+        });
+        expect(output).toMatch(/^::error title=Google Play upload failed::.*engender-android-release-1\.5\.0\.aab was not uploaded/m);
+        const text = readFileSync(summary, 'utf8');
+        expect(text).toContain('Google Play upload failed');
+        expect(text).toContain('`engender-android-release-1.5.0.aab` was **not uploaded**');
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+  });
+
+  describe('independent Android rebuild', () => {
+    const job = (name: string) => {
+      const start = workflow.indexOf(`\n  ${name}:`);
+      expect(start, `job ${name}`).toBeGreaterThan(-1);
+      const next = workflow.slice(start + 1).search(/\n  [a-z][a-z-]*:\n/);
+      return next === -1 ? workflow.slice(start) : workflow.slice(start, start + 1 + next);
+    };
+    const rebuild = () => job('rebuild-android').replace(/^\s*#.*$/gm, '');
+
+    it('shares nothing with build: no secret, no environment, no cache, no artifact, no shared action', () => {
+      expect(rebuild()).toContain('ref: ${{ needs.resolve.outputs.sha }}');
+      expect(rebuild()).not.toMatch(/environment:|secrets\.|cache:|actions\/cache|download-artifact|upload-artifact|\.\/\.github\/actions/);
+      expect(rebuild()).toMatch(/permissions:\n      contents: read\n/);
+      expect(rebuild()).toContain('node scripts/wasm.mjs build');
+      expect(rebuild()).toContain('- run: npm ci');
+      expect(rebuild()).toContain('./gradlew :app:assembleRelease');
+      expect(rebuild()).toContain('apk_sha256: ${{ steps.digest.outputs.apk_sha256 }}');
+    });
+
+    it('is a precondition of sign, which refuses before the key is touched unless both APK digests match', () => {
+      const sign = job('sign');
+      expect(needsOf(sign)).toContain('rebuild-android');
+      expect(sign).toContain('REBUILD_APK_SHA256: ${{ needs.rebuild-android.outputs.apk_sha256 }}');
+      const compare = sign.indexOf('"$UNSIGNED_APK_SHA256" != "$REBUILD_APK_SHA256"');
+      expect(compare).toBeGreaterThan(-1);
+      expect(sign.slice(compare, compare + 400)).toContain('exit 1');
+      expect(compare).toBeLessThan(sign.indexOf('ANDROID_KEYSTORE_BASE64'));
+    });
+  });
+
   describe('public demo', () => {
     // One job: from its header to the next job's header, whatever job that is.
     const jobText = (name: string) => {
@@ -252,9 +326,10 @@ describe('walkthrough CI coverage', () => {
       expect(browser).toContain(`args: --group ${group}`);
     }
     expect(browser).toContain('fail-fast: false');
-    expect(browser).toContain("startsWith(matrix.name, 'walkthrough-') && '1'");
-    expect(browser).toContain("startsWith(matrix.name, 'walkthrough-') && '9.9.9-walkthrough'");
-    expect(checks).toMatch(/needs: \[screenshots, wasm, verified, node, android, browser, guards, benchmark\]/);
+    for (const group of ['journal', 'setup', 'features', 'actions']) {
+      expect(browser).toMatch(new RegExp(`name: walkthrough-${group}\\n(?: {12}.*\\n)*? {12}bundle: walkthrough\\n`));
+    }
+    expect(checks).toMatch(/needs: \[screenshots, wasm, verified, builds, node, android, browser, guards, benchmark, webkit\]/);
     expect(checks).toContain("if (!passed(job)) failed = true");
     expect(workflow).toContain('uses: ./.github/workflows/ci.yml');
   });
@@ -264,7 +339,7 @@ describe('checks already passed are not run again', () => {
   const ciJobs = jobsOf(checks);
 
   it('skips only the test tiers, and only on a reuse the verified job found', () => {
-    for (const name of ['node', 'android', 'browser', 'guards', 'benchmark']) {
+    for (const name of ['builds', 'node', 'android', 'browser', 'guards', 'benchmark', 'webkit']) {
       expect(ciJobs[name], name).toContain("if: needs.verified.outputs.reuse != 'true'");
     }
     // A release installs this run's wasm, so neither it nor the screenshot check is skipped.
@@ -422,14 +497,24 @@ describe('the job that attests build provenance', () => {
     expect(code.indexOf('sha256sum -c')).toBeLessThan(code.indexOf('attest-build-provenance@'));
   });
 
-  it('attests exactly the APK, the AAB, the web tarball and the wasm build', () => {
+  it('attests exactly the APK, the AAB, the web tarball, the wasm build and the SBOM', () => {
     const subjects = code.match(/subject-path: \|\n((?: {12}\S.*\n)+)/)?.[1].trim().split('\n').map((line) => line.trim());
     expect(subjects).toEqual([
       'dist/release/engender-android-release-${{ needs.resolve.outputs.version }}.apk',
       'dist/release/engender-android-release-${{ needs.resolve.outputs.version }}.aab',
       'dist/release/engender-web-${{ needs.resolve.outputs.version }}.tar.gz',
-      'dist/release/engender-wasm-*.tar.gz'
+      'dist/release/engender-wasm-*.tar.gz',
+      'dist/release/engender-sbom-${{ needs.resolve.outputs.version }}.cdx.json'
     ]);
+  });
+
+  it('writes the SBOM before SHA256SUMS does, and the attest job checks its digest', () => {
+    const pkg = jobs.package;
+    expect(pkg.indexOf('node scripts/make-sbom.mjs')).toBeGreaterThan(-1);
+    expect(pkg.indexOf('node scripts/make-sbom.mjs')).toBeLessThan(pkg.indexOf('node scripts/package-release.mjs'));
+    expect(pkg).toContain('sbom_sha256=');
+    expect(jobs.attest).toContain('SBOM_SHA256: ${{ needs.package.outputs.sbom_sha256 }}');
+    expect(jobs.attest.indexOf('"$SBOM_SHA256"')).toBeLessThan(jobs.attest.indexOf('attest-build-provenance@'));
   });
 
   it('gates publication, so no release goes out without its attestation', () => {

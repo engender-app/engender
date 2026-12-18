@@ -4,7 +4,7 @@
    and ring once it is on Android. The app is a static SPA (ssr = false), so
    this runs in the browser and isNative() can be asked. */
 import { redirect } from '@sveltejs/kit';
-import { isNative } from '$lib/platform';
+import { isNative } from '#lib/platform.ts';
 
 export function load() {
   if (!isNative()) redirect(307, '/settings');

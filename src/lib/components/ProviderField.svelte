@@ -3,14 +3,14 @@
      appointments already keep. What is stored is whatever is in the input, so nothing links
      and the Archive is unchanged. The suggestions are chips under the field that fill it, like the
      appointment kinds, and appear only once two letters match; unlike those, they animate in and out. */
-  import { collapse } from '$lib/motion/reveal';
-  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { collapse } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
   import { flip } from 'svelte/animate';
-  import { journalTextAutocomplete } from '$lib/platform';
-  import { m } from '$lib/paraglide/messages';
-  import { announce } from '$lib/stores/announcer.svelte';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { suggestProviders } from '$lib/data/providerSuggest';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { announce } from '#lib/stores/announcer.svelte.ts';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { suggestProviders } from '#lib/data/providerSuggest.ts';
   import Field from './kit/Field.svelte';
 
   let {

@@ -1,9 +1,11 @@
 package dev.engender.app.photos;
 
+import android.annotation.SuppressLint;
 import android.util.Log;
 
 import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebMessagePortCompat;
+import androidx.webkit.WebViewFeature;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -27,6 +29,20 @@ import org.json.JSONObject;
 final class WebMessageReplies {
     private WebMessageReplies() {}
 
+    /** Every WebView feature the two photo channels use: the listener, byte messages, and
+        posting to, closing and listening on a port. Without any one of them the channel is
+        not registered and the page keeps to the bridge. */
+    static boolean channelSupported() {
+        return WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
+            && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER)
+            && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_PORT_POST_MESSAGE)
+            && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_PORT_CLOSE)
+            && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_PORT_SET_MESSAGE_CALLBACK);
+    }
+
+    // Lint only sees a feature check in the same method; the port comes from a channel
+    // that channelSupported() admitted.
+    @SuppressLint("RequiresFeature")
     static void replyError(WebMessagePortCompat port, String error) {
         JSONObject body = new JSONObject();
         try {

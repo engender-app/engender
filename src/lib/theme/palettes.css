@@ -298,7 +298,7 @@
   --on-accent-2-soft: color-mix(in oklab, var(--accent-2) 78%, var(--text));
   --accent-border: color-mix(in oklab, var(--accent) 30%, var(--outline));
   --scrim: rgb(15 20 26 / 0.45);
-  --danger: #A8503C;         /* muted terracotta: destructive ACTIONS only, never data */
+  --danger: #A64E3A;         /* muted terracotta: destructive ACTIONS only, never data */
   --danger-deep: #8E2B1C;    /* the one action that cannot be undone */
   --danger-soft: #F6E7E2;
   --warn-soft: #F7EEDA;

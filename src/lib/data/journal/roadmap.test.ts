@@ -457,3 +457,36 @@ test('removing an institution removes its changes, unfiles its paper, and leaves
   assert.equal(unfiled.title, 'Membership card');
   assert.equal(unfiled.targetId, null);
 });
+
+/* A pack that rewords a step gives it a new key and names the old one in `renamed`. The
+   area is handed that map; a tick stored under the old key reads as the new one. */
+test('a tick under a renamed key reads as the new key, and a write to the new key moves it there', async () => {
+  const { journal, db } = await journalWithBuiltIns();
+  const renamed = { 'xx-legal-fee': 'xx-legal-fee-2' };
+  await journal.roadmap.setGoalStatus('xx', 'xx-legal-fee', 'checked');
+  await journal.roadmap.setGoalHidden('xx', 'xx-legal-fee', true);
+
+  assert.deepEqual(await journal.roadmap.getGoalStatuses('xx', renamed), { 'xx-legal-fee-2': 'checked' });
+  assert.deepEqual(await journal.roadmap.getHiddenGoals('xx', renamed), ['xx-legal-fee-2']);
+  assert.deepEqual(await journal.roadmap.getGoalStatuses('xx'), { 'xx-legal-fee': 'checked' }, 'without the map nothing moves');
+
+  /* Unticking the step the screen shows as ticked must untick it: the old row cannot be
+     left behind to read as ticked again. */
+  await journal.roadmap.setGoalStatus('xx', 'xx-legal-fee-2', 'unchecked', ['xx-legal-fee']);
+  assert.deepEqual(await journal.roadmap.getGoalStatuses('xx', renamed), {});
+  assert.deepEqual(await journal.roadmap.getHiddenGoals('xx', renamed), ['xx-legal-fee-2'], 'the hidden flag came along');
+  const rows = await db.query<{ goal_key: string }>("SELECT goal_key FROM roadmap_check WHERE pack_key = 'xx'");
+  assert.deepEqual(rows.map((row) => row.goal_key), ['xx-legal-fee-2']);
+});
+
+test('a row under the new key wins over one carried from the old key', async () => {
+  const { journal, db } = await journalWithBuiltIns();
+  const renamed = { 'xx-legal-fee': 'xx-legal-fee-2' };
+  await journal.roadmap.setGoalStatus('xx', 'xx-legal-fee', 'checked');
+  await journal.roadmap.setGoalStatus('xx', 'xx-legal-fee-2', 'not-my-path');
+  assert.deepEqual(await journal.roadmap.getGoalStatuses('xx', renamed), { 'xx-legal-fee-2': 'not-my-path' });
+
+  await journal.roadmap.setGoalHidden('xx', 'xx-legal-fee-2', true, ['xx-legal-fee']);
+  const rows = await db.query<{ goal_key: string; status: string }>("SELECT goal_key, status FROM roadmap_check WHERE pack_key = 'xx'");
+  assert.deepEqual(rows, [{ goal_key: 'xx-legal-fee-2', status: 'not-my-path' }]);
+});

@@ -11,11 +11,11 @@
   import type { Snippet } from 'svelte';
   import type { TransitionConfig } from 'svelte/transition';
   import Skeleton from '../Skeleton.svelte';
-  import { crossfade, maskHeight } from '$lib/motion/reveal';
-  import { EASE_OUT_CSS, NIL_OPACITY, isReducedMotion } from '$lib/motion/tokens';
-  import { fitReadArrival, playAfterPaint, readRevealDuration } from '$lib/motion/screenArrival';
-  import { holdForArrival } from '$lib/motion/arrivalHold.svelte';
-  import { useDoorActivity } from '$lib/navigation/doorActivity.svelte';
+  import { crossfade, maskHeight } from '#lib/motion/reveal.ts';
+  import { EASE_OUT_CSS, NIL_OPACITY, isReducedMotion } from '#lib/motion/tokens.ts';
+  import { fitReadArrival, playAfterPaint, readRevealDuration } from '#lib/motion/screenArrival.ts';
+  import { holdForArrival } from '#lib/motion/arrivalHold.svelte.ts';
+  import { useDoorActivity } from '#lib/navigation/doorActivity.svelte.ts';
 
   const isDoorActive = useDoorActivity();
 

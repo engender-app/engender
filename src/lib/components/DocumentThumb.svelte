@@ -7,9 +7,9 @@
      the underlying PDF bytes as JPEG after rewriting the suffix. */
   import { fade } from 'svelte/transition';
   import Icon from './Icon.svelte';
-  import { documentThumbName, isPdfDocument } from '$lib/data/journal/documents';
-  import { motionDuration } from '$lib/motion/tokens';
-  import { readThumbnailFile } from '$lib/stores/photoFiles';
+  import { documentThumbName, isPdfDocument } from '#lib/data/journal/documents.ts';
+  import { motionDuration } from '#lib/motion/tokens.ts';
+  import { readThumbnailFile } from '#lib/stores/photoFiles.ts';
 
   let {
     fileName,

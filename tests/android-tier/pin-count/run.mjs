@@ -1,5 +1,10 @@
 /* An owned emulator and isolated package only. Build the pin-count probe and
-   Android test APK first; this runner never touches a physical phone. */
+   Android test APK first; this runner never touches a physical phone.
+   Build: ANDROID_TIER_PROBE=pin-count npx vite build --config
+   tests/android-tier/android-tier.vite.config.ts, after npm run build and npx cap sync
+   android. Run with --resources <emulator JSON naming pid, serial, avd, package and
+   cdpPort> --output <dir>. The fixture uses a small KDF to isolate attempt accounting,
+   so it says nothing about guessing speed. */
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { spawn, execFileSync } from 'node:child_process';

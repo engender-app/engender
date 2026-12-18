@@ -1,5 +1,8 @@
 /* F-Droid rebuild attempt for build the public-source Android release path twice, compare
-   bytes, and write a report whether or not the bytes match. */
+   bytes, and write a report whether or not the bytes match. Fails unless the
+   two unsigned APKs are byte-identical: F-Droid publishes a version only when
+   its own rebuild matches, so a drift found here is a missing F-Droid release
+   found weeks late. */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -45,7 +48,7 @@ try {
   notes =
     status === 'reproducible'
       ? 'Both unsigned APK builds are byte-identical.'
-      : 'Unsigned APK builds differ. This is recorded for F-Droid metadata and release communication.';
+      : 'Unsigned APK builds differ. F-Droid publishes a version only when its rebuild matches, so this fails the check.';
 } catch (error) {
   notes = error instanceof Error ? error.message : String(error);
 }
@@ -69,4 +72,4 @@ const lines = [
 writeFileSync(REPORT_PATH, `${lines.join('\n')}\n`);
 console.log(`Wrote ${REPORT_PATH}`);
 
-process.exitCode = status === 'attempt-failed' ? 1 : 0;
+process.exitCode = status === 'reproducible' ? 0 : 1;

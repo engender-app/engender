@@ -7,7 +7,7 @@
      having something to show on it. */
   import type { Snippet } from 'svelte';
   import { roleAttrs } from './role';
-  import type { Role } from '$lib/theme/roles';
+  import type { Role } from '#lib/theme/roles.ts';
 
   let {
     role,
@@ -17,7 +17,7 @@
   }: {
     role?: Role;
     /** The band the bar under a tight tile's value is drawn in, from
-        $lib/theme/roles' flagBarRole: another colour of the same flag, so
+        #lib/theme/roles' flagBarRole: another colour of the same flag, so
         the mark reads against the block rather than into it. The whole flag
         as a gradient was what the bar used to be, and on a block of one of
         that flag's own colours the matching band disappeared. */

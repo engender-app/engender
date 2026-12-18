@@ -23,7 +23,7 @@ try {
         prefs.lockAfter = 'restart';
         prefs.onboarded = true;
         await prepareAccessModeChange('device-bound', '', { title: 'Synthetic change', subtitle: 'Synthetic journal', cancel: 'Cancel' }, () => {})('demo');
-        const { goto } = await import('/node_modules/@sveltejs/kit/src/runtime/app/navigation.js');
+        const { goto } = await import('/node_modules/@sveltejs/kit/src/runtime/app/navigation/client.js');
         await goto('/settings/access-mode');
         const remove = FileSystemDirectoryHandle.prototype.removeEntry;
         FileSystemDirectoryHandle.prototype.removeEntry = function (name, ...args) {

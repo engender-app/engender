@@ -2,8 +2,8 @@
    button that writes can hold itself disabled while its write is in flight. A write that
    failed because storage is full says that instead of the caller's message, since freeing
    space is the one fix the person can make. */
-import { m } from '$lib/paraglide/messages';
-import { spaceShortage } from '$lib/data/spaceShortage';
+import { m } from '#lib/paraglide/messages.js';
+import { spaceShortage } from '#lib/data/spaceShortage.ts';
 import { toast } from './toasts.svelte';
 import { attemptWith, oneAtATime, oneAtATimeEach } from './writeOutcome';
 

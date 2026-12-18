@@ -7,9 +7,9 @@
    is checked last, absent and then present. */
 import { mountScreen, until } from './mount-screen';
 import { fixture, assertions, today, type Result } from './screen-contracts/fixture';
-import { startOfDayTimestamp } from '$lib/data/epochDay';
-import { spanRangeQuery } from '$lib/data/lookBackSpan';
-import { prefs } from '$lib/data/prefs/store.svelte';
+import { startOfDayTimestamp } from '#lib/data/epochDay.ts';
+import { spanRangeQuery } from '#lib/data/lookBackSpan.ts';
+import { prefs } from '#lib/data/prefs/store.svelte.ts';
 
 const settle = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

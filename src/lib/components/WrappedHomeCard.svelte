@@ -4,12 +4,12 @@
      Apply the entry floor before rendering. Home checks the preference
      before mounting so a disabled Wrapped issues no query. OnThisDayHomeCard
      has its own gate, query and floor. */
-  import { m } from '$lib/paraglide/messages';
-  import { fmtMonthName } from '$lib/data/dates';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { liveQuery, liveQueryWatchingOnly } from '$lib/data/live/journal.svelte';
-  import { WRAPPED_ENTRY_FLOOR, offeredWrappedPeriod } from '$lib/data/wrapped';
-  import { resurfacing } from '$lib/unprompted/resurfacing';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtMonthName } from '#lib/data/dates.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { liveQuery, liveQueryWatchingOnly } from '#lib/data/live/journal.svelte.ts';
+  import { WRAPPED_ENTRY_FLOOR, offeredWrappedPeriod } from '#lib/data/wrapped.ts';
+  import { resurfacing } from '#lib/unprompted/resurfacing.ts';
   import Tile from './kit/Tile.svelte';
   import { joinReadGroup } from './kit/readGroup.svelte';
 

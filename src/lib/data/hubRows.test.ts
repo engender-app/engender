@@ -612,8 +612,8 @@ test('orders rows within each group', () => {
 
   // Body came back to even out a seven-row Steps.
   assert.deepEqual(group('health'), ['care', 'cycle-events', 'appointments', 'surgery', 'dilation']);
-  assert.deepEqual(group('body'), ['progress-photos', 'effects', 'hair-removal', 'wear', 'voice-benchmark']);
-  assert.deepEqual(group('transition'), ['roadmap', 'milestones', 'tryouts']);
+  assert.deepEqual(group('body'), ['progress-photos', 'effects', 'hair-removal', 'wear']);
+  assert.deepEqual(group('transition'), ['milestones', 'roadmap', 'tryouts', 'voice-benchmark']);
   assert.deepEqual(group('support'), ['letters', 'doubt', 'resources']);
   assert.deepEqual(group('media'), ['photos', 'recordings', 'videos', 'documents']);
 });

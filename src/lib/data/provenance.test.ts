@@ -3,13 +3,7 @@
    one renders as, and a reminder's auto_source read the same way. */
 
 import assert from 'node:assert/strict';
-import { test, vi } from 'vitest';
-
-// $lib has no alias on the plain node tier (vitest.config.ts) - real
-// messages, reached by the relative path everything else on this tier
-// uses, rather than a hand-written fake that could drift from the actual
-// English copy this test means to pin down.
-vi.mock('$lib/paraglide/messages', async () => await import('../paraglide/messages.js'));
+import { test } from 'vitest';
 
 import type { Milestone, Reminder } from './types.ts';
 
@@ -57,14 +51,14 @@ test('a milestone linked to a procedure names it and links to the surgery journe
 test('a milestone linked to a built-in roadmap goal names the goal and links to the roadmap screen', () => {
   const origin = resolveMilestoneOrigin(milestone({ roadmapGoalKey: 'pl-legal-id-card' }));
   assert.equal(origin?.href, '/transition/roadmap?goal=pl-legal-id-card');
-  assert.ok(origin?.text.startsWith('From your roadmap: '));
+  assert.ok(origin?.text.startsWith('From your transition steps: '));
 });
 
 test('a milestone linked to a custom roadmap goal reads its own text, not the built-in table', () => {
   const origin = resolveMilestoneOrigin(
     milestone({ roadmapGoalKey: 'custom-goal-uuid', customRoadmapGoalText: 'Tell my sister' })
   );
-  assert.deepEqual(origin, { text: 'From your roadmap: Tell my sister', href: '/transition/roadmap?goal=custom-goal-uuid' });
+  assert.deepEqual(origin, { text: 'From your transition steps: Tell my sister', href: '/transition/roadmap?goal=custom-goal-uuid' });
 });
 
 test('a roadmap goal key that resolves to nothing degrades to the shared honest fallback, not a dangling reference', () => {

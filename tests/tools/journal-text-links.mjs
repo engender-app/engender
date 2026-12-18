@@ -92,9 +92,9 @@ try {
     await page.locator('[data-close-record]').click();
   });
 
-  await step('an old Care lane link followed in-app highlights the lane and carries the episode UUID', async () => {
+  await step('an old Care lane link followed in-app carries the episode UUID', async () => {
     await follow(`/care?lane=${enc}&date=${fixture.today}`);
-    await page.locator(`[data-care-lane="${canary}"].is-source-lane`).waitFor();
+    await page.locator(`[data-care-regimen-block="${canary}"]`).waitFor();
     await page.waitForURL((url) => url.searchParams.get('episode') === fixture.episodeId);
     assertClean('Care lane, in-app');
   });
@@ -115,7 +115,7 @@ try {
 
   await step('the lock screen keeps no medication in the address', async () => {
     await follow('/care');
-    await page.waitForSelector('[data-care-rail]');
+    await page.waitForSelector('[data-care-regimen-block]');
     await page.evaluate((drug) => {
       // Any way text could still be there (an entry written by an older build).
       const url = new URL(location.href);
@@ -134,7 +134,7 @@ try {
   await page.waitForURL((url) => !holdsCanary(url.href), { timeout: 5000 });
   assertClean('locked');
   await unlockIfAsked();
-  await page.waitForSelector('[data-care-rail]');
+  await page.waitForSelector('[data-care-regimen-block]');
   assertClean('after unlock');
   });
 

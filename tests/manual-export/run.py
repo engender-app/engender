@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Opt-in Pixel/English DocumentsUI probe; owns an isolated package and phone lease."""
+"""Opt-in Pixel/English DocumentsUI probe; owns an isolated package and phone lease.
+
+Build first: npm run build, npx cap sync android, then android/gradlew -p android -I
+tests/manual-export/isolate.gradle :app:assembleDebug :app:assembleDebugAndroidTest.
+Run with ANDROID_SERIAL=<owned phone>. The phone must be unlocked, in English, with
+DocumentsUI pointing at local Download. The runner restores the settings it changes.
+"""
 import hashlib
 import base64
 import tempfile

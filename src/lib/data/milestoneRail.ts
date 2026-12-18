@@ -136,9 +136,11 @@ export function railScale(anchors: readonly SizedAnchor[], busy: Iterable<number
 }
 
 /** How much was written, week by week from `start` to today, each week's count smoothed
-    with its neighbours' and scaled so the busiest week is 1. Every point is a week's
-    middle day; the first and last points are `start` and today at 0, so the river closes
-    at both ends. */
+    with its neighbours' and scaled so the busiest week is 1. A week with entries is a point
+    on its middle day. A week with none is 0 from its first day to its last, so no bar lands
+    in it: smoothed or read between two middles, an empty week took a share of its
+    neighbour and a quiet stretch drew as a thin, steady river. The first and last points
+    are `start` and today at 0, so the river closes at both ends. */
 export function railRiver(counts: readonly { epochDay: number; count: number }[], start: number, today: number): { day: number; value: number }[] {
   const weeks = Math.max(1, Math.ceil((today - start + 1) / 7));
   const raw = new Array<number>(weeks).fill(0);
@@ -146,9 +148,16 @@ export function railRiver(counts: readonly { epochDay: number; count: number }[]
     if (epochDay < start || epochDay > today) continue;
     raw[Math.floor((epochDay - start) / 7)] += count;
   }
-  const smooth = raw.map((c, i) => ((raw[i - 1] ?? 0) + 2 * c + (raw[i + 1] ?? 0)) / 4);
+  const smooth = raw.map((c, i) => (c === 0 ? 0 : ((raw[i - 1] ?? 0) + 2 * c + (raw[i + 1] ?? 0)) / 4));
   const max = Math.max(...smooth);
-  const points = smooth.map((c, i) => ({ day: Math.min(today, start + i * 7 + 3.5), value: max > 0 ? c / max : 0 }));
+  const points = smooth.flatMap((c, i) =>
+    c === 0
+      ? [
+          { day: Math.min(today, start + i * 7), value: 0 },
+          { day: Math.min(today, start + i * 7 + 6), value: 0 }
+        ]
+      : [{ day: Math.min(today, start + i * 7 + 3.5), value: c / max }]
+  );
   return [{ day: start, value: 0 }, ...points, { day: today, value: 0 }];
 }
 

@@ -24,6 +24,12 @@ function realPalettes(): Record<string, string[]> {
 
 const palettes = realPalettes();
 
+describe('parseMotifStripes', () => {
+  it('reads the minified stylesheet the way palettes.css writes it', () => {
+    expect(parseMotifStripes('#5bcefa, #f5a9b8, #fff, #f5a9b8, #5bcefa')).toEqual(palettes.trans);
+  });
+});
+
 describe('ringRadii', () => {
   /* The ring rule itself, lifted out of sunRings so the mark
      (src/lib/components/mark.ts) draws from the same function rather than

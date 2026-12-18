@@ -29,7 +29,7 @@ const { toast, stored, preferenceState, archive } = vi.hoisted(() => ({
   }
 }));
 
-vi.mock('$lib/paraglide/messages', () => ({
+vi.mock('#lib/paraglide/messages.js', () => ({
   m: {
     notif_export_failure_notice_title: () => 'Scheduled backup failed',
     exp_folder_merged_toast: () => 'Merged',
@@ -38,14 +38,14 @@ vi.mock('$lib/paraglide/messages', () => ({
     exp_folder_failed_toast: () => 'Could not merge'
   }
 }));
-vi.mock('$lib/stores/toasts.svelte', () => ({ toast }));
-vi.mock('$lib/data/prefs/store.svelte', () => ({
+vi.mock('#lib/stores/toasts.svelte.ts', () => ({ toast }));
+vi.mock('#lib/data/prefs/store.svelte.ts', () => ({
   prefs: preferenceState,
   setPreferenceDurably: async (key: string, value: unknown) => {
     preferenceState[key] = value;
   }
 }));
-vi.mock('$lib/data/live/journal.svelte', () => ({ journal: { archive } }));
+vi.mock('#lib/data/live/journal.svelte.ts', () => ({ journal: { archive } }));
 /* The destination store is IndexedDB in the browser; here a record in memory, written the
    same way (a new object per write). */
 vi.mock('./web-backup-destination', () => ({

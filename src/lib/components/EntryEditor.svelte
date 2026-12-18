@@ -1,95 +1,95 @@
 <script lang="ts">
-  import { journalTextAutocomplete } from '$lib/platform';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
   import { page } from '$app/state';
-  import SourceRecordHandoff from '$lib/components/SourceRecordHandoff.svelte';
-  import { listReturnTo, sourceReturnTo } from '$lib/navigation/sourceRecord';
-  import { replaceRoute, smartBackSettled } from '$lib/navigation/smart-back';
-  import { rovingRadio } from '$lib/components/rovingRadio';
+  import SourceRecordHandoff from '#lib/components/SourceRecordHandoff.svelte';
+  import { listReturnTo, sourceReturnTo } from '#lib/navigation/sourceRecord.ts';
+  import { replaceRoute, smartBackSettled } from '#lib/navigation/smart-back.ts';
+  import { rovingRadio } from '#lib/components/rovingRadio.ts';
   import { flushSync, onDestroy, onMount, tick, untrack } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { attempt, writer } from '$lib/stores/attempt.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { attempt, writer } from '#lib/stores/attempt.svelte.ts';
   import {
     todayEpochDay,
     epochDayFromDateInputValue,
     dateInputValueFromEpochDay,
     timestampAtLocalTime
-  } from '$lib/data/epochDay';
-  import { timeInputValue } from '$lib/data/doseDraft';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { fmtAmountText, fmtDay, fmtTime } from '$lib/data/dates';
-  import { journal, liveQuery, onFirstResult } from '$lib/data/live/journal.svelte';
-  import { ui } from '$lib/stores/ui.svelte';
-  import { entrySession } from '$lib/components/entrySession.svelte';
-  import { ATTACHMENT_SECTIONS, ENTRY_SECTIONS, sectionState, type EntrySection } from '$lib/data/entrySections';
-  import { arrivalStep, ENTRY_STEPS, nextStep, previousStep, stepsShown, type EntryStep, type StepContent } from '$lib/data/entrySteps';
-  import { debriefListItems } from '$lib/data/journal/debriefNote';
-  import { roomAnswersFor } from '$lib/stores/inTheRoom';
-  import { localStorageEntryDraft } from '$lib/data/entryDraftStore';
-  import { bootState, journalDataKey } from '$lib/stores/boot.svelte';
-  import { isLockedNow } from '$lib/stores/lock.svelte';
-  import { activeEpisodesAt, sameDrug } from '$lib/data/regimenEpisode';
-  import { episodesWithNoDoseLogged, remainingAfterOneDose } from '$lib/data/quickLogChip';
-  import { matchDoseRoute } from '$lib/data/doseSchedule';
-  import { stockRemainingLabel } from '$lib/data/vocabulary/stockLabel';
-  import { startOfDayTimestamp } from '$lib/data/epochDay';
-  import { cycleTrackingVisible } from '$lib/data/cycleTracking';
-  import { areaQuiet } from '$lib/data/areaState';
-  import type { NormalizedPhoto } from '$lib/data/journal/photos';
-  import { claimPendingPhotos, pickPhotos, type ReferencePhoto } from '$lib/stores/photoPicking';
-  import { photoReview } from '$lib/stores/photoReview.svelte';
-  import { pickRecording, startRecording, type ActiveRecording } from '$lib/stores/voiceRecording';
-  import { claimVideo, startVideoRecording, takeVideo, VideoDeferredError, type ActiveVideoRecording, type CameraRefusal, type VideoSource } from '$lib/stores/videoRecording';
-  import { VIDEO_MAX_DURATION_MS } from '$lib/data/videoNotes/limits';
-  import { isNative } from '$lib/platform';
-  import { claimPending, holdPending } from '$lib/stores/pendingPick';
-  import { isSessionLocked } from '$lib/stores/lock.svelte';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { spaceShortage } from '$lib/data/spaceShortage';
-  import type { GenderDimension } from '$lib/data/types';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import { roleAttrs } from '$lib/components/kit/role';
-  import { entryContainerName } from '$lib/motion/container.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import { fitHeight, followReveal } from '$lib/components/sectionReveal';
-  import Field from '$lib/components/kit/Field.svelte';
-  import PhotoDayPromptSheet from '$lib/components/kit/PhotoDayPromptSheet.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import MoodPicker from '$lib/components/MoodPicker.svelte';
-  import DimensionSlider from '$lib/components/DimensionSlider.svelte';
-  import TagPicker from '$lib/components/TagPicker.svelte';
-  import BodyRegionPicker from '$lib/components/BodyRegionPicker.svelte';
-  import PhotoThumb from '$lib/components/PhotoThumb.svelte';
-  import PhotoAlignmentReview from '$lib/components/PhotoAlignmentReview.svelte';
-  import PhotoViewer from '$lib/components/PhotoViewer.svelte';
-  import VoicePlayer from '$lib/components/VoicePlayer.svelte';
-  import VideoNotePlayer from '$lib/components/VideoNotePlayer.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import DiscardSheet from '$lib/components/kit/DiscardSheet.svelte';
-  import EffectPickerSheet from '$lib/components/EffectPickerSheet.svelte';
-  import { offeredEffectTypes } from '$lib/data/effectPicker';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import { sayMoved } from '$lib/stores/sayMoved';
-  import EntryMoveSheet from '$lib/components/EntryMoveSheet.svelte';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import SaveBar from '$lib/components/SaveBar.svelte';
-  import EntryFirstStep from '$lib/components/EntryFirstStep.svelte';
-  import StepProgress from '$lib/components/StepProgress.svelte';
-  import { scrollCues } from '$lib/components/scrollCues';
-  import { moodToApply } from '$lib/components/seedMoodArrival';
-  import { cssPart, footContinue, stepScrub, stepTravel } from '$lib/motion/entryStep';
-  import type { ScrubPart, StepScrub } from '$lib/motion/entryStep';
-  import { whenIdle } from '$lib/idle';
-  import { armStepPreview, onStepPreviewDrawable, registerStepBack } from '$lib/navigation/stepBack';
-  import { focusNamedTarget } from '$lib/navigation/arrivalFocus';
-  import { collapse, crossfade, disclose, discloseWidth, resize } from '$lib/motion/reveal';
-  import { crossfadeDuration, EASE_OUT, fadeOnly, isReducedMotion, motionDuration, scrollBehavior } from '$lib/motion/tokens';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
+  } from '#lib/data/epochDay.ts';
+  import { timeInputValue } from '#lib/data/doseDraft.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { fmtAmountText, fmtDay, fmtTime } from '#lib/data/dates.ts';
+  import { journal, liveQuery, onFirstResult } from '#lib/data/live/journal.svelte.ts';
+  import { ui } from '#lib/stores/ui.svelte.ts';
+  import { entrySession } from '#lib/components/entrySession.svelte.ts';
+  import { ATTACHMENT_SECTIONS, ENTRY_SECTIONS, sectionState, type EntrySection } from '#lib/data/entrySections.ts';
+  import { arrivalStep, ENTRY_STEPS, nextStep, previousStep, stepsShown, type EntryStep, type StepContent } from '#lib/data/entrySteps.ts';
+  import { debriefListItems } from '#lib/data/journal/debriefNote.ts';
+  import { roomAnswersFor } from '#lib/stores/inTheRoom.ts';
+  import { localStorageEntryDraft } from '#lib/data/entryDraftStore.ts';
+  import { bootState, journalDataKey } from '#lib/stores/boot.svelte.ts';
+  import { isLockedNow } from '#lib/stores/lock.svelte.ts';
+  import { activeEpisodesAt, sameDrug } from '#lib/data/regimenEpisode.ts';
+  import { episodesWithNoDoseLogged, remainingAfterOneDose } from '#lib/data/quickLogChip.ts';
+  import { matchDoseRoute } from '#lib/data/doseSchedule.ts';
+  import { stockRemainingLabel } from '#lib/data/vocabulary/stockLabel.ts';
+  import { startOfDayTimestamp } from '#lib/data/epochDay.ts';
+  import { cycleTrackingVisible } from '#lib/data/cycleTracking.ts';
+  import { areaQuiet } from '#lib/data/areaState.ts';
+  import type { NormalizedPhoto } from '#lib/data/journal/photos.ts';
+  import { claimPendingPhotos, pickPhotos, type ReferencePhoto } from '#lib/stores/photoPicking.ts';
+  import { photoReview } from '#lib/stores/photoReview.svelte.ts';
+  import { pickRecording, startRecording, type ActiveRecording } from '#lib/stores/voiceRecording.ts';
+  import { claimVideo, startVideoRecording, takeVideo, VideoDeferredError, type ActiveVideoRecording, type CameraRefusal, type VideoSource } from '#lib/stores/videoRecording.ts';
+  import { VIDEO_MAX_DURATION_MS } from '#lib/data/videoNotes/limits.ts';
+  import { isNative } from '#lib/platform.ts';
+  import { claimPending, holdPending } from '#lib/stores/pendingPick.ts';
+  import { isSessionLocked } from '#lib/stores/lock.svelte.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { spaceShortage } from '#lib/data/spaceShortage.ts';
+  import type { GenderDimension } from '#lib/data/types.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import { roleAttrs } from '#lib/components/kit/role.ts';
+  import { entryContainerName } from '#lib/motion/container.svelte.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import { fitHeight, followReveal } from '#lib/components/sectionReveal.ts';
+  import Field from '#lib/components/kit/Field.svelte';
+  import PhotoDayPromptSheet from '#lib/components/kit/PhotoDayPromptSheet.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import MoodPicker from '#lib/components/MoodPicker.svelte';
+  import DimensionSlider from '#lib/components/DimensionSlider.svelte';
+  import TagPicker from '#lib/components/TagPicker.svelte';
+  import BodyRegionPicker from '#lib/components/BodyRegionPicker.svelte';
+  import PhotoThumb from '#lib/components/PhotoThumb.svelte';
+  import PhotoAlignmentReview from '#lib/components/PhotoAlignmentReview.svelte';
+  import PhotoViewer from '#lib/components/PhotoViewer.svelte';
+  import VoicePlayer from '#lib/components/VoicePlayer.svelte';
+  import VideoNotePlayer from '#lib/components/VideoNotePlayer.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import DiscardSheet from '#lib/components/kit/DiscardSheet.svelte';
+  import EffectPickerSheet from '#lib/components/EffectPickerSheet.svelte';
+  import { offeredEffectTypes } from '#lib/data/effectPicker.ts';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import { sayMoved } from '#lib/stores/sayMoved.ts';
+  import EntryMoveSheet from '#lib/components/EntryMoveSheet.svelte';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import SaveBar from '#lib/components/SaveBar.svelte';
+  import EntryFirstStep from '#lib/components/EntryFirstStep.svelte';
+  import StepProgress from '#lib/components/StepProgress.svelte';
+  import { scrollCues } from '#lib/components/scrollCues.ts';
+  import { moodToApply } from '#lib/components/seedMoodArrival.ts';
+  import { cssPart, footContinue, stepScrub, stepTravel } from '#lib/motion/entryStep.ts';
+  import type { ScrubPart, StepScrub } from '#lib/motion/entryStep.ts';
+  import { whenIdle } from '#lib/idle.ts';
+  import { armStepPreview, onStepPreviewDrawable, registerStepBack } from '#lib/navigation/stepBack.ts';
+  import { focusNamedTarget } from '#lib/navigation/arrivalFocus.ts';
+  import { collapse, crossfade, disclose, discloseWidth, resize } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, EASE_OUT, fadeOnly, isReducedMotion, motionDuration, scrollBehavior } from '#lib/motion/tokens.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
 
   let {
     epochDay,
@@ -352,7 +352,7 @@
     // function's own two reads, rather than whichever happens to resolve
     // last.
     await persistedRestore;
-    const { readLabResultsInRange } = await import('$lib/data/journal/clinicianSummary');
+    const { readLabResultsInRange } = await import('#lib/data/journal/clinicianSummary.ts');
     const appointment = await journal.appointments.getAppointment(appointmentId);
     const [labs, sideEffects] = appointment
       ? await Promise.all([
@@ -1083,7 +1083,7 @@
      step is drawn beneath the second (`previewing`), inert, from the same draft, and each
      part of the step change - the step, the heading on the field, the way on under the
      finish control and the scroll to the top - follows the gesture's progress through the
-     motion a tap on Back plays ($lib/motion/entryStep). Releasing settles it forward from
+     motion a tap on Back plays (#lib/motion/entryStep). Releasing settles it forward from
      there and keeps the drawn step as the real one, with nothing left to move; cancelling
      settles it back and hides the drawing again. The real second step stays the real one
      until the release, so a cancel leaves it exactly as it was. */
@@ -1970,7 +1970,7 @@
   {#if stepped}
     <!-- One cell for every step, so the one leaving and the one arriving
          share it for the length of the change and nothing under them moves
-         ($lib/motion/entryStep). -->
+         (#lib/motion/entryStep). -->
     <div class="entry-stage">
       {#each stage as part (part.key)}
         <div

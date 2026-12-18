@@ -3,7 +3,7 @@
    on demand from bundledNotes.ts. The list of versions is known without fetching any
    notes, so the dot costs no request. */
 
-import { prefs } from '$lib/data/prefs/store.svelte';
+import { prefs } from '#lib/data/prefs/store.svelte.ts';
 import { listedVersions, noteVersion, unread, type ReleaseNotes } from './releaseNotes';
 
 const files = import.meta.glob<ReleaseNotes>('./notes/*.json', { import: 'default' });

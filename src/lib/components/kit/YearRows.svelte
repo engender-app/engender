@@ -5,7 +5,7 @@
 
      Hide this shade-only grid from assistive tech. The caller renders
      YearDaysList alongside it for access to each date and value. */
-  import type { YearRows } from '$lib/charts/yearRows';
+  import type { YearRows } from '#lib/charts/yearRows.ts';
 
   let {
     grid,
@@ -15,7 +15,7 @@
   }: {
     grid: YearRows;
     /** Month names come from the caller: dates are written against the
-        active locale in $lib/data/dates. */
+        active locale in #lib/data/dates. */
     monthName: (month: number) => string;
     /** A cell's own name, for what a hover shows. */
     dayLabel: (epochDay: number, value: number | null) => string;

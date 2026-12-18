@@ -8,19 +8,19 @@
      list. Showing an open letter here also marks it read and clears that
      tile on the next Home visit. Leave sealed and missing letters unread. */
   import { page } from '$app/state';
-  import { m } from '$lib/paraglide/messages';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { liveQuery } from '$lib/data/live/journal.svelte';
-  import { isLetterSealed, markLetterRead } from '$lib/data/letterStatus';
-  import { acknowledgementStore } from '$lib/data/prefs/acknowledgementStore.svelte';
-  import LetterCard from '$lib/components/LetterCard.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import { crossfade } from '$lib/motion/reveal';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import { roleAttrs } from '$lib/components/kit/role';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import { m } from '#lib/paraglide/messages.js';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { isLetterSealed, markLetterRead } from '#lib/data/letterStatus.ts';
+  import { acknowledgementStore } from '#lib/data/prefs/acknowledgementStore.svelte.ts';
+  import LetterCard from '#lib/components/LetterCard.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import { crossfade } from '#lib/motion/reveal.ts';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import { roleAttrs } from '#lib/components/kit/role.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   let id = $derived(page.params.id ?? '');
   let today = $derived(currentDay());

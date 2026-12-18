@@ -1462,10 +1462,8 @@ try {
 
 /* 5c. search reaches past entries.
 
-   The registry itself is tested in the node tier; what only the real screen can show is the
-   presentation half - searchHitRows.ts imports paraglide and $lib, neither of which
-   resolves under vitest.config.ts, which is the same reason day composition is checked from
-   the browser tier rather than in a unit test.
+   The registry itself is tested in the node tier; this checks the presentation half on the
+   real screen.
 
    Both queries are the demo persona's own text and neither is entry text: a milestone's
    name, and the provider on a lab result. */
@@ -2141,6 +2139,44 @@ try {
   if (keys.length !== 8) throw new Error('templates listed: ' + JSON.stringify(keys));
   ok('every milestone template is listed');
 } catch (e) { fail('milestone templates', e); }
+});
+
+/* Milestones drawn as a list: the switch over the rail swaps it for the same milestones in
+   date order, a row opens the milestone, and the choice outlives a reload. */
+await flow('milestones as a list', async () => {
+try {
+  await fresh('/transition/milestones');
+  await page.locator('[data-milestone-rail]').waitFor();
+  /* The switch's glyphs sit level with Add's and in the middle of their own segments: a
+     button drawn as a block set them on a text baseline, 3.25px high. */
+  const offsets = await page.evaluate(() => {
+    const mid = (el) => { const b = el.getBoundingClientRect(); return [(b.top + b.bottom) / 2, (b.left + b.right) / 2]; };
+    const add = mid(document.querySelector('[data-add] svg'))[0];
+    return [...document.querySelectorAll('[data-segmented="milestones-view"] [data-segment]')].map((seg) => {
+      const glyph = mid(seg.querySelector('svg'));
+      const own = mid(seg);
+      return Math.max(Math.abs(glyph[0] - add), Math.abs(glyph[0] - own[0]), Math.abs(glyph[1] - own[1]));
+    });
+  });
+  if (offsets.length !== 2 || offsets.some((off) => off > 0.5)) throw new Error('the view switch glyphs are off centre by ' + JSON.stringify(offsets));
+  const onRail = await page.locator('[data-tl-open]').count();
+  await page.locator('[data-segmented="milestones-view"] [data-segment="list"]').click();
+  await page.locator('[data-milestone-list]').waitFor();
+  await page.waitForFunction(() => !document.querySelector('[data-milestone-rail]'));
+  const rows = page.locator('[data-milestone-row]');
+  if ((await rows.count()) !== onRail) throw new Error(`the list has ${await rows.count()} rows for ${onRail} milestones on the rail`);
+  const ids = await rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-milestone-row')));
+  await page.reload({ waitUntil: 'networkidle' });
+  await booted();
+  await page.locator('[data-milestone-list]').waitFor();
+  await page.locator(`[data-milestone-row="${ids[0]}"]`).click();
+  await page.locator('#ms-name').waitFor();
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('#ms-name'));
+  await page.locator('[data-segmented="milestones-view"] [data-segment="timeline"]').click();
+  await page.locator('[data-milestone-rail]').waitFor();
+  ok('Milestones switches to a list of the same milestones, a row opens one, and the choice survives a reload');
+} catch (e) { fail('milestones as a list', e); }
 });
 
 /* 10. custom scale: the live preview, then saving it, then finding it in the
@@ -4471,17 +4507,24 @@ try {
 } catch (e) { fail('compare two periods', e); }
 });
 
-/* The roadmap's "Polish legal steps" switch.
-   Its answer is a stored preference, so it outlives fresh(); every roadmap
-   flow sets the state it needs rather than inheriting the last one. */
+/* The Polish set of steps, added from the header's add sheet and removed from its group's
+   menu. The list of sets is a stored preference, so it outlives fresh(); every roadmap flow
+   sets the state it needs rather than inheriting the last one. */
 async function polishSteps(on) {
-  const control = page.locator('[data-roadmap-polish-steps] [role="switch"]');
-  await control.waitFor();
-  if ((await control.getAttribute('aria-checked')) !== String(on)) await control.click();
-  await page.waitForFunction(
-    (want) => document.querySelector('[data-roadmap-polish-steps] [role="switch"]')?.getAttribute('aria-checked') === want,
-    String(on)
-  );
+  await page.locator('[data-add]').waitFor();
+  /* The list is held until its reads answer; asking before that reads every set as missing. */
+  await page.locator('[data-add-category]').waitFor();
+  const added = (await page.locator('[data-roadmap-legal]').count()) > 0;
+  if (added !== on) {
+    if (on) {
+      await page.locator('[data-add]').click();
+      await page.locator('[data-add-set="pl"]').click();
+    } else {
+      await page.locator('[data-set-menu="pl"]').click();
+      await page.locator('[data-remove-set="pl"]').click();
+    }
+    await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 0);
+  }
   /* And past the disclosure: the 23 rows stay in the DOM for the length of
      the closing travel, so a count taken straight after the tap still sees
      them. */
@@ -4500,14 +4543,13 @@ async function polishSteps(on) {
 await flow('transition roadmap tri-state', async () => {
 try {
   await fresh('/transition/roadmap');
-  await page.waitForSelector('[data-roadmap-polish-steps]');
+  await page.waitForSelector('[data-add]');
+  await polishSteps(false);
 
-  // This run is English, so the Polish steps start switched off.
-  if ((await page.locator('[data-roadmap-polish-steps] [role="switch"]').getAttribute('aria-checked')) !== 'false') {
-    throw new Error('the Polish legal steps are on by default in English');
-  }
-  if (await page.locator('[data-goal^="pl-"]').count()) throw new Error('a Polish step shows with the switch off');
-  if (await page.locator('[data-roadmap-pack-toggle]').count()) throw new Error('the Polish pack details show with the switch off');
+  // The Polish set is added in no language until somebody adds it, and there are no switch rows.
+  if (await page.locator('[role="switch"]').count()) throw new Error('Transition steps still draws switch rows');
+  if (await page.locator('[data-goal^="pl-"]').count()) throw new Error('a Polish step shows with the set not added');
+  if (await page.locator('[data-roadmap-pack-toggle]').count()) throw new Error('the Polish pack details show with the set not added');
 
   await polishSteps(true);
 
@@ -4526,7 +4568,7 @@ try {
   if (await page.locator('[data-goal^="pl-social-"], [data-goal^="pl-medical-"], [data-goal^="pl-presentational-"]').count()) {
     throw new Error('a cut track still shows a step');
   }
-  if (!/steps? left/.test(await page.locator('[data-roadmap-steps-left]').innerText())) {
+  if (!/steps? left/.test(await page.locator('[data-set-heading="pl"]').innerText())) {
     throw new Error('the roadmap has no remaining-step context');
   }
 
@@ -4574,11 +4616,9 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('[data-goal][data-status="checked"]').length === 1);
   if (requested.length) throw new Error('the roadmap made requests: ' + JSON.stringify(requested.slice(0, 4)));
 
-  // That tick offered a milestone; say no, so the sheet is not over the switch.
-  if (await page.locator('[data-sheet]').count()) {
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 0);
-  }
+  // A tick ticks and offers nothing: no sheet comes up over the list.
+  await page.waitForTimeout(500);
+  if (await page.locator('[data-sheet]').count()) throw new Error('ticking a step opened a sheet');
 
   // Off again: the steps leave, and their ticks wait underneath.
   await polishSteps(false);
@@ -4586,6 +4626,68 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('[data-goal][data-status="checked"]').length === 1);
   ok('the English roadmap hides the Polish steps until switched on, then cycles a goal through checked, not-my-path and unchecked, offline, and remembers it across a reload');
 } catch (e) { fail('transition roadmap tri-state', e); }
+});
+
+/* Flow: sets of steps. The Social set is there by default and the Polish one is not; "Add a
+   set of steps" lists only what is not added; removing a set and adding it back brings back
+   its ticks; a country set opens with its provenance row; and the sets outlive a reload. */
+await flow('transition roadmap sets of steps', async () => {
+try {
+  await fresh('/transition/roadmap');
+  await page.locator('[data-add]').waitFor();
+  await polishSteps(false);
+  if (!(await page.locator('[data-roadmap-social]').count())) throw new Error('the Social set is not there by default');
+  await page.locator('[data-add]').click();
+  await page.locator('[data-add-set="pl"]').waitFor();
+  if (await page.locator('[data-add-set="social"]').count()) throw new Error('an added set is offered again');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 0);
+
+  const family = page.locator('[data-goal="social-family"]');
+  if ((await family.getAttribute('data-status')) !== 'checked') await family.click();
+  await page.waitForFunction(() => document.querySelector('[data-goal="social-family"]')?.getAttribute('data-status') === 'checked');
+  await page.locator('[data-set-menu="social"]').click();
+  await page.locator('[data-remove-set="social"]').click();
+  await page.waitForFunction(() => !document.querySelector('[data-roadmap-social]') && document.querySelectorAll('[data-sheet]').length === 0);
+  // Removing says so, and its Undo brings the set back with its ticks.
+  /* The newest removal's toast: ids only grow, and the stack does not keep DOM order. */
+  const removedId = await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-toast-kind="set-removed"]')].map((el) => Number(el.getAttribute('data-toast-id')))));
+  await page.locator(`[data-toast-id="${removedId}"] [data-toast-action]`).click();
+  await page.waitForFunction(() => document.querySelector('[data-goal="social-family"]')?.getAttribute('data-status') === 'checked');
+  await page.locator('[data-set-menu="social"]').click();
+  await page.locator('[data-remove-set="social"]').click();
+  await page.waitForFunction(() => !document.querySelector('[data-roadmap-social]') && document.querySelectorAll('[data-sheet]').length === 0);
+  // With no set and no category of their own, the screen says where the steps went.
+  if (!(await page.locator('[data-roadmap-category]').count())) await page.locator('[data-roadmap-empty]').waitFor();
+  await page.locator('[data-add]').click();
+  await page.locator('[data-add-set="social"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-goal="social-family"]')?.getAttribute('data-status') === 'checked');
+  await page.waitForFunction(() => !document.querySelector('[data-roadmap-empty]'));
+
+  await polishSteps(true);
+  const order = await page.evaluate(() => {
+    const legal = document.querySelector('[data-roadmap-legal]');
+    const toggle = legal?.querySelector('[data-roadmap-pack-toggle]');
+    const firstStep = legal?.querySelector('[data-goal^="pl-"]');
+    return !!toggle && !!firstStep && !!(toggle.compareDocumentPosition(firstStep) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  if (!order) throw new Error('the Polish set does not open with its provenance row');
+  await page.locator('[data-add]').click();
+  await page.locator('[data-sheet]').waitFor();
+  if (await page.locator('[data-add-set]').count()) throw new Error('the add sheet offers a set that is added');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 0);
+  /* A closed sheet takes back its history entry a moment after it leaves, and a reload
+     started during that step back never starts at all. There is no event for it to end on. */
+  await page.waitForTimeout(800);
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await booted();
+  await page.locator('[data-roadmap-legal]').waitFor();
+  await page.locator('[data-roadmap-social]').waitFor();
+  await polishSteps(false);
+  ok('sets of steps add and remove from the screen, keep their ticks, open the Polish set with its provenance, and outlive a reload');
+} catch (e) { fail('transition roadmap sets of steps', e); }
 });
 
 /* Custom goals in categories of the person's own. With the Polish steps off - an English
@@ -4656,6 +4758,68 @@ try {
 
   ok('with the Polish steps off, a category of my own takes goals that append in order and tick, survives a reload, renames, and deletes with its goals');
 } catch (e) { fail('transition roadmap own category', e); }
+});
+
+/* Flow: a step and its milestone, made by hand. The step's sheet opens the milestone form
+   in the step's name and today's date, saving links the two, and back on the step its
+   sheet shows the milestone instead of the button. Then the one template tied to a step
+   asks before ticking it. */
+await flow('transition roadmap step to milestone', async () => {
+try {
+  await fresh('/transition/roadmap');
+  await polishSteps(true);
+  await page.locator('[data-open-goal="pl-legal-written-reasons"]').click();
+  const add = page.locator('[data-add-step-milestone="pl-legal-written-reasons"]');
+  await add.waitFor();
+  const stepTitle = (await page.locator('[data-sheet] h3').innerText()).trim();
+  await add.click();
+  await page.locator('#ms-name').waitFor();
+  if ((await page.locator('#ms-name').inputValue()) !== stepTitle) throw new Error('the milestone form is not named after the step');
+  const today = await page.evaluate(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+  if ((await page.locator('[name="ms-date"]').getAttribute('data-date-value')) !== today) throw new Error('the milestone form is not dated today');
+  await page.locator('[data-save-milestone]').click();
+  await page.waitForFunction(() => !document.querySelector('#ms-name'));
+  await page.locator('[data-source-return]').click();
+  await page.locator('[data-goal-milestone]').waitFor();
+  if (await page.locator('[data-add-step-milestone]').count()) throw new Error('a step with its milestone still offers to add one');
+  if (!(await page.locator('[data-goal-milestone]').innerText()).includes(stepTitle)) throw new Error('the step sheet does not name its milestone');
+
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 0);
+  await page.locator('[data-to-milestones]').click();
+  await page.locator('[data-add]').click();
+  await page.locator('[data-template="name_change"]').click();
+  // The save's own "Saved." waits for the answer rather than covering the question.
+  await page.waitForFunction(() => !document.querySelector('[data-toast]'), null, { timeout: 10000 });
+  await page.locator('[data-save-milestone]').click();
+  await page.locator('[data-confirm-step-tick]').waitFor();
+  if (await page.locator('[data-toast]').count()) throw new Error('a toast is up over the tick question');
+  await page.locator('[data-confirm-step-tick]').click();
+  await page.locator('[data-toast]').first().waitFor();
+  await page.waitForFunction(() => document.querySelectorAll('[data-sheet]').length === 0);
+  await page.locator('[data-to-steps]').click();
+  await page.waitForFunction(() => document.querySelector('[data-goal="pl-legal-name-usc"]')?.getAttribute('data-status') === 'checked');
+
+  // Ticked now, so a second name change milestone asks nothing.
+  await page.locator('[data-to-milestones]').click();
+  await page.locator('[data-add]').click();
+  await page.locator('[data-template="name_change"]').click();
+  await page.locator('[data-save-milestone]').click();
+  await page.waitForFunction(() => !document.querySelector('#ms-name'));
+  await page.waitForTimeout(500);
+  if (await page.locator('[data-confirm-step-tick]').count()) throw new Error('a ticked step was offered again');
+
+  // A tick opens nothing, and its toast carries the way to the form while the step has no milestone.
+  await page.locator('[data-to-steps]').click();
+  await page.locator('[data-goal="pl-legal-court-fee"]').click();
+  await page.locator('[data-toast] [data-toast-action]').last().click();
+  await page.waitForURL(/[?&]step=pl-legal-court-fee/);
+  await page.locator('#ms-name').waitFor();
+  ok('a step makes its milestone through the milestone form and shows it after, and the name change template ticks its step only on Tick');
+} catch (e) { fail('transition roadmap step to milestone', e); }
 });
 
 /* 27. the journal book: what the inclusion picker says
@@ -6393,31 +6557,39 @@ await flow('span offer', async () => {
 try {
   const { dateInputValueFromEpochDay } = await import('../src/lib/data/epochDay.ts');
 
+  /* A span the person set and no era already holds: the start handle
+     stepped back by one key press, which commits through the same
+     onChange a drag does. */
+  const stepStart = async () => {
+    const handle = page.locator('[data-span-handle="start"]');
+    await handle.waitFor();
+    await handle.focus();
+    await page.keyboard.press('ArrowLeft');
+  };
+
   // Dismissing the offer stops it coming back for the same span.
   await page.goto(BASE + '/stats', { waitUntil: 'networkidle' });
   await booted();
-  const mark = page.locator('[data-span-milestone]').first();
-  await mark.waitFor();
-  await mark.click();
+  await stepStart();
   await page.waitForSelector('[data-era-offer]');
   if (!(await page.locator('[data-era-offer-confirm]').count())) {
     throw new Error('the era offer has no way to name it');
   }
   await page.locator('[data-era-offer-dismiss]').click();
   await page.waitForSelector('[data-era-offer]', { state: 'detached' });
-  await mark.click({ force: true });
-  await page.waitForTimeout(600);
+  /* One more step back: a span that overlaps the dismissed one. */
+  await stepStart();
+  await page.waitForTimeout(900);
   if (await page.locator('[data-era-offer]').count()) {
     throw new Error('a span already dismissed raised the offer again');
   }
 
   // Naming it opens the era editor with the settled span's own two dates,
-  // read off the rail rather than assumed, since which milestone this demo
-  // build happens to draw first is not this flow's concern.
+  // read off the rail rather than assumed, since the grain a key steps by
+  // depends on how long this demo build's rail is.
   await page.goto(BASE + '/stats', { waitUntil: 'networkidle' });
   await booted();
-  await mark.waitFor();
-  await mark.click();
+  await stepStart();
   await page.waitForSelector('[data-era-offer]');
   const settled = await page.locator('[data-span-timeline]').evaluate((el) => ({
     start: Number(el.dataset.spanStart),

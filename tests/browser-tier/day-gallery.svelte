@@ -4,13 +4,13 @@
      change names show keys because the fixture has no booted reference
      mirror. tests/tools/day-gallery.mjs captures all three days across eight
      palettes and both themes. */
-  import DayRecordsView from '$lib/components/DayRecords.svelte';
-  import { DAY_SECTION_KEYS, type DayRecords } from '$lib/data/journal/day';
-  import { startOfDayTimestamp } from '$lib/data/epochDay';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import DayRecordsView from '#lib/components/DayRecords.svelte';
+  import { DAY_SECTION_KEYS, type DayRecords } from '#lib/data/journal/day.ts';
+  import { startOfDayTimestamp } from '#lib/data/epochDay.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
   import { PALETTES } from '../palettes.mjs';
-  import { NO_COST } from '$lib/data/cost';
+  import { NO_COST } from '#lib/data/cost.ts';
 
   const DAY = 20690;
 

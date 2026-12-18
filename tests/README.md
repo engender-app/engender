@@ -14,9 +14,12 @@ Run commands from the repository root.
 
 `node tests/run-guards.mjs --list` prints every guard with its tier and build. `node tests/run-guards.mjs --only <guard>` runs one guard, building what its tier needs first.
 
-On a fresh checkout, install dependencies, build the app, and generate the full message catalogue. The Android signing tests also need JDK 21 and `ANDROID_HOME` set to the Android SDK.
+Every guard and browser job leaves a ledger artifact kept 90 days, and `node scripts/flake-report.mjs --runs 20` prints per check how often it ran, recovered and failed (`--since <date>`, `--json`). A check that recovers twice within 20 runs is quarantined with a ticket (`"quarantine": "<ticket path>"` in `guards.json`: it still runs and reports, and its failure no longer fails the job), and the ticket is fixed or the check deleted before the next release. Browser checks record one attempt, so the report shows their failures but never a recovery.
+
+On a fresh checkout, build the WebAssembly first ([Run from source](../README.md#run-from-source)), then install dependencies, build the app, and generate the full message catalogue. The Android signing tests also need JDK 21 and `ANDROID_HOME` set to the Android SDK.
 
 ```sh
+node scripts/wasm.mjs build
 npm ci
 npm run build
 node scripts/paraglide.mjs

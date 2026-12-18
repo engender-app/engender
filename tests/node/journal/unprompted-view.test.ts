@@ -20,7 +20,7 @@ const wear = read('src/routes/body/wear/+page.svelte');
 
 describe('what the merged screen is built from', () => {
   it('draws relevant registry kinds, not hand-written rows', () => {
-    expect(screen).toContain("from '$lib/unprompted/registry'");
+    expect(screen).toContain("from '#lib/unprompted/registry.ts'");
     expect(screen).toMatch(/const ROWS = UNPROMPTED_ROWS\.filter\(\(row\) => !isLiveTileKind\(row\.key\)\)/);
     expect(screen).toContain('isWeb ? ROWS.filter((row) => row.surface) : ROWS');
     expect(screen).toContain('homeRows = $derived(visibleRows.filter((row) => row.surface))');
@@ -34,8 +34,8 @@ describe('what the merged screen is built from', () => {
     /* The kinds are named in one place (`LIVE_TILE_ORDER`) and this screen
        asks that place, so a fourteenth tile cannot arrive switchable in two
        surfaces at once. */
-    expect(screen).toContain("import { isLiveTileKind } from '$lib/data/liveTiles'");
-    expect(editor).toContain("from '$lib/data/liveTiles'");
+    expect(screen).toContain("import { isLiveTileKind } from '#lib/data/liveTiles.ts'");
+    expect(editor).toContain("from '#lib/data/liveTiles.ts'");
     expect(editor).toContain('{#each LIVE_TILE_DRAW_ORDER as kind (kind)}');
     expect(editor).toContain('data-edit-tile={kind}');
   });
@@ -63,12 +63,12 @@ describe('what the merged screen is built from', () => {
   });
 
   it('draws the row through the component the screen owns alone now', () => {
-    expect(screen).toContain("from '$lib/unprompted/RegistryRow.svelte'");
+    expect(screen).toContain("from '#lib/unprompted/RegistryRow.svelte'");
   });
 
   it('is built out of the kit, with no card left from the old world', () => {
     expect(screenMarkup).not.toMatch(/class="[^"]*\bcard\b/);
-    expect(screen).toContain("from '$lib/components/kit/ListCard.svelte'");
+    expect(screen).toContain("from '#lib/components/kit/ListCard.svelte'");
   });
 
   it('hands each row both toggles conditionally, one per question', () => {
@@ -179,7 +179,7 @@ describe('the notifications permission notice', () => {
     /* (U30): granting notifications in Android's settings and swiping back left the denied
        notice up until the screen was left and opened again. watchStatus owns the listener,
        its teardown and the refused-read rule (watchStatus.test.ts). */
-    expect(screen).toContain("from '$lib/permissions/watchStatus'");
+    expect(screen).toContain("from '#lib/permissions/watchStatus.ts'");
     expect(screen).toMatch(/watchStatus<NativeReminderStatus \| 'unreadable'>\(\{[\s\S]*?read: \(\) => nativeReminders\.getStatus\(\)/);
     expect(screen).toContain("unreadable: 'unreadable'");
     // A refused read says it could not check, not that notifications are off.

@@ -34,12 +34,12 @@ test('a checkout with no generated files stops with the command that makes them'
 });
 
 test('one missing file is enough to stop', () => {
-  expect(runIn(['.svelte-kit/tsconfig.json']).status).toBe(1);
+  expect(runIn(['node_modules/$app/tsconfig.json']).status).toBe(1);
   expect(runIn(['src/lib/paraglide/messages.js']).status).toBe(1);
 });
 
 test('a checkout with both generated files passes silently', () => {
-  const run = runIn(['.svelte-kit/tsconfig.json', 'src/lib/paraglide/messages.js']);
+  const run = runIn(['node_modules/$app/tsconfig.json', 'src/lib/paraglide/messages.js']);
   expect(run.status).toBe(0);
   expect(run.stderr).toBe('');
 });

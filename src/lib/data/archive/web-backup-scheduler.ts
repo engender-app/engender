@@ -18,11 +18,10 @@
    until the person switches it on, reads the folder only while the browser grants it, and
    says what it did in a toast, as Android's does (auto-export-scheduler.ts). */
 
-import { journal } from '$lib/data/live/journal.svelte';
-import { prefs, setPreferenceDurably } from '$lib/data/prefs/store.svelte';
-import { toast } from '$lib/stores/toasts.svelte';
-import { m } from '$lib/paraglide/messages';
-/* Relative, not `$lib`: the Node tier has no alias (auto-export-scheduler.ts says the same). */
+import { journal } from '#lib/data/live/journal.svelte.ts';
+import { prefs, setPreferenceDurably } from '#lib/data/prefs/store.svelte.ts';
+import { toast } from '#lib/stores/toasts.svelte.ts';
+import { m } from '#lib/paraglide/messages.js';
 import { quietHoursOf } from '../../unprompted/quietHours';
 import { periodicCheck } from '../backgroundSchedulers';
 import { nextDueAt } from './backup-schedule';

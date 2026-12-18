@@ -26,8 +26,8 @@ import { ROW_FORWARD_KEYS, type RowForward, type RowForwardKey, type RowForwardM
  * Draw hub groups in this order. Media holds photos and voice
  * memos, with video notes included in the photo library (ADR-0085).
  * Support groups resources and Safe Space. Body holds physical
- * changes and practice. Steps holds plans and milestones. Care
- * owns the medication lanes and hosted rows.
+ * changes. Transition holds Transition steps, milestones, tryouts and voice
+ * practice. Care owns the dose days and hosted rows.
  */
 /* hub_screen_title (messages/*.json) names these five by hand for the
    hub's own hidden screen title - add, rename or reorder a group here and
@@ -47,7 +47,7 @@ export interface HubRowSpec {
   /** The row's own identity: the walkthrough's handle and the key `areaGroups.ts` named its
       groups after. */
   key: string;
-  /** A name from `$lib/components/icons.ts`. No two rows share one - see
+  /** A name from `#lib/components/icons.ts`. No two rows share one - see
       `hubRows.test.ts`, which refuses a duplicate anywhere on the hub rather
       than only on adjacent rows. */
   icon: string;
@@ -206,27 +206,19 @@ const ROWS = [
     finishes: 'wear',
     line: 'read'
   },
+  // --- Transition --------------------------------------------------------
   {
-    /* `waveform`. It drew `curve`, a line over takes, which at row size read as a hill
-       rather than a voice. The recordings folded in here keep `mic` on the screen's own
-       Recordings tab rather than taking the row's icon with them. */
-    key: 'voice-benchmark',
-    icon: 'waveform',
-    /* No `?tab=record`: the flow's own tab is already the screen's default,
-       so the two addresses opened on the same tab. */
-    href: '/voice',
-    home: 'body',
-    /* Both halves of the practice, the way `AREA_GROUPS.voice` finishes them together - but
-       only the benchmarks have a last write here, since a practice take is sealed until the
-       day after it was taken. The recordings the Media group's own `voice` row used to
-       front have no archive section of their own to register either (a memo is entry
-       content) - `voiceMemoLastWriteEpochDay` on `HubReading` is the second, non-registry
-       read this row alone asks, and `rowLine` folds it in below. */
-    areas: ['voiceBenchmarks', 'voicePracticeTakes'],
-    finishes: 'voice',
+    /* `summit`, a flag on a mountain: a day reached.
+       It drew `sparkle` before that, and `flag` before that, which it shared
+       with the surgery journey. */
+    key: 'milestones',
+    icon: 'summit',
+    href: '/transition/milestones',
+    home: 'transition',
+    areas: ['milestones'],
+    finishes: null,
     line: 'read'
   },
-  // --- Transition --------------------------------------------------------
   {
     /* `route`, a way from one point to another. It
        drew `globe`, which said "the world" rather than "a plan". */
@@ -241,18 +233,6 @@ const ROWS = [
     line: 'written'
   },
   {
-    /* `summit`, a flag on a mountain: a day reached.
-       It drew `sparkle` before that, and `flag` before that, which it shared
-       with the surgery journey. */
-    key: 'milestones',
-    icon: 'summit',
-    href: '/transition/milestones',
-    home: 'transition',
-    areas: ['milestones'],
-    finishes: null,
-    line: 'read'
-  },
-  {
     /* `hanger`, for trying something on; it drew
        `tag`. */
     key: 'tryouts',
@@ -265,6 +245,26 @@ const ROWS = [
        `LAST_WRITE_WITHOUT_A_ROW`). */
     areas: ['tryouts'],
     finishes: null,
+    line: 'read'
+  },
+  {
+    /* `waveform`. It drew `curve`, a line over takes, which at row size read as a hill
+       rather than a voice. The recordings folded in here keep `mic` on the screen's own
+       Recordings tab rather than taking the row's icon with them. */
+    key: 'voice-benchmark',
+    icon: 'waveform',
+    /* No `?tab=record`: the flow's own tab is already the screen's default,
+       so the two addresses opened on the same tab. */
+    href: '/voice',
+    home: 'transition',
+    /* Both halves of the practice, the way `AREA_GROUPS.voice` finishes them together - but
+       only the benchmarks have a last write here, since a practice take is sealed until the
+       day after it was taken. The recordings the Media group's own `voice` row used to
+       front have no archive section of their own to register either (a memo is entry
+       content) - `voiceMemoLastWriteEpochDay` on `HubReading` is the second, non-registry
+       read this row alone asks, and `rowLine` folds it in below. */
+    areas: ['voiceBenchmarks', 'voicePracticeTakes'],
+    finishes: 'voice',
     line: 'read'
   },
   // --- Support -----------------------------------------------------------

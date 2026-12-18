@@ -11,9 +11,9 @@
    Reads the keys from builtinTemplates.ts, not builtins.ts: the rest of the
    catalogue stays out of the first-load graph (first-load-budget.json). */
 
-import { BUILT_IN_DIMENSIONS } from '$lib/data/vocabulary/builtinTemplates';
-import { dimensionName } from '$lib/data/vocabulary/labels';
-import type { GenderDimension } from '$lib/data/types';
+import { BUILT_IN_DIMENSIONS } from '#lib/data/vocabulary/builtinTemplates.ts';
+import { dimensionName } from '#lib/data/vocabulary/labels.ts';
+import type { GenderDimension } from '#lib/data/types.ts';
 
 export function firstRunScales(): GenderDimension[] {
   return BUILT_IN_DIMENSIONS.map((d) => ({

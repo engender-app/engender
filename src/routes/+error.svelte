@@ -3,8 +3,8 @@
      localized copy by status. Keep the URL and raw error out of the page.
      Offer a link to Today so a stale bookmark has a way out. */
   import { page } from '$app/state';
-  import { m } from '$lib/paraglide/messages';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
 
   let notFound = $derived(page.status === 404);
 </script>

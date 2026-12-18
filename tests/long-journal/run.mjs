@@ -9,7 +9,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus, freemem, loadavg, totalmem } from 'node:os';
 import { createReporter, launchChromium } from '../browser-harness.mjs';
 import { readyAttr, resultGlobal } from '../probe-handshake.mjs';
-import { breaches, budgetFor, budgets, mb, mountBudgetsFor, overTarget } from './budgets.mjs';
+import { breaches, budgetFor, budgets, mb, mountBudgetsFor, overTarget, relativeBudgetMs, runnerSlowdown } from './budgets.mjs';
 
 const NAME = 'long-journal';
 
@@ -246,7 +246,7 @@ if (result?.error) {
   process.exit(1);
 }
 
-const { summary, measurements, generatedInMs, photoBytes, oneYear, scaling } = result;
+const { summary, measurements, generatedInMs, photoBytes, oneYear, scaling, reference } = result;
 
 console.log(`One-year fixture: ${oneYear.summary.entries} entries, ${oneYear.summary.photos} photos (${mb(oneYear.photoBytes)}), written in ${(oneYear.generatedInMs / 1000).toFixed(1)}s.`);
 console.log(`Size ratio: ${scaling.sizeRatio.toFixed(2)}x entries; time-growth limit ${scaling.limit.toFixed(2)}x. Desktop elapsed ${((performance.now() - startedAt) / 1000).toFixed(1)}s.`);
@@ -284,7 +284,11 @@ for (const m of measurements) {
 }
 console.log('');
 
+const referenceLine = (run) => `cpu ${run.reference.cpuMs.toFixed(0)}ms, io ${run.reference.ioMs.toFixed(0)}ms`;
+console.log(`Runner reference, one year: ${referenceLine(oneYear)}; ten years: ${referenceLine(result)}.`);
+
 if (recording) {
+  console.log(`budgets.json "reference" (the ten-year page's, best of 3): ${JSON.stringify({ cpuMs: Math.round(reference.cpuMs), ioMs: Math.round(reference.ioMs) })}\n`);
   /* budgetFor()'s rule, for the reason budgets.mjs sets out: a 5x time
      budget with a 200ms floor, capped at the target. Computed from the
      rounded baseline rather than the raw measurement, so the file
@@ -323,8 +327,31 @@ if (recording) {
   process.exit(0);
 }
 
-for (const line of breaches(oneYear.measurements)) fail('one year within budget', line);
-for (const line of breaches(measurements)) fail('ten years within budget', line);
+/* Each size is judged against the speed its own page measured, on this
+   runner, a minute before the measurements. */
+const judged = [
+  { size: 'one year', list: oneYear.measurements, runner: oneYear.reference },
+  { size: 'ten years', list: measurements, runner: reference }
+];
+/* A reference this far off the desktop is a broken runner or a broken
+   reference; every limit would widen with it and the gate would pass on
+   anything. */
+const MAX_PLAUSIBLE_SLOWDOWN = 10;
+for (const { size, list, runner } of judged) {
+  const slowdown = runnerSlowdown(runner, budgets.reference);
+  console.log(`${size}: this runner is ${slowdown.cpu.toFixed(2)}x the desktop at cpu work and ${slowdown.io.toFixed(2)}x at file I/O.`);
+  if (Math.max(slowdown.cpu, slowdown.io) > MAX_PLAUSIBLE_SLOWDOWN) {
+    fail(`${size} runner reference`, `${slowdown.cpu.toFixed(1)}x cpu, ${slowdown.io.toFixed(1)}x io: over ${MAX_PLAUSIBLE_SLOWDOWN}x, so the limits are not trusted`);
+  }
+  for (const line of breaches(list, undefined, slowdown, size)) fail(`${size} within budget`, line);
+  // Where each limit sits against what was measured, for tuning from real runs.
+  for (const m of list) {
+    const budget = budgets.measurements[m.name];
+    if (!budget) continue;
+    const limit = relativeBudgetMs(budget, slowdown, size);
+    if (m.ms >= limit / 2) console.log(`::notice title=${size} ${m.name}::${Math.round(m.ms)}ms of ${limit}ms (${((m.ms / limit) * 100).toFixed(0)}%), baseline ${budget.baselineMs}ms`);
+  }
+}
 for (const line of scaling.breaches) fail('within scaling limit', line);
 
 const past = overTarget();

@@ -250,6 +250,7 @@ export async function seedCompleteArchiveJournal(
   });
   await journal.feltSense.add({ tryoutId: tryout }, { epochDay: 19910, mood: 4, note: 'felt right' });
   await journal.tryouts.addPhoto(tryout, 19905, { full: bytes('presenting'), thumb: bytes('pt') });
+  await journal.tryouts.addType('Voice');
 
   /* A real procedure now owns this checklist; it was a placeholder owner pair shipped the
      first owner. */

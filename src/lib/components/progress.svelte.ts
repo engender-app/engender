@@ -6,7 +6,7 @@
    Each operation gets its own instance. */
 
 import { tick } from 'svelte';
-import { motionDuration } from '$lib/motion/tokens';
+import { motionDuration } from '#lib/motion/tokens.ts';
 import {
   PROGRESS_SAMPLE_MS,
   PROGRESS_SHOW_DELAY_MS,

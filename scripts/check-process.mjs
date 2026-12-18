@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /**
  * With a time limit the command runs in its own process group, and the whole
@@ -55,4 +56,25 @@ export function reproCommand({ command, args, env = {}, cwd }) {
   const assignments = Object.entries(env).map(([key, value]) => `${key}=${value}`);
   const line = [...assignments, command, ...args].join(' ');
   return cwd ? `cd ${cwd} && ${line}` : line;
+}
+
+/**
+ * The flake ledger's record of one CI job: every check it ran, with the exit
+ * code of each attempt. A job uploads this directory as its own artifact with
+ * a long retention, so scripts/flake-report.mjs can count recoveries after the
+ * job's logs have expired. Outcomes: passed, recovered, failed, blocked.
+ * @param {string} job
+ * @param {{ kind: 'guard' | 'browser', name: string, outcome: string, attempts: number[], quarantine?: string }[]} records
+ * @param {string} revision
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {string} the file written */
+export function writeLedger(job, records, revision, env = process.env) {
+  const directory = env.CI_LEDGER_DIR || 'ci-ledger';
+  mkdirSync(directory, { recursive: true });
+  const file = join(directory, `${job}.json`);
+  writeFileSync(file, JSON.stringify({
+    schema: 1, job, revision, runId: env.GITHUB_RUN_ID ?? null, runAttempt: Number(env.GITHUB_RUN_ATTEMPT) || null,
+    event: env.GITHUB_EVENT_NAME ?? null, records
+  }, null, 2) + '\n');
+  return file;
 }

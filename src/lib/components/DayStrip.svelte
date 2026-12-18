@@ -7,12 +7,12 @@
      Page by seven days from the week ending today, stopping at the
      record's edge. Older records remain in the log. On paging, cells stay
      in place and change fill and outline while the week label crossfades. */
-  import { m } from '$lib/paraglide/messages';
-  import Icon from '$lib/components/Icon.svelte';
-  import BareStrip from '$lib/components/kit/BareStrip.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { crossfade } from '$lib/motion/reveal';
-  import type { Role } from '$lib/theme/roles';
+  import { m } from '#lib/paraglide/messages.js';
+  import Icon from '#lib/components/Icon.svelte';
+  import BareStrip from '#lib/components/kit/BareStrip.svelte';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { crossfade } from '#lib/motion/reveal.ts';
+  import type { Role } from '#lib/theme/roles.ts';
   import { canPageBack, stripCellOf, stripSlots, stripWindow, type DayMark } from './dayStrip';
 
   let {

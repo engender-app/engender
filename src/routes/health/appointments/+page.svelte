@@ -6,38 +6,38 @@
      the visit and hub, and omit countdowns from calendar marks (ADR-0067).
      Waits lack a date and show time since referral. Prep is available without a
      visit. Debrief opens EntryEditor with lab and side-effect context. */
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
-  import { m } from '$lib/paraglide/messages';
-  import { journal, liveList, liveQuery, type LiveList } from '$lib/data/live/journal.svelte';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { journal, liveList, liveQuery, type LiveList } from '#lib/data/live/journal.svelte.ts';
   import type {
     Appointment, AppointmentStatusUpdate, Provider, ProviderCompetence, WaitingAppointment
-  } from '$lib/data/types';
-  import { fmtDay, fmtDuration, fmtTime } from '$lib/data/dates';
-  import { epochDayFromDateInputValue, dateInputValueFromEpochDay, timestampAtLocalTime } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { mostRecentPastAppointment, soonestFutureAppointment, waitingSince } from '$lib/data/journal/appointments';
-  import { debriefOfferVisible } from '$lib/data/vocabulary/debriefOffer';
-  import { gapTo } from '$lib/data/vocabulary/hubLabels';
-  import AppointmentFields from '$lib/components/AppointmentFields.svelte';
-  import AppointmentPrep from '$lib/components/AppointmentPrep.svelte';
-  import ProviderSheet from '$lib/components/ProviderSheet.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import { roleAttrs } from '$lib/components/kit/role';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import { blankCostDraft, costDraftOk, costFromDraft, type CostDraft } from '$lib/components/costDraft';
-  import { deviceDefaultCurrency } from '$lib/data/cost';
-  import { costLine } from '$lib/data/vocabulary/costLabel';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { collapse, crossfade, resize } from '$lib/motion/reveal';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  } from '#lib/data/types.ts';
+  import { fmtDay, fmtDuration, fmtTime } from '#lib/data/dates.ts';
+  import { epochDayFromDateInputValue, dateInputValueFromEpochDay, timestampAtLocalTime } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { mostRecentPastAppointment, soonestFutureAppointment, waitingSince } from '#lib/data/journal/appointments.ts';
+  import { debriefOfferVisible } from '#lib/data/vocabulary/debriefOffer.ts';
+  import { gapTo } from '#lib/data/vocabulary/hubLabels.ts';
+  import AppointmentFields from '#lib/components/AppointmentFields.svelte';
+  import AppointmentPrep from '#lib/components/AppointmentPrep.svelte';
+  import ProviderSheet from '#lib/components/ProviderSheet.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import { roleAttrs } from '#lib/components/kit/role.ts';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import { blankCostDraft, costDraftOk, costFromDraft, type CostDraft } from '#lib/components/costDraft.ts';
+  import { deviceDefaultCurrency } from '#lib/data/cost.ts';
+  import { costLine } from '#lib/data/vocabulary/costLabel.ts';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import { collapse, crossfade, resize } from '#lib/motion/reveal.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   const today = $derived(currentDay());
   const dayLabel = (epochDay: number) => fmtDay(epochDay, { day: 'numeric', month: 'long', year: 'numeric' });

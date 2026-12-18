@@ -3,14 +3,14 @@
      span; this is only the way in, with the region marked most often in the span as its
      figure and where that region's reading mostly sat under it. A tile only: the screen
      already exists and this component draws nothing of it. */
-  import { fmtNumber } from '$lib/data/dates';
-  import { m } from '$lib/paraglide/messages';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { mostMarkedRegion } from '$lib/data/lookBackReadings';
-  import { spanRangeQuery, type Span } from '$lib/data/lookBackSpan';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import ReadingTile from '$lib/components/kit/ReadingTile.svelte';
-  import { joinReadGroup } from '$lib/components/kit/readGroup.svelte';
+  import { fmtNumber } from '#lib/data/dates.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { mostMarkedRegion } from '#lib/data/lookBackReadings.ts';
+  import { spanRangeQuery, type Span } from '#lib/data/lookBackSpan.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import ReadingTile from '#lib/components/kit/ReadingTile.svelte';
+  import { joinReadGroup } from '#lib/components/kit/readGroup.svelte.ts';
 
   let { span }: { span: Span } = $props();
 

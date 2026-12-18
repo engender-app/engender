@@ -9,12 +9,12 @@
      even across batches. */
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
-  import { m } from '$lib/paraglide/messages';
-  import { rememberBatches, restoredBatches } from '$lib/navigation/scroll-region';
+  import { m } from '#lib/paraglide/messages.js';
+  import { rememberBatches, restoredBatches } from '#lib/navigation/scroll-region.ts';
   import ListCard from './ListCard.svelte';
   import { batchesFor, nextCount, remainingCount, shownCount } from './batchedList';
-  import type { Role } from '$lib/theme/roles';
-  import { disclose } from '$lib/motion/reveal';
+  import type { Role } from '#lib/theme/roles.ts';
+  import { disclose } from '#lib/motion/reveal.ts';
 
   let {
     items,
@@ -31,7 +31,7 @@
         remembered about it. A screen with two batched lists gives them two
         names, the same way search pages its two reads with two counters. */
     key: string;
-    /** A role from $lib/theme/roles.ts, passed straight to the card. */
+    /** A role from #lib/theme/roles.ts, passed straight to the card. */
     role?: Role;
     /** False for a log that grows only when its control is pressed: no scroll sentinel, and
         the control discloses on the way in and gives back its own spacing on the way out,

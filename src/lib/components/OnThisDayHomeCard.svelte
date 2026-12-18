@@ -2,13 +2,13 @@
   /* Home mounts this card only when on-this-day is enabled. Show one tile
      when any eligible good-day lookback exists. The card covers all qualifying
      lookbacks for today. */
-  import { m } from '$lib/paraglide/messages';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { tablesReadBy } from '$lib/data/live/writes';
-  import { onThisDayCandidates, onThisDayQualifies } from '$lib/data/on-this-day';
-  import { onThisDayLetters, LETTER_RETROSPECTIVE_LIMIT } from '$lib/data/letterRetrospective';
-  import { resurfacing } from '$lib/unprompted/resurfacing';
+  import { m } from '#lib/paraglide/messages.js';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { tablesReadBy } from '#lib/data/live/writes.ts';
+  import { onThisDayCandidates, onThisDayQualifies } from '#lib/data/on-this-day.ts';
+  import { onThisDayLetters, LETTER_RETROSPECTIVE_LIMIT } from '#lib/data/letterRetrospective.ts';
+  import { resurfacing } from '#lib/unprompted/resurfacing.ts';
   import Tile from './kit/Tile.svelte';
   import { joinReadGroup } from './kit/readGroup.svelte';
 

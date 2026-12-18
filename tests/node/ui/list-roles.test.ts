@@ -116,7 +116,7 @@ const settles = (file: string, attrs: string) =>
 function importsOf(file: string): Map<string, string> {
   const names = new Map<string, string>();
   for (const [, name, from] of sourceOf.get(file)!.matchAll(/import\s+(\w+)\s+from\s+'([^']+\.svelte)'/g)) {
-    const path = from.startsWith('$lib/')
+    const path = from.startsWith('#lib/')
       ? `src/lib/${from.slice(5)}`
       : from.startsWith('.')
         ? normalize(join(dirname(file), from))

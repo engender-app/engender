@@ -22,12 +22,11 @@ const port = reservation.address().port;
 await new Promise(resolve => reservation.close(resolve));
 const origin = `http://127.0.0.1:${port}`;
 const proxy = readFileSync('deploy/nginx/journal-count-proxy.conf', 'utf8')
-  .replaceAll('127.0.0.1:8081', `127.0.0.1:${upstreamPort}`);
+  .replaceAll('127.0.0.1:8082', `127.0.0.1:${upstreamPort}`);
 const routes = readFileSync('deploy/nginx/journal-page-count.conf', 'utf8')
   .replaceAll('include snippets/engender-count-proxy.conf;', proxy);
-const dashboard = readFileSync('deploy/nginx/goatcounter-dashboard.conf', 'utf8');
 const zone = readFileSync('deploy/nginx/journal-count-zone.conf', 'utf8');
-writeFileSync(join(temp, 'nginx.conf'), `events {}\nhttp { ${zone}\nserver { listen 127.0.0.1:${port}; ${routes}\n${dashboard} } }`);
+writeFileSync(join(temp, 'nginx.conf'), `events {}\nhttp { ${zone}\nserver { listen 127.0.0.1:${port}; ${routes} } }`);
 const container = spawnSync('podman', [
   'run', '--rm', '-d', '--network', 'host',
   '-v', `${temp}/nginx.conf:/etc/nginx/nginx.conf:ro,z`,
@@ -37,10 +36,10 @@ assert.equal(container.status, 0, container.stderr);
 const id = container.stdout.trim();
 try {
   for (let attempt = 0; ; attempt++) {
-    try { await fetch(origin + '/gc/count'); break; }
+    try { await fetch(origin + '/'); break; }
     catch (error) { if (attempt === 40) throw error; await delay(100); }
   }
-  for (const [label, site] of [['app', 'journal.engender.app'], ['website', 'engender.app']]) {
+  for (const [label, site] of [['website', 'engender.app']]) {
     const headers = {
       Origin: `https://${site}`, 'User-Agent': 'Browser/1.0 private-visitor',
       Referer: 'https://journal.engender.app/search?q=private',
@@ -53,8 +52,8 @@ try {
     assert.equal(result.headers.get('set-cookie'), null);
     assert.equal(result.headers.get('access-control-allow-origin'), `https://${site}`);
     assert.deepEqual(received.at(-1), {
-      method: 'GET', url: `/gc/count?p=/${label}`, body: '', headers: {
-        host: 'stats.engender.app', connection: 'close', 'content-length': '0',
+      method: 'GET', url: `/count?p=/${label}`, body: '', headers: {
+        host: 'stats.engender.local', connection: 'close', 'content-length': '0',
         'user-agent': 'Engender-count/1.0 anonymous'
       }
     });
@@ -70,19 +69,21 @@ try {
       assert.equal(received.length, count, 'rejected requests must not reach GoatCounter');
     }
   }
-  for (const path of ['/gc/count', '/gc/count/', '/gc/%63ount', '/gc//count', '/gc/count?p=/private']) {
-    assert.equal((await fetch(origin + path)).status, 404);
-  }
-  assert.equal(received.length, 2);
+  assert.equal(received.length, 1);
+  // Old web apps still post the journal's count; it is answered and never forwarded.
+  assert.equal((await fetch(`${origin}/_stats/app`, { method: 'POST', headers: {
+    Origin: 'https://journal.engender.app', 'User-Agent': 'Browser/1.0 private-visitor'
+  } })).status, 204);
+  assert.equal(received.length, 1);
   const flood = [];
   for (let i = 0; i < 40; i++) {
-    flood.push((await fetch(`${origin}/_stats/app`, { method: 'POST', headers: {
-      Origin: 'https://journal.engender.app', 'User-Agent': 'Browser/1.0 private-visitor'
+    flood.push((await fetch(`${origin}/_stats/website`, { method: 'POST', headers: {
+      Origin: 'https://engender.app', 'User-Agent': 'Browser/1.0 private-visitor'
     } })).status);
   }
   assert.ok(flood.includes(429), `a flood from one address must be cut off: ${flood}`);
-  assert.ok(received.length <= 2 + 21, `the cut-off requests must not reach GoatCounter: ${received.length}`);
-  console.log('Page-count proxy: both labels isolated; visitor details stripped; bypasses refused; floods cut off.');
+  assert.ok(received.length <= 1 + 21, `the cut-off requests must not reach GoatCounter: ${received.length}`);
+  console.log('Page-count proxy: website counted, journal not; visitor details stripped; bypasses refused; floods cut off.');
 } finally {
   spawnSync('podman', ['stop', id], { stdio: 'ignore' });
   upstream.closeAllConnections();

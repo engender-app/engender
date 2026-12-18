@@ -15,10 +15,10 @@
      logged. A swatch ties it to the grid without relying on colour.
      Page one month at a time to keep the open list and its three tab
      stops manageable. */
-  import { m } from '$lib/paraglide/messages';
-  import type { YearRows } from '$lib/charts/yearRows';
-  import { disclose, resize } from '$lib/motion/reveal';
-  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { m } from '#lib/paraglide/messages.js';
+  import type { YearRows } from '#lib/charts/yearRows.ts';
+  import { disclose, resize } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
   import Icon from '../Icon.svelte';
 
   let {

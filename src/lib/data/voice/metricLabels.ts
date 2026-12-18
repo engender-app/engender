@@ -1,7 +1,7 @@
 /* Words for the seven fields of each benchmark metric. Every map covers the metric key
    union so a new figure needs copy. */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import type { Locale } from '../../i18n/locales';
 import type { VoiceMetricKey } from './metrics';
 

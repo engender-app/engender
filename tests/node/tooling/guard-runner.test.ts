@@ -266,6 +266,19 @@ describe('guard runner', () => {
       .toThrow('Missing duration for guard: second');
   });
 
+  /* guard-durations.json held recovery-key-replacement-check as [18.46] from
+     2026-10-16 to 2026-12-18. `[18.46] > 0` is true, so the check let it in,
+     and adding it turned its shard's projected seconds into a string. */
+  it('refuses a duration that is not a number', () => {
+    const timings = { guards: { first: 30, second: [20], third: 10 }, builds: {} };
+    expect(() => selectGuards(guards, 'dev', '1/2', timings as never))
+      .toThrow('Missing duration for guard: second');
+    const built = guards.map((guard) => ({ ...guard, tier: 'built' }));
+    const textBuild = { guards: { first: 30, second: 20, third: 10 }, builds: { demo: '5' } };
+    expect(() => selectGuards(built, 'built', '1/2', textBuild as never))
+      .toThrow('Missing duration for build: demo');
+  });
+
   it('partitions each tier without missing or repeating a guard', () => {
     const built = guards.map((guard) => ({ ...guard, tier: 'built' }));
     const timings = { guards: { first: 30, second: 20, third: 10 }, builds: { demo: 5 } };

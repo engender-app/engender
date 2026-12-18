@@ -16,7 +16,7 @@ import {
 import { EASE_OUT_CSS, EASE_OUT_SOFT_CSS } from './tokens';
 
 /* Same stub the tier-2 tests use: reveal.ts reads its duration and its easing
-   out of the token layer through $lib/motion/tokens, which asks
+   out of the token layer through #lib/motion/tokens, which asks
    getComputedStyle for the number and documentElement.dataset for the
    reduced-motion signal. CSS is stubbed too, because this primitive also asks
    whether the runtime has clip-path at all. */
@@ -946,6 +946,19 @@ describe('tier 3, a skeleton uncovering the content under it', () => {
     expect((node as unknown as { style: CSSStyleDeclaration }).style.pointerEvents).toBe('none');
   });
 
+  /* Svelte resumes a branch still on its way out when it is wanted again and runs the
+     entrance on that same node. Left pinned, a Resources country switched back to within
+     its fade drew behind the page and took no taps. */
+  it('puts a resumed node back in the flow and under the pointer when it enters again', () => {
+    stubDocument(false, true, {});
+    const node = measured(240);
+    crossfade(node);
+    crossfade(node, undefined, { direction: 'in' });
+    const { style, dataset } = node as unknown as { style: CSSStyleDeclaration; dataset: DOMStringMap };
+    expect([style.position, style.width, style.zIndex, style.pointerEvents]).toEqual(['', '', '', '']);
+    expect(dataset.leaving).toBeUndefined();
+  });
+
   /* Out of flow, but still a DOM sibling for the length of its fade, so it
      still counts for `:first-child`: a heading after it lost 24px of top
      margin in one frame when it was finally removed.
@@ -1682,6 +1695,12 @@ describe('tier 3, a panel uncovering its new height', () => {
     expect(calls).toHaveLength(1);
     expect(calls[0].keyframes).toEqual([{ height: '36px' }, { height: '420px' }]);
     expect(calls[0].options.duration).toBe(380);
+  });
+
+  it('travels to a named height when the layout showing is not the one the box settles into', () => {
+    const { node, calls } = panel(420);
+    maskHeight(node, 420, 380, { to: 96 });
+    expect(calls[0].keyframes).toEqual([{ height: '420px' }, { height: '96px' }]);
   });
 
   it('keeps the mask on the same easing as its content while supporting cancellation', async () => {

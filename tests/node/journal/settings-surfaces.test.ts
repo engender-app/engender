@@ -20,9 +20,9 @@ describe('what Settings is built from', () => {
     expect(outsideSheets).not.toMatch(/class="[^"]*\bcard\b/);
     expect(outsideSheets).not.toMatch(/class="[^"]*\blist-group\b/);
     expect(settings).not.toContain('SectionTitle');
-    expect(settings).toContain("from '$lib/components/kit/ListCard.svelte'");
-    expect(settings).toContain("from '$lib/components/kit/ListRow.svelte'");
-    expect(settings).toContain("from '$lib/components/kit/SectionHeading.svelte'");
+    expect(settings).toContain("from '#lib/components/kit/ListCard.svelte'");
+    expect(settings).toContain("from '#lib/components/kit/ListRow.svelte'");
+    expect(settings).toContain("from '#lib/components/kit/SectionHeading.svelte'");
     /* The wrapped/on-this-day permission notice left with its toggles for
        the live-tiles screen; the sheets that remain carry no Notice. The one
        Notice on the screen is the Settings search's "nothing found", which
@@ -142,7 +142,7 @@ describe('what Settings is built from', () => {
     expect(paletteKeys).toEqual(PALETTES);
     const onboarding = read('src/routes/onboarding/+page.svelte');
     for (const screen of [settings, onboarding]) {
-      expect(screen).toContain("import { PALETTES, spokenPaletteName } from '$lib/theme/paletteChoices'");
+      expect(screen).toContain("import { PALETTES, spokenPaletteName } from '#lib/theme/paletteChoices.ts'");
       expect(screen).toContain('{#each PALETTES as [key, label] (key)}');
     }
     const moodKeys = [...settings.matchAll(/\['(\w+)', m\.mood_preset_\w+\]/g)].map((mm) => mm[1]);
@@ -275,7 +275,7 @@ describe('the permissions list', () => {
        with its own listener. The two screens that did not now share one owner with it, so
        the listener, its teardown and the newest-read-wins rule cannot drift apart. */
     const list = read('src/lib/components/PermissionList.svelte');
-    expect(list).toContain("from '$lib/permissions/watchStatus'");
+    expect(list).toContain("from '#lib/permissions/watchStatus.ts'");
     expect(list).toMatch(/watchStatus<GrantStates>\(\{[\s\S]*?read: readGrantStates/);
     expect(list).not.toContain("addEventListener('visibilitychange'");
   });

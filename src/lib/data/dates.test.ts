@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('$lib/paraglide/messages', async () => await import('../paraglide/messages.js'));
-vi.mock('$lib/paraglide/runtime', async () => await import('../paraglide/runtime.js'));
+vi.mock('#lib/paraglide/messages.js', async () => await import('../paraglide/messages.js'));
+vi.mock('#lib/paraglide/runtime.js', async () => await import('../paraglide/runtime.js'));
 
 const { fmtApart } = await import('./dates');
 const { overwriteGetLocale } = await import('../paraglide/runtime.js');

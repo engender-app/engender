@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { journalTextAutocomplete } from '$lib/platform';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
   /* Calendar share sheet (ADR-0067). One sheet, opened from the three surfaces that carry a
      dated thing worth a mark: the appointment editor, the surgery editor and a sealed
      letter's row.
@@ -12,14 +12,14 @@
 
      Declining is every dismissal but Share - the backdrop, Escape, the drag - and writes
      nothing, the same as every other sheet in this app that holds no record of its own. */
-  import { m } from '$lib/paraglide/messages';
-  import { fmtDay, fmtTime } from '$lib/data/dates';
-  import { timestampAtLocalTime } from '$lib/data/epochDay';
-  import { nameSlug } from '$lib/data/fold';
-  import { buildCalendarEvent, type CalendarEventKind } from '$lib/data/calendarFile';
-  import { calendarEventDefaultTitle } from '$lib/data/vocabulary/calendarEventLabel';
-  import { deliverBlob } from '$lib/data/archive/deliver';
-  import { toast } from '$lib/stores/toasts.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtDay, fmtTime } from '#lib/data/dates.ts';
+  import { timestampAtLocalTime } from '#lib/data/epochDay.ts';
+  import { nameSlug } from '#lib/data/fold.ts';
+  import { buildCalendarEvent, type CalendarEventKind } from '#lib/data/calendarFile.ts';
+  import { calendarEventDefaultTitle } from '#lib/data/vocabulary/calendarEventLabel.ts';
+  import { deliverBlob } from '#lib/data/archive/deliver.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
   import Sheet from './Sheet.svelte';
   import TimePicker from './TimePicker.svelte';
   import Field from './kit/Field.svelte';

@@ -2,7 +2,7 @@
    fragment under the Security row, and the sentence under an unlock gate. Kept together,
    and each keyed on LockAfter, so a fifth timing is a type error in all three at once. */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import type { LockAfter } from '../data/prefs/catalogue.ts';
 
 export const lockAfterLabel: Record<LockAfter, () => string> = {

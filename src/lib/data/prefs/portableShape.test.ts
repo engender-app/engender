@@ -154,3 +154,24 @@ describe('the text size is this device only', () => {
     expect(Object.keys(patch)).not.toContain('a11yTextSizeBoost');
   });
 });
+
+describe('the added sets of steps', () => {
+  test('an archive with the list restores the list', () => {
+    expect(portablePreferencePatch({ roadmapSets: ['pl'] }).roadmapSets).toEqual(['pl']);
+  });
+
+  test('an older archive with the two switches restores them as sets', () => {
+    expect(portablePreferencePatch({ roadmapSocialStepsShown: true, roadmapPolishStepsChoice: true } as never).roadmapSets).toEqual(['social', 'pl']);
+    expect(portablePreferencePatch({ roadmapSocialStepsShown: false, roadmapPolishStepsChoice: null } as never).roadmapSets).toEqual([]);
+    expect(portablePreferencePatch({ roadmapSocialStepsShown: true, roadmapPolishStepsChoice: false } as never).roadmapSets).toEqual(['social']);
+    expect(portablePreferencePatch({ roadmapSocialStepsShown: true } as never)).not.toHaveProperty('roadmapSocialStepsShown');
+  });
+
+  test('an archive with neither leaves this device its own sets', () => {
+    expect(portablePreferencePatch({ theme: 'dark' })).not.toHaveProperty('roadmapSets');
+  });
+
+  test('anything but a list of names is refused', () => {
+    for (const bad of [null, 'pl', [1], { pl: true }]) expect(portableValueForKey('roadmapSets', bad), JSON.stringify(bad)).toBe(undefined);
+  });
+});

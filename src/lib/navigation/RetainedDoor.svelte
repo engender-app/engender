@@ -15,7 +15,7 @@
 
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { promoteDoorReads } from '$lib/data/live/hiddenReadAdmission';
+  import { promoteDoorReads } from '#lib/data/live/hiddenReadAdmission.ts';
   import { provideDoorActivity } from './doorActivity.svelte';
 
   let { path, active }: { path: DoorPath; active: boolean } = $props();

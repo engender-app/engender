@@ -19,9 +19,9 @@
      proof and confirmation, once the caller has finished setup.
 
      The caller handles navigation after the offer. */
-  import { focusNamedTarget } from '$lib/navigation/arrivalFocus';
-  import { m } from '$lib/paraglide/messages';
-  import { isNative } from '$lib/platform';
+  import { focusNamedTarget } from '#lib/navigation/arrivalFocus.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { isNative } from '#lib/platform.ts';
   import Notice from './kit/Notice.svelte';
   import ListCard from './kit/ListCard.svelte';
   import ListRow from './kit/ListRow.svelte';

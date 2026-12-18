@@ -42,7 +42,7 @@ describe('CI check collection', () => {
     expect(results.find((result) => result.id === 'node')?.outcome).toBe('failed');
     expect(results.find((result) => result.id === 'node-warsaw')?.outcome).toBe('passed');
     expect(output.join('\n')).toMatch(/FAIL Node tier \(UTC\) \| \d+\.\d{2}s/);
-    expect(output.join('\n')).toMatch(/PASS Node tier \(Europe\/Warsaw\) \| \d+\.\d{2}s/);
+    expect(output.join('\n')).toMatch(/PASS Node tier \(Europe\/Warsaw, date and time code\) \| \d+\.\d{2}s/);
   });
 
   it('reports source check failures even when the production build fails', async () => {
@@ -52,9 +52,9 @@ describe('CI check collection', () => {
       run: async (_command: string, args: string[]) => { calls.push(args.join(' ')); return 1; },
       log: (line: string) => output.push(line)
     });
-    expect(calls).toEqual(['run check:ai-directories', 'run build', 'run check:copy', 'run check:comments', 'run check:licences', 'run check:screens-classes', 'run check:progressive-release']);
+    expect(calls).toEqual(['run check:ai-directories', 'scripts/bundle.mjs use production', 'run check:copy', 'run check:packs', 'run check:pack-keys', 'run check:comments', 'run check:licences', 'run check:workflows', 'run check:screens-classes', 'run check:progressive-release']);
     expect(results.filter((result) => result.outcome === 'failed').map((result) => result.id))
-      .toEqual(['ai-directories', 'build', 'copy', 'comments', 'licences', 'classes', 'progressive-release']);
+      .toEqual(['ai-directories', 'build', 'copy', 'packs', 'pack-keys', 'comments', 'licences', 'workflows', 'classes', 'progressive-release']);
     expect(results.filter((result) => result.outcome === 'blocked').map((result) => result.id))
       .toEqual(['types', 'node', 'node-warsaw', 'budget']);
     expect(output.join('\n')).toContain('FAIL Message catalogues and user-facing literals');
@@ -141,8 +141,26 @@ describe('Android release gates', () => {
     expect(calls).toContain('scripts/fdroid-rebuild-report.mjs');
   });
 
-  for (const fails of [true, false]) {
-    it(fails ? 'fails CI when assembleRelease fails and still writes its report' : 'reports non-reproducibility without failing a completed rebuild attempt', () => {
+  it('runs lint after sync and reports its failure without stopping the rest', async () => {
+    const calls: string[] = [];
+    const results = await runChecks(CI_CHECKS.android, {
+      run: async (_command: string, args: string[]) => {
+        calls.push(args.join(' '));
+        return args.includes(':app:lintDebug') ? 1 : 0;
+      }, log: () => {}
+    });
+    expect(calls.indexOf(':app:lintDebug')).toBeGreaterThan(calls.indexOf('cap sync android'));
+    expect(results.filter((result) => result.outcome === 'failed').map((result) => result.id)).toEqual(['lint']);
+    expect(calls).toContain(':app:assembleDebug');
+  });
+
+  for (const mode of ['fails', 'differs', 'same'] as const) {
+    const fails = mode === 'fails';
+    it({
+      fails: 'fails CI when assembleRelease fails and still writes its report',
+      differs: 'fails CI when the two unsigned APKs differ, and says so in its report',
+      same: 'passes when the two unsigned APKs are byte-identical'
+    }[mode], () => {
       const root = mkdtempSync(join(tmpdir(), 'fdroid-report-'));
       try {
         writeFileSync(join(root, 'package.json'), '{"type":"commonjs"}\n');
@@ -155,14 +173,14 @@ if (process.argv.includes(':app:assembleRelease')) {
   const count = fs.existsSync('count') ? Number(fs.readFileSync('count', 'utf8')) + 1 : 1;
   fs.writeFileSync('count', String(count));
   fs.mkdirSync('app/build/outputs/apk/release', {recursive: true});
-  fs.writeFileSync('app/build/outputs/apk/release/app-release-unsigned.apk', String(count));
+  fs.writeFileSync('app/build/outputs/apk/release/app-release-unsigned.apk', ${mode === 'differs'} ? String(count) : 'same');
 }
 `);
         chmodSync(gradlew, 0o755);
         const result = spawnSync(process.execPath, [fileURLToPath(new URL('../../../scripts/fdroid-rebuild-report.mjs', import.meta.url))], {cwd: root, encoding: 'utf8'});
-        expect(result.status).toBe(fails ? 1 : 0);
+        expect(result.status).toBe(mode === 'same' ? 0 : 1);
         const report = readFileSync(join(root, 'ci-logs/fdroid-rebuild.md'), 'utf8');
-        expect(report).toContain(fails ? 'Status: attempt-failed' : 'Status: not-reproducible');
+        expect(report).toContain({ fails: 'Status: attempt-failed', differs: 'Status: not-reproducible', same: 'Status: reproducible' }[mode]);
         expect(report).toContain('First build SHA256:');
       } finally {
         rmSync(root, {recursive: true, force: true});

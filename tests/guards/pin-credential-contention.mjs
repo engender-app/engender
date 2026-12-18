@@ -40,7 +40,7 @@ const visibility = (page, value) => page.evaluate((value) => {
   document.dispatchEvent(new Event('visibilitychange'));
 }, value);
 const navigate = (page, path) => page.evaluate(async (path) => {
-  const { goto } = await import('/node_modules/@sveltejs/kit/src/runtime/app/navigation.js');
+  const { goto } = await import('/node_modules/@sveltejs/kit/src/runtime/app/navigation/client.js');
   await goto(path);
 }, path);
 

@@ -5,9 +5,6 @@
    Shared surfaces, the tile switch and empty state use generic wording. rem provenance sees
    only autoSource, so its hint also stays generic. */
 
-/* Relative rather than `$lib`, unlike doseLabels.ts beside it: liveTiles.ts
-   reads this file for the wear tile's title, and liveTiles.grid.test.ts
-   runs on the Node tier, where no alias exists (vitest.config.ts). */
 import { m } from '../../paraglide/messages';
 import type { WearKind } from '../types';
 import { WEAR_SAFETY_REVIEWED_ON } from '../journal/wearSessions';

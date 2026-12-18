@@ -13,34 +13,33 @@
   import { flushSync, tick, untrack } from 'svelte';
   import { onNavigate } from '$app/navigation';
   import { navigating } from '$app/state';
-  import { depthAfter, navigationDepth, sameUrl } from '$lib/navigation/smart-back';
-  import { rememberJournalVisit, restoreJournalVisit } from '$lib/navigation/journalVisit';
-  import { m } from '$lib/paraglide/messages';
-  import { fmtMonthYear } from '$lib/data/dates';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { epochDayFromCalendarDate, localDateFromEpochDay } from '$lib/data/epochDay';
-  import Icon from '$lib/components/Icon.svelte';
-  import HeatMap from '$lib/components/HeatMap.svelte';
-  import MonthJump from '$lib/components/MonthJump.svelte';
-  import PresentationChipRow from '$lib/components/PresentationChipRow.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import EntryDays from '$lib/components/EntryDays.svelte';
-  import EntrySelectBar from '$lib/components/EntrySelectBar.svelte';
-  import { holdSelection } from '$lib/components/kit/holdSelect.svelte';
-  import ChartPicker from '$lib/components/kit/ChartPicker.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { liveList, liveListIn, liveQuery } from '$lib/data/live/journal.svelte';
-  import { useDoorActivity } from '$lib/navigation/doorActivity.svelte';
-  import { entryDayGroups, recentDayMonths } from '$lib/data/recentEntries';
-  import type { Era } from '$lib/data/types';
-  import { prefs, selectMetric } from '$lib/data/prefs/store.svelte';
-  import { withHasEntries } from '$lib/data/acknowledgements';
+  import { depthAfter, navigationDepth, sameUrl } from '#lib/navigation/smart-back.ts';
+  import { rememberJournalVisit, restoreJournalVisit } from '#lib/navigation/journalVisit.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtMonthYear } from '#lib/data/dates.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { epochDayFromCalendarDate, localDateFromEpochDay } from '#lib/data/epochDay.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import HeatMap from '#lib/components/HeatMap.svelte';
+  import MonthJump from '#lib/components/MonthJump.svelte';
+  import PresentationChipRow from '#lib/components/PresentationChipRow.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import EntryDays from '#lib/components/EntryDays.svelte';
+  import EntrySelectBar from '#lib/components/EntrySelectBar.svelte';
+  import { holdSelection } from '#lib/components/kit/holdSelect.svelte.ts';
+  import ChartPicker from '#lib/components/kit/ChartPicker.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { liveList, liveListIn, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { useDoorActivity } from '#lib/navigation/doorActivity.svelte.ts';
+  import { entryDayGroups, recentDayMonths } from '#lib/data/recentEntries.ts';
+  import type { Era } from '#lib/data/types.ts';
+  import { prefs, selectMetric } from '#lib/data/prefs/store.svelte.ts';
+  import { withHasEntries } from '#lib/data/acknowledgements.ts';
   import {
     EASE_OUT,
-    EASE_OUT_CSS,
     EASE_OUT_SOFT_CSS,
     crossfadeDuration,
     fadeOnly,
@@ -48,20 +47,20 @@
     motionDistance,
     motionDuration,
     scrollBehavior
-  } from '$lib/motion/tokens';
+  } from '#lib/motion/tokens.ts';
   import { fly } from 'svelte/transition';
-  import { crossfade, maskHeight, resize } from '$lib/motion/reveal';
-  import { regroupSteps, type CellBox, type CellStep } from '$lib/motion/regroup';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { HOME_AREA_ROLE, roleAt, type Role } from '$lib/theme/roles';
-  import { ui } from '$lib/stores/ui.svelte';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { presentationRole } from '$lib/data/vocabulary/entryPresentation';
+  import { crossfade, maskHeight, resize } from '#lib/motion/reveal.ts';
+  import { regroupSteps, type CellBox, type CellStep } from '#lib/motion/regroup.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { HOME_AREA_ROLE, roleAt, type Role } from '#lib/theme/roles.ts';
+  import { ui } from '#lib/stores/ui.svelte.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { presentationRole } from '#lib/data/vocabulary/entryPresentation.ts';
 
   const doorActive = useDoorActivity();
   let visit = 0;
 
-  let visitDepth = untrack(() => navigating.type ? depthAfter(navigating.type, navigating.delta) : navigationDepth());
+  let visitDepth = untrack(() => navigating.type ? depthAfter(navigating.type, navigating.type === 'popstate' ? navigating.delta : undefined) : navigationDepth());
   const restored = untrack(() => restoreJournalVisit(visitDepth, navigating.type === 'popstate'));
   const now = new Date();
   let year = $state(restored?.year ?? now.getFullYear());
@@ -397,11 +396,38 @@
      The key and the chips under the grid go in the same beat: the strip has
      neither, and they used to be gone in the frame of the tap while the
      panel was still its full height around the space they had left.
-     Opening is the same beat the other way round, and HeatMap owns it: the
-     days unfold first and the faces come back after. */
+     Opening is the same beat the other way round: the days unfold first and
+     the faces come back after (HeatMap owns that), and so do the key and the
+     chips (fadeWhatSitsIn), which the panel's growing edge would otherwise
+     uncover in a single frame. */
   let folding = false;
 
+  function fadeWhatSitsIn(body: HTMLElement) {
+    /* Reduced motion has no travel to wait for, and base.css clamps every CSS
+       transition to 1ms, so the faces, dots, key and chips all crossfade here,
+       by Web Animation, from nothing to what the stylesheet gave them (the
+       ones it leaves at 0 go from 0 to 0). */
+    const reduced = isReducedMotion();
+    const arriving = body.querySelectorAll<HTMLElement>(
+      reduced ? '[data-cal-sits-out], .cal-date, [data-presentation-highlight-row]' : '[data-cal-key], [data-presentation-highlight-row]'
+    );
+    for (const node of arriving) {
+      const fade = reduced
+        ? node.animate([{ opacity: 0, offset: 0 }], { duration: crossfadeDuration(), easing: 'linear' })
+        : node.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: motionDuration('--dur-fast'),
+            delay: motionDuration('--dur-slow'),
+            easing: EASE_OUT_SOFT_CSS,
+            fill: 'backwards'
+          });
+      const settle = () => monthAnimations.delete(fade);
+      monthAnimations.add(fade);
+      fade.finished.then(settle, settle);
+    }
+  }
+
   function fadeWhatSitsOut(body: HTMLElement): Promise<Animation[]> {
+    const reduced = isReducedMotion();
     const shown = [
       ...body.querySelectorAll<HTMLElement>('[data-cal-sits-out], [data-presentation-highlight-row]')
     ].filter(
@@ -409,8 +435,8 @@
     );
     const fades = shown.map((node) =>
       node.animate([{ opacity: getComputedStyle(node).opacity }, { opacity: 0 }], {
-        duration: motionDuration('--dur-fast'),
-        easing: EASE_OUT_CSS,
+        duration: reduced ? crossfadeDuration() : motionDuration('--dur-fast'),
+        easing: reduced ? 'linear' : EASE_OUT_SOFT_CSS,
         fill: 'forwards'
       })
     );
@@ -422,7 +448,7 @@
     if (!doorActive()) return;
     const foldingVisit = visit;
     const body = monthBody;
-    if (!body || isReducedMotion()) {
+    if (!body) {
       monthOpen = !monthOpen;
       return;
     }
@@ -447,6 +473,9 @@
     flushSync();
     // The strip holds them at 0 on its own now, with no transition to run.
     for (const fade of faded) { fade.cancel(); monthAnimations.delete(fade); }
+    if (monthOpen) fadeWhatSitsIn(body);
+    // Reduced motion: the layout is one step, only what sits on it crossfades.
+    if (isReducedMotion()) return;
     const duration = motionDuration('--dur-slow');
     /* The panel gives or takes its own height while the cells travel inside
        it, so nothing under the month arrives at its new place in the frame
@@ -484,7 +513,7 @@
       rememberJournalVisit(visitDepth, { year, month, recentDaysLimit });
     }
     if (navigation.to?.url.pathname !== '/calendar') return;
-    visitDepth = depthAfter(navigation.type, navigation.delta);
+    visitDepth = depthAfter(navigation.type, navigation.type === 'popstate' ? navigation.delta : undefined);
     const saved = restoreJournalVisit(visitDepth, navigation.type === 'popstate');
     const current = new Date();
     year = saved?.year ?? current.getFullYear();

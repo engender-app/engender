@@ -1,70 +1,69 @@
 <script lang="ts">
-  import { undoable } from '$lib/stores/deleteUndo';
-  import { journalTextAutocomplete } from '$lib/platform';
-  import SourceRecordHandoff from '$lib/components/SourceRecordHandoff.svelte';
+  import { undoable } from '#lib/stores/deleteUndo.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import SourceRecordHandoff from '#lib/components/SourceRecordHandoff.svelte';
   /* The tryout fields sit flush below section headings. For felt-sense
      entries and photos, use the kit's split row so the delete button and
      the row each have their own control. */
-  import { replaceRoute } from '$lib/navigation/smart-back';
+  import { replaceRoute } from '#lib/navigation/smart-back.ts';
   import { tick } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { spanIsInverted } from '$lib/data/span';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import { journal, liveList, liveListIn } from '$lib/data/live/journal.svelte';
-  import { todayEpochDay, epochDayFromDateInputValue, epochDayFromDateInputValueOrToday, dateInputValueFromEpochDay, dayRangeEndMin } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { moodName, tryoutKindName } from '$lib/data/vocabulary/labels';
-  import type { FeltSenseEntry, Tryout, TryoutKind, TryoutPhoto } from '$lib/data/types';
-  import { TRYOUT_KINDS } from '$lib/data/rowValues';
-  import type { NormalizedPhoto } from '$lib/data/journal/photos';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import ChoiceChips from '$lib/components/kit/ChoiceChips.svelte';
-  import MoodFace from '$lib/components/MoodFace.svelte';
-  import MoodPicker from '$lib/components/MoodPicker.svelte';
-  import EntryDays from '$lib/components/EntryDays.svelte';
-  import { entryDayGroups } from '$lib/data/recentEntries';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import FieldGroupHeading from '$lib/components/kit/FieldGroupHeading.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import PhotoSection from '$lib/components/kit/PhotoSection.svelte';
-  import { detailDraft } from '$lib/components/kit/detailDraft.svelte';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import { photoSection } from '$lib/components/kit/photoSection.svelte';
-  import { lastPhotoReference } from '$lib/components/kit/photoSection';
-  import { compareStretchLink } from '$lib/components/kit/compareStretchLink.svelte';
-  import { compareStretchNoticeProps } from '$lib/data/compareStretch';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { crossfade, disclose } from '$lib/motion/reveal';
-  import { scrollBehavior } from '$lib/motion/tokens';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import AdoptTryoutConfirmationSheet from '$lib/components/AdoptTryoutConfirmationSheet.svelte';
-  import DiscardSheet from '$lib/components/kit/DiscardSheet.svelte';
-  import { writer } from '$lib/stores/attempt.svelte';
-  import { OFFERS, answerOffer, type OfferAnswer, type TryoutAdoption } from '$lib/data/offers';
+  import { m } from '#lib/paraglide/messages.js';
+  import { spanIsInverted } from '#lib/data/span.ts';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import { journal, liveList, liveListIn } from '#lib/data/live/journal.svelte.ts';
+  import { todayEpochDay, epochDayFromDateInputValue, epochDayFromDateInputValueOrToday, dateInputValueFromEpochDay, dayRangeEndMin } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { moodName, tryoutKindName } from '#lib/data/vocabulary/labels.ts';
+  import type { FeltSenseEntry, Tryout, TryoutPhoto, TryoutType } from '#lib/data/types.ts';
+  import { TRYOUT_KINDS } from '#lib/data/rowValues.ts';
+  import type { NormalizedPhoto } from '#lib/data/journal/photos.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import ChoiceChips from '#lib/components/kit/ChoiceChips.svelte';
+  import TryoutTypeSheet from '#lib/components/TryoutTypeSheet.svelte';
+  import MoodFace from '#lib/components/MoodFace.svelte';
+  import MoodPicker from '#lib/components/MoodPicker.svelte';
+  import EntryDays from '#lib/components/EntryDays.svelte';
+  import { entryDayGroups } from '#lib/data/recentEntries.ts';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import FieldGroupHeading from '#lib/components/kit/FieldGroupHeading.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import PhotoSection from '#lib/components/kit/PhotoSection.svelte';
+  import { detailDraft } from '#lib/components/kit/detailDraft.svelte.ts';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import { photoSection } from '#lib/components/kit/photoSection.svelte.ts';
+  import { lastPhotoReference } from '#lib/components/kit/photoSection.ts';
+  import { compareStretchLink } from '#lib/components/kit/compareStretchLink.svelte.ts';
+  import { compareStretchNoticeProps } from '#lib/data/compareStretch.ts';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { crossfade, disclose } from '#lib/motion/reveal.ts';
+  import { scrollBehavior } from '#lib/motion/tokens.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import AdoptTryoutConfirmationSheet from '#lib/components/AdoptTryoutConfirmationSheet.svelte';
+  import DiscardSheet from '#lib/components/kit/DiscardSheet.svelte';
+  import { writer } from '#lib/stores/attempt.svelte.ts';
+  import { OFFERS, answerOffer, type OfferAnswer, type TryoutAdoption } from '#lib/data/offers.ts';
 
   /* Three areas below the form: how it has felt, what it looked like, and
      what was written while it ran. */
   const SECTION_ROLE = { feeling: 0, photos: 1, entries: 2 };
 
-  const KIND_OPTIONS = TRYOUT_KINDS.map((value) => ({ value, label: tryoutKindName(value) }));
-
   // A name or pronoun set already gets a placeholder shaped for it; every
-  // other kind gets the free-text description instead (own
-  // scope split).
-  const hasDescription = (kind: TryoutKind) => kind !== 'name' && kind !== 'pronouns';
+  // other kind, the person's own included, gets the free-text description
+  // instead (own scope split).
+  const hasDescription = (kind: string) => kind !== 'name' && kind !== 'pronouns';
 
   const dayLabel = (epochDay: number) => fmtDay(epochDay, { day: 'numeric', month: 'short', year: 'numeric' });
 
-  const detail = detailDraft<Tryout, { kind: TryoutKind; label: string; description: string; start: string; end: string }>({
+  const detail = detailDraft<Tryout, { kind: string; label: string; description: string; start: string; end: string }>({
     read: async (j, id) => (await j.tryouts.getTryouts()).find((t) => t.id === id),
     blank: () => ({
       kind: 'name',
@@ -83,6 +82,26 @@
     saving: () => saving
   });
   let draft = $derived(detail.draft);
+
+  /* The built-in kinds, then the person's own. A hidden own kind stays offered on the
+     tryout already filed under it, and while it is the one picked here, so hiding it in
+     the sheet does not take the pick away; it is offered nowhere else. */
+  let typesQuery = liveList((j) => j.tryouts.getTypes());
+  let types = $derived(typesQuery.rows);
+  let kindOptions = $derived([
+    ...TRYOUT_KINDS.map((value) => ({ value, label: tryoutKindName(value) })),
+    ...types.filter((type) => !type.hidden || type.id === detail.record?.kind || type.id === draft.kind).map((type) => ({ value: type.id, label: type.name }))
+  ]);
+  let editingKinds = $state(false);
+  function pickAddedKind(type: TryoutType) {
+    draft.kind = type.id;
+    editingKinds = false;
+  }
+  /* Only an unused kind can be deleted, so the saved tryout's own kind never goes; a kind
+     picked here and not saved yet can, and the pick falls back to what was saved. */
+  function dropDeletedKind(type: TryoutType) {
+    if (draft.kind === type.id) draft.kind = detail.record?.kind ?? 'name';
+  }
   let rangeInverted = $derived(spanIsInverted({
     startEpochDay: epochDayFromDateInputValueOrToday(draft.start),
     endEpochDay: epochDayFromDateInputValue(draft.end)
@@ -265,7 +284,7 @@
   });
   /* One example per kind, so changing the picker changes the hint too.
      "Other" has none to give: its label already asks what it is. */
-  function labelPlaceholder(kind: TryoutKind): string | undefined {
+  function labelPlaceholder(kind: string): string | undefined {
     if (kind === 'name') return m.tryout_label_placeholder_name();
     if (kind === 'pronouns') return m.tryout_label_placeholder_pronouns();
     if (kind === 'style') return m.tryout_label_placeholder_style();
@@ -345,7 +364,7 @@
       text={detail.record ? m.read_stale_body() : undefined}
       action={{ label: m.read_retry(), onclick: () => detail.retry() }} />
   {/if}
-  {#if detail.loading && !detail.failed}
+  {#if (detail.loading || typesQuery.loading) && !detail.failed}
     <div out:crossfade><Skeleton variant="block" count={3} /></div>
   {:else if detail.isNew || detail.record}
 
@@ -357,10 +376,11 @@
       {#snippet children()}
         <ChoiceChips
           name={m.tryout_kind_label()}
-          options={KIND_OPTIONS}
+          options={kindOptions}
           value={draft.kind}
-          onChange={(v) => (draft.kind = v as TryoutKind)}
+          onChange={(v) => (draft.kind = v)}
           key="tryout-kind"
+          add={{ label: m.tryout_kind_new(), onclick: () => (editingKinds = true) }}
         />
       {/snippet}
     </Field>
@@ -592,6 +612,8 @@
       </div>
     {/if}
   {/if}
+
+  <TryoutTypeSheet open={editingKinds} {types} onClose={() => (editingKinds = false)} onAdded={pickAddedKind} onDeleted={dropDeletedKind} />
 
   <RecordSheet
     record={feelingRecord}

@@ -88,4 +88,4 @@ disagree.
   found on opening the app, never a reason to open it.
 - **Any progress reading over forward items**, such as how many are left.
 
-History: decided 2026-09-06; gap amendment 2026-09-16 folded in; revisits removed from the opt-outs 2026-10; refreshed 2026-11-02.
+History: decided 2026-09-06; gap amendment 2026-09-16 folded in; revisits removed from the opt-outs 2026-10; refreshed 2026-11-02; 2026-12-15 the care spine named above was replaced on `/care` by the dose days grid (`doseDays.ts`), which keeps this ADR's lines: it draws medication only, says a gap in words on Care's own screen, and grades nothing.

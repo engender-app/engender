@@ -4,13 +4,13 @@ const policy = vi.hoisted(() => ({ dev: false, platform: 'web' as 'web' | 'andro
 const whenIdle = vi.fn();
 /* Replace browser policy and idle scheduling; registration and update
    ownership remain the production modules. */
-vi.mock('$app/environment', () => ({ get dev() { return policy.dev; }, version: 'test-release' }));
-vi.mock('$app/paths', () => ({ base: '' }));
-vi.mock('$lib/platform', () => ({
+vi.mock('$app/env', () => ({ get dev() { return policy.dev; }, version: 'test-release' }));
+vi.mock('$app/paths', () => ({ resolve: (path: string) => `/${path}` }));
+vi.mock('#lib/platform.ts', () => ({
   platform: () => policy.platform,
   isNative: () => policy.platform !== 'web'
 }));
-vi.mock('$lib/idle', () => ({ whenIdle: (run: () => void) => whenIdle(run) }));
+vi.mock('#lib/idle.ts', () => ({ whenIdle: (run: () => void) => whenIdle(run) }));
 
 describe('registerServiceWorkerAfterBoot', () => {
   beforeEach(() => {

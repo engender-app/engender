@@ -10,10 +10,10 @@
      clinician reading the page on paper has nowhere to click it. */
 
   import DossierTable from './DossierTable.svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { fmtAmountText, fmtDay, fmtTime } from '$lib/data/dates';
-  import { epochDayFromTimestamp } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtAmountText, fmtDay, fmtTime } from '#lib/data/dates.ts';
+  import { epochDayFromTimestamp } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
   import {
     applicationSiteLabel,
     episodeEndReasonLabel,
@@ -22,27 +22,27 @@
     routeLabel,
     statusLabel,
     vehicleLabel
-  } from '$lib/data/vocabulary/doseLabels';
-  import { cycleEventKindName, personalEffectName, severityName } from '$lib/data/vocabulary/labels';
-  import { areaGroupName } from '$lib/data/vocabulary/areaLabels';
-  import { labTimingLabel } from '$lib/data/vocabulary/labContextLabel';
-  import { recoveryDay } from '$lib/data/recoveryDay';
-  import { isInjectionDose, isTopicalDose } from '$lib/data/doseSchedule';
+  } from '#lib/data/vocabulary/doseLabels.ts';
+  import { cycleEventKindName, personalEffectName, severityName } from '#lib/data/vocabulary/labels.ts';
+  import { areaGroupName } from '#lib/data/vocabulary/areaLabels.ts';
+  import { labTimingLabel } from '#lib/data/vocabulary/labContextLabel.ts';
+  import { recoveryDay } from '#lib/data/recoveryDay.ts';
+  import { isInjectionDose, isTopicalDose } from '#lib/data/doseSchedule.ts';
   import {
     CLINICIAN_SUMMARY_SECTION_KEYS,
     regimenEsterNote,
     type ClinicianSummary,
     type ClinicianSummarySectionKey,
     type ClinicianSummarySections
-  } from '$lib/data/journal/clinicianSummary';
-  import { clinicianSummarySectionName } from '$lib/data/vocabulary/clinicianSummaryLabels';
-  import { disclose, resize } from '$lib/motion/reveal';
-  import { crossfadeDuration, EASE_OUT_SOFT_POINTS, fadeOnly, motionDuration } from '$lib/motion/tokens';
-  import { bezier } from '$lib/motion/blindSettle';
-  import { travelOnChange } from '$lib/motion/reorder.svelte';
-  import type { DoseEvent, DoseRoute, RegimenEpisode, SideEffect } from '$lib/data/types';
+  } from '#lib/data/journal/clinicianSummary.ts';
+  import { clinicianSummarySectionName } from '#lib/data/vocabulary/clinicianSummaryLabels.ts';
+  import { disclose, resize } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, EASE_OUT_SOFT_POINTS, fadeOnly, motionDuration } from '#lib/motion/tokens.ts';
+  import { bezier } from '#lib/motion/blindSettle.ts';
+  import { travelOnChange } from '#lib/motion/reorder.svelte.ts';
+  import type { DoseEvent, DoseRoute, RegimenEpisode, SideEffect } from '#lib/data/types.ts';
   import type { Snippet } from 'svelte';
-  import '$lib/styles/clinician-print.css';
+  import '#lib/styles/clinician-print.css';
 
   interface Props {
     summary: ClinicianSummary;

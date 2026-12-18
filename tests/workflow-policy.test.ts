@@ -36,44 +36,50 @@ function triggers(source: string): string {
   return lines.slice(start, end).join('\n');
 }
 
+/* Two rules that used to be tests here, a 40-hex SHA on every uses: and
+   persist-credentials: false on every checkout, are zizmor's now (unpinned-uses
+   under .github/zizmor.yml, and artipacked), run by scripts/check-workflows.mjs. */
+
 /** Secrets that may be referenced by a job that is not in `environment: release`. */
 const SECRET_FINDINGS = ['SCREENSHOTS_TOKEN'];
 
-describe('red-team C1: workflow policy', () => {
-  it('finds the workflows', () => expect(files).toEqual(['ci.yml', 'guard-recovery-proof.yml', 'live-integrity.yml', 'release.yml']));
+/** pack-issue.yml is the one workflow that reacts to an issue. It runs the default branch's
+    own script, reads the issue only as data, and holds the pack App's credentials in an
+    environment of their own; the tests below hold it to exactly that. */
+const ISSUE_WORKFLOW = 'pack-issue.yml';
 
-  it.each(files)('%s has no pull_request_target, workflow_run or issue_comment trigger', (f) => {
+describe('red-team C1: workflow policy', () => {
+  it('finds the workflows', () => expect(files).toEqual(['ci.yml', 'codeql.yml', 'guard-recovery-proof.yml', 'live-integrity.yml', 'pack-issue.yml', 'release.yml', 'scorecard.yml']));
+
+  it.each(files.filter((f) => f !== ISSUE_WORKFLOW))('%s has no pull_request_target, workflow_run or issue_comment trigger', (f) => {
     expect(triggers(text(f))).not.toMatch(/pull_request_target|workflow_run|issue_comment|issues:|discussion|repository_dispatch/);
   });
 
-  it.each(files)('%s declares top-level permissions as contents: read only', (f) => {
+  it('pack-issue.yml triggers only on a newly opened issue and starts with no permissions', () => {
+    expect(triggers(text(ISSUE_WORKFLOW)).trim()).toBe('on:\n  issues:\n    types: [opened]');
+    expect(text(ISSUE_WORKFLOW)).toMatch(/^permissions: \{\}$/m);
+  });
+
+  it.each(files.filter((f) => f !== ISSUE_WORKFLOW))('%s declares top-level permissions as contents: read only', (f) => {
     const m = /^permissions:\n((?:  .+\n)+)/m.exec(text(f));
     expect(m, 'top-level permissions block').not.toBeNull();
     expect(m![1].trim()).toBe('contents: read');
   });
 
-  it('the only jobs that hold a write permission are release.yml publish (contents: write) and attest (the two scopes attesting takes)', () => {
+  it('the only jobs that hold a write permission are release.yml publish (contents: write) and attest (the two scopes attesting takes), pack-issue.yml pack (issues: write, to comment) and the two code scanning uploads (security-events: write)', () => {
     const writers = files.flatMap((f) => Object.entries(jobsOf(text(f))).flatMap(([name, body]) =>
       [...body.matchAll(/^    permissions:[^\n]*\n((?:      .+\n)*)/gm)].flatMap((m) =>
         m[0].split('\n').filter((l) => /write|write-all/.test(l)).map((l) => `${f}:${name}:${l.trim()}`))));
     expect(writers).toEqual([
+      'codeql.yml:javascript-typescript:security-events: write',
+      'codeql.yml:java-kotlin:security-events: write',
+      'pack-issue.yml:pack:issues: write',
       'release.yml:attest:id-token: write',
       'release.yml:attest:attestations: write',
-      'release.yml:publish:contents: write'
+      'release.yml:publish:contents: write',
+      'scorecard.yml:analysis:id-token: write',
+      'scorecard.yml:analysis:security-events: write'
     ]);
-  });
-
-  it('every uses: in workflows and local actions is a 40-hex SHA (local ./ excepted)', () => {
-    const sources = [...files.map(text), readFileSync(join(root, '.github/actions/wasm/action.yml'), 'utf8')];
-    let seen = 0;
-    for (const source of sources) {
-      for (const m of source.matchAll(/^\s*(?:- )?uses:\s*(\S+)/gm)) {
-        seen += 1;
-        if (m[1].startsWith('./')) continue;
-        expect(m[1], m[1]).toMatch(/@[0-9a-f]{40}$/);
-      }
-    }
-    expect(seen).toBeGreaterThan(10);
   });
 
   it('secrets.* are only referenced from jobs in environment: release', () => {
@@ -81,7 +87,8 @@ describe('red-team C1: workflow policy', () => {
     for (const f of files) {
       for (const [name, body] of Object.entries(jobsOf(text(f)))) {
         const used = [...body.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1]);
-        if (used.length && !/^    environment: release\s*$/m.test(body)) {
+        const environment = f === ISSUE_WORKFLOW ? 'pack-bot' : 'release';
+        if (used.length && !new RegExp(`^    environment: ${environment}\\s*$`, 'm').test(body)) {
           offenders.push(...used.filter((s) => !SECRET_FINDINGS.includes(s)).map((s) => `${f}:${name}:${s}`));
         }
       }
@@ -93,6 +100,27 @@ describe('red-team C1: workflow policy', () => {
     const offenders = Object.entries(jobsOf(text('release.yml'))).filter(([, body]) =>
       body.includes('secrets.SCREENSHOTS_TOKEN') && !/^    environment: release\s*$/m.test(body)).map(([n]) => n);
     expect(offenders).toEqual([]);
+  });
+
+  it('dependency review runs on pull requests only and allows exactly the licences check-licences.mjs does', () => {
+    const job = jobsOf(text('ci.yml'))['dependency-review'];
+    expect(job, 'dependency-review job').toBeDefined();
+    expect(job).toMatch(/^    if: github\.event_name == 'pull_request'\s*$/m);
+    expect(job).toMatch(/fail-on-severity: high/);
+    const listed = /allow-licenses: >-\n((?:            .+\n)+)/.exec(job)![1].split(',').map((l) => l.trim()).filter(Boolean);
+    // Read as text: the licence screen's screenshots are locked to that script's contents, so it exports nothing for this.
+    const allowed = /const ALLOWED = new Set\(\[([^\]]+)\]\)/.exec(readFileSync(join(root, 'scripts/check-licences.mjs'), 'utf8'))![1].match(/'[^']+'/g)!.map((l) => l.slice(1, -1));
+    expect(allowed.length).toBeGreaterThan(5);
+    expect([...listed].sort()).toEqual([...allowed].sort());
+  });
+
+  it('the scanning workflows hold no secret and no environment; scorecard publishes its result', () => {
+    for (const f of ['codeql.yml', 'scorecard.yml']) {
+      expect(uncommented(text(f)), f).not.toMatch(/secrets\.|environment:/);
+    }
+    expect(triggers(text('codeql.yml'))).toMatch(/pull_request:[\s\S]*push:[\s\S]*schedule:/);
+    expect(triggers(text('scorecard.yml'))).not.toMatch(/pull_request/);
+    expect(uncommented(text('scorecard.yml'))).toMatch(/publish_results: true/);
   });
 
   it('ci.yml references no secret at all (it runs for fork pull requests)', () => {
@@ -109,17 +137,6 @@ describe('red-team C1: workflow policy', () => {
     }
   });
 
-  const checkouts = (f: string) => Object.entries(jobsOf(text(f))).flatMap(([name, body]) =>
-    body.split(/\n      - /).filter((st) => st.includes('actions/checkout')).map((st) => ({ name, st })));
-
-  it('red-team gap C1: every actions/checkout in every workflow sets persist-credentials: false', () => {
-    for (const f of files) {
-      const list = checkouts(f);
-      expect(list.length, f).toBeGreaterThan(0);
-      for (const { name, st } of list) expect(st, `${f}:${name}`).toContain('persist-credentials: false');
-    }
-  });
-
   it('red-team E3: live-integrity.yml runs only on a schedule or by hand, with no secret and no environment', () => {
     const source = uncommented(text('live-integrity.yml'));
     expect(triggers(source)).toMatch(/schedule:/);
@@ -128,9 +145,9 @@ describe('red-team C1: workflow policy', () => {
     expect(source).not.toMatch(/secrets\.|environment:|contents: write/);
   });
 
-  it('red-team C2: rebuild-web and verify-web hold no secret, no environment and no cache', () => {
+  it('red-team C2: rebuild-web, rebuild-android and verify-web hold no secret, no environment and no cache', () => {
     const jobs = jobsOf(text('release.yml'));
-    for (const name of ['rebuild-web', 'verify-web']) {
+    for (const name of ['rebuild-web', 'rebuild-android', 'verify-web']) {
       expect(jobs[name], name).toBeDefined();
       expect(uncommented(jobs[name]), name).not.toMatch(/secrets\.|environment:|cache:|actions\/cache|contents: write/);
     }

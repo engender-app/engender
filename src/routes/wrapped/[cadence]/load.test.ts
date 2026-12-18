@@ -1,8 +1,8 @@
 /* A retired Wrapped cadence opens the unknown-address page. */
 import { describe, expect, it, vi } from 'vitest';
 
-/* The node tier has no $lib alias; the guard only needs the cadence list. */
-vi.mock('$lib/data/wrapped', () => ({ WRAPPED_CADENCES: ['year', 'month', 'week'] }));
+/* The guard only needs the cadence list. */
+vi.mock('#lib/data/wrapped.ts', () => ({ WRAPPED_CADENCES: ['year', 'month', 'week'] }));
 
 const { load } = await import('./+page');
 

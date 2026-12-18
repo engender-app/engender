@@ -13,9 +13,9 @@
      The buttons are transparent and carry the whole name as their own label,
      so the list beside the chart and these say the same thing. */
   import type { TransitionConfig } from 'svelte/transition';
-  import { m } from '$lib/paraglide/messages';
-  import { MARK_HEIGHT, type ChartAnnotation, type PlacedAnnotations } from '$lib/charts/annotations';
-  import { EASE_OUT, NIL_OPACITY, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { m } from '#lib/paraglide/messages.js';
+  import { MARK_HEIGHT, type ChartAnnotation, type PlacedAnnotations } from '#lib/charts/annotations.ts';
+  import { EASE_OUT, NIL_OPACITY, crossfadeDuration, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
   import { annotationCard, annotationCardName } from './chartAnnotation';
 
   let {

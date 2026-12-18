@@ -10,11 +10,8 @@
    dayRows.ts is one: a sixth kind added to the ADR's list is a compile error
    here until it gets a row, rather than a mark that silently draws
    nothing. */
-import { m } from '$lib/paraglide/messages';
-import type { DayAheadMark, DayAheadMarkKind } from '$lib/data/journal/dayAhead';
-/* Relative rather than `$lib`, unlike the two imports around it: this one is
-   a value and the Node tier that runs this module's test has no alias to
-   resolve (the reason liveTiles.ts imports the way it does). */
+import { m } from '#lib/paraglide/messages.js';
+import type { DayAheadMark, DayAheadMarkKind } from '#lib/data/journal/dayAhead.ts';
 import { DAY_AHEAD_ROUTES } from '../data/journal/dayAheadRoutes';
 import type { DayRow } from './dayRows';
 

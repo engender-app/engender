@@ -4,17 +4,17 @@
      range that is off until asked for, the sentence that says what will be written, and the
      file leaving the way the other exports leave (runExport). Nothing here is a backup, so
      nothing stamps one. */
-  import { m } from '$lib/paraglide/messages';
-  import { runExport } from '$lib/data/archive/backup';
-  import type { ArchiveSnapshot } from '$lib/data/journal/archive';
-  import { plainAreaSpan, plainScopeCounts, type DoseTermKind, type PlainNaming, type PlainScope } from '$lib/data/archive/plain';
-  import { customInclusiveRange, dateInputValueFromEpochDay, epochDayFromDateInputValue, todayEpochDay } from '$lib/data/epochDay';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { exportFailureMessage } from '$lib/data/vocabulary/archiveErrorLabels';
-  import { applicationSiteLabel, injectionSiteLabel, routeLabel, statusLabel, vehicleLabel } from '$lib/data/vocabulary/doseLabels';
-  import type { DoseRoute, DoseStatus, InjectionVehicle } from '$lib/data/types';
-  import { toast } from '$lib/stores/toasts.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { runExport } from '#lib/data/archive/backup.ts';
+  import type { ArchiveSnapshot } from '#lib/data/journal/archive.ts';
+  import { plainAreaSpan, plainScopeCounts, type DoseTermKind, type PlainNaming, type PlainScope } from '#lib/data/archive/plain.ts';
+  import { customInclusiveRange, dateInputValueFromEpochDay, epochDayFromDateInputValue, todayEpochDay } from '#lib/data/epochDay.ts';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { exportFailureMessage } from '#lib/data/vocabulary/archiveErrorLabels.ts';
+  import { applicationSiteLabel, injectionSiteLabel, routeLabel, statusLabel, vehicleLabel } from '#lib/data/vocabulary/doseLabels.ts';
+  import type { DoseRoute, DoseStatus, InjectionVehicle } from '#lib/data/types.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
   import Icon from './Icon.svelte';
   import PlainScopePicker from './PlainScopePicker.svelte';
   import Sheet from './Sheet.svelte';

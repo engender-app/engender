@@ -3,9 +3,19 @@ import { appendFileSync, copyFileSync, globSync, lstatSync, mkdirSync, mkdtempSy
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
-import { execute, reproCommand, writeSummary } from '../scripts/check-process.mjs';
+import { execute, reproCommand, writeLedger, writeSummary } from '../scripts/check-process.mjs';
 
-/** @typedef {{ name: string, tier: string, holds: string, args?: string[], build?: string, diagnostics?: string[] }} Guard */
+/** @typedef {{ name: string, tier: string, holds: string, args?: string[], build?: string, diagnostics?: string[], quarantine?: string }} Guard */
+
+/** A quarantined guard still runs and reports, but its failure does not fail the job. Its ticket says why and what ends it.
+ * @param {Guard[]} guards */
+export function validateRoster(guards) {
+  for (const guard of guards) {
+    if ('quarantine' in guard && (typeof guard.quarantine !== 'string' || guard.quarantine.trim() === '')) {
+      throw new Error(`Guard "${guard.name}": the quarantine entry needs a ticket path.`);
+    }
+  }
+}
 
 /** @typedef {{ guards: Record<string, number>, builds: Record<string, number> }} Timings */
 
@@ -18,12 +28,12 @@ export function selectGuards(guards, tier, shard, timings) {
   if (!/^\d+\/\d+$/.test(shard) || part < 1 || part > total || total > selected.length) throw new Error(`Invalid shard: ${shard}. Use N/M with no empty groups.`);
   const measured = timings ?? JSON.parse(readFileSync(new URL('./guard-durations.json', import.meta.url), 'utf8'));
   for (const guard of selected) {
-    if (!(measured.guards[guard.name] > 0)) throw new Error(`Missing duration for guard: ${guard.name}`);
+    if (!isDuration(measured.guards[guard.name])) throw new Error(`Missing duration for guard: ${guard.name}`);
   }
   const groups = Array.from({ length: total }, () => ({ seconds: 0, builds: new Set(), names: new Set() }));
   for (const guard of [...selected].sort((a, b) => measured.guards[b.name] - measured.guards[a.name])) {
     const build = buildOf(guard);
-    if (build && !(measured.builds[build] > 0)) throw new Error(`Missing duration for build: ${build}`);
+    if (build && !isDuration(measured.builds[build])) throw new Error(`Missing duration for build: ${build}`);
     const cost = (/** @type {typeof groups[number]} */ group) => group.seconds + (build && !group.builds.has(build) ? measured.builds[build] : 0);
     const group = groups.reduce((best, candidate) => cost(candidate) < cost(best) ? candidate : best);
     group.seconds = cost(group) + measured.guards[guard.name];
@@ -33,6 +43,9 @@ export function selectGuards(guards, tier, shard, timings) {
   // Preserve roster order so production runs after demo in each job's build directory.
   return selected.filter((guard) => groups[part - 1].names.has(guard.name));
 }
+
+/** A positive number of seconds; `[18.46] > 0` passes a plain comparison and then concatenates. @param {unknown} seconds */
+const isDuration = (seconds) => typeof seconds === 'number' && seconds > 0;
 
 /** The build a guard needs: none for the dev tier, demo unless the roster says otherwise for the built tier. @param {Guard} guard */
 const buildOf = (guard) => guard.tier === 'built' ? guard.build ?? 'demo' : null;
@@ -74,9 +87,9 @@ export function guardReproCommand(guard) {
 
 /**
  * @param {Guard[]} guards
- * @param {{ run?: typeof execute, log?: (line: string) => void, blocked?: boolean, evidenceDir?: string, revision?: string }} options
+ * @param {{ run?: typeof execute, log?: (line: string) => void, blocked?: boolean, evidenceDir?: string, revision?: string, bundles?: string }} options
  */
-export async function runGuards(guards, { run = execute, log = console.log, blocked = false, evidenceDir, revision = 'unavailable' } = {}) {
+export async function runGuards(guards, { run = execute, log = console.log, blocked = false, evidenceDir, revision = 'unavailable', bundles } = {}) {
   const builds = new Map();
   const results = [];
   for (const guard of guards) {
@@ -86,7 +99,8 @@ export async function runGuards(guards, { run = execute, log = console.log, bloc
       log(`\nBuild: ${build}`);
       const env = BUILD_ENV[/** @type {keyof typeof BUILD_ENV} */ (build)];
       if (!env) throw new Error(`Unknown guard build: ${build}`);
-      builds.set(build, await run('npm', ['run', 'build'], env));
+      // CI builds each kind once and hands the tars to every job; see scripts/bundle.mjs.
+      builds.set(build, bundles ? await run(process.execPath, ['scripts/bundle.mjs', 'use', build], { ENGENDER_BUNDLES: bundles }) : await run('npm', ['run', 'build'], env));
     }
     const buildFailed = blocked || (!!build && builds.get(build) !== 0);
     const attempts = [];
@@ -120,7 +134,7 @@ export async function runGuards(guards, { run = execute, log = console.log, bloc
     }
     const passed = !buildFailed && attempts.at(-1)?.code === 0;
     const outcome = buildFailed ? 'blocked' : !passed ? 'failed' : attempts.length > 1 ? 'recovered' : 'passed';
-    results.push({ name: guard.name, passed, outcome, buildFailed, attempts, durationMs: performance.now() - start });
+    results.push({ name: guard.name, passed, outcome, buildFailed, attempts, durationMs: performance.now() - start, ...(guard.quarantine ? { quarantine: guard.quarantine } : {}) });
   }
   log('\nGuard results:');
   log('Result and guard | Seconds | Attempts (exit code, seconds)');
@@ -128,8 +142,14 @@ export async function runGuards(guards, { run = execute, log = console.log, bloc
     const attempts = row.buildFailed ? (blocked ? 'job setup failed; guard did not run' : 'build failed; guard did not run') : row.attempts.map((attempt) => `${attempt.code}, ${(attempt.durationMs / 1000).toFixed(2)}s`).join(' / ');
     log(`${row.outcome === 'passed' ? 'PASS' : row.outcome === 'failed' ? 'FAIL' : row.outcome.toUpperCase()} ${row.name} | ${(row.durationMs / 1000).toFixed(2)} | ${attempts}`);
   }
-  log(`${results.filter((row) => !row.passed).length} failed or blocked, ${results.filter((row) => row.outcome === 'recovered').length} recovered, ${results.filter((row) => row.outcome === 'passed').length} passed`);
+  log(`${results.filter((row) => !row.passed).length} failed or blocked (${results.filter(failsJob).length} fail the job), ${results.filter((row) => row.outcome === 'recovered').length} recovered, ${results.filter((row) => row.outcome === 'passed').length} passed`);
   return results;
+}
+
+/** A quarantined guard's failure is reported but does not fail the job; a blocked one never ran, so it does.
+ * @param {{ passed: boolean, outcome: string, quarantine?: string }} row */
+function failsJob(row) {
+  return !row.passed && !(row.quarantine && row.outcome === 'failed');
 }
 
 /** @param {string[]} patterns */
@@ -159,6 +179,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     const usage = 'Usage: node tests/run-guards.mjs --tier dev|built [--shard N/M] [--blocked] | --only <guard> [--blocked] | --list';
     const guards = JSON.parse(readFileSync(new URL('./guards.json', import.meta.url), 'utf8'));
+    validateRoster(guards);
     if (args.includes('--list')) {
       console.log(listGuards(guards).join('\n'));
       process.exit(0);
@@ -171,8 +192,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const revision = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout?.trim() || 'unavailable';
     mkdirSync('ci-logs/guards', { recursive: true });
     const evidenceDir = mkdtempSync('ci-logs/guards/run-');
-    const results = await runGuards(chosen, { blocked: args.includes('--blocked'), evidenceDir, revision });
+    const results = await runGuards(chosen, { blocked: args.includes('--blocked'), evidenceDir, revision, bundles: process.env.ENGENDER_BUNDLES });
     writeFileSync(join(evidenceDir, 'results.json'), JSON.stringify({ revision, tier: only === undefined ? tier : chosen[0].tier, shard, results }, null, 2) + '\n');
+    writeLedger(`guards-${chosen[0].tier}${shard ? `-${shard.replace('/', 'of')}` : ''}`, results.map((row) => ({
+      kind: 'guard', name: row.name, outcome: row.outcome, attempts: row.attempts.map((attempt) => attempt.code), ...(row.quarantine ? { quarantine: row.quarantine } : {})
+    })), revision);
     writeSummary([
       `Tested revision: \`${revision}\``, '', `Attempt logs and diagnostics: \`${evidenceDir}\``, '',
       '| Guard | Result | Seconds | Attempts (exit code, seconds) |', '| --- | --- | --- | --- |',
@@ -192,7 +216,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         ]);
       }
     }
-    process.exitCode = results.some((row) => !row.passed) ? 1 : 0;
+    const quarantined = results.filter((row) => row.quarantine && row.outcome === 'failed');
+    if (quarantined.length) {
+      writeSummary(['', '### Quarantined guards that failed (the job stays green)', '', '| Guard | Ticket |', '| --- | --- |', ...quarantined.map((row) => `| ${row.name} | ${row.quarantine} |`)]);
+    }
+    process.exitCode = results.some(failsJob) ? 1 : 0;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

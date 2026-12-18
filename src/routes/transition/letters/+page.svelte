@@ -1,18 +1,18 @@
 <script lang="ts">
-  import { collapse } from '$lib/motion/reveal';
-  import { undoable } from '$lib/stores/deleteUndo';
-  import { journalTextAutocomplete } from '$lib/platform';
+  import { collapse } from '#lib/motion/reveal.ts';
+  import { undoable } from '#lib/stores/deleteUndo.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
   /* The add control opens Compose in a sheet. LetterCard owns the three
      states and unfolds an opened letter in place. Show letters still
      waiting first, ordered by soonest opening, then open letters. The
      list itself answers what is true now. */
-  import { scrollBehavior } from '$lib/motion/tokens';
+  import { scrollBehavior } from '#lib/motion/tokens.ts';
   import { untrack } from 'svelte';
   import { page } from '$app/state';
-  import { replaceRoute } from '$lib/navigation/smart-back';
-  import { m } from '$lib/paraglide/messages';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import { journal, liveList } from '$lib/data/live/journal.svelte';
+  import { replaceRoute } from '#lib/navigation/smart-back.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import { journal, liveList } from '#lib/data/live/journal.svelte.ts';
   import {
     getGreetedLetterIds,
     getReadLetterIds,
@@ -20,27 +20,27 @@
     letterToGreet,
     markLetterGreeted,
     markLetterRead
-  } from '$lib/data/letterStatus';
-  import { acknowledgementStore } from '$lib/data/prefs/acknowledgementStore.svelte';
-  import { safeSpaceLetters } from '$lib/data/letterRetrospective';
-  import { todayEpochDay, epochDayFromDateInputValue, dateInputValueFromEpochDay } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import type { Letter } from '$lib/data/types';
-  import Icon from '$lib/components/Icon.svelte';
-  import LetterArrival from '$lib/components/LetterArrival.svelte';
-  import LetterCard from '$lib/components/LetterCard.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import CalendarHandoffSheet from '$lib/components/CalendarHandoffSheet.svelte';
-  import { roleAttrs } from '$lib/components/kit/role';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
+  } from '#lib/data/letterStatus.ts';
+  import { acknowledgementStore } from '#lib/data/prefs/acknowledgementStore.svelte.ts';
+  import { safeSpaceLetters } from '#lib/data/letterRetrospective.ts';
+  import { todayEpochDay, epochDayFromDateInputValue, dateInputValueFromEpochDay } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import type { Letter } from '#lib/data/types.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import LetterArrival from '#lib/components/LetterArrival.svelte';
+  import LetterCard from '#lib/components/LetterCard.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import CalendarHandoffSheet from '#lib/components/CalendarHandoffSheet.svelte';
+  import { roleAttrs } from '#lib/components/kit/role.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
 
   const HISTORY_LIMIT = 100;
 
@@ -126,10 +126,10 @@
     const match = letters.find((l) => l.id === readId);
     if (match && !isLetterSealed(match, today)) {
       openLetter(match);
-      const url = new URL(page.url);
+      const url = new URL(page.url.href);
       url.searchParams.delete('read');
       url.searchParams.delete('id');
-      void replaceRoute(url, { noScroll: true, keepFocus: true });
+      void replaceRoute(url, { reset: false });
     }
   });
 

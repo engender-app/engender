@@ -36,12 +36,16 @@ describe('guard roster', () => {
     const workflow = read('.github/workflows/ci.yml');
     const browser = workflow.split('\n  browser:')[1]?.split(/\n  [a-z][\w-]*:/)[0];
     expect(browser, 'CI must retain the browser job').toBeDefined();
-    const entries = [...browser!.matchAll(/^            entry: (tests\/[^\s]+\.mjs)$/gm)]
-      .map((match) => match[1]);
+    // The short checks are not matrix entries of their own: tests/browser-checks.json
+    // lists them and run-browser-checks.mjs runs them in the checks-N-of-M entries.
+    const entries = [
+      ...[...browser!.matchAll(/^            entry: (tests\/[^\s]+\.mjs)$/gm)].map((match) => match[1]),
+      ...JSON.parse(read('tests/browser-checks.json')).map((check: { entry: string }) => check.entry)
+    ];
     expect(probes.filter((probe) => !entries.includes(probe)),
       'Every test:browser probe must run in the CI browser matrix').toEqual([]);
     expect(browser).not.toContain('continue-on-error:');
-    expect(workflow).toContain('needs: [screenshots, wasm, verified, node, android, browser, guards, benchmark]');
+    expect(workflow).toContain('needs: [screenshots, wasm, verified, builds, node, android, browser, guards, benchmark, webkit]');
   });
 
   it('assigns every guard exactly once across the hosted duration-balanced groups', () => {
@@ -59,7 +63,7 @@ describe('guard roster', () => {
       const production = selected.findIndex((guard) => guard.build === 'production');
       if (production >= 0) expect(selected.slice(production).every((guard) => guard.build === 'production')).toBe(true);
     }
-    expect(workflow).toContain('needs: [screenshots, wasm, verified, node, android, browser, guards, benchmark]');
+    expect(workflow).toContain('needs: [screenshots, wasm, verified, builds, node, android, browser, guards, benchmark, webkit]');
     expect(workflow).toContain('fail-fast: false');
   });
 

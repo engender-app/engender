@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { browser } from '$app/environment';
-  import { withEntryListReturn } from '$lib/navigation/sourceRecord';
+  import { browser } from '$app/env';
+  import { withEntryListReturn } from '#lib/navigation/sourceRecord.ts';
   /* Today opens on running tiles, the agenda and notices, then the log
      strip. Waiting and dormant tiles follow, then chosen pins and the
      new-journal guidance. The selection and limits live in homeTiles,
@@ -10,83 +10,83 @@
      After unlock, disguise leaves the agenda, sun, wordmark and flag
      visible. HOME_AREA_ROLE chooses a stripe for each journal area.
      Notices use neutral page ink. */
-  import UpdateNoticeSlot from '$lib/components/UpdateNoticeSlot.svelte';
+  import UpdateNoticeSlot from '#lib/components/UpdateNoticeSlot.svelte';
   import { tick, untrack } from 'svelte';
   import { navigating, page } from '$app/state';
   import { goto } from '$app/navigation';
-  import { m } from '$lib/paraglide/messages';
-  import { TODAY_PHOTO_HREF } from '$lib/data/entrySections';
-  import { todayEpochDay } from '$lib/data/epochDay';
-  import { currentDay, currentZone } from '$lib/stores/today.svelte';
-  import { backupAgeDays, backupNoticeKind, storageNoticeDismissal, storageNoticeShows, safariInstallationTarget } from '$lib/data/backupHealth';
-  import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
-  import { storageRisk } from '$lib/stores/boot.svelte';
-  import { ui } from '$lib/stores/ui.svelte';
-  import { fmtDay, fmtTime } from '$lib/data/dates';
-  import { latestMood } from '$lib/data/latestMood';
-  import { journal, liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import { landingMilestone } from '$lib/data/milestoneStatus';
-  import { resurfacing } from '$lib/unprompted/resurfacing';
-  import { debriefOfferVisible } from '$lib/data/vocabulary/debriefOffer';
-  import { mostRecentPastAppointment } from '$lib/data/journal/appointments';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { withHasEntries } from '$lib/data/acknowledgements';
-  import { acknowledgementStore } from '$lib/data/prefs/acknowledgementStore.svelte';
-  import { surfaceOn, withSurface } from '$lib/unprompted/registry';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { HOME_AREA_ROLE, flagBarRole, roleAt, tileRoleAt } from '$lib/theme/roles';
-  import { roleAttrs } from '$lib/components/kit/role';
-  import { readAgenda, projectAgenda } from '$lib/data/agendaReads';
-  import { passedSlotSentence, type AgendaItem } from '$lib/data/agenda';
-  import { dilationGated } from '$lib/data/taperSchedule';
-  import { fallbackReading, pinnedRows, pinReadScope, type PinnedRow } from '$lib/data/pinnedRows';
-  import { hubRowLine, hubRowTitle } from '$lib/data/vocabulary/hubLabels';
-  import { readRowForward } from '$lib/data/rowForwardReads';
-  import { crossesOnArrival, rememberCrossed } from '$lib/data/gettingStartedMemory';
-  import { dayAheadMarkLabel } from '$lib/components/dayAheadRows';
+  import { m } from '#lib/paraglide/messages.js';
+  import { TODAY_PHOTO_HREF } from '#lib/data/entrySections.ts';
+  import { todayEpochDay } from '#lib/data/epochDay.ts';
+  import { currentDay, currentZone } from '#lib/stores/today.svelte.ts';
+  import { backupAgeDays, backupNoticeKind, storageNoticeDismissal, storageNoticeShows, safariInstallationTarget } from '#lib/data/backupHealth.ts';
+  import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '#lib/data/recoveryKeyPresence.svelte.ts';
+  import { storageRisk } from '#lib/stores/boot.svelte.ts';
+  import { ui } from '#lib/stores/ui.svelte.ts';
+  import { fmtDay, fmtTime } from '#lib/data/dates.ts';
+  import { latestMood } from '#lib/data/latestMood.ts';
+  import { journal, liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { landingMilestone } from '#lib/data/milestoneStatus.ts';
+  import { resurfacing } from '#lib/unprompted/resurfacing.ts';
+  import { debriefOfferVisible } from '#lib/data/vocabulary/debriefOffer.ts';
+  import { mostRecentPastAppointment } from '#lib/data/journal/appointments.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { withHasEntries } from '#lib/data/acknowledgements.ts';
+  import { acknowledgementStore } from '#lib/data/prefs/acknowledgementStore.svelte.ts';
+  import { surfaceOn, withSurface } from '#lib/unprompted/registry.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { HOME_AREA_ROLE, flagBarRole, roleAt, tileRoleAt } from '#lib/theme/roles.ts';
+  import { roleAttrs } from '#lib/components/kit/role.ts';
+  import { readAgenda, projectAgenda } from '#lib/data/agendaReads.ts';
+  import { passedSlotSentence, type AgendaItem } from '#lib/data/agenda.ts';
+  import { dilationGated } from '#lib/data/taperSchedule.ts';
+  import { fallbackReading, pinnedRows, pinReadScope, type PinnedRow } from '#lib/data/pinnedRows.ts';
+  import { hubRowLine, hubRowTitle } from '#lib/data/vocabulary/hubLabels.ts';
+  import { readRowForward } from '#lib/data/rowForwardReads.ts';
+  import { crossesOnArrival, rememberCrossed } from '#lib/data/gettingStartedMemory.ts';
+  import { dayAheadMarkLabel } from '#lib/components/dayAheadRows.ts';
 
-  import FlagSun from '$lib/components/FlagSun.svelte';
-  import { homeAmbient } from '$lib/motion/homeAmbient';
-  import { focusNamedTarget } from '$lib/navigation/arrivalFocus';
-  import TodayEditor from '$lib/components/TodayEditor.svelte';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import MoodChips from '$lib/components/kit/MoodChips.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import Tile from '$lib/components/kit/Tile.svelte';
-  import TileGrid from '$lib/components/kit/TileGrid.svelte';
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
+  import FlagSun from '#lib/components/FlagSun.svelte';
+  import { homeAmbient } from '#lib/motion/homeAmbient.ts';
+  import { focusNamedTarget } from '#lib/navigation/arrivalFocus.ts';
+  import TodayEditor from '#lib/components/TodayEditor.svelte';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import MoodChips from '#lib/components/kit/MoodChips.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import Tile from '#lib/components/kit/Tile.svelte';
+  import TileGrid from '#lib/components/kit/TileGrid.svelte';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
   import {
     depletingStocks,
     isStockNoticeSnoozed,
     snoozeStockNotice
-  } from '$lib/data/stockProjection';
-  import { stockNotice } from '$lib/data/vocabulary/stockLabel';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { attempt } from '$lib/stores/attempt.svelte';
-  import { collapse, disclose, markScreenArrival, markSlotReplacement, stillArriving } from '$lib/motion/reveal';
-  import { crossfadeDuration, fadeOnly, motionDuration } from '$lib/motion/tokens';
+  } from '#lib/data/stockProjection.ts';
+  import { stockNotice } from '#lib/data/vocabulary/stockLabel.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { attempt } from '#lib/stores/attempt.svelte.ts';
+  import { collapse, disclose, markScreenArrival, markSlotReplacement, stillArriving } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, fadeOnly, motionDuration } from '#lib/motion/tokens.ts';
 
   /* The fold label crossfades when a tile name drops out. Stack both labels
      in one grid cell to keep the button width stable. Reduced motion takes
      --dur-fast to zero. */
   const labelFade = (_node: Element) =>
     !doorActive() || stillArriving() ? { duration: 0 } : fadeOnly(motionDuration('--dur-fast'));
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { journeyAnchorLine } from '$lib/data/journeyAnchor';
-  import { homeTiles } from '$lib/data/liveTiles.svelte';
-  import { useDoorActivity } from '$lib/navigation/doorActivity.svelte';
-  import { splitHomeTiles, type HomeTile } from '$lib/data/liveTiles';
-  import Icon from '$lib/components/Icon.svelte';
-  import { noticeTurnedOffToast } from '$lib/notificationsTitle';
-  import { clearLastCrash, lastCrash } from '$lib/support/lastCrash.svelte';
-  import type { ReportFacts } from '$lib/support/problemReport';
-  import type { CrashRecord } from '$lib/support/crashRecord';
-  import { whatChangedUnread } from '$lib/whatChanged/unread';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { journeyAnchorLine } from '#lib/data/journeyAnchor.ts';
+  import { homeTiles } from '#lib/data/liveTiles.svelte.ts';
+  import { useDoorActivity } from '#lib/navigation/doorActivity.svelte.ts';
+  import { splitHomeTiles, type HomeTile } from '#lib/data/liveTiles.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import { noticeTurnedOffToast } from '#lib/notificationsTitle.ts';
+  import { clearLastCrash, lastCrash } from '#lib/support/lastCrash.svelte.ts';
+  import type { ReportFacts } from '#lib/support/problemReport.ts';
+  import type { CrashRecord } from '#lib/support/crashRecord.ts';
+  import { whatChangedUnread } from '#lib/whatChanged/unread.ts';
 
   const doorActive = useDoorActivity();
   let visit = 0;
@@ -584,7 +584,7 @@
   async function openCrashReport() {
     const lastError = lastCrash.record;
     if (!lastError) return;
-    const { currentReportFacts } = await import('$lib/support/reportFacts');
+    const { currentReportFacts } = await import('#lib/support/reportFacts.ts');
     crashReport = { facts: await currentReportFacts(), lastError };
     crashSheetOpen = true;
   }
@@ -1299,7 +1299,7 @@
   </Sheet>
 
   {#if showCrashNotice || crashSheetOpen}
-    {#await import('$lib/components/ProblemReportSheet.svelte') then { default: ProblemReportSheet }}
+    {#await import('#lib/components/ProblemReportSheet.svelte') then { default: ProblemReportSheet }}
       <ProblemReportSheet
         bind:open={crashSheetOpen}
         facts={crashReport?.facts ?? null}
@@ -1419,9 +1419,11 @@
   }
   /* The foot: two lines of secondary text at 15/600 (rule 2) and the gear at
      the end of the first, on the page. 12 under the field, and the gear's
-     48px box is pulled up and out by the 13px its 22px glyph sits inside,
-     so the glyph aligns with the content edge and the hello line's own
-     first line rather than floating in the middle of the foot. */
+     48px box is pulled up by the 12px its 22px glyph sits inside, so the
+     glyph sits on the hello line's first line rather than floating in the
+     middle of the foot. Not pulled out: its hover and press square ends at
+     the column's edge, level with the field and the tiles, and the glyph
+     sits 13px inside it. */
   .home-foot {
     display: flex; align-items: flex-start; justify-content: space-between;
     gap: var(--space-3);
@@ -1462,7 +1464,7 @@
     position: relative;
     flex: none;
     color: var(--text-2);
-    margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0 0;
+    margin-top: calc(-1 * var(--space-3));
   }
   /* What changed's unread dot on the 22px gear's shoulder, as on the rail. */
   .home-gear :global(.unread-dot) {

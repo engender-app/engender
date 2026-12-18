@@ -8,6 +8,64 @@ update, and "none" is a perfectly good answer to any of them. From 1.3.0, every
 release also needs What changed notes in English and Polish in
 `src/lib/whatChanged/notes/<version>.json`, and the tag cannot be cut without them.
 
+## 1.5.1
+1.5.0 was prepared but never released, so this section covers everything
+since 1.4.0.
+
+On Care, each running regimen shows its dose days: the fifteen days around
+today, marking the days a dose was logged, the days a slot passed with
+nothing logged, and the day the next dose is due. The grid replaces the dose
+spine. A logged day opens its dose, and the stock line names the reorder day
+when a lead time sets one.
+
+The Transition roadmap is now called Transition steps. It sits next to
+Milestones on the hub, and each screen links to the other. Ticking a step no
+longer opens a milestone sheet; the tick's toast and the step's sheet offer
+"Add as a milestone" instead, and a milestone template can tick its step.
+Milestones has a Timeline and a List view. The Social and Polish switches are
+gone: a set of steps is added from the screen's + and removed from its group
+menu, and a journal that had a switch on keeps the same steps. The Voice row
+moved into the hub's Transition group.
+
+Tryouts take kinds of your own. "New kind" at the end of the kind chips adds
+one, and the Tryouts screen renames and hides them. A kind in use can be
+hidden but not deleted.
+
+Look back's rail draws milestones and surgery days as notches on the eras,
+and a tap on a notch names it. Tryouts are no longer drawn on the rail, and
+only an era or a regimen sets the stretch. An era can now start on the day
+the one before it ends.
+
+Country steps are data now. The Polish legal steps are a pack, and steps for
+another country can be proposed through a GitHub issue form that a workflow
+turns into a pull request.
+
+The journal no longer counts its openings; only the website does, with one
+empty request per opening kept as hourly totals. Web apps from before 1.5.1
+still send their request until they update, and the server answers it without
+counting it. The privacy policy says so in both languages.
+
+The Android app moves to Capacitor 8.7.1, which fixes advisory
+GHSA-7h4g-wwcm-g79w (critical, reachable from embedded frames) in 1.4.0's
+Android build, and to SQLCipher 4.22.0, which uses LibTomCrypt instead of
+OpenSSL. The other changes are internal: SvelteKit 3, Vite 8 and TypeScript
+6, sixteen screens that no longer jump or pop in, and a WebKit lane in CI.
+
+Four fixes came after 1.5.0 was prepared. With the widget disguised, TalkBack
+now reads each of its buttons by place ("2 of 5") instead of only "button".
+The danger notice text in the light theme moves to #A64E3A, which meets the
+4.5:1 contrast floor on its ground. On Firefox, a credential change refused
+because another one is running no longer shows up as a page error. On Android,
+a notification permission withdrawn just as a reminder is posted drops that
+notification instead of risking a crash. CI also gained Firefox, Android lint,
+an emulator run, accessibility checks and a rebuild that compares the release
+APK.
+
+- Schema changes: this release uses schema 126, which adds the table for own tryout kinds. A 1.4.0 journal (schema 125) migrates on first open.
+- Archive format changes: format 2 stays format 2, with a new section for own tryout kinds. Archives from 1.4.0 and earlier restore, reading the section as empty. 1.4.0 refuses a 1.5.1 archive as made by a newer version.
+- Security migrations: none.
+- Minimum supported version: 1.0.0-rc.1.
+
 ## 1.4.0
 
 1.4.0 collects about fifty small changes, most of them a step or a detour

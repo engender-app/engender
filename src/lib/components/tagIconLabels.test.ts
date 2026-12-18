@@ -1,9 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { TAG_ICON_NAMES } from './tagIcons';
 
-// vitest has no `$lib` alias: point the module at the compiled catalogue.
-vi.mock('$lib/paraglide/messages', async () => await import('../paraglide/messages.js'));
 const { tagIconLabel } = await import('./tagIconLabels');
 
 const en = JSON.parse(readFileSync('messages/en.json', 'utf8')) as Record<string, string>;

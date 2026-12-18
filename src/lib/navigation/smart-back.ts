@@ -63,16 +63,16 @@ export function navigationDepth(): number {
  * requires callers to use this helper.
  *
  * If navigation never settles, the next settlement spends the mark.
- * Undercounting then favors an in-app fallback. Forward `noScroll` to
+ * Undercounting then favors an in-app fallback. Forward `reset: false` to
  * the app's scroll region as well as SvelteKit.
  */
 export function replaceRoute(
   url: string | URL,
-  options?: Omit<NonNullable<Parameters<typeof goto>[1]>, 'replaceState'>
+  options?: Omit<NonNullable<Parameters<typeof goto>[1]>, 'replace' | 'replaceState'>
 ): Promise<void> {
   replacing = true;
-  if (options?.noScroll) holdScroll(url);
-  return goto(url, { ...options, replaceState: true });
+  if (options?.reset === false) holdScroll(url);
+  return goto(url, { ...options, replace: true });
 }
 
 /**

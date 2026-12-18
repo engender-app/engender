@@ -133,6 +133,7 @@ const EDITS: [string, string, string, string?][] = [
   ['taper_session', 'note', "'edited'"],
   ['tryout', 'label', "'edited'"],
   ['tryout_photo', 'epoch_day', 'epoch_day + 1'],
+  ['tryout_type', 'name', "'edited'"],
   ['voice_benchmark', 'note', "'edited'"],
   ['voice_practice_take', 'felt_sense', '3'],
   ['wear_session', 'note', "'edited'"],

@@ -298,8 +298,8 @@ export const FEATURES = {
     messages: ['pph']
   },
   tryouts: {
-    sections: ['tryouts', 'feltSenseEntries'],
-    tables: ['tryout', 'tryout_photo', 'felt_sense'],
+    sections: ['tryouts', 'tryoutTypes', 'feltSenseEntries'],
+    tables: ['tryout', 'tryout_photo', 'tryout_type', 'felt_sense'],
     journal: ['tryouts', 'feltSense'],
     hubRows: ['tryouts'],
     areaGroups: none,

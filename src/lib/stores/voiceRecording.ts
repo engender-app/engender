@@ -11,13 +11,13 @@
    No normalize step: excludes client-side audio effects, so the bytes MediaRecorder
    produced are exactly what gets stored. */
 
-import { captureChainOf, deviceFromUserAgent } from '$lib/audio/captureChain';
-import { chooseFiles } from '$lib/data/fileDialog';
-import { VIDEO_SIZE_CEILING } from '$lib/data/videoNotes/limits';
-import { checkPlayable } from '$lib/data/media/playable';
+import { captureChainOf, deviceFromUserAgent } from '#lib/audio/captureChain.ts';
+import { chooseFiles } from '#lib/data/fileDialog.ts';
+import { VIDEO_SIZE_CEILING } from '#lib/data/videoNotes/limits.ts';
+import { checkPlayable } from '#lib/data/media/playable.ts';
 import { refuseAudioOverBudget } from '../data/media/audio-budget';
 import { MediaBudgetError } from '../data/media/budget';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import { toast } from './toasts.svelte';
 
 /** A recording in an editor: one its entry already has, or one just made

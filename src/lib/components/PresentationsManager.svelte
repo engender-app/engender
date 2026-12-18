@@ -1,26 +1,26 @@
 <script lang="ts">
-  import { journalTextAutocomplete } from '$lib/platform';
-  import { rovingRadio } from '$lib/components/rovingRadio';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import { rovingRadio } from '#lib/components/rovingRadio.ts';
   /* Manage modes in the Settings vocabulary sheet (ADR-0084).
      Allow add, rename, colour and hide. Existing records can still
      refer to hidden modes, so provide no Delete (ADR-0048).
      Read vocabulary.presentations for the shared recent-use order. */
-  import { m } from '$lib/paraglide/messages';
-  import { attempt } from '$lib/stores/attempt.svelte';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import type { Presentation } from '$lib/data/types';
-  import Icon from '$lib/components/Icon.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { resize } from '$lib/motion/reveal';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import { roleAttrs } from '$lib/components/kit/role';
+  import { m } from '#lib/paraglide/messages.js';
+  import { attempt } from '#lib/stores/attempt.svelte.ts';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import type { Presentation } from '#lib/data/types.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import { resize } from '#lib/motion/reveal.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import { roleAttrs } from '#lib/components/kit/role.ts';
 
   let presentations = $derived(vocabulary.presentations);
 

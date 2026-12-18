@@ -7,13 +7,13 @@
      The date picker disables out-of-bounds months and omits dots and
      This month because it has no journal counts and already offers Today. */
   import { tick } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { intlLocale } from '$lib/data/dates';
-  import { liveList } from '$lib/data/live/journal.svelte';
-  import { drumIn, drumOut } from '$lib/motion/drum';
-  import { boxesMatch, gridSchedules, insets, LEAD, PLACE, type Box, type Insets, type Schedule } from '$lib/motion/indicator';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import { m } from '#lib/paraglide/messages.js';
+  import { intlLocale } from '#lib/data/dates.ts';
+  import { liveList } from '#lib/data/live/journal.svelte.ts';
+  import { drumIn, drumOut } from '#lib/motion/drum.ts';
+  import { boxesMatch, gridSchedules, insets, LEAD, PLACE, type Box, type Insets, type Schedule } from '#lib/motion/indicator.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
   import { roleAttrs } from './kit/role';
   import Icon from './Icon.svelte';
   import { monthKey } from './datePicker';

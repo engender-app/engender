@@ -73,7 +73,7 @@ export function openApp(
   }
 
   /* Before the old side is captured, and released when the transition is
-     over: see $lib/motion/fieldBlind for why the name is handed over rather
+     over: see #lib/motion/fieldBlind for why the name is handed over rather
      than written as a rule. */
   /* An unlock without disguise draws Today's own sun, at Today's size in Today's corner.
      Held, its rings stay unnamed on both sides and ride each side's blind capture, so the

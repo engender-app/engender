@@ -4,26 +4,26 @@
      journal.voicePracticeTakes seals the numbers until tomorrow. Stopping
      only finishes the capture, and only Save writes a take. */
   import { onDestroy } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { comfortBand } from '$lib/audio/bands';
-  import { trackPitch, type PitchFrame } from '$lib/audio/pitch';
-  import { practiceTakeStats, type PracticeTakeStats } from '$lib/audio/practiceTake';
-  import { SPEECH_GATE, type QualityCheck, type QualityReport } from '$lib/audio/quality';
-  import { todayEpochDay } from '$lib/data/epochDay';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { ANALYSIS_SAMPLE_RATE, startTake, type TakeSession } from '$lib/stores/voiceBenchmark';
-  import type { MicRefusal } from '$lib/stores/voiceRecording';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { writer } from '$lib/stores/attempt.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import MoodPicker from '$lib/components/MoodPicker.svelte';
-  import VoiceGauge from '$lib/components/VoiceGauge.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import SaveBar from '$lib/components/SaveBar.svelte';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import { m } from '#lib/paraglide/messages.js';
+  import { comfortBand } from '#lib/audio/bands.ts';
+  import { trackPitch, type PitchFrame } from '#lib/audio/pitch.ts';
+  import { practiceTakeStats, type PracticeTakeStats } from '#lib/audio/practiceTake.ts';
+  import { SPEECH_GATE, type QualityCheck, type QualityReport } from '#lib/audio/quality.ts';
+  import { todayEpochDay } from '#lib/data/epochDay.ts';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { ANALYSIS_SAMPLE_RATE, startTake, type TakeSession } from '#lib/stores/voiceBenchmark.ts';
+  import type { MicRefusal } from '#lib/stores/voiceRecording.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { writer } from '#lib/stores/attempt.svelte.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import MoodPicker from '#lib/components/MoodPicker.svelte';
+  import VoiceGauge from '#lib/components/VoiceGauge.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import SaveBar from '#lib/components/SaveBar.svelte';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   /** The same cadence the benchmark reads at, and for the reason written
       down in stores/voiceBenchmark.ts: slower than an animation frame on

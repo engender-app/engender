@@ -1,4 +1,4 @@
-import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
+import { nativePluginOwners, registerNativePlugin } from '#lib/native/plugin-registry.ts';
 
 interface SensitiveClipboardCopy {
   /** What goes on the clipboard. Never logged: see the plugin's header and

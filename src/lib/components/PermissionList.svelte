@@ -3,15 +3,15 @@
      supplies its own heading. This component
      reads device permission state. PermissionRow renders it with
      the token-based layout, a reason line and trailing control. */
-  import { m } from '$lib/paraglide/messages';
-  import { attempt } from '$lib/stores/attempt.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { isNative, platform as currentPlatform } from '$lib/platform';
-  import { roleAt } from '$lib/theme/roles';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import PermissionRow from '$lib/components/PermissionRow.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { attempt } from '#lib/stores/attempt.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { isNative, platform as currentPlatform } from '#lib/platform.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import PermissionRow from '#lib/components/PermissionRow.svelte';
   import {
     NOTHING_GRANTED,
     ambientRows,
@@ -19,9 +19,9 @@
     type AmbientKey,
     type GrantKey,
     type GrantStates
-  } from '$lib/permissions/catalogue';
-  import { openSystemSettings, readGrantStates, requestGrant } from '$lib/permissions/grant';
-  import { watchStatus } from '$lib/permissions/watchStatus';
+  } from '#lib/permissions/catalogue.ts';
+  import { openSystemSettings, readGrantStates, requestGrant } from '#lib/permissions/grant.ts';
+  import { watchStatus } from '#lib/permissions/watchStatus.ts';
 
   /* Setup draws the asks and nothing else: the rows explaining the print dialog, the file
      picker and the clipboard are about how the app works, which a person setting it up has

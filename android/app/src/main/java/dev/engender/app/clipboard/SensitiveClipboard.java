@@ -1,5 +1,6 @@
 package dev.engender.app.clipboard;
 
+import android.annotation.SuppressLint;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
@@ -41,6 +42,7 @@ public final class SensitiveClipboard {
      * worse off than it was - which is why the screen's copy says the flag is
      * asked for rather than that the history is empty.
      */
+    @SuppressLint("InlinedApi")
     private static final String EXTRA_IS_SENSITIVE = ClipDescription.EXTRA_IS_SENSITIVE;
 
     /**

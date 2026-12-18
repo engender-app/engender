@@ -6,7 +6,15 @@ generation, and reopens before measurement. Historical offsets shrink with
 shorter spans while decade dates stay unchanged. Recent tracking stays inside
 the fixture bounds; future letter unlock dates can remain in the future.
 Every timing line reports the one-year time, ten-year time, their ratio,
-and the existing absolute budget.
+and the absolute budget the Android tier uses.
+The desktop gate judges time differently: each page first measures two fixed
+workloads on the runner (`reference.ts`: CPU work, and raw OPFS file I/O),
+`budgets.json` holds the same two from the desktop the baselines came from,
+and a measurement's limit is its baseline times 6 (at least 40ms) times how
+many times slower the runner is at the workload it spends its time on
+(`"reference": "io"` marks the I/O-bound ones; the tag is set by hand and a
+`--record` run does not write it). A runner faster than the desktop gets the
+desktop limit. A measurement at half its limit or more prints a `::notice`.
 Both sizes also retain the statement and byte budgets for screen mounts.
 When `boot-ready` exceeds its budget, the runner saves original boot windows,
 retained resource and long-task entries, host metadata, and one diagnostic
@@ -83,10 +91,5 @@ that Words read every note once. Node's synthetic mount remains a harness
 count check, not a substitute for the browser or Android screen
 measurement.
 
-The [15 October photo and return investigation](photo-and-return.md) records
-the Android idle-encoder regression and the evidence for the return surface’s
-updated count budgets. Photo timing budgets stay unchanged. Android collects
-budget failures from both fixture sizes and scaling before asserting, so a
-one-year failure cannot hide the decade result. The [Care and Look back
-investigation](care-and-look-back.md) records their count changes and the
-difference between the native recorder and the desktop worker boundary.
+Android collects budget failures from both fixture sizes and scaling before
+asserting, so a one-year failure cannot hide the decade result.

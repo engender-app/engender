@@ -416,7 +416,7 @@ try {
   /* The whole release, file by file, against what is actually in the cache.
      Four files are deliberately outside the shell: the fallback document,
      which is cached under / because that is what a navigation asks for; the
-     version file, which has to stay live to be an update signal at all; the
+     version file, which the worker answers with its own release id; the
      worker itself, which the browser fetches and stores on its own; and
      release.json, which describes the directory on the server rather than the
      app in the browser - nothing in the app reads it, and a cached copy would
@@ -457,10 +457,16 @@ try {
   };
   /* Nothing is stored twice. The SQLocal stack shipped one chunk under both chunks/ and
      workers/chunks/, the same 64 KB brotli each, and its wasm twice the same way. The route
-     stubs under nodes/ are SvelteKit's and identical on purpose, so they are left out. */
+     stubs under nodes/ are SvelteKit's and identical on purpose, so they are left out. So are
+     message chunks: two message keys with the same words ("Zdjęcia", "Usuń") compile to the
+     same 75 bytes in chunks of their own, a function returning the text, and Rolldown's
+     minifier names both alike. */
+  const isMessageChunk = (bytes) => bytes.length < 1024 && /=\(\)=>`[^`]*`/.test(bytes.toString('utf8'));
   const byContent = new Map();
   for (const path of shell.paths.filter((p) => p.startsWith('/_app/immutable/') && !p.startsWith('/_app/immutable/nodes/'))) {
-    const key = createHash('sha256').update(readFileSync(`build${path}`)).digest('hex');
+    const bytes = readFileSync(`build${path}`);
+    if (isMessageChunk(bytes)) continue;
+    const key = createHash('sha256').update(bytes).digest('hex');
     byContent.set(key, [...(byContent.get(key) ?? []), path]);
   }
   const twins = [...byContent.values()].filter((paths) => paths.length > 1);
@@ -523,6 +529,49 @@ try {
   if (shownVersion === builtVersion) ok(`the About screen shows the version this build resolved (${builtVersion})`);
   else fail('the About screen shows the version this build resolved', `built ${builtVersion}, shown ${shownVersion}`);
 
+  /* The shipped stylesheet is minified, so the stripes the mark reads from it are written
+     however the minifier likes (#fff, purple); the mark must still draw the flag palettes.css
+     wrote. */
+  const authored = readFileSync('src/lib/theme/palettes.css', 'utf8')
+    .match(/\[data-palette="trans"\]\s*\{\s*--motif-stripes:\s*([^;]+);/)[1].split(',').map((stripe) => stripe.trim());
+  const drawn = await cold.locator('.about-lockup .mark circle').evaluateAll((circles) => circles.map((circle) => circle.getAttribute('fill')));
+  if (JSON.stringify(drawn) === JSON.stringify(authored)) ok(`the mark draws the flag's stripes as palettes.css writes them (${drawn.join(' ')})`);
+  else fail("the mark draws the flag's stripes as palettes.css writes them", `drawn ${drawn.join(' ')}, written ${authored.join(' ')}`);
+
+  /* SvelteKit asks for its version file each time the page regains focus or becomes visible.
+     The worker answers it, so the server never learns when the app is looked at. */
+  const serverPaths = [];
+  const logServed = (request) => serverPaths.push(new URL(request.url ?? '/', origin).pathname);
+  server.httpServer.on('request', logServed);
+  const watched = await installed.newPage();
+  // What the page asked for and what came back, read from the page's own fetch.
+  await watched.addInitScript(() => {
+    const fetchOf = window.fetch.bind(window);
+    window.__versionAnswers = [];
+    window.fetch = async (input, init) => {
+      const response = await fetchOf(input, init);
+      if (String(input instanceof Request ? input.url : input).endsWith('/_app/version.json'))
+        window.__versionAnswers.push(await response.clone().json().then((body) => body.version, () => null));
+      return response;
+    };
+  });
+  await watched.goto(origin, { waitUntil: 'networkidle' });
+  await watched.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await watched.evaluate(() => {
+    window.dispatchEvent(new Event('focus'));
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await watched.waitForFunction(() => window.__versionAnswers.length > 0);
+  await watched.waitForLoadState('networkidle');
+  const answers = await watched.evaluate(() => window.__versionAnswers);
+  const pageVersion = await watched.evaluate(() => Object.entries(window).find(([key]) => key.startsWith('__sveltekit_'))?.[1]?.version);
+  await watched.close();
+  server.httpServer.off('request', logServed);
+  const reachedServer = serverPaths.filter((path) => path === '/_app/version.json').length;
+  if (answers.every((answer) => answer === pageVersion) && reachedServer === 0)
+    ok(`the worker answers SvelteKit's version checks on focus and visibility with the page's own release (${answers.length} asked, none reached the server)`);
+  else fail("the worker answers SvelteKit's version checks on focus and visibility", `answers ${JSON.stringify(answers)} for page ${pageVersion}, ${reachedServer} reached the server`);
+
   /* The restart, with the origin gone rather than merely unreachable: a new
      browser process against the same profile, the preview server closed
      behind it, and the context offline so nothing else can answer either.
@@ -570,7 +619,7 @@ try {
   /* A deep path, started cold and offline. The worker answers every
      navigation with the one document it precached, so the URLs inside that
      document have to mean the same thing at every depth - which is what
-     paths.relative: false in svelte.config.js is for. With SvelteKit's
+     paths.relative: false in kit.config.js is for. With SvelteKit's
      default this passes at / and asks /entry/new/ for the app's entry
      chunk here. */
   /* Closed first, because the encrypted driver's SAHPool holds the OPFS

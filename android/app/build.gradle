@@ -28,6 +28,14 @@ if (requireSigning && !hasReleaseSigning) {
 android {
     namespace = "dev.engender.app"
     compileSdk = rootProject.ext.compileSdkVersion
+    // Existing findings live in lint-baseline.xml; anything not in it, warning
+    // or error, fails :app:lintDebug.
+    // Refresh it with ./gradlew :app:updateLintBaseline, in a commit of its own.
+    lint {
+        baseline = file('lint-baseline.xml')
+        warningsAsErrors = true
+        abortOnError = true
+    }
     // Launch-route contract fixture: the JVM unit test reads the same
     // launch-routes.json the TypeScript test does, rather than a copy of it.
     sourceSets {
@@ -149,7 +157,7 @@ dependencies {
     // org.json throws on every call. This puts the real implementation
     // ahead of the stub on the unit-test classpath so JSONObject usage
     // (ReminderPlannerTest, ReminderAlarmReceiverTest) can actually run.
-    testImplementation "org.json:json:20231013"
+    testImplementation "org.json:json:20260814"
     androidTestImplementation "androidx.test:runner:$androidxTestRunnerVersion"
     androidTestImplementation "androidx.test:core:$androidxTestCoreVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"

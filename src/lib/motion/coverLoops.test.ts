@@ -6,8 +6,8 @@ class FakeElement {
   contains(other: unknown): boolean {
     return other === this || this.inside.some((child) => child.contains(other));
   }
-  getAnimations(): FakeAnimation[] {
-    return animations.filter((animation) => animation.effect.target === this);
+  getAnimations(options?: { subtree?: boolean }): FakeAnimation[] {
+    return animations.filter((animation) => options?.subtree ? this.contains(animation.effect.target) : animation.effect.target === this);
   }
 }
 
@@ -26,7 +26,9 @@ class FakeAnimation {
 let animations: FakeAnimation[] = [];
 let listeners: Map<string, (event: unknown) => void>;
 const doc = {
-  getAnimations: () => animations,
+  /* WebKit 27.2 (Playwright's WPE build) crashed the page in document.getAnimations()
+     once a view transition had run, on every sheet over Settings. */
+  getAnimations: () => { throw new Error('a cover must not ask the whole document'); },
   addEventListener: vi.fn((type: string, listener: (event: unknown) => void) => listeners.set(type, listener)),
   removeEventListener: vi.fn((type: string) => listeners.delete(type))
 };

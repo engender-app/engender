@@ -141,7 +141,7 @@ describe('Today at rest', () => {
 
   it('takes no input behind an overlay as a touch on Today, and wakes as the overlay clears', () => {
     const { home, doc, detach } = attachHome();
-    const loops = coverLoops([{ contains: (element: unknown) => element === home } as unknown as Element]);
+    const loops = coverLoops([{ contains: (element: unknown) => element === home, getAnimations: () => [] } as unknown as Element]);
     loops.cover();
     expect(vi.getTimerCount()).toBe(0);
     vi.advanceTimersByTime(20_000);

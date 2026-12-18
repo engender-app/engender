@@ -8,41 +8,41 @@
      Only the wrap persists, so characters cannot be shown again after
      confirmation or leaving. On lock, recovery-key-held.ts can seal the
      key in memory and return it after unlock. */
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
-  import { m } from '$lib/paraglide/messages';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
+  import { m } from '#lib/paraglide/messages.js';
   import {
     RecoveryKeyNotPendingError,
     discardPendingRecoveryKey,
     finishRecoveryKey,
     revokeRecoveryKey
-  } from '$lib/data/recovery-key';
-  import { RecoveryKeyMistypedError } from '$lib/crypto/recoveryKey';
-  import { DecryptionFailedError } from '$lib/crypto/aesGcm';
-  import { crossfade, resize } from '$lib/motion/reveal';
-  import RecoveryKeyField from '$lib/components/RecoveryKeyField.svelte';
-  import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
-  import { bootState, journalDataKey, prepareRecoveryKeyChange } from '$lib/stores/boot.svelte';
-  import { isLockedNow } from '$lib/stores/lock.svelte';
+  } from '#lib/data/recovery-key.ts';
+  import { RecoveryKeyMistypedError } from '#lib/crypto/recoveryKey.ts';
+  import { DecryptionFailedError } from '#lib/crypto/aesGcm.ts';
+  import { crossfade, resize } from '#lib/motion/reveal.ts';
+  import RecoveryKeyField from '#lib/components/RecoveryKeyField.svelte';
+  import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '#lib/data/recoveryKeyPresence.svelte.ts';
+  import { bootState, journalDataKey, prepareRecoveryKeyChange } from '#lib/stores/boot.svelte.ts';
+  import { isLockedNow } from '#lib/stores/lock.svelte.ts';
   import {
     forgetHeldRecoveryKey,
     holdShownRecoveryKey,
     openHeldRecoveryKey,
     recoveryKeyHeld
-  } from '$lib/data/recovery-key-held';
+  } from '#lib/data/recovery-key-held.ts';
   import { onDestroy, tick } from 'svelte';
-  import { focusArrivedScreen, focusNamedTarget } from '$lib/navigation/arrivalFocus';
-  import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
-  import CurrentProtection from '$lib/components/CurrentProtection.svelte';
-  import { copyRecoveryKey } from '$lib/data/recovery-key-clipboard';
-  import { isNative } from '$lib/platform';
-  import { printCurrentPage } from '$lib/print/print';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import { leaveGuard } from '$lib/components/kit/leaveGuard.svelte';
+  import { focusArrivedScreen, focusNamedTarget } from '#lib/navigation/arrivalFocus.ts';
+  import { UnlockCancelledError } from '#lib/lock/unlock-attempt.ts';
+  import CurrentProtection from '#lib/components/CurrentProtection.svelte';
+  import { copyRecoveryKey } from '#lib/data/recovery-key-clipboard.ts';
+  import { isNative } from '#lib/platform.ts';
+  import { printCurrentPage } from '#lib/print/print.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import { leaveGuard } from '#lib/components/kit/leaveGuard.svelte.ts';
 
   /** The minted key, present only between minting and leaving the screen.
       Never written anywhere; the copy that outlives a lock is sealed

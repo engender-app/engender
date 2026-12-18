@@ -19,6 +19,7 @@ import { prepareMountedLookBack } from './mount-look-back.svelte';
 import { prepareScreenJournal } from '../browser-tier/screen-journal';
 import { installWorkerReadRecorder } from './worker-reads';
 const workerReads = installWorkerReadRecorder();
+import { measureRunnerReference } from './reference.ts';
 import { compareJournalSizes } from './scaling.ts';
 import type { NormalizedPhoto } from '../../src/lib/data/journal/photos.ts';
 import { publish as publishResult } from '../probe-handshake.mjs';
@@ -277,6 +278,8 @@ async function run(days: number) {
 It records only inside the windows the
      harness opens, so nothing above pays for it. */
   const recorder = recordingDriver(reopened.driver);
+  stage('reference', days);
+  const reference = await measureRunnerReference();
   stage('measurements', days);
   const measurements = await measureLongJournal(openJournal(recorder.driver, reopenedFiles), reopenedFiles, {
     today: summary.lastEpochDay,
@@ -294,7 +297,7 @@ It records only inside the windows the
   stage('measured-close', days);
   await reopened.driver.close();
   return {
-    summary, measurements: [...startup, ...measurements], generatedInMs, photoBytes,
+    summary, measurements: [...startup, ...measurements], generatedInMs, photoBytes, reference,
     bootWindow: { startedAt: bootStartedAt, readyAt: bootStartedAt + bootReadyMs }
   };
 }

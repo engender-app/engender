@@ -1,5 +1,6 @@
 package dev.engender.app.photos;
 
+import android.annotation.SuppressLint;
 import android.util.Log;
 import android.webkit.WebView;
 
@@ -8,7 +9,6 @@ import androidx.annotation.Nullable;
 import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebMessagePortCompat;
 import androidx.webkit.WebViewCompat;
-import androidx.webkit.WebViewFeature;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -32,9 +32,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * consumes the token. {@code cancel} closes the reader and leaves the
  * source available for the chunked fallback.
  *
- * <p>Registration requires WEB_MESSAGE_LISTENER and WEB_MESSAGE_ARRAY_BUFFER.
+ * <p>Registration requires the web message features
+ * {@link WebMessageReplies#channelSupported} lists.
  * When unavailable, picker.ts uses {@code readPickedChunk} to limit the
  * size of each bridge call.
+ *
+ * <p>Lint's RequiresFeature check only sees a feature check in the same method, so the
+ * methods behind registerIfSupported's check carry a suppression for it.
  */
 public final class PhotoPickChannel {
     private static final String TAG = "PhotoPickChannel";
@@ -51,14 +55,14 @@ public final class PhotoPickChannel {
         WebView cannot carry it. Must run after the WebView exists, which for a
         {@code BridgeActivity} means after {@code super.onCreate}. */
     public static void registerIfSupported(WebView webView, String originRule) {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
-            || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER)) {
-            Log.i(TAG, "WebView lacks WEB_MESSAGE_LISTENER/WEB_MESSAGE_ARRAY_BUFFER; picked bytes stay on the bridge");
+        if (!WebMessageReplies.channelSupported()) {
+            Log.i(TAG, "WebView lacks a web message feature the channel needs; picked bytes stay on the bridge");
             return;
         }
         new PhotoPickChannel().register(webView, originRule);
     }
 
+    @SuppressLint("RequiresFeature") // admitted by registerIfSupported
     private void register(WebView webView, String originRule) {
         WebViewCompat.addWebMessageListener(
             webView,
@@ -68,6 +72,7 @@ public final class PhotoPickChannel {
         );
     }
 
+    @SuppressLint("RequiresFeature") // admitted by registerIfSupported
     private void onRequest(WebMessageCompat message) {
         WebMessagePortCompat[] ports = message.getPorts();
         if (ports == null || ports.length == 0) {
@@ -102,6 +107,7 @@ public final class PhotoPickChannel {
         reads.execute(() -> readAndReply(port, token, cancelled));
     }
 
+    @SuppressLint("RequiresFeature") // admitted by registerIfSupported
     private void readAndReply(WebMessagePortCompat port, String token, AtomicBoolean cancelled) {
         if (cancelled.get()) return;
         InputStream input = null;

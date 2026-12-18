@@ -7,9 +7,9 @@
      entrance is a local transition and would not play on a block created already open.
      It also waits for the screen to stop moving. Notes that fail to load (a lost chunk)
      close the request rather than leave it to open later by surprise. */
-  import { screenStill } from '$lib/stores/ui.svelte';
-  import { m } from '$lib/paraglide/messages';
-  import Sheet from '$lib/components/Sheet.svelte';
+  import { screenStill } from '#lib/stores/ui.svelte.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import Sheet from '#lib/components/Sheet.svelte';
   import { onMount } from 'svelte';
   import { loadListedNotes, markCaughtUp } from './bundledNotes';
   import type { ListedNotes } from './releaseNotes';

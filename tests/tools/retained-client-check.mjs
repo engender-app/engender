@@ -1,14 +1,17 @@
 /* Actual built releases, retained documents and real encrypted SQLite workers.
    The server switches one complete local root; old hashes are absent online.
    The fixture uses separate database names because the app's one Journal is
-   intentionally single-connection. No real journal or external server is used. */
+   intentionally single-connection. No real journal or external server is used.
+   Run node tests/retained-client/prepare.mjs <dir> to build releases A and B, then
+   --a <dir>/A --b <dir>/B. --baseline-ref <ref> uses that ref's production worker for B
+   and must fail the old-asset assertion on an unfixed ref. Remove <dir> afterwards. */
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { build, transformWithEsbuild } from 'vite';
+import { build, transformWithOxc } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { launchBrowser } from '../browser-harness.mjs';
 import { buildRequestHandler } from '../serve-build.mjs';
@@ -44,7 +47,9 @@ try {
       if (!id.endsWith('/src/lib/data/sqlite/mc-driver.ts')) return;
       return source.replace("new Worker(new URL('../mc-worker.ts', import.meta.url),", 'new (globalThis.Worker)((globalThis as unknown as { __retainedWorkerUrl: string }).__retainedWorkerUrl,');
     }
-  }], resolve: { alias: { $lib: resolve('src/lib') } }, define: { __DEMO__: 'false', __PUBLIC_DEMO__: 'false' },
+  /* Rolldown leaves import.meta empty in IIFE output where Rollup filled in the document's
+     URL; the fixture runs through page.evaluate, so the document's base is what it had. */
+  }], define: { __DEMO__: 'false', __PUBLIC_DEMO__: 'false', 'import.meta.url': 'document.baseURI' },
   build: { outDir: join(temporary, 'fixture'), target: 'chrome104', emptyOutDir: true,
     lib: { entry: 'tests/retained-client/probe.ts', name: 'retainedClient', formats: ['iife'], fileName: () => 'probe.js' } } });
   const fixture = readFileSync(join(temporary, 'fixture/probe.js'), 'utf8');
@@ -52,7 +57,7 @@ try {
     const source = execFileSync('git', ['show', `${option('--baseline-ref')}:src/service-worker.ts`], { encoding: 'utf8' })
       .replace(/from '\.\/lib\/pwa\/([^']+)'/g, (_match, file) => 'from ' + JSON.stringify(resolve('src/lib/pwa', file)))
       .replace(/import \{ emittedClientAssets \} from [^;]+;/, 'const emittedClientAssets = [];');
-    const baselineSource = (await transformWithEsbuild(source, 'baseline-owner.ts', { loader: 'ts' })).code;
+    const baselineSource = (await transformWithOxc(source, 'baseline-owner.ts', { lang: 'ts' })).code;
     const paths = readdirSync(join(roots.B, 'build'), { recursive: true, withFileTypes: true })
       .filter(entry => entry.isFile()).map(entry => '/' + join(entry.parentPath, entry.name).slice(join(roots.B, 'build').length + 1));
     const excluded = new Set(['/index.html', '/service-worker.js', '/_app/version.json', '/release.json']);

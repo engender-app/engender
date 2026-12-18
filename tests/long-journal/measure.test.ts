@@ -16,7 +16,7 @@ import { migratedDb } from '../../src/lib/data/sqlite/test-support/migrated-db.t
 import { recordingDriver } from '../../src/lib/data/sqlite/test-support/recording-driver.ts';
 import { generateLongJournal } from './generate.ts';
 import { measureLongJournal, STARTUP_MEASUREMENT_NAMES, type Measurement } from './measure.ts';
-import { budgets, breaches, budgetFor, mountBudgetsFor, overTarget } from './budgets.mjs';
+import { budgets, breaches, budgetFor, mountBudgetsFor, overTarget, relativeBudgetMs, runnerSlowdown } from './budgets.mjs';
 import { bytePatternPhoto } from './test-support.ts';
 
 async function measureSmallJournal(): Promise<Measurement[]> {
@@ -299,4 +299,85 @@ test('Look back measures its prepared mount after reference setup', async () => 
   } finally {
     await db.close();
   }
+});
+
+/* The runner-relative time rule. budgetMs is blind below its 200ms floor and
+   has to be loose for the slowest runner; this one is tight on the quiet
+   desktop and widens only by how much slower the runner measured itself. */
+const DESKTOP = { cpuMs: 100, ioMs: 100 };
+
+test('a runner slower than the desktop widens the limit by how much slower it is', () => {
+  const slow = runnerSlowdown({ cpuMs: 200, ioMs: 500 }, DESKTOP);
+  expect(slow).toEqual({ cpu: 2, io: 5 });
+  const cpuBound = { what: 'x', baselineMs: 20, budgetMs: 200, targetMs: 1000 };
+  const ioBound = { ...cpuBound, reference: 'io' as const };
+  expect(relativeBudgetMs(cpuBound, slow)).toBe(2 * 120);
+  expect(relativeBudgetMs(ioBound, slow)).toBe(5 * 120);
+});
+
+test('a runner faster than the desktop is not held to a tighter limit', () => {
+  const fast = runnerSlowdown({ cpuMs: 50, ioMs: 20 }, DESKTOP);
+  expect(fast).toEqual({ cpu: 1, io: 1 });
+});
+
+test('the relative limit has a floor and keeps the target ceiling', () => {
+  const same = { cpu: 1, io: 1 };
+  expect(relativeBudgetMs({ what: 'x', baselineMs: 1, budgetMs: 200, targetMs: 1000 }, same)).toBe(40);
+  expect(relativeBudgetMs({ what: 'x', baselineMs: 9, budgetMs: 100, targetMs: 30 }, same)).toBe(30);
+});
+
+test('the relative gate catches a slowdown the 200ms floor passes, on a slower runner', () => {
+  const [name, budget] = Object.entries(budgets.measurements).find(([, b]) => b.baselineMs <= 10 && b.budgetMs >= 150)!;
+  const runner = runnerSlowdown(
+    { cpuMs: budgets.reference.cpuMs * 2, ioMs: budgets.reference.ioMs * 2 },
+    budgets.reference
+  );
+  const regressed = { name, what: 'x', ms: relativeBudgetMs(budget, runner) + 20, detail: 'x' };
+  // The old rule lets it through: it is far under the floor-sized budgetMs.
+  expect(regressed.ms).toBeLessThan(budget.budgetMs);
+  expect(breaches([regressed])).toEqual([]);
+  expect(breaches([regressed], undefined, runner)).toHaveLength(1);
+  expect(breaches([{ ...regressed, ms: budget.baselineMs * 2 }], undefined, runner)).toEqual([]);
+});
+
+/* Run 50250960621: one-year mount-home took 325ms against 226ms (19ms
+   baseline x 6 x 1.98 cpu slowdown). A cold first mount the cpu reference
+   does not track; that one series gets 10x. */
+const SLOW_RUN = { cpu: 1.98, io: 4.5 };
+const coldMount = { name: 'mount-home', what: 'x', ms: 325, detail: 'x', statements: 50, bytes: 19005 };
+
+test('one-year mount-home gets a 10x margin, so the 325ms cold mount of run 50250960621 passes', () => {
+  const budget = budgets.measurements['mount-home'];
+  expect(relativeBudgetMs(budget, SLOW_RUN)).toBe(226);
+  expect(relativeBudgetMs(budget, SLOW_RUN, 'one year')).toBe(376);
+  expect(breaches([coldMount], undefined, SLOW_RUN)).toHaveLength(1);
+  expect(breaches([coldMount], undefined, SLOW_RUN, 'one year')).toEqual([]);
+  expect(breaches([{ ...coldMount, ms: 377 }], undefined, SLOW_RUN, 'one year')).toHaveLength(1);
+});
+
+test('the ten-year mount-home and every other entry keep 6x at both sizes', () => {
+  const budget = budgets.measurements['mount-home'];
+  expect(relativeBudgetMs(budget, SLOW_RUN, 'ten years')).toBe(226);
+  for (const [name, b] of Object.entries(budgets.measurements)) {
+    if (name === 'mount-home') continue;
+    expect(relativeBudgetMs(b, SLOW_RUN, 'one year'), name).toBe(relativeBudgetMs(b, SLOW_RUN, 'ten years'));
+  }
+});
+
+test('an entry without an override keeps 6x, and a bad override is refused', () => {
+  const plain = { what: 'x', baselineMs: 20, budgetMs: 200, targetMs: 1000 };
+  const one = { cpu: 1, io: 1 };
+  expect(relativeBudgetMs(plain, one, 'one year')).toBe(120);
+  expect(relativeBudgetMs({ ...plain, oneYearHeadroom: 10 }, one, 'one year')).toBe(200);
+  for (const bad of [0, -3, NaN]) {
+    expect(() => relativeBudgetMs({ ...plain, oneYearHeadroom: bad }, one, 'one year')).toThrow(/positive/);
+  }
+});
+
+test('every io measurement names its reference, and only io ones do', () => {
+  for (const [name, budget] of Object.entries(budgets.measurements)) {
+    expect([undefined, 'io'], name).toContain(budget.reference);
+  }
+  expect(budgets.measurements['archive-restore-db'].reference).toBe('io');
+  expect(budgets.measurements['search-common'].reference).toBeUndefined();
 });

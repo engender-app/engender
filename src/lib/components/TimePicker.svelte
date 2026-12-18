@@ -3,7 +3,7 @@
      contract: the value is `HH:MM` on a 24-hour clock, or empty. The field is readonly and
      the picker (TimePickerPanel.svelte) is the control, behind a tap, Enter or ArrowDown,
      in the same host as the date picker's (pickerField.svelte.ts). */
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   import TimePickerPanel from './TimePickerPanel.svelte';
   import { PickerField } from './pickerField.svelte';
 

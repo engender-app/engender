@@ -2,13 +2,14 @@
 
 Status: Accepted
 Decided: 2026-08-31
-Last reviewed: 2026-11-02
+Last reviewed: 2026-12-17
 Supersedes: ADR-0086 (merged in)
 
 No automatic trigger writes a record the person did not confirm. A flow that
-infers a milestone should exist (ticking a roadmap goal, reaching surgery day,
-adopting a tryout) opens a confirmation sheet pre-filled from the trigger and
-writes only when the person confirms or edits and confirms. Declining leaves
+infers a record should exist (a milestone on surgery day or on adopting a
+tryout, a tick on the step a milestone template names) opens a confirmation
+sheet pre-filled from the trigger and writes only when the person confirms or
+edits and confirms. Declining leaves
 the triggering state alone, and nothing is retried later. One narrow case is
 not an inference: an instruction the person gave in advance. A dose schedule
 may be switched on to log its own doses. That switch is the confirmation,
@@ -28,7 +29,7 @@ Every offer is declared in one list, `src/lib/data/offers.ts`: its trigger, the
 single record it offers, its copy, and the write, which goes through the owning
 area's own method. A new offer declares itself there, and no trigger calls the
 milestone write path directly. Each confirmed link is recorded
-(`roadmapGoalKey`, `procedureId`, the tryout's own link) so a repeating trigger
+(`procedureId`, the tryout's own link, the tick itself) so a repeating trigger
 never offers the same source twice.
 
 A milestone holds no felt-sense readings. The tryout adoption sheet still shows
@@ -77,7 +78,7 @@ person and cannot be told from one they made.
 
 A dose written under that instruction happened by the person's standing
 instruction, so it is a dose like any other to `adherence`, the stock
-projection and the care spine's last-dose reading. A slot marked skipped is
+projection and Care's last-dose line. A slot marked skipped is
 stated and never counted, as with every skipped dose (the agenda never counts
 what did not happen).
 
@@ -103,4 +104,4 @@ another device.
 Nothing here licenses an automatic write elsewhere. The next feature that
 wants one states its own rules or opens a sheet.
 
-History: decided 2026-08-31; amended 2026-10-21 (milestones hold no felt sense); absorbed ADR-0086 (decided 2026-09-16, amended 2026-10-06 for nearby-slot pairing) 2026-11-02.
+History: decided 2026-08-31; amended 2026-10-21 (milestones hold no felt sense), 2026-12-15 (Care's dose days replaced the spine), 2026-12-17 (a roadmap tick offers nothing); absorbed ADR-0086 (decided 2026-09-16, amended 2026-10-06 for nearby-slot pairing) 2026-11-02.

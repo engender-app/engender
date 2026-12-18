@@ -57,7 +57,7 @@ describe('the reminders list on Android', () => {
     /* The way out of a refusal is Android's settings screen, so a status read once at mount
        stays "denied" after the grant. watchStatus owns the visibility listener, its
        teardown and the refused-read rule (src/lib/permissions/watchStatus.test.ts). */
-    expect(list).toContain("from '$lib/permissions/watchStatus'");
+    expect(list).toContain("from '#lib/permissions/watchStatus.ts'");
     expect(list).toMatch(/watchStatus<NativeReminderStatus \| 'unreadable'>\(\{[\s\S]*?read: \(\) => nativeReminders\.getStatus\(\)/);
     expect(list).toContain("unreadable: 'unreadable'");
     expect(list).not.toContain("addEventListener('visibilitychange'");

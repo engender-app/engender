@@ -6,10 +6,10 @@
    that cannot see is a key present in English and absent in Polish, since the runtime falls
    back to the base locale and prints English at a Polish reader. Hence the parity half. */
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { catalogueFindings, catalogueOrderProblems, catalogueProblems, fixCatalogues, findLiterals, ratchetProblems } from '../../../scripts/check-copy.mjs';
+import { bannedTermProblems, catalogueFindings, catalogueOrderProblems, catalogueProblems, fixCatalogues, findLiterals, packCopyProblems, ratchetProblems } from '../../../scripts/check-copy.mjs';
 import { serializeCatalogue } from '../../../scripts/catalogue.mjs';
 
 describe('catalogueProblems', () => {
@@ -166,5 +166,62 @@ describe('ratchetProblems', () => {
 
   it('rejects a baseline entry for a file with nothing left to fix', () => {
     expect(ratchetProblems({}, { 'a.svelte': 3 })).toHaveLength(1);
+  });
+});
+
+describe('bannedTermProblems', () => {
+  it('passes the words the app does use', () => {
+    expect(bannedTermProblems({
+      en: { a: 'Transgender, trans and nonbinary people', b: 'Pressure is normal.' },
+      pl: { a: 'Osoby transpłciowe', b: 'Ustalenie płci' }
+    })).toEqual([]);
+  });
+
+  it('catches the transsexual stem in any language, inflected or not', () => {
+    const problems = bannedTermProblems({
+      en: { a: 'Transsexual' }, de: { a: 'transsexuelle Menschen' }, es: { a: 'personas transexuales' }, pl: { a: 'osób transseksualnych' }
+    });
+    expect(problems).toHaveLength(4);
+    expect(problems[3]).toBe('a uses "transseksualnych", a banned term, in messages/pl.json');
+  });
+
+  it('catches slurs in every catalogue', () => {
+    expect(bannedTermProblems({ fr: { a: 'hermaphrodite', b: 'tranny' }, pl: { c: 'transwestyta' } })).toHaveLength(3);
+  });
+
+  it('holds the English framings to English and zmiana płci to Polish', () => {
+    expect(bannedTermProblems({ en: { a: 'after a sex change', b: 'your preferred pronouns', c: 'biological male' } })).toHaveLength(3);
+    expect(bannedTermProblems({ pl: { a: 'Po zmianie płci' } })).toEqual(['a uses "zmianie płci", a banned term, in messages/pl.json']);
+    expect(bannedTermProblems({ de: { a: 'sex change' } })).toEqual([]);
+  });
+
+  it('reads every form of a plural message', () => {
+    expect(bannedTermProblems({ en: { n_one: 'one', n_other: '{{count}} transsexuals' } })).toHaveLength(1);
+  });
+});
+
+/* Pack text left the catalogues in transition/02, and with it the two rules above. Packs
+   get them back, by file: a pack's pl.json takes the Polish reader rule, and every text
+   file takes the banned terms of its own language. */
+describe('packCopyProblems', () => {
+  it('passes the bundled packs', () => {
+    expect(packCopyProblems()).toEqual([]);
+  });
+
+  it('flags a gendered reader in a Polish pack file and a banned term in any text file, never in pack.json', () => {
+    const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'pack-copy-'));
+    try {
+      mkdirSync(join(dir, 'xx'));
+      writeFileSync(join(dir, 'xx', 'pack.json'), JSON.stringify({ key: 'xx', note: 'transgendered' }));
+      writeFileSync(join(dir, 'xx', 'pl.json'), JSON.stringify({ 'xx-legal-a.title': 'Gdy już złożyłaś wniosek', 'xx-legal-b.title': 'Zmiana płci w akcie' }));
+      writeFileSync(join(dir, 'xx', 'en.json'), JSON.stringify({ 'xx-legal-a.title': 'For transgendered readers', 'xx-legal-b.title': 'Fine' }));
+      expect(packCopyProblems(dir).sort()).toEqual([
+        `xx-legal-a.title genders the reader: "złożyłaś" in ${dir}/xx/pl.json`,
+        `xx-legal-a.title uses "transgendered", a banned term, in ${dir}/xx/en.json`,
+        `xx-legal-b.title uses "Zmiana płci", a banned term, in ${dir}/xx/pl.json`
+      ].sort());
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
   });
 });

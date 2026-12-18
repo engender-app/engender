@@ -99,14 +99,14 @@ describe('what a gate may show', () => {
     /* These render before the database can be opened, or instead of the app
        while it is locked. A query here is not slow, it is impossible. */
     for (const path of GATES) {
-      expect(read(path), path).not.toContain('$lib/data/live/journal');
+      expect(read(path), path).not.toContain('#lib/data/live/journal');
     }
   });
 
   it('draws the sun only through the shell, and never names the app except through the wordmark', () => {
     /* Moved the line. A gate used to draw no flag at all: the field was the flag's second
        colour and nothing more. An unlock now carries Today's sun on its field, so the rule
-       is where the sun may come from - GateScreen alone, behind $lib/theme/gateFlag's
+       is where the sun may come from - GateScreen alone, behind #lib/theme/gateFlag's
        decision, which answers no under disguise or on a gate that is not an unlock. No gate
        reaches for the sun, the stripes or the mark itself.
 
@@ -237,7 +237,7 @@ describe('the first run', () => {
   });
 
   it('takes its sequence from the step model rather than from numbers here', () => {
-    expect(onboarding).toContain("from '$lib/onboarding/steps'");
+    expect(onboarding).toContain("from '#lib/onboarding/steps.ts'");
     /* `step === 3` is the shape this replaced: the order, the count, the
        progress label and the back arrow each knew the sequence separately. */
     expect(stripStyle(stripComments(onboarding))).not.toMatch(/step === \d/);
@@ -325,8 +325,8 @@ describe('the first run', () => {
     /* Pull the field's bottom edge to the next step's measured height.
        The answers follow it. Use navigation.ts and stepBlind for the
        geometry shared with screen transitions. */
-    expect(onboarding).toContain("from '$lib/motion/navigation'");
-    expect(onboarding).toContain("from '$lib/motion/stepBlind'");
+    expect(onboarding).toContain("from '#lib/motion/navigation.ts'");
+    expect(onboarding).toContain("from '#lib/motion/stepBlind.ts'");
     expect(onboardingMarkup).toContain('use:blindEdge');
     expect(onboardingMarkup).toMatch(/in:fieldPart=\{\{ printed: true \}\}/);
     expect(onboardingMarkup).toMatch(/out:fieldPart=\{\{ printed: true \}\}/);

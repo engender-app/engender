@@ -95,9 +95,8 @@ export interface PreferenceValues {
       household tape), and a person turning off an eight-hour marker is not
       asking to be told less about tape.
 
-      Device-local for the same reason `guidedPromptsEnabled` and
-      `roadmapMilestoneSyncEnabled` are: a yes/no about what this
-      installation's screens say. */
+      Device-local for the same reason `guidedPromptsEnabled` is: a yes/no
+      about what this installation's screens say. */
   wearDurationCueEnabled: boolean;
   /** The entry ID of the most recent bad-moment entry whose Safe Space nudge
       was dismissed or opened. A subsequent qualifying entry with a
@@ -212,18 +211,11 @@ export interface PreferenceValues {
       milliseconds, like `lastBackupAt`, and just as device-local: it
       describes what this installation has checked, not the journal. */
   lastVerifiedAt: number | null;
-  /** Whether ticking a roadmap goal prompts to record it as a milestone
-      on the timeline (ADR-0045). */
-  roadmapMilestoneSyncEnabled: boolean;
-  /** The answer to the roadmap's "Polish legal steps" switch, null until somebody touches it. Null is off in
-      every language (roadmap.ts, `polishLegalStepsShown`). Portable, on `areaFinishOfferDeclined`'s
-      argument: whether a Polish court procedure is somebody's path is
-      something they said about their own journal. */
-  roadmapPolishStepsChoice: boolean | null;
-  /** Whether the roadmap's built-in "Social and presentation" group shows. On until
-      switched off: unlike the Polish steps it is not tied to a country, so there is no
-      locale to follow. Portable, on `roadmapPolishStepsChoice`'s argument. */
-  roadmapSocialStepsShown: boolean;
+  /** The sets of steps added to Transition steps, by key: `social` for Social and
+      presentation, a pack's key (`pl`) for its country. Portable: which steps are somebody's
+      path is something they said about their own journal. It replaced two switches; with
+      no list stored it is read off them (roadmapSets.ts). */
+  roadmapSets: string[];
   /** Portable list of declined finish offers (ADR-0045). Ask once per
       journal and area. Store stable `ArchiveSectionName` keys instead of
       hub row keys (ADR-0052). `areaGroups.ts` treats a group as declined
@@ -257,6 +249,10 @@ export interface PreferenceValues {
       a choice about what this installation's screen currently shows, not
       something the journal itself remembers. */
   adherenceRegimenPick: string | null;
+  /** How Milestones draws the milestones: the rail at true time (the default) or a plain
+      list in date order. Device-local, like `adherenceRegimenPick`: a choice about what this
+      installation's screen shows, not something the journal remembers. */
+  milestonesView: 'timeline' | 'list';
   /** Which country's list Resources was last left on, `'pl'` or `'int'`. Null until the
       person picks one, and Resources then opens on the list that matches the app's language.
       Device-local: it describes how this installation was used, not the journal. */
@@ -345,15 +341,14 @@ export const PREFERENCE_DEFAULTS: PreferenceValues = {
   backupNoticeDismissedAt: null,
   storageNoticeDismissed: false,
   lastVerifiedAt: null,
-  roadmapMilestoneSyncEnabled: true,
-  roadmapPolishStepsChoice: null,
-  roadmapSocialStepsShown: true,
+  roadmapSets: ['social'],
   areaFinishOfferDeclined: [],
   comingBackSeenSince: null,
   whatChangedSeenVersion: null,
   whatChangedAnnouncedVersion: null,
   clinicianSummaryDrugExcluded: {},
   adherenceRegimenPick: null,
+  milestonesView: 'timeline',
   resourcesRegion: null,
   pinnedRows: null,
   onboardingAreas: null,
@@ -387,8 +382,7 @@ export const PORTABLE_KEYS = [
   'voiceComfortHighHz',
   'surfaceOverrides',
   'areaFinishOfferDeclined',
-  'roadmapPolishStepsChoice',
-  'roadmapSocialStepsShown',
+  'roadmapSets',
   /* Both 's remaining front-page preferences travel, on `areaFinishOfferDeclined`'s own
      argument next door: each is something the person said about their own journal rather
      than something this installation happens to be showing, and a restore that handed
@@ -402,7 +396,7 @@ export const PORTABLE_KEYS = [
 
 /** Describes this installation, so it never leaves it (ADR-0003). */
 /* DEVICE_LOCAL_KEYS stays exported for its own test, and cross-checked in pack.test.ts,
-   roadmap-milestone-sync.test.ts. */
+   steps-and-milestones.test.ts. */
 export const DEVICE_LOCAL_KEYS = [
   'onboarded',
   'a11yTextSize',
@@ -431,13 +425,13 @@ export const DEVICE_LOCAL_KEYS = [
   'backupNoticeDismissedAt',
   'storageNoticeDismissed',
   'lastVerifiedAt',
-  'roadmapMilestoneSyncEnabled',
   'spanRailHintDismissed',
   'comingBackSeenSince',
   'whatChangedSeenVersion',
   'whatChangedAnnouncedVersion',
   'clinicianSummaryDrugExcluded',
   'adherenceRegimenPick',
+  'milestonesView',
   'resourcesRegion',
   'layoutReserves'
 ] as const satisfies readonly PreferenceKey[];

@@ -15,7 +15,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => {
   (globalThis as { $state?: <T>(value: T) => T }).$state = (value) => value;
 });
-vi.mock('$lib/paraglide/runtime', () => ({ getLocale: () => 'en', setLocale: () => {} }));
+vi.mock('#lib/paraglide/runtime.js', () => ({ getLocale: () => 'en', setLocale: () => {} }));
 
 import { PREFERENCE_DEFAULTS, type PreferenceValues } from '../data/prefs/catalogue';
 import type { Preferences } from '../data/prefs/preferences';

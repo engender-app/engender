@@ -13,8 +13,8 @@
      for the recovery key, with its label row. */
   import type { HTMLInputAttributes } from 'svelte/elements';
   import { tick } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { crossfadeDuration } from '$lib/motion/tokens';
+  import { m } from '#lib/paraglide/messages.js';
+  import { crossfadeDuration } from '#lib/motion/tokens.ts';
   import Icon from './Icon.svelte';
 
   let {

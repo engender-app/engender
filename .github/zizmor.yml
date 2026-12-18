@@ -1,0 +1,29 @@
+# Settings for scripts/check-workflows.mjs. Each exception says why it is not a
+# finding here.
+rules:
+  # Every action is pinned to a commit, the ones GitHub ships included, and
+  # tests/workflow-policy.test.ts relies on this rule for it.
+  unpinned-uses:
+    config:
+      policies:
+        '*': hash-pin
+
+  # GitHub's `$/...` form of a same-repository `uses:` dates from July 2026.
+  # release.yml could not be exercised with it before a release, and a release
+  # that fails to resolve its own checks is not worth the supply-chain gain:
+  # these paths name files in the commit being run, not something fetched.
+  self-repository:
+    disable: true
+
+  # The one value written is the path of a directory the same job just made,
+  # in the wasm action (line 13) and the bundles action (line 18).
+  github-env:
+    ignore:
+      - action.yml:13
+      - action.yml:18
+
+  # release.yml fetches Bundler 2.7.2 and checks its SHA-256 before installing
+  # it, because the runner's Bundler ignores the lockfile checksums.
+  adhoc-packages:
+    ignore:
+      - release.yml

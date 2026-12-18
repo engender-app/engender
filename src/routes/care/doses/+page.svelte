@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { undoable } from '$lib/stores/deleteUndo';
-  import { UNDO_WINDOW_MS } from '$lib/stores/undoWindow';
-  import { journalTextAutocomplete } from '$lib/platform';
+  import { undoable } from '#lib/stores/deleteUndo.ts';
+  import { UNDO_WINDOW_MS } from '#lib/stores/undoWindow.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
   /* Every dose, and how it sits against the schedule, on the surface kit.
 
      The log row was four lines deep: the dose and its route, when and
@@ -23,21 +23,22 @@
      editor below moves the dose to a different episode with nothing else to update. `drug`
      only exists to break a tie when more than one episode is active at once for different
      drugs (regimenEpisode.ts). */
-  import { travelOnChange } from '$lib/motion/reorder.svelte';
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
+  import { travelOnChange } from '#lib/motion/reorder.svelte.ts';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
   import { page } from '$app/state';
-  import { replaceRoute } from '$lib/navigation/smart-back';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { m } from '$lib/paraglide/messages';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import TimePicker from '$lib/components/TimePicker.svelte';
-  import { journal, liveQuery } from '$lib/data/live/journal.svelte';
-  import { DOSE_LOG_WINDOW_DAYS, NO_DOSE_LOG, readDoseLog } from '$lib/data/doseLogReads';
-  import { parseDecimal } from '$lib/data/numbers';
-  import { doseInputOfDraft, draftOfDose, draftTimestamp, draftWithDrug, newDoseDraft, type DoseDraft } from '$lib/data/doseDraft';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { activeEpisodesAt, sameDrug } from '$lib/data/regimenEpisode';
+  import { replaceRoute } from '#lib/navigation/smart-back.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { screenStill } from '#lib/stores/ui.svelte.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import TimePicker from '#lib/components/TimePicker.svelte';
+  import { journal, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { DOSE_LOG_WINDOW_DAYS, NO_DOSE_LOG, readDoseLog } from '#lib/data/doseLogReads.ts';
+  import { parseDecimal } from '#lib/data/numbers.ts';
+  import { doseInputOfDraft, draftOfDose, draftTimestamp, draftWithDrug, newDoseDraft, type DoseDraft } from '#lib/data/doseDraft.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { activeEpisodesAt, sameDrug } from '#lib/data/regimenEpisode.ts';
   import {
     expectedAmountOn,
     isInjectionDose,
@@ -47,13 +48,13 @@
     lastInjectionBefore,
     siteRecency,
     APPLICATION_SITES
-  } from '$lib/data/doseSchedule';
-  import { fmtAmountText, fmtNumber, fmtDay, fmtTime } from '$lib/data/dates';
+  } from '#lib/data/doseSchedule.ts';
+  import { fmtAmountText, fmtNumber, fmtDay, fmtTime } from '#lib/data/dates.ts';
   import {
     epochDayFromDateInputValueOrToday,
     epochDayFromTimestamp
-  } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
+  } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
   import {
     ROUTE_OPTIONS,
     STATUS_OPTIONS,
@@ -65,31 +66,31 @@
     routeLabel,
     statusLabel,
     vehicleLabel
-  } from '$lib/data/vocabulary/doseLabels';
-  import type { DoseEvent, DoseStatus, RegimenEpisode } from '$lib/data/types';
-  import type { DoseSlot } from '$lib/data/doseSchedule';
-  import Icon from '$lib/components/Icon.svelte';
-  import InjectionSiteMap from '$lib/components/InjectionSiteMap.svelte';
-  import CareCsvSheet from '$lib/components/CareCsvSheet.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import { hashRowId, scrollToHash } from '$lib/navigation/scroll-region';
-  import { careEpisodeId, careLaneReturnHref } from '$lib/navigation/sourceRecord';
-  import { takeLegacyCareDrug } from '$lib/navigation/journalTextParams';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import BatchedList from '$lib/components/kit/BatchedList.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import FieldGroupHeading from '$lib/components/kit/FieldGroupHeading.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { crossfade, disclose } from '$lib/motion/reveal';
-  import { crossfadeDuration, isReducedMotion } from '$lib/motion/tokens';
+  } from '#lib/data/vocabulary/doseLabels.ts';
+  import type { DoseEvent, DoseStatus, RegimenEpisode } from '#lib/data/types.ts';
+  import type { DoseSlot } from '#lib/data/doseSchedule.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import InjectionSiteMap from '#lib/components/InjectionSiteMap.svelte';
+  import CareCsvSheet from '#lib/components/CareCsvSheet.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import { hashRowId, scrollToHash } from '#lib/navigation/scroll-region.ts';
+  import { careEpisodeId, careLaneReturnHref } from '#lib/navigation/sourceRecord.ts';
+  import { takeLegacyCareDrug } from '#lib/navigation/journalTextParams.ts';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import BatchedList from '#lib/components/kit/BatchedList.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import FieldGroupHeading from '#lib/components/kit/FieldGroupHeading.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { crossfade, disclose } from '#lib/motion/reveal.ts';
+  import { crossfadeDuration, isReducedMotion } from '#lib/motion/tokens.ts';
   import type { TransitionConfig } from 'svelte/transition';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   /* Three areas across the two views: the doses themselves, the schedule
      they are compared against, and what fell outside either. */
@@ -294,9 +295,15 @@
      shape Home uses for its own one-shot params.
 
      Not a launch route: /doses is not in launch-routes.json and this is reached from inside
-     the app only. */
+     the app only.
+
+     Waits for the screen to be still. A view transition paints this screen as a snapshot
+     above the app frame the sheet and its scrim are hosted in, so a sheet opened while Care
+     is still leaving rose under the dose log's own list, the two overlapping for the whole
+     of the arrival (about 400ms). The effect reads the flag first, so it runs again when
+     the transition ends and the sheet rises over the settled log. */
   $effect(() => {
-    if (loading) return;
+    if (!screenStill() || loading) return;
     const adding = page.url.searchParams.get('add') === '1';
     /* An address from before Care carried episode ids named the drug
        instead; it reached here in memory (journalTextParams.ts) and is
@@ -307,10 +314,10 @@
     const legacyEpisode = legacyDrug === null ? null
       : activeEpisodes.find((episode) => sameDrug(episode.drug, legacyDrug))
         ?? episodes.find((episode) => sameDrug(episode.drug, legacyDrug)) ?? null;
-    const url = new URL(page.url);
+    const url = new URL(page.url.href);
     if (legacyEpisode) url.searchParams.set('episode', legacyEpisode.id);
     if (!adding) {
-      if (legacyEpisode) void replaceRoute(url, { noScroll: true, keepFocus: true });
+      if (legacyEpisode) void replaceRoute(url, { reset: false });
       return;
     }
     /* Seeded with the drug the caller already knew. Handed to openEditor rather than
@@ -324,7 +331,7 @@
     url.searchParams.delete('add');
     url.searchParams.delete('drug');
     url.searchParams.delete('lane');
-    void replaceRoute(url, { noScroll: true, keepFocus: true });
+    void replaceRoute(url, { reset: false });
   });
 
   /* Same story as the regimen screen's: the clinician summary links a dose

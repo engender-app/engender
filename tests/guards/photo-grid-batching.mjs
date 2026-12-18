@@ -12,9 +12,8 @@ import { realpathSync } from 'node:fs';
 import { createServer } from 'vite';
 import { launchChromium } from '../browser-harness.mjs';
 
-/* Mirrors src/lib/components/kit/batchedList.ts's BATCH. Not imported: this
-   is a browser-side probe with no `$lib` alias, the same reason
-   batchedList.ts's own test restates it. */
+/* Mirrors src/lib/components/kit/batchedList.ts's BATCH. Restated rather than
+   imported, as batchedList.ts's own test does. */
 const BATCH = 30;
 const PHOTOS = 3000;
 

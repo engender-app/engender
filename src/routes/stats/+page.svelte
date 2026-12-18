@@ -11,12 +11,12 @@
      Below the readings, On this day opens inline. The Wrapped tile is the
      route into Wrapped and is omitted when that feature is off. */
   import { untrack } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import { ui } from '$lib/stores/ui.svelte';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { surfaceOn } from '$lib/unprompted/registry';
+  import { m } from '#lib/paraglide/messages.js';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { ui } from '#lib/stores/ui.svelte.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { surfaceOn } from '#lib/unprompted/registry.ts';
   import {
     defaultSpan,
     eraBands,
@@ -24,52 +24,52 @@
     getLastLookBackSpan,
     historyBands,
     historyStart,
+    railDays,
     railFacts,
     setLastLookBackSpan,
-    surgeryMarks,
     type Span
-  } from '$lib/data/lookBackSpan';
-  import { spanLabel } from '$lib/data/spanLabel';
-  import { recapDimChange } from '$lib/data/recapDisplay';
-  import type { RecapDimChange } from '$lib/data/recapDisplay';
-  import { nativeValue, signedValue } from '$lib/data/wrappedDisplay';
-  import { metricStandings } from '$lib/data/statsCharts';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { flagBarRole, roleAt, tileRoleAt } from '$lib/theme/roles';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import Figure from '$lib/components/Figure.svelte';
-  import SpanFacts from '$lib/components/SpanFacts.svelte';
-  import SpanPresets from '$lib/components/SpanPresets.svelte';
-  import SpanTimeline from '$lib/components/SpanTimeline.svelte';
-  import WrappedHomeCard from '$lib/components/WrappedHomeCard.svelte';
-  import OnThisDayHomeCard from '$lib/components/OnThisDayHomeCard.svelte';
-  import OnThisDayBlock from '$lib/components/OnThisDayBlock.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import TileGrid from '$lib/components/kit/TileGrid.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import ReadingGrid from '$lib/components/kit/ReadingGrid.svelte';
-  import ReadGroup from '$lib/components/kit/ReadGroup.svelte';
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import DayByDayReading from '$lib/components/readings/DayByDayReading.svelte';
-  import PlaneReading from '$lib/components/readings/PlaneReading.svelte';
-  import DaysReading from '$lib/components/readings/DaysReading.svelte';
-  import TagsReading from '$lib/components/readings/TagsReading.svelte';
-  import BodyMapTile from '$lib/components/readings/BodyMapTile.svelte';
-  import CompareTile from '$lib/components/readings/CompareTile.svelte';
-  import CostReading from '$lib/components/readings/CostReading.svelte';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { collapse, crossfade, disclose, resize } from '$lib/motion/reveal';
-  import { bezier, EASE_OUT_SOFT_POINTS } from '$lib/motion/blindSettle';
-  import { EASE_OUT_CSS, EASE_OUT_SOFT_CSS, NIL_OPACITY, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
-  import { WRAPPED_ENTRY_FLOOR } from '$lib/data/wrapped';
-  import { averageLabel, metricChoices, shownMetric } from '$lib/data/metricChoices';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
-  import { playAfterPaint, readRevealDuration } from '$lib/motion/screenArrival';
-  import { holdForArrival } from '$lib/motion/arrivalHold.svelte';
-  import { useDoorActivity } from '$lib/navigation/doorActivity.svelte';
+  } from '#lib/data/lookBackSpan.ts';
+  import { spanLabel } from '#lib/data/spanLabel.ts';
+  import { recapDimChange } from '#lib/data/recapDisplay.ts';
+  import type { RecapDimChange } from '#lib/data/recapDisplay.ts';
+  import { nativeValue, signedValue } from '#lib/data/wrappedDisplay.ts';
+  import { metricStandings } from '#lib/data/statsCharts.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { flagBarRole, roleAt, tileRoleAt } from '#lib/theme/roles.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import Figure from '#lib/components/Figure.svelte';
+  import SpanFacts from '#lib/components/SpanFacts.svelte';
+  import SpanPresets from '#lib/components/SpanPresets.svelte';
+  import SpanTimeline from '#lib/components/SpanTimeline.svelte';
+  import WrappedHomeCard from '#lib/components/WrappedHomeCard.svelte';
+  import OnThisDayHomeCard from '#lib/components/OnThisDayHomeCard.svelte';
+  import OnThisDayBlock from '#lib/components/OnThisDayBlock.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import TileGrid from '#lib/components/kit/TileGrid.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import ReadingGrid from '#lib/components/kit/ReadingGrid.svelte';
+  import ReadGroup from '#lib/components/kit/ReadGroup.svelte';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import DayByDayReading from '#lib/components/readings/DayByDayReading.svelte';
+  import PlaneReading from '#lib/components/readings/PlaneReading.svelte';
+  import DaysReading from '#lib/components/readings/DaysReading.svelte';
+  import TagsReading from '#lib/components/readings/TagsReading.svelte';
+  import BodyMapTile from '#lib/components/readings/BodyMapTile.svelte';
+  import CompareTile from '#lib/components/readings/CompareTile.svelte';
+  import CostReading from '#lib/components/readings/CostReading.svelte';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { collapse, crossfade, disclose, resize } from '#lib/motion/reveal.ts';
+  import { bezier, EASE_OUT_SOFT_POINTS } from '#lib/motion/blindSettle.ts';
+  import { EASE_OUT_CSS, EASE_OUT_SOFT_CSS, NIL_OPACITY, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import { WRAPPED_ENTRY_FLOOR } from '#lib/data/wrapped.ts';
+  import { averageLabel, metricChoices, shownMetric } from '#lib/data/metricChoices.ts';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
+  import { playAfterPaint, readRevealDuration } from '#lib/motion/screenArrival.ts';
+  import { holdForArrival } from '#lib/motion/arrivalHold.svelte.ts';
+  import { useDoorActivity } from '#lib/navigation/doorActivity.svelte.ts';
 
   const isDoorActive = useDoorActivity();
 
@@ -82,9 +82,9 @@
      midnight moves on. */
   let today = $derived(currentDay());
 
-  /* The rail: where the person's history starts, from
-     the three things the journal already dates - its own entry bounds, the
-     milestones (mirrored, ADR-0004, so no query), and the eras. */
+  /* The rail: where the person's history starts, from the things the rail
+     draws from their first day - the journal's own entry bounds, the
+     milestones (mirrored, ADR-0004, so no query) and the eras. */
   let erasQuery = liveList((j) => j.eras.getEras());
   let boundsQuery = liveQuery((j) => j.eras.getJournalBounds());
   let railLoading = $derived(erasQuery.loading || boundsQuery.loading);
@@ -114,33 +114,25 @@
         )
   );
 
-  /* The rest of the rail's history: regimen episodes and
-     tryouts as bands, procedures as marks - one question over the whole
-     rail rather than four, since `getAnnotations` is already the app's
-     single "what happened between these days" query. */
+  /* The rest of the rail's history: the regimen episodes as bands and the
+     surgery days as marks, out of `getAnnotations`, the app's single "what
+     happened between these days" query. */
   let railAnnotationsQuery = liveList(async (j) => {
     const start = railStart;
     if (start === null) return [];
     return j.chartAnnotations.getAnnotations(start, today, today);
   });
   let railHistory = $derived(historyBands(railAnnotationsQuery.rows));
-  let railSurgeries = $derived(surgeryMarks(railAnnotationsQuery.rows));
+  let railMarks = $derived(
+    railStart === null ? [] : railDays({ milestones: vocabulary.milestones, annotations: railAnnotationsQuery.rows }, railStart, today)
+  );
   /* The same facts as a list, for the finger the 8px bands are not for. One read behind
      both: the list is built from what the rail is already drawing, so a fact cannot be on
      one and missing from the other. */
   let facts = $derived(
     railStart === null
       ? []
-      : railFacts(
-          {
-            eras: eraBands(erasQuery.rows, railStart, today),
-            history: railHistory,
-            milestones: vocabulary.milestones,
-            surgeries: railSurgeries
-          },
-          railStart,
-          today
-        )
+      : railFacts({ eras: eraBands(erasQuery.rows, railStart, today), history: railHistory, days: railMarks })
   );
 
   /* The span, settled. Null until the rail is known, then wrapped's own
@@ -528,9 +520,8 @@
         {today}
         {span}
         eras={erasQuery.rows}
-        milestones={vocabulary.milestones}
         history={railHistory}
-        surgeries={railSurgeries}
+        days={railMarks}
         firstEntryDay={boundsQuery.value?.firstEpochDay ?? null}
         hintSeen={prefs.spanRailHintDismissed}
         flagFill={activeFlag.fill}
@@ -544,9 +535,8 @@
     <SpanPresets {railStart} {today} {span} onPick={(next) => pickSpan(next, false)} />
 
     <!-- The rail's own facts as a list, folded, directly under the rail: the way to an era,
-         an episode, a tryout or a milestone that does not depend on hitting an 8px band,
-         with every fact's exact dates written out. It sets the same span the band on the
-         rail sets, so the two never disagree. -->
+         an episode, a milestone or a surgery day that does not depend on hitting a mark,
+         with every fact's exact dates written out. -->
     {#if facts.length && isDoorActive()}
       <SpanFacts
         {facts}

@@ -4,7 +4,7 @@ import { BODY_REGION_INTENSITY_MAX, BODY_REGION_INTENSITY_MIN, BODY_REGION_MIDPO
 import {
   CYCLE_EVENT_KINDS, DOCUMENT_TARGET_KINDS, DOSE_RECURRENCE_KINDS,
   EFFECT_DIRECTIONS_STORED, HAIR_REMOVAL_AREAS, HAIR_REMOVAL_METHODS, REMINDER_RECURRENCES,
-  DROPPED_TRYOUT_KINDS, TRYOUT_KINDS, INSTITUTION_STATUSES
+  INSTITUTION_STATUSES
 } from '../rowValues';
 import {
   BUILT_IN_DIMENSIONS, BUILT_IN_EFFECT_CATEGORIES, BUILT_IN_TAG_GROUPS
@@ -496,12 +496,19 @@ const ROWS = {
   tryouts: {
     ...STAMP,
     id: identity,
-    kind: oneOf([...TRYOUT_KINDS, ...DROPPED_TRYOUT_KINDS]),
+    // A built-in word or an own type's id (tryoutTypes); an unknown one reads as "other".
+    kind: identity,
     label: text,
     description: nullable(text),
     startEpochDay: calendarDay,
     endEpochDay: nullable(calendarDay),
     photos: list(tryoutPhoto)
+  },
+  tryoutTypes: {
+    ...STAMP,
+    id: identity,
+    name: text,
+    hidden: bool
   },
   feltSenseEntries: {
     ...STAMP,

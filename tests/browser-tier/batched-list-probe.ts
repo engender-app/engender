@@ -11,12 +11,12 @@
    order, because a row with no height makes a scroll region that never scrolls and an
    observer that fires immediately - the fixture would pass while measuring nothing. */
 import { mountInto, publishFixture } from './mount.ts';
-import '$lib/theme/fonts.css';
-import '$lib/theme/base.css';
-import '$lib/theme/palettes.css';
-import '$lib/styles/app.css';
-import '$lib/styles/components.css';
-import '$lib/styles/kit.css';
+import '#lib/theme/fonts.css';
+import '#lib/theme/base.css';
+import '#lib/theme/palettes.css';
+import '#lib/styles/app.css';
+import '#lib/styles/components.css';
+import '#lib/styles/kit.css';
 import Fixture from './batched-list-fixture.svelte';
 
 const TOTAL = 100;

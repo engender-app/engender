@@ -2,7 +2,7 @@
   /* Calendar weeks and hours arrive from the stats area. This component
      places bars only; the caller supplies dates and words. */
   import type { TransitionConfig } from 'svelte/transition';
-  import { EASE_OUT, motionDuration } from '$lib/motion/tokens';
+  import { EASE_OUT, motionDuration } from '#lib/motion/tokens.ts';
 
   const growBar = (_node: Element): TransitionConfig => ({
     duration: motionDuration('--dur-med'),

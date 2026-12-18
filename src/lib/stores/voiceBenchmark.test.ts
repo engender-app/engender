@@ -6,8 +6,8 @@ const { stream, stop, recordStream } = vi.hoisted(() => {
 vi.mock('./voiceRecording', () => ({
   openMicrophone: async () => stream, captureChainOfStream: async () => 'chain', recordStream
 }));
-vi.mock('$lib/audio/decode', () => ({ decodeToMono: vi.fn() }));
-vi.mock('$lib/audio/live', () => ({ makeLiveGauge: vi.fn() }));
+vi.mock('#lib/audio/decode.ts', () => ({ decodeToMono: vi.fn() }));
+vi.mock('#lib/audio/live.ts', () => ({ makeLiveGauge: vi.fn() }));
 import { startTake } from './voiceBenchmark';
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 

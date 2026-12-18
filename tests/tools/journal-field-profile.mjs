@@ -1,3 +1,7 @@
+/* Types unique synthetic canaries into the entry note, tag and imported PDF title
+   fields, closes each Chromium and Firefox profile and scans it for raw, UTF-16 and
+   base64 copies. Run after runtime generation; pass an engine name to run one.
+   --expect-leak requires detection on an unprotected baseline. */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';

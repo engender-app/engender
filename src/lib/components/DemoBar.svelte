@@ -1,14 +1,14 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import Icon from './Icon.svelte';
-  import { BACKUP_NOTICE_RETURN_MS } from '$lib/data/backupHealth';
-  import { resetDemo, resetDemoFull, resetDemoComingBack, markFirstRun, switchDemoLanguage, DEMO_PRESETS } from '$lib/data/demo/controls';
-  import { readDevClockDays, saveDevClockDays } from '$lib/data/demo/devClock';
-  import { flushPreferences, prefs } from '$lib/data/prefs/store.svelte';
-  import { frame, SIMULATED_INSETS } from '$lib/data/demo/frame.svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { getLocale } from '$lib/paraglide/runtime';
-  import { endonym, locales } from '$lib/i18n/locales';
+  import { BACKUP_NOTICE_RETURN_MS } from '#lib/data/backupHealth.ts';
+  import { resetDemo, resetDemoFull, resetDemoComingBack, markFirstRun, switchDemoLanguage, DEMO_PRESETS } from '#lib/data/demo/controls.ts';
+  import { readDevClockDays, saveDevClockDays } from '#lib/data/demo/devClock.ts';
+  import { flushPreferences, prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { frame, SIMULATED_INSETS } from '#lib/data/demo/frame.svelte.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { getLocale } from '#lib/paraglide/runtime.js';
+  import { endonym, locales } from '#lib/i18n/locales.ts';
 
   /* Review-only controls (dev/demo builds): theme, phone frame, reset, jump.
      The palette picker is NOT here - it lives in Settings, as in the real app.
@@ -378,7 +378,16 @@
   color: light-dark(#4a443e, #c9c2ba);
   border-bottom: 1px solid light-dark(#d0cbc4, #3a3530);
   position: relative; z-index: 60;
+  view-transition-name: demo-bar;
   }
+  /* A navigation's named groups (the field's blind, its parts, the suns, the
+     status strip at 7) paint in the transition overlay, above the page and so
+     above an unnamed bar, and a tall field slid over it. Its own group keeps
+     the bar above all of them. The bar is not part of the app's motion, so it
+     shows its new state at once instead of crossfading. */
+  :global(::view-transition-group(demo-bar)) { z-index: 100; animation: none; }
+  :global(::view-transition-old(demo-bar)) { display: none; }
+  :global(::view-transition-new(demo-bar)) { animation: none; }
   :global(.demo-bar .demo-title) { font-weight: var(--weight-bold); }
   :global(.demo-group) { display: inline-flex; gap: 2px; background: light-dark(#d7d2cb, #37322d); border-radius: 10px; padding: 3px; }
   :global(.demo-btn) {

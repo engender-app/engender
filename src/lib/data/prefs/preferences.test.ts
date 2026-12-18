@@ -387,3 +387,28 @@ test('the boot mirror carries the step and no longer the old switch', async () =
   expect(current().a11yTextSize).toBe('larger');
   expect('a11yTextSizeBoost' in current()).toBe(false);
 });
+
+/* Transition steps' two switches became a list of added sets (`roadmapSets`). The old rows
+   are never rewritten: with no list stored, the list is read off them, and once the list is
+   written it is the only one that counts. */
+test('the old roadmap switches read as sets until a list is stored', async () => {
+  const driver = await migratedDb();
+  expect((await openPreferences(driver)).get('roadmapSets')).toEqual(['social']);
+
+  await driver.run('INSERT INTO pref (key, value) VALUES (?, ?)', ['roadmapPolishStepsChoice', 'true']);
+  expect((await openPreferences(driver)).get('roadmapSets')).toEqual(['social', 'pl']);
+
+  await driver.run('INSERT INTO pref (key, value) VALUES (?, ?)', ['roadmapSocialStepsShown', 'false']);
+  expect((await openPreferences(driver)).get('roadmapSets')).toEqual(['pl']);
+
+  const prefs = await openPreferences(driver);
+  await prefs.set('roadmapSets', []);
+  expect((await openPreferences(driver)).get('roadmapSets')).toEqual([]);
+  expect(await driver.query("SELECT value FROM pref WHERE key = 'roadmapPolishStepsChoice'")).toEqual([{ value: 'true' }]);
+});
+
+test('a null Polish choice adds no Polish set', async () => {
+  const driver = await migratedDb();
+  await driver.run('INSERT INTO pref (key, value) VALUES (?, ?)', ['roadmapPolishStepsChoice', 'null']);
+  expect((await openPreferences(driver)).get('roadmapSets')).toEqual(['social']);
+});

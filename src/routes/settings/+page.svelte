@@ -1,60 +1,60 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { navigating } from '$app/state';
-  import { rovingRadio } from '$lib/components/rovingRadio';
+  import { rovingRadio } from '#lib/components/rovingRadio.ts';
   /* Settings, on the surface kit, in five open areas.
 
      The rows that carry a Switch or a Segmented instead of a chevron stay hand-written in
      the kit's own row classes. */
-  import { m } from '$lib/paraglide/messages';
-  import { getLocale } from '$lib/paraglide/runtime';
-  import { endonym, locales } from '$lib/i18n/locales';
-  import { backupAgeDays } from '$lib/data/backupHealth';
-  import { journal, liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import { cycleTrackingVisible } from '$lib/data/cycleTracking';
-  import { featureAreas, rowHidden, type HubRow } from '$lib/data/hubRows';
-  import TextSizeChoice from '$lib/components/TextSizeChoice.svelte';
-  import { TEXT_SIZE_PERCENT } from '$lib/data/prefs/catalogue';
-  import { activateLanguagePreference, prefs, setPreferenceDurably } from '$lib/data/prefs/store.svelte';
-  import { ui } from '$lib/stores/ui.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import Mark from '$lib/components/Mark.svelte';
-  import DisguiseSetting from '$lib/components/DisguiseSetting.svelte';
-  import LauncherIconPreview from '$lib/components/LauncherIconPreview.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import FlagSun from '$lib/components/FlagSun.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import Switch from '$lib/components/Switch.svelte';
-  import ScaleChecklist from '$lib/components/ScaleChecklist.svelte';
-  import FeatureVisibilityList from '$lib/components/FeatureVisibilityList.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import CheckForUpdatesRow from '$lib/components/CheckForUpdatesRow.svelte';
-  import ProblemReportSheet from '$lib/components/ProblemReportSheet.svelte';
-  import { currentReportFacts } from '$lib/support/reportFacts';
-  import type { ReportFacts } from '$lib/support/problemReport';
-  import { isNative, platform } from '$lib/platform';
-  import { notificationsTitle } from '$lib/notificationsTitle';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { changePalette, changeTheme, isAppearancePending } from '$lib/motion/paletteChange';
-  import { paletteRing } from '$lib/motion/paletteRing';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { crossfadeDuration, fadeOnly, scrollBehavior } from '$lib/motion/tokens';
-  import { collapse, disclose, resize } from '$lib/motion/reveal';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import { findSettings, type SettingsDestination, type SettingsJump, type SettingsSheet } from '$lib/settings/registry';
-  import { appearanceDefaults, appearanceDiffers, readAppearance, writeAppearance, type AppearanceSnapshot } from '$lib/settings/resetAppearance';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { bootState, resetApp } from '$lib/stores/boot.svelte';
-  import { accessModeHasSecret } from '$lib/data/journal-access-mode';
-  import { lockAfterSub } from '$lib/lock/lock-after-words';
-  import { accessModeTitle } from '$lib/components/AccessModeSetup.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { getLocale } from '#lib/paraglide/runtime.js';
+  import { endonym, locales } from '#lib/i18n/locales.ts';
+  import { backupAgeDays } from '#lib/data/backupHealth.ts';
+  import { journal, liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { cycleTrackingVisible } from '#lib/data/cycleTracking.ts';
+  import { featureAreas, rowHidden, type HubRow } from '#lib/data/hubRows.ts';
+  import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
+  import { TEXT_SIZE_PERCENT } from '#lib/data/prefs/catalogue.ts';
+  import { activateLanguagePreference, prefs, setPreferenceDurably } from '#lib/data/prefs/store.svelte.ts';
+  import { ui } from '#lib/stores/ui.svelte.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import Mark from '#lib/components/Mark.svelte';
+  import DisguiseSetting from '#lib/components/DisguiseSetting.svelte';
+  import LauncherIconPreview from '#lib/components/LauncherIconPreview.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import FlagSun from '#lib/components/FlagSun.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import Switch from '#lib/components/Switch.svelte';
+  import ScaleChecklist from '#lib/components/ScaleChecklist.svelte';
+  import FeatureVisibilityList from '#lib/components/FeatureVisibilityList.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import CheckForUpdatesRow from '#lib/components/CheckForUpdatesRow.svelte';
+  import ProblemReportSheet from '#lib/components/ProblemReportSheet.svelte';
+  import { currentReportFacts } from '#lib/support/reportFacts.ts';
+  import type { ReportFacts } from '#lib/support/problemReport.ts';
+  import { isNative, platform } from '#lib/platform.ts';
+  import { notificationsTitle } from '#lib/notificationsTitle.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { changePalette, changeTheme, isAppearancePending } from '#lib/motion/paletteChange.ts';
+  import { paletteRing } from '#lib/motion/paletteRing.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { crossfadeDuration, fadeOnly, scrollBehavior } from '#lib/motion/tokens.ts';
+  import { collapse, disclose, resize } from '#lib/motion/reveal.ts';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import { findSettings, type SettingsDestination, type SettingsJump, type SettingsSheet } from '#lib/settings/registry.ts';
+  import { appearanceDefaults, appearanceDiffers, readAppearance, writeAppearance, type AppearanceSnapshot } from '#lib/settings/resetAppearance.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { bootState, resetApp } from '#lib/stores/boot.svelte.ts';
+  import { accessModeHasSecret } from '#lib/data/journal-access-mode.ts';
+  import { lockAfterSub } from '#lib/lock/lock-after-words.ts';
+  import { accessModeTitle } from '#lib/components/AccessModeSetup.svelte';
 
-  import { PALETTES, spokenPaletteName } from '$lib/theme/paletteChoices';
-  import { hasNotes, whatChangedUnread } from '$lib/whatChanged/unread';
+  import { PALETTES, spokenPaletteName } from '#lib/theme/paletteChoices.ts';
+  import { hasNotes, whatChangedUnread } from '#lib/whatChanged/unread.ts';
 
   /* Mood has its own fixed five-step scale, independent of the flag palette. */
   const MOOD_PRESETS: [string, () => string][] = [
@@ -64,7 +64,7 @@
 
   let isWeb = $derived(!isNative());
 
-  /* Search in Settings: a filter over the static list in $lib/settings/registry.ts, which is
+  /* Search in Settings: a filter over the static list in #lib/settings/registry.ts, which is
      where a new row's entry goes. It reads nothing from the journal, so it answers on the
      keystroke and is the same under a disguise as everywhere else on this screen. While
      something is typed the list below stands in for the areas, the way the hub's search does;
@@ -862,7 +862,10 @@
 
       <p class="about-license">{m.about_license()}</p>
 
-      <p class="about-attribution">{m.about_attribution()}</p>
+      <div class="about-credits">
+        <p class="about-attribution">{m.about_attribution()}</p>
+        <p class="about-thanks">{m.about_thanks()}</p>
+      </div>
 
       <!-- A list rather than the two buttons it was: five ways out of a sheet read as rows,
            the shape About screens settle on (Spotify's Third-party licences, Shop's
@@ -993,6 +996,18 @@
     background: var(--surface-2);
     color: var(--text);
     font-variant-numeric: tabular-nums;
+  }
+
+  .about-credits {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .about-thanks {
+    margin: 0;
+    color: var(--text-2);
+    font-size: var(--text-xs);
+    line-height: 1.5;
   }
 
   .about-license,

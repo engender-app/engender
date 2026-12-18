@@ -5,8 +5,8 @@
 
      The rail is aria-hidden. Its card must state every fact encoded by the
      marks, including the surgery date, day count and number of consults. */
-  import { procedureRail, type ProcedureMark } from '$lib/data/procedureRail';
-  import type { Procedure } from '$lib/data/types';
+  import { procedureRail, type ProcedureMark } from '#lib/data/procedureRail.ts';
+  import type { Procedure } from '#lib/data/types.ts';
 
   let { procedure, today }: { procedure: Procedure; today: number } = $props();
 

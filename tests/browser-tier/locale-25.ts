@@ -1,10 +1,10 @@
-import { setLocale } from '$lib/paraglide/runtime';
-import { m } from '$lib/paraglide/messages';
-import { fmtNumber, intlLocale } from '$lib/data/dates';
-import { nativeValue } from '$lib/data/wrappedDisplay';
-import { makeReviewRows, formatLabReviewValue, parseLabNumeric } from '$lib/data/labs/ocr';
-import { pickPhotos } from '$lib/stores/photoPicking';
-import { documentPicker } from '$lib/data/photos/picker';
+import { setLocale } from '#lib/paraglide/runtime.js';
+import { m } from '#lib/paraglide/messages.js';
+import { fmtNumber, intlLocale } from '#lib/data/dates.ts';
+import { nativeValue } from '#lib/data/wrappedDisplay.ts';
+import { makeReviewRows, formatLabReviewValue, parseLabNumeric } from '#lib/data/labs/ocr.ts';
+import { pickPhotos } from '#lib/stores/photoPicking.ts';
+import { documentPicker } from '#lib/data/photos/picker.ts';
 import { publishFixture } from './mount';
 import { mountScreen, until } from './mount-screen';
 import { fixture, assertions, today, type Result } from './screen-contracts/fixture';

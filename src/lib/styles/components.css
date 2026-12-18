@@ -1495,6 +1495,16 @@ html[data-a11y-motion='reduce'] .mood-face.is-alive .mood-face-look { animation:
   transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 /* The chip's ::after is the shared .hit-floor box above. */
+/* A chip that makes a new choice rather than picking one: the tag picker's add and the
+   tryout form's New kind. Its icon sits in the chip's own gap, nudged into the padding. */
+.tag-add-chip {
+  color: var(--accent-ink);
+  font-weight: var(--weight-bold);
+}
+.tag-add-chip .icon {
+  flex: none;
+  margin-left: -3px;
+}
 @media (hover: hover) {
   .tag-chip:hover { border-color: var(--accent-border); }
 }

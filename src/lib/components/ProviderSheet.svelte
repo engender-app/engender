@@ -5,12 +5,12 @@
      the one case that also hands what was just made back to whoever opened
      it, so making somebody and picking them is one step rather than two.
      Its own component since an appointment's own screen opens it too. */
-  import { journalTextAutocomplete } from '$lib/platform';
-  import { m } from '$lib/paraglide/messages';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import { undoable } from '$lib/stores/deleteUndo';
-  import type { Provider, ProviderCompetence } from '$lib/data/types';
-  import { PROVIDER_COMPETENCES } from '$lib/data/journal/appointments';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import { undoable } from '#lib/stores/deleteUndo.ts';
+  import type { Provider, ProviderCompetence } from '#lib/data/types.ts';
+  import { PROVIDER_COMPETENCES } from '#lib/data/journal/appointments.ts';
   import Field from './kit/Field.svelte';
   import RecordSheet from './kit/RecordSheet.svelte';
   import { recordEditor } from './kit/recordEditor.svelte';

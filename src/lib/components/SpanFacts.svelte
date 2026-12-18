@@ -1,12 +1,13 @@
 <script lang="ts">
-  /* The rail's marks can be as small as 6px. The disclosed list supplies full-width targets
-     and exact dates for the same facts. Keep each row's selection aligned with factSpan so
-     it chooses the same span as the rail. Use BatchedList for long journals. */
-  import { m } from '$lib/paraglide/messages';
-  import { factSpan, type RailFact, type RailFactKind, type Span } from '$lib/data/lookBackSpan';
-  import { dayLabel, spanLabel } from '$lib/data/spanLabel';
-  import { disclose } from '$lib/motion/reveal';
-  import type { Role } from '$lib/theme/roles';
+  /* The rail's bands are 8px high and its marks smaller. The disclosed list supplies
+     full-width targets and exact dates for the same facts. A stretch's row selects its own
+     two days, as a tap on its band does; a day's row selects the thirty days ending on it
+     (factSpan). Use BatchedList for long journals. */
+  import { m } from '#lib/paraglide/messages.js';
+  import { factSpan, type RailFact, type RailFactKind, type Span } from '#lib/data/lookBackSpan.ts';
+  import { dayLabel, spanLabel } from '#lib/data/spanLabel.ts';
+  import { disclose } from '#lib/motion/reveal.ts';
+  import type { Role } from '#lib/theme/roles.ts';
   import Icon from './Icon.svelte';
   import BatchedList from './kit/BatchedList.svelte';
   import ListRow from './kit/ListRow.svelte';
@@ -31,21 +32,20 @@
 
   let open = $state(false);
 
-  /* The words the chart annotations already use for these five kinds, in
-     both catalogues: a fact the person never named reads as its kind, and
-     one they did names its kind beside its dates. */
+  /* The words the chart annotations already use for these kinds, in both
+     catalogues: a fact the person never named reads as its kind, and one
+     they did names its kind beside its dates. */
   const KIND_WORD: Record<RailFactKind, () => string> = {
     era: () => m.chart_annotation_era(),
     regimen: () => m.chart_annotation_regimen(),
-    tryout: () => m.chart_annotation_tryout(),
     milestone: () => m.chart_annotation_milestone(),
     surgery: () => m.chart_annotation_surgery()
   };
 
   const factName = (fact: RailFact) => fact.name ?? KIND_WORD[fact.kind]();
   /* What the row says about time: a stretch's two days and its length, the
-     same line the rail writes under itself, or a day's own date - in the
-     same words, so a list holding both does not read in two registers. */
+     same line the rail writes under itself, or a day's own date in the same
+     words. */
   const factWhen = (fact: RailFact) =>
     fact.isDay ? dayLabel(fact.end, today) : spanLabel({ start: fact.start, end: fact.end }, today);
 </script>

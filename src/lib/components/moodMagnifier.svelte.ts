@@ -2,8 +2,8 @@
    rows. Both update on the same pointer move and reset together. A null gaze
    keeps the ambient look. Zero aims a face straight at the pointer. Quick
    add handles its own gesture because it also arms a target. */
-import { isReducedMotion } from '$lib/motion/tokens';
-import { gazeRow, gazeToCell, magnifyRow } from '$lib/motion/magnifier';
+import { isReducedMotion } from '#lib/motion/tokens.ts';
+import { gazeRow, gazeToCell, magnifyRow } from '#lib/motion/magnifier.ts';
 
 /** How long the four unpicked faces keep looking at the one that was picked.
     Long enough to be seen as a look rather than a flinch, short enough that

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { m } from '$lib/paraglide/messages';
-  import { BODY_REGION_INTENSITY_MAX, BODY_REGION_INTENSITY_MIN } from '$lib/data/bodyMap';
-  import { disclose } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import { BODY_REGION_INTENSITY_MAX, BODY_REGION_INTENSITY_MIN } from '#lib/data/bodyMap.ts';
+  import { disclose } from '#lib/motion/reveal.ts';
   import DimensionSlider from './DimensionSlider.svelte';
 
   let {

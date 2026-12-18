@@ -77,8 +77,7 @@ The plot is one image to a screen reader and a
     ].join('\n');
 
     for (const selector of ['.mood-face.is-alive .mood-face-eye']) {
-      const escaped = selector.replace(/[.[\]]/g, '\\$&');
-      const stopped = new RegExp(`${escaped}[^{]*\\{[^}]*animation:\\s*none`);
+      const stopped = new RegExp(`${RegExp.escape(selector)}[^{]*\\{[^}]*animation:\\s*none`);
       expect(reduceBlocks, `${selector} should stop under reduced motion, not clamp to 1ms`).toMatch(stopped);
     }
   });

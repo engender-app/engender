@@ -1,13 +1,13 @@
 <script lang="ts">
   /* A benchmark metric explained in seven fields, with a small figure
      for the person's latest take. No population band is drawn. */
-  import { m } from '$lib/paraglide/messages';
-  import { fmtPlaces } from '$lib/data/dates';
-  import { type VoiceMetric, type VoiceMetricKey } from '$lib/data/voice/metrics';
-  import { metricFields } from '$lib/data/voice/metricLabels';
-  import { hzLabel } from '$lib/components/pitchBandCopy';
-  import MetricFigure from '$lib/components/MetricFigure.svelte';
-  import type { MetricFigureData } from '$lib/data/voice/metricFigures';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtPlaces } from '#lib/data/dates.ts';
+  import { type VoiceMetric, type VoiceMetricKey } from '#lib/data/voice/metrics.ts';
+  import { metricFields } from '#lib/data/voice/metricLabels.ts';
+  import { hzLabel } from '#lib/components/pitchBandCopy.ts';
+  import MetricFigure from '#lib/components/MetricFigure.svelte';
+  import type { MetricFigureData } from '#lib/data/voice/metricFigures.ts';
 
   let { metric, figure = null }: { metric: VoiceMetric; figure?: MetricFigureData | null } = $props();
 

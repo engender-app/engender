@@ -7,7 +7,7 @@
    Run alone: node tests/guards/third-language-check.mjs
    The copy lives under TMPDIR and is removed on success; GUARD_KEEP=1 keeps it. */
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -40,7 +40,15 @@ try {
     mkdirSync(dirname(join(root, file)), { recursive: true });
     cpSync(join(source, file), join(root, file));
   }
-  symlinkSync(join(source, 'node_modules'), join(root, 'node_modules'));
+  /* The packages are shared; what a project writes under node_modules is not. svelte-kit sync
+     writes the copy's tsconfig and types to node_modules/$app, with paths relative to it, and
+     Vite keeps its caches there. Linking the whole directory made the copy check its types
+     against the source tree's paths and write into the source tree's node_modules. */
+  mkdirSync(join(root, 'node_modules'));
+  for (const entry of readdirSync(join(source, 'node_modules'))) {
+    if (entry === '$app' || entry.startsWith('.vite')) continue;
+    symlinkSync(join(source, 'node_modules', entry), join(root, 'node_modules', entry));
+  }
   // check-copy lists the shipped sources through git.
   run('git', ['init', '-q']);
   run('git', ['add', '-A', 'src', 'messages']);

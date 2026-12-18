@@ -61,7 +61,7 @@ describe('module importers', () => {
 
   it('does not count import-shaped ordinary strings', () => {
     const text = [
-      `const example = "import '$lib/review-orphan'";`,
+      `const example = "import '#lib/review-orphan'";`,
       `const other = "new URL('../../fake', import.meta.url)";`,
       "const template = `export { thing } from './also-fake'`;",
       "import real from './real';"

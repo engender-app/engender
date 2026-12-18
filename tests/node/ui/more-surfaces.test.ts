@@ -22,9 +22,9 @@ describe('what the More hub is built from', () => {
     expect(markup).not.toMatch(/class="[^"]*\bcard\b/);
     expect(markup).not.toMatch(/class="[^"]*\blist-group\b/);
     expect(more).not.toContain('SectionTitle');
-    expect(more).toContain("from '$lib/components/kit/ListCard.svelte'");
-    expect(more).toContain("from '$lib/components/kit/ListRow.svelte'");
-    expect(more).toContain("from '$lib/components/kit/SectionHeading.svelte'");
+    expect(more).toContain("from '#lib/components/kit/ListCard.svelte'");
+    expect(more).toContain("from '#lib/components/kit/ListRow.svelte'");
+    expect(more).toContain("from '#lib/components/kit/SectionHeading.svelte'");
   });
 
   it('hides its own screen title, since the tab already says "More"', () => {
@@ -76,12 +76,12 @@ describe('what the More hub is built from', () => {
        screen's second half uses. */
     expect(more).toContain('hubRowsMatching(');
     expect(more).toContain('j.textSearch.search(');
-    expect(more).toContain("from '$lib/components/searchHitRows'");
+    expect(more).toContain("from '#lib/components/searchHitRows.ts'");
     expect(more).not.toMatch(/foldText|likePattern/);
   });
 
   it('reads its section colours from the shell rather than from the document', () => {
-    expect(more).toContain("from '$lib/theme/activeFlag.svelte'");
+    expect(more).toContain("from '#lib/theme/activeFlag.svelte.ts'");
     expect(more).not.toContain('readFlagRoles(');
   });
 
@@ -90,7 +90,7 @@ describe('what the More hub is built from', () => {
        `cycleTrackingVisible`, reads the episodes with its other reads, and hands the answer
        to the registry, which leaves the row out of the list and of search until it is true.
        Until the reads land the answer is no. */
-    expect(more).toContain("from '$lib/data/cycleTracking'");
+    expect(more).toContain("from '#lib/data/cycleTracking.ts'");
     expect(more).toContain('cycleTrackingVisible(');
     expect(more).toContain('cycleVisible: false');
     expect(more).toContain('episodesQuery.value !== undefined');
@@ -131,26 +131,27 @@ describe('what the More hub is built from', () => {
       'm.search_elsewhere_heading(',
       'm.search_placeholder('
     ]);
-    expect(more).toContain("from '$lib/data/vocabulary/hubLabels'");
+    expect(more).toContain("from '#lib/data/vocabulary/hubLabels.ts'");
   });
 });
 
 describe('what the door and its groups are called', () => {
-  /* Renamed the tab to Transition; renames the group inside it, because "Transition inside
-     Transition" says nothing. Both catalogues, since a rename in one language only is how
-     the two screens stop agreeing. */
+  /* The group took the words "Transition steps" when the tab was renamed Transition. Once
+     the roadmap itself was called Transition steps (December 2026),
+     a group and a row of the same name said nothing, so the group is Transition. Both
+     catalogues, since a rename in one language only is how the two screens stop agreeing. */
   const catalogue = (locale: string) => JSON.parse(read(`messages/${locale}.json`)) as Record<string, string>;
 
-  it('calls the group Transition steps in both languages', () => {
-    expect(catalogue('en').hub_group_transition).toBe('Transition steps');
-    expect(catalogue('pl').hub_group_transition).toBe('Kroki tranzycji');
+  it('calls the group Transition in both languages', () => {
+    expect(catalogue('en').hub_group_transition).toBe('Transition');
+    expect(catalogue('pl').hub_group_transition).toBe('Tranzycja');
   });
 
   it("names the same five groups in the hidden screen title, which is what the title is for", () => {
     /* `hubRows.ts` says this string goes stale the moment a group is added,
        renamed or reordered. The rename is exactly that moment. */
-    expect(catalogue('en').hub_screen_title).toBe('Health, body, transition steps, support and media');
-    expect(catalogue('pl').hub_screen_title).toBe('Zdrowie, ciało, kroki tranzycji, wsparcie i media');
+    expect(catalogue('en').hub_screen_title).toBe('Health, body, transition, support and media');
+    expect(catalogue('pl').hub_screen_title).toBe('Zdrowie, ciało, tranzycja, wsparcie i media');
     expect(HUB_GROUP_KEYS).toHaveLength(5);
 
     // Body was folded and came back.
@@ -179,10 +180,10 @@ describe('every row the hub carries', () => {
     ['effects', 'sprout', '/care/changes', 'body', 'read'],
     ['hair-removal', 'razor', '/body/hair-removal', 'body', 'read'],
     ['wear', 'watch', '/body/wear', 'body', 'read'],
-    ['voice-benchmark', 'waveform', '/voice', 'body', 'read'],
-    ['roadmap', 'route', '/transition/roadmap', 'transition', 'written'],
     ['milestones', 'summit', '/transition/milestones', 'transition', 'read'],
+    ['roadmap', 'route', '/transition/roadmap', 'transition', 'written'],
     ['tryouts', 'hanger', '/transition/tryouts', 'transition', 'read'],
+    ['voice-benchmark', 'waveform', '/voice', 'transition', 'read'],
     ['letters', 'envelope', '/transition/letters', 'support', 'written'],
     ['doubt', 'shelter', '/doubt', 'support', 'written'],
     ['resources', 'lifebuoy', '/support/resources', 'support', 'written'],
@@ -262,7 +263,7 @@ describe('every row the hub carries', () => {
        place the rule lives. */
     const hosted = read('src/lib/components/HostedRows.svelte');
 
-    expect(hosted).toContain("from '$lib/data/hubRows'");
+    expect(hosted).toContain("from '#lib/data/hubRows.ts'");
     expect(hosted).toContain('rowHidden(');
     expect(hosted).toContain('rowLine(');
     expect(hosted).toContain('hubRowLine(');
@@ -381,7 +382,7 @@ describe('a mark names one thing', () => {
     ['src/routes/settings/eras/+page.svelte', 'data-era={era.id}\\s+icon="ICON"', 'era', 'columns'],
     ['src/routes/settings/eras/+page.svelte', 'icon="ICON"\\s+key="eras-empty"', 'era', 'columns'],
     ['src/routes/coming-back/+page.svelte', 'data-coming-back-item="era"\\s+icon="ICON"', 'era', 'columns'],
-    ['src/routes/transition/milestones/+page.svelte', 'data-manage-eras href="/settings/eras">\\s*<Icon name="ICON"', 'era', 'columns'],
+    ['src/routes/transition/milestones/+page.svelte', 'data-manage-eras icon="ICON"', 'era', 'columns'],
     ['src/lib/components/DayBody.svelte', '<Icon name="ICON" size=\\{20\\} /><span>{m.era_start_here\\(\\)}', 'era', 'columns'],
     ['src/routes/stats/+page.svelte', 'era-offer-said">\\s*<span class="kit-row-ico"><Icon name="ICON"', 'era', 'columns'],
     ['src/lib/components/searchHitRows.ts', "eras: { icon: 'ICON'", 'era', 'columns'],

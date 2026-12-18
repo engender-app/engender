@@ -170,7 +170,7 @@ describe('disguise boundary', () => {
     const read = (path: string) => readFileSync(join(source, path), 'utf8');
     const layout = read('routes/+layout.svelte');
     expect(layout).toContain('disguised: outsideDisguise(prefs),');
-    expect(layout).toContain("apple-touch-icon${outsideDisguise(prefs) ? '-notes' : ''}.png");
+    expect(layout).toContain("asset(outsideDisguise(prefs) ? 'apple-touch-icon-notes.png' : 'apple-touch-icon.png')");
     expect(layout).toContain('const disguise = outsideDisguise(prefs);');
     expect(layout).toContain('disguised: outsideDisguise(prefs) },');
     expect(layout).not.toMatch(/class:disguised|refreshActiveFlag\(document,|if \(disguise\) untrack/);

@@ -1,7 +1,7 @@
 /* A screen that rewrites its own address keeps its scroll.
 
    Opening a photo, picking a filter chip, zooming or paging a document all go through
-   `replaceRoute(url, { noScroll: true })`, which is a real navigation. The layout's own
+   `replaceRoute(url, { reset: false })`, which is a real navigation. The layout's own
    scroll restore ran after every one of them and, the navigation being a `goto` rather than
    a popstate, sent the scroll region to the top: open a photo half way down the library,
    close it, and the grid was back at its first row. This drives the photo library, which

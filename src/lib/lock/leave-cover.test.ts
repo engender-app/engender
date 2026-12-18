@@ -18,6 +18,10 @@ describe("Android's leave cover", () => {
     expect(androidLockTiming.setLeaveCover).not.toHaveBeenCalled();
     syncLeaveCover(true, '#0D141A', true);
     expect(androidLockTiming.setLeaveCover).toHaveBeenCalledWith({ cover: true, ground: '#0D141A' });
+    // The shipped stylesheet is minified: a white ground reaches script as #fff, which
+    // LeaveCover.java's #RRGGBB parser would refuse and paint black instead.
+    syncLeaveCover(true, '#fff', true);
+    expect(androidLockTiming.setLeaveCover).toHaveBeenLastCalledWith({ cover: true, ground: '#FFFFFF' });
   });
 
   it('takes the cover off only after two frames have been drawn', () => {

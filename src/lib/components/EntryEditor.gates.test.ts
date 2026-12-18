@@ -14,7 +14,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-/* Relative, not `$lib`: the node tier has no alias (vitest.config.ts). */
 import { cycleTrackingVisible } from '../data/cycleTracking.ts';
 import { areaQuiet, type AreaStates } from '../data/areaState.ts';
 import type { RegimenEpisode } from '../data/types.ts';

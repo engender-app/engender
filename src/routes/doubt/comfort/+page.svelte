@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
-  import type { UndoableDelete } from '$lib/data/journal/undoableDelete';
-  import { journalTextAutocomplete } from '$lib/platform';
+  import { offerUndo, undoable } from '#lib/stores/deleteUndo.ts';
+  import type { UndoableDelete } from '#lib/data/journal/undoableDelete.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
   /* The comfort list, lifted out of Safe space.
 
      Who to text, which walk, which playlist, entirely the person's own words. Nothing seeds
@@ -13,30 +13,30 @@
      counterevidence check a read; the comfort list is the person's own list and always
      could be edited, and moving it to its own screen changes nothing about that. */
   import { tick } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { attempt } from '$lib/stores/attempt.svelte';
-  import { journal, liveList } from '$lib/data/live/journal.svelte';
-  import type { ComfortItem } from '$lib/data/types';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import ReadGate from '$lib/components/kit/ReadGate.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import FieldProblem from '$lib/components/kit/FieldProblem.svelte';
-  import RecordSheet from '$lib/components/kit/RecordSheet.svelte';
-  import { recordEditor } from '$lib/components/kit/recordEditor.svelte';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import { collapse, discloseOrFade, discloseWidth } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import { attempt } from '#lib/stores/attempt.svelte.ts';
+  import { journal, liveList } from '#lib/data/live/journal.svelte.ts';
+  import type { ComfortItem } from '#lib/data/types.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import ReadGate from '#lib/components/kit/ReadGate.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import FieldProblem from '#lib/components/kit/FieldProblem.svelte';
+  import RecordSheet from '#lib/components/kit/RecordSheet.svelte';
+  import { recordEditor } from '#lib/components/kit/recordEditor.svelte.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import { collapse, discloseOrFade, discloseWidth } from '#lib/motion/reveal.ts';
   import type { Attachment } from 'svelte/attachments';
-  import { startHold, type HoldPress } from '$lib/components/kit/holdSelect';
-  import { swallowNextClick } from '$lib/components/kit/holdSelect.svelte';
-  import { registerOverlay } from '$lib/components/overlayLock';
-  import { announce } from '$lib/stores/announcer.svelte';
-  import { crossfadeDuration, fadeOnly, isReducedMotion } from '$lib/motion/tokens';
-  import { comfortAction } from '$lib/resources/comfortAction';
-  import { ListDrag, measureTops, travelFrom } from '$lib/motion/reorder.svelte';
+  import { startHold, type HoldPress } from '#lib/components/kit/holdSelect.ts';
+  import { swallowNextClick } from '#lib/components/kit/holdSelect.svelte.ts';
+  import { registerOverlay } from '#lib/components/overlayLock.ts';
+  import { announce } from '#lib/stores/announcer.svelte.ts';
+  import { crossfadeDuration, fadeOnly, isReducedMotion } from '#lib/motion/tokens.ts';
+  import { comfortAction } from '#lib/resources/comfortAction.ts';
+  import { ListDrag, measureTops, travelFrom } from '#lib/motion/reorder.svelte.ts';
 
   /* A control arriving or leaving beside a row's title (an action after an edit, Remove and the
      handle while editing) opens its own width instead of cutting in and reflowing the title in
@@ -194,7 +194,7 @@
   const rowElements = () => [...(listEl?.querySelectorAll<HTMLElement>('[data-comfort-item]') ?? [])];
   const rowId = (el: HTMLElement) => el.dataset.comfortItem ?? '';
   /* The handle's drag and the travel after it are the Today editor's,
-     shared ($lib/motion/reorder.svelte.ts); what is this list's own is
+     shared (#lib/motion/reorder.svelte.ts); what is this list's own is
      where an order goes - the journal, behind `pendingOrder`. */
   const reorder = new ListDrag(rowElements, rowId);
 

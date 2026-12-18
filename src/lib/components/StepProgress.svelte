@@ -4,8 +4,8 @@
 
      If a step appears or disappears, animate its segment width. The fill
      moves on the step change's clock. */
-  import { m } from '$lib/paraglide/messages';
-  import { discloseWidth } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import { discloseWidth } from '#lib/motion/reveal.ts';
 
   let { steps, at }: { steps: readonly string[]; at: string } = $props();
   let index = $derived(steps.indexOf(at));

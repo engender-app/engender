@@ -9,9 +9,9 @@
    exact: builtins.ts is the data, this is the wording, and vocabulary.ts joins them for the
    screens. */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import type { Locale } from '../../i18n/locales';
-import type { BodyRegionAxis } from '$lib/data/types';
+import type { BodyRegionAxis } from '#lib/data/types.ts';
 import type {
   BuiltInBodyRegionKey,
   BuiltInDimensionKey,
@@ -22,7 +22,7 @@ import type {
   GuidedPromptKey,
   MilestoneTemplateKey
 } from './builtins';
-import type { CycleEventKind, HairRemovalMethod, ProcedureKind, TryoutKind } from '../types';
+import type { CycleEventKind, HairRemovalMethod, ProcedureKind, TryoutKind, TryoutType } from '../types';
 import type { HairRemovalAreaKey } from '../hairRemovalAreas';
 
 type Message = (inputs?: {}, options?: { locale?: Locale }) => string;
@@ -234,9 +234,12 @@ const TRYOUT_KIND_NAME: Record<TryoutKind, Message> = {
   makeup: m.tryout_kind_makeup
 };
 
-/** The name of a tryout's kind; an unknown stored kind reads as "other". */
-export const tryoutKindName = (kind: string): string =>
-  (TRYOUT_KIND_NAME as Record<string, Message | undefined>)[kind]?.() ?? m.tryout_kind_misc();
+/** The name of a tryout's kind: a built-in word's, or the person's own type's from `types`.
+    An unknown stored kind reads as "other". */
+export const tryoutKindName = (kind: string, types: readonly TryoutType[] = []): string =>
+  (TRYOUT_KIND_NAME as Record<string, Message | undefined>)[kind]?.() ??
+  types.find((type) => type.id === kind)?.name ??
+  m.tryout_kind_misc();
 
 /* A cycle event's three kinds are a fixed set, not a built-in row, the same reasoning fixed
    vocabulary requires. */

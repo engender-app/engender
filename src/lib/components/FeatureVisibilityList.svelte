@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { m } from '$lib/paraglide/messages';
-  import { FEATURE_MODULE_ROWS, HUB_GROUP_KEYS, type HubGroupKey, type HubRow } from '$lib/data/hubRows';
-  import { hubGroupHeading, hubRowDescription, hubRowTitle } from '$lib/data/vocabulary/hubLabels';
+  import { m } from '#lib/paraglide/messages.js';
+  import { FEATURE_MODULE_ROWS, HUB_GROUP_KEYS, type HubGroupKey, type HubRow } from '#lib/data/hubRows.ts';
+  import { hubGroupHeading, hubRowDescription, hubRowTitle } from '#lib/data/vocabulary/hubLabels.ts';
   import ListCard from './kit/ListCard.svelte';
   import ListRow from './kit/ListRow.svelte';
 

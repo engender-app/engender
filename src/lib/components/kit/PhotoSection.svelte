@@ -6,10 +6,10 @@
      recordHandles.ts derives row and delete handles from handle. Every caller shares the
      literal data-add-photo. */
   import type { Snippet } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { collapse } from '$lib/motion/reveal';
-  import type { LiveList } from '$lib/data/live/journal.svelte';
-  import type { Role } from '$lib/theme/roles';
+  import { m } from '#lib/paraglide/messages.js';
+  import { collapse } from '#lib/motion/reveal.ts';
+  import type { LiveList } from '#lib/data/live/journal.svelte.ts';
+  import type { Role } from '#lib/theme/roles.ts';
   import Icon from '../Icon.svelte';
   import PhotoThumb from '../PhotoThumb.svelte';
   import PhotoAlignmentReview from '../PhotoAlignmentReview.svelte';

@@ -1,11 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-// vitest.config.ts has no SvelteKit plugin, so the `$lib` alias
-// platform-sync.ts uses for buildAndroidReminderPayload does not resolve here.
-// payload.test.ts already pins its copy semantics; this mock keeps that
-// resolution-only, an identity pass-through so assembleReminderSyncPayload's
-// own tests below still check what it decides to pass in.
-vi.mock('$lib/reminders/payload', () => ({
+// payload.test.ts already pins buildAndroidReminderPayload's copy semantics;
+// this mock is an identity pass-through so assembleReminderSyncPayload's own
+// tests below check what it decides to pass in.
+vi.mock('#lib/reminders/payload.ts', () => ({
   buildAndroidReminderPayload: (input: unknown) => input
 }));
 

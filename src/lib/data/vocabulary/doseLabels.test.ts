@@ -2,15 +2,8 @@
    `showAttributionLabel`'s question, tested with the rest of regimenEpisode. */
 
 import assert from 'node:assert/strict';
-import { test, vi } from 'vitest';
+import { test } from 'vitest';
 
-// $lib has no alias on the plain node tier (vitest.config.ts) - real
-// messages, reached by the relative path everything else on this tier
-// uses, rather than a hand-written fake that could drift from the actual
-// English copy this test means to pin down.
-vi.mock('$lib/paraglide/messages', async () => await import('../../paraglide/messages.js'));
-vi.mock('$lib/paraglide/runtime', async () => await import('../../paraglide/runtime.js'));
-vi.mock('$lib/data/dates', async () => await import('../dates.ts'));
 
 import type { DoseAttribution } from '../regimenEpisode.ts';
 

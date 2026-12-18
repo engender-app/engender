@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
-  import type { UndoableDelete } from '$lib/data/journal/undoableDelete';
-  import { journalTextAutocomplete } from '$lib/platform';
-  import { replaceRoute } from '$lib/navigation/smart-back';
+  import { offerUndo, undoable } from '#lib/stores/deleteUndo.ts';
+  import type { UndoableDelete } from '#lib/data/journal/undoableDelete.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import { replaceRoute } from '#lib/navigation/smart-back.ts';
   import { page } from '$app/state';
-  import { withSourceReturn } from '$lib/navigation/sourceRecord';
+  import { withSourceReturn } from '#lib/navigation/sourceRecord.ts';
   /* The detail route shows the full document (ADR-0065). Edit title
      and date below the viewer. Search indexes the title and leaves
      the page content unread. Use the document's date. detailDraft
@@ -15,37 +15,37 @@
      loads, then render pages without a text layer. Keep size and
      export available on render failure. archive/deliver.ts hands out
      the unchanged file through share or download. */
-  import { m } from '$lib/paraglide/messages';
-  import { deleter } from '$lib/stores/attempt.svelte';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import DocumentTargetPicker from '$lib/components/DocumentTargetPicker.svelte';
-  import { documentTargets } from '$lib/components/documentTargets.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import ConfirmDeleteSheet from '$lib/components/kit/ConfirmDeleteSheet.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import { detailDraft } from '$lib/components/kit/detailDraft.svelte';
-  import DiscardSheet from '$lib/components/kit/DiscardSheet.svelte';
-  import { deliverBlob } from '$lib/data/archive/deliver';
-  import { nameSlug } from '$lib/data/fold';
-  import { openPdf, type OpenPdf } from '$lib/data/documents/pdf';
-  import { documentThumbName, isPdfDocument } from '$lib/data/journal/documents';
-  import { journal } from '$lib/data/live/journal.svelte';
-  import { readPhoto, readThumbnailFile } from '$lib/stores/photoFiles';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { dateInputValueFromEpochDay, epochDayFromDateInputValueOrToday, todayEpochDay } from '$lib/data/epochDay';
-  import { documentTarget } from '$lib/data/journal/documents';
-  import { DOCUMENT_TARGET_ICON, documentTargetKindLabel } from '$lib/data/vocabulary/documentTargetLabels';
-  import type { DocumentTarget, JournalDocument } from '$lib/data/types';
-  import { crossfade } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import { deleter } from '#lib/stores/attempt.svelte.ts';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import DocumentTargetPicker from '#lib/components/DocumentTargetPicker.svelte';
+  import { documentTargets } from '#lib/components/documentTargets.svelte.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import ConfirmDeleteSheet from '#lib/components/kit/ConfirmDeleteSheet.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import { detailDraft } from '#lib/components/kit/detailDraft.svelte.ts';
+  import DiscardSheet from '#lib/components/kit/DiscardSheet.svelte';
+  import { deliverBlob } from '#lib/data/archive/deliver.ts';
+  import { nameSlug } from '#lib/data/fold.ts';
+  import { openPdf, type OpenPdf } from '#lib/data/documents/pdf.ts';
+  import { documentThumbName, isPdfDocument } from '#lib/data/journal/documents.ts';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
+  import { readPhoto, readThumbnailFile } from '#lib/stores/photoFiles.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { dateInputValueFromEpochDay, epochDayFromDateInputValueOrToday, todayEpochDay } from '#lib/data/epochDay.ts';
+  import { documentTarget } from '#lib/data/journal/documents.ts';
+  import { DOCUMENT_TARGET_ICON, documentTargetKindLabel } from '#lib/data/vocabulary/documentTargetLabels.ts';
+  import type { DocumentTarget, JournalDocument } from '#lib/data/types.ts';
+  import { crossfade } from '#lib/motion/reveal.ts';
   import { tick } from 'svelte';
-  import { EASE_OUT_CSS, motionDistance, motionDuration, scrollBehavior } from '$lib/motion/tokens';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import { EASE_OUT_CSS, motionDistance, motionDuration, scrollBehavior } from '#lib/motion/tokens.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   const DOCUMENTS = '/media/documents';
 
@@ -86,11 +86,11 @@
   let reader = $state<HTMLDivElement | null>(null);
 
   function toggleZoom() {
-    const url = new URL(page.url);
+    const url = new URL(page.url.href);
     if (enlarged) url.searchParams.delete('zoom');
     else url.searchParams.set('zoom', '2');
     reader?.scrollTo({ top: 0, left: 0, behavior: scrollBehavior() });
-    void replaceRoute(url, { noScroll: true, keepFocus: true });
+    void replaceRoute(url, { reset: false });
   }
 
   /* Preserve the page's aspect ratio with a local blob lifetime. Use
@@ -343,9 +343,9 @@
     if (next < 1 || next > pages.pageCount) return;
     turnedBy = by;
     reader?.scrollTo({ top: 0, left: 0, behavior: scrollBehavior() });
-    const url = new URL(page.url);
+    const url = new URL(page.url.href);
     url.searchParams.set('page', String(next));
-    void replaceRoute(url, { noScroll: true, keepFocus: true });
+    void replaceRoute(url, { reset: false });
   };
 
   async function exportPdf() {

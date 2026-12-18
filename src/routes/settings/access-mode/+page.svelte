@@ -8,30 +8,30 @@
      Show timing controls only for the active mode while no other mode
      is being considered. A mode without a secret needs only an explanation. */
   import { onDestroy } from 'svelte';
-  import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
-  import CurrentProtection from '$lib/components/CurrentProtection.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
+  import { UnlockCancelledError } from '#lib/lock/unlock-attempt.ts';
+  import CurrentProtection from '#lib/components/CurrentProtection.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
   import { goto } from '$app/navigation';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { accessModeHasSecret } from '$lib/data/journal-access-mode';
-  import { isNative } from '$lib/platform';
-  import { disclose, resize } from '$lib/motion/reveal';
-  import { m } from '$lib/paraglide/messages';
-  import { bootState, prepareAccessModeChange } from '$lib/stores/boot.svelte';
-  import { MIN_PASSPHRASE_LENGTH } from '$lib/data/journal-passphrase';
-  import { changeJournalPin, unlockJournalPin } from '$lib/data/journal-pin';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import AccessModeSetup, { type AccessSetupMode } from '$lib/components/AccessModeSetup.svelte';
-  import PinPad from '$lib/components/PinPad.svelte';
-  import PinEntry, { type PinAttempt } from '$lib/components/PinEntry.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import RecoveryKeyOffer from '$lib/components/RecoveryKeyOffer.svelte';
-  import LockAfterChoice from '$lib/components/LockAfterChoice.svelte';
-  import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { accessModeHasSecret } from '#lib/data/journal-access-mode.ts';
+  import { isNative } from '#lib/platform.ts';
+  import { disclose, resize } from '#lib/motion/reveal.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { bootState, prepareAccessModeChange } from '#lib/stores/boot.svelte.ts';
+  import { MIN_PASSPHRASE_LENGTH } from '#lib/data/journal-passphrase.ts';
+  import { changeJournalPin, unlockJournalPin } from '#lib/data/journal-pin.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import AccessModeSetup, { type AccessSetupMode } from '#lib/components/AccessModeSetup.svelte';
+  import PinPad from '#lib/components/PinPad.svelte';
+  import PinEntry, { type PinAttempt } from '#lib/components/PinEntry.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import RecoveryKeyOffer from '#lib/components/RecoveryKeyOffer.svelte';
+  import LockAfterChoice from '#lib/components/LockAfterChoice.svelte';
+  import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '#lib/data/recoveryKeyPresence.svelte.ts';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
 
   type Mode = AccessSetupMode;
 

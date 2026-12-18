@@ -1,49 +1,55 @@
 <script lang="ts">
-  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
-  import type { UndoableDelete } from '$lib/data/journal/undoableDelete';
-  import { journalTextAutocomplete } from '$lib/platform';
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
-  import SourceRecordHandoff from '$lib/components/SourceRecordHandoff.svelte';
-  /* The roadmap has two optional built-in packs. Social and presentation
+  import { offerUndo, undoable } from '#lib/stores/deleteUndo.ts';
+  import type { UndoableDelete } from '#lib/data/journal/undoableDelete.ts';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
+  import SourceRecordHandoff from '#lib/components/SourceRecordHandoff.svelte';
+  /* Transition steps has two optional built-in packs. Social and presentation
      steps default on and store ticks under the social pack. Polish legal
      steps default off in every language. Personal categories and their
-     goals remain available in either case. The milestone prompt lives here
-     because it responds to roadmap ticks.
+     goals remain available in either case.
 
      The main control cycles a goal through its three states and announces
-     its name and state. The separate kit-row-act opens the goal sheet in
-     any state (ADR-0068). A document may arrive before its goal is checked.
+     its name and state, and does nothing else. The separate kit-row-act
+     opens the goal sheet in any state (ADR-0068), where a milestone is made
+     by hand. A document may arrive before its goal is checked.
 
      Keep the caveat and marker key above the legal list so readers know
      how to read it. Sources and the review date sit below. The heading
      counts unchecked steps in words (ADR-0012). */
   import { page } from '$app/state';
-  import { withSourceReturn } from '$lib/navigation/sourceRecord';
-  import { m } from '$lib/paraglide/messages';
-  import { attempt, deleter, writer } from '$lib/stores/attempt.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { journal, liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { epochDayFromLocalDate } from '$lib/data/epochDay';
+  import { goto } from '$app/navigation';
+  import { withSourceReturn } from '#lib/navigation/sourceRecord.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { getLocale } from '#lib/paraglide/runtime.js';
+  import { attempt, deleter, writer } from '#lib/stores/attempt.svelte.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { journal, liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { epochDayFromLocalDate } from '#lib/data/epochDay.ts';
   import {
     LEGAL_GROUP,
     POLISH_INSTITUTIONS,
     POLISH_PACK,
     SOCIAL_PACK,
+    formerKeysOf,
     isBuiltInGoal,
     ownStepsLeft,
     packKeyOf,
-    polishLegalStepsShown,
+    polishSetAdded,
+    setsToAdd,
+    socialSetAdded,
+    withSet,
     roadmapList,
     roadmapStepsLeft,
     socialGoalsInView,
-    type RoadmapGoalKey
-  } from '$lib/data/roadmap';
+    stepMilestone
+  } from '#lib/data/roadmap.ts';
   import { tick } from 'svelte';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import type { RoadmapGoalStatus } from '$lib/data/types';
-  import LinkedDocuments from '$lib/components/LinkedDocuments.svelte';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import type { RoadmapGoalStatus } from '#lib/data/types.ts';
+  import LinkedDocuments from '#lib/components/LinkedDocuments.svelte';
   import {
     roadmapGoalNote,
     roadmapGoalNoteSecondary,
@@ -51,39 +57,39 @@
     roadmapGoalTitle,
     roadmapInstitutionName,
     roadmapPackCaveat,
+    roadmapPackLanguage,
     roadmapPackMarkerNote,
     roadmapPackName,
     roadmapPackSources
-  } from '$lib/data/vocabulary/roadmapLabels';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import RoadmapMilestonePromptSheet from '$lib/components/RoadmapMilestonePromptSheet.svelte';
-  import {
-    OFFERS,
-    answerOffer,
-    milestoneMintedByGoal,
-    type OfferAnswer,
-    type RoadmapGoalMilestone
-  } from '$lib/data/offers';
-  import Icon from '$lib/components/Icon.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Switch from '$lib/components/Switch.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import ConfirmDeleteSheet from '$lib/components/kit/ConfirmDeleteSheet.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import { collapse, disclose, resize } from '$lib/motion/reveal';
-  import { followersAfter, openBlocks, type Opening } from '$lib/motion/openBlocks';
+  } from '#lib/data/vocabulary/roadmapLabels.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import ChoiceChips from '#lib/components/kit/ChoiceChips.svelte';
+  import FieldGroupHeading from '#lib/components/kit/FieldGroupHeading.svelte';
+  import { POLISH_SET, SOCIAL_SET } from '#lib/data/roadmapSets.ts';
+  import { scrollBehavior } from '#lib/motion/tokens.ts';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import ConfirmDeleteSheet from '#lib/components/kit/ConfirmDeleteSheet.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import { collapse, crossfade, disclose, resize, unpinLeaving } from '#lib/motion/reveal.ts';
+  import { followersAfter, openBlocks, type Opening } from '#lib/motion/openBlocks.ts';
   import Institutions from './Institutions.svelte';
-  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
+  import { crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
 
   /* One bundled pack, so no picker: the scope decision ships Polish only. A second pack
      would turn this into a choice, and nothing below assumes there is one. */
   const pack = POLISH_PACK;
+  /* A pack with no file for the app's language shows in its own, says so once, and marks
+     its text with that language for a screen reader. */
+  const packLang = roadmapPackLanguage(pack.key);
+  const untranslated = packLang !== getLocale();
 
   /* Closed by default: the pack's own provenance used
      to be the first thing the screen said. */
@@ -91,7 +97,7 @@
 
   /* Both groups' ticks in one map: a goal key names its group
      (`social-` or `pl-`), so the two packs' keys never meet. */
-  let statusQuery = liveQuery((j) => j.roadmap.getGoalStatuses(pack.key));
+  let statusQuery = liveQuery((j) => j.roadmap.getGoalStatuses(pack.key, pack.renamed));
   let socialStatusQuery = liveQuery((j) => j.roadmap.getGoalStatuses(SOCIAL_PACK.key));
   let statuses = $derived({ ...statusQuery.value, ...socialStatusQuery.value });
 
@@ -107,19 +113,19 @@
   let institutionChangeQuery = liveList((j) => j.roadmap.getInstitutionChanges());
   let institutionsPanel = $state<ReturnType<typeof Institutions> | null>(null);
 
-  /* The switch. Null until somebody touches
-     it, and null is off in every language. The
-     ticks stay stored either way, so switching back brings back exactly
-     what was ticked. */
-  let polishShown = $derived(polishLegalStepsShown(prefs.roadmapPolishStepsChoice));
+  /* The sets of steps added, from the screen's add sheet (`prefs.roadmapSets`). The Polish
+     set is added in no language until somebody adds it. A set removed keeps its ticks,
+     statuses, hidden flags and filed documents, so adding it back brings back exactly what
+     was there. */
+  let polishShown = $derived(polishSetAdded(prefs.roadmapSets));
 
-  let hiddenQuery = liveQuery((j) => j.roadmap.getHiddenGoals(pack.key));
+  let hiddenQuery = liveQuery((j) => j.roadmap.getHiddenGoals(pack.key, pack.renamed));
   let socialHiddenQuery = liveQuery((j) => j.roadmap.getHiddenGoals(SOCIAL_PACK.key));
   let hiddenGoals = $derived([...(hiddenQuery.value ?? []), ...(socialHiddenQuery.value ?? [])]);
   /* Only what the screen is showing a group for: the "Hidden steps" list
      is a way back to rows of a group that is on. */
   let hiddenBuiltIns = $derived(
-    [...(polishShown ? pack.goals : []), ...(prefs.roadmapSocialStepsShown ? SOCIAL_PACK.goals : [])].filter((goal) =>
+    [...(polishShown ? pack.goals : []), ...(socialSetAdded(prefs.roadmapSets) ? SOCIAL_PACK.goals : [])].filter((goal) =>
       hiddenGoals.includes(goal.key)
     )
   );
@@ -163,7 +169,7 @@
     if (options?.direction === 'out' && opening?.claims(node)) return opening.retreat();
     return disclose(node, { ...params, skip: skipOpening });
   }
-  function switchPolishSteps(on: boolean) {
+  function setPolishSet(on: boolean) {
     /* Reduced motion cuts the group in whole: there is no travel to wait
        for, and a cut that then went on growing below would be two. */
     /* This screen's own body: the app keeps other doors' screens mounted,
@@ -172,9 +178,9 @@
     const body = screenEl?.querySelector<HTMLElement>('[data-read-reserve-body]') ?? null;
     if (on && !isReducedMotion() && body && !body.querySelector('[data-roadmap-legal]')) {
       const before = new Map([...body.children].map((el) => [el, el.getBoundingClientRect().top] as const));
-      const row = screenEl?.querySelector('[data-roadmap-polish-steps]');
-      const below = innerHeight - (row?.getBoundingClientRect().bottom ?? 0);
-      legalLimit = Math.max(1, Math.ceil(Math.max(0, below) / LEGAL_ROW_GUESS) + 1);
+      /* The group lands under the screen's other groups, so the rows the window can show
+         are at most a window's worth. */
+      legalLimit = Math.max(1, Math.ceil(innerHeight / LEGAL_ROW_GUESS) + 1);
       skipOpening = true;
       /* Where the opening has nothing to move (the list starts under the
          screen, or this runtime cannot animate), the rest follows after
@@ -184,19 +190,18 @@
         if (!opening) skipOpening = false;
         fillLegalGroup();
       }, motionDuration('--dur-med') + 200);
-      prefs.roadmapPolishStepsChoice = on;
+      prefs.roadmapSets = withSet(prefs.roadmapSets, pack.key, on);
       const seq = ++switchSeq;
       void tick().then(() => {
         if (seq !== switchSeq || !polishShown) return;
         const section = body.querySelector<HTMLElement>('[data-roadmap-legal]');
         if (!section) return;
-        const pack = body.querySelector<HTMLElement>('[data-roadmap-pack]');
+        /* The pack's provenance opens inside its group now, so the group is the one block. */
         const followers = followersAfter(section, body.children);
-        const between = pack ? followersAfter(pack, body.children).filter((el) => el !== section && !followers.includes(el)) : [];
         opening = openBlocks({
-          pack,
+          pack: null,
           section,
-          between,
+          between: [],
           followers,
           before,
           onSettled: (retreated) => {
@@ -212,8 +217,79 @@
       return;
     }
     switchSeq += 1;
-    prefs.roadmapPolishStepsChoice = on;
+    prefs.roadmapSets = withSet(prefs.roadmapSets, pack.key, on);
   }
+
+  /* Adding or removing a set, once the sheet it was chosen in has left, so the group is
+     seen to arrive or leave. The Polish set opens in parts (above); the Social set is one
+     disclosure. Nothing but the list is written: the ticks stay where they are. */
+  let pendingSet: { key: string; on: boolean } | null = null;
+  function applyPendingSet() {
+    const change = pendingSet;
+    pendingSet = null;
+    if (!change) return;
+    if (change.key === pack.key) setPolishSet(change.on);
+    else prefs.roadmapSets = withSet(prefs.roadmapSets, change.key, change.on);
+    if (change.on) showAddedSet(change.key);
+    /* Removing says it worked, and can be taken back from the toast. */
+    else
+      toast(m.roadmap_set_removed({ set: setName(change.key) }), {
+        kind: 'set-removed',
+        actionLabel: m.delete_undo(),
+        onAction: () => {
+          pendingSet = { key: change.key, on: true };
+          applyPendingSet();
+        }
+      });
+  }
+
+  /* A set added lands where the screen puts its group, often under the fold (the Polish
+     group goes below the Social one), where adding it looked like nothing happened. Once
+     its opening has had its time, the screen brings the group's heading up into view. */
+  function showAddedSet(key: string) {
+    setTimeout(() => {
+      const heading = screenEl?.querySelector<HTMLElement>(`[data-set-heading="${key}"]`);
+      const region = screenEl?.closest<HTMLElement>('[data-app-scroll-region]');
+      if (!heading || !region) return;
+      const top = heading.getBoundingClientRect().top;
+      if (top > 96 && top < innerHeight - 160) return;
+      region.scrollTo({ top: region.scrollTop + top - 96, behavior: scrollBehavior() });
+    }, motionDuration('--dur-med') + 120);
+  }
+
+  /* The header's add sheet: a step, a category, or a set of steps not added yet. A step
+     needs a group to go in, so it is offered while there is one. */
+  let addSheetOpen = $state(false);
+  let afterAddSheet: (() => void) | null = null;
+  let stepGroups = $derived([
+    ...(polishShown ? [{ value: LEGAL_GROUP, label: m.roadmap_polish_steps_title() }] : []),
+    ...categories.map((category) => ({ value: category.id, label: roadmapCategoryName(category) }))
+  ]);
+  let setsNotAdded = $derived(setsToAdd(prefs.roadmapSets).filter((key) => key in SET_FACES));
+  /* What each set is called and drawn with, one table for the sheets and the headings. */
+  const SET_FACES: Record<string, { name: () => string; about: () => string; icon: string }> = {
+    [SOCIAL_SET]: { name: m.roadmap_social_steps_title, about: m.roadmap_social_steps_sub, icon: 'person' },
+    [POLISH_SET]: { name: m.roadmap_polish_steps_title, about: m.roadmap_polish_steps_sub, icon: 'globe' }
+  };
+  const setName = (key: string) => SET_FACES[key]?.name() ?? key;
+  function chooseFromAddSheet(next: () => void) {
+    afterAddSheet = next;
+    addSheetOpen = false;
+  }
+  function addSheetClosed() {
+    const next = afterAddSheet;
+    afterAddSheet = null;
+    next?.();
+  }
+
+  /* A set's own sheet, from the menu on its heading: what removing it does, and the button.
+     The key stays after the sheet closes so its words do not go blank while it slides. */
+  let setSheetOpen = $state(false);
+  let setSheetKey = $state<string>(SOCIAL_SET);
+  const openSet = (key: string) => {
+    setSheetKey = key;
+    setSheetOpen = true;
+  };
 
   function fillLegalGroup() {
     if (legalLimit === Infinity || legalFilling) return;
@@ -238,7 +314,7 @@
   });
   let stepsLeft = $derived(roadmapStepsLeft(list, (key) => statuses[key] ?? 'unchecked'));
   let anySteps = $derived(list.goals.length + list.legalGoals.length > 0);
-  let socialGoals = $derived(socialGoalsInView(prefs.roadmapSocialStepsShown, hiddenGoals));
+  let socialGoals = $derived(socialGoalsInView(prefs.roadmapSets, hiddenGoals));
   let socialLeft = $derived(socialGoals.filter((goal) => (statuses[goal.key] ?? 'unchecked') === 'unchecked').length);
   let loaded = $derived(
     !statusQuery.loading &&
@@ -252,6 +328,13 @@
   );
   const fadeCount = (_node: Element) =>
     fadeOnly(Math.max(motionDuration('--dur-fast'), crossfadeDuration()));
+  /* The goal sheet's milestone row and its "Add as a milestone" button swap in one place:
+     the leaving one crossfades out of flow, this one fades in where it lands, and `resize`
+     carries the height between them. One resumed mid-fade is unpinned (unpinLeaving). */
+  const fadeArrival = (node: Element) => {
+    unpinLeaving(node);
+    return fadeCount(node);
+  };
 
   /* Split by hand rather than run through epochDayFromDateInputValue: the
      review date is a bundled constant that roadmap.test.ts already asserts
@@ -274,46 +357,29 @@
     return 'unchecked';
   }
 
-  /* One entry in the offer registry (ADR-0045), and `answerOffer` below is the only path from a tick to a
-     milestone. */
-  const MILESTONE_OFFER = OFFERS['roadmap-goal-milestone'];
-  let promptGoal = $state<{ key: string; title: string } | null>(null);
-
-  /* ADR-0045's second half, which this screen did not keep: "each confirmed
-     link is recorded ... so the same source doesn't offer to mint twice".
-     Unchecking a goal and checking it again re-offered, and confirming a
-     second time wrote a *second* milestone against the same
-     `roadmapGoalKey`, because `upsertMilestone` inserts whenever it is
-     handed no id. `milestoneMintedByGoal` is that lookup, which the surgery
-     hub has always made in its own way through `linkedMilestone`. */
-  const offerMilestone = (key: string, title: string) => {
-    if (!prefs.roadmapMilestoneSyncEnabled) return;
-    if (milestoneMintedByGoal(vocabulary.milestones, key)) return;
-    promptGoal = { key, title };
-  };
-
-  const toggleBuiltIn = (goalKey: RoadmapGoalKey) => {
-    const current = statuses[goalKey] ?? 'unchecked';
-    const next = nextStatus(current);
-    attempt(() => journal.roadmap.setGoalStatus(packKeyOf(goalKey), goalKey, next), m.write_failed());
-    if (current === 'unchecked' && next === 'checked') offerMilestone(goalKey, roadmapGoalTitle(goalKey));
-  };
-
-  const toggleCustom = (goal: { id: string; status: RoadmapGoalStatus; text: string }) => {
-    const current = goal.status;
-    const next = nextStatus(current);
-    attempt(() => journal.roadmap.setCustomGoalStatus(goal.id, next), m.write_failed());
-    if (current === 'unchecked' && next === 'checked') offerMilestone(goal.id, goal.text);
-  };
-
-  /* Closed once the write lands: the sheet holds its button while it runs and turns a
-     rejection into a toast, keeping what was typed. */
-  async function answerMilestoneOffer(given: OfferAnswer, data: RoadmapGoalMilestone | null) {
-    if (promptGoal === null) return;
-    const added = await answerOffer(MILESTONE_OFFER, data, given, journal);
-    promptGoal = null;
-    if (added) toast(m.milestone_added());
+  /* A tick writes the tick and nothing else. Its toast says so, and while the step has no
+     milestone it carries "Add as a milestone", the sheet's own link: a way to the form the
+     person can take or let expire, never a sheet that stops them. */
+  function sayTicked(goalKey: string) {
+    const made = stepMilestone(vocabulary.milestones, goalKey, pack.renamed);
+    toast(m.roadmap_step_ticked(), {
+      kind: 'record-saved',
+      ...(made ? {} : {
+        actionLabel: m.roadmap_add_as_milestone(),
+        onAction: () => void goto(returningToGoal('/transition/milestones?step=' + encodeURIComponent(goalKey), goalKey))
+      })
+    });
   }
+
+  const toggleBuiltIn = async (goalKey: string) => {
+    const next = nextStatus(statuses[goalKey] ?? 'unchecked');
+    if (await attempt(() => journal.roadmap.setGoalStatus(packKeyOf(goalKey), goalKey, next, formerKeysOf(pack.renamed, goalKey)), m.write_failed()) && next === 'checked') sayTicked(goalKey);
+  };
+
+  const toggleCustom = async (goal: { id: string; status: RoadmapGoalStatus }) => {
+    const next = nextStatus(goal.status);
+    if (await attempt(() => journal.roadmap.setCustomGoalStatus(goal.id, next), m.write_failed()) && next === 'checked') sayTicked(goal.id);
+  };
 
   function stateLabel(status: RoadmapGoalStatus): string {
     if (status === 'checked') return m.roadmap_state_checked();
@@ -325,7 +391,11 @@
      uuid. Null while the sheet is closed. */
   let addingTo = $state<string | null>(null);
   let newGoalText = $state('');
-  const startAddingGoal = (group: string) => {
+  /* From the header's add sheet the step can go in any group that takes steps, so the sheet
+     asks which; from a group's own last row it is that group. */
+  let pickingGroup = $state(false);
+  const startAddingGoal = (group: string, picking = false) => {
+    pickingGroup = picking;
     addingTo = group;
     newGoalText = '';
   };
@@ -339,7 +409,7 @@
         ? (statuses[selectedGoal.key] ?? 'unchecked')
         : (customGoals.find((goal) => goal.id === selectedGoal!.key)?.status ?? 'unchecked')
   );
-  let selectedMilestone = $derived(selectedGoal ? milestoneMintedByGoal(vocabulary.milestones, selectedGoal.key) : null);
+  let selectedMilestone = $derived(selectedGoal ? stepMilestone(vocabulary.milestones, selectedGoal.key, pack.renamed) : null);
 
   /* Read live for the same reason the tick is: a custom goal's
      text is editable from inside this sheet, so the title it was opened
@@ -353,16 +423,16 @@
         : (customGoals.find((goal) => goal.id === selectedGoal!.key)?.text ?? selectedGoal.title)
   );
 
-  /* The milestone itself, not the list it sits in. Back from it reopens this goal's sheet
-     through the `?goal=` the roadmap already answers. */
-  function milestoneHref(milestoneId: string, goalKey: string): string {
-    const here = new URL(page.url);
+  /* The milestone itself, or the milestone form with this step in it, not the list. Back
+     from either reopens this goal's sheet through the `?goal=` this screen already answers. */
+  function returningToGoal(target: string, goalKey: string): string {
+    const here = new URL(page.url.href);
     here.hash = '';
     here.searchParams.set('goal', goalKey);
-    return withSourceReturn(`/transition/milestones?edit=${encodeURIComponent(milestoneId)}`, here);
+    return withSourceReturn(target, here);
   }
 
-  const openBuiltInGoal = (key: RoadmapGoalKey) => (selectedGoal = { key, title: roadmapGoalTitle(key), builtin: true });
+  const openBuiltInGoal = (key: string) => (selectedGoal = { key, title: roadmapGoalTitle(key), builtin: true });
   const openCustomGoal = (goal: { id: string; text: string }) => {
     selectedGoal = { key: goal.id, title: goal.text, builtin: false };
     goalDraft = goal.text;
@@ -409,7 +479,7 @@
     if (!selectedGoal?.builtin || !isBuiltInGoal(selectedGoal.key)) return;
     const key = selectedGoal.key;
     const hidden = !selectedHidden;
-    if (await visibilityWrite.run(() => journal.roadmap.setGoalHidden(packKeyOf(key), key, hidden), m.write_failed())) {
+    if (await visibilityWrite.run(() => journal.roadmap.setGoalHidden(packKeyOf(key), key, hidden, formerKeysOf(pack.renamed, key)), m.write_failed())) {
       closeGoalSheet();
     }
   };
@@ -536,7 +606,7 @@
 <!-- A step of a built-in group: the tick that cycles, and the control that
      opens the step's own sheet. The row's own div, and the transition on it,
      stay in each group's each block. -->
-{#snippet builtInRow(key: RoadmapGoalKey, status: RoadmapGoalStatus)}
+{#snippet builtInRow(key: string, status: RoadmapGoalStatus)}
   <!-- No press scale on the row's main half: it is most of the row's width, and the compact
        depth walked the title and the box inward under the finger while the card held still.
        The wash answers the tap, as it does on ListRow, and the tick's own crossing is what
@@ -631,6 +701,27 @@
   </div>
 {/snippet}
 
+<!-- A set's heading: its name, the steps still unchecked on the second line, and the menu
+     that removes the set. The same shape as a category's heading, with the menu where the
+     pencil is. `resize` carries a count that takes a line more or less. -->
+{#snippet setHeading(key: string, left: number, counted: boolean)}
+  <div class="roadmap-heading" data-set-heading={key} use:resize>
+    <SectionHeading text={setName(key)} crossfade sub={counted ? m.roadmap_track_steps_left({ count: left }) : ''}>
+      {#snippet action()}
+        <button
+          type="button"
+          class="icon-btn press roadmap-edit-category"
+          data-set-menu={key}
+          aria-label={m.roadmap_set_menu_aria({ set: setName(key) })}
+          onclick={() => openSet(key)}
+        >
+          <Icon name="dots" size={18} />
+        </button>
+      {/snippet}
+    </SectionHeading>
+  </div>
+{/snippet}
+
 <!-- The last row of every group: a goal of the person's own, added to that
      group. -->
 {#snippet addGoalRow(group: string)}
@@ -642,7 +733,18 @@
 {/snippet}
 
 <div class="screen" bind:this={screenEl}>
-  <ScreenHeader title={m.roadmap_title()} back="/more" />
+  <ScreenHeader title={m.roadmap_title()} back="/more">
+    {#snippet actions()}
+      <button class="icon-btn press" data-add aria-label={m.roadmap_add_aria()} onclick={() => (addSheetOpen = true)}>
+        <Icon name="plus" size={22} />
+      </button>
+    {/snippet}
+  </ScreenHeader>
+  <!-- Milestones holds the dated side of the same transition, and links back: a row in a list
+       of its own, the app's way of going somewhere, rather than heading the switches below. -->
+  <ListCard role={roleAt(activeFlag.roles, 0)}>
+    <ListRow key="to-milestones" data-to-milestones icon="summit" title={m.milestones()} href="/transition/milestones" />
+  </ListCard>
   <SourceRecordHandoff
     id={sourceId}
     ready={!!sourceBuiltin || (!customQuery.loading && !customQuery.failed && !institutionQuery.loading && !institutionQuery.failed)}
@@ -650,79 +752,8 @@
     onOpen={openSource}
   />
 
-  <!-- The two questions this screen answers for itself, above what they
-       govern: whether the Polish steps show
-       at all, and whether ticking one offers a milestone. Plain divs, the
-       rule the notifications screen keeps for its switch rows: the row
-       does nothing when tapped, the switch inside it does. -->
-  <ListCard role={roleAt(activeFlag.roles, 0)}>
-    <div class="kit-row" data-roadmap-social-steps>
-      <span class="kit-row-text">
-        <span class="kit-row-title">{m.roadmap_social_steps_title()}</span>
-        <span class="kit-row-sub">{m.roadmap_social_steps_sub()}</span>
-      </span>
-      <span class="kit-row-trail">
-        <Switch checked={prefs.roadmapSocialStepsShown} label={m.roadmap_social_steps_title()} onChange={(v) => (prefs.roadmapSocialStepsShown = v)} />
-      </span>
-    </div>
-    <div class="kit-row" data-roadmap-polish-steps>
-      <span class="kit-row-text">
-        <span class="kit-row-title">{m.roadmap_polish_steps_title()}</span>
-        <span class="kit-row-sub">{m.roadmap_polish_steps_sub()}</span>
-      </span>
-      <span class="kit-row-trail">
-        <Switch checked={polishShown} label={m.roadmap_polish_steps_title()} onChange={switchPolishSteps} />
-      </span>
-    </div>
-    <div class="kit-row" data-roadmap-milestone-sync>
-      <span class="kit-row-text">
-        <span class="kit-row-title">{m.roadmap_milestone_sync_title()}</span>
-        <span class="kit-row-sub">{m.roadmap_milestone_sync_sub()}</span>
-      </span>
-      <span class="kit-row-trail">
-        <Switch checked={prefs.roadmapMilestoneSyncEnabled} label={m.roadmap_milestone_sync_title()} onChange={(v) => (prefs.roadmapMilestoneSyncEnabled = v)} />
-      </span>
-    </div>
-  </ListCard>
-
   <!-- Held at last visit's height until the goals have answered, then faded in: the list and sources cut in at full opacity over the skeleton. -->
   <ReadReserve ready={roadmapRevealed} estimate={roadmapEstimate} onrest={roadmapRemember}>
-    <!-- The pack's provenance, collapsed to one row,
-         and only while its steps show: with the switch off there is no
-         Polish procedure on screen for it to qualify. -->
-    {#if polishShown}
-      <div data-roadmap-pack transition:openOrDisclose>
-        <ListCard role={roleAt(activeFlag.roles, 0)}>
-          <ListRow
-            data-roadmap-pack-toggle
-            onclick={() => (packDetailsOpen = !packDetailsOpen)}
-            aria-expanded={packDetailsOpen}
-            chevron={false}
-            icon="globe"
-            title={m.roadmap_pack_details_toggle()}
-          >
-            {#snippet trailing()}
-              <Icon name={packDetailsOpen ? 'chevronDown' : 'chevronRight'} size={20} />
-            {/snippet}
-          </ListRow>
-        </ListCard>
-        {#if packDetailsOpen}
-          <div data-roadmap-pack-details transition:disclose>
-            <Notice
-              icon="globe"
-              key="roadmap-pack"
-              title={roadmapPackName(pack.key)}
-              text={roadmapPackCaveat(pack.key)}
-            />
-            <div class="roadmap-provenance">
-              <p class="small">{roadmapPackMarkerNote(pack.key)}</p>
-              <p class="small">{m.roadmap_not_advice()}</p>
-            </div>
-          </div>
-        {/if}
-      </div>
-    {/if}
-
     {#if hiddenBuiltIns.length + hiddenInstitutions.length > 0}
       <button class="btn btn-ghost press" data-show-hidden-goals onclick={() => (hiddenGoalsOpen = true)} transition:disclose>
         <span>{m.roadmap_hidden_goals_count({ n: hiddenBuiltIns.length + hiddenInstitutions.length })}</span>
@@ -730,29 +761,26 @@
     {/if}
 
     <!-- The social and presentation steps, above the legal group: nothing in them is tied
-         to a country, so they are the part of the roadmap every reader has. With the switch
-         off, or every step hidden, there is nothing to draw. -->
-    {#if socialGoals.length > 0}
+         to a country. With the set not added, or every step hidden, there is nothing to draw. -->
+    <!-- While the set is added its heading stays, even with every step hidden, so its menu
+         can still remove it. -->
+    {#if socialSetAdded(prefs.roadmapSets)}
       <section class="roadmap-group" data-roadmap-social transition:disclose>
-        <SectionHeading text={m.roadmap_social_steps_title()}>
-          {#snippet action()}
-            <span class="roadmap-steps" data-roadmap-social-steps-left>
-              {#key socialLeft}
-                <span transition:fadeCount>{m.roadmap_track_steps_left({ count: socialLeft })}</span>
-              {/key}
-            </span>
-          {/snippet}
-        </SectionHeading>
-        <ListCard role={roleAt(activeFlag.roles, 2)}>
-          <div class="rows-divide" data-roadmap-social-goals>
-            {#each socialGoals as goal (goal.key)}
-              {@const status = statuses[goal.key] ?? 'unchecked'}
-              <div class="kit-row is-split" data-goal={goal.key} data-status={status} transition:disclose>
-                {@render builtInRow(goal.key, status)}
+        {@render setHeading(SOCIAL_SET, socialLeft, socialGoals.length > 0)}
+        {#if socialGoals.length > 0}
+          <div transition:disclose>
+            <ListCard role={roleAt(activeFlag.roles, 2)}>
+              <div class="rows-divide" data-roadmap-social-goals>
+                {#each socialGoals as goal (goal.key)}
+                  {@const status = statuses[goal.key] ?? 'unchecked'}
+                  <div class="kit-row is-split" data-goal={goal.key} data-status={status} transition:disclose>
+                    {@render builtInRow(goal.key, status)}
+                  </div>
+                {/each}
               </div>
-            {/each}
+            </ListCard>
           </div>
-        </ListCard>
+        {/if}
       </section>
     {/if}
 
@@ -764,23 +792,52 @@
          group rather than the screen, since they are about these steps. -->
     {#if polishShown}
       <section class="roadmap-group" data-roadmap-legal transition:openOrDisclose={{ onScreen: true }}>
-        <SectionHeading text={m.roadmap_polish_steps_title()}>
-          {#snippet action()}
-            <span class="roadmap-steps" data-roadmap-steps-left>
-              {#if anySteps}
-                {#key stepsLeft}
-                  <span transition:fadeCount>{m.roadmap_track_steps_left({ count: stepsLeft })}</span>
-                {/key}
-              {/if}
-            </span>
-          {/snippet}
-        </SectionHeading>
+        {@render setHeading(pack.key, stepsLeft, anySteps)}
+        <!-- A country set opens with where its steps come from: the caveat, the marker note,
+             the sources and the day they were checked, and who wrote and checked them. -->
+        <div data-roadmap-pack>
+          <ListCard role={roleAt(activeFlag.roles, 0)}>
+            <ListRow
+              data-roadmap-pack-toggle
+              onclick={() => (packDetailsOpen = !packDetailsOpen)}
+              aria-expanded={packDetailsOpen}
+              chevron={false}
+              icon="globe"
+              title={m.roadmap_pack_details_toggle()}
+            >
+              {#snippet trailing()}
+                <Icon name={packDetailsOpen ? 'chevronDown' : 'chevronRight'} size={20} />
+              {/snippet}
+            </ListRow>
+          </ListCard>
+          {#if packDetailsOpen}
+            <div data-roadmap-pack-details lang={untranslated ? packLang : undefined} transition:disclose>
+              <Notice
+                icon="globe"
+                key="roadmap-pack"
+                title={roadmapPackName(pack.key)}
+                text={roadmapPackCaveat(pack.key)}
+              />
+              <div class="roadmap-provenance">
+                <p class="small">{roadmapPackMarkerNote(pack.key)}</p>
+                <p class="small">{m.roadmap_not_advice()}</p>
+                <p class="small" data-roadmap-sources>{roadmapPackSources(pack.key)} {m.roadmap_reviewed_on({ date: reviewedLabel })}</p>
+                {#if pack.origin === 'contributors'}
+                  <p class="small" data-roadmap-contributors>{m.roadmap_pack_contributors({ count: pack.reviewers })}</p>
+                {/if}
+              </div>
+            </div>
+          {/if}
+        </div>
+        {#if untranslated}
+          <p class="roadmap-untranslated muted small" data-roadmap-untranslated>{m.roadmap_pack_not_translated()}</p>
+        {/if}
         <ListCard role={roleAt(activeFlag.roles, 1)}>
           <!-- Use a split row (ADR-0068). The main control cycles three goal states and
                the chevron opens the goal sheet with its milestone and documents. Animate
                a single row's visibility and keep the divider at the end of the pack. -->
           {#if list.goals.length > 0}
-            <div class="rows-divide" data-roadmap-pack-goals>
+            <div class="rows-divide" data-roadmap-pack-goals lang={untranslated ? packLang : undefined}>
               {#each shownGoals as goal (goal.key)}
                 {@const status = statuses[goal.key] ?? 'unchecked'}
                 <div class="kit-row is-split" data-goal={goal.key} data-status={status} transition:disclose={{ belowFold: legalFilling }}>
@@ -798,9 +855,6 @@
           {/each}
           {@render addGoalRow(LEGAL_GROUP)}
         </ListCard>
-        <p class="roadmap-sources muted small" data-roadmap-sources>
-          {roadmapPackSources(pack.key)} {m.roadmap_reviewed_on({ date: reviewedLabel })}
-        </p>
         <!-- After the court steps, the offices to update once the ruling is
              final. Inside this section rather
              than beside it, so the switch moves one block: two blocks
@@ -861,6 +915,21 @@
     {/each}
 
     <div class="roadmap-new-category">
+      <!-- With no set and no category of their own the screen would be the Milestones row
+           and this last row alone, and nothing on it says where the steps went. Inside this
+           block rather than before it: a group leaving measures the margin it closes against
+           its next sibling, and a notice slipped in between in the same flush left it closing
+           against the wrong one, 20px short, given back in the frame it was removed. -->
+      {#if prefs.roadmapSets.length === 0 && list.categories.length === 0}
+        <div class="roadmap-empty" data-roadmap-empty transition:disclose>
+          <Notice
+            icon="route"
+            key="roadmap-empty"
+            text={m.roadmap_empty()}
+            action={{ label: m.roadmap_sets_add(), onclick: () => (addSheetOpen = true) }}
+          />
+        </div>
+      {/if}
       <ListCard role={roleAt(activeFlag.roles, 2)}>
         <button
           class="kit-row"
@@ -881,6 +950,9 @@
 <Sheet busy={addGoalWrite.busy} open={addingTo !== null} title={m.roadmap_new_goal()} onClose={() => (addingTo = null)}>
   {#if addingTo !== null}
     <h3>{m.roadmap_new_goal()}</h3>
+    {#if pickingGroup && stepGroups.length > 1}
+      <ChoiceChips name={m.roadmap_step_group_label()} options={stepGroups} value={addingTo} onChange={(group) => (addingTo = group)} key="step-group" />
+    {/if}
     <Field label={m.roadmap_new_goal()} id="newgoal-input" hidden>
       {#snippet children(id)}
         <input autocomplete={journalTextAutocomplete()}
@@ -956,6 +1028,47 @@
   failed={removingCategory.failed}
 />
 
+<Sheet open={addSheetOpen} title={m.roadmap_add_aria()} onClose={() => (addSheetOpen = false)} onClosed={addSheetClosed}>
+  <h3>{m.add()}</h3>
+  <ListCard role={roleAt(activeFlag.roles, 0)}>
+    {#if stepGroups.length > 0}
+      <ListRow key="add-step" data-add-step icon="plus" title={m.roadmap_new_goal()} onclick={() => chooseFromAddSheet(() => startAddingGoal(stepGroups[0].value, true))} />
+    {/if}
+    <ListRow
+      key="add-category-sheet"
+      data-add-category-sheet
+      icon="plus"
+      title={m.roadmap_category_new()}
+      onclick={() => chooseFromAddSheet(() => { addingCategory = true; newCategoryName = ''; })}
+    />
+  </ListCard>
+  {#if setsNotAdded.length > 0}
+    <div class="roadmap-sets-heading"><FieldGroupHeading legend={m.roadmap_sets_add()} /></div>
+    <ListCard role={roleAt(activeFlag.roles, 0)}>
+      {#each setsNotAdded as key (key)}
+        <ListRow
+          key={`add-set-${key}`}
+          data-add-set={key}
+          icon={SET_FACES[key].icon}
+          title={SET_FACES[key].name()}
+          subtitle={SET_FACES[key].about()}
+          onclick={() => chooseFromAddSheet(() => { pendingSet = { key, on: true }; applyPendingSet(); })}
+        />
+      {/each}
+    </ListCard>
+  {/if}
+</Sheet>
+
+<Sheet open={setSheetOpen} title={setName(setSheetKey)} onClose={() => (setSheetOpen = false)} onClosed={applyPendingSet}>
+  <h3>{setName(setSheetKey)}</h3>
+  <p class="small">{m.roadmap_set_remove_hint()}</p>
+  <div class="goal-edit">
+    <button class="btn btn-soft press" data-remove-set={setSheetKey} onclick={() => { pendingSet = { key: setSheetKey, on: false }; setSheetOpen = false; }}>
+      <span>{m.roadmap_set_remove()}</span>
+    </button>
+  </div>
+</Sheet>
+
 <!-- The institution's sheet, outside the
      switch's block so a document's link opens it whatever the switch says. -->
 <Institutions
@@ -968,16 +1081,8 @@
   packKey={pack.key}
 />
 
-<RoadmapMilestonePromptSheet
-  open={promptGoal !== null}
-  copy={MILESTONE_OFFER.copy}
-  goalKey={promptGoal?.key ?? null}
-  goalTitle={promptGoal?.title ?? ''}
-  onConfirm={(data) => answerMilestoneOffer('confirm', data)}
-  onDismiss={() => void answerMilestoneOffer('decline', null)}
-/>
-
-<!-- The goal sheet holds the tick, documents and any linked milestone (ADR-0068). -->
+<!-- The goal sheet holds the tick, documents and the step's milestone, or the button that
+     makes one (ADR-0068). -->
 <Sheet busy={goalWrite.busy || visibilityWrite.busy} open={selectedGoal !== null} title={selectedTitle} onClose={closeGoalSheet}>
   {#if selectedGoal}
     <!-- The sheet stays open over a rewording, so its heading crossfades to
@@ -999,17 +1104,37 @@
       <span class="kit-row-text"><span class="kit-row-title">{stateLabel(selectedStatus)}</span></span>
     </div>
 
-    {#if selectedMilestone}
-      <ListCard role={roleAt(activeFlag.roles, 0)}>
-        <ListRow
-          key="goal-milestone"
-          icon="summit"
-          title={selectedMilestone.name}
-          subtitle={m.roadmap_goal_milestone_sub()}
-          href={milestoneHref(selectedMilestone.id, selectedGoal.key)}
-        />
-      </ListCard>
-    {/if}
+    <!-- Made by hand only: the button opens the milestone form with the step's name and
+         today, and saving there stores the link. -->
+    <div class="goal-milestone" use:resize>
+      {#if selectedMilestone}
+        <div data-goal-milestone in:fadeArrival out:crossfade>
+          <ListCard role={roleAt(activeFlag.roles, 0)}>
+            <ListRow
+              key="goal-milestone"
+              icon="summit"
+              title={selectedMilestone.name}
+              subtitle={m.roadmap_goal_milestone_sub()}
+              href={returningToGoal(`/transition/milestones?edit=${encodeURIComponent(selectedMilestone.id)}`, selectedGoal.key)}
+            />
+          </ListCard>
+        </div>
+      {:else}
+        <!-- The same row in the same place as the milestone it makes, so the slot reads as
+             "this step's milestone" before there is one and after. -->
+        <div in:fadeArrival out:crossfade>
+          <ListCard role={roleAt(activeFlag.roles, 0)}>
+            <ListRow
+              key="add-step-milestone"
+              data-add-step-milestone={selectedGoal.key}
+              icon="summit"
+              title={m.roadmap_add_as_milestone()}
+              href={returningToGoal('/transition/milestones?step=' + encodeURIComponent(selectedGoal.key), selectedGoal.key)}
+            />
+          </ListCard>
+        </div>
+      {/if}
+    </div>
 
     <LinkedDocuments kind="goal" id={selectedGoal.key} role={roleAt(activeFlag.roles, 0)} />
 
@@ -1117,8 +1242,8 @@
     margin: 0 0 var(--space-2);
   }
 
-  .roadmap-sources {
-    margin: var(--space-3) 0 0;
+  .roadmap-untranslated {
+    margin: 0 0 var(--space-3);
   }
 
   /* The heading's first-child 16px would collapse through this wrapper and
@@ -1145,6 +1270,14 @@
      top-aligned (SectionHeading's `crossfade`). */
   .roadmap-edit-category {
     margin-block: -8px;
+  }
+
+  .roadmap-sets-heading {
+    margin: var(--space-5) 0 var(--space-3);
+  }
+
+  .roadmap-empty {
+    padding-bottom: var(--space-4);
   }
 
   .roadmap-new-category {
@@ -1255,18 +1388,6 @@
     font-style: italic;
   }
 
-  /* The count on the heading: a plain number of steps still unchecked,
-     in the secondary ink. Both old and new counts share one grid cell so
-     the swap crossfades in place rather than pushing the heading. */
-  .roadmap-steps {
-    margin-left: auto;
-    display: grid;
-    color: var(--text-2);
-    font-size: var(--text-sm);
-    white-space: nowrap;
-  }
-
-  .roadmap-steps > span,
   .roadmap-fade > span {
     grid-area: 1 / 1;
   }

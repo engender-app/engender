@@ -12,16 +12,16 @@ import {
   countedReads,
   type Result
 } from './screen-contracts/fixture';
-import { refreshActiveFlag } from '$lib/theme/activeFlag.svelte';
-import { prefs } from '$lib/data/prefs/store.svelte';
-import { m } from '$lib/paraglide/messages';
-import QuickAdd from '$lib/components/QuickAdd.svelte';
-import { ui } from '$lib/stores/ui.svelte';
-import { HOME_AREA_ROLE, tileRoleAt } from '$lib/theme/roles';
-import { activeFlag } from '$lib/theme/activeFlag.svelte';
-import { LIVE_TILE_ORDER } from '$lib/data/liveTiles';
-import { calendarDuration } from '$lib/data/epochDay';
-import { journeyAnchorLine } from '$lib/data/journeyAnchor';
+import { refreshActiveFlag } from '#lib/theme/activeFlag.svelte.ts';
+import { prefs } from '#lib/data/prefs/store.svelte.ts';
+import { m } from '#lib/paraglide/messages.js';
+import QuickAdd from '#lib/components/QuickAdd.svelte';
+import { ui } from '#lib/stores/ui.svelte.ts';
+import { HOME_AREA_ROLE, tileRoleAt } from '#lib/theme/roles.ts';
+import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+import { LIVE_TILE_ORDER } from '#lib/data/liveTiles.ts';
+import { calendarDuration } from '#lib/data/epochDay.ts';
+import { journeyAnchorLine } from '#lib/data/journeyAnchor.ts';
 
 export async function homeContracts(): Promise<Result[]> {
   const results: Result[] = [];
@@ -87,6 +87,14 @@ export async function homeContracts(): Promise<Result[]> {
       foot.querySelector('[data-home-hello]') &&
       foot.querySelector('[data-home-gear]')
     );
+  });
+  /* clickthrough/01: the gear's 48px box was pulled 12px out past the column so its glyph
+     sat on the content edge, and its hover square hung off the edge the field and the
+     tiles share. */
+  await check('Home gear square ends at the column edge, not past it', () => {
+    const foot = node(root(), '[data-home-foot]').getBoundingClientRect();
+    const gear = node(root(), '[data-home-gear]').getBoundingClientRect();
+    return gear.width > 0 && Math.abs(gear.right - foot.right) <= 0.5;
   });
   for (const palette of ['trans', 'agender', 'nonbinary']) {
     await check(`Home log and pins use current ${palette} roles`, () => {

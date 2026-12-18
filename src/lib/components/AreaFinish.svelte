@@ -4,11 +4,11 @@
      can be reversed. An offer uses the same sheet with the last-write day, and
      a decline stays recorded for the journal's life.
      Keep the card mounted for resize and disclose the offer on exit. */
-  import { m } from '$lib/paraglide/messages';
-  import { attempt, writer } from '$lib/stores/attempt.svelte';
-  import { announce } from '$lib/stores/announcer.svelte';
-  import { journal, liveQuery } from '$lib/data/live/journal.svelte';
-  import { prefs } from '$lib/data/prefs/store.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { attempt, writer } from '#lib/stores/attempt.svelte.ts';
+  import { announce } from '#lib/stores/announcer.svelte.ts';
+  import { journal, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
   import {
     AREA_GROUPS,
     groupFinishedOn,
@@ -17,26 +17,26 @@
     shouldOfferFinish,
     suspendableAreasOf,
     type AreaGroupKey
-  } from '$lib/data/areaGroups';
-  import { areaGroupName } from '$lib/data/vocabulary/areaLabels';
-  import { OFFERS, answerOffer, type FinishedArea, type SuspendedArea } from '$lib/data/offers';
-  import { fmtDay } from '$lib/data/dates';
+  } from '#lib/data/areaGroups.ts';
+  import { areaGroupName } from '#lib/data/vocabulary/areaLabels.ts';
+  import { OFFERS, answerOffer, type FinishedArea, type SuspendedArea } from '#lib/data/offers.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
   import {
     dateInputValueFromEpochDay,
     epochDayFromDateInputValueOrToday,
     todayEpochDay
-  } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import { resize } from '$lib/motion/reveal';
-  import { EASE_OUT_CSS, crossfadeDuration, isReducedMotion, motionDuration } from '$lib/motion/tokens';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
+  } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import { resize } from '#lib/motion/reveal.ts';
+  import { EASE_OUT_CSS, crossfadeDuration, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
 
   let {
     group,

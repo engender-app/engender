@@ -13,21 +13,21 @@
      crossfading its words. A tap waits for `ready`, the caller's word that
      the milestones have been read, so it never opens the episode a
      milestone is about to replace, or adds a second HRT start. */
-  import { m } from '$lib/paraglide/messages';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import { documentTargetHref } from '$lib/components/documentTargets';
-  import { journal } from '$lib/data/live/journal.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import { documentTargetHref } from '#lib/components/documentTargets.ts';
+  import { journal } from '#lib/data/live/journal.svelte.ts';
   import { goto } from '$app/navigation';
-  import type { HrtStart } from '$lib/data/personalEffectWindow';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { epochDayFromDateInputValue, dateInputValueFromEpochDay } from '$lib/data/epochDay';
-  import { milestoneTemplateName } from '$lib/data/vocabulary/labels';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { writer } from '$lib/stores/attempt.svelte';
+  import type { HrtStart } from '#lib/data/personalEffectWindow.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { epochDayFromDateInputValue, dateInputValueFromEpochDay } from '#lib/data/epochDay.ts';
+  import { milestoneTemplateName } from '#lib/data/vocabulary/labels.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { writer } from '#lib/stores/attempt.svelte.ts';
 
   let { start, ready = true }: { start: HrtStart | null; ready?: boolean } = $props();
 

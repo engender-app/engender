@@ -1,5 +1,9 @@
 /* Keep a real controlled app page open across a disposable release switch.
-   Its first PDF constructs the actual old release's worker with no cached copy. */
+   Its first PDF constructs the actual old release's worker with no cached copy.
+   Prepare the pair with node tests/pdf-retained-client/prepare.mjs <dir>, then run with
+   --a <dir>/A --b <dir>/B. nginx runs in a container: CONTAINER_RUNTIME and NGINX_IMAGE
+   override the runtime and image. --baseline-ref <sha> replays that revision's operator
+   and nginx rules against the same pair. */
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -37,7 +41,7 @@ try {
       if (!id.endsWith('/src/lib/data/documents/pdf.ts')) return;
       return source.replace("new Worker(new URL('../pdf-worker.ts', import.meta.url),", 'new (globalThis.Worker)((globalThis as unknown as { __pdfWorkerUrl: string }).__pdfWorkerUrl,');
     }
-  }], resolve: { alias: { $lib: resolve('src/lib') } },
+  }],
   build: { outDir: join(temporary, 'fixture'), target: 'chrome104', emptyOutDir: true,
     lib: { entry: 'tests/pdf-retained-client/probe.ts', name: 'retainedPdf', formats: ['iife'], fileName: () => 'probe.js' } } });
   const fixture = readFileSync(join(temporary, 'fixture/probe.js'), 'utf8');

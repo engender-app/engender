@@ -13,9 +13,9 @@
   import { untrack, type Snippet } from 'svelte';
   import { Slider as MeltSlider } from 'melt/builders';
   import Icon from './Icon.svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { barCountFor, barsAt } from '$lib/media/peaks';
-  import { claimPlayback, formatClock } from '$lib/media/playback';
+  import { m } from '#lib/paraglide/messages.js';
+  import { barCountFor, barsAt } from '#lib/media/peaks.ts';
+  import { claimPlayback, formatClock } from '#lib/media/playback.ts';
 
   let {
     media,
@@ -50,6 +50,28 @@
       element's own time stops being the thing to draw. */
   let scrubbing = $state(false);
   let trackWidth = $state(0);
+
+  /** Reads the track's width without feeding it back into the frame that placed
+      the track: the width sets the bar count and the svg's size, which resized
+      the editor's media section while its own observer was measuring (the
+      browser's "ResizeObserver loop" event). The first read is immediate so the
+      waveform draws on its first frame; observing starts two frames later. */
+  function followWidth(node: HTMLElement) {
+    trackWidth = node.clientWidth;
+    let observer: ResizeObserver | undefined;
+    // Two frames: a callback queued while a frame is being built still runs
+    // before that frame's observer delivery, so one would not be a frame later.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        observer = new ResizeObserver(() => {
+          cancelAnimationFrame(frame);
+          frame = requestAnimationFrame(() => (trackWidth = node.clientWidth));
+        });
+        observer.observe(node);
+      });
+    });
+    return { destroy: () => { cancelAnimationFrame(frame); observer?.disconnect(); } };
+  }
 
   /** The bars this track is wide enough to draw, or none, which is the plain
       track. Recomputed only when the width or the recording changes. */
@@ -207,7 +229,7 @@
     style="--played: {playedPx}px; --wave-height: {WAVE_HEIGHT}px"
     aria-label={m.mt_position()}
     aria-valuetext={m.mt_position_read({ at: formatClock(shownAt), of: formatClock(duration) })}
-    bind:clientWidth={trackWidth}
+    use:followWidth
     onkeydown={onKeyDown}
     onpointerdown={() => (scrubbing = true)}
     onpointerup={() => (scrubbing = false)}

@@ -1,5 +1,5 @@
 /* What the web build keeps about an uncaught error until the next start
-   (docs/adr/draft-crash-location-outside-the-journal.md). The journal may be locked when
+   (docs/adr/0107-crash-location-outside-the-journal.md). The journal may be locked when
    the error happens, so the record lives in localStorage beside it rather than in it, and
    holds only what cannot quote the journal: the error's type and the app's own code
    locations. Never the message, and never a rejection's reason: either can carry entry

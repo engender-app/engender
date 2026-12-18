@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { rovingRadio } from '$lib/components/rovingRadio';
+  import { rovingRadio } from '#lib/components/rovingRadio.ts';
   import Icon from './Icon.svelte';
   import { nearestScrollLeft } from './segmentedTrack';
-  import { EASE_OUT, crossfadeDuration, fadeOnly, isReducedMotion, motionDuration, scrollBehavior } from '$lib/motion/tokens';
+  import { EASE_OUT, crossfadeDuration, fadeOnly, isReducedMotion, motionDuration, scrollBehavior } from '#lib/motion/tokens.ts';
   import type { TransitionConfig } from 'svelte/transition';
   import {
     boxesMatch,
@@ -14,7 +14,7 @@
     type Box,
     type Insets,
     type Schedule
-  } from '$lib/motion/indicator';
+  } from '#lib/motion/indicator.ts';
 
   /* One pill moves between segments. Share the navigation's indicator.ts
      timing: the leading edge decelerates towards the target and the trailing
@@ -29,14 +29,19 @@
     selectOnArrow = true,
     key,
     grows = false,
-    field = false
+    field = false,
+    glyphs = false
   }: {
     name: string;
     /** A `href` makes the segment a link and the group a nav: each choice is its own screen
         at its own URL, so switching is navigation and belongs in history. Wrapped's four
         cadences are that, and they had a hand-written copy of this control with no pill on
         it, so the same gesture looked like two different controls one tab apart. */
-    options: { value: string; label: string; href?: string; aria?: string; lang?: string }[];
+    /** An `icon` draws the segment as that glyph alone, with `label` as its accessible name:
+        for a pair whose meaning a glyph carries and whose words would not fit where it sits
+        (Milestones' Timeline / List switch, on the header field). Drawn at 22px, the
+        header's icon size. */
+    options: { value: string; label: string; icon?: string; href?: string; aria?: string; lang?: string }[];
     value: string;
     onChange?: (v: string) => void;
     /** For a set of short labels - a range in days, a number of steps. The buttons keep
@@ -59,6 +64,10 @@
         in the field's own ink, on an opaque `--field` ground inside a `--field-ink` edge
         (rule 5). */
     field?: boolean;
+    /** Icon segments drawn like the header's icon buttons: no track and no edge, each a
+        48px target around its glyph, and the chosen one on a small ink square. For a pair
+        that sits among a screen's actions (Milestones' Timeline / List, beside Add). */
+    glyphs?: boolean;
   } = $props();
 
   /* The segment's width, its side padding and its share of the gap all
@@ -387,7 +396,8 @@
           data-segment={o.value}
           data-sveltekit-replacestate
           data-no-press
-          href={o.href}>{o.label}</a
+          aria-label={o.icon ? (o.aria ?? o.label) : o.aria}
+          href={o.href}>{#if o.icon}<Icon name={o.icon} size={22} />{:else}{o.label}{/if}</a
         >
       {/each}
     </nav>
@@ -397,6 +407,7 @@
       class="segmented"
       class:is-compact={compact}
       class:is-field={field}
+      class:is-glyphs={glyphs}
       class:can-scroll={canScroll}
       data-segmented={key}
       role="radiogroup"
@@ -427,13 +438,13 @@
           class:is-active={o.value === value}
           role="radio"
           aria-checked={o.value === value}
-          aria-label={o.aria}
+          aria-label={o.icon ? (o.aria ?? o.label) : o.aria}
           lang={o.lang}
           data-segment={o.value}
           data-no-press
           in:segmentWidth
           out:segmentLeaving
-          onclick={() => onChange?.(o.value)}>{o.label}</button
+          onclick={() => onChange?.(o.value)}>{#if o.icon}<Icon name={o.icon} size={22} />{:else}{o.label}{/if}</button
         >
       {/each}
     </div>
@@ -473,4 +484,33 @@
   }
   .segmented.is-field .segment.is-active { color: var(--field); }
   .segmented.is-field .segment-pill { top: 1px; bottom: 1px; background: var(--field-ink); }
+
+  /* `glyphs`: the size and weight of the icon buttons beside it. The track, its ground and
+     its edge go; each segment is the 48px touch target an icon button is; the pill is a
+     36px ink square, 6px inside its segment, the ink rule's "smallest things". On the field
+     the glyph takes the field's ink and the chosen one the field's ground. */
+  .segmented.is-glyphs {
+    gap: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  /* A flex box, not the button's block: a block set the inline glyph on a text baseline,
+     3.25px above the middle of its segment, its pill and the Add beside it. */
+  .segmented.is-glyphs .segment {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    width: var(--touch-target);
+    min-width: var(--touch-target);
+    height: var(--touch-target);
+  }
+  .segmented.is-glyphs .segment-pill {
+    top: 6px;
+    bottom: 6px;
+    left: calc(var(--seg-left, 0px) + 6px);
+    right: calc(var(--seg-right, 0px) + 6px);
+  }
 </style>

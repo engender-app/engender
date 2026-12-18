@@ -3,9 +3,9 @@
      and permissions.html can show this component's states together.
      Put Allow on the row, replace it with status after grant, and
      link to system settings after refusal. */
-  import { m } from '$lib/paraglide/messages';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import type { GrantRow } from '$lib/permissions/catalogue';
+  import { m } from '#lib/paraglide/messages.js';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import type { GrantRow } from '#lib/permissions/catalogue.ts';
 
   /* Written out rather than reached through `m[note]`: check-copy.mjs reads
      every `m.<key>` in the tree as plain text to find the keys nothing calls,

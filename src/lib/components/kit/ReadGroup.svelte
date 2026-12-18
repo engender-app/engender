@@ -12,10 +12,10 @@
      The outgoing placeholder crossfades over the group. */
   import type { Snippet } from 'svelte';
   import Skeleton from '../Skeleton.svelte';
-  import { crossfade } from '$lib/motion/reveal';
+  import { crossfade } from '#lib/motion/reveal.ts';
   import { provideReadGroup } from './readGroup.svelte';
-  import { fitReadArrival, readRevealDuration } from '$lib/motion/screenArrival';
-  import { holdForArrival } from '$lib/motion/arrivalHold.svelte';
+  import { fitReadArrival, readRevealDuration } from '#lib/motion/screenArrival.ts';
+  import { holdForArrival } from '#lib/motion/arrivalHold.svelte.ts';
 
   let {
     answered = true,

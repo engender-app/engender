@@ -12,8 +12,8 @@
      filling as a response to a press, a shake that plays once per refusal rather than once
      per mount, and nothing that arrives or leaves. */
 
-  import { m } from '$lib/paraglide/messages';
-  import { PIN_LENGTH } from '$lib/crypto/params';
+  import { m } from '#lib/paraglide/messages.js';
+  import { PIN_LENGTH } from '#lib/crypto/params.ts';
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
 

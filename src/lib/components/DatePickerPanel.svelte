@@ -11,12 +11,12 @@
      position. The title drum starts when the month is chosen. MonthJump
      crossfades over the grid, which stays in flow to hold the picker's height. */
   import { flushSync, tick } from 'svelte';
-  import { m } from '$lib/paraglide/messages';
-  import { fmtDay, fmtMonthYear } from '$lib/data/dates';
-  import { dateInputValueFromEpochDay } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { drumIn, drumOut } from '$lib/motion/drum';
-  import { crossfadeDuration, EASE_OUT_CSS, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtDay, fmtMonthYear } from '#lib/data/dates.ts';
+  import { dateInputValueFromEpochDay } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { drumIn, drumOut } from '#lib/motion/drum.ts';
+  import { crossfadeDuration, EASE_OUT_CSS, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
   import Icon from './Icon.svelte';
   import MonthJump from './MonthJump.svelte';
   import { registerOverlayRegion } from './overlayLock';

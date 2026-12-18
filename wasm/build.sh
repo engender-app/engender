@@ -130,7 +130,7 @@ git -C openjpeg apply ../pdfjs-openjpeg/0001-Add-support-for-buffer-based-stream
   INPUT=$work/pdfjs-openjpeg/src OUTPUT=$out OPENJPEG=$work/openjpeg sh "$work/pdfjs-openjpeg/compile.sh"
 ) > "$work/openjpeg.log" 2>&1 || { tail -n 40 "$work/openjpeg.log"; exit 1; }
 
-# hash-wasm 4.12.0, built by its own makefile with clang 17 as its releases
+# hash-wasm 4.13.0, built by its own makefile with clang 17 as its releases
 # are, which gives the same bytes as the base64 copies in its dist. The
 # makefile names the /app directory of upstream's Docker image. clang runs
 # wasm-opt over its output whenever PATH has one, and binaryen above puts
@@ -138,7 +138,7 @@ git -C openjpeg apply ../pdfjs-openjpeg/0001-Add-support-for-buffer-based-stream
 # clang 17, the linker under the name Debian's clang calls it by, and the
 # two other tools the makefile runs.
 cd "$work"
-clone https://github.com/Daninet/hash-wasm.git 373b796205ab55fb4a657374dad6ea589bf75815 hash-wasm
+clone https://github.com/Daninet/hash-wasm.git 867bb9764fbff6dc4808a54f40e3249f474678f9 hash-wasm
 sed -i "s#/app/#$work/hash-wasm/#g" hash-wasm/scripts/Makefile-clang
 mkdir -p hash-wasm/wasm "$work/hash-wasm-bin"
 ln -s /usr/bin/wasm-ld-17 /usr/bin/sha1sum /usr/bin/stat "$work/hash-wasm-bin/"

@@ -40,7 +40,7 @@ describe('Tile component contract', () => {
      decided by which controls its caller passed rather than by anything about the motion. */
   it('collapses through the panel primitive on all three branches', () => {
     expect((tileFile.match(/transition:collapse\|global=\{panel\(\)\}/g) ?? []).length).toBe(3);
-    expect(tileFile).toContain("from '$lib/motion/reveal'");
+    expect(tileFile).toContain("from '#lib/motion/reveal.ts'");
     // The `skip` that stops a screen folding its own tiles up as it leaves.
     expect(tileFile).toContain('navigating.to !== null');
   });
@@ -70,7 +70,7 @@ describe('Tile component contract', () => {
      number drawn is the runner's, on every branch that draws one - a branch still writing
      the prop straight would be the one tile whose number snapped. */
   it('draws the value through the count-up on every branch', () => {
-    expect(tileFile).toContain("from '$lib/motion/countUp'");
+    expect(tileFile).toContain("from '#lib/motion/countUp.ts'");
     expect((tileFile.match(/<span class="kit-tile-value">\{shown\}<\/span>/g) ?? []).length).toBe(3);
     expect(tileFile).not.toMatch(/<span class="kit-tile-value">\{value\}/);
   });

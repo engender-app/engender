@@ -6,9 +6,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('$lib/paraglide/messages', async () => await import('../paraglide/messages.js'));
-vi.mock('$lib/data/fold', async () => await import('../data/fold.ts'));
-vi.mock('$lib/notificationsTitle', async () => {
+vi.mock('#lib/paraglide/messages.js', async () => await import('../paraglide/messages.js'));
+vi.mock('#lib/data/fold.ts', async () => await import('../data/fold.ts'));
+vi.mock('#lib/notificationsTitle.ts', async () => {
   const { m } = await import('../paraglide/messages.js');
   return { notificationsTitle: () => m.notif_title_web() };
 });

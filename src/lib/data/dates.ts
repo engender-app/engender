@@ -4,9 +4,9 @@
    all. */
 
 import { formatAmountText, formatNumber, formatPlaces } from './numbers';
-import { getLocale } from '$lib/paraglide/runtime';
+import { getLocale } from '#lib/paraglide/runtime.js';
 import { formattingTag } from '../i18n/locales';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import { calendarDuration, crossesCalendarYear, durationParts, localDateFromEpochDay, zoneKey } from './epochDay';
 import type { CalendarDuration, DurationUnit } from './epochDay';
 

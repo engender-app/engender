@@ -7,11 +7,11 @@
      and fade its legend swatches in place. The caller supplies row names
      and renders the accessible textual detail alongside the chart. -->
 <script lang="ts">
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   import { scaleLinear } from 'd3-scale';
-  import { fmtDay } from '$lib/data/dates';
-  import { localDateFromEpochDay, epochDayFromLocalDate } from '$lib/data/epochDay';
-  import { wipe } from '$lib/motion/reveal';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { localDateFromEpochDay, epochDayFromLocalDate } from '#lib/data/epochDay.ts';
+  import { wipe } from '#lib/motion/reveal.ts';
 
   export interface EffectTimelineRow {
     key: string;

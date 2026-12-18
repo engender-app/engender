@@ -7,7 +7,7 @@ const noticeFile = readFileSync(root + '/src/lib/components/kit/Notice.svelte', 
 
 describe('Notice component contract', () => {
   it('collapses through the panel primitive', () => {
-    expect(noticeFile).toContain("from '$lib/motion/reveal'");
+    expect(noticeFile).toContain("from '#lib/motion/reveal.ts'");
     expect(noticeFile).toContain('transition:collapse|global=');
     expect(noticeFile).toContain('navigating.to !== null');
   });

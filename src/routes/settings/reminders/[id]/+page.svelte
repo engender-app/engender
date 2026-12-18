@@ -1,37 +1,37 @@
 <script lang="ts">
-  import { replaceRoute } from '$lib/navigation/smart-back';
-  import { m } from '$lib/paraglide/messages';
-  import { journal, liveList } from '$lib/data/live/journal.svelte';
-  import { activeEpisodesAt, sameDrug } from '$lib/data/regimenEpisode';
+  import { replaceRoute } from '#lib/navigation/smart-back.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { journal, liveList } from '#lib/data/live/journal.svelte.ts';
+  import { activeEpisodesAt, sameDrug } from '#lib/data/regimenEpisode.ts';
   import {
     choiceFromRule,
     nextOccurrence,
     ruleFromChoice,
     type RecurrenceChoice,
     type ReminderRule
-  } from '$lib/data/reminderRule';
-  import { intlLocale } from '$lib/data/dates';
-  import { resolveReminderOrigin } from '$lib/data/provenance';
-  import type { Reminder } from '$lib/data/types';
-  import Icon from '$lib/components/Icon.svelte';
-  import TimePicker from '$lib/components/TimePicker.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import Notice from '$lib/components/kit/Notice.svelte';
-  import { detailDraft } from '$lib/components/kit/detailDraft.svelte';
-  import DiscardSheet from '$lib/components/kit/DiscardSheet.svelte';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import { crossfade, disclose } from '$lib/motion/reveal';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import SaveBar from '$lib/components/SaveBar.svelte';
-  import { journalTextAutocomplete } from '$lib/platform';
-  import { deleter, writer } from '$lib/stores/attempt.svelte';
-  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
-  import type { UndoableDelete } from '$lib/data/journal/undoableDelete';
-  import ConfirmDeleteSheet from '$lib/components/kit/ConfirmDeleteSheet.svelte';
-  import { toast } from '$lib/stores/toasts.svelte';
+  } from '#lib/data/reminderRule.ts';
+  import { intlLocale } from '#lib/data/dates.ts';
+  import { resolveReminderOrigin } from '#lib/data/provenance.ts';
+  import type { Reminder } from '#lib/data/types.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import TimePicker from '#lib/components/TimePicker.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import Notice from '#lib/components/kit/Notice.svelte';
+  import { detailDraft } from '#lib/components/kit/detailDraft.svelte.ts';
+  import DiscardSheet from '#lib/components/kit/DiscardSheet.svelte';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import { crossfade, disclose } from '#lib/motion/reveal.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import SaveBar from '#lib/components/SaveBar.svelte';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
+  import { deleter, writer } from '#lib/stores/attempt.svelte.ts';
+  import { offerUndo, undoable } from '#lib/stores/deleteUndo.ts';
+  import type { UndoableDelete } from '#lib/data/journal/undoableDelete.ts';
+  import ConfirmDeleteSheet from '#lib/components/kit/ConfirmDeleteSheet.svelte';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
 
   /* What the segmented control offers; the stored rule is reminderRule.ts's
      shape (a one-off day, DAILY, or an anchored EVERY_N_DAYS). */

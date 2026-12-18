@@ -10,9 +10,9 @@
      Both updates apply immediately under reduced motion. */
   import { untrack } from 'svelte';
   import { fade, fly } from 'svelte/transition';
-  import { crossfade, disclose } from '$lib/motion/reveal';
-  import { m } from '$lib/paraglide/messages';
-  import { areaPath } from '$lib/charts/areaPath';
+  import { crossfade, disclose } from '#lib/motion/reveal.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { areaPath } from '#lib/charts/areaPath.ts';
   import {
     PLOT_HEIGHT,
     bridgeGaps,
@@ -23,8 +23,8 @@
     type Point,
     type Sample,
     type SeriesPoint
-  } from '$lib/charts/geometry';
-  import type { Role } from '$lib/theme/roles';
+  } from '#lib/charts/geometry.ts';
+  import type { Role } from '#lib/theme/roles.ts';
   import {
     MIN_PLOT_POSITIONS,
     annotationsAtPoint,
@@ -33,14 +33,14 @@
     positionDays,
     type ChartAnnotation,
     type PlacedAnnotations
-  } from '$lib/charts/annotations';
+  } from '#lib/charts/annotations.ts';
   /* Unlocked chart annotations retain their written detail. */
   import ChartAnnotations, { type HoveredAnnotations } from './ChartAnnotations.svelte';
   import ChartAnnotationTargets from './ChartAnnotationTargets.svelte';
   import ChartEmpty from './ChartEmpty.svelte';
   import { annotationLine, annotationReadout } from './chartAnnotation';
-  import { wipe } from '$lib/motion/reveal';
-  import { EASE_OUT, crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { wipe } from '#lib/motion/reveal.ts';
+  import { EASE_OUT, crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
 
   let {
     points,
@@ -67,7 +67,7 @@
         decoration to it unless `annotationHref` makes them buttons. */
     ariaLabel: string;
     /** The two ends of the range, formatted by the caller - dates are
-        written against the active locale in $lib/data/dates, and a chart is
+        written against the active locale in #lib/data/dates, and a chart is
         not a second place that decides how this app writes a date. */
     from?: string;
     to?: string;
@@ -124,7 +124,7 @@
           owes no contrast ratio and takes the stripe exactly; two lines on
           one plot are the case that rule was not written for, and agender is
           where it shows - its flag's second band is #1A1A1A, which on a dark
-          card is the card. See Role.paired in $lib/theme/roles. */
+          card is the card. See Role.paired in #lib/theme/roles. */
       role?: Role;
     };
     /**
@@ -171,7 +171,7 @@
   );
   let shown = $state<Sample[][]>([]);
   /* Straight segments while the line is moving, smoothed once it settles -
-     see the note in $lib/charts/geometry. */
+     see the note in #lib/charts/geometry. */
   let moving = $state(false);
 
   $effect(() => {

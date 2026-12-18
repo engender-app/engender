@@ -14,14 +14,14 @@
      too old to have private file storage, and putting the
      previous copy back would reopen that same journal, so that failure gets
      the start-over way out instead, like a journal the key cannot read. */
-  import { appWordmark } from '$lib/disguise/identity';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { platform } from '$lib/platform';
-  import { m } from '$lib/paraglide/messages';
-  import { bootState, restorePreviousJournal, retryBoot } from '$lib/stores/boot.svelte';
-  import type { BootFailure } from '$lib/stores/boot-state';
-  import { toast } from '$lib/stores/toasts.svelte';
-  import { disclose } from '$lib/motion/reveal';
+  import { appWordmark } from '#lib/disguise/identity.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { platform } from '#lib/platform.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { bootState, restorePreviousJournal, retryBoot } from '#lib/stores/boot.svelte.ts';
+  import type { BootFailure } from '#lib/stores/boot-state.ts';
+  import { toast } from '#lib/stores/toasts.svelte.ts';
+  import { disclose } from '#lib/motion/reveal.ts';
   import { createProgress } from './progress.svelte';
   import Icon from './Icon.svelte';
 
@@ -120,7 +120,7 @@
         <button class="btn btn-soft" data-restore-previous disabled={restoring} onclick={restore}>
           <span>{m.boot_restore_action()}</span>
         </button>
-        {#await import('$lib/components/Progress.svelte') then { default: Progress }}
+        {#await import('#lib/components/Progress.svelte') then { default: Progress }}
           <Progress run={restoreProgress} label={m.boot_restore_running()} handle="restore-previous" />
         {/await}
         {#if restoreFailed}
@@ -141,7 +141,7 @@
       {#if failure === 'unreadable'}
         <p style="margin-top:var(--space-2)" data-unreadable-help>{m.dbr_archive_body()}</p>
       {/if}
-      {#await import('$lib/components/UnreadableJournalWayOut.svelte') then { default: UnreadableJournalWayOut }}
+      {#await import('#lib/components/UnreadableJournalWayOut.svelte') then { default: UnreadableJournalWayOut }}
         <UnreadableJournalWayOut />
       {/await}
     {/if}

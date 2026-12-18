@@ -7,16 +7,16 @@
      Arrival is a cut on every gate. Later state changes can move the field.
      Keep controls, status and exit in the scrollable region below. */
 
-  import { focusNamedTarget } from '$lib/navigation/arrivalFocus';
+  import { focusNamedTarget } from '#lib/navigation/arrivalFocus.ts';
   import type { Snippet } from 'svelte';
 
-  import { fieldPart } from '$lib/motion/navigation';
-  import { blindEdge } from '$lib/motion/stepBlind';
-  import { resumeFromOpening, takeInterruptedOpening } from '$lib/motion/appOpening';
-  import { isReducedMotion } from '$lib/motion/tokens';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { gateDrawsFlag } from '$lib/theme/gateFlag';
-  import { lastCrash } from '$lib/support/lastCrash.svelte';
+  import { fieldPart } from '#lib/motion/navigation.ts';
+  import { blindEdge } from '#lib/motion/stepBlind.ts';
+  import { resumeFromOpening, takeInterruptedOpening } from '#lib/motion/appOpening.ts';
+  import { isReducedMotion } from '#lib/motion/tokens.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { gateDrawsFlag } from '#lib/theme/gateFlag.ts';
+  import { lastCrash } from '#lib/support/lastCrash.svelte.ts';
   import FlagSun from './FlagSun.svelte';
 
   let {

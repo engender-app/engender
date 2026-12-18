@@ -9,6 +9,14 @@ on:
   # Verify main after integration as well as each pull request.
   push:
     branches: [main]
+  # Weekly, on the default branch (GitHub runs a schedule only there). Main
+  # takes pushes at a release, so a runner-image or registry change would
+  # otherwise surface first on release day. Every tier runs on a scheduled
+  # run (see `verified`), and each leaves its flake ledger. A failed run is
+  # mailed by GitHub to whoever last edited this cron line, the way Live
+  # integrity's is, if their Actions notifications are on.
+  schedule:
+    - cron: '43 4 * * 1'
   workflow_call:
     inputs:
       # The commit to check. release.yml runs from the default branch and passes
@@ -32,7 +40,7 @@ permissions:
 concurrency:
   # A release's call passes `ref`, so its checks never share a group with (and
   # cancel) the run for a push to main that happens to start at the same time.
-  group: checks-${{ github.ref }}-${{ inputs.ref }}
+  group: checks-${{ github.ref }}-${{ inputs.ref }}${{ github.event_name == 'schedule' && '-weekly' || '' }}
   cancel-in-progress: true
 
 defaults:
@@ -50,7 +58,8 @@ jobs:
   # main. Only this repository's runs count: a fork's pull request runs its
   # own copy of this file, so whatever it records proves nothing. Screenshots
   # and wasm still run, since a release builds from this run's wasm artifact.
-  # A failed lookup means no reuse, never a failed run.
+  # A failed lookup means no reuse, never a failed run. A scheduled run looks
+  # nothing up: its point is to run the tiers again on a tree that passed.
   verified:
     name: Already verified
     runs-on: ubuntu-24.04
@@ -85,6 +94,29 @@ jobs:
           if [ "${found:-0}" -gt 0 ]; then reuse=true; else reuse=false; fi
           echo "reuse=$reuse" | tee -a "$GITHUB_OUTPUT"
 
+  # A pull request that adds a dependency with a high or critical advisory, or
+  # with a licence outside scripts/check-licences.mjs's list, fails here instead
+  # of showing up later as a Dependabot alert. The licence list below is that
+  # script's ALLOWED set; tests/workflow-policy.test.ts fails when they differ.
+  dependency-review:
+    name: New dependencies have no advisory and an allowed licence
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          # The summary stays in the job log: commenting on the pull request
+          # would need a write token, and ci.yml holds none.
+          comment-summary-in-pr: never
+          allow-licenses: >-
+            MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, MPL-2.0, 0BSD,
+            BlueOak-1.0.0, Unlicense
+
   # Runs first and alone: stale screenshots fail the run in seconds, before
   # the tiers below spend their hour on a branch that cannot merge anyway.
   # `npm run screenshots` reshoots on the branch and rewrites the lock this
@@ -98,7 +130,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
       # Fork pull requests only warn; see isForkPullRequest in the script.
@@ -121,7 +153,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -139,9 +171,46 @@ jobs:
           path: ${{ runner.temp }}/wasm
           if-no-files-found: error
 
+  # The builds every tier runs against, made once. Jobs take the tar
+  # they need through .github/actions/bundles instead of repeating npm ci and
+  # npm run build. See scripts/bundle.mjs for what each one is built with.
+  builds:
+    name: Build (${{ matrix.bundle }})
+    needs: [screenshots, wasm, verified]
+    if: needs.verified.outputs.reuse != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        bundle: [demo, walkthrough, production, public-demo]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          # Deep, with the tags, for the reason the node job gives: the build
+          # has to be shaped like the one release.yml publishes.
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: ./.github/actions/wasm
+      - run: npm ci
+      - run: node scripts/bundle.mjs pack ${{ matrix.bundle }} "$RUNNER_TEMP/bundles"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: bundle-${{ matrix.bundle }}
+          path: ${{ runner.temp }}/bundles/${{ matrix.bundle }}.tgz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
   node:
     name: Checks, Node tier, catalogues and licences
-    needs: [screenshots, wasm, verified]
+    needs: [screenshots, wasm, verified, builds]
     if: needs.verified.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -152,12 +221,12 @@ jobs:
           persist-credentials: false
           # Deep, with the tags, because release.yml calls this workflow against
           # a tag and a shallow checkout has none: app-version.mjs would resolve
-          # a development version, svelte.config.js would leave the build id on
+          # a development version, kit.config.js would leave the build id on
           # the clock, and these jobs would be verifying a build shaped
           # differently from the one that gets published.
           fetch-depth: 0
           fetch-tags: true
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -165,12 +234,32 @@ jobs:
       # whatever the registry offers today.
       - uses: ./.github/actions/wasm
       - run: npm ci
+      - uses: ./.github/actions/bundles
+        with:
+          pattern: bundle-production
       # The release-artifact tests sign fixtures and hand them to the tool
       # F-Droid copies upstream signatures with.
       - name: apksigcopier
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends apksigcopier
+
+      # What check:workflows runs. Versions are ACTIONLINT and ZIZMOR in
+      # scripts/check-workflows.mjs; both installs are checked against a digest.
+      - name: Workflow linters
+        env:
+          ACTIONLINT_VERSION: '1.7.12'
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/actionlint.tar.gz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/lint-bin"
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP/lint-bin" actionlint
+          python3 -m venv "$RUNNER_TEMP/zizmor"
+          "$RUNNER_TEMP/zizmor/bin/pip" install --quiet --require-hashes -r .github/workflow-lint/requirements.txt
+          ln -s "$RUNNER_TEMP/zizmor/bin/zizmor" "$RUNNER_TEMP/lint-bin/zizmor"
+          echo "$RUNNER_TEMP/lint-bin" >> "$GITHUB_PATH"
 
       - name: Collect every Node check
         id: node-checks
@@ -202,7 +291,7 @@ jobs:
 
   android:
     name: Android debug artifact and F-Droid checks
-    needs: [screenshots, wasm, verified]
+    needs: [screenshots, wasm, verified, builds]
     if: needs.verified.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -213,11 +302,11 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '21'
@@ -227,6 +316,9 @@ jobs:
           cache: gradle
       - uses: ./.github/actions/wasm
       - run: npm ci
+      - uses: ./.github/actions/bundles
+        with:
+          pattern: bundle-production
 
       - name: Collect every Android build check
         id: android-checks
@@ -252,6 +344,15 @@ jobs:
           path: ci-logs/app-debug.apk
           retention-days: 7
 
+      - name: Keep Android lint report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android-lint-${{ github.run_id }}
+          path: android/app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Keep F-Droid rebuild report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -262,7 +363,7 @@ jobs:
 
   browser:
     name: Browser verification (${{ matrix.name }})
-    needs: [screenshots, wasm, verified]
+    needs: [screenshots, wasm, verified, builds]
     if: needs.verified.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     # Each tier owns its build and journal. A failed walkthrough cannot skip
@@ -274,48 +375,37 @@ jobs:
         include:
           - name: browser-tier
             entry: tests/browser-tier/run.mjs
-          - name: update-handover
-            entry: tests/update-handover-check.mjs
-          - name: credential-change
-            entry: tests/credential-change-check.mjs
-          - name: protection-change
-            entry: tests/protection-change-check.mjs
-          - name: stalled-reopen
-            entry: tests/stalled-reopen-check.mjs
-          - name: restore-commit
-            entry: tests/restore-commit-check.mjs
-          - name: language-confirm
-            entry: tests/language-confirm-check.mjs
-          - name: settings-search
-            entry: tests/settings-search-check.mjs
-          - name: secret-reveal
-            entry: tests/secret-reveal-check.mjs
-          - name: onboarding-language
-            entry: tests/onboarding-language-check.mjs
-          - name: journal-history
-            entry: tests/journal-history-check.mjs
-          - name: photo-selection
-            entry: tests/photo-selection-check.mjs
-          - name: late-dose
-            entry: tests/late-dose-check.mjs
+            bundle: production
+          # The short checks, balanced by scripts/run-browser-checks.mjs from
+          # tests/browser-checks.json. Each keeps its own log and repro line.
+          - name: checks-1-of-2
+            entry: scripts/run-browser-checks.mjs
+            args: --shard 1/2
+            bundle: production
+            # Writes one ledger record per check itself.
+            ledger: self
+          - name: checks-2-of-2
+            entry: scripts/run-browser-checks.mjs
+            args: --shard 2/2
+            bundle: production
+            # Writes one ledger record per check itself.
+            ledger: self
           - name: walkthrough-journal
             entry: tests/walkthrough.test.mjs
             args: --group journal
+            bundle: walkthrough
           - name: walkthrough-setup
             entry: tests/walkthrough.test.mjs
             args: --group setup
+            bundle: walkthrough
           - name: walkthrough-features
             entry: tests/walkthrough.test.mjs
             args: --group features
+            bundle: walkthrough
           - name: walkthrough-actions
             entry: tests/walkthrough.test.mjs
             args: --group actions
-          - name: installed-ocr
-            entry: tests/browser-tier/ocr-offline.mjs
-          - name: installed-pwa
-            entry: tests/browser-tier/verify-build.mjs
-          - name: hosting
-            entry: tests/hosting/run.mjs
+            bundle: walkthrough
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -323,17 +413,20 @@ jobs:
           persist-credentials: false
           # Deep, with the tags, because release.yml calls this workflow against
           # a tag and a shallow checkout has none: app-version.mjs would resolve
-          # a development version, svelte.config.js would leave the build id on
+          # a development version, kit.config.js would leave the build id on
           # the clock, and these jobs would be verifying a build shaped
           # differently from the one that gets published.
           fetch-depth: 0
           fetch-tags: true
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - uses: ./.github/actions/wasm
       - run: npm ci
+      - uses: ./.github/actions/bundles
+        with:
+          pattern: bundle-${{ matrix.bundle }}
 
       # Browser fixture pages have no Paraglide Vite plugin. Compile before
       # the first request; the other tiers compile again as part of their build.
@@ -358,18 +451,19 @@ jobs:
       # their own tables, and the walkthrough runs on the Alice demo persona.
       # Nothing in this job holds a real Journal, a key or a password, which is
       # what makes the logs safe to keep after a failure.
-      - name: Build the verification bundle
-        env:
-          VITE_DEMO: ${{ startsWith(matrix.name, 'walkthrough-') && '1' || '0' }}
-          ENGENDER_VERSION: ${{ startsWith(matrix.name, 'walkthrough-') && '9.9.9-walkthrough' || '' }}
-        run: npm run build
+      - name: Use the ${{ matrix.bundle }} bundle
+        run: node scripts/bundle.mjs use ${{ matrix.bundle }}
       - name: Verify ${{ matrix.name }}
         id: browser-check
         env:
           ENGENDER_FAILURE_SCREENSHOTS: ${{ github.workspace }}/ci-logs/failure-screenshots
         run: |
           mkdir -p ci-logs
-          node ${{ matrix.entry }} ${{ matrix.args }} 2>&1 | tee ci-logs/${{ matrix.name }}.log
+          if [ '${{ matrix.ledger }}' = self ]; then
+            node ${{ matrix.entry }} ${{ matrix.args }} 2>&1 | tee ci-logs/${{ matrix.name }}.log
+          else
+            node scripts/ledger-run.mjs ${{ matrix.name }} node ${{ matrix.entry }} ${{ matrix.args }} 2>&1 | tee ci-logs/${{ matrix.name }}.log
+          fi
 
       - name: Report verification blocked by setup
         if: ${{ always() && steps.browser-check.outcome == 'skipped' }}
@@ -380,17 +474,21 @@ jobs:
 
       - name: Print the local command for a failed check
         if: ${{ failure() && steps.browser-check.outcome == 'failure' }}
-        env:
-          VITE_DEMO: ${{ startsWith(matrix.name, 'walkthrough-') && '1' || '0' }}
-          ENGENDER_VERSION: ${{ startsWith(matrix.name, 'walkthrough-') && '9.9.9-walkthrough' || '' }}
         run: |
-          build="VITE_DEMO=$VITE_DEMO npm run build"
-          [ -n "$ENGENDER_VERSION" ] && build="ENGENDER_VERSION=$ENGENDER_VERSION $build"
           {
             echo ""
-            echo "Run ${{ matrix.name }} locally: \`$build && node ${{ matrix.entry }} ${{ matrix.args }}\`"
+            echo "Run ${{ matrix.name }} locally: \`node scripts/bundle.mjs use ${{ matrix.bundle }} && node ${{ matrix.entry }} ${{ matrix.args }}\`"
             echo "A screenshot of the page at each failed check is in the logs artifact, under failure-screenshots/."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the flake ledger
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ledger-browser-${{ matrix.name }}-${{ github.run_attempt }}
+          path: ci-ledger/
+          if-no-files-found: ignore
+          retention-days: 90
 
       - name: Keep walkthrough timings and failed browser output
         if: ${{ always() && (startsWith(matrix.name, 'walkthrough-') || failure()) }}
@@ -402,7 +500,7 @@ jobs:
 
   guards:
     name: Regression guards (${{ matrix.tier }} ${{ matrix.shard }})
-    needs: [screenshots, wasm, verified]
+    needs: [screenshots, wasm, verified, builds]
     if: needs.verified.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     # Separate hosted jobs isolate browser storage, fixtures and build outputs.
@@ -437,12 +535,16 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - uses: ./.github/actions/wasm
       - run: npm ci
+      - uses: ./.github/actions/bundles
+        if: matrix.tier == 'built'
+        with:
+          pattern: bundle-*
 
       # The same reason as the browser job's step of the same name: the dev
       # server these checks start has to find the compiled runtime on disk.
@@ -450,7 +552,7 @@ jobs:
         if: matrix.tier == 'dev'
         run: node scripts/paraglide.mjs
 
-      # tsconfig.json extends .svelte-kit/tsconfig.json, which only exists
+      # tsconfig.json extends $app/tsconfig (node_modules/$app), which only exists
       # after a sync; without it the dev server cannot resolve its config.
       - name: Sync SvelteKit
         if: matrix.tier == 'dev'
@@ -487,6 +589,15 @@ jobs:
             exit 1
           fi
 
+      - name: Keep the flake ledger
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ledger-guards-${{ matrix.tier }}-${{ strategy.job-index }}-${{ github.run_attempt }}
+          path: ci-ledger/
+          if-no-files-found: ignore
+          retention-days: 90
+
       - name: Keep guard attempts, including recovered failures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -512,7 +623,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -561,19 +672,191 @@ jobs:
           path: ci-logs/
           retention-days: 7
 
+  # The iOS app is this web layer inside WKWebView, so WebKit gets the
+  # capability matrix and the engine-aware scripts on every change. Not the
+  # browser tier, the walkthroughs or the guards: those call Chromium directly.
+  # WebKit comes from the pinned playwright-core, as Chromium does above, on the
+  # same Ubuntu userland as the container `npm run verify:capabilities` uses
+  # locally. Every command runs even after an earlier one fails, so one red run
+  # lists everything that broke.
+  webkit:
+    name: WebKit capability matrix and engine-aware checks
+    needs: [screenshots, wasm, verified, builds]
+    if: needs.verified.outputs.reuse != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: ./.github/actions/wasm
+      - run: npm ci
+      - uses: ./.github/actions/bundles
+        with:
+          pattern: bundle-production
+      # The audio and video cases synthesise speech and transcode with these.
+      - name: Media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg
+      - name: WebKit
+        run: npx playwright-core install --with-deps webkit
+      # The matrix and the scripts build their own synthetic journals, so the
+      # logs and capability output hold no real Journal, key or password.
+      - name: Use the production bundle
+        run: node scripts/bundle.mjs use production
+      - name: Verify WebKit
+        id: webkit-check
+        env:
+          BROWSER_ENGINE: webkit
+          CAPABILITY_ENGINES: webkit
+        run: |
+          mkdir -p ci-logs
+          failed=0
+          run() {
+            echo "::group::$*"
+            node scripts/ledger-run.mjs "webkit-$(basename "$2" .mjs)${3:+-$3}" "$@" 2>&1 | tee -a ci-logs/webkit.log || failed=1
+            echo "::endgroup::"
+          }
+          CAPABILITY_OUTPUT="$RUNNER_TEMP/capabilities/production" run node tests/browser-tier/capability-matrix.mjs production
+          CAPABILITY_OUTPUT="$RUNNER_TEMP/capabilities/lifecycle" run node tests/browser-tier/capability-matrix.mjs lifecycle
+          run node tests/credential-change-check.mjs
+          run node tests/stalled-reopen-check.mjs
+          run node tests/language-confirm-check.mjs
+          run node tests/onboarding-language-check.mjs
+          run node tests/browser-tier/ocr-offline.mjs
+          exit $failed
+      - name: Report verification blocked by setup
+        if: ${{ always() && steps.webkit-check.outcome == 'skipped' }}
+        run: |
+          echo 'BLOCKED webkit: prerequisite setup or build failed'
+          echo 'BLOCKED webkit: prerequisite setup or build failed' >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - name: Keep the flake ledger
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ledger-webkit-${{ github.run_attempt }}
+          path: ci-ledger/
+          if-no-files-found: ignore
+          retention-days: 90
+      - name: Keep WebKit output
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: webkit-logs-${{ github.run_id }}
+          path: |
+            ci-logs/
+            ${{ runner.temp }}/capabilities/
+          retention-days: 7
+
+  # The install sheet has a firefox-desktop variant, so Firefox gets the same
+  # capability matrix and engine-aware scripts as WebKit. It reports but is not
+  # in `results` yet: it becomes a required check after 10 green runs, and
+  # then joins that job's needs. Capabilities Gecko lacks are expected matrix
+  # rows, not failures. Every command runs even after an earlier one fails.
+  firefox:
+    name: Firefox capability matrix and engine-aware checks
+    needs: [screenshots, wasm, verified, builds]
+    if: needs.verified.outputs.reuse != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: ./.github/actions/wasm
+      - run: npm ci
+      - uses: ./.github/actions/bundles
+        with:
+          pattern: bundle-production
+      # The audio and video cases synthesise speech and transcode with these.
+      - name: Media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg
+      - name: Firefox
+        run: npx playwright-core install --with-deps firefox
+      # The matrix and the scripts build their own synthetic journals, so the
+      # logs and capability output hold no real Journal, key or password.
+      - name: Use the production bundle
+        run: node scripts/bundle.mjs use production
+      - name: Verify Firefox
+        id: firefox-check
+        env:
+          BROWSER_ENGINE: firefox
+          CAPABILITY_ENGINES: firefox
+        run: |
+          mkdir -p ci-logs
+          failed=0
+          run() {
+            echo "::group::$*"
+            node scripts/ledger-run.mjs "firefox-$(basename "$2" .mjs)${3:+-$3}" "$@" 2>&1 | tee -a ci-logs/firefox.log || failed=1
+            echo "::endgroup::"
+          }
+          CAPABILITY_OUTPUT="$RUNNER_TEMP/capabilities/production" run node tests/browser-tier/capability-matrix.mjs production
+          CAPABILITY_OUTPUT="$RUNNER_TEMP/capabilities/lifecycle" run node tests/browser-tier/capability-matrix.mjs lifecycle
+          run node tests/credential-change-check.mjs
+          run node tests/stalled-reopen-check.mjs
+          run node tests/language-confirm-check.mjs
+          run node tests/onboarding-language-check.mjs
+          run node tests/browser-tier/ocr-offline.mjs
+          exit $failed
+      - name: Report verification blocked by setup
+        if: ${{ always() && steps.firefox-check.outcome == 'skipped' }}
+        run: |
+          echo 'BLOCKED firefox: prerequisite setup or build failed'
+          echo 'BLOCKED firefox: prerequisite setup or build failed' >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - name: Keep the flake ledger
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ledger-firefox-${{ github.run_attempt }}
+          path: ci-ledger/
+          if-no-files-found: ignore
+          retention-days: 90
+      - name: Keep Firefox output
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: firefox-logs-${{ github.run_id }}
+          path: |
+            ci-logs/
+            ${{ runner.temp }}/capabilities/
+          retention-days: 7
+
   results:
     name: All required checks
-    needs: [screenshots, wasm, verified, node, android, browser, guards, benchmark]
+    needs: [screenshots, wasm, verified, builds, node, android, browser, guards, benchmark, webkit]
     if: always()
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
       - name: Report every required tier
         env:
           RESULTS: ${{ toJSON(needs) }}
           REUSE: ${{ needs.verified.outputs.reuse }}
         run: |
           node --input-type=module <<'JS'
-          import { appendFileSync } from 'node:fs';
+          import { appendFileSync, readFileSync } from 'node:fs';
           const jobs = JSON.parse(process.env.RESULTS);
           // A tier skipped because this tree or commit already passed counts as passed.
           const passed = (job) => job.result === 'success' || (process.env.REUSE === 'true' && job.result === 'skipped');
@@ -584,6 +867,9 @@ jobs:
             console.log(`${passed(job) ? 'PASS' : 'FAIL'} ${name}: ${job.result}`);
             if (!passed(job)) failed = true;
           }
+          const quarantined = JSON.parse(readFileSync('tests/guards.json', 'utf8')).filter((guard) => guard.quarantine);
+          lines.push('', `Quarantined guards: ${quarantined.length}${quarantined.map((guard) => `\n- ${guard.name}: ${guard.quarantine}`).join('')}`);
+          console.log(`Quarantined guards: ${quarantined.length}`);
           appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
           process.exitCode = failed ? 1 : 0;
           JS

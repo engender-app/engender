@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { crossfadeDuration, fadeOnly } from '$lib/motion/tokens';
+  import { crossfadeDuration, fadeOnly } from '#lib/motion/tokens.ts';
   import Icon from './Icon.svelte';
 
   let { label, children }: { label: string; children: Snippet } = $props();

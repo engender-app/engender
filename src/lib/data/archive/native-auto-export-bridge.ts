@@ -1,5 +1,5 @@
-import { nativePluginOwners, registerNativePlugin } from '$lib/native/plugin-registry';
-import type { Argon2Params } from '$lib/crypto/params';
+import { nativePluginOwners, registerNativePlugin } from '#lib/native/plugin-registry.ts';
+import type { Argon2Params } from '#lib/crypto/params.ts';
 
 type AutoExportSchedule = 'weekly' | 'monthly';
 

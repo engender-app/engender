@@ -245,19 +245,18 @@ describe('Localization keys for stock notice', () => {
 
 describe('The reorder-by day, on screen', () => {
   it('names the same day everywhere: Home reads actionableEpochDay through the shared sentence', () => {
-    expect(home).toContain("import { stockNotice } from '$lib/data/vocabulary/stockLabel';");
+    expect(home).toContain("import { stockNotice } from '#lib/data/vocabulary/stockLabel.ts';");
     expect(home).toContain('stockNotice(');
     expect(home).toContain('urgentDepletingStock.actionableEpochDay');
     // The countdown this ticket retires must not come back.
     expect(home).not.toContain('notice_stock_low_body');
   });
 
-  it('the care spine reads the same actionableEpochDay and relabels its mark', () => {
-    // One lane per running drug, so both halves are
-    // now per lane: the mark's day is that lane's own stock row, and the
-    // label reads that row's own lead time.
-    expect(care).toContain('runOutEpochDay: lane.runOut?.actionableEpochDay ?? null');
-    expect(care).toContain('leadTimeDays !== null ? m.care_mark_reorder_by() : m.care_mark_run_out()');
+  it('a regimen block names the same actionableEpochDay as its reorder day', () => {
+    // The care spine's run-out mark used to carry this; its block's stock line
+    // states it now, only when a lead time moves it off the run-out day.
+    expect(care).toContain('lane.runOut.actionableEpochDay !== lane.runOut.projection.runOutEpochDay');
+    expect(care).toContain('{m.care_mark_reorder_by()} {dayLabel(lane.runOut.actionableEpochDay)}');
   });
 
   it('the stock surface carries a lead-time field, typed as an optional day count', () => {

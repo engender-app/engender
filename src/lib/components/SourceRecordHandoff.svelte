@@ -2,9 +2,10 @@
   import { untrack } from 'svelte';
   import { page } from '$app/state';
   import { afterNavigate, goto } from '$app/navigation';
-  import { m } from '$lib/paraglide/messages';
-  import { smartBack } from '$lib/navigation/smart-back';
-  import { reopeningReturnTo, sourceReturnTo } from '$lib/navigation/sourceRecord';
+  import { m } from '#lib/paraglide/messages.js';
+  import { smartBack } from '#lib/navigation/smart-back.ts';
+  import { reopeningReturnTo, sourceReturnTo } from '#lib/navigation/sourceRecord.ts';
+  import { screenStill } from '#lib/stores/ui.svelte.ts';
   import Notice from './kit/Notice.svelte';
 
   let { id, ready, found, onOpen }: {
@@ -26,9 +27,12 @@
   }
 
   // Each destination resolves its own record. Consume only after a successful read.
+  /* And once the screen has stopped arriving, as What changed waits: a sheet opened during
+     the screen's transition is drawn under the arriving screen's group, and appeared whole,
+     its rise already over, in the frame the transition ended. */
   $effect(() => {
     if (!id) { handled = null; return; }
-    if (!ready || !found || handled === id) return;
+    if (!ready || !found || handled === id || !screenStill()) return;
     handled = id;
     untrack(() => onOpen?.());
   });

@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { WRAPPED_CADENCES } from '$lib/data/wrapped';
+import { WRAPPED_CADENCES } from '#lib/data/wrapped.ts';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = ({ params }) => {

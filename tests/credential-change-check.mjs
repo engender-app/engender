@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createServer } from 'vite';
-import { createReporter, launchBrowser, newCapabilityContext } from './browser-harness.mjs';
+import { createReporter, launchBrowser, newCapabilityContext, appPageErrors } from './browser-harness.mjs';
 
 // Real app, crypto and storage; delay only the first credential publication.
 const server = await createServer({
@@ -104,7 +104,7 @@ try {
         };
       });
       await page.evaluate(async () => {
-        const { goto } = await import('/node_modules/@sveltejs/kit/src/runtime/app/navigation.js');
+        const { goto } = await import('/node_modules/@sveltejs/kit/src/runtime/app/navigation/client.js');
         await goto('/settings/access-mode');
       });
       await selectPin(page, '1234');
@@ -192,7 +192,7 @@ try {
       });
       assert.equal(rejectedPin, true);
       ok('the cancelled PIN never becomes an unlocking credential');
-      assert.deepEqual(errors, []);
+      assert.deepEqual(appPageErrors(errors), []);
       ok('the held-write and refused-operation paths cause no uncaught page errors');
     } finally {
       await page.evaluate(() => window.releaseCredentialWrite?.()).catch(() => {});

@@ -2,12 +2,12 @@
    them. Loaded on demand; unread.ts holds what the first paint needs. Each notes file is
    its own chunk, fetched only when the What changed sheet opens. */
 
-import { getLocale } from '$lib/paraglide/runtime';
+import { getLocale } from '#lib/paraglide/runtime.js';
 import { localized } from '../i18n/locales';
-import { m } from '$lib/paraglide/messages';
-import { prefs } from '$lib/data/prefs/store.svelte';
-import { toast } from '$lib/stores/toasts.svelte';
-import { ui } from '$lib/stores/ui.svelte';
+import { m } from '#lib/paraglide/messages.js';
+import { prefs } from '#lib/data/prefs/store.svelte.ts';
+import { toast } from '#lib/stores/toasts.svelte.ts';
+import { ui } from '#lib/stores/ui.svelte.ts';
 import { releaseOf, type ListedNotes } from './releaseNotes';
 import { announcement, nextSeenVersion } from './readRecord';
 import { listed, notesByVersion } from './unread';

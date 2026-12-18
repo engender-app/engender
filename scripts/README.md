@@ -6,6 +6,7 @@ fails when one is missing here.
 ## Set up
 
 - `npm run doctor`: checks Node, the catalogue merge driver, the WebAssembly build, Chromium and the screenshot tools, and prints the fix for each one that is missing. It changes nothing.
+- `node scripts/flake-report.mjs`: reads the flake ledgers CI uploads and prints per check runs, recoveries, failures and rate over the last `--runs N` runs of `ci.yml` (`--since <date>`, `--json`). Needs `gh` signed in. `ledger-run.mjs` is the wrapper that gives a browser check its ledger entry.
 - `node scripts/wasm.mjs fetch`: installs the latest release's WebAssembly build in place of the half-hour source build, for development only; CI and releases refuse it. `pack` is the release workflow's.
 - `npm run docs:link`: links the private docs into a new worktree.
 
@@ -23,8 +24,12 @@ fails when one is missing here.
 - `npm test`: the unit tests. Also stops first when generated files are missing.
 - `npm run check:ai-directories`: no AI tool directories in the tree.
 - `npm run check:copy`: the user-facing copy rules.
+- `npm run check:packs`: no country pack holds a slur or outdated clinical word.
+- `npm run check:pack-keys`: no country pack drops a key the last release shipped without renaming or retiring it.
+- `npm run pack:import`: `<file>` is an emailed pack file; it becomes a branch and a pull request, with the checks the issue form runs. `-- --no-pr` stops after the commit.
 - `npm run check:comments`: the comment rules.
 - `npm run check:licences`: dependency licences and notices.
+- `npm run check:workflows`: actionlint and zizmor on `.github/`. Needs `actionlint` on PATH; zizmor falls back to `uvx`.
 - `npm run check:screens-classes`: the screen class rules.
 - `npm run check:first-load-budget`: the first-load size budget.
 - `npm run check:progressive-release`: the progressive release gate.
@@ -35,7 +40,7 @@ fails when one is missing here.
 - `npm run test:guards`: the dev-tier guards.
 - `npm run test:guards:built`: the guards that need a build.
 - `npm run test:return-floor`: builds the demo and checks the return floor.
-- `npm run test:walkthrough`: builds the demo and runs the full walkthrough.
+- `npm run test:walkthrough`: builds the demo and runs the walkthrough's four groups in turn, as CI does.
 - `npm run test:android`: the Android tier.
 - `npm run test:android:upgrade`: the installed-upgrade run on a device.
 - `npm run test:android:upgrade:kit`: the kit the upgrade run installs from.

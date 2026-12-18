@@ -11,7 +11,7 @@
      back when a row carried one switch) onto each slot, so the walkthrough can still grip
      the surface switch and the notify switch of the same kind independently now that both
      sit on one row. */
-  import Switch from '$lib/components/Switch.svelte';
+  import Switch from '#lib/components/Switch.svelte';
 
   let {
     key,

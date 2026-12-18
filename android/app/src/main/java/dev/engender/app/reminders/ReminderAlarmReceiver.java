@@ -1,20 +1,17 @@
 package dev.engender.app.reminders;
 
-import android.Manifest;
 import android.app.Notification;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
-import androidx.core.content.ContextCompat;
 
 import dev.engender.app.R;
 import dev.engender.app.disguise.DisguiseAlias;
 import dev.engender.app.launch.AppLaunch;
+import dev.engender.app.permissions.PostNotification;
 
 import org.json.JSONObject;
 
@@ -120,7 +117,7 @@ the route carries the reminder's id
         }
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
         JSONObject reminder = ReminderScheduler.findReminder(payload, reminderId);
-        if (!kept || reminder == null || !notificationsAllowed(context)) {
+        if (!kept || reminder == null || !PostNotification.allowed(context)) {
             manager.cancel("reminder:" + reminderId, 7000);
             return;
         }
@@ -138,7 +135,7 @@ the route carries the reminder's id
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(AppLaunch.openAppIntent(context, routeFor(reminder), "reminder:" + reminderId, 1))
             .build();
-        manager.notify("reminder:" + reminderId, 7000, noted);
+        PostNotification.post(context, "reminder:" + reminderId, 7000, noted);
     }
 
     /** Marks the quiet "Noted" line a dose button leaves, so the sync can tell
@@ -159,7 +156,7 @@ the route carries the reminder's id
     /** {@code replacing} is a repost of one that was in the shade: it must
         not buzz, light the screen or heads-up a second time. */
     static void postReminderNotification(Context context, JSONObject payload, JSONObject reminder, boolean replacing) {
-        if (!notificationsAllowed(context)) return;
+        if (!PostNotification.allowed(context)) return;
 
         String title = resolveNotificationTitle(payload, reminder);
         String id = reminder.optString("id", "");
@@ -202,11 +199,11 @@ the route carries the reminder's id
             builder.addAction(0, skip, ReminderScheduler.doseActionIntent(context, id, "skipped", postedAt, rule, slotDay));
         }
 
-        NotificationManagerCompat.from(context).notify("reminder:" + id, 7000, builder.build());
+        PostNotification.post(context, "reminder:" + id, 7000, builder.build());
     }
 
     static void postCheckInNotification(Context context, JSONObject payload, int epochDay) {
-        if (!notificationsAllowed(context)) return;
+        if (!PostNotification.allowed(context)) return;
 
         JSONObject texts = payload.optJSONObject("texts");
         String title = texts != null ? texts.optString("checkInTitle", "Daily check-in") : "Daily check-in";
@@ -232,7 +229,7 @@ the route carries the reminder's id
             CheckInFaces.apply(context, builder, payload, CHECK_IN_NOTIFICATION_ID);
         }
 
-        NotificationManagerCompat.from(context).notify(CHECK_IN_NOTIFICATION_ID, builder.build());
+        PostNotification.post(context, null, CHECK_IN_NOTIFICATION_ID, builder.build());
     }
 
     /** The reminder's own title, unless hideNotificationTitles is
@@ -255,12 +252,5 @@ or the time alone. Hiding sensitive
         if (payload.optBoolean("hideNotificationTitles", false)) return time;
         String text = reminder.optString("text", "");
         return text.isBlank() ? time : text;
-    }
-
-    private static boolean notificationsAllowed(Context context) {
-        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false;
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true;
-        return ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
-            == PackageManager.PERMISSION_GRANTED;
     }
 }

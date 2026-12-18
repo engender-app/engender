@@ -1,6 +1,6 @@
 <script lang="ts">
   /* Journal book opening card. The content type has no journal text or photo. */
-  import type { WrappedCardContent } from '$lib/data/wrappedCard';
+  import type { WrappedCardContent } from '#lib/data/wrappedCard.ts';
 
   let { content }: { content: WrappedCardContent } = $props();
 </script>

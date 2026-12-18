@@ -3,7 +3,7 @@
    Android marks the clip sensitive through its native plugin. Web cleanup is
    best effort: reading or writing may be refused without a user gesture. */
 
-import { isNative } from '$lib/platform';
+import { isNative } from '#lib/platform.ts';
 import { sensitiveClipboard } from './recovery-key-clipboard-bridge';
 
 /** How long to wait before clearing the copied key. Named in the copy

@@ -7,7 +7,7 @@ export const SHELL_CLIENTS = '/.engender-shell-clients';
 interface Receipt { clients: string[]; predecessors: string[] }
 
 interface ShellClients {
-  matchAll(options: { type: 'window'; includeUncontrolled: boolean }): Promise<Array<{ id: string }>>;
+  matchAll(options: { type: 'window'; includeUncontrolled: boolean }): Promise<ReadonlyArray<{ id: string }>>;
 }
 
 /** Persist document ownership in each activated shell. Receipts survive worker

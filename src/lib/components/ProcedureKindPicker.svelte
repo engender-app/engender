@@ -8,15 +8,15 @@
      One of the list, so a radio group of rows with a bare check and not ListRow's
      `checked`, whose checkbox implies multiple selection. LockAfterChoice's shape: every row carries its check, only the chosen one shows
      it. A pick closes the sheet, so the arrow keys move focus and Space or Enter picks. */
-  import { m } from '$lib/paraglide/messages';
-  import { PROCEDURE_KINDS, procedureKindName } from '$lib/data/vocabulary/labels';
-  import type { ProcedureKind } from '$lib/data/types';
+  import { m } from '#lib/paraglide/messages.js';
+  import { PROCEDURE_KINDS, procedureKindName } from '#lib/data/vocabulary/labels.ts';
+  import type { ProcedureKind } from '#lib/data/types.ts';
   import Sheet from './Sheet.svelte';
   import ListCard from './kit/ListCard.svelte';
   import ListRow from './kit/ListRow.svelte';
   import Icon from './Icon.svelte';
   import { rovingRadio } from './rovingRadio';
-  import type { Role } from '$lib/theme/roles';
+  import type { Role } from '#lib/theme/roles.ts';
 
   let {
     open,

@@ -8,7 +8,7 @@ import Trash from '../../src/routes/settings/trash/+page.svelte';
 import Recovery from '../../src/routes/settings/recovery-key/+page.svelte';
 import { addJournalPassphrase } from '../../src/lib/data/journal-passphrase';
 import { PROBE_DATA_KEY } from './fresh-origin';
-import { bootState } from '$lib/stores/boot.svelte';
+import { bootState } from '#lib/stores/boot.svelte.ts';
 
 const f = await fixture('focus-swaps');
 f.preferences!.a11yMotionReduce = new URL(location.href).searchParams.get('motion') !== 'full';

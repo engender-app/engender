@@ -6,21 +6,21 @@
      Explain a lost key's consequence before showing that action.
      */
 
-  import { m } from '$lib/paraglide/messages';
-  import { bootState, openAndroidJournal, resetApp } from '$lib/stores/boot.svelte';
-  import { prefs } from '$lib/data/prefs/store.svelte';
-  import { UnlockCancelledError } from '$lib/lock/unlock-attempt';
-  import { appWordmark } from '$lib/disguise/identity';
+  import { m } from '#lib/paraglide/messages.js';
+  import { bootState, openAndroidJournal, resetApp } from '#lib/stores/boot.svelte.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
+  import { UnlockCancelledError } from '#lib/lock/unlock-attempt.ts';
+  import { appWordmark } from '#lib/disguise/identity.ts';
   import GateScreen from './GateScreen.svelte';
   import RecoveryKeyEntry from './RecoveryKeyEntry.svelte';
-  import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '$lib/data/recoveryKeyPresence.svelte';
+  import { recoveryKeyPresence, refreshRecoveryKeyPresence } from '#lib/data/recoveryKeyPresence.svelte.ts';
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
-  import { disclose, discloseOrFade } from '$lib/motion/reveal';
-  import { tweenHeight } from '$lib/motion/textHeight';
-  import { lineIn, lineOut } from '$lib/motion/statusLine';
+  import { disclose, discloseOrFade } from '#lib/motion/reveal.ts';
+  import { tweenHeight } from '#lib/motion/textHeight.ts';
+  import { lineIn, lineOut } from '#lib/motion/statusLine.ts';
   import SwapLabel from './SwapLabel.svelte';
-  import { splashGone } from '$lib/splash';
+  import { splashGone } from '#lib/splash.ts';
 
   let busy = $state(false);
   let resetOpen = $state(false);

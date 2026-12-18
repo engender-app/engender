@@ -2,6 +2,7 @@
    ambient loop that survives. Kept apart from the FlagSun component so the two things
    acceptance actually pins numbers to - ring geometry and the per-theme colour nudge - are
    unit-testable without mounting Svelte. */
+import { cssHex } from '#lib/theme/colour.ts';
 
 /** The sun's outer diameter, the same for every flag: a
     fixed step per ring instead would make three-stripe pansexual a third
@@ -44,7 +45,7 @@ export function sharesTodaysSun(from: string | null | undefined, to: string | nu
     thinner than the last, so the innermost is a disc exactly one band
     across. Exported because the app draws this rule twice and must not
     hold it twice - Home's sun below, and the mark
-    ($lib/components/mark.ts), which is the same drawing cropped to a tile
+    (#lib/components/mark.ts), which is the same drawing cropped to a tile
     and is why opening the app completes what the launcher icon started. */
 export function ringRadii(n: number, outer: number): number[] {
   return Array.from({ length: n }, (_, i) => (outer * (n - i)) / n);
@@ -79,5 +80,6 @@ export function parseMotifStripes(value: string): string[] {
   return value
     .split(',')
     .map((s) => s.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .map(cssHex);
 }

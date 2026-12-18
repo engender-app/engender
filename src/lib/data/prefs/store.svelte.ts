@@ -6,7 +6,7 @@
    early setup input survives. Subsequent writes go straight through. */
 
 import { untrack } from 'svelte';
-import { getLocale, setLocale } from '$lib/paraglide/runtime';
+import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
 import { baseLocale, localeOfTag, type Locale } from '../../i18n/locales';
 import { useReserveStore } from '../homeReserve';
 import { PREFERENCE_DEFAULTS, isPreferenceKey, type PreferenceKey, type PreferenceValues } from './catalogue';

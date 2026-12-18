@@ -7,8 +7,8 @@
    fetching all four kinds' lists to put one line on each row; the picker and the document's
    own screen have the name already and use the icon alone. */
 
-import { m } from '$lib/paraglide/messages';
-import type { DocumentTargetKind } from '$lib/data/types';
+import { m } from '#lib/paraglide/messages.js';
+import type { DocumentTargetKind } from '#lib/data/types.ts';
 
 const KIND_LABEL: Record<DocumentTargetKind, () => string> = {
   milestone: m.document_link_kind_milestone,
@@ -17,7 +17,7 @@ const KIND_LABEL: Record<DocumentTargetKind, () => string> = {
   goal: m.document_link_kind_goal
 };
 
-/** A name from `$lib/components/icons.ts`, and the same one each kind wears
+/** A name from `#lib/components/icons.ts`, and the same one each kind wears
     on its own screen: a milestone is a summit wherever it appears. */
 export const DOCUMENT_TARGET_ICON: Record<DocumentTargetKind, string> = {
   milestone: 'summit',

@@ -3,7 +3,7 @@
    thing the same way (ADR-0046). Moved here from /settings/stock, which had
    it first and only. */
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import { fmtDay, intlLocale } from '../dates';
 import { RUN_OUT_LEAD_DAYS, type StockProjection } from '../stockProjection';
 import { inUseWindowEndEpochDay, isPastInUseWindow, type InUseWindow } from '../inUseWindow';

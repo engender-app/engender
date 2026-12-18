@@ -28,7 +28,7 @@ test('the shell does not reach the wording layer screens draw with', () => {
 test('the rule catches a shell that reaches the wording layer through a helper', () => {
   const chains = reachesWording(
     new Map([
-      ['src/routes/+layout.svelte', `<script>import { lines } from '$lib/reminders/lines';</script>`],
+      ['src/routes/+layout.svelte', `<script>import { lines } from '#lib/reminders/lines.ts';</script>`],
       ['src/lib/reminders/lines.ts', `import { vocabulary } from '../data/vocabulary/vocabulary';\nexport const lines = vocabulary;`],
       [WORDING, `export const vocabulary = {};`]
     ])

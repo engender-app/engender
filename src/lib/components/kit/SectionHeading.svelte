@@ -7,7 +7,7 @@
      screen tickets pass a message key's value and the kit ships no wording
      of its own. */
   import type { Snippet } from 'svelte';
-  import { crossfadeDuration, fadeOnly } from '$lib/motion/tokens';
+  import { crossfadeDuration, fadeOnly } from '#lib/motion/tokens.ts';
 
   let {
     text,

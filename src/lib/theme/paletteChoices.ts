@@ -1,5 +1,5 @@
 /* Palette choices shared by onboarding and Settings, in picker order. */
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 /** A long flag name carries a soft hyphen in the catalogue, where the flag
  *  picker may break it over two lines. The hyphen is not part of the name,

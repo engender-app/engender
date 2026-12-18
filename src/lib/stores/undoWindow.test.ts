@@ -101,9 +101,9 @@ test('the confirmations that promise an undo name the window it really has', asy
     [...readFileSync(new URL(`../../../messages/${file}`, import.meta.url), 'utf8').matchAll(pattern)].map((match) => match[1]);
   const english = said('en.json', /undo it for (\d+) seconds/g);
   const polish = said('pl.json', /Przez (\d+) sekund możesz to cofnąć/g);
-  // 7, where cut the sentence from six
-  // delete hints whose Undo toast already says it; the floor guards the two
+  // 6, since the sentence was cut from delete hints whose Undo toast already
+  // says it, the photo deletion hint last; the floor guards the two
   // patterns, not a count.
-  assert.ok(english.length >= 7 && polish.length >= english.length, `${english.length} English, ${polish.length} Polish`);
+  assert.ok(english.length >= 6 && polish.length >= english.length, `${english.length} English, ${polish.length} Polish`);
   assert.deepEqual([...new Set([...english, ...polish])], [seconds]);
 });

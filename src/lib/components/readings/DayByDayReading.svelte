@@ -8,30 +8,30 @@
      align the second to the first scale's positions because the chart
      places points by index. */
   import { goto } from '$app/navigation';
-  import { m } from '$lib/paraglide/messages';
-  import { fmtDay } from '$lib/data/dates';
-  import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import { selectMetric } from '$lib/data/prefs/store.svelte';
-  import { alignSeries, atGrain, type Grain } from '$lib/charts/grain';
-  import { metricStandings } from '$lib/data/statsCharts';
-  import { nativeAmount, nativeValue, spreadNote } from '$lib/data/wrappedDisplay';
-  import { readingHref } from '$lib/data/lookBackReadings';
-  import { averageLabel, metricChoices, shownMetric } from '$lib/data/metricChoices';
-  import type { Span } from '$lib/data/lookBackSpan';
-  import { vocabulary } from '$lib/data/vocabulary/vocabulary';
-  import { activeFlag } from '$lib/theme/activeFlag.svelte';
-  import { roleAt } from '$lib/theme/roles';
-  import type { DayAverage } from '$lib/data/journal/stats';
-  import type { BarRow } from '$lib/components/kit/barRow';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import AreaChart from '$lib/components/kit/AreaChart.svelte';
-  import BarRows from '$lib/components/kit/BarRows.svelte';
-  import ChartCard from '$lib/components/kit/ChartCard.svelte';
-  import ChartEmpty from '$lib/components/kit/ChartEmpty.svelte';
-  import ChartPicker from '$lib/components/kit/ChartPicker.svelte';
-  import ReadingTile from '$lib/components/kit/ReadingTile.svelte';
-  import { joinReadGroup } from '$lib/components/kit/readGroup.svelte';
-  import { crossfade } from '$lib/motion/reveal';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { selectMetric } from '#lib/data/prefs/store.svelte.ts';
+  import { alignSeries, atGrain, type Grain } from '#lib/charts/grain.ts';
+  import { metricStandings } from '#lib/data/statsCharts.ts';
+  import { nativeAmount, nativeValue, spreadNote } from '#lib/data/wrappedDisplay.ts';
+  import { readingHref } from '#lib/data/lookBackReadings.ts';
+  import { averageLabel, metricChoices, shownMetric } from '#lib/data/metricChoices.ts';
+  import type { Span } from '#lib/data/lookBackSpan.ts';
+  import { vocabulary } from '#lib/data/vocabulary/vocabulary.ts';
+  import { activeFlag } from '#lib/theme/activeFlag.svelte.ts';
+  import { roleAt } from '#lib/theme/roles.ts';
+  import type { DayAverage } from '#lib/data/journal/stats.ts';
+  import type { BarRow } from '#lib/components/kit/barRow.ts';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import AreaChart from '#lib/components/kit/AreaChart.svelte';
+  import BarRows from '#lib/components/kit/BarRows.svelte';
+  import ChartCard from '#lib/components/kit/ChartCard.svelte';
+  import ChartEmpty from '#lib/components/kit/ChartEmpty.svelte';
+  import ChartPicker from '#lib/components/kit/ChartPicker.svelte';
+  import ReadingTile from '#lib/components/kit/ReadingTile.svelte';
+  import { joinReadGroup } from '#lib/components/kit/readGroup.svelte.ts';
+  import { crossfade } from '#lib/motion/reveal.ts';
 
   let {
     span,

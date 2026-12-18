@@ -8,22 +8,22 @@
      what the history compares and leave interpretation to the reference screen (ADR-0012).
      History lines reveal from the left ahead of their values. Measurements appear directly
      without a count-up. */
-  import { m } from '$lib/paraglide/messages';
-  import { fmtPlaces } from '$lib/data/dates';
-  import Icon from '$lib/components/Icon.svelte';
-  import type { PassageFigures } from '$lib/audio/benchmark';
-  import { noteName } from '$lib/audio/pitch';
-  import type { Formants } from '$lib/audio/resonance';
-  import { ownSeries, type BenchmarkForSeries } from '$lib/charts/ownSeries';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtPlaces } from '#lib/data/dates.ts';
+  import Icon from '#lib/components/Icon.svelte';
+  import type { PassageFigures } from '#lib/audio/benchmark.ts';
+  import { noteName } from '#lib/audio/pitch.ts';
+  import type { Formants } from '#lib/audio/resonance.ts';
+  import { ownSeries, type BenchmarkForSeries } from '#lib/charts/ownSeries.ts';
   import {
     metricHref,
     OWN_SERIES_METRICS,
     type OwnSeriesMetricKey
-  } from '$lib/data/voice/metrics';
-  import { metricName } from '$lib/data/voice/metricLabels';
-  import { roleAttrs } from '$lib/components/kit/role';
-  import type { Role } from '$lib/theme/roles';
-  import { wipe } from '$lib/motion/reveal';
+  } from '#lib/data/voice/metrics.ts';
+  import { metricName } from '#lib/data/voice/metricLabels.ts';
+  import { roleAttrs } from '#lib/components/kit/role.ts';
+  import type { Role } from '#lib/theme/roles.ts';
+  import { wipe } from '#lib/motion/reveal.ts';
 
   let {
     figures,

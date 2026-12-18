@@ -9,8 +9,8 @@
      without competing for a transform. moodGlance.ts assigns each face
      its own period and delay, with three gaze positions per cycle.
      Transitions happen behind closed lids. */
-  import { GAZE_REACH } from '$lib/motion/magnifier';
-  import { MOOD_GLANCE, blinkCycle } from '$lib/motion/moodGlance';
+  import { GAZE_REACH } from '#lib/motion/magnifier.ts';
+  import { MOOD_GLANCE, blinkCycle } from '#lib/motion/moodGlance.ts';
   import { MOOD_BLOCK, MOOD_EYES, MOOD_EYE_RADIUS, MOOD_FACES } from './moodFace';
 
   let {

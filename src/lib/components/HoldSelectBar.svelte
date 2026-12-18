@@ -12,18 +12,18 @@
 
      Register both the screen and hosted bar with overlayLock so
      Back or Escape clears selection before leaving the screen. */
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   import type { Snippet } from 'svelte';
-  import type { Journal } from '$lib/data/journal/journal';
-  import { offerUndo, undoable } from '$lib/stores/deleteUndo';
-  import { oneAtATime } from '$lib/stores/writeOutcome';
-  import { writer } from '$lib/stores/attempt.svelte';
-  import { dismissToast, toast } from '$lib/stores/toasts.svelte';
-  import type { Delivery } from '$lib/data/archive/deliver';
+  import type { Journal } from '#lib/data/journal/journal.ts';
+  import { offerUndo, undoable } from '#lib/stores/deleteUndo.ts';
+  import { oneAtATime } from '#lib/stores/writeOutcome.ts';
+  import { writer } from '#lib/stores/attempt.svelte.ts';
+  import { dismissToast, toast } from '#lib/stores/toasts.svelte.ts';
+  import type { Delivery } from '#lib/data/archive/deliver.ts';
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
   import { hostAppOverlay, registerOverlay, registerOverlayRegion } from './overlayLock';
-  import { EASE_OUT, crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '$lib/motion/tokens';
+  import { EASE_OUT, crossfadeDuration, fadeOnly, isReducedMotion, motionDuration } from '#lib/motion/tokens.ts';
   import type { TransitionConfig } from 'svelte/transition';
   import ConfirmDeleteSheet from './kit/ConfirmDeleteSheet.svelte';
   import type { HoldSelection } from './kit/holdSelect.svelte';

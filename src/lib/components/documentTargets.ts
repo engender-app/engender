@@ -1,6 +1,6 @@
 /** Exact destinations for the four kinds a document can be filed under. */
 
-import type { DocumentTarget, DocumentTargetKind } from '$lib/data/types';
+import type { DocumentTarget, DocumentTargetKind } from '#lib/data/types.ts';
 
 type TargetRow = { id: string; title: string; subtitle?: string };
 export type TargetSection = { kind: DocumentTargetKind; heading: string; rows: TargetRow[] };

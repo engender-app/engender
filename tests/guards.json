@@ -479,10 +479,10 @@
   {
     "name": "yank-sweep",
     "tier": "built",
-    "holds": "an ordinary sheet's rise and scrim fade actually play rather than teleporting open/shut in one frame - `--gate` exits non-zero on any style yank; render findings don't gate (tickets 149/231/152's scrim-blur-fade-in false positive)",
+    "holds": "an ordinary sheet's rise and scrim fade actually play rather than teleporting open/shut in one frame, a save that closes its sheet and returns to the list moves nothing the person can see, a letter closes under its mask (button and long text fold away, list stays put) and the first letter fades in over the empty notice, leaving scrolled Letters for Transition is measured, settling a Stats span opens the naming offer without the readings below it jumping, a goal sheet opening takes no focus ring a tap would not draw, the wear tile stopped on Home hands its room back with nothing under it landing in the frame its tier is removed, Log a dose and Next dose on Care arrive at the dose log without the sheet opening under the leaving screen, and opening the calendar month fades its faces, dots, key and chips in after the days have unfolded (and folding fades them out first) rather than landing them in a frame or two - `--gate` exits non-zero on any style yank; render findings don't gate (tickets 149/231/152's scrim-blur-fade-in false positive)",
     "args": [
       "--scenes",
-      "doses-sheet,surgery-sheet,regimen-add,settings-about,letters-compose,eras-add",
+      "doses-sheet,care-log-a-dose,care-next-dose,surgery-sheet,regimen-add,settings-about,settings-about-close,letters-compose,eras-add,hair-removal-save,letters-reading-close,letters-save,letters-return,doubt-evidence-see-all,care-stock-add,sheet-quick-add,span-offer-appear,roadmap-open-goal,roadmap-add-sheet,calendar-month-open,calendar-month-close,home-tile-close",
       "--passes",
       "1",
       "--gate",
@@ -504,22 +504,58 @@
     "holds": "both players' transports work by keyboard, speak their position, go full screen and run offline"
   },
   {
-    "name": "care-lane-labels",
+    "name": "care-dose-days-labels",
     "tier": "built",
-    "holds": "three Care lanes' captions do not collide at 390px in Polish"
+    "holds": "Care's dose days header and each block's last and next dose do not collide at 390px, in English and Polish"
+  },
+  {
+    "name": "span-handle-drag-yank",
+    "tier": "built",
+    "args": [
+      "--runs",
+      "3",
+      "--viewport",
+      "390x844,1280x900",
+      "--motion",
+      "normal,reduce"
+    ],
+    "holds": "dragging a Look back span handle with a real pointer, then a release, a band tap and a key press, change the dates under the rail in place on one reading node at full opacity, never two painted over each other, under reduced motion too",
+    "diagnostics": [
+      ".claude/span-handle-drag/*"
+    ]
   },
   {
     "name": "care-cold-load-yank",
     "tier": "built",
-    "holds": "Care's cold load at 1x and 4x CPU: no rail caption steps sideways, nothing below the care read paints before the rail, what it answers with fades in, and the nav pill never paints wider than its tab",
+    "holds": "Care's cold load at 1x and 4x CPU, at 390x844 and on the 1280x900 desktop: no dose days cell steps sideways, the grid keeps its top and height, nothing below the care read paints before the grid, what it answers with fades in, the nav pill never paints wider than its tab, and once the grid's last animation has ended its pixels do not change again (today's ring re-rasterized a pixel off)",
+    "args": [
+      "--viewport",
+      "390x844,1280x900"
+    ],
     "diagnostics": [
       ".claude/care-cold-load/*"
     ]
   },
   {
+    "name": "care-dose-arrival-yank",
+    "tier": "built",
+    "holds": "Log a dose and Next dose on Care, at 390x844 and 1280x900: the dose log's editor sheet attaches only after the arrival transition has ended, so no frame draws the log's list over the sheet's body map and fields",
+    "args": [
+      "--viewport",
+      "390x844,1280x900"
+    ],
+    "diagnostics": [
+      ".claude/care-dose-arrival/*"
+    ]
+  },
+  {
     "name": "wear-tile-close-yank",
     "tier": "built",
-    "holds": "stopping the Home wear-timer tile collapses its own tier's row rather than snapping the agenda up under a still-visible ghost, even when an unrelated fold promotion lands the same tick",
+    "holds": "stopping the Home wear-timer tile collapses its own tier's row rather than snapping the agenda up under a still-visible ghost, even when an unrelated fold promotion lands the same tick, and the block under the tier and the dose card beside a snoozed ready letter move 2px or less in the frame the tile's node is removed - held at 390x844 and at 1280x900 (`--viewport 390x844,1280x900`)",
+    "args": [
+      "--viewport",
+      "390x844,1280x900"
+    ],
     "diagnostics": [
       ".claude/wear-tile-close/*"
     ]
@@ -551,6 +587,11 @@
     "name": "chart-a11y-check",
     "tier": "built",
     "holds": "every screen that places a chart card has an unbroken heading order and no axe target-size, nested-interactive or heading-order finding; the changes line's marks meet 24px and each has a 48px row, the Look back rail's reachable controls are its two 48px handles and its list holds every fact it draws at 320 and 390px"
+  },
+  {
+    "name": "axe-screens-check",
+    "tier": "built",
+    "holds": "axe-core's WCAG 2.0 to 2.2 A and AA rules find no serious or critical violation on any top-level demo screen or on the sheets its buttons open (up to 3 a screen), in the trans palette, light and dark, at 390px; the only skips are the scoped entries in the script, each with its reason"
   },
   {
     "name": "changes-methodology-check",

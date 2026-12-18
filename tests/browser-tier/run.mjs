@@ -139,9 +139,9 @@ await block('Archive after browser installation loss', 2, async () => {
   console.log(`RECOVERY ${JSON.stringify({ revision: execFileSync('git', ['-C', resolve(here, '../..'), 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), runtime: browser.version(), source: 'web', destination: 'web', producer: 'manual', sourceIdentity: source.identity, destinationIdentity: destination.identity, sourceDestroyed: true, ...destination })}`);
 });
 
-await block('rendered screen contracts', 192, async () => {
+await block('rendered screen contracts', 193, async () => {
   const result = await load('/screen-mount.html', 'screen-mount');
-  for (const [suite, expected] of Object.entries({ direction: 72, home: 58, calendar: 68 })) {
+  for (const [suite, expected] of Object.entries({ direction: 72, home: 59, calendar: 68 })) {
     const cases = result[suite];
     if (!Array.isArray(cases)) throw new Error(`${suite}: ${cases?.error ?? 'missing results'}`);
     if (cases.length !== expected) throw new Error(`${suite}: expected ${expected} checks, received ${cases.length}`);
@@ -1927,8 +1927,7 @@ await block('field association', 5, async () => {
 });
 
 /* "A section with no rows renders no DOM" is an acceptance criterion, and it is a DOM fact
-   about the real component rather than anything the node tier can see - dayRows.ts imports
-   paraglide and $lib, neither of which resolves under vitest.config.ts. The gallery fixture
+   about the real component rather than anything the node tier can see. The gallery fixture
    already mounts DayRecords.svelte against the real cascade, so this drives it. */
 await block('day composition', 9, async () => {
   await page.goto(`http://localhost:${port}/day.html`, { waitUntil: 'networkidle' });
@@ -2049,8 +2048,7 @@ await block('day composition', 9, async () => {
    stay two rows before either is opened, and a dose nothing attributes to says so instead
    of inventing a name. The fixture states the attribution facts directly - they are what
    the route resolves with attributeDrug and passes down; what this drives is the wording,
-   which lives in dayRows.ts and is the part a node-tier test cannot reach (dayRows.ts
-   imports paraglide and $lib). */
+   which lives in dayRows.ts. */
 await block('day dose rows name their drug', 3, async () => {
   await page.goto(`http://localhost:${port}/day.html`, { waitUntil: 'networkidle' });
   await page.waitForSelector('body[data-day-ready]', { state: 'attached' });
@@ -2953,10 +2951,10 @@ await block('Cross-area source records', 1, async () => {
   ok('document targets, photo owners, provenance, deleted targets and return context');
 });
 
-await block('Care spine links keep drug and date context', 1, async () => {
-  const { verifyCareSpineLinks } = await import('../care-spine-links.mjs');
-  await verifyCareSpineLinks();
-  ok('concurrent drugs, recorded and scheduled dose facts, labs, unavailable states and lane return');
+await block('Care dose links keep drug and date context', 1, async () => {
+  const { verifyCareDoseLinks } = await import('../care-dose-links.mjs');
+  await verifyCareDoseLinks();
+  ok('concurrent drugs, dose days, last and next dose links, days with nothing logged, unavailable states and block return');
 });
 
 await block('Timeline facts are selectable without precision tapping', 1, async () => {

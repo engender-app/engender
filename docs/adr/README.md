@@ -67,6 +67,10 @@ See [Writing an ADR](../../CONTRIBUTING.md#writing-an-adr) for the header and si
 - [ADR-0103](0103-a-column-holding-a-uuid-is-named-uuid.md): A column that holds a uuid is named `*_uuid`, and device-local state gets its own table
 - [ADR-0105](0105-unlock-shows-the-flag.md): An unlock shows Today's sun, not the app's name
 - [ADR-0106](0106-the-window-follows-the-keyboard.md): The window follows the keyboard on every frame
+- [ADR-0107](0107-crash-location-outside-the-journal.md): A crash's code location may wait outside the journal until the next start
+- [ADR-0108](0108-web-backup-password.md): The web build's backup password lives in the journal, readable only after unlock
+- [ADR-0109](0109-passphrase-nfc.md): Typed secrets are normalized to NFC
+- [ADR-0110](0110-web-back-closes-sheets.md): Web Back closes the top surface, and a sheet with typed text asks first
 
 ## Tombstones
 

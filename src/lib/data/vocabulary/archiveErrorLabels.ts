@@ -2,9 +2,9 @@
    have separate exhaustive maps because verify only reads the file and has no journal
    change to report. */
 
-import { m } from '$lib/paraglide/messages';
-import type { RestoreFailureKind, RestoreGuardKind } from '$lib/data/journal/restoreFlow';
-import { spaceShortage, type SpaceShortage } from '$lib/data/spaceShortage';
+import { m } from '#lib/paraglide/messages.js';
+import type { RestoreFailureKind, RestoreGuardKind } from '#lib/data/journal/restoreFlow.ts';
+import { spaceShortage, type SpaceShortage } from '#lib/data/spaceShortage.ts';
 
 /* The three the screen catches itself, before the container is read
    (restoreFlow.ts). Shared by both records below because they say the same

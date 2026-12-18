@@ -22,7 +22,7 @@ import org.json.JSONObject;
 
 /**
  * The newest crash of this app's own process, kept in its private storage until the next
- * start that gets past every gate (ADR draft-crash-location-outside-the-journal). The web
+ * start that gets past every gate (ADR-0107). The web
  * side reads it through {@link NativeCrashPlugin} and shows it in the same After a crash
  * notice as a web crash, so the record has the web record's shape: a type, frames, the app version and the day.
  *

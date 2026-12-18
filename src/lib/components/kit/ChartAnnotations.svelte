@@ -12,13 +12,13 @@
      invisible hit area is wider than the ink. Touch uses the chart scrubber,
      so hover targets are absent there. The annotation layer is aria-hidden
      and unfocusable. AreaChart reads the same annotations as a separate list. */
-  import { MARK_HEIGHT } from '$lib/charts/annotations';
+  import { MARK_HEIGHT } from '#lib/charts/annotations.ts';
   import type {
     AnnotationEdge,
     AnnotationMark,
     ChartAnnotation,
     PlacedAnnotations
-  } from '$lib/charts/annotations';
+  } from '#lib/charts/annotations.ts';
 
   /** Where a hovered mark sits and what it stands for. `above` is which side
       of `y` the label belongs on, and it is the register the mark is in: a

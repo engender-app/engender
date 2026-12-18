@@ -8,7 +8,7 @@ function stubDocument(reduced = false) {
   const g = globalThis as Record<string, unknown>;
   g.document = { documentElement: { dataset: reduced ? { a11yMotion: 'reduce' } : {} } };
   g.getComputedStyle = () => ({
-    getPropertyValue: (name: string) => ({ '--dur-slow': '380ms' })[name] ?? ''
+    getPropertyValue: (name: string) => ({ '--dur-slow': '380ms', '--dur-med': '240ms', '--stagger-step': '50ms' })[name] ?? ''
   });
 }
 
@@ -126,6 +126,35 @@ describe('countUp: the runner', () => {
     cancel();
     frames.tick(400);
     expect(seen.length).toBe(before);
+  });
+
+  /* A count that answers a control lands on the frame the control's slowest edge does:
+     Look back's count waits --stagger-step with the preset pill's trailing edge, then
+     runs the same --dur-slow, so pill, rail and count all land together. */
+  it('can wait a token before it sets off, holding its first number meanwhile', () => {
+    stubDocument();
+    const frames = stubFrames();
+    const seen: number[] = [];
+    countUp(0, 28, (n) => seen.push(n), { after: '--stagger-step' });
+    frames.tick(0);
+    frames.tick(40);
+    expect(seen.every((n) => n === 0)).toBe(true);
+    /* 100ms in is 50ms into the travel: under way, and short of the end. */
+    frames.tick(60);
+    expect(seen.at(-1)).toBeGreaterThan(0);
+    expect(seen.at(-1)).toBeLessThan(28);
+    frames.tick(400);
+    expect(seen.at(-1)).toBe(28);
+    expect(frames.pending).toBe(0);
+  });
+
+  it('does not wait under reduced motion', () => {
+    stubDocument(true);
+    const frames = stubFrames();
+    const seen: number[] = [];
+    countUp(0, 28, (n) => seen.push(n), { after: '--stagger-step' });
+    expect(seen).toEqual([28]);
+    expect(frames.pending).toBe(0);
   });
 
   it('does nothing when there is no distance to travel', () => {

@@ -5,7 +5,7 @@
    this drifts: `tests/setup-shape-gallery.mjs`, written, still carries an eight-step copy
    with `checkin` in it, which left the flow when landed.
 
-   The runtime list is `onboardingSteps()` in `$lib/onboarding/steps`, which is TypeScript
+   The runtime list is `onboardingSteps()` in `#lib/onboarding/steps.ts`, which is TypeScript
    inside the app and so cannot be imported by a plain script; this is the one place that
    restates it, and `tests/node/security/gates-surfaces.test.ts` is what holds the app's own
    list to what a screen may assume. */

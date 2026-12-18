@@ -6,6 +6,7 @@
 import type { RegionSideReading } from './bodyMap';
 import { epochDayFromDateInputValue } from './epochDay';
 import { DEFAULT_SPAN_DAYS, spanRangeQuery, type Span } from './lookBackSpan';
+import type { ReadonlyURLSearchParams } from '$app/state';
 
 /** The readings that open under `/stats/<reading>`, in the door's own
     order. */
@@ -30,7 +31,7 @@ export function readingHref(reading: Reading, span: Span): string {
     `DEFAULT_SPAN_DAYS` ending today - which is the same rule the body map
     follows (body-map/+page.svelte), written once here for the reading
     screens. */
-export function spanFromSearch(params: URLSearchParams, todayEpochDay: number): Span {
+export function spanFromSearch(params: ReadonlyURLSearchParams, todayEpochDay: number): Span {
   const from = epochDayFromDateInputValue(params.get('from') ?? '');
   const to = epochDayFromDateInputValue(params.get('to') ?? '');
   if (from !== null && to !== null && from <= to) return { start: from, end: to };

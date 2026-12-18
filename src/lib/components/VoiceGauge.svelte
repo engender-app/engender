@@ -2,10 +2,10 @@
   /* Live quality readout. Pitch uses a fixed hertz axis; the vowel step
      uses semitones around its own note. Recording checks change shape,
      never verdict colour (ADR-0012, ADR-0059). */
-  import { m } from '$lib/paraglide/messages';
-  import { fmtPlaces } from '$lib/data/dates';
-  import { MAX_F0_CV, PEAK_CEILING, type QualityReport } from '$lib/audio/quality';
-  import type { PitchFrame } from '$lib/audio/pitch';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtPlaces } from '#lib/data/dates.ts';
+  import { MAX_F0_CV, PEAK_CEILING, type QualityReport } from '#lib/audio/quality.ts';
+  import type { PitchFrame } from '#lib/audio/pitch.ts';
   import {
     DEFAULT_PITCH_AXIS,
     pitchAxis,
@@ -14,12 +14,12 @@
     steadinessAxis,
     steadinessTicks,
     type PitchAxis
-  } from '$lib/audio/bands';
-  import { median } from '$lib/audio/series';
-  import type { Role } from '$lib/theme/roles';
-  import PitchFigure from '$lib/components/PitchFigure.svelte';
-  import { roleAttrs } from '$lib/components/kit/role';
-  import { hzLabel, semitoneLabel } from '$lib/components/pitchBandCopy';
+  } from '#lib/audio/bands.ts';
+  import { median } from '#lib/audio/series.ts';
+  import type { Role } from '#lib/theme/roles.ts';
+  import PitchFigure from '#lib/components/PitchFigure.svelte';
+  import { roleAttrs } from '#lib/components/kit/role.ts';
+  import { hzLabel, semitoneLabel } from '#lib/components/pitchBandCopy.ts';
 
   let {
     frames,

@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { journalTextAutocomplete } from '$lib/platform';
+  import { journalTextAutocomplete } from '#lib/platform.ts';
   /* The clinician summary: a range, the registered sections (clinicianSummary.ts) and the
      drugs to print, set in the sheet, over a preview that is the printed page. Each section
      has a switch, so a part can be left off before printing or saving to PDF. */
-  import { m } from '$lib/paraglide/messages';
-  import DatePicker from '$lib/components/DatePicker.svelte';
-  import { liveList, liveQuery } from '$lib/data/live/journal.svelte';
-  import { mostRecentPastAppointment } from '$lib/data/journal/appointments';
-  import { prefs } from '$lib/data/prefs/store.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import DatePicker from '#lib/components/DatePicker.svelte';
+  import { liveList, liveQuery } from '#lib/data/live/journal.svelte.ts';
+  import { mostRecentPastAppointment } from '#lib/data/journal/appointments.ts';
+  import { prefs } from '#lib/data/prefs/store.svelte.ts';
   import {
     customInclusiveRange,
     dateInputValueFromEpochDay,
@@ -16,10 +16,10 @@
     epochDayFromDateInputValue,
     ongoingWindowRange,
     todayEpochDay
-  } from '$lib/data/epochDay';
-  import { currentDay } from '$lib/stores/today.svelte';
-  import { fmtDay } from '$lib/data/dates';
-  import { printCurrentPage } from '$lib/print/print';
+  } from '#lib/data/epochDay.ts';
+  import { currentDay } from '#lib/stores/today.svelte.ts';
+  import { fmtDay } from '#lib/data/dates.ts';
+  import { printCurrentPage } from '#lib/print/print.ts';
   import {
     CLINICIAN_SUMMARY_SECTION_KEYS,
     EVERY_CLINICIAN_SUMMARY_SECTION,
@@ -28,23 +28,23 @@
     withClinicianDrugIncluded,
     type ClinicianSummaryInclusion,
     type ClinicianSummarySectionKey
-  } from '$lib/data/journal/clinicianSummary';
-  import { clinicianSummarySectionName } from '$lib/data/vocabulary/clinicianSummaryLabels';
-  import ClinicianSummaryDossier from '$lib/components/ClinicianSummaryDossier.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import PrintLetterhead from '$lib/components/PrintLetterhead.svelte';
-  import ScreenHeader from '$lib/components/ScreenHeader.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
-  import SaveBar from '$lib/components/SaveBar.svelte';
-  import SectionHeading from '$lib/components/kit/SectionHeading.svelte';
-  import ListCard from '$lib/components/kit/ListCard.svelte';
-  import ListRow from '$lib/components/kit/ListRow.svelte';
-  import Field from '$lib/components/kit/Field.svelte';
-  import Switch from '$lib/components/Switch.svelte';
-  import Skeleton from '$lib/components/Skeleton.svelte';
-  import { crossfade } from '$lib/motion/reveal';
-  import ReadReserve from '$lib/components/kit/ReadReserve.svelte';
-  import { readReserve, rememberReserve } from '$lib/data/homeReserve';
+  } from '#lib/data/journal/clinicianSummary.ts';
+  import { clinicianSummarySectionName } from '#lib/data/vocabulary/clinicianSummaryLabels.ts';
+  import ClinicianSummaryDossier from '#lib/components/ClinicianSummaryDossier.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import PrintLetterhead from '#lib/components/PrintLetterhead.svelte';
+  import ScreenHeader from '#lib/components/ScreenHeader.svelte';
+  import Sheet from '#lib/components/Sheet.svelte';
+  import SaveBar from '#lib/components/SaveBar.svelte';
+  import SectionHeading from '#lib/components/kit/SectionHeading.svelte';
+  import ListCard from '#lib/components/kit/ListCard.svelte';
+  import ListRow from '#lib/components/kit/ListRow.svelte';
+  import Field from '#lib/components/kit/Field.svelte';
+  import Switch from '#lib/components/Switch.svelte';
+  import Skeleton from '#lib/components/Skeleton.svelte';
+  import { crossfade } from '#lib/motion/reveal.ts';
+  import ReadReserve from '#lib/components/kit/ReadReserve.svelte';
+  import { readReserve, rememberReserve } from '#lib/data/homeReserve.ts';
 
   const today = $derived(currentDay());
   const todayInput = $derived(dateInputValueFromEpochDay(today));
@@ -239,7 +239,7 @@
 <Sheet bind:open={controlsOpen} unguarded title={m.clinician_summary_settings_title()}>
 <!-- Screen-only in one wrap rather than a `no-print` on every field
      inside: `window.print()` renders the live DOM regardless of app state
-     (`$lib/print/print.ts`), and a keyboard-triggered print while this
+     (`#lib/print/print.ts`), and a keyboard-triggered print while this
      sheet happens to be open is a real path even though the one print
      button lives outside it, behind the scrim. -->
 <div class="no-print">

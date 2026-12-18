@@ -6,8 +6,8 @@
      too, the one place in the app a date read as `2026-10-03`. `value` stays `yyyy-mm-dd`,
      and `data-date-value` carries it for the guards. pickerField.svelte.ts owns the field's
      half: where the picker is mounted, and when. */
-  import { m } from '$lib/paraglide/messages';
-  import { fmtDateValue } from '$lib/data/dates';
+  import { m } from '#lib/paraglide/messages.js';
+  import { fmtDateValue } from '#lib/data/dates.ts';
   import DatePickerPanel from './DatePickerPanel.svelte';
   import { parseIsoDate } from './datePicker';
   import { PickerField } from './pickerField.svelte';
