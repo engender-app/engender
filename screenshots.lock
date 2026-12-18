@@ -1,9 +1,9 @@
 # Written by npm run screenshots. CI fails when a file that shapes the
 # screenshots no longer hashes to its line here: reshoot and commit.
-81b9218abe92a9d550b6c515348803f818a9a8b48d2d1d308b300f5399a5f9d0  src
+00ee1bd51752847de0380e919b3cd63b106772a41c1601c7bb57daddabe904d7  src
 85a79a73eaa8c8bc88373b59024b6fd9ace591906724fa4f235a478f4b3402e2  static
-7d766b45f934d95e85340d0952d359cba0eac087dfb50a3c390d9e3b4b8f17d4  messages/en.json
-4f8c9502958daf3a77292c654ebdd2de05efd15385048ecc7247c8b2a84dd344  messages/pl.json
+62507bf68a15aa8a4e4605e13754d81341eaabeca4605afd35e2c8cb7b470dff  messages/en.json
+24badc36bf1fbfe8cec89f502a69720fb1b2826a3cf79ef361cf1331a6283fa4  messages/pl.json
 84278607dd0ed6d423720055459dff754313a6d7d0c65657a87344ac08af921a  project.inlang
 b523afc3fdc79ce7e86a0e338acc482d63d3428012c0447a139eaa152daa282c  brand
 ad185020b6bf456c9950f82b89f413f71322a3ba669917dbda23353b35cf8c47  kit.config.js
