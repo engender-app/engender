@@ -823,7 +823,7 @@
                 <p class="small">{m.roadmap_not_advice()}</p>
                 <p class="small" data-roadmap-sources>{roadmapPackSources(pack.key)} {m.roadmap_reviewed_on({ date: reviewedLabel })}</p>
                 {#if pack.origin === 'contributors'}
-                  <p class="small" data-roadmap-contributors>{m.roadmap_pack_contributors({ count: pack.reviewers, date: reviewedLabel })}</p>
+                  <p class="small" data-roadmap-contributors>{m.roadmap_pack_contributors({ count: pack.reviewers })}</p>
                 {/if}
               </div>
             </div>

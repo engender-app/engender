@@ -176,6 +176,7 @@
       <termEntry id="dilation" weblate-flags="terminology">
         <descrip>Using a dilator on a schedule after vaginoplasty, to keep the depth and width the surgery created.</descrip>
         <langSet xml:lang="en"><tig><term>dilation</term></tig></langSet>
+        <langSet xml:lang="pl"><tig><term>dylatacja</term></tig></langSet>
       </termEntry>
       <termEntry id="disguise" weblate-flags="terminology">
         <descrip>The setting that gives the app a plain name and icon (Notes), so it doesn't stand out on the phone.</descrip>
