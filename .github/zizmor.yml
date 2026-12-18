@@ -15,10 +15,12 @@ rules:
   self-repository:
     disable: true
 
-  # The one value written is the path of a directory the same job just made.
+  # The one value written is the path of a directory the same job just made,
+  # in the wasm action (line 13) and the bundles action (line 18).
   github-env:
     ignore:
       - action.yml:13
+      - action.yml:18
 
   # release.yml fetches Bundler 2.7.2 and checks its SHA-256 before installing
   # it, because the runner's Bundler ignores the lockfile checksums.

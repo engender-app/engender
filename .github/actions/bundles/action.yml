@@ -1,0 +1,18 @@
+# Puts the bundles the `builds` job in ci.yml made where scripts/bundle.mjs
+# looks for them, so a job uses one instead of running its own npm run build.
+name: Build bundles from the builds job
+description: Downloads the named bundle archives and points ENGENDER_BUNDLES at them.
+inputs:
+  pattern:
+    description: Artifact name pattern, bundle-<name> for one or bundle-* for all.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      with:
+        pattern: ${{ inputs.pattern }}
+        merge-multiple: true
+        path: ${{ runner.temp }}/bundles
+    - shell: bash
+      run: echo "ENGENDER_BUNDLES=$RUNNER_TEMP/bundles" >> "$GITHUB_ENV"

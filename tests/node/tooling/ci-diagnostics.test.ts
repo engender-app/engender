@@ -78,6 +78,6 @@ describe('ci.yml diagnostics', () => {
 
   it('keeps the required checks and their names', () => {
     expect(workflow).toContain('name: All required checks');
-    expect(workflow).toContain('needs: [screenshots, wasm, verified, node, android, browser, guards, benchmark, webkit]');
+    expect(workflow).toContain('needs: [screenshots, wasm, verified, builds, node, android, browser, guards, benchmark, webkit]');
   });
 });

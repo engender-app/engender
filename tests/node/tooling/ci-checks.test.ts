@@ -42,7 +42,7 @@ describe('CI check collection', () => {
     expect(results.find((result) => result.id === 'node')?.outcome).toBe('failed');
     expect(results.find((result) => result.id === 'node-warsaw')?.outcome).toBe('passed');
     expect(output.join('\n')).toMatch(/FAIL Node tier \(UTC\) \| \d+\.\d{2}s/);
-    expect(output.join('\n')).toMatch(/PASS Node tier \(Europe\/Warsaw\) \| \d+\.\d{2}s/);
+    expect(output.join('\n')).toMatch(/PASS Node tier \(Europe\/Warsaw, date and time code\) \| \d+\.\d{2}s/);
   });
 
   it('reports source check failures even when the production build fails', async () => {
@@ -52,7 +52,7 @@ describe('CI check collection', () => {
       run: async (_command: string, args: string[]) => { calls.push(args.join(' ')); return 1; },
       log: (line: string) => output.push(line)
     });
-    expect(calls).toEqual(['run check:ai-directories', 'run build', 'run check:copy', 'run check:packs', 'run check:pack-keys', 'run check:comments', 'run check:licences', 'run check:workflows', 'run check:screens-classes', 'run check:progressive-release']);
+    expect(calls).toEqual(['run check:ai-directories', 'scripts/bundle.mjs use production', 'run check:copy', 'run check:packs', 'run check:pack-keys', 'run check:comments', 'run check:licences', 'run check:workflows', 'run check:screens-classes', 'run check:progressive-release']);
     expect(results.filter((result) => result.outcome === 'failed').map((result) => result.id))
       .toEqual(['ai-directories', 'build', 'copy', 'packs', 'pack-keys', 'comments', 'licences', 'workflows', 'classes', 'progressive-release']);
     expect(results.filter((result) => result.outcome === 'blocked').map((result) => result.id))
