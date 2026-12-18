@@ -528,6 +528,38 @@ describe('findYanks', () => {
       expect(findYanks(frames, 'rows')).toContainEqual(expect.objectContaining({ kind: 'bloat' }));
     });
 
+    it('reads a wholly clipped mark uncovered across a dropped frame as a reveal, not an arrival (CI run 50224961604)', () => {
+      const read = (paint, gap) => [
+        { ...frame(mark({ o: 0, c: 0, v: false }), 0), ft: 0 },
+        { ...frame(mark({ o: 0, c: 0, v: false }), 17), ft: 16.7 },
+        { ...frame(mark({ o: 0.996 * paint, c: 0.996 }), gap ? 50 : 33), ft: gap ? 50 : 33.3 },
+        { ...frame(mark({ o: paint, c: 1 }), 67), ft: 66.7 },
+        { ...frame(mark({ o: paint, c: 1 }), 83), ft: 83.3 },
+        { ...frame(mark({ o: paint, c: 1 }), 100), ft: 100 }
+      ];
+      const arrivals = (frames) => findYanks(frames, 'rows').filter((y) => y.kind === 'arrival');
+      expect(arrivals(read(1, true))).toEqual([]);
+      /* Its own paint jumped too: an opacity arrival, dropped frame or not. */
+      expect(arrivals(read(0.85, true)).length).toBe(1);
+      /* No dropped frame: the reveal took one frame, as read. */
+      expect(arrivals(read(1, false)).length).toBe(1);
+    });
+
+    it('reads a drop from a pending fade-out as a fade, and still reports a cut (CI run 50224961604)', () => {
+      const read = (pa, last) => [
+        { ...frame(mark({ o: 1 }), 17), ft: 16.7 },
+        { ...frame(mark({ o: 1 }), 33), ft: 33.3 },
+        { ...frame(mark({ o: 1, ...(pa ? { pa: true } : {}) }), 50), ft: 50 },
+        { ...frame(last, 83), ft: 83.3 },
+        { ...frame(mark({ o: 0, c: 0 }), 100), ft: 100 },
+        { ...frame(mark({ o: 0, c: 0 }), 117), ft: 116.7 }
+      ];
+      const vanishes = (frames) => findYanks(frames, 'rows').filter((y) => y.kind === 'vanish');
+      expect(vanishes(read(true, mark({ o: 0.029, c: 0.362 })))).toEqual([]);
+      expect(vanishes(read(false, mark({ o: 0.029, c: 0.362 }))).length).toBe(1);
+      expect(vanishes(read(true, null)).length).toBe(1);
+    });
+
     it('does not report arrivals when allowArrivals is false (hydration window)', () => {
       const frames = [
         frame(null, 0),

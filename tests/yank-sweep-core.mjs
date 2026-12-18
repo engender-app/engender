@@ -1701,7 +1701,12 @@ export function findYanks(all, instrument, settles = all.length - 1, teleportPx 
       const paintDropPerFrame = b
         ? (a.o / (a.c || 1) - b.o / (b.c || 1)) / steps
         : dropPerFrame;
-      if (b && b.o <= GONE && dropPerFrame >= 0.35 && paintDropPerFrame >= 0.35)
+      /* The arrival rule's pending excuse, mirrored for a fade out: a read that held
+         a pending fade's first keyframe. hair-removal-save's CTA read 1 while its
+         fade waited, then 0.029 33ms later (CI run 50224961604). A mark cut from
+         the tree, or cut with no pending fade, still counts. */
+      const fadeOutRead = !!b && b.o > 0 && !!a.pa;
+      if (b && b.o <= GONE && !fadeOutRead && dropPerFrame >= 0.35 && paintDropPerFrame >= 0.35)
         yanks.push({
           kind: 'vanish',
           mark: k,
@@ -1787,7 +1792,13 @@ export function findYanks(all, instrument, settles = all.length - 1, teleportPx 
            excuse it, and one that pops to full opacity anyway is not still
            rising in the frame after. */
         const fadeWaited = a?.pa && b.o < 1 && (run[i + 1]?.row?.o ?? 0) > b.o;
-        const opacityStepForm = a && !fadeWaited && !clippedReveal && a.o < VISIBLE && risePerFrame >= 0.35;
+        /* Across dropped frames, a mark wholly clipped in one read and showing with
+           its own paint opaque in the next was uncovered by its clip, not popped in:
+           span-offer-appear's era band reads 0, 0.324, 0.996 of its box at full
+           cadence and 0, 0.996 when the 33ms read is missed (CI run 50224961604; 6
+           of 6 passes at 4x CPU locally). Within one frame the step still counts. */
+        const clipSampled = steps >= 1.5 && a && a.c === 0 && b.c > 0 && b.o / b.c >= 0.9;
+        const opacityStepForm = a && !fadeWaited && !clipSampled && !clippedReveal && a.o < VISIBLE && risePerFrame >= 0.35;
 
         if (treeForm || opacityStepForm) {
           const holds = run[i + 1]?.row?.o >= VISIBLE && run[i + 2]?.row?.o >= VISIBLE;
