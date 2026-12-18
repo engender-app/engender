@@ -60,13 +60,14 @@ async function fieldOrder() {
     // The cost follows the note: an amount beside its currency, then Refunded.
     page.locator('[data-sheet] [role="switch"]'),
     ...['appointment-date', 'appointment-time'].map((id) => page.locator(`#${id}`))];
-  const positions = [];
-  for (const control of controls) {
-    positions.push(await control.evaluate((el) => {
-      const rect = el.getBoundingClientRect();
-      return { top: rect.top, left: rect.left };
-    }));
-  }
+  /* All rects from one read. Read one control per round trip, the sheet could
+     still be settling between two reads and put a later control above an
+     earlier one: 4 of 20 runs on a GitHub runner failed that way. */
+  const handles = await Promise.all(controls.map((control) => control.elementHandle()));
+  const positions = await page.evaluate((elements) => elements.map((el) => {
+    const rect = el.getBoundingClientRect();
+    return { top: rect.top, left: rect.left };
+  }), handles);
   for (let i = 1; i < positions.length; i++) {
     const previous = positions[i - 1], current = positions[i];
     assert.ok(current.top > previous.top || (current.top === previous.top && current.left > previous.left),
