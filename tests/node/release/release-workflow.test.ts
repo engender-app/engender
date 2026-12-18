@@ -126,6 +126,34 @@ describe('release publication contract', () => {
     });
   });
 
+  describe('a failed Google Play upload', () => {
+    const upload = workflow.split('      - name: Upload App Bundle to Google Play closed testing\n')[1].split('\n      - name: Report a failed Google Play upload\n')[0];
+    const report = workflow.split('      - name: Report a failed Google Play upload\n')[1].split('\n\n  build-demo:')[0];
+
+    it('still does not block the release, and the next step fires only when it failed', () => {
+      expect(upload).toContain('id: play');
+      expect(upload).toContain('continue-on-error: true');
+      expect(report).toContain("if: steps.play.outcome == 'failure'");
+    });
+
+    it('prints an error annotation and a job summary line naming the AAB', () => {
+      const lines = report.split('        run: |\n')[1].split('\n').map((line) => line.slice(10)).join('\n');
+      const root = mkdtempSync(join(tmpdir(), 'engender-play-report-'));
+      try {
+        const summary = join(root, 'summary.md');
+        const output = execFileSync('bash', ['--noprofile', '--norc', '-e', '-u', '-o', 'pipefail', '-c', lines], {
+          env: { PATH: '/usr/bin:/bin', ENGENDER_VERSION: '1.5.0', GITHUB_STEP_SUMMARY: summary }, encoding: 'utf8'
+        });
+        expect(output).toMatch(/^::error title=Google Play upload failed::.*engender-android-release-1\.5\.0\.aab was not uploaded/m);
+        const text = readFileSync(summary, 'utf8');
+        expect(text).toContain('Google Play upload failed');
+        expect(text).toContain('`engender-android-release-1.5.0.aab` was **not uploaded**');
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+  });
+
   describe('independent Android rebuild', () => {
     const job = (name: string) => {
       const start = workflow.indexOf(`\n  ${name}:`);
