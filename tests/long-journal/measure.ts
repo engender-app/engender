@@ -58,6 +58,9 @@ export interface MeasureOptions {
       optional: a run that quietly produced no mount measurements would
       leave budgets.json describing measurements nobody takes. */
   recorder: RecordingDriver;
+  /** Per-method time on the file store the journal was opened over, so the
+      restore's database phase can say how much of it was the disk. */
+  fileTiming?: { reset(): void; describe(): string };
   prepareLookBack?: (journal: Journal, today: number) => Promise<() => Promise<{ result: unknown; detail: string; crossings?: { statements: number; bytes: number } }>>;
   mountHome?: (journal: Journal) => Promise<{ result: unknown; detail: string; crossings?: { statements: number; bytes: number } }>;
 }
@@ -875,6 +878,7 @@ export async function measureLongJournal(
   };
 
   const restoreMs = await measure('archive-restore', 'Archive import, replacing the decade fixture', async () => {
+    options.fileTiming?.reset();
     restoreStartedAt = performance.now();
     await journal.archive.replace({
       journal: snapshot.journal,
@@ -916,7 +920,8 @@ export async function measureLongJournal(
       name: 'archive-restore-db',
       what: 'Archive import, installing every row in one transaction',
       ms: restoreMs - streamMs,
-      detail: `${snapshot.journal.entries.length} entries, ${share(restoreMs - streamMs)} of archive-restore`
+      detail: `${snapshot.journal.entries.length} entries, ${share(restoreMs - streamMs)} of archive-restore` +
+        (options.fileTiming ? `; file store over the whole restore: ${options.fileTiming.describe()}` : '')
     }
   );
 

@@ -37,6 +37,45 @@ export function budgetFor(baselineMs, targetMs) {
   return targetMs == null ? floored : Math.min(floored, targetMs);
 }
 
+/** The runner-relative time rule, for the desktop run in CI. budgetMs above
+    is sized for a machine nobody has measured, so it has to be loose enough
+    for the slowest runner and is therefore blind below 200ms: most
+    baselines here are 0 to 10ms. This rule is tight and scales with the
+    runner instead. The page measures two fixed workloads on the runner
+    (reference.ts), budgets.json holds the same two from the desktop the
+    baselines came from, and each measurement's limit is its baseline times
+    RELATIVE_HEADROOM, with a floor, times how many times slower the runner
+    is at the workload that measurement spends its time on. A runner faster
+    than the desktop is not held to a tighter limit: the quicker ratio is
+    noise the gate should not chase.
+
+    budgetMs stays what it was: the Android tier reads it. */
+const RELATIVE_HEADROOM = 4;
+const RELATIVE_FLOOR_MS = 40;
+
+/**
+ * @param {{ cpuMs: number, ioMs: number }} runner measured in this run
+ * @param {{ cpuMs: number, ioMs: number }} recorded from budgets.json
+ * @returns {{ cpu: number, io: number }}
+ */
+export function runnerSlowdown(runner, recorded) {
+  return {
+    cpu: Math.max(1, runner.cpuMs / recorded.cpuMs),
+    io: Math.max(1, runner.ioMs / recorded.ioMs)
+  };
+}
+
+/**
+ * @param {Budget} budget
+ * @param {{ cpu: number, io: number }} slowdown
+ * @returns {number}
+ */
+export function relativeBudgetMs(budget, slowdown) {
+  const factor = slowdown[budget.reference ?? 'cpu'];
+  const allowed = Math.max(budget.baselineMs * RELATIVE_HEADROOM, RELATIVE_FLOOR_MS);
+  return Math.round((budget.targetMs == null ? allowed : Math.min(allowed, budget.targetMs)) * factor);
+}
+
 /** How much room a mount's byte budget leaves over the bytes it recorded.
 
     The two count budgets are ratchets rather than gates, so the rule is
@@ -98,12 +137,14 @@ const COUNTS = [
  * @property {number} [statementBudget]
  * @property {number} [byteBaseline]
  * @property {number} [byteBudget]
+ * @property {'cpu' | 'io'} [reference] which reference workload scales its time limit
  */
 
 /**
  * @typedef {object} Budgets
  * @property {string} measuredOn
  * @property {string} fixture
+ * @property {{ cpuMs: number, ioMs: number }} reference reference.ts on the desktop the baselines came from
  * @property {Record<string, Budget>} measurements
  */
 
@@ -116,9 +157,11 @@ export const budgets = JSON.parse(readFileSync(new URL('./budgets.json', import.
  * @param {{ name: string, ms: number, statements?: number, bytes?: number }[]} measurements
  * @param {Record<string, Budget>} [table] the budgets to judge against,
  *   defaulting to the recorded ones. Only the tests pass their own.
+ * @param {{ cpu: number, io: number }} [slowdown] when given, the time limit
+ *   is relativeBudgetMs() for this runner instead of budgetMs.
  * @returns {string[]}
  */
-export function breaches(measurements, table = budgets.measurements) {
+export function breaches(measurements, table = budgets.measurements, slowdown) {
   /** @type {string[]} */
   const found = [];
 
@@ -128,8 +171,9 @@ export function breaches(measurements, table = budgets.measurements) {
       found.push(`${m.name} has no budget - add one to budgets.json or CI is not watching it`);
       continue;
     }
-    if (m.ms > budget.budgetMs) {
-      found.push(`${m.name}: ${Math.round(m.ms)}ms over a budget of ${budget.budgetMs}ms (baseline ${budget.baselineMs}ms)`);
+    const limitMs = slowdown ? relativeBudgetMs(budget, slowdown) : budget.budgetMs;
+    if (m.ms > limitMs) {
+      found.push(`${m.name}: ${Math.round(m.ms)}ms over a budget of ${limitMs}ms (baseline ${budget.baselineMs}ms)`);
     }
 
     for (const count of COUNTS) {
