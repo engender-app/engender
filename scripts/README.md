@@ -6,6 +6,7 @@ fails when one is missing here.
 ## Set up
 
 - `npm run doctor`: checks Node, the catalogue merge driver, the WebAssembly build, Chromium and the screenshot tools, and prints the fix for each one that is missing. It changes nothing.
+- `node scripts/flake-report.mjs`: reads the flake ledgers CI uploads and prints per check runs, recoveries, failures and rate over the last `--runs N` runs of `ci.yml` (`--since <date>`, `--json`). Needs `gh` signed in. `ledger-run.mjs` is the wrapper that gives a browser check its ledger entry.
 - `node scripts/wasm.mjs fetch`: installs the latest release's WebAssembly build in place of the half-hour source build, for development only; CI and releases refuse it. `pack` is the release workflow's.
 - `npm run docs:link`: links the private docs into a new worktree.
 
