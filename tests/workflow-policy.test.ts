@@ -6,8 +6,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error plain .mjs without types
-import { ALLOWED } from '../scripts/check-licences.mjs';
 
 const root = resolve(__dirname, '..');
 const dir = join(root, '.github/workflows');
@@ -110,7 +108,10 @@ describe('red-team C1: workflow policy', () => {
     expect(job).toMatch(/^    if: github\.event_name == 'pull_request'\s*$/m);
     expect(job).toMatch(/fail-on-severity: high/);
     const listed = /allow-licenses: >-\n((?:            .+\n)+)/.exec(job)![1].split(',').map((l) => l.trim()).filter(Boolean);
-    expect([...listed].sort()).toEqual([...ALLOWED].sort());
+    // Read as text: the licence screen's screenshots are locked to that script's contents, so it exports nothing for this.
+    const allowed = /const ALLOWED = new Set\(\[([^\]]+)\]\)/.exec(readFileSync(join(root, 'scripts/check-licences.mjs'), 'utf8'))![1].match(/'[^']+'/g)!.map((l) => l.slice(1, -1));
+    expect(allowed.length).toBeGreaterThan(5);
+    expect([...listed].sort()).toEqual([...allowed].sort());
   });
 
   it('the scanning workflows hold no secret and no environment; scorecard publishes its result', () => {
