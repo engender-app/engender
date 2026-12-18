@@ -8,8 +8,9 @@
 
    CI runs `node scripts/screenshots.mjs --check` before any other job. It
    fails, and the rest of the run never starts, when a file that shapes the
-   shots changed after the last reshoot, except on a pull request from a fork,
-   where it warns and the maintainer reshoots before merging. Needs Chromium,
+   shots changed after the last reshoot, except on a pull request from a fork
+   or from the pack bot, where it warns and the maintainer reshoots before
+   merging. Needs Chromium,
    cwebp and ImageMagick; it uses playwright-core's Chromium, the one CI
    pins, unless CHROMIUM_PATH says otherwise. */
 import { execFileSync, spawn } from 'node:child_process';
@@ -116,6 +117,22 @@ export function isForkPullRequest({ event, headRepo, repo }) {
   return event === 'pull_request' && !!headRepo && !!repo && headRepo !== repo;
 }
 
+/** A pack pull request is the other: the pack bot opens it from an issue on a
+    `pack/` branch of this repository, and no one on that route can reshoot. It
+    warns only while every file it changes sits under the packs folder, read
+    from the merge commit CI checks out against its first parent, the base.
+    @param {{ event?: string, headRepo?: string, repo?: string, headRef?: string }} context
+    @param {() => string[]} changedFiles */
+export function isPackPullRequest({ event, headRepo, repo, headRef }, changedFiles) {
+  if (event !== 'pull_request' || !headRepo || headRepo !== repo || !headRef?.startsWith('pack/')) return false;
+  const changed = changedFiles();
+  return changed.length > 0 && changed.every((file) => file.startsWith('src/lib/data/packs/'));
+}
+
+function mergeCommitFiles() {
+  return execFileSync('git', ['diff', '--name-only', 'HEAD^1', 'HEAD'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+}
+
 function check() {
   const locked = existsSync(LOCK) ? parseLock(readFileSync(LOCK, 'utf8')) : null;
   const stale = staleInputs(locked, inputDigests(process.cwd()));
@@ -126,13 +143,15 @@ function check() {
   const message = locked
     ? `Screenshots are stale: ${stale.join(', ')} changed since the last reshoot.`
     : `No ${LOCK}: the screenshots were never shot for this tree.`;
-  const fork = isForkPullRequest({
+  const context = {
     event: process.env.GITHUB_EVENT_NAME,
     headRepo: process.env.PR_HEAD_REPO,
-    repo: process.env.GITHUB_REPOSITORY
-  });
-  if (fork) {
-    const note = `${message} This pull request comes from a fork, so it is not blocked: the maintainer reshoots before merging.`;
+    repo: process.env.GITHUB_REPOSITORY,
+    headRef: process.env.PR_HEAD_REF
+  };
+  const from = isForkPullRequest(context) ? 'a fork' : isPackPullRequest(context, mergeCommitFiles) ? 'the pack bot' : '';
+  if (from) {
+    const note = `${message} This pull request comes from ${from}, so it is not blocked: the maintainer reshoots before merging.`;
     console.log(`::warning title=Screenshots are stale::${note}`);
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Screenshots are stale\n\n${note}\n`);
     return;

@@ -13,8 +13,10 @@ first job of `Checks`, `Screenshots are fresh`, compares that lock with the
 branch and fails the run before any other tier starts when a file that shapes
 the shots changed after the reshoot. Updating the branch from a main that changed the app means reshooting again.
 
-A PR from a fork does not need the reshoot. There that job only warns, and the
-maintainer reshoots on the branch before merging. The reshoot needs Chromium
+A PR from a fork does not need the reshoot, and neither does one the pack bot
+opens from a Roadmap pack issue on a `pack/` branch that changes only pack
+files. There that job only warns, and the maintainer reshoots on the branch
+before merging. The reshoot needs Chromium
 (`npx playwright-core install chromium`, or `CHROMIUM_PATH`), `cwebp` and
 ImageMagick; it makes the demo build itself. Stale shots still fail on `main`,
 on PRs from branches of this repository and on a release. The same check
