@@ -499,6 +499,35 @@ describe('findYanks', () => {
       expect(findYanks(frames, 'rows').filter((y) => y.kind === 'bloat')).toEqual([]);
     });
 
+    it('reads no bloat into a mark that shrinks back while it fades in from under GONE (CI run 50219882071)', () => {
+      /* calendar-month-close's week fill returning as the month folds: [frame clock, w, h, opacity] */
+      const reads = [[0, 43, 43, 0], [33.3, 43, 43, 0], [66.7, 42, 43, 0.006], [100, 40, 41, 0.05], [133.3, 31, 36, 0.2],
+        [166.7, 24, 32, 0.45], [200, 17, 28, 0.7], [233.3, 12, 26, 0.9], [266.7, 9, 24, 1], [300, 9, 24, 1], [333.3, 9, 24, 1],
+        [366.7, 9, 24, 1], [400, 9, 24, 1], [433.3, 9, 24, 1], [466.7, 9, 24, 1], [500, 9, 24, 1]];
+      const frames = reads.map(([ft, w, h, o]) => ({ ...frame(mark({ w, h, o }), Math.round(ft)), ft }));
+      expect(findYanks(frames, 'rows').filter((y) => y.kind === 'bloat')).toEqual([]);
+    });
+
+    it('reads no bloat into a shrink sampled across dropped frames (4x CPU, CI run 50219882071)', () => {
+      /* calendar-month-close's returning empty-day fill, mounted mid-shrink: [frame clock, w, h] */
+      const reads = [[383.3, 38, 40], [450, 25, 33], [500, 17, 28], [550, 13, 26], [600, 11, 25], [650, 10, 24], [700, 9, 24],
+        [750, 9, 24], [800, 9, 24], [833.3, 9, 24], [866.6, 9, 24], [916.6, 9, 24], [950, 9, 24]];
+      const frames = [frame(null, 0), frame(null, 333), ...reads.map(([ft, w, h]) => ({ ...frame(mark({ w, h }), Math.round(ft)), ft }))];
+      expect(findYanks(frames, 'rows').filter((y) => y.kind === 'bloat')).toEqual([]);
+    });
+
+    it('still reports a one-frame bloat whose neighbours are at rest across dropped frames', () => {
+      const reads = [[0, 9, 24], [66.7, 9, 24], [133.3, 40, 41], [200, 9, 24], [266.7, 9, 24], [333.3, 9, 24]];
+      const frames = reads.map(([ft, w, h]) => ({ ...frame(mark({ w, h }), Math.round(ft)), ft }));
+      expect(findYanks(frames, 'rows')).toContainEqual(expect.objectContaining({ kind: 'bloat' }));
+    });
+
+    it('still reports a seen one-frame bloat beside frames at rest', () => {
+      const reads = [[0, 9, 24, 1], [16.7, 9, 24, 1], [33.3, 40, 41, 0.5], [50, 9, 24, 1], [66.7, 9, 24, 1], [83.3, 9, 24, 1]];
+      const frames = reads.map(([ft, w, h, o]) => ({ ...frame(mark({ w, h, o }), Math.round(ft)), ft }));
+      expect(findYanks(frames, 'rows')).toContainEqual(expect.objectContaining({ kind: 'bloat' }));
+    });
+
     it('does not report arrivals when allowArrivals is false (hydration window)', () => {
       const frames = [
         frame(null, 0),
