@@ -28,8 +28,8 @@ if (requireSigning && !hasReleaseSigning) {
 android {
     namespace = "dev.engender.app"
     compileSdk = rootProject.ext.compileSdkVersion
-    // Existing findings live in lint-baseline.xml (2026-12-18: 11 errors, 85
-    // warnings); anything not in it, warning or error, fails :app:lintDebug.
+    // Existing findings live in lint-baseline.xml; anything not in it, warning
+    // or error, fails :app:lintDebug.
     // Refresh it with ./gradlew :app:updateLintBaseline, in a commit of its own.
     lint {
         baseline = file('lint-baseline.xml')
