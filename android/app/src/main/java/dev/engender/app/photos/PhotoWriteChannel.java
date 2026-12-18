@@ -30,10 +30,9 @@ import java.util.Collections;
  * {@link WebMessageReplies#channelSupported} lists. When unavailable,
  * native-file-store.ts writes through the base64 bridge.
  *
- * <p>Lint's RequiresFeature check only sees a feature check in the same method, so it
- * does not follow registerIfSupported's into register and the port callbacks.
+ * <p>Lint's RequiresFeature check only sees a feature check in the same method, so the
+ * methods behind registerIfSupported's check carry a suppression for it.
  */
-@SuppressLint("RequiresFeature")
 public final class PhotoWriteChannel {
     private static final String TAG = "PhotoWriteChannel";
     private static final String CHANNEL_NAME = "androidPhotoWriteChannel";
@@ -54,6 +53,7 @@ public final class PhotoWriteChannel {
         new PhotoWriteChannel(context).register(webView, originRule);
     }
 
+    @SuppressLint("RequiresFeature") // admitted by registerIfSupported
     private void register(WebView webView, String originRule) {
         WebViewCompat.addWebMessageListener(
             webView,
@@ -63,6 +63,7 @@ public final class PhotoWriteChannel {
         );
     }
 
+    @SuppressLint("RequiresFeature") // admitted by registerIfSupported
     private void onHeader(WebMessageCompat message) {
         WebMessagePortCompat[] ports = message.getPorts();
         if (ports == null || ports.length == 0) {

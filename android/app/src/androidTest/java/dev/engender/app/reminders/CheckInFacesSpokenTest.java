@@ -12,6 +12,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import dev.engender.app.SpokenTree;
 
 import java.util.Arrays;
+import java.util.List;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -38,7 +39,7 @@ public class CheckInFacesSpokenTest {
 
         CheckInFaces.apply(context, builder, payload, ReminderAlarmReceiver.CHECK_IN_NOTIFICATION_ID);
 
-        java.util.List<String> buttons = Arrays.asList(
+        List<String> buttons = Arrays.asList(
             "button: okropnie", "button: źle", "button: tak sobie", "button: dobrze", "button: świetnie");
         assertEquals(buttons, SpokenTree.logged("check-in-unfolded",
             builder.getBigContentView().apply(context, new FrameLayout(context))));

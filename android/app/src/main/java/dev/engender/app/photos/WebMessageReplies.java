@@ -26,9 +26,6 @@ import org.json.JSONObject;
  * share a shape: a write acks with {@code {"ok":true}} and a pick answers
  * with the bytes themselves.
  */
-/* Lint's RequiresFeature check only sees an isFeatureSupported call in the same method.
-   The port is only ever handed out by a channel that channelSupported() admitted. */
-@SuppressLint("RequiresFeature")
 final class WebMessageReplies {
     private WebMessageReplies() {}
 
@@ -43,6 +40,9 @@ final class WebMessageReplies {
             && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_PORT_SET_MESSAGE_CALLBACK);
     }
 
+    // Lint only sees a feature check in the same method; the port comes from a channel
+    // that channelSupported() admitted.
+    @SuppressLint("RequiresFeature")
     static void replyError(WebMessagePortCompat port, String error) {
         JSONObject body = new JSONObject();
         try {

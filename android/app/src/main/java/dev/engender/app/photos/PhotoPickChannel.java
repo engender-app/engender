@@ -37,10 +37,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * When unavailable, picker.ts uses {@code readPickedChunk} to limit the
  * size of each bridge call.
  *
- * <p>Lint's RequiresFeature check only sees a feature check in the same method, so it
- * does not follow registerIfSupported's into register and the port callbacks.
+ * <p>Lint's RequiresFeature check only sees a feature check in the same method, so the
+ * methods behind registerIfSupported's check carry a suppression for it.
  */
-@SuppressLint("RequiresFeature")
 public final class PhotoPickChannel {
     private static final String TAG = "PhotoPickChannel";
     private static final String CHANNEL_NAME = "androidPhotoPickChannel";
@@ -63,6 +62,7 @@ public final class PhotoPickChannel {
         new PhotoPickChannel().register(webView, originRule);
     }
 
+    @SuppressLint("RequiresFeature") // admitted by registerIfSupported
     private void register(WebView webView, String originRule) {
         WebViewCompat.addWebMessageListener(
             webView,
@@ -72,6 +72,7 @@ public final class PhotoPickChannel {
         );
     }
 
+    @SuppressLint("RequiresFeature") // admitted by registerIfSupported
     private void onRequest(WebMessageCompat message) {
         WebMessagePortCompat[] ports = message.getPorts();
         if (ports == null || ports.length == 0) {
@@ -106,6 +107,7 @@ public final class PhotoPickChannel {
         reads.execute(() -> readAndReply(port, token, cancelled));
     }
 
+    @SuppressLint("RequiresFeature") // admitted by registerIfSupported
     private void readAndReply(WebMessagePortCompat port, String token, AtomicBoolean cancelled) {
         if (cancelled.get()) return;
         InputStream input = null;

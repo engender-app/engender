@@ -117,7 +117,7 @@ the route carries the reminder's id
         }
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
         JSONObject reminder = ReminderScheduler.findReminder(payload, reminderId);
-        if (!kept || reminder == null || !notificationsAllowed(context)) {
+        if (!kept || reminder == null || !PostNotification.allowed(context)) {
             manager.cancel("reminder:" + reminderId, 7000);
             return;
         }
@@ -156,7 +156,7 @@ the route carries the reminder's id
     /** {@code replacing} is a repost of one that was in the shade: it must
         not buzz, light the screen or heads-up a second time. */
     static void postReminderNotification(Context context, JSONObject payload, JSONObject reminder, boolean replacing) {
-        if (!notificationsAllowed(context)) return;
+        if (!PostNotification.allowed(context)) return;
 
         String title = resolveNotificationTitle(payload, reminder);
         String id = reminder.optString("id", "");
@@ -203,7 +203,7 @@ the route carries the reminder's id
     }
 
     static void postCheckInNotification(Context context, JSONObject payload, int epochDay) {
-        if (!notificationsAllowed(context)) return;
+        if (!PostNotification.allowed(context)) return;
 
         JSONObject texts = payload.optJSONObject("texts");
         String title = texts != null ? texts.optString("checkInTitle", "Daily check-in") : "Daily check-in";
@@ -252,9 +252,5 @@ or the time alone. Hiding sensitive
         if (payload.optBoolean("hideNotificationTitles", false)) return time;
         String text = reminder.optString("text", "");
         return text.isBlank() ? time : text;
-    }
-
-    private static boolean notificationsAllowed(Context context) {
-        return PostNotification.allowed(context);
     }
 }

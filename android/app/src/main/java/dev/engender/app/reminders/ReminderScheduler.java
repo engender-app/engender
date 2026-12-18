@@ -776,6 +776,8 @@ public final class ReminderScheduler {
     private static void schedule(Context context, PendingIntent pending, long triggerAtMillis) {
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarmManager == null) return;
+        // The overload only asks when the first argument is true; the lambda repeats the
+        // SDK check because lint's NewApi check cannot see that.
         schedule(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
             () -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarmManager.canScheduleExactAlarms(),
             () -> alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pending),
