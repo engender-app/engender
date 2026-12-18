@@ -126,6 +126,22 @@ describe('release publication contract', () => {
     });
   });
 
+  describe('live smoke after the deploys', () => {
+    const smoke = workflow.slice(workflow.indexOf('\n  smoke-live:'));
+
+    it('runs after both deploys, holds no secret, and never rolls back', () => {
+      expect(needsOf(smoke)).toEqual(expect.arrayContaining(['deploy-web', 'deploy-demo']));
+      expect(smoke).toContain("needs.deploy-web.result == 'success'");
+      expect(smoke).not.toMatch(/environment:|secrets\.|cache:|rollback --previous[^'\n]*&&|journal-release\.mjs rollback[^'\n]*;/);
+      expect(smoke).toContain('node scripts/smoke-live.mjs https://journal.engender.app');
+      expect(smoke).toContain('node scripts/smoke-live.mjs https://demo.engender.app');
+    });
+
+    it('checks the demo only when the demo was deployed', () => {
+      expect(smoke.split('- name: Boot the demo\n')[1]).toContain("needs.deploy-demo.result == 'success'");
+    });
+  });
+
   describe('a failed Google Play upload', () => {
     const upload = workflow.split('      - name: Upload App Bundle to Google Play closed testing\n')[1].split('\n      - name: Report a failed Google Play upload\n')[0];
     const report = workflow.split('      - name: Report a failed Google Play upload\n')[1].split('\n\n  build-demo:')[0];

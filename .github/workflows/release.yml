@@ -36,6 +36,9 @@
 #            Holds no secret.
 #   deploy-demo  demo.engender.app, after deploy-web, from build-demo's own
 #            archive and digest, through the same forced command.
+#   smoke-live  opens journal.engender.app and demo.engender.app in Chromium
+#            after the deploys: first screen, service worker activated, no CSP
+#            violation or error. Holds no secret, rolls nothing back.
 #   play-listing  Play store listing text, screenshots and graphics from the
 #            tagged fastlane/metadata, for stable tags.
 #   deploy-landing  starts the landing site's deploy for stable tags, whose
@@ -880,3 +883,38 @@ jobs:
           VPS_DEPLOY_KEY: ${{ secrets.VPS_DEPLOY_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: bash scripts/deploy-web.sh --demo "dist/engender-demo-$ENGENDER_VERSION.tar.gz" "$DEMO_SHA256"
+
+  # deploy-web and deploy-demo prove the served bytes match; this opens the
+  # pages. A wrong header, a CSP the bundle breaks or a service worker that
+  # cannot install on the live origin passes a byte comparison and still
+  # leaves a broken app. Chromium comes from the pinned playwright-core. It
+  # holds no secret and rolls nothing back: a failure names the rollback
+  # command in the job summary and the rest is a person's call.
+  smoke-live:
+    name: Open the live sites
+    needs: [deploy-web, deploy-demo]
+    if: ${{ !cancelled() && needs.deploy-web.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The default branch's own script, not the tagged commit's.
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      # Only playwright-core is needed, so skip the install scripts that
+      # prepare the app's vendor assets.
+      - run: npm ci --ignore-scripts
+      - name: Install Chromium
+        run: |
+          npx playwright-core install --with-deps chromium
+          echo "CHROMIUM_PATH=$(node -e 'console.log(require("playwright-core").chromium.executablePath())')" >> "$GITHUB_ENV"
+      - name: Boot the journal
+        run: node scripts/smoke-live.mjs https://journal.engender.app --rollback 'node scripts/journal-release.mjs rollback --previous'
+      - name: Boot the demo
+        if: ${{ !cancelled() && needs.deploy-demo.result == 'success' }}
+        run: node scripts/smoke-live.mjs https://demo.engender.app --rollback 'node scripts/journal-release.mjs rollback --previous --root /srv/engender-demo/releases --current /srv/engender-demo/current'
