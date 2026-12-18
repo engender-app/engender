@@ -82,6 +82,9 @@ for (const [width, height] of VIEWPORTS) for (const motion of MOTIONS) {
     await page.waitForSelector('[data-span-band]', { timeout: 30000 });
     await page.waitForTimeout(800);
     await page.evaluate(() => { window.__readingFrames.length = 0; window.__readingOn = true; });
+    /* Two frames sampled before the tap, so changed() has the dates as they were
+       when a reduced-motion cut lands before the tap phase's first sample. */
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 
     /* A band tap: the dates change on the one node. */
     await phase('tap');
