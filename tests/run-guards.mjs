@@ -28,12 +28,12 @@ export function selectGuards(guards, tier, shard, timings) {
   if (!/^\d+\/\d+$/.test(shard) || part < 1 || part > total || total > selected.length) throw new Error(`Invalid shard: ${shard}. Use N/M with no empty groups.`);
   const measured = timings ?? JSON.parse(readFileSync(new URL('./guard-durations.json', import.meta.url), 'utf8'));
   for (const guard of selected) {
-    if (!(measured.guards[guard.name] > 0)) throw new Error(`Missing duration for guard: ${guard.name}`);
+    if (!isDuration(measured.guards[guard.name])) throw new Error(`Missing duration for guard: ${guard.name}`);
   }
   const groups = Array.from({ length: total }, () => ({ seconds: 0, builds: new Set(), names: new Set() }));
   for (const guard of [...selected].sort((a, b) => measured.guards[b.name] - measured.guards[a.name])) {
     const build = buildOf(guard);
-    if (build && !(measured.builds[build] > 0)) throw new Error(`Missing duration for build: ${build}`);
+    if (build && !isDuration(measured.builds[build])) throw new Error(`Missing duration for build: ${build}`);
     const cost = (/** @type {typeof groups[number]} */ group) => group.seconds + (build && !group.builds.has(build) ? measured.builds[build] : 0);
     const group = groups.reduce((best, candidate) => cost(candidate) < cost(best) ? candidate : best);
     group.seconds = cost(group) + measured.guards[guard.name];
@@ -43,6 +43,9 @@ export function selectGuards(guards, tier, shard, timings) {
   // Preserve roster order so production runs after demo in each job's build directory.
   return selected.filter((guard) => groups[part - 1].names.has(guard.name));
 }
+
+/** A positive number of seconds; `[18.46] > 0` passes a plain comparison and then concatenates. @param {unknown} seconds */
+const isDuration = (seconds) => typeof seconds === 'number' && seconds > 0;
 
 /** The build a guard needs: none for the dev tier, demo unless the roster says otherwise for the built tier. @param {Guard} guard */
 const buildOf = (guard) => guard.tier === 'built' ? guard.build ?? 'demo' : null;
