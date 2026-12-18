@@ -9,6 +9,14 @@ on:
   # Verify main after integration as well as each pull request.
   push:
     branches: [main]
+  # Weekly, on the default branch (GitHub runs a schedule only there). Main
+  # takes pushes at a release, so a runner-image or registry change would
+  # otherwise surface first on release day. Every tier runs on a scheduled
+  # run (see `verified`), and each leaves its flake ledger. A failed run is
+  # mailed by GitHub to whoever last edited this cron line, the way Live
+  # integrity's is, if their Actions notifications are on.
+  schedule:
+    - cron: '43 4 * * 1'
   workflow_call:
     inputs:
       # The commit to check. release.yml runs from the default branch and passes
@@ -32,7 +40,7 @@ permissions:
 concurrency:
   # A release's call passes `ref`, so its checks never share a group with (and
   # cancel) the run for a push to main that happens to start at the same time.
-  group: checks-${{ github.ref }}-${{ inputs.ref }}
+  group: checks-${{ github.ref }}-${{ inputs.ref }}${{ github.event_name == 'schedule' && '-weekly' || '' }}
   cancel-in-progress: true
 
 defaults:
@@ -50,7 +58,8 @@ jobs:
   # main. Only this repository's runs count: a fork's pull request runs its
   # own copy of this file, so whatever it records proves nothing. Screenshots
   # and wasm still run, since a release builds from this run's wasm artifact.
-  # A failed lookup means no reuse, never a failed run.
+  # A failed lookup means no reuse, never a failed run. A scheduled run looks
+  # nothing up: its point is to run the tiers again on a tree that passed.
   verified:
     name: Already verified
     runs-on: ubuntu-24.04
@@ -369,7 +378,7 @@ jobs:
           ENGENDER_FAILURE_SCREENSHOTS: ${{ github.workspace }}/ci-logs/failure-screenshots
         run: |
           mkdir -p ci-logs
-          node ${{ matrix.entry }} ${{ matrix.args }} 2>&1 | tee ci-logs/${{ matrix.name }}.log
+          node scripts/ledger-run.mjs ${{ matrix.name }} node ${{ matrix.entry }} ${{ matrix.args }} 2>&1 | tee ci-logs/${{ matrix.name }}.log
 
       - name: Report verification blocked by setup
         if: ${{ always() && steps.browser-check.outcome == 'skipped' }}
@@ -391,6 +400,15 @@ jobs:
             echo "Run ${{ matrix.name }} locally: \`$build && node ${{ matrix.entry }} ${{ matrix.args }}\`"
             echo "A screenshot of the page at each failed check is in the logs artifact, under failure-screenshots/."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the flake ledger
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ledger-browser-${{ matrix.name }}-${{ github.run_attempt }}
+          path: ci-ledger/
+          if-no-files-found: ignore
+          retention-days: 90
 
       - name: Keep walkthrough timings and failed browser output
         if: ${{ always() && (startsWith(matrix.name, 'walkthrough-') || failure()) }}
@@ -486,6 +504,15 @@ jobs:
             echo 'BLOCKED regression guards: repository checkout unavailable'
             exit 1
           fi
+
+      - name: Keep the flake ledger
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ledger-guards-${{ matrix.tier }}-${{ strategy.job-index }}-${{ github.run_attempt }}
+          path: ci-ledger/
+          if-no-files-found: ignore
+          retention-days: 90
 
       - name: Keep guard attempts, including recovered failures
         if: always()
@@ -608,7 +635,7 @@ jobs:
           failed=0
           run() {
             echo "::group::$*"
-            "$@" 2>&1 | tee -a ci-logs/webkit.log || failed=1
+            node scripts/ledger-run.mjs "webkit-$(basename "$2" .mjs)${3:+-$3}" "$@" 2>&1 | tee -a ci-logs/webkit.log || failed=1
             echo "::endgroup::"
           }
           CAPABILITY_OUTPUT="$RUNNER_TEMP/capabilities/production" run node tests/browser-tier/capability-matrix.mjs production
@@ -625,6 +652,14 @@ jobs:
           echo 'BLOCKED webkit: prerequisite setup or build failed'
           echo 'BLOCKED webkit: prerequisite setup or build failed' >> "$GITHUB_STEP_SUMMARY"
           exit 1
+      - name: Keep the flake ledger
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ledger-webkit-${{ github.run_attempt }}
+          path: ci-ledger/
+          if-no-files-found: ignore
+          retention-days: 90
       - name: Keep WebKit output
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -641,13 +676,17 @@ jobs:
     if: always()
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
       - name: Report every required tier
         env:
           RESULTS: ${{ toJSON(needs) }}
           REUSE: ${{ needs.verified.outputs.reuse }}
         run: |
           node --input-type=module <<'JS'
-          import { appendFileSync } from 'node:fs';
+          import { appendFileSync, readFileSync } from 'node:fs';
           const jobs = JSON.parse(process.env.RESULTS);
           // A tier skipped because this tree or commit already passed counts as passed.
           const passed = (job) => job.result === 'success' || (process.env.REUSE === 'true' && job.result === 'skipped');
@@ -658,6 +697,9 @@ jobs:
             console.log(`${passed(job) ? 'PASS' : 'FAIL'} ${name}: ${job.result}`);
             if (!passed(job)) failed = true;
           }
+          const quarantined = JSON.parse(readFileSync('tests/guards.json', 'utf8')).filter((guard) => guard.quarantine);
+          lines.push('', `Quarantined guards: ${quarantined.length}${quarantined.map((guard) => `\n- ${guard.name}: ${guard.quarantine}`).join('')}`);
+          console.log(`Quarantined guards: ${quarantined.length}`);
           appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
           process.exitCode = failed ? 1 : 0;
           JS
