@@ -776,7 +776,8 @@ public final class ReminderScheduler {
     private static void schedule(Context context, PendingIntent pending, long triggerAtMillis) {
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarmManager == null) return;
-        schedule(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S, alarmManager::canScheduleExactAlarms,
+        schedule(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+            () -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarmManager.canScheduleExactAlarms(),
             () -> alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pending),
             () -> alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pending));
     }
