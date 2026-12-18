@@ -1,0 +1,17 @@
+{
+  "key": "fr",
+  "source": "fr",
+  "origin": "contributors",
+  "reviewedOn": "2026-12-18",
+  "reviewers": 0,
+  "steps": [
+    {
+      "key": "fr-legal-request",
+      "note": true
+    }
+  ],
+  "institutions": [],
+  "institutionsReviewedOn": "2026-12-18",
+  "renamed": {},
+  "retired": []
+}
