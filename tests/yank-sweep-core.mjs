@@ -1471,7 +1471,14 @@ export function samplerExpression(act, ms, names) {
  * last frame for a DOM run, where a mark still on screen at the end is
  * exactly what should be there.
  */
-export function findYanks(frames, instrument, settles = frames.length - 1, teleportPx = TELEPORT_PX, allowArrivals = true, stats = {}) {
+export function findYanks(all, instrument, settles = all.length - 1, teleportPx = TELEPORT_PX, allowArrivals = true, stats = {}) {
+  /* Two reads with one frame clock read one frame. On a loaded runner a late
+     read repeats the frame before it, and kept twice it is a zero step that
+     leaves a real step with "0px in the frames either side": CI diag run
+     50190156911 read letters-save's sheet at 116.7ms twice, and its buttons
+     then teleported 46px in one frame. Only the first read of a frame counts. */
+  const frames = all.filter((f, i) => i === 0 || f.ft === undefined || f.ft !== all[i - 1].ft);
+  settles = frames.findLastIndex((f) => all.indexOf(f) <= settles);
   const keys = new Set();
   for (const f of frames) for (const k of Object.keys(f[instrument])) keys.add(k);
   const yanks = [];

@@ -482,6 +482,15 @@ describe('findYanks', () => {
       expect(findYanks(frames, 'rows')).toContainEqual(expect.objectContaining({ kind: 'arrival', mark: 'mark', at: 33 }));
     });
 
+    it('reads a repeated frame clock as one frame, not a stop beside a step (CI run 50190156911)', () => {
+      /* letters-save's Seal letter button as that run read it, leaving with its sheet: one
+         dropped frame at 66.7ms, and the 116.7ms frame read twice.
+         [frame clock, y, opacity, share of the box on screen] */
+      const reads = [[16.7, 703, 1, 1], [33.3, 703, 0.759, 1], [50, 703, 0.605, 1], [83.3, 749.2, 0.483, 1], [116.7, 820, 0.227, 0.5], [116.7, 820, 0.227, 0.5], [133.3, 867.7, 0, 0], [150, 921.9, 0, 0], [166.7, 976.3, 0, 0], [183.3, 1024.3, 0, 0], [200, 1063.5, 0, 0], [216.7, 1094.7, 0, 0], [233.3, 1119.4, 0, 0], [250, 1139.2, 0, 0], [266.7, 1155.2, 0, 0], [283.3, 1168, 0, 0]];
+      const frames = reads.map(([ft, y, o, c]) => ({ ...frame(mark({ x: 20, y, w: 126.3, h: 48, o, c, v: c > 0 }), Math.round(ft)), ft }));
+      expect(findYanks(frames, 'rows').filter((y) => y.kind === 'teleport')).toEqual([]);
+    });
+
     it('does not report arrivals when allowArrivals is false (hydration window)', () => {
       const frames = [
         frame(null, 0),
