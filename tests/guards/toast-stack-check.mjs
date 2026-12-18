@@ -125,6 +125,11 @@ try {
   await settled();
   let [a, b] = ['A', 'B'].map((probe) => track(frames, probe));
   const aTops = a.filter(Boolean).map((t) => t.top);
+  /* One runner read a 1.00px spread here (trial run 50245855415) that no local run
+     at up to 6x CPU reproduced. Print the frames the next time it happens, so it can
+     be told apart from a measurement artefact. */
+  if (aTops.length && Math.max(...aTops) - Math.min(...aTops) >= 0.5)
+    console.log('TOAST STACK FRAMES ' + JSON.stringify(frames.map((f, i) => [a[i]?.top ?? null, b[i]?.top ?? null, b[i]?.opacity ?? null])));
   ok(aTops.length > 10 && Math.max(...aTops) - Math.min(...aTops) < 0.5, `the earlier toast never moves while the second arrives (${aTops.length} frames, spread ${(Math.max(...aTops) - Math.min(...aTops)).toFixed(2)}px)`);
   const arrival = b.filter(Boolean);
   ok(arrival.length > 3 && arrival[0].opacity < 0.5 && arrival.filter((t) => t.opacity > 0.05 && t.opacity < 0.95).length >= 3,
