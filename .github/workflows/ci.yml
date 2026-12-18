@@ -94,10 +94,6 @@ jobs:
           if [ "${found:-0}" -gt 0 ]; then reuse=true; else reuse=false; fi
           echo "reuse=$reuse" | tee -a "$GITHUB_OUTPUT"
 
-  # Runs first and alone: stale screenshots fail the run in seconds, before
-  # the tiers below spend their hour on a branch that cannot merge anyway.
-  # `npm run screenshots` reshoots on the branch and rewrites the lock this
-  # compares; see scripts/screenshots.mjs.
   # A pull request that adds a dependency with a high or critical advisory, or
   # with a licence outside scripts/check-licences.mjs's list, fails here instead
   # of showing up later as a Dependabot alert. The licence list below is that
@@ -121,6 +117,10 @@ jobs:
             MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, MPL-2.0, 0BSD,
             BlueOak-1.0.0, Unlicense
 
+  # Runs first and alone: stale screenshots fail the run in seconds, before
+  # the tiers below spend their hour on a branch that cannot merge anyway.
+  # `npm run screenshots` reshoots on the branch and rewrites the lock this
+  # compares; see scripts/screenshots.mjs.
   screenshots:
     name: Screenshots are fresh
     runs-on: ubuntu-24.04
