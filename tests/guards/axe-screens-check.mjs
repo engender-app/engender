@@ -71,7 +71,6 @@ const advisory = new Map();
 const drifted = [];
 let surfaces = 0;
 let sheets = 0;
-let current = '';
 
 const scan = async (page, surface, include) => {
   await page.evaluate(axeSource);
@@ -101,18 +100,6 @@ const scan = async (page, surface, include) => {
   }
 };
 
-const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-const page = await context.newPage();
-page.setDefaultTimeout(20000);
-await page.addInitScript(INIT_HIDE_DEMO_SCRIPT);
-await page.addInitScript(() => {
-  if (navigator.storage) navigator.storage.persist = () => Promise.resolve(true);
-});
-await settlePage(page, base, '/', 'light');
-if (!(await page.evaluate(RESET_PERSONA_EXPRESSION))) throw new Error('persona reset never reached Home');
-if (!(await page.evaluate(FILL_EVERY_FEATURE_EXPRESSION))) throw new Error('fill every feature never reached More');
-await page.waitForTimeout(1500);
-
 const seenSheets = new Set();
 /** Which presses opened a sheet on a screen in the first theme; later themes
     press only those, so a dark pass costs a fraction of the light one. */
@@ -127,7 +114,7 @@ const STATEFUL = '[role=radio], [role=switch], [role=checkbox], [role=tab], [ari
 /** Press each button on the screen, one by one. One that opens a sheet gets
     the sheet scanned (once per theme and sheet name, at most 3 a screen), then
     Escape. A press that navigates away is undone by reloading the screen. */
-const sheetsOf = async (path, theme) => {
+const sheetsOf = async (page, path, theme) => {
   const known = opening.get(path);
   const total = known ? Math.max(-1, ...known) + 1 : Math.min(await page.locator(OPENERS).count(), 10);
   const found = known ?? [];
@@ -165,15 +152,35 @@ const sheetsOf = async (path, theme) => {
   opening.set(path, found);
 };
 
-for (const theme of themes) {
-  for (const path of screens) {
-    current = `${path} (${theme})`;
-    await settlePage(page, base, path, theme);
-    await page.waitForTimeout(1200);
-    await scan(page, current, 'body');
-    await sheetsOf(path, theme);
+/** A worker is a phone of its own with its own filled journal, so the scans
+    run side by side: one worker took 14 minutes alone, past the guard
+    timeout, and CI shares a runner's cores. A screen belongs to one worker,
+    which scans it in every theme. */
+const WORKERS = Number(flag('workers', 4));
+const worker = async (n) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  page.setDefaultTimeout(20000);
+  await page.addInitScript(INIT_HIDE_DEMO_SCRIPT);
+  await page.addInitScript(() => {
+    if (navigator.storage) navigator.storage.persist = () => Promise.resolve(true);
+  });
+  await settlePage(page, base, '/', 'light');
+  if (!(await page.evaluate(RESET_PERSONA_EXPRESSION))) throw new Error('persona reset never reached Home');
+  if (!(await page.evaluate(FILL_EVERY_FEATURE_EXPRESSION))) throw new Error('fill every feature never reached More');
+  await page.waitForTimeout(1500);
+  const mine = screens.filter((_, i) => i % WORKERS === n);
+  for (const theme of themes) {
+    for (const path of mine) {
+      await settlePage(page, base, path, theme);
+      await page.waitForTimeout(1200);
+      await scan(page, `${path} (${theme})`, 'body');
+      await sheetsOf(page, path, theme);
+    }
   }
-}
+  await context.close();
+};
+await Promise.all(Array.from({ length: Math.min(WORKERS, screens.length) }, (_, n) => worker(n)));
 
 console.log(`axe-screens: ${surfaces} surfaces (${screens.length} screens x ${themes.length} themes, ${sheets} sheets)`);
 for (const [key, row] of advisory) console.log(`  advisory ${key}: ${row.screens.size} surfaces, e.g. ${row.sample}`);
@@ -181,7 +188,6 @@ for (const [key, row] of blocking) {
   console.log(`  FAIL ${key}: ${row.screens.size} surfaces, e.g. ${[...row.screens].slice(0, 3).join(', ')}`);
   console.log(`      ${row.sample}`);
 }
-await context.close();
 await browser.close();
 await app?.close();
 const MIN_SHEETS = 100;
