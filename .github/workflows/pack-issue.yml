@@ -56,6 +56,9 @@ jobs:
         with:
           app-id: ${{ secrets.PACK_APP_ID }}
           private-key: ${{ secrets.PACK_APP_PRIVATE_KEY }}
+          # Only what the next step does: push the branch, open the pull request.
+          permission-contents: write
+          permission-pull-requests: write
       - name: Open the pull request
         if: steps.pack.outputs.ok == 'true'
         env:

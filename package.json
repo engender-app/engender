@@ -52,6 +52,7 @@
     "pack:import": "node scripts/pack-import.mjs",
     "check:comments": "node scripts/check-comments.mjs",
     "check:licences": "node scripts/check-licences.mjs",
+    "check:workflows": "node scripts/check-workflows.mjs",
     "check:screens-classes": "node scripts/check-screens-classes.mjs",
     "check:first-load-budget": "node scripts/check-first-load-budget.mjs",
     "check:progressive-release": "node scripts/check-progressive-release.mjs",

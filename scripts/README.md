@@ -29,6 +29,7 @@ fails when one is missing here.
 - `npm run pack:import`: `<file>` is an emailed pack file; it becomes a branch and a pull request, with the checks the issue form runs. `-- --no-pr` stops after the commit.
 - `npm run check:comments`: the comment rules.
 - `npm run check:licences`: dependency licences and notices.
+- `npm run check:workflows`: actionlint and zizmor on `.github/`. Needs `actionlint` on PATH; zizmor falls back to `uvx`.
 - `npm run check:screens-classes`: the screen class rules.
 - `npm run check:first-load-budget`: the first-load size budget.
 - `npm run check:progressive-release`: the progressive release gate.

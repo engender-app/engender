@@ -17,6 +17,7 @@ export const CI_CHECKS = {
     { id: 'pack-keys', name: 'Pack keys kept since the last release', command: 'npm', args: ['run', 'check:pack-keys'] },
     { id: 'comments', name: 'Internal references in source comments', command: 'npm', args: ['run', 'check:comments'] },
     { id: 'licences', name: 'Dependency licences', command: 'npm', args: ['run', 'check:licences'] },
+    { id: 'workflows', name: 'Workflow lint (actionlint, zizmor)', command: 'npm', args: ['run', 'check:workflows'] },
     { id: 'classes', name: 'screens.css single-consumer classes', command: 'npm', args: ['run', 'check:screens-classes'] },
     { id: 'progressive-release', name: 'Progressive release evidence', command: 'npm', args: ['run', 'check:progressive-release'] },
     { id: 'budget', name: 'First-load budget', command: 'npm', args: ['run', 'check:first-load-budget'], requires: ['build'] }

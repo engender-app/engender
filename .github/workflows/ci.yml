@@ -94,6 +94,29 @@ jobs:
           if [ "${found:-0}" -gt 0 ]; then reuse=true; else reuse=false; fi
           echo "reuse=$reuse" | tee -a "$GITHUB_OUTPUT"
 
+  # A pull request that adds a dependency with a high or critical advisory, or
+  # with a licence outside scripts/check-licences.mjs's list, fails here instead
+  # of showing up later as a Dependabot alert. The licence list below is that
+  # script's ALLOWED set; tests/workflow-policy.test.ts fails when they differ.
+  dependency-review:
+    name: New dependencies have no advisory and an allowed licence
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          # The summary stays in the job log: commenting on the pull request
+          # would need a write token, and ci.yml holds none.
+          comment-summary-in-pr: never
+          allow-licenses: >-
+            MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, MPL-2.0, 0BSD,
+            BlueOak-1.0.0, Unlicense
+
   # Runs first and alone: stale screenshots fail the run in seconds, before
   # the tiers below spend their hour on a branch that cannot merge anyway.
   # `npm run screenshots` reshoots on the branch and rewrites the lock this
@@ -180,6 +203,23 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends apksigcopier
+
+      # What check:workflows runs. Versions are ACTIONLINT and ZIZMOR in
+      # scripts/check-workflows.mjs; both installs are checked against a digest.
+      - name: Workflow linters
+        env:
+          ACTIONLINT_VERSION: '1.7.12'
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/actionlint.tar.gz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/lint-bin"
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP/lint-bin" actionlint
+          python3 -m venv "$RUNNER_TEMP/zizmor"
+          "$RUNNER_TEMP/zizmor/bin/pip" install --quiet --require-hashes -r .github/workflow-lint/requirements.txt
+          ln -s "$RUNNER_TEMP/zizmor/bin/zizmor" "$RUNNER_TEMP/lint-bin/zizmor"
+          echo "$RUNNER_TEMP/lint-bin" >> "$GITHUB_PATH"
 
       - name: Collect every Node check
         id: node-checks
