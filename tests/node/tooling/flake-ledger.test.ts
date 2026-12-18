@@ -150,7 +150,16 @@ describe('flake report', () => {
     ]);
     const text = formatReport(rows);
     expect(text).toMatch(/b\s+guard\s+2\s+2\s+0\s+100\.0%/);
+    expect(text).toContain('recovery');
     expect(text).toMatch(/a\s+guard\s+3\s+1\s+1\s+33\.3%/);
+  });
+
+  it('counts only the last attempt of a re-run job', () => {
+    const rows = summarize([
+      { ...file('5', [{ kind: 'guard', name: 'a', outcome: 'failed', attempts: [1, 1] }]), runAttempt: 1 },
+      { ...file('5', [{ kind: 'guard', name: 'a', outcome: 'passed', attempts: [0] }]), runAttempt: 2 }
+    ]);
+    expect(rows).toEqual([{ name: 'a', kind: 'guard', runs: 1, recovered: 0, failed: 0, rate: 0 }]);
   });
 
   it('reads ledger artifacts of the last N completed runs through gh, newest first, and honours --since', async () => {

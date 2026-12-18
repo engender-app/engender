@@ -138,7 +138,7 @@ export async function runGuards(guards, { run = execute, log = console.log, bloc
     const attempts = row.buildFailed ? (blocked ? 'job setup failed; guard did not run' : 'build failed; guard did not run') : row.attempts.map((attempt) => `${attempt.code}, ${(attempt.durationMs / 1000).toFixed(2)}s`).join(' / ');
     log(`${row.outcome === 'passed' ? 'PASS' : row.outcome === 'failed' ? 'FAIL' : row.outcome.toUpperCase()} ${row.name} | ${(row.durationMs / 1000).toFixed(2)} | ${attempts}`);
   }
-  log(`${results.filter((row) => !row.passed).length} failed or blocked (${results.filter((row) => failsJob(row)).length} fail the job), ${results.filter((row) => row.outcome === 'recovered').length} recovered, ${results.filter((row) => row.outcome === 'passed').length} passed`);
+  log(`${results.filter((row) => !row.passed).length} failed or blocked (${results.filter(failsJob).length} fail the job), ${results.filter((row) => row.outcome === 'recovered').length} recovered, ${results.filter((row) => row.outcome === 'passed').length} passed`);
   return results;
 }
 
