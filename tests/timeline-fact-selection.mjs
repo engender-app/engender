@@ -183,7 +183,11 @@ try {
       assert.equal(link.ownsItsCentre, true, `${at}: "${link.name}" is not reached by a tap on itself (${JSON.stringify(link)})`);
     }
     assertNoOverlap(links, `${at}: care day links`);
-    assert.equal(await page.locator('[data-care-dose-days] a, [data-care-dose-days] button').count(), 0, `${at}: the grid holds no target`);
+    /* The squares are a pointer's shortcut under the touch floor
+       (DoseDaysGrid.svelte), so the grid stays out of the accessibility
+       tree and the tab order; the words above are the targets. */
+    assert.equal(await page.locator('[data-care-dose-days]').first().getAttribute('aria-hidden'), 'true', `${at}: the grid is hidden from assistive technology`);
+    assert.equal(await page.locator('[data-care-dose-days] button, [data-care-dose-days] a:not([tabindex="-1"])').count(), 0, `${at}: no square is in the tab order`);
   }
 
   /* ------------------------------------------------------------------ */
