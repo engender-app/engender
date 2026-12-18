@@ -52,7 +52,7 @@ describe('CI check collection', () => {
       run: async (_command: string, args: string[]) => { calls.push(args.join(' ')); return 1; },
       log: (line: string) => output.push(line)
     });
-    expect(calls).toEqual(['run check:ai-directories', 'run build', 'run check:copy', 'run check:packs', 'run check:pack-keys', 'run check:comments', 'run check:licences', 'run check:screens-classes', 'run check:progressive-release']);
+    expect(calls).toEqual(['run check:ai-directories', 'run build', 'run check:copy', 'run check:packs', 'run check:pack-keys', 'run check:comments', 'run check:licences', 'run check:workflows', 'run check:screens-classes', 'run check:progressive-release']);
     expect(results.filter((result) => result.outcome === 'failed').map((result) => result.id))
       .toEqual(['ai-directories', 'build', 'copy', 'packs', 'pack-keys', 'comments', 'licences', 'classes', 'progressive-release']);
     expect(results.filter((result) => result.outcome === 'blocked').map((result) => result.id))
