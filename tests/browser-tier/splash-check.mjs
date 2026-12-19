@@ -31,21 +31,27 @@ const recorder = () => {
     });
   }, true);
 };
-/* Keeps a read held for ~2 s, which stretches the hold so a real mouse has
-   a window to land in. A finite animation no longer does that on the web. */
+/* Keeps a read held and lifts the 2.5 s cap (as no-cap does), which
+   stretches the hold so a real mouse has a window to land in. A finite
+   animation no longer does that on the web. The marker goes on the app root
+   itself and is put back whenever a render drops it: placed once in the
+   root's first child, it went with the redirect to welcome, the splash left
+   about 250 ms after boot, and Firefox's slower clicks sometimes missed the
+   window. The probe lets go through __releaseHold once its clicks have
+   landed; 10 s is only a backstop. */
 const stretch = () => {
-  const w = new MutationObserver(() => {
+  const timeout = window.setTimeout.bind(window);
+  window.setTimeout = (fn, delay, ...args) => timeout(fn, delay === 2500 ? 10000 : delay, ...args);
+  const held = document.createElement('i');
+  held.hidden = true;
+  held.setAttribute('data-read-reserve-hold', '');
+  const keep = new MutationObserver(() => {
     const r = document.querySelector('[data-app-root]');
-    if (r && r.firstElementChild) {
-      w.disconnect();
-      const held = document.createElement('i');
-      held.hidden = true;
-      held.setAttribute('data-read-reserve-hold', '');
-      r.firstElementChild.append(held);
-      setTimeout(() => held.remove(), 2000);
-    }
+    if (r && !r.contains(held)) r.append(held);
   });
-  w.observe(document, { subtree: true, childList: true });
+  window.__releaseHold = () => { keep.disconnect(); held.remove(); };
+  keep.observe(document, { subtree: true, childList: true });
+  timeout(window.__releaseHold, 10000);
 };
 /* A hidden tab: no frames, visibilityState hidden, until __showTab(). */
 const hiddenTab = () => {
@@ -140,18 +146,20 @@ async function probeUnder(server) {
   try {
     const pts = [[195, 400], [195, 300], [195, 500], [100, 700], [300, 700], [195, 650]];
     let sent = 0, i = 0, sawButtonUnderSplash = false;
-    const t0 = Date.now();
-    while (Date.now() - t0 < 12000) {
+    /* Wait for the button while the splash is held, then land six clicks,
+       half on it, and let go. Clicking every frame from the start kept the
+       frames slow, and Chromium's welcome screen then came seconds late. */
+    await p.waitForFunction(() => document.documentElement.dataset.splash !== '' || !!document.querySelector('[data-next]'), null, { timeout: 9000 }).catch(() => {});
+    while (sent < pts.length) {
       const st = await p.evaluate(() => ({ ds: document.documentElement.dataset.splash ?? null, btn: !!document.querySelector('[data-next]') }));
-      if (st.ds !== '') { if (st.ds === 'leaving' || st.ds === null) break; }
-      if (st.ds === '') {
-        if (st.btn) sawButtonUnderSplash = true;
-        let [x, y] = pts[i++ % pts.length];
-        const box = st.btn && i % 2 ? await p.locator('[data-next]').boundingBox().catch(() => null) : null;
-        if (box) { x = box.x + box.width / 2; y = box.y + box.height / 2; }
-        await p.mouse.click(x, y); sent++;
-      }
+      if (st.ds !== '') break;
+      if (st.btn) sawButtonUnderSplash = true;
+      let [x, y] = pts[i++ % pts.length];
+      const box = st.btn && i % 2 ? await p.locator('[data-next]').boundingBox().catch(() => null) : null;
+      if (box) { x = box.x + box.width / 2; y = box.y + box.height / 2; }
+      await p.mouse.click(x, y); sent++;
     }
+    await p.evaluate(() => window.__releaseHold?.());
     await p.waitForFunction(() => window.__t.gone !== undefined, null, { timeout: 10000 }).catch(() => {});
     const clicks = await p.evaluate(() => window.__clicks);
     const under = clicks.filter((c) => c.ds === '');
