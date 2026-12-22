@@ -96,6 +96,7 @@ jobs:
           fi
           if [ "${found:-0}" -gt 0 ]; then reuse=true; else reuse=false; fi
           echo "reuse=$reuse" | tee -a "$GITHUB_OUTPUT"
+
       # Weblate's pull requests that change translations only run the build and
       # the node job, which holds every catalogue and pack check. The browser,
       # Android and benchmark tiers wait for the push to main.
