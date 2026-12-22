@@ -28,9 +28,7 @@ import { isTranslationPullRequest, mergeCommitFiles, pullRequestContext } from '
 export const SCREENSHOT_INPUTS = [
   'src',
   'static',
-  // The catalogues the build compiles, one per locale in project.inlang. The
-  // glossary and a language Weblate has started but the app does not ship yet
-  // draw nothing.
+  // The languages the shots are taken in. No other catalogue is drawn.
   'messages/en.json',
   'messages/pl.json',
   'project.inlang',
@@ -71,15 +69,24 @@ const LOCK_HEADER = `# Written by npm run screenshots. CI fails when a file that
 const isOutput = (/** @type {string} */ path) =>
   SCREENSHOT_OUTPUTS.some((output) => path === output || path.startsWith(`${output}/`));
 
+/** A country pack's text in a language the shots are not taken in. They are
+    taken in English and Polish only. */
+const isOtherLanguage = (/** @type {string} */ path) =>
+  /^src\/lib\/data\/packs\/[^/]+\/(?!(?:pack|en|pl)\.json$)[^/]+\.json$/.test(path);
+
 /** One digest per input, over the committed tree at `rev`: the path and blob
-    id of every file under it that is not a reshoot's output.
+    id of every file under it that is not a reshoot's output or a text no shot
+    shows.
     @param {string} cwd @param {string} [rev] @returns {Map<string, string>} */
 export function inputDigests(cwd, rev = 'HEAD') {
   const digests = new Map();
   for (const input of SCREENSHOT_INPUTS) {
     const listing = execFileSync('git', ['ls-tree', '-r', '--full-tree', rev, '--', input], { cwd, encoding: 'utf8' })
       .split('\n')
-      .filter((line) => line && !isOutput(line.slice(line.indexOf('\t') + 1)))
+      .filter((line) => {
+        const path = line.slice(line.indexOf('\t') + 1);
+        return line && !isOutput(path) && !isOtherLanguage(path);
+      })
       .join('\n');
     digests.set(input, createHash('sha256').update(listing).digest('hex'));
   }

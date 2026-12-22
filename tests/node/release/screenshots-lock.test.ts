@@ -63,16 +63,26 @@ describe('screenshots.lock', () => {
     expect(staleInputs(parseLock(formatLock(before)), inputDigests(repo))).toEqual([]);
   });
 
-  it('reads only the catalogues the build compiles from messages/', () => {
-    const { locales } = JSON.parse(readFileSync('project.inlang/settings.json', 'utf8')) as { locales: string[] };
-    expect(SCREENSHOT_INPUTS.filter((input) => input.startsWith('messages')))
-      .toEqual(locales.map((locale) => `messages/${locale}.json`));
+  it('reads only the English and Polish catalogues, the languages the shots are taken in', () => {
+    expect(SCREENSHOT_INPUTS.filter((input) => input.startsWith('messages'))).toEqual(['messages/en.json', 'messages/pl.json']);
     freshRepo();
     const before = inputDigests(repo);
     commit({ 'messages/glossary/de.tbx': '<martif/>', 'messages/de.json': '{}' });
     expect(staleInputs(parseLock(formatLock(before)), inputDigests(repo))).toEqual([]);
     commit({ 'messages/pl.json': '{}' });
     expect(staleInputs(parseLock(formatLock(before)), inputDigests(repo))).toEqual(['messages/pl.json']);
+  });
+
+  it('does not go stale when a pack gains a language the shots are not taken in', () => {
+    freshRepo();
+    const before = inputDigests(repo);
+    commit({ 'src/lib/data/packs/pl/fr.json': '{}', 'src/lib/data/packs/pl/zh_Hans.json': '{}' });
+    expect(staleInputs(parseLock(formatLock(before)), inputDigests(repo))).toEqual([]);
+    for (const name of ['pl.json', 'en.json', 'pack.json']) {
+      const previous = inputDigests(repo);
+      commit({ [`src/lib/data/packs/pl/${name}`]: '{}' });
+      expect(staleInputs(parseLock(formatLock(previous)), inputDigests(repo)), name).toEqual(['src']);
+    }
   });
 
   it('does not go stale on a dependency bump alone, so a Dependabot PR passes without a reshoot', () => {
@@ -187,7 +197,7 @@ describe('node scripts/screenshots.mjs --check', () => {
   });
 
   it('fails on a pull request that changes only pack files from a branch that is not a pack branch', () => {
-    changedRepo({ 'src/lib/data/packs/fr/fr.json': '{}' });
+    changedRepo({ 'src/lib/data/packs/fr/pack.json': '{}' });
     expect(runCheck({ ...pack, PR_HEAD_REF: 'fr-steps' }).status).toBe(1);
   });
 
