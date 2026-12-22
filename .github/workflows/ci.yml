@@ -70,11 +70,14 @@ jobs:
     outputs:
       reuse: ${{ steps.look.outputs.reuse }}
       tree: ${{ steps.look.outputs.tree }}
+      translations: ${{ steps.translations.outputs.only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
+          # The merge commit's first parent, so a pull request's files can be listed.
+          fetch-depth: 2
       - id: look
         env:
           GH_TOKEN: ${{ github.token }}
@@ -93,6 +96,14 @@ jobs:
           fi
           if [ "${found:-0}" -gt 0 ]; then reuse=true; else reuse=false; fi
           echo "reuse=$reuse" | tee -a "$GITHUB_OUTPUT"
+      # Weblate's pull requests that change translations only run the build and
+      # the node job, which holds every catalogue and pack check. The browser,
+      # Android and benchmark tiers wait for the push to main.
+      - id: translations
+        env:
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_HEAD_REF: ${{ github.head_ref }}
+        run: echo "only=$(node scripts/translation-pull-request.mjs)" | tee -a "$GITHUB_OUTPUT"
 
   # A pull request that adds a dependency with a high or critical advisory, or
   # with a licence outside scripts/check-licences.mjs's list, fails here instead
@@ -135,8 +146,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
-      # Fork and pack bot pull requests only warn; see isForkPullRequest and
-      # isPackPullRequest in the script.
+      # Fork, pack bot and Weblate pull requests only warn; see check() in the
+      # script.
       - run: node scripts/screenshots.mjs --check
         env:
           PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
@@ -296,7 +307,7 @@ jobs:
   android:
     name: Android debug artifact and F-Droid checks
     needs: [screenshots, wasm, verified, builds]
-    if: needs.verified.outputs.reuse != 'true'
+    if: needs.verified.outputs.reuse != 'true' && needs.verified.outputs.translations != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -368,7 +379,7 @@ jobs:
   browser:
     name: Browser verification (${{ matrix.name }})
     needs: [screenshots, wasm, verified, builds]
-    if: needs.verified.outputs.reuse != 'true'
+    if: needs.verified.outputs.reuse != 'true' && needs.verified.outputs.translations != 'true'
     runs-on: ubuntu-24.04
     # Each tier owns its build and journal. A failed walkthrough cannot skip
     # installed-PWA or nginx verification.
@@ -505,7 +516,7 @@ jobs:
   guards:
     name: Regression guards (${{ matrix.tier }} ${{ matrix.shard }})
     needs: [screenshots, wasm, verified, builds]
-    if: needs.verified.outputs.reuse != 'true'
+    if: needs.verified.outputs.reuse != 'true' && needs.verified.outputs.translations != 'true'
     runs-on: ubuntu-24.04
     # Separate hosted jobs isolate browser storage, fixtures and build outputs.
     # Duration estimates and build costs live in tests/guard-durations.json.
@@ -614,7 +625,7 @@ jobs:
   benchmark:
     name: Ten-year Journal, against the regression budget
     needs: [screenshots, wasm, verified]
-    if: needs.verified.outputs.reuse != 'true'
+    if: needs.verified.outputs.reuse != 'true' && needs.verified.outputs.translations != 'true'
     runs-on: ubuntu-24.04
     # Its own job rather than another step in the browser one. The run takes
     # 44 seconds and leaves 340MB in the origin's storage, and it gates on
@@ -686,7 +697,7 @@ jobs:
   webkit:
     name: WebKit capability matrix and engine-aware checks
     needs: [screenshots, wasm, verified, builds]
-    if: needs.verified.outputs.reuse != 'true'
+    if: needs.verified.outputs.reuse != 'true' && needs.verified.outputs.translations != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -769,7 +780,7 @@ jobs:
   firefox:
     name: Firefox capability matrix and engine-aware checks
     needs: [screenshots, wasm, verified, builds]
-    if: needs.verified.outputs.reuse != 'true'
+    if: needs.verified.outputs.reuse != 'true' && needs.verified.outputs.translations != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -858,18 +869,22 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
           REUSE: ${{ needs.verified.outputs.reuse }}
+          TRANSLATIONS: ${{ needs.verified.outputs.translations }}
         run: |
           node --input-type=module <<'JS'
           import { appendFileSync, readFileSync } from 'node:fs';
           const jobs = JSON.parse(process.env.RESULTS);
           // A tier skipped because this tree or commit already passed counts as passed.
-          const passed = (job) => job.result === 'success' || (process.env.REUSE === 'true' && job.result === 'skipped');
+          // So does a tier a translation pull request does not run.
+          const SKIPPED_FOR_TRANSLATIONS = ['android', 'browser', 'guards', 'benchmark', 'webkit'];
+          const passed = (name, job) => job.result === 'success' || (job.result === 'skipped' &&
+            (process.env.REUSE === 'true' || (process.env.TRANSLATIONS === 'true' && SKIPPED_FOR_TRANSLATIONS.includes(name))));
           const lines = ['| Required tier | Result |', '| --- | --- |'];
           let failed = false;
           for (const [name, job] of Object.entries(jobs)) {
             lines.push(`| ${name} | ${job.result} |`);
-            console.log(`${passed(job) ? 'PASS' : 'FAIL'} ${name}: ${job.result}`);
-            if (!passed(job)) failed = true;
+            console.log(`${passed(name, job) ? 'PASS' : 'FAIL'} ${name}: ${job.result}`);
+            if (!passed(name, job)) failed = true;
           }
           const quarantined = JSON.parse(readFileSync('tests/guards.json', 'utf8')).filter((guard) => guard.quarantine);
           lines.push('', `Quarantined guards: ${quarantined.length}${quarantined.map((guard) => `\n- ${guard.name}: ${guard.quarantine}`).join('')}`);
@@ -879,11 +894,11 @@ jobs:
           JS
       # The record the push to main looks for (see verified). Only a pull
       # request leaves one, and only when every tier above passed.
-      - if: ${{ github.event_name == 'pull_request' && success() }}
+      - if: ${{ github.event_name == 'pull_request' && needs.verified.outputs.translations != 'true' && success() }}
         env:
           TREE: ${{ needs.verified.outputs.tree }}
         run: echo "$TREE" > verified-tree
-      - if: ${{ github.event_name == 'pull_request' && success() }}
+      - if: ${{ github.event_name == 'pull_request' && needs.verified.outputs.translations != 'true' && success() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: verified-tree-${{ needs.verified.outputs.tree }}

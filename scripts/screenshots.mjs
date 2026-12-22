@@ -17,6 +17,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { isTranslationPullRequest, mergeCommitFiles, pullRequestContext } from './translation-pull-request.mjs';
 
 /** Everything a screenshot is drawn from: the app and its build, and the
     capture scripts with what they import. A change under any of these makes
@@ -129,10 +130,6 @@ export function isPackPullRequest({ event, headRepo, repo, headRef }, changedFil
   return changed.length > 0 && changed.every((file) => file.startsWith('src/lib/data/packs/'));
 }
 
-function mergeCommitFiles() {
-  return execFileSync('git', ['diff', '--name-only', 'HEAD^1', 'HEAD'], { encoding: 'utf8' }).split('\n').filter(Boolean);
-}
-
 function check() {
   const locked = existsSync(LOCK) ? parseLock(readFileSync(LOCK, 'utf8')) : null;
   const stale = staleInputs(locked, inputDigests(process.cwd()));
@@ -143,13 +140,11 @@ function check() {
   const message = locked
     ? `Screenshots are stale: ${stale.join(', ')} changed since the last reshoot.`
     : `No ${LOCK}: the screenshots were never shot for this tree.`;
-  const context = {
-    event: process.env.GITHUB_EVENT_NAME,
-    headRepo: process.env.PR_HEAD_REPO,
-    repo: process.env.GITHUB_REPOSITORY,
-    headRef: process.env.PR_HEAD_REF
-  };
-  const from = isForkPullRequest(context) ? 'a fork' : isPackPullRequest(context, mergeCommitFiles) ? 'the pack bot' : '';
+  const context = pullRequestContext();
+  const from = isForkPullRequest(context) ? 'a fork'
+    : isPackPullRequest(context, mergeCommitFiles) ? 'the pack bot'
+    : isTranslationPullRequest(context, mergeCommitFiles) ? 'Weblate'
+    : '';
   if (from) {
     const note = `${message} This pull request comes from ${from}, so it is not blocked: the maintainer reshoots before merging.`;
     console.log(`::warning title=Screenshots are stale::${note}`);

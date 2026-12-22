@@ -188,7 +188,29 @@ describe('node scripts/screenshots.mjs --check', () => {
 
   it('fails on a pull request that changes only pack files from a branch that is not a pack branch', () => {
     changedRepo({ 'src/lib/data/packs/fr/fr.json': '{}' });
-    expect(runCheck({ ...pack, PR_HEAD_REF: 'weblate-engender-app' }).status).toBe(1);
+    expect(runCheck({ ...pack, PR_HEAD_REF: 'fr-steps' }).status).toBe(1);
+  });
+
+  const weblate = { ...pack, PR_HEAD_REF: 'weblate-engender-app' };
+
+  it('warns and passes on a Weblate pull request that changes only translations', () => {
+    changedRepo({ 'src/lib/data/packs/pl/fr.json': '{}', 'messages/pl.json': '{}', 'messages/zh-Hans.json': '{}', 'messages/glossary/zh_Hans.tbx': '<martif/>' });
+    const run = runCheck(weblate);
+    expect(run.status).toBe(0);
+    expect(run.out).toMatch(/^::warning .*::/m);
+  });
+
+  it('fails on a Weblate pull request that changes the English source, a pack structure or code', () => {
+    for (const file of ['messages/en.json', 'src/lib/data/packs/pl/pack.json', 'src/app.ts']) {
+      changedRepo({ 'messages/pl.json': '{}', [file]: '{"a":1}' });
+      expect(runCheck(weblate).status, file).toBe(1);
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it('fails on a translation change from a branch Weblate does not push to', () => {
+    changedRepo({ 'messages/pl.json': '{}' });
+    expect(runCheck({ ...weblate, PR_HEAD_REF: 'fix-polish' }).status).toBe(1);
   });
 
   it('fails when the pull request names no head repository', () => {
@@ -217,6 +239,20 @@ describe('the Checks workflow', () => {
     }
     expect(jobs.benchmark).toMatch(/^    needs: \[screenshots, wasm, verified\]$/m);
     expect(jobs.results).toMatch(/^    needs: \[screenshots, /m);
+  });
+
+  it('runs only the build and the node job on a Weblate translation pull request', () => {
+    expect(jobs.verified).toContain('node scripts/translation-pull-request.mjs');
+    expect(jobs.verified).toMatch(/^          fetch-depth: 2$/m);
+    const skipped = Object.keys(jobs).filter((name) => jobs[name].includes("needs.verified.outputs.translations != 'true'\n    runs-on"));
+    expect(skipped).toEqual(['android', 'browser', 'guards', 'benchmark', 'webkit', 'firefox']);
+    expect(jobs.results).toContain("const SKIPPED_FOR_TRANSLATIONS = ['android', 'browser', 'guards', 'benchmark', 'webkit'];");
+  });
+
+  it('records no verified tree for a run that skipped tiers, so the push to main runs them', () => {
+    const records = jobs.results.match(/^      - if: .*$/gm) ?? [];
+    expect(records).toHaveLength(2);
+    for (const condition of records) expect(condition).toContain("needs.verified.outputs.translations != 'true'");
   });
 
   it('hands the check the pull request head repository, so a fork can be told from this repo', () => {
