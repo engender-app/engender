@@ -97,8 +97,9 @@ describe('red-team K3: country packs carry no stray URL, address or phone number
           const unique = [...new Set(hits)].filter((h, _, all) => !all.some((o) => o !== h && o.includes(h)));
           if (unique.length) found[key] = unique.sort();
         }
-        const allowlist = PACK_ALLOWLIST[pack.key] ?? {};
-        expect(found).toEqual(Object.fromEntries(Object.entries(allowlist).map(([k, v]) => [k, [...v].sort()])));
+        // A translation may be unfinished: only the strings it holds are checked.
+        const allowlist = Object.entries(PACK_ALLOWLIST[pack.key] ?? {}).filter(([key]) => language === pack.source || key in text);
+        expect(found).toEqual(Object.fromEntries(allowlist.map(([k, v]) => [k, [...v].sort()])));
       });
     }
   }

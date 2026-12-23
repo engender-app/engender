@@ -119,7 +119,9 @@ describe('an update to a pack that exists', () => {
 
 test('rendering the bundled Polish pack gives its files byte for byte', async () => {
   const { readFileSync } = await import('node:fs');
-  const files = renderPackFiles(polish);
+  // The languages Weblate adds are written by Weblate, not by this renderer.
+  const { en, pl } = polish.texts;
+  const files = renderPackFiles({ pack: polish.pack, texts: { en, pl } });
   expect(Object.keys(files).sort()).toEqual(['en.json', 'pack.json', 'pl.json']);
   for (const [name, text] of Object.entries(files)) {
     expect(text, name).toBe(readFileSync(new URL(`./packs/pl/${name}`, import.meta.url), 'utf8'));

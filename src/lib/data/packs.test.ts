@@ -76,7 +76,8 @@ test('the Polish pack keeps its pack key and every step and institution key', ()
     'pl-legal-employer',
     'pl-legal-diplomas'
   ]);
-  expect(Object.keys(polish.texts).sort()).toEqual(['en', 'pl']);
+  // Weblate adds a file for every language someone starts, so there may be more.
+  expect(Object.keys(polish.texts)).toEqual(expect.arrayContaining(['en', 'pl']));
 });
 
 describe('a planted defect is a problem', () => {
