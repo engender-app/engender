@@ -1,1 +1,13 @@
-{}
+{
+  "ak_biometrics_changed": "Fingerabdruckentsperrung ist pausiert. Benutze deinen Geäte PIN um dein Tagebuch zu öffnen.",
+  "ak_biometrics_off": "Fingerabdruckentsperrung wieder einschalten?",
+  "ak_biometrics_on": "Fingerabdruckentsperrung ist wieder eingeschaltet.",
+  "ak_biometrics_turn_on": "Einschalten",
+  "ak_cancelled": "Abgebrochen.",
+  "ak_check_again": "Erneut prüfen",
+  "ak_failed": "Das hat nicht geklappt.",
+  "ak_forgot": "Ausgesperrt?",
+  "ak_forgot_gate_note": "Android konnte das Tagebuch nicht entsperren. Ein gespeichertes Backup kann die Daten wiederherstellen.",
+  "ak_forgot_key_note": "Android konnte das Tagebuch nicht entsperren. Wenn du einen Wiederherstellungsschlüssel gespeichert hast, starte die App neu um ihn zu verwenden. Ein gespeichertes Backup kann die Daten die es enthält wiederherstellen.",
+  "ak_invalidated_body": "Wenn du die Bildschirmsperre entfernst, zerstört das den Android Schlüssel deines Tagebuchs. Es kann danach nicht mehr wiederhergestellt werden. Die Einträge sind zwar noch auf deinem Gerät, aber nichts kann sie öffnen. Wenn du ein Backup gespeichert hast, kannst du von vorne anfangen und die Inhalte wiederherstellen."
+}
