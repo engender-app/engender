@@ -330,7 +330,7 @@ describe('walkthrough CI coverage', () => {
       expect(browser).toMatch(new RegExp(`name: walkthrough-${group}\\n(?: {12}.*\\n)*? {12}bundle: walkthrough\\n`));
     }
     expect(checks).toMatch(/needs: \[screenshots, wasm, verified, builds, node, android, browser, guards, benchmark, webkit\]/);
-    expect(checks).toContain("if (!passed(job)) failed = true");
+    expect(checks).toContain("if (!passed(name, job)) failed = true");
     expect(workflow).toContain('uses: ./.github/workflows/ci.yml');
   });
 });
@@ -345,7 +345,7 @@ describe('checks already passed are not run again', () => {
     // A release installs this run's wasm, so neither it nor the screenshot check is skipped.
     expect(ciJobs.wasm).not.toContain('needs.verified');
     expect(ciJobs.screenshots).not.toContain('needs.verified');
-    expect(ciJobs.results).toContain("process.env.REUSE === 'true' && job.result === 'skipped'");
+    expect(ciJobs.results).toContain("job.result === 'skipped' &&\n            (process.env.REUSE === 'true' ||");
   });
 
   it('trusts a release commit only to a passed push to main, and a tree only to this repository', () => {
@@ -356,7 +356,7 @@ describe('checks already passed are not run again', () => {
   });
 
   it('records a tree only from a pull request that passed every tier', () => {
-    expect(ciJobs.results).toContain("if: ${{ github.event_name == 'pull_request' && success() }}");
+    expect(ciJobs.results).toContain("if: ${{ github.event_name == 'pull_request' && needs.verified.outputs.translations != 'true' && success() }}");
     expect(ciJobs.results).toContain('name: verified-tree-${{ needs.verified.outputs.tree }}');
   });
 });

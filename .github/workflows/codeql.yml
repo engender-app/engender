@@ -8,6 +8,10 @@ name: CodeQL
 
 on:
   pull_request:
+    # Translations hold no code. The push to main still analyses everything.
+    paths-ignore:
+      - messages/**
+      - src/lib/data/packs/**
   push:
     branches: [main]
   schedule:

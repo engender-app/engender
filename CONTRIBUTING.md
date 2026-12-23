@@ -16,7 +16,13 @@ the shots changed after the reshoot. Updating the branch from a main that change
 A PR from a fork does not need the reshoot, and neither does one the pack bot
 opens from a Roadmap pack issue on a `pack/` branch that changes only pack
 files. There that job only warns, and the maintainer reshoots on the branch
-before merging. The reshoot needs Chromium
+before merging. The shots are taken in English and Polish, so text in any other
+language never makes them stale.
+
+A Weblate PR that changes only translations never fails on stale shots either,
+and it runs the build and the node job alone. The browser, Android and
+benchmark tiers run when it reaches `main`. A Polish change still makes the
+shots stale there, so reshoot after merging one. The reshoot needs Chromium
 (`npx playwright-core install chromium`, or `CHROMIUM_PATH`), `cwebp` and
 ImageMagick; it makes the demo build itself. Stale shots still fail on `main`,
 on PRs from branches of this repository and on a release. The same check
